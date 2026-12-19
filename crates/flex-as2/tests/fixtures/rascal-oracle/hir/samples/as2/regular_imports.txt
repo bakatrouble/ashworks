@@ -1,0 +1,500 @@
+Program {
+    initial_script: [
+        Block(
+            [],
+        ),
+        Block(
+            [],
+        ),
+        Expr(
+            Spanned {
+                span: 59..76,
+                value: Trace(
+                    Spanned {
+                        span: 65..75,
+                        value: Field(
+                            Spanned {
+                                span: 65..75,
+                                value: Field(
+                                    Spanned {
+                                        span: 65..75,
+                                        value: Constant(
+                                            Identifier(
+                                                "flash",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 65..75,
+                                        value: Constant(
+                                            String(
+                                                "display",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                            Spanned {
+                                span: 65..75,
+                                value: Constant(
+                                    String(
+                                        "BitmapData",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 78..90,
+                value: Trace(
+                    Spanned {
+                        span: 84..89,
+                        value: Field(
+                            Spanned {
+                                span: 84..89,
+                                value: Field(
+                                    Spanned {
+                                        span: 84..89,
+                                        value: Constant(
+                                            Identifier(
+                                                "flash",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 84..89,
+                                        value: Constant(
+                                            String(
+                                                "geom",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                            Spanned {
+                                span: 84..89,
+                                value: Constant(
+                                    String(
+                                        "Point",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Declare(
+            Declaration {
+                name: Spanned {
+                    span: 97..105,
+                    value: "myBitmap",
+                },
+                value: Some(
+                    Spanned {
+                        span: 108..131,
+                        value: New {
+                            name: Spanned {
+                                span: 112..122,
+                                value: Field(
+                                    Spanned {
+                                        span: 112..122,
+                                        value: Field(
+                                            Spanned {
+                                                span: 112..122,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "flash",
+                                                    ),
+                                                ),
+                                            },
+                                            Spanned {
+                                                span: 112..122,
+                                                value: Constant(
+                                                    String(
+                                                        "display",
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 112..122,
+                                        value: Constant(
+                                            String(
+                                                "BitmapData",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                            args: [
+                                Spanned {
+                                    span: 123..126,
+                                    value: Constant(
+                                        Integer(
+                                            100,
+                                        ),
+                                    ),
+                                },
+                                Spanned {
+                                    span: 128..131,
+                                    value: Constant(
+                                        Integer(
+                                            100,
+                                        ),
+                                    ),
+                                },
+                            ],
+                        },
+                    },
+                ),
+                type_name: None,
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 134..149,
+                value: Trace(
+                    Spanned {
+                        span: 140..148,
+                        value: Constant(
+                            Identifier(
+                                "myBitmap",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Declare(
+            Declaration {
+                name: Spanned {
+                    span: 156..163,
+                    value: "myPoint",
+                },
+                value: Some(
+                    Spanned {
+                        span: 166..182,
+                        value: New {
+                            name: Spanned {
+                                span: 170..175,
+                                value: Field(
+                                    Spanned {
+                                        span: 170..175,
+                                        value: Field(
+                                            Spanned {
+                                                span: 170..175,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "flash",
+                                                    ),
+                                                ),
+                                            },
+                                            Spanned {
+                                                span: 170..175,
+                                                value: Constant(
+                                                    String(
+                                                        "geom",
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 170..175,
+                                        value: Constant(
+                                            String(
+                                                "Point",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                            args: [
+                                Spanned {
+                                    span: 176..178,
+                                    value: Constant(
+                                        Integer(
+                                            10,
+                                        ),
+                                    ),
+                                },
+                                Spanned {
+                                    span: 180..182,
+                                    value: Constant(
+                                        Integer(
+                                            20,
+                                        ),
+                                    ),
+                                },
+                            ],
+                        },
+                    },
+                ),
+                type_name: None,
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 185..199,
+                value: Trace(
+                    Spanned {
+                        span: 191..198,
+                        value: Constant(
+                            Identifier(
+                                "myPoint",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 202..247,
+                value: Trace(
+                    Spanned {
+                        span: 208..246,
+                        value: BinaryOperator(
+                            Equal,
+                            Spanned {
+                                span: 208..218,
+                                value: Field(
+                                    Spanned {
+                                        span: 208..218,
+                                        value: Field(
+                                            Spanned {
+                                                span: 208..218,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "flash",
+                                                    ),
+                                                ),
+                                            },
+                                            Spanned {
+                                                span: 208..218,
+                                                value: Constant(
+                                                    String(
+                                                        "display",
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 208..218,
+                                        value: Constant(
+                                            String(
+                                                "BitmapData",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                            Spanned {
+                                span: 235..246,
+                                value: Field(
+                                    Spanned {
+                                        span: 227..235,
+                                        value: Field(
+                                            Spanned {
+                                                span: 222..227,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "flash",
+                                                    ),
+                                                ),
+                                            },
+                                            Spanned {
+                                                span: 228..235,
+                                                value: Constant(
+                                                    String(
+                                                        "display",
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 236..246,
+                                        value: Constant(
+                                            String(
+                                                "BitmapData",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 250..304,
+                value: Function(
+                    Function {
+                        signature: FunctionSignature {
+                            name: Some(
+                                Spanned {
+                                    span: 259..270,
+                                    value: "createPoint",
+                                },
+                            ),
+                            args: [],
+                            return_type: None,
+                        },
+                        body: [
+                            Return(
+                                [
+                                    Spanned {
+                                        span: 286..300,
+                                        value: New {
+                                            name: Spanned {
+                                                span: 290..295,
+                                                value: Field(
+                                                    Spanned {
+                                                        span: 290..295,
+                                                        value: Field(
+                                                            Spanned {
+                                                                span: 290..295,
+                                                                value: Constant(
+                                                                    Identifier(
+                                                                        "flash",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                            Spanned {
+                                                                span: 290..295,
+                                                                value: Constant(
+                                                                    String(
+                                                                        "geom",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 290..295,
+                                                        value: Constant(
+                                                            String(
+                                                                "Point",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                            args: [
+                                                Spanned {
+                                                    span: 296..297,
+                                                    value: Constant(
+                                                        Integer(
+                                                            5,
+                                                        ),
+                                                    ),
+                                                },
+                                                Spanned {
+                                                    span: 299..300,
+                                                    value: Constant(
+                                                        Integer(
+                                                            5,
+                                                        ),
+                                                    ),
+                                                },
+                                            ],
+                                        },
+                                    },
+                                ],
+                            ),
+                        ],
+                        scope: Scope {
+                            defined_variables: {
+                                "this": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "arguments": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "super": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "_root": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "_parent": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "_global": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                            },
+                            referenced_variables: {
+                                "flash",
+                            },
+                            could_reference_anything: false,
+                        },
+                        register_count: 1,
+                        preload_this: false,
+                        suppress_this: true,
+                        preload_arguments: false,
+                        suppress_arguments: true,
+                        preload_super: false,
+                        suppress_super: true,
+                        preload_root: false,
+                        preload_parent: false,
+                        preload_global: false,
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 305..325,
+                value: Trace(
+                    Spanned {
+                        span: 311..324,
+                        value: Call {
+                            name: Spanned {
+                                span: 311..322,
+                                value: Constant(
+                                    Identifier(
+                                        "createPoint",
+                                    ),
+                                ),
+                            },
+                            args: [],
+                        },
+                    },
+                ),
+            },
+        ),
+    ],
+    interfaces: [],
+    classes: [],
+    custom_pcodes: [],
+    compile_options: CompileOptions {
+        swf_version: 15,
+        optimizations: OptimizationOptions {
+            fold_constants: true,
+            promote_variables_to_registers: true,
+        },
+    },
+}

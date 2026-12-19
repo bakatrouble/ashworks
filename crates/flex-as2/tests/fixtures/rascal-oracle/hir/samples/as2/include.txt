@@ -1,0 +1,33 @@
+Program {
+    initial_script: [
+        Block(
+            [
+                Expr(
+                    Spanned {
+                        span: 0..20,
+                        value: Trace(
+                            Spanned {
+                                span: 6..19,
+                                value: Constant(
+                                    String(
+                                        "Hello World",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            ],
+        ),
+    ],
+    interfaces: [],
+    classes: [],
+    custom_pcodes: [],
+    compile_options: CompileOptions {
+        swf_version: 15,
+        optimizations: OptimizationOptions {
+            fold_constants: true,
+            promote_variables_to_registers: true,
+        },
+    },
+}

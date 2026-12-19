@@ -1,0 +1,1884 @@
+Program {
+    initial_script: [
+        Expr(
+            Spanned {
+                span: 0..9,
+                value: CallFrame(
+                    Spanned {
+                        span: 5..8,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 11..17,
+                value: AsciiToChar(
+                    Spanned {
+                        span: 15..16,
+                        value: Constant(
+                            Identifier(
+                                "x",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 19..26,
+                value: GetVariable(
+                    Spanned {
+                        span: 24..25,
+                        value: Constant(
+                            Identifier(
+                                "x",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 28..37,
+                value: GetVariable(
+                    Spanned {
+                        span: 33..36,
+                        value: Constant(
+                            String(
+                                "x",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 39..101,
+                value: DuplicateMovieClip {
+                    source: Spanned {
+                        span: 58..61,
+                        value: Constant(
+                            Identifier(
+                                "foo",
+                            ),
+                        ),
+                    },
+                    target: Spanned {
+                        span: 63..72,
+                        value: Constant(
+                            String(
+                                "newname",
+                            ),
+                        ),
+                    },
+                    depth: Spanned {
+                        span: 78..100,
+                        value: Call {
+                            name: Spanned {
+                                span: 78..98,
+                                value: Field(
+                                    Spanned {
+                                        span: 74..78,
+                                        value: Constant(
+                                            Identifier(
+                                                "this",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 79..98,
+                                        value: Constant(
+                                            String(
+                                                "getNextHighestDepth",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                            args: [],
+                        },
+                    },
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 103..121,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 116..120,
+                        value: Constant(
+                            Boolean(
+                                true,
+                            ),
+                        ),
+                    },
+                    url: Spanned {
+                        span: 103..121,
+                        value: BinaryOperator(
+                            StringAdd,
+                            Spanned {
+                                span: 103..121,
+                                value: Constant(
+                                    String(
+                                        "FSCommand:",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 113..114,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                    load_variables: false,
+                    load_target: false,
+                    method: None,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 123..144,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 138..143,
+                        value: Constant(
+                            Boolean(
+                                false,
+                            ),
+                        ),
+                    },
+                    url: Spanned {
+                        span: 123..144,
+                        value: Constant(
+                            String(
+                                "FSCommand:x",
+                            ),
+                        ),
+                    },
+                    load_variables: false,
+                    load_target: false,
+                    method: None,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 146..160,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 146..160,
+                        value: Constant(
+                            String(
+                                "",
+                            ),
+                        ),
+                    },
+                    url: Spanned {
+                        span: 146..160,
+                        value: Constant(
+                            String(
+                                "FSCommand:x",
+                            ),
+                        ),
+                    },
+                    load_variables: false,
+                    load_target: false,
+                    method: None,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 162..183,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 177..182,
+                        value: Constant(
+                            String(
+                                "foo",
+                            ),
+                        ),
+                    },
+                    url: Spanned {
+                        span: 162..183,
+                        value: Constant(
+                            String(
+                                "FSCommand:x",
+                            ),
+                        ),
+                    },
+                    load_variables: false,
+                    load_target: false,
+                    method: None,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 185..195,
+                value: GetTime,
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 197..223,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 197..223,
+                        value: Constant(
+                            String(
+                                "",
+                            ),
+                        ),
+                    },
+                    url: Spanned {
+                        span: 204..222,
+                        value: Constant(
+                            String(
+                                "http://ruffle.rs",
+                            ),
+                        ),
+                    },
+                    load_variables: false,
+                    load_target: false,
+                    method: None,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 225..261,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 252..260,
+                        value: Constant(
+                            String(
+                                "window",
+                            ),
+                        ),
+                    },
+                    url: Spanned {
+                        span: 232..250,
+                        value: Constant(
+                            String(
+                                "http://ruffle.rs",
+                            ),
+                        ),
+                    },
+                    load_variables: false,
+                    load_target: false,
+                    method: None,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 263..306,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 290..298,
+                        value: Constant(
+                            String(
+                                "window",
+                            ),
+                        ),
+                    },
+                    url: Spanned {
+                        span: 270..288,
+                        value: Constant(
+                            String(
+                                "http://ruffle.rs",
+                            ),
+                        ),
+                    },
+                    load_variables: false,
+                    load_target: false,
+                    method: Get,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 308..320,
+                value: GetVariable(
+                    Spanned {
+                        span: 308..320,
+                        value: Constant(
+                            String(
+                                "/:$version",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 322..338,
+                value: GotoFrame(
+                    Spanned {
+                        span: 334..337,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                    true,
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 340..358,
+                value: GotoFrame(
+                    Spanned {
+                        span: 352..357,
+                        value: Constant(
+                            String(
+                                "123",
+                            ),
+                        ),
+                    },
+                    true,
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 360..374,
+                value: GotoFrame(
+                    Spanned {
+                        span: 372..373,
+                        value: Constant(
+                            Identifier(
+                                "x",
+                            ),
+                        ),
+                    },
+                    true,
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 376..401,
+                value: GotoFrame(
+                    Spanned {
+                        span: 397..400,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                    true,
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 403..430,
+                value: GotoFrame(
+                    Spanned {
+                        span: 424..429,
+                        value: Constant(
+                            String(
+                                "123",
+                            ),
+                        ),
+                    },
+                    true,
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 432..455,
+                value: GotoFrame(
+                    Spanned {
+                        span: 453..454,
+                        value: Constant(
+                            Identifier(
+                                "x",
+                            ),
+                        ),
+                    },
+                    true,
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 457..471,
+                value: GotoFrame(
+                    Spanned {
+                        span: 469..470,
+                        value: Constant(
+                            Identifier(
+                                "x",
+                            ),
+                        ),
+                    },
+                    true,
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 473..491,
+                value: GotoFrame(
+                    Spanned {
+                        span: 485..490,
+                        value: Constant(
+                            Integer(
+                                65536,
+                            ),
+                        ),
+                    },
+                    true,
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 493..511,
+                value: GotoFrame(
+                    Spanned {
+                        span: 505..510,
+                        value: Constant(
+                            Integer(
+                                65537,
+                            ),
+                        ),
+                    },
+                    true,
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 513..531,
+                value: GotoFrame(
+                    Spanned {
+                        span: 525..530,
+                        value: Constant(
+                            Integer(
+                                65538,
+                            ),
+                        ),
+                    },
+                    true,
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 533..547,
+                value: GotoFrame(
+                    Spanned {
+                        span: 545..546,
+                        value: Constant(
+                            Integer(
+                                0,
+                            ),
+                        ),
+                    },
+                    true,
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 549..565,
+                value: GotoFrame(
+                    Spanned {
+                        span: 561..564,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                    false,
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 567..585,
+                value: GotoFrame(
+                    Spanned {
+                        span: 579..584,
+                        value: Constant(
+                            String(
+                                "123",
+                            ),
+                        ),
+                    },
+                    false,
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 587..601,
+                value: GotoFrame(
+                    Spanned {
+                        span: 599..600,
+                        value: Constant(
+                            Identifier(
+                                "x",
+                            ),
+                        ),
+                    },
+                    false,
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 603..628,
+                value: GotoFrame(
+                    Spanned {
+                        span: 624..627,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                    false,
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 630..657,
+                value: GotoFrame(
+                    Spanned {
+                        span: 651..656,
+                        value: Constant(
+                            String(
+                                "123",
+                            ),
+                        ),
+                    },
+                    false,
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 659..682,
+                value: GotoFrame(
+                    Spanned {
+                        span: 680..681,
+                        value: Constant(
+                            Identifier(
+                                "x",
+                            ),
+                        ),
+                    },
+                    false,
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 684..698,
+                value: GotoFrame(
+                    Spanned {
+                        span: 696..697,
+                        value: Constant(
+                            Identifier(
+                                "x",
+                            ),
+                        ),
+                    },
+                    false,
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 700..706,
+                value: CastToInteger(
+                    Spanned {
+                        span: 704..705,
+                        value: Constant(
+                            Identifier(
+                                "x",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 708..717,
+                value: StringLength(
+                    Spanned {
+                        span: 715..716,
+                        value: Constant(
+                            Identifier(
+                                "x",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 719..745,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 736..744,
+                        value: Constant(
+                            String(
+                                "target",
+                            ),
+                        ),
+                    },
+                    url: Spanned {
+                        span: 729..734,
+                        value: Constant(
+                            String(
+                                "url",
+                            ),
+                        ),
+                    },
+                    load_variables: false,
+                    load_target: true,
+                    method: None,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 747..780,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 764..772,
+                        value: Constant(
+                            String(
+                                "target",
+                            ),
+                        ),
+                    },
+                    url: Spanned {
+                        span: 757..762,
+                        value: Constant(
+                            String(
+                                "url",
+                            ),
+                        ),
+                    },
+                    load_variables: false,
+                    load_target: true,
+                    method: Get,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 782..805,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 782..805,
+                        value: Constant(
+                            String(
+                                "_level12",
+                            ),
+                        ),
+                    },
+                    url: Spanned {
+                        span: 795..800,
+                        value: Constant(
+                            String(
+                                "url",
+                            ),
+                        ),
+                    },
+                    load_variables: false,
+                    load_target: false,
+                    method: None,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 807..837,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 807..837,
+                        value: Constant(
+                            String(
+                                "_level12",
+                            ),
+                        ),
+                    },
+                    url: Spanned {
+                        span: 820..825,
+                        value: Constant(
+                            String(
+                                "url",
+                            ),
+                        ),
+                    },
+                    load_variables: false,
+                    load_target: false,
+                    method: Get,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 839..868,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 839..868,
+                        value: BinaryOperator(
+                            StringAdd,
+                            Spanned {
+                                span: 839..868,
+                                value: Constant(
+                                    String(
+                                        "_level",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 859..860,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                    url: Spanned {
+                        span: 852..857,
+                        value: Constant(
+                            String(
+                                "url",
+                            ),
+                        ),
+                    },
+                    load_variables: false,
+                    load_target: false,
+                    method: Get,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 870..900,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 891..899,
+                        value: Constant(
+                            String(
+                                "target",
+                            ),
+                        ),
+                    },
+                    url: Spanned {
+                        span: 884..889,
+                        value: Constant(
+                            String(
+                                "url",
+                            ),
+                        ),
+                    },
+                    load_variables: true,
+                    load_target: true,
+                    method: None,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 902..925,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 923..924,
+                        value: Constant(
+                            Identifier(
+                                "x",
+                            ),
+                        ),
+                    },
+                    url: Spanned {
+                        span: 916..921,
+                        value: Constant(
+                            String(
+                                "url",
+                            ),
+                        ),
+                    },
+                    load_variables: true,
+                    load_target: true,
+                    method: None,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 927..964,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 948..956,
+                        value: Constant(
+                            String(
+                                "target",
+                            ),
+                        ),
+                    },
+                    url: Spanned {
+                        span: 941..946,
+                        value: Constant(
+                            String(
+                                "url",
+                            ),
+                        ),
+                    },
+                    load_variables: true,
+                    load_target: true,
+                    method: Get,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 966..993,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 966..993,
+                        value: Constant(
+                            String(
+                                "_level12",
+                            ),
+                        ),
+                    },
+                    url: Spanned {
+                        span: 983..988,
+                        value: Constant(
+                            String(
+                                "url",
+                            ),
+                        ),
+                    },
+                    load_variables: true,
+                    load_target: false,
+                    method: None,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 995..1029,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 995..1029,
+                        value: Constant(
+                            String(
+                                "_level12",
+                            ),
+                        ),
+                    },
+                    url: Spanned {
+                        span: 1012..1017,
+                        value: Constant(
+                            String(
+                                "url",
+                            ),
+                        ),
+                    },
+                    load_variables: true,
+                    load_target: false,
+                    method: Get,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1031..1064,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 1031..1064,
+                        value: BinaryOperator(
+                            StringAdd,
+                            Spanned {
+                                span: 1031..1064,
+                                value: Constant(
+                                    String(
+                                        "_level",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1055..1056,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                    url: Spanned {
+                        span: 1048..1053,
+                        value: Constant(
+                            String(
+                                "url",
+                            ),
+                        ),
+                    },
+                    load_variables: true,
+                    load_target: false,
+                    method: Get,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1066..1074,
+                value: MBAsciiToChar(
+                    Spanned {
+                        span: 1072..1073,
+                        value: Constant(
+                            Identifier(
+                                "x",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1076..1087,
+                value: MBStringLength(
+                    Spanned {
+                        span: 1085..1086,
+                        value: Constant(
+                            Identifier(
+                                "x",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1089..1097,
+                value: MBCharToAscii(
+                    Spanned {
+                        span: 1095..1096,
+                        value: Constant(
+                            Identifier(
+                                "x",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1099..1120,
+                value: MBSubstring {
+                    string: Spanned {
+                        span: 1111..1116,
+                        value: Constant(
+                            String(
+                                "abc",
+                            ),
+                        ),
+                    },
+                    start: Spanned {
+                        span: 1111..1116,
+                        value: Constant(
+                            String(
+                                "abc",
+                            ),
+                        ),
+                    },
+                    length: Spanned {
+                        span: 1099..1120,
+                        value: Constant(
+                            Integer(
+                                -1,
+                            ),
+                        ),
+                    },
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1122..1146,
+                value: MBSubstring {
+                    string: Spanned {
+                        span: 1134..1139,
+                        value: Constant(
+                            String(
+                                "abc",
+                            ),
+                        ),
+                    },
+                    start: Spanned {
+                        span: 1134..1139,
+                        value: Constant(
+                            String(
+                                "abc",
+                            ),
+                        ),
+                    },
+                    length: Spanned {
+                        span: 1144..1145,
+                        value: Constant(
+                            Integer(
+                                2,
+                            ),
+                        ),
+                    },
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1148..1159,
+                value: NextFrame,
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1161..1172,
+                value: GotoFrame(
+                    Spanned {
+                        span: 1161..1172,
+                        value: Constant(
+                            Integer(
+                                0,
+                            ),
+                        ),
+                    },
+                    false,
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1174..1183,
+                value: CastToNumber(
+                    Spanned {
+                        span: 1181..1182,
+                        value: Constant(
+                            Identifier(
+                                "x",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1185..1191,
+                value: CharToAscii(
+                    Spanned {
+                        span: 1189..1190,
+                        value: Constant(
+                            Identifier(
+                                "x",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1193..1199,
+                value: Play,
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1201..1212,
+                value: PreviousFrame,
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1214..1225,
+                value: GotoFrame(
+                    Spanned {
+                        span: 1214..1225,
+                        value: Constant(
+                            Integer(
+                                0,
+                            ),
+                        ),
+                    },
+                    false,
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1227..1247,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 1233..1238,
+                        value: Constant(
+                            String(
+                                "foo",
+                            ),
+                        ),
+                    },
+                    url: Spanned {
+                        span: 1240..1246,
+                        value: Constant(
+                            String(
+                                "print:#bmax",
+                            ),
+                        ),
+                    },
+                    load_variables: false,
+                    load_target: false,
+                    method: None,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1249..1270,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 1255..1259,
+                        value: Constant(
+                            Identifier(
+                                "this",
+                            ),
+                        ),
+                    },
+                    url: Spanned {
+                        span: 1261..1269,
+                        value: Constant(
+                            String(
+                                "print:#bframe",
+                            ),
+                        ),
+                    },
+                    load_variables: false,
+                    load_target: false,
+                    method: None,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1272..1294,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 1278..1283,
+                        value: Constant(
+                            Identifier(
+                                "_root",
+                            ),
+                        ),
+                    },
+                    url: Spanned {
+                        span: 1285..1293,
+                        value: Constant(
+                            String(
+                                "print:",
+                            ),
+                        ),
+                    },
+                    load_variables: false,
+                    load_target: false,
+                    method: None,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1296..1324,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 1310..1315,
+                        value: Constant(
+                            String(
+                                "foo",
+                            ),
+                        ),
+                    },
+                    url: Spanned {
+                        span: 1317..1323,
+                        value: Constant(
+                            String(
+                                "printasbitmap:#bmax",
+                            ),
+                        ),
+                    },
+                    load_variables: false,
+                    load_target: false,
+                    method: None,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1326..1355,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 1340..1344,
+                        value: Constant(
+                            Identifier(
+                                "this",
+                            ),
+                        ),
+                    },
+                    url: Spanned {
+                        span: 1346..1354,
+                        value: Constant(
+                            String(
+                                "printasbitmap:#bframe",
+                            ),
+                        ),
+                    },
+                    load_variables: false,
+                    load_target: false,
+                    method: None,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1357..1387,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 1371..1376,
+                        value: Constant(
+                            Identifier(
+                                "_root",
+                            ),
+                        ),
+                    },
+                    url: Spanned {
+                        span: 1378..1386,
+                        value: Constant(
+                            String(
+                                "printasbitmap:",
+                            ),
+                        ),
+                    },
+                    load_variables: false,
+                    load_target: false,
+                    method: None,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1389..1420,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 1389..1420,
+                        value: Constant(
+                            String(
+                                "_level:123",
+                            ),
+                        ),
+                    },
+                    url: Spanned {
+                        span: 1413..1419,
+                        value: Constant(
+                            String(
+                                "printasbitmap:#bmax",
+                            ),
+                        ),
+                    },
+                    load_variables: false,
+                    load_target: false,
+                    method: None,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1422..1451,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 1422..1451,
+                        value: BinaryOperator(
+                            StringAdd,
+                            Spanned {
+                                span: 1422..1451,
+                                value: Constant(
+                                    String(
+                                        "_level:",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1439..1440,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                    url: Spanned {
+                        span: 1442..1450,
+                        value: Constant(
+                            String(
+                                "printasbitmap:#bframe",
+                            ),
+                        ),
+                    },
+                    load_variables: false,
+                    load_target: false,
+                    method: None,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1453..1482,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 1453..1482,
+                        value: BinaryOperator(
+                            StringAdd,
+                            Spanned {
+                                span: 1453..1482,
+                                value: Constant(
+                                    String(
+                                        "_level:",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1470..1471,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                    url: Spanned {
+                        span: 1473..1481,
+                        value: Constant(
+                            String(
+                                "printasbitmap:",
+                            ),
+                        ),
+                    },
+                    load_variables: false,
+                    load_target: false,
+                    method: None,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1484..1507,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 1484..1507,
+                        value: Constant(
+                            String(
+                                "_level:123",
+                            ),
+                        ),
+                    },
+                    url: Spanned {
+                        span: 1500..1506,
+                        value: Constant(
+                            String(
+                                "print:#bmax",
+                            ),
+                        ),
+                    },
+                    load_variables: false,
+                    load_target: false,
+                    method: None,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1509..1530,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 1509..1530,
+                        value: BinaryOperator(
+                            StringAdd,
+                            Spanned {
+                                span: 1509..1530,
+                                value: Constant(
+                                    String(
+                                        "_level:",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1518..1519,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                    url: Spanned {
+                        span: 1521..1529,
+                        value: Constant(
+                            String(
+                                "print:#bframe",
+                            ),
+                        ),
+                    },
+                    load_variables: false,
+                    load_target: false,
+                    method: None,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1532..1553,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 1532..1553,
+                        value: BinaryOperator(
+                            StringAdd,
+                            Spanned {
+                                span: 1532..1553,
+                                value: Constant(
+                                    String(
+                                        "_level:",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1541..1542,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                    url: Spanned {
+                        span: 1544..1552,
+                        value: Constant(
+                            String(
+                                "print:",
+                            ),
+                        ),
+                    },
+                    load_variables: false,
+                    load_target: false,
+                    method: None,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1555..1566,
+                value: GetRandomNumber(
+                    Spanned {
+                        span: 1562..1565,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1568..1586,
+                value: RemoveSprite(
+                    Spanned {
+                        span: 1584..1585,
+                        value: Constant(
+                            Identifier(
+                                "x",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1588..1600,
+                value: StartDrag {
+                    target: Spanned {
+                        span: 1598..1599,
+                        value: Constant(
+                            Identifier(
+                                "x",
+                            ),
+                        ),
+                    },
+                    lock: false,
+                    constraints: None,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1602..1620,
+                value: StartDrag {
+                    target: Spanned {
+                        span: 1612..1613,
+                        value: Constant(
+                            Identifier(
+                                "x",
+                            ),
+                        ),
+                    },
+                    lock: true,
+                    constraints: None,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1622..1641,
+                value: StartDrag {
+                    target: Spanned {
+                        span: 1632..1633,
+                        value: Constant(
+                            Identifier(
+                                "x",
+                            ),
+                        ),
+                    },
+                    lock: false,
+                    constraints: None,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1643..1673,
+                value: StartDrag {
+                    target: Spanned {
+                        span: 1653..1654,
+                        value: Constant(
+                            Identifier(
+                                "x",
+                            ),
+                        ),
+                    },
+                    lock: true,
+                    constraints: Some(
+                        (
+                            Spanned {
+                                span: 1662..1663,
+                                value: Constant(
+                                    Integer(
+                                        1,
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1665..1666,
+                                value: Constant(
+                                    Integer(
+                                        2,
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1668..1669,
+                                value: Constant(
+                                    Integer(
+                                        3,
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1671..1672,
+                                value: Constant(
+                                    Integer(
+                                        4,
+                                    ),
+                                ),
+                            },
+                        ),
+                    ),
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1675..1681,
+                value: Stop,
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1683..1698,
+                value: StopSounds,
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1700..1710,
+                value: EndDrag,
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1712..1721,
+                value: CastToString(
+                    Spanned {
+                        span: 1719..1720,
+                        value: Constant(
+                            Identifier(
+                                "x",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1723..1738,
+                value: Substring {
+                    string: Spanned {
+                        span: 1733..1734,
+                        value: Constant(
+                            Identifier(
+                                "x",
+                            ),
+                        ),
+                    },
+                    start: Spanned {
+                        span: 1733..1734,
+                        value: Constant(
+                            Identifier(
+                                "x",
+                            ),
+                        ),
+                    },
+                    length: Spanned {
+                        span: 1723..1738,
+                        value: Constant(
+                            Integer(
+                                -1,
+                            ),
+                        ),
+                    },
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1740..1758,
+                value: Substring {
+                    string: Spanned {
+                        span: 1750..1751,
+                        value: Constant(
+                            Identifier(
+                                "x",
+                            ),
+                        ),
+                    },
+                    start: Spanned {
+                        span: 1750..1751,
+                        value: Constant(
+                            Identifier(
+                                "x",
+                            ),
+                        ),
+                    },
+                    length: Spanned {
+                        span: 1756..1757,
+                        value: Constant(
+                            Integer(
+                                2,
+                            ),
+                        ),
+                    },
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1760..1773,
+                value: GetTargetPath(
+                    Spanned {
+                        span: 1771..1772,
+                        value: Constant(
+                            Identifier(
+                                "x",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1775..1794,
+                value: ToggleQuality,
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1796..1812,
+                value: Trace(
+                    Spanned {
+                        span: 1802..1811,
+                        value: Constant(
+                            String(
+                                "message",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1814..1828,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 1826..1827,
+                        value: Constant(
+                            Identifier(
+                                "x",
+                            ),
+                        ),
+                    },
+                    url: Spanned {
+                        span: 1814..1828,
+                        value: Constant(
+                            String(
+                                "",
+                            ),
+                        ),
+                    },
+                    load_variables: false,
+                    load_target: true,
+                    method: None,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1830..1847,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 1830..1847,
+                        value: BinaryOperator(
+                            StringAdd,
+                            Spanned {
+                                span: 1830..1847,
+                                value: Constant(
+                                    String(
+                                        "_level",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1845..1846,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                    url: Spanned {
+                        span: 1830..1847,
+                        value: Constant(
+                            String(
+                                "",
+                            ),
+                        ),
+                    },
+                    load_variables: false,
+                    load_target: false,
+                    method: None,
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1849..1868,
+                value: GetUrl {
+                    target: Spanned {
+                        span: 1849..1868,
+                        value: Constant(
+                            String(
+                                "_level123",
+                            ),
+                        ),
+                    },
+                    url: Spanned {
+                        span: 1849..1868,
+                        value: Constant(
+                            String(
+                                "",
+                            ),
+                        ),
+                    },
+                    load_variables: false,
+                    load_target: false,
+                    method: None,
+                },
+            },
+        ),
+    ],
+    interfaces: [],
+    classes: [],
+    custom_pcodes: [],
+    compile_options: CompileOptions {
+        swf_version: 15,
+        optimizations: OptimizationOptions {
+            fold_constants: true,
+            promote_variables_to_registers: true,
+        },
+    },
+}

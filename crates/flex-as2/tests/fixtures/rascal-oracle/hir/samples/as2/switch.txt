@@ -1,0 +1,322 @@
+Program {
+    initial_script: [
+        Switch {
+            target: Spanned {
+                span: 7..8,
+                value: Constant(
+                    Identifier(
+                        "x",
+                    ),
+                ),
+            },
+            elements: [
+                Case(
+                    Spanned {
+                        span: 18..19,
+                        value: Constant(
+                            Integer(
+                                1,
+                            ),
+                        ),
+                    },
+                ),
+                Statement(
+                    Expr(
+                        Spanned {
+                            span: 21..32,
+                            value: Trace(
+                                Spanned {
+                                    span: 27..31,
+                                    value: Constant(
+                                        String(
+                                            "1!",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                ),
+                Case(
+                    Spanned {
+                        span: 40..41,
+                        value: Constant(
+                            Integer(
+                                2,
+                            ),
+                        ),
+                    },
+                ),
+                Statement(
+                    Block(
+                        [
+                            Expr(
+                                Spanned {
+                                    span: 47..63,
+                                    value: Trace(
+                                        Spanned {
+                                            span: 53..62,
+                                            value: Constant(
+                                                String(
+                                                    "1 or 2!",
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                            Break,
+                        ],
+                    ),
+                ),
+                Case(
+                    Spanned {
+                        span: 83..84,
+                        value: Constant(
+                            Identifier(
+                                "c",
+                            ),
+                        ),
+                    },
+                ),
+                Statement(
+                    Block(
+                        [
+                            Expr(
+                                Spanned {
+                                    span: 90..101,
+                                    value: Trace(
+                                        Spanned {
+                                            span: 96..100,
+                                            value: Constant(
+                                                String(
+                                                    "c!",
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                        ],
+                    ),
+                ),
+                Default,
+                Statement(
+                    Expr(
+                        Spanned {
+                            span: 118..140,
+                            value: Trace(
+                                Spanned {
+                                    span: 124..139,
+                                    value: Constant(
+                                        String(
+                                            "c or default!",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                ),
+                Statement(
+                    Expr(
+                        Spanned {
+                            span: 143..182,
+                            value: Trace(
+                                Spanned {
+                                    span: 149..181,
+                                    value: Constant(
+                                        String(
+                                            "still c or default! no braces!",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                ),
+                Statement(
+                    Break,
+                ),
+                Case(
+                    Spanned {
+                        span: 198..202,
+                        value: Constant(
+                            Identifier(
+                                "null",
+                            ),
+                        ),
+                    },
+                ),
+                Statement(
+                    Expr(
+                        Spanned {
+                            span: 206..220,
+                            value: Trace(
+                                Spanned {
+                                    span: 212..219,
+                                    value: Constant(
+                                        String(
+                                            "null!",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                ),
+            ],
+        },
+        Expr(
+            Spanned {
+                span: 224..235,
+                value: Trace(
+                    Spanned {
+                        span: 230..234,
+                        value: Constant(
+                            String(
+                                "--",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Switch {
+            target: Spanned {
+                span: 244..245,
+                value: Constant(
+                    Identifier(
+                        "x",
+                    ),
+                ),
+            },
+            elements: [
+                Statement(
+                    Expr(
+                        Spanned {
+                            span: 250..267,
+                            value: Trace(
+                                Spanned {
+                                    span: 256..266,
+                                    value: Constant(
+                                        String(
+                                            "no case!",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                ),
+            ],
+        },
+        Expr(
+            Spanned {
+                span: 270..281,
+                value: Trace(
+                    Spanned {
+                        span: 276..280,
+                        value: Constant(
+                            String(
+                                "--",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Switch {
+            target: Spanned {
+                span: 290..291,
+                value: Constant(
+                    Identifier(
+                        "x",
+                    ),
+                ),
+            },
+            elements: [
+                Default,
+                Statement(
+                    Expr(
+                        Spanned {
+                            span: 305..327,
+                            value: Trace(
+                                Spanned {
+                                    span: 311..326,
+                                    value: Constant(
+                                        String(
+                                            "only default!",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                ),
+            ],
+        },
+        Expr(
+            Spanned {
+                span: 330..341,
+                value: Trace(
+                    Spanned {
+                        span: 336..340,
+                        value: Constant(
+                            String(
+                                "--",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Switch {
+            target: Spanned {
+                span: 350..351,
+                value: Constant(
+                    Identifier(
+                        "x",
+                    ),
+                ),
+            },
+            elements: [
+                Case(
+                    Spanned {
+                        span: 361..365,
+                        value: Constant(
+                            Boolean(
+                                true,
+                            ),
+                        ),
+                    },
+                ),
+            ],
+        },
+        Expr(
+            Spanned {
+                span: 369..381,
+                value: Trace(
+                    Spanned {
+                        span: 375..380,
+                        value: Constant(
+                            String(
+                                "end",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+    ],
+    interfaces: [],
+    classes: [],
+    custom_pcodes: [],
+    compile_options: CompileOptions {
+        swf_version: 15,
+        optimizations: OptimizationOptions {
+            fold_constants: true,
+            promote_variables_to_registers: true,
+        },
+    },
+}

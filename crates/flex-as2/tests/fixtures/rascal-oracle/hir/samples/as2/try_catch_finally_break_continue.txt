@@ -1,0 +1,496 @@
+Program {
+    initial_script: [
+        ForIn {
+            condition: Classic {
+                initialize: Some(
+                    Declare(
+                        Declaration {
+                            name: Spanned {
+                                span: 9..10,
+                                value: "i",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 13..14,
+                                    value: Constant(
+                                        Integer(
+                                            0,
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    ),
+                ),
+                condition: [
+                    Spanned {
+                        span: 16..21,
+                        value: BinaryOperator(
+                            LessThan,
+                            Spanned {
+                                span: 16..17,
+                                value: Constant(
+                                    Identifier(
+                                        "i",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 20..21,
+                                value: Constant(
+                                    Integer(
+                                        6,
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ],
+                update: [
+                    Spanned {
+                        span: 24..26,
+                        value: UnaryOperator(
+                            Increment(
+                                Postfix,
+                            ),
+                            Spanned {
+                                span: 23..24,
+                                value: Constant(
+                                    Identifier(
+                                        "i",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ],
+            },
+            body: Block(
+                [
+                    Expr(
+                        Spanned {
+                            span: 34..54,
+                            value: Trace(
+                                Spanned {
+                                    span: 40..53,
+                                    value: BinaryOperator(
+                                        Add,
+                                        Spanned {
+                                            span: 40..49,
+                                            value: Constant(
+                                                String(
+                                                    "loop i=",
+                                                ),
+                                            ),
+                                        },
+                                        Spanned {
+                                            span: 52..53,
+                                            value: Constant(
+                                                Identifier(
+                                                    "i",
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                    Try(
+                        TryCatch {
+                            try_body: [
+                                Expr(
+                                    Spanned {
+                                        span: 74..95,
+                                        value: Trace(
+                                            Spanned {
+                                                span: 80..94,
+                                                value: BinaryOperator(
+                                                    Add,
+                                                    Spanned {
+                                                        span: 80..90,
+                                                        value: Constant(
+                                                            String(
+                                                                "  try:i=",
+                                                            ),
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 93..94,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "i",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                                If {
+                                    condition: Spanned {
+                                        span: 109..115,
+                                        value: BinaryOperator(
+                                            Equal,
+                                            Spanned {
+                                                span: 109..110,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "i",
+                                                    ),
+                                                ),
+                                            },
+                                            Spanned {
+                                                span: 114..115,
+                                                value: Constant(
+                                                    Integer(
+                                                        1,
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                    yes: Block(
+                                        [
+                                            Continue,
+                                        ],
+                                    ),
+                                    no: None,
+                                },
+                                If {
+                                    condition: Spanned {
+                                        span: 203..209,
+                                        value: BinaryOperator(
+                                            Equal,
+                                            Spanned {
+                                                span: 203..204,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "i",
+                                                    ),
+                                                ),
+                                            },
+                                            Spanned {
+                                                span: 208..209,
+                                                value: Constant(
+                                                    Integer(
+                                                        2,
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                    yes: Block(
+                                        [
+                                            Throw(
+                                                [
+                                                    Spanned {
+                                                        span: 292..300,
+                                                        value: Constant(
+                                                            String(
+                                                                "boom@2",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ],
+                                            ),
+                                        ],
+                                    ),
+                                    no: None,
+                                },
+                                If {
+                                    condition: Spanned {
+                                        span: 324..330,
+                                        value: BinaryOperator(
+                                            Equal,
+                                            Spanned {
+                                                span: 324..325,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "i",
+                                                    ),
+                                                ),
+                                            },
+                                            Spanned {
+                                                span: 329..330,
+                                                value: Constant(
+                                                    Integer(
+                                                        4,
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                    yes: Block(
+                                        [
+                                            Throw(
+                                                [
+                                                    Spanned {
+                                                        span: 419..427,
+                                                        value: Constant(
+                                                            String(
+                                                                "boom@4",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ],
+                                            ),
+                                        ],
+                                    ),
+                                    no: None,
+                                },
+                            ],
+                            typed_catches: [],
+                            catch_all: Some(
+                                Catch {
+                                    name: Spanned {
+                                        span: 452..453,
+                                        value: "e",
+                                    },
+                                    body: [
+                                        Expr(
+                                            Spanned {
+                                                span: 465..486,
+                                                value: Trace(
+                                                    Spanned {
+                                                        span: 471..485,
+                                                        value: BinaryOperator(
+                                                            Add,
+                                                            Spanned {
+                                                                span: 471..481,
+                                                                value: Constant(
+                                                                    String(
+                                                                        "  catch:",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                            Spanned {
+                                                                span: 484..485,
+                                                                value: Constant(
+                                                                    Identifier(
+                                                                        "e",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                        ),
+                                        If {
+                                            condition: Spanned {
+                                                span: 500..513,
+                                                value: BinaryOperator(
+                                                    Equal,
+                                                    Spanned {
+                                                        span: 500..501,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "e",
+                                                            ),
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 505..513,
+                                                        value: Constant(
+                                                            String(
+                                                                "boom@2",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                            yes: Block(
+                                                [
+                                                    Break,
+                                                ],
+                                            ),
+                                            no: None,
+                                        },
+                                        If {
+                                            condition: Spanned {
+                                                span: 605..618,
+                                                value: BinaryOperator(
+                                                    Equal,
+                                                    Spanned {
+                                                        span: 605..606,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "e",
+                                                            ),
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 610..618,
+                                                        value: Constant(
+                                                            String(
+                                                                "boom@4",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                            yes: Block(
+                                                [
+                                                    Continue,
+                                                ],
+                                            ),
+                                            no: None,
+                                        },
+                                    ],
+                                },
+                            ),
+                            finally: [
+                                Expr(
+                                    Spanned {
+                                        span: 728..753,
+                                        value: Trace(
+                                            Spanned {
+                                                span: 734..752,
+                                                value: BinaryOperator(
+                                                    Add,
+                                                    Spanned {
+                                                        span: 734..748,
+                                                        value: Constant(
+                                                            String(
+                                                                "  finally:i=",
+                                                            ),
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 751..752,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "i",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                                If {
+                                    condition: Spanned {
+                                        span: 843..849,
+                                        value: BinaryOperator(
+                                            Equal,
+                                            Spanned {
+                                                span: 843..844,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "i",
+                                                    ),
+                                                ),
+                                            },
+                                            Spanned {
+                                                span: 848..849,
+                                                value: Constant(
+                                                    Integer(
+                                                        3,
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                    yes: Block(
+                                        [
+                                            Continue,
+                                        ],
+                                    ),
+                                    no: None,
+                                },
+                                If {
+                                    condition: Spanned {
+                                        span: 897..903,
+                                        value: BinaryOperator(
+                                            Equal,
+                                            Spanned {
+                                                span: 897..898,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "i",
+                                                    ),
+                                                ),
+                                            },
+                                            Spanned {
+                                                span: 902..903,
+                                                value: Constant(
+                                                    Integer(
+                                                        5,
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                    yes: Block(
+                                        [
+                                            Break,
+                                        ],
+                                    ),
+                                    no: None,
+                                },
+                            ],
+                        },
+                    ),
+                    Expr(
+                        Spanned {
+                            span: 947..988,
+                            value: Trace(
+                                Spanned {
+                                    span: 953..987,
+                                    value: BinaryOperator(
+                                        Add,
+                                        Spanned {
+                                            span: 953..983,
+                                            value: Constant(
+                                                String(
+                                                    "  after try/catch/finally i=",
+                                                ),
+                                            ),
+                                        },
+                                        Spanned {
+                                            span: 986..987,
+                                            value: Constant(
+                                                Identifier(
+                                                    "i",
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                ],
+            ),
+        },
+        Expr(
+            Spanned {
+                span: 993..1006,
+                value: Trace(
+                    Spanned {
+                        span: 999..1005,
+                        value: Constant(
+                            String(
+                                "done",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+    ],
+    interfaces: [],
+    classes: [],
+    custom_pcodes: [],
+    compile_options: CompileOptions {
+        swf_version: 15,
+        optimizations: OptimizationOptions {
+            fold_constants: true,
+            promote_variables_to_registers: true,
+        },
+    },
+}

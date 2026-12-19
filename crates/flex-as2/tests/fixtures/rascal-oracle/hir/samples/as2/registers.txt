@@ -1,0 +1,620 @@
+Program {
+    initial_script: [
+        Expr(
+            Spanned {
+                span: 0..147,
+                value: Function(
+                    Function {
+                        signature: FunctionSignature {
+                            name: None,
+                            args: [
+                                FunctionArgument {
+                                    name: "a",
+                                    type_name: None,
+                                    register: Some(
+                                        7,
+                                    ),
+                                },
+                                FunctionArgument {
+                                    name: "b",
+                                    type_name: None,
+                                    register: None,
+                                },
+                            ],
+                            return_type: None,
+                        },
+                        body: [
+                            Expr(
+                                Spanned {
+                                    span: 21..32,
+                                    value: Trace(
+                                        Spanned {
+                                            span: 27..31,
+                                            value: Constant(
+                                                Register(
+                                                    1,
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                            Expr(
+                                Spanned {
+                                    span: 38..54,
+                                    value: Trace(
+                                        Spanned {
+                                            span: 44..53,
+                                            value: Constant(
+                                                Register(
+                                                    2,
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                            Expr(
+                                Spanned {
+                                    span: 60..72,
+                                    value: Trace(
+                                        Spanned {
+                                            span: 66..71,
+                                            value: Constant(
+                                                Register(
+                                                    3,
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                            Expr(
+                                Spanned {
+                                    span: 78..90,
+                                    value: Trace(
+                                        Spanned {
+                                            span: 84..89,
+                                            value: Constant(
+                                                Register(
+                                                    4,
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                            Expr(
+                                Spanned {
+                                    span: 96..110,
+                                    value: Trace(
+                                        Spanned {
+                                            span: 102..109,
+                                            value: Constant(
+                                                Register(
+                                                    5,
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                            Expr(
+                                Spanned {
+                                    span: 116..130,
+                                    value: Trace(
+                                        Spanned {
+                                            span: 122..129,
+                                            value: Constant(
+                                                Register(
+                                                    6,
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                            Expr(
+                                Spanned {
+                                    span: 136..144,
+                                    value: Trace(
+                                        Spanned {
+                                            span: 142..143,
+                                            value: Constant(
+                                                Register(
+                                                    7,
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                        ],
+                        scope: Scope {
+                            defined_variables: {
+                                "this": Variable {
+                                    used: true,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "arguments": Variable {
+                                    used: true,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "super": Variable {
+                                    used: true,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "_root": Variable {
+                                    used: true,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "_parent": Variable {
+                                    used: true,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "_global": Variable {
+                                    used: true,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "a": Variable {
+                                    used: true,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "b": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                            },
+                            referenced_variables: {},
+                            could_reference_anything: false,
+                        },
+                        register_count: 8,
+                        preload_this: true,
+                        suppress_this: false,
+                        preload_arguments: true,
+                        suppress_arguments: false,
+                        preload_super: true,
+                        suppress_super: false,
+                        preload_root: true,
+                        preload_parent: true,
+                        preload_global: true,
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 148..334,
+                value: Function(
+                    Function {
+                        signature: FunctionSignature {
+                            name: None,
+                            args: [
+                                FunctionArgument {
+                                    name: "a",
+                                    type_name: None,
+                                    register: None,
+                                },
+                                FunctionArgument {
+                                    name: "b",
+                                    type_name: None,
+                                    register: None,
+                                },
+                            ],
+                            return_type: None,
+                        },
+                        body: [
+                            Expr(
+                                Spanned {
+                                    span: 169..180,
+                                    value: Trace(
+                                        Spanned {
+                                            span: 175..179,
+                                            value: Constant(
+                                                Identifier(
+                                                    "this",
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                            Expr(
+                                Spanned {
+                                    span: 186..202,
+                                    value: Trace(
+                                        Spanned {
+                                            span: 192..201,
+                                            value: Constant(
+                                                Identifier(
+                                                    "arguments",
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                            Expr(
+                                Spanned {
+                                    span: 208..220,
+                                    value: Trace(
+                                        Spanned {
+                                            span: 214..219,
+                                            value: Constant(
+                                                Identifier(
+                                                    "super",
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                            Expr(
+                                Spanned {
+                                    span: 226..238,
+                                    value: Trace(
+                                        Spanned {
+                                            span: 232..237,
+                                            value: Constant(
+                                                Identifier(
+                                                    "_root",
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                            Expr(
+                                Spanned {
+                                    span: 244..258,
+                                    value: Trace(
+                                        Spanned {
+                                            span: 250..257,
+                                            value: Constant(
+                                                Identifier(
+                                                    "_parent",
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                            Expr(
+                                Spanned {
+                                    span: 264..278,
+                                    value: Trace(
+                                        Spanned {
+                                            span: 270..277,
+                                            value: Constant(
+                                                Identifier(
+                                                    "_global",
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                            Expr(
+                                Spanned {
+                                    span: 284..292,
+                                    value: Trace(
+                                        Spanned {
+                                            span: 290..291,
+                                            value: Constant(
+                                                Identifier(
+                                                    "a",
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                            Expr(
+                                Spanned {
+                                    span: 298..306,
+                                    value: GetVariable(
+                                        Spanned {
+                                            span: 303..305,
+                                            value: Constant(
+                                                String(
+                                                    "",
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                        ],
+                        scope: Scope {
+                            defined_variables: {
+                                "this": Variable {
+                                    used: true,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "arguments": Variable {
+                                    used: true,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "super": Variable {
+                                    used: true,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "_root": Variable {
+                                    used: true,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "_parent": Variable {
+                                    used: true,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "_global": Variable {
+                                    used: true,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "a": Variable {
+                                    used: true,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "b": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                            },
+                            referenced_variables: {},
+                            could_reference_anything: true,
+                        },
+                        register_count: 0,
+                        preload_this: false,
+                        suppress_this: false,
+                        preload_arguments: false,
+                        suppress_arguments: false,
+                        preload_super: false,
+                        suppress_super: false,
+                        preload_root: false,
+                        preload_parent: false,
+                        preload_global: false,
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 336..365,
+                value: Function(
+                    Function {
+                        signature: FunctionSignature {
+                            name: None,
+                            args: [
+                                FunctionArgument {
+                                    name: "a",
+                                    type_name: None,
+                                    register: None,
+                                },
+                                FunctionArgument {
+                                    name: "b",
+                                    type_name: None,
+                                    register: None,
+                                },
+                            ],
+                            return_type: None,
+                        },
+                        body: [
+                            Block(
+                                [],
+                            ),
+                        ],
+                        scope: Scope {
+                            defined_variables: {
+                                "this": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "arguments": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "super": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "_root": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "_parent": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "_global": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "a": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "b": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "c": Variable {
+                                    used: true,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                            },
+                            referenced_variables: {},
+                            could_reference_anything: false,
+                        },
+                        register_count: 2,
+                        preload_this: false,
+                        suppress_this: true,
+                        preload_arguments: false,
+                        suppress_arguments: true,
+                        preload_super: false,
+                        suppress_super: true,
+                        preload_root: false,
+                        preload_parent: false,
+                        preload_global: false,
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 367..439,
+                value: Function(
+                    Function {
+                        signature: FunctionSignature {
+                            name: None,
+                            args: [
+                                FunctionArgument {
+                                    name: "a",
+                                    type_name: None,
+                                    register: None,
+                                },
+                                FunctionArgument {
+                                    name: "b",
+                                    type_name: None,
+                                    register: None,
+                                },
+                            ],
+                            return_type: None,
+                        },
+                        body: [
+                            Declare(
+                                Declaration {
+                                    name: Spanned {
+                                        span: 392..393,
+                                        value: "c",
+                                    },
+                                    value: Some(
+                                        Spanned {
+                                            span: 396..397,
+                                            value: Constant(
+                                                Integer(
+                                                    2,
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                    type_name: None,
+                                },
+                            ),
+                            Expr(
+                                Spanned {
+                                    span: 403..411,
+                                    value: GetVariable(
+                                        Spanned {
+                                            span: 408..410,
+                                            value: Constant(
+                                                String(
+                                                    "",
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                        ],
+                        scope: Scope {
+                            defined_variables: {
+                                "this": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "arguments": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "super": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "_root": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "_parent": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "_global": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "a": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "b": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "c": Variable {
+                                    used: true,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                            },
+                            referenced_variables: {},
+                            could_reference_anything: true,
+                        },
+                        register_count: 0,
+                        preload_this: false,
+                        suppress_this: false,
+                        preload_arguments: false,
+                        suppress_arguments: false,
+                        preload_super: false,
+                        suppress_super: false,
+                        preload_root: false,
+                        preload_parent: false,
+                        preload_global: false,
+                    },
+                ),
+            },
+        ),
+    ],
+    interfaces: [],
+    classes: [],
+    custom_pcodes: [],
+    compile_options: CompileOptions {
+        swf_version: 15,
+        optimizations: OptimizationOptions {
+            fold_constants: true,
+            promote_variables_to_registers: true,
+        },
+    },
+}

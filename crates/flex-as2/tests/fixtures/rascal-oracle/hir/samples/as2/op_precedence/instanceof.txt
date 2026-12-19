@@ -1,0 +1,88 @@
+Program {
+    initial_script: [
+        Declare(
+            Declaration {
+                name: Spanned {
+                    span: 4..5,
+                    value: "x",
+                },
+                value: Some(
+                    Spanned {
+                        span: 8..54,
+                        value: BinaryOperator(
+                            LogicalAnd,
+                            Spanned {
+                                span: 8..32,
+                                value: BinaryOperator(
+                                    InstanceOf,
+                                    Spanned {
+                                        span: 8..17,
+                                        value: Constant(
+                                            Identifier(
+                                                "toCompare",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 29..32,
+                                        value: Constant(
+                                            Identifier(
+                                                "Foo",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                            Spanned {
+                                span: 45..54,
+                                value: BinaryOperator(
+                                    Equal,
+                                    Spanned {
+                                        span: 45..47,
+                                        value: Field(
+                                            Spanned {
+                                                span: 36..45,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "toCompare",
+                                                    ),
+                                                ),
+                                            },
+                                            Spanned {
+                                                span: 46..47,
+                                                value: Constant(
+                                                    String(
+                                                        "x",
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 51..54,
+                                        value: Constant(
+                                            Integer(
+                                                123,
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                        ),
+                    },
+                ),
+                type_name: None,
+            },
+        ),
+    ],
+    interfaces: [],
+    classes: [],
+    custom_pcodes: [],
+    compile_options: CompileOptions {
+        swf_version: 15,
+        optimizations: OptimizationOptions {
+            fold_constants: true,
+            promote_variables_to_registers: true,
+        },
+    },
+}

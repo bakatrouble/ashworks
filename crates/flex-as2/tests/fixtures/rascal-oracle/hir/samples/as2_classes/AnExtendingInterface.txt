@@ -1,0 +1,37 @@
+Program {
+    initial_script: [],
+    interfaces: [
+        Interface {
+            name: "AnExtendingInterface",
+            extends: Some(
+                "AnEmptyInterface",
+            ),
+            functions: {
+                "test": FunctionSignature {
+                    name: Some(
+                        Spanned {
+                            span: 71..75,
+                            value: "test",
+                        },
+                    ),
+                    args: [],
+                    return_type: None,
+                },
+            },
+        },
+        Interface {
+            name: "AnEmptyInterface",
+            extends: None,
+            functions: {},
+        },
+    ],
+    classes: [],
+    custom_pcodes: [],
+    compile_options: CompileOptions {
+        swf_version: 15,
+        optimizations: OptimizationOptions {
+            fold_constants: true,
+            promote_variables_to_registers: true,
+        },
+    },
+}

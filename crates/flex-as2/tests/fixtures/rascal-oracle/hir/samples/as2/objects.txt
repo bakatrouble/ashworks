@@ -1,0 +1,322 @@
+Program {
+    initial_script: [
+        Declare(
+            Declaration {
+                name: Spanned {
+                    span: 4..5,
+                    value: "o",
+                },
+                value: Some(
+                    Spanned {
+                        span: 8..25,
+                        value: InitObject(
+                            [
+                                (
+                                    "a",
+                                    Spanned {
+                                        span: 12..13,
+                                        value: Constant(
+                                            Integer(
+                                                1,
+                                            ),
+                                        ),
+                                    },
+                                ),
+                                (
+                                    "b",
+                                    Spanned {
+                                        span: 18..24,
+                                        value: Constant(
+                                            Identifier(
+                                                "Object",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            ],
+                        ),
+                    },
+                ),
+                type_name: None,
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 27..47,
+                value: Trace(
+                    Spanned {
+                        span: 33..46,
+                        value: BinaryOperator(
+                            Add,
+                            Spanned {
+                                span: 33..40,
+                                value: Constant(
+                                    String(
+                                        "o.a: ",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 44..46,
+                                value: Field(
+                                    Spanned {
+                                        span: 43..44,
+                                        value: Constant(
+                                            Identifier(
+                                                "o",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 45..46,
+                                        value: Constant(
+                                            String(
+                                                "a",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 49..69,
+                value: Trace(
+                    Spanned {
+                        span: 55..68,
+                        value: BinaryOperator(
+                            Add,
+                            Spanned {
+                                span: 55..62,
+                                value: Constant(
+                                    String(
+                                        "o.b: ",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 66..68,
+                                value: Field(
+                                    Spanned {
+                                        span: 65..66,
+                                        value: Constant(
+                                            Identifier(
+                                                "o",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 67..68,
+                                        value: Constant(
+                                            String(
+                                                "b",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 71..109,
+                value: Trace(
+                    Spanned {
+                        span: 77..99,
+                        value: BinaryOperator(
+                            Add,
+                            Spanned {
+                                span: 77..93,
+                                value: Constant(
+                                    String(
+                                        "new Object(): ",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 96..99,
+                                value: New {
+                                    name: Spanned {
+                                        span: 100..106,
+                                        value: Constant(
+                                            Identifier(
+                                                "Object",
+                                            ),
+                                        ),
+                                    },
+                                    args: [],
+                                },
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 111..179,
+                value: Trace(
+                    Spanned {
+                        span: 117..177,
+                        value: BinaryOperator(
+                            Add,
+                            Spanned {
+                                span: 117..148,
+                                value: Constant(
+                                    String(
+                                        "new Object(1, 2, {}, false): ",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 151..177,
+                                value: New {
+                                    name: Spanned {
+                                        span: 155..161,
+                                        value: Constant(
+                                            Identifier(
+                                                "Object",
+                                            ),
+                                        ),
+                                    },
+                                    args: [
+                                        Spanned {
+                                            span: 162..163,
+                                            value: Constant(
+                                                Integer(
+                                                    1,
+                                                ),
+                                            ),
+                                        },
+                                        Spanned {
+                                            span: 165..166,
+                                            value: Constant(
+                                                Integer(
+                                                    2,
+                                                ),
+                                            ),
+                                        },
+                                        Spanned {
+                                            span: 168..170,
+                                            value: InitObject(
+                                                [],
+                                            ),
+                                        },
+                                        Spanned {
+                                            span: 172..177,
+                                            value: Constant(
+                                                Boolean(
+                                                    false,
+                                                ),
+                                            ),
+                                        },
+                                    ],
+                                },
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 181..215,
+                value: Trace(
+                    Spanned {
+                        span: 187..214,
+                        value: BinaryOperator(
+                            Add,
+                            Spanned {
+                                span: 187..201,
+                                value: Constant(
+                                    String(
+                                        "new Object: ",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 204..214,
+                                value: New {
+                                    name: Spanned {
+                                        span: 208..214,
+                                        value: Constant(
+                                            Identifier(
+                                                "Object",
+                                            ),
+                                        ),
+                                    },
+                                    args: [],
+                                },
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 217..249,
+                value: Trace(
+                    Spanned {
+                        span: 223..242,
+                        value: BinaryOperator(
+                            Add,
+                            Spanned {
+                                span: 223..236,
+                                value: Constant(
+                                    String(
+                                        "new o.b(): ",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 239..242,
+                                value: New {
+                                    name: Spanned {
+                                        span: 244..246,
+                                        value: Field(
+                                            Spanned {
+                                                span: 243..244,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "o",
+                                                    ),
+                                                ),
+                                            },
+                                            Spanned {
+                                                span: 245..246,
+                                                value: Constant(
+                                                    String(
+                                                        "b",
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                    args: [],
+                                },
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+    ],
+    interfaces: [],
+    classes: [],
+    custom_pcodes: [],
+    compile_options: CompileOptions {
+        swf_version: 15,
+        optimizations: OptimizationOptions {
+            fold_constants: true,
+            promote_variables_to_registers: true,
+        },
+    },
+}

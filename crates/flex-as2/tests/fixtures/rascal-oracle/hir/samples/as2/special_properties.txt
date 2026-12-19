@@ -1,0 +1,3483 @@
+Program {
+    initial_script: [
+        Expr(
+            Spanned {
+                span: 0..17,
+                value: Trace(
+                    Spanned {
+                        span: 6..16,
+                        value: Constant(
+                            String(
+                                "-- _x --",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 19..28,
+                value: Trace(
+                    Spanned {
+                        span: 25..27,
+                        value: Constant(
+                            Identifier(
+                                "_x",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 30..43,
+                value: Trace(
+                    Spanned {
+                        span: 39..42,
+                        value: Field(
+                            Spanned {
+                                span: 36..39,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 40..42,
+                                value: Constant(
+                                    String(
+                                        "_x",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 45..61,
+                value: Trace(
+                    Spanned {
+                        span: 54..60,
+                        value: Field(
+                            Spanned {
+                                span: 51..54,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 55..59,
+                                value: Constant(
+                                    String(
+                                        "_x",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 63..91,
+                value: Trace(
+                    Spanned {
+                        span: 69..90,
+                        value: GetProperty(
+                            Spanned {
+                                span: 81..85,
+                                value: Constant(
+                                    Identifier(
+                                        "this",
+                                    ),
+                                ),
+                            },
+                            0,
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 93..121,
+                value: SetProperty(
+                    Spanned {
+                        span: 105..111,
+                        value: Constant(
+                            Identifier(
+                                "foobar",
+                            ),
+                        ),
+                    },
+                    0,
+                    Spanned {
+                        span: 117..120,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 123..131,
+                value: BinaryOperator(
+                    Assign,
+                    Spanned {
+                        span: 123..125,
+                        value: Constant(
+                            Identifier(
+                                "_x",
+                            ),
+                        ),
+                    },
+                    Spanned {
+                        span: 128..131,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 135..152,
+                value: Trace(
+                    Spanned {
+                        span: 141..151,
+                        value: Constant(
+                            String(
+                                "-- _y --",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 154..163,
+                value: Trace(
+                    Spanned {
+                        span: 160..162,
+                        value: Constant(
+                            Identifier(
+                                "_y",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 165..178,
+                value: Trace(
+                    Spanned {
+                        span: 174..177,
+                        value: Field(
+                            Spanned {
+                                span: 171..174,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 175..177,
+                                value: Constant(
+                                    String(
+                                        "_y",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 180..196,
+                value: Trace(
+                    Spanned {
+                        span: 189..195,
+                        value: Field(
+                            Spanned {
+                                span: 186..189,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 190..194,
+                                value: Constant(
+                                    String(
+                                        "_y",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 198..226,
+                value: Trace(
+                    Spanned {
+                        span: 204..225,
+                        value: GetProperty(
+                            Spanned {
+                                span: 216..220,
+                                value: Constant(
+                                    Identifier(
+                                        "this",
+                                    ),
+                                ),
+                            },
+                            1,
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 228..256,
+                value: SetProperty(
+                    Spanned {
+                        span: 240..246,
+                        value: Constant(
+                            Identifier(
+                                "foobar",
+                            ),
+                        ),
+                    },
+                    1,
+                    Spanned {
+                        span: 252..255,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 258..266,
+                value: BinaryOperator(
+                    Assign,
+                    Spanned {
+                        span: 258..260,
+                        value: Constant(
+                            Identifier(
+                                "_y",
+                            ),
+                        ),
+                    },
+                    Spanned {
+                        span: 263..266,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 270..292,
+                value: Trace(
+                    Spanned {
+                        span: 276..291,
+                        value: Constant(
+                            String(
+                                "-- _xscale --",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 294..308,
+                value: Trace(
+                    Spanned {
+                        span: 300..307,
+                        value: Constant(
+                            Identifier(
+                                "_xscale",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 310..328,
+                value: Trace(
+                    Spanned {
+                        span: 319..327,
+                        value: Field(
+                            Spanned {
+                                span: 316..319,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 320..327,
+                                value: Constant(
+                                    String(
+                                        "_xscale",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 330..351,
+                value: Trace(
+                    Spanned {
+                        span: 339..350,
+                        value: Field(
+                            Spanned {
+                                span: 336..339,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 340..349,
+                                value: Constant(
+                                    String(
+                                        "_xscale",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 353..386,
+                value: Trace(
+                    Spanned {
+                        span: 359..385,
+                        value: GetProperty(
+                            Spanned {
+                                span: 371..375,
+                                value: Constant(
+                                    Identifier(
+                                        "this",
+                                    ),
+                                ),
+                            },
+                            2,
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 388..421,
+                value: SetProperty(
+                    Spanned {
+                        span: 400..406,
+                        value: Constant(
+                            Identifier(
+                                "foobar",
+                            ),
+                        ),
+                    },
+                    2,
+                    Spanned {
+                        span: 417..420,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 423..436,
+                value: BinaryOperator(
+                    Assign,
+                    Spanned {
+                        span: 423..430,
+                        value: Constant(
+                            Identifier(
+                                "_xscale",
+                            ),
+                        ),
+                    },
+                    Spanned {
+                        span: 433..436,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 440..462,
+                value: Trace(
+                    Spanned {
+                        span: 446..461,
+                        value: Constant(
+                            String(
+                                "-- _yscale --",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 464..478,
+                value: Trace(
+                    Spanned {
+                        span: 470..477,
+                        value: Constant(
+                            Identifier(
+                                "_yscale",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 480..498,
+                value: Trace(
+                    Spanned {
+                        span: 489..497,
+                        value: Field(
+                            Spanned {
+                                span: 486..489,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 490..497,
+                                value: Constant(
+                                    String(
+                                        "_yscale",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 500..521,
+                value: Trace(
+                    Spanned {
+                        span: 509..520,
+                        value: Field(
+                            Spanned {
+                                span: 506..509,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 510..519,
+                                value: Constant(
+                                    String(
+                                        "_yscale",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 523..556,
+                value: Trace(
+                    Spanned {
+                        span: 529..555,
+                        value: GetProperty(
+                            Spanned {
+                                span: 541..545,
+                                value: Constant(
+                                    Identifier(
+                                        "this",
+                                    ),
+                                ),
+                            },
+                            3,
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 558..591,
+                value: SetProperty(
+                    Spanned {
+                        span: 570..576,
+                        value: Constant(
+                            Identifier(
+                                "foobar",
+                            ),
+                        ),
+                    },
+                    3,
+                    Spanned {
+                        span: 587..590,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 593..606,
+                value: BinaryOperator(
+                    Assign,
+                    Spanned {
+                        span: 593..600,
+                        value: Constant(
+                            Identifier(
+                                "_yscale",
+                            ),
+                        ),
+                    },
+                    Spanned {
+                        span: 603..606,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 610..638,
+                value: Trace(
+                    Spanned {
+                        span: 616..637,
+                        value: Constant(
+                            String(
+                                "-- _currentframe --",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 640..660,
+                value: Trace(
+                    Spanned {
+                        span: 646..659,
+                        value: Constant(
+                            Identifier(
+                                "_currentframe",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 662..686,
+                value: Trace(
+                    Spanned {
+                        span: 671..685,
+                        value: Field(
+                            Spanned {
+                                span: 668..671,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 672..685,
+                                value: Constant(
+                                    String(
+                                        "_currentframe",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 688..715,
+                value: Trace(
+                    Spanned {
+                        span: 697..714,
+                        value: Field(
+                            Spanned {
+                                span: 694..697,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 698..713,
+                                value: Constant(
+                                    String(
+                                        "_currentframe",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 717..756,
+                value: Trace(
+                    Spanned {
+                        span: 723..755,
+                        value: GetProperty(
+                            Spanned {
+                                span: 735..739,
+                                value: Constant(
+                                    Identifier(
+                                        "this",
+                                    ),
+                                ),
+                            },
+                            4,
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 758..797,
+                value: SetProperty(
+                    Spanned {
+                        span: 770..776,
+                        value: Constant(
+                            Identifier(
+                                "foobar",
+                            ),
+                        ),
+                    },
+                    4,
+                    Spanned {
+                        span: 793..796,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 799..818,
+                value: BinaryOperator(
+                    Assign,
+                    Spanned {
+                        span: 799..812,
+                        value: Constant(
+                            Identifier(
+                                "_currentframe",
+                            ),
+                        ),
+                    },
+                    Spanned {
+                        span: 815..818,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 822..849,
+                value: Trace(
+                    Spanned {
+                        span: 828..848,
+                        value: Constant(
+                            String(
+                                "-- _totalframes --",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 851..870,
+                value: Trace(
+                    Spanned {
+                        span: 857..869,
+                        value: Constant(
+                            Identifier(
+                                "_totalframes",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 872..895,
+                value: Trace(
+                    Spanned {
+                        span: 881..894,
+                        value: Field(
+                            Spanned {
+                                span: 878..881,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 882..894,
+                                value: Constant(
+                                    String(
+                                        "_totalframes",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 897..923,
+                value: Trace(
+                    Spanned {
+                        span: 906..922,
+                        value: Field(
+                            Spanned {
+                                span: 903..906,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 907..921,
+                                value: Constant(
+                                    String(
+                                        "_totalframes",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 925..963,
+                value: Trace(
+                    Spanned {
+                        span: 931..962,
+                        value: GetProperty(
+                            Spanned {
+                                span: 943..947,
+                                value: Constant(
+                                    Identifier(
+                                        "this",
+                                    ),
+                                ),
+                            },
+                            5,
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 965..1003,
+                value: SetProperty(
+                    Spanned {
+                        span: 977..983,
+                        value: Constant(
+                            Identifier(
+                                "foobar",
+                            ),
+                        ),
+                    },
+                    5,
+                    Spanned {
+                        span: 999..1002,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1005..1023,
+                value: BinaryOperator(
+                    Assign,
+                    Spanned {
+                        span: 1005..1017,
+                        value: Constant(
+                            Identifier(
+                                "_totalframes",
+                            ),
+                        ),
+                    },
+                    Spanned {
+                        span: 1020..1023,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1027..1048,
+                value: Trace(
+                    Spanned {
+                        span: 1033..1047,
+                        value: Constant(
+                            String(
+                                "-- _alpha --",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1050..1063,
+                value: Trace(
+                    Spanned {
+                        span: 1056..1062,
+                        value: Constant(
+                            Identifier(
+                                "_alpha",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1065..1082,
+                value: Trace(
+                    Spanned {
+                        span: 1074..1081,
+                        value: Field(
+                            Spanned {
+                                span: 1071..1074,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1075..1081,
+                                value: Constant(
+                                    String(
+                                        "_alpha",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1084..1104,
+                value: Trace(
+                    Spanned {
+                        span: 1093..1103,
+                        value: Field(
+                            Spanned {
+                                span: 1090..1093,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1094..1102,
+                                value: Constant(
+                                    String(
+                                        "_alpha",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1106..1138,
+                value: Trace(
+                    Spanned {
+                        span: 1112..1137,
+                        value: GetProperty(
+                            Spanned {
+                                span: 1124..1128,
+                                value: Constant(
+                                    Identifier(
+                                        "this",
+                                    ),
+                                ),
+                            },
+                            6,
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1140..1172,
+                value: SetProperty(
+                    Spanned {
+                        span: 1152..1158,
+                        value: Constant(
+                            Identifier(
+                                "foobar",
+                            ),
+                        ),
+                    },
+                    6,
+                    Spanned {
+                        span: 1168..1171,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1174..1186,
+                value: BinaryOperator(
+                    Assign,
+                    Spanned {
+                        span: 1174..1180,
+                        value: Constant(
+                            Identifier(
+                                "_alpha",
+                            ),
+                        ),
+                    },
+                    Spanned {
+                        span: 1183..1186,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1190..1213,
+                value: Trace(
+                    Spanned {
+                        span: 1196..1212,
+                        value: Constant(
+                            String(
+                                "-- _visible --",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1215..1230,
+                value: Trace(
+                    Spanned {
+                        span: 1221..1229,
+                        value: Constant(
+                            Identifier(
+                                "_visible",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1232..1251,
+                value: Trace(
+                    Spanned {
+                        span: 1241..1250,
+                        value: Field(
+                            Spanned {
+                                span: 1238..1241,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1242..1250,
+                                value: Constant(
+                                    String(
+                                        "_visible",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1253..1275,
+                value: Trace(
+                    Spanned {
+                        span: 1262..1274,
+                        value: Field(
+                            Spanned {
+                                span: 1259..1262,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1263..1273,
+                                value: Constant(
+                                    String(
+                                        "_visible",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1277..1311,
+                value: Trace(
+                    Spanned {
+                        span: 1283..1310,
+                        value: GetProperty(
+                            Spanned {
+                                span: 1295..1299,
+                                value: Constant(
+                                    Identifier(
+                                        "this",
+                                    ),
+                                ),
+                            },
+                            7,
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1313..1349,
+                value: SetProperty(
+                    Spanned {
+                        span: 1325..1331,
+                        value: Constant(
+                            Identifier(
+                                "foobar",
+                            ),
+                        ),
+                    },
+                    7,
+                    Spanned {
+                        span: 1343..1348,
+                        value: Constant(
+                            Boolean(
+                                false,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1351..1367,
+                value: BinaryOperator(
+                    Assign,
+                    Spanned {
+                        span: 1351..1359,
+                        value: Constant(
+                            Identifier(
+                                "_visible",
+                            ),
+                        ),
+                    },
+                    Spanned {
+                        span: 1362..1367,
+                        value: Constant(
+                            Boolean(
+                                false,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1371..1392,
+                value: Trace(
+                    Spanned {
+                        span: 1377..1391,
+                        value: Constant(
+                            String(
+                                "-- _width --",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1394..1407,
+                value: Trace(
+                    Spanned {
+                        span: 1400..1406,
+                        value: Constant(
+                            Identifier(
+                                "_width",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1409..1426,
+                value: Trace(
+                    Spanned {
+                        span: 1418..1425,
+                        value: Field(
+                            Spanned {
+                                span: 1415..1418,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1419..1425,
+                                value: Constant(
+                                    String(
+                                        "_width",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1428..1448,
+                value: Trace(
+                    Spanned {
+                        span: 1437..1447,
+                        value: Field(
+                            Spanned {
+                                span: 1434..1437,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1438..1446,
+                                value: Constant(
+                                    String(
+                                        "_width",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1450..1482,
+                value: Trace(
+                    Spanned {
+                        span: 1456..1481,
+                        value: GetProperty(
+                            Spanned {
+                                span: 1468..1472,
+                                value: Constant(
+                                    Identifier(
+                                        "this",
+                                    ),
+                                ),
+                            },
+                            8,
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1484..1516,
+                value: SetProperty(
+                    Spanned {
+                        span: 1496..1502,
+                        value: Constant(
+                            Identifier(
+                                "foobar",
+                            ),
+                        ),
+                    },
+                    8,
+                    Spanned {
+                        span: 1512..1515,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1518..1530,
+                value: BinaryOperator(
+                    Assign,
+                    Spanned {
+                        span: 1518..1524,
+                        value: Constant(
+                            Identifier(
+                                "_width",
+                            ),
+                        ),
+                    },
+                    Spanned {
+                        span: 1527..1530,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1534..1556,
+                value: Trace(
+                    Spanned {
+                        span: 1540..1555,
+                        value: Constant(
+                            String(
+                                "-- _height --",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1558..1572,
+                value: Trace(
+                    Spanned {
+                        span: 1564..1571,
+                        value: Constant(
+                            Identifier(
+                                "_height",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1574..1592,
+                value: Trace(
+                    Spanned {
+                        span: 1583..1591,
+                        value: Field(
+                            Spanned {
+                                span: 1580..1583,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1584..1591,
+                                value: Constant(
+                                    String(
+                                        "_height",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1594..1615,
+                value: Trace(
+                    Spanned {
+                        span: 1603..1614,
+                        value: Field(
+                            Spanned {
+                                span: 1600..1603,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1604..1613,
+                                value: Constant(
+                                    String(
+                                        "_height",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1617..1650,
+                value: Trace(
+                    Spanned {
+                        span: 1623..1649,
+                        value: GetProperty(
+                            Spanned {
+                                span: 1635..1639,
+                                value: Constant(
+                                    Identifier(
+                                        "this",
+                                    ),
+                                ),
+                            },
+                            9,
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1652..1685,
+                value: SetProperty(
+                    Spanned {
+                        span: 1664..1670,
+                        value: Constant(
+                            Identifier(
+                                "foobar",
+                            ),
+                        ),
+                    },
+                    9,
+                    Spanned {
+                        span: 1681..1684,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1687..1700,
+                value: BinaryOperator(
+                    Assign,
+                    Spanned {
+                        span: 1687..1694,
+                        value: Constant(
+                            Identifier(
+                                "_height",
+                            ),
+                        ),
+                    },
+                    Spanned {
+                        span: 1697..1700,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1704..1728,
+                value: Trace(
+                    Spanned {
+                        span: 1710..1727,
+                        value: Constant(
+                            String(
+                                "-- _rotation --",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1730..1746,
+                value: Trace(
+                    Spanned {
+                        span: 1736..1745,
+                        value: Constant(
+                            Identifier(
+                                "_rotation",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1748..1768,
+                value: Trace(
+                    Spanned {
+                        span: 1757..1767,
+                        value: Field(
+                            Spanned {
+                                span: 1754..1757,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1758..1767,
+                                value: Constant(
+                                    String(
+                                        "_rotation",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1770..1793,
+                value: Trace(
+                    Spanned {
+                        span: 1779..1792,
+                        value: Field(
+                            Spanned {
+                                span: 1776..1779,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1780..1791,
+                                value: Constant(
+                                    String(
+                                        "_rotation",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1795..1830,
+                value: Trace(
+                    Spanned {
+                        span: 1801..1829,
+                        value: GetProperty(
+                            Spanned {
+                                span: 1813..1817,
+                                value: Constant(
+                                    Identifier(
+                                        "this",
+                                    ),
+                                ),
+                            },
+                            10,
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1832..1867,
+                value: SetProperty(
+                    Spanned {
+                        span: 1844..1850,
+                        value: Constant(
+                            Identifier(
+                                "foobar",
+                            ),
+                        ),
+                    },
+                    10,
+                    Spanned {
+                        span: 1863..1866,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1869..1884,
+                value: BinaryOperator(
+                    Assign,
+                    Spanned {
+                        span: 1869..1878,
+                        value: Constant(
+                            Identifier(
+                                "_rotation",
+                            ),
+                        ),
+                    },
+                    Spanned {
+                        span: 1881..1884,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1888..1910,
+                value: Trace(
+                    Spanned {
+                        span: 1894..1909,
+                        value: Constant(
+                            String(
+                                "-- _target --",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1912..1926,
+                value: Trace(
+                    Spanned {
+                        span: 1918..1925,
+                        value: Constant(
+                            Identifier(
+                                "_target",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1928..1946,
+                value: Trace(
+                    Spanned {
+                        span: 1937..1945,
+                        value: Field(
+                            Spanned {
+                                span: 1934..1937,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1938..1945,
+                                value: Constant(
+                                    String(
+                                        "_target",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1948..1969,
+                value: Trace(
+                    Spanned {
+                        span: 1957..1968,
+                        value: Field(
+                            Spanned {
+                                span: 1954..1957,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1958..1967,
+                                value: Constant(
+                                    String(
+                                        "_target",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1971..2004,
+                value: Trace(
+                    Spanned {
+                        span: 1977..2003,
+                        value: GetProperty(
+                            Spanned {
+                                span: 1989..1993,
+                                value: Constant(
+                                    Identifier(
+                                        "this",
+                                    ),
+                                ),
+                            },
+                            11,
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2006..2043,
+                value: SetProperty(
+                    Spanned {
+                        span: 2018..2024,
+                        value: Constant(
+                            Identifier(
+                                "foobar",
+                            ),
+                        ),
+                    },
+                    11,
+                    Spanned {
+                        span: 2035..2042,
+                        value: Constant(
+                            String(
+                                "value",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2045..2062,
+                value: BinaryOperator(
+                    Assign,
+                    Spanned {
+                        span: 2045..2052,
+                        value: Constant(
+                            Identifier(
+                                "_target",
+                            ),
+                        ),
+                    },
+                    Spanned {
+                        span: 2055..2062,
+                        value: Constant(
+                            String(
+                                "value",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2066..2094,
+                value: Trace(
+                    Spanned {
+                        span: 2072..2093,
+                        value: Constant(
+                            String(
+                                "-- _framesloaded --",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2096..2116,
+                value: Trace(
+                    Spanned {
+                        span: 2102..2115,
+                        value: Constant(
+                            Identifier(
+                                "_framesloaded",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2118..2142,
+                value: Trace(
+                    Spanned {
+                        span: 2127..2141,
+                        value: Field(
+                            Spanned {
+                                span: 2124..2127,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 2128..2141,
+                                value: Constant(
+                                    String(
+                                        "_framesloaded",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2144..2171,
+                value: Trace(
+                    Spanned {
+                        span: 2153..2170,
+                        value: Field(
+                            Spanned {
+                                span: 2150..2153,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 2154..2169,
+                                value: Constant(
+                                    String(
+                                        "_framesloaded",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2173..2212,
+                value: Trace(
+                    Spanned {
+                        span: 2179..2211,
+                        value: GetProperty(
+                            Spanned {
+                                span: 2191..2195,
+                                value: Constant(
+                                    Identifier(
+                                        "this",
+                                    ),
+                                ),
+                            },
+                            12,
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2214..2253,
+                value: SetProperty(
+                    Spanned {
+                        span: 2226..2232,
+                        value: Constant(
+                            Identifier(
+                                "foobar",
+                            ),
+                        ),
+                    },
+                    12,
+                    Spanned {
+                        span: 2249..2252,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2255..2274,
+                value: BinaryOperator(
+                    Assign,
+                    Spanned {
+                        span: 2255..2268,
+                        value: Constant(
+                            Identifier(
+                                "_framesloaded",
+                            ),
+                        ),
+                    },
+                    Spanned {
+                        span: 2271..2274,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2278..2298,
+                value: Trace(
+                    Spanned {
+                        span: 2284..2297,
+                        value: Constant(
+                            String(
+                                "-- _name --",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2300..2312,
+                value: Trace(
+                    Spanned {
+                        span: 2306..2311,
+                        value: Constant(
+                            Identifier(
+                                "_name",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2314..2330,
+                value: Trace(
+                    Spanned {
+                        span: 2323..2329,
+                        value: Field(
+                            Spanned {
+                                span: 2320..2323,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 2324..2329,
+                                value: Constant(
+                                    String(
+                                        "_name",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2332..2351,
+                value: Trace(
+                    Spanned {
+                        span: 2341..2350,
+                        value: Field(
+                            Spanned {
+                                span: 2338..2341,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 2342..2349,
+                                value: Constant(
+                                    String(
+                                        "_name",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2353..2384,
+                value: Trace(
+                    Spanned {
+                        span: 2359..2383,
+                        value: GetProperty(
+                            Spanned {
+                                span: 2371..2375,
+                                value: Constant(
+                                    Identifier(
+                                        "this",
+                                    ),
+                                ),
+                            },
+                            13,
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2386..2421,
+                value: SetProperty(
+                    Spanned {
+                        span: 2398..2404,
+                        value: Constant(
+                            Identifier(
+                                "foobar",
+                            ),
+                        ),
+                    },
+                    13,
+                    Spanned {
+                        span: 2413..2420,
+                        value: Constant(
+                            String(
+                                "value",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2423..2438,
+                value: BinaryOperator(
+                    Assign,
+                    Spanned {
+                        span: 2423..2428,
+                        value: Constant(
+                            Identifier(
+                                "_name",
+                            ),
+                        ),
+                    },
+                    Spanned {
+                        span: 2431..2438,
+                        value: Constant(
+                            String(
+                                "value",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2442..2468,
+                value: Trace(
+                    Spanned {
+                        span: 2448..2467,
+                        value: Constant(
+                            String(
+                                "-- _droptarget --",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2470..2488,
+                value: Trace(
+                    Spanned {
+                        span: 2476..2487,
+                        value: Constant(
+                            Identifier(
+                                "_droptarget",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2490..2512,
+                value: Trace(
+                    Spanned {
+                        span: 2499..2511,
+                        value: Field(
+                            Spanned {
+                                span: 2496..2499,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 2500..2511,
+                                value: Constant(
+                                    String(
+                                        "_droptarget",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2514..2539,
+                value: Trace(
+                    Spanned {
+                        span: 2523..2538,
+                        value: Field(
+                            Spanned {
+                                span: 2520..2523,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 2524..2537,
+                                value: Constant(
+                                    String(
+                                        "_droptarget",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2541..2578,
+                value: Trace(
+                    Spanned {
+                        span: 2547..2577,
+                        value: GetProperty(
+                            Spanned {
+                                span: 2559..2563,
+                                value: Constant(
+                                    Identifier(
+                                        "this",
+                                    ),
+                                ),
+                            },
+                            14,
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2580..2621,
+                value: SetProperty(
+                    Spanned {
+                        span: 2592..2598,
+                        value: Constant(
+                            Identifier(
+                                "foobar",
+                            ),
+                        ),
+                    },
+                    14,
+                    Spanned {
+                        span: 2613..2620,
+                        value: Constant(
+                            String(
+                                "value",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2623..2644,
+                value: BinaryOperator(
+                    Assign,
+                    Spanned {
+                        span: 2623..2634,
+                        value: Constant(
+                            Identifier(
+                                "_droptarget",
+                            ),
+                        ),
+                    },
+                    Spanned {
+                        span: 2637..2644,
+                        value: Constant(
+                            String(
+                                "value",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2648..2667,
+                value: Trace(
+                    Spanned {
+                        span: 2654..2666,
+                        value: Constant(
+                            String(
+                                "-- _url --",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2669..2680,
+                value: Trace(
+                    Spanned {
+                        span: 2675..2679,
+                        value: Constant(
+                            Identifier(
+                                "_url",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2682..2697,
+                value: Trace(
+                    Spanned {
+                        span: 2691..2696,
+                        value: Field(
+                            Spanned {
+                                span: 2688..2691,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 2692..2696,
+                                value: Constant(
+                                    String(
+                                        "_url",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2699..2717,
+                value: Trace(
+                    Spanned {
+                        span: 2708..2716,
+                        value: Field(
+                            Spanned {
+                                span: 2705..2708,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 2709..2715,
+                                value: Constant(
+                                    String(
+                                        "_url",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2719..2749,
+                value: Trace(
+                    Spanned {
+                        span: 2725..2748,
+                        value: GetProperty(
+                            Spanned {
+                                span: 2737..2741,
+                                value: Constant(
+                                    Identifier(
+                                        "this",
+                                    ),
+                                ),
+                            },
+                            15,
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2751..2785,
+                value: SetProperty(
+                    Spanned {
+                        span: 2763..2769,
+                        value: Constant(
+                            Identifier(
+                                "foobar",
+                            ),
+                        ),
+                    },
+                    15,
+                    Spanned {
+                        span: 2777..2784,
+                        value: Constant(
+                            String(
+                                "value",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2787..2801,
+                value: BinaryOperator(
+                    Assign,
+                    Spanned {
+                        span: 2787..2791,
+                        value: Constant(
+                            Identifier(
+                                "_url",
+                            ),
+                        ),
+                    },
+                    Spanned {
+                        span: 2794..2801,
+                        value: Constant(
+                            String(
+                                "value",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2805..2832,
+                value: Trace(
+                    Spanned {
+                        span: 2811..2831,
+                        value: Constant(
+                            String(
+                                "-- _highquality --",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2834..2853,
+                value: Trace(
+                    Spanned {
+                        span: 2840..2852,
+                        value: Constant(
+                            Identifier(
+                                "_highquality",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2855..2878,
+                value: Trace(
+                    Spanned {
+                        span: 2864..2877,
+                        value: Field(
+                            Spanned {
+                                span: 2861..2864,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 2865..2877,
+                                value: Constant(
+                                    String(
+                                        "_highquality",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2880..2906,
+                value: Trace(
+                    Spanned {
+                        span: 2889..2905,
+                        value: Field(
+                            Spanned {
+                                span: 2886..2889,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 2890..2904,
+                                value: Constant(
+                                    String(
+                                        "_highquality",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2908..2946,
+                value: Trace(
+                    Spanned {
+                        span: 2914..2945,
+                        value: GetProperty(
+                            Spanned {
+                                span: 2926..2930,
+                                value: Constant(
+                                    Identifier(
+                                        "this",
+                                    ),
+                                ),
+                            },
+                            16,
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2948..2986,
+                value: SetProperty(
+                    Spanned {
+                        span: 2960..2966,
+                        value: Constant(
+                            Identifier(
+                                "foobar",
+                            ),
+                        ),
+                    },
+                    16,
+                    Spanned {
+                        span: 2982..2985,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2988..3006,
+                value: BinaryOperator(
+                    Assign,
+                    Spanned {
+                        span: 2988..3000,
+                        value: Constant(
+                            Identifier(
+                                "_highquality",
+                            ),
+                        ),
+                    },
+                    Spanned {
+                        span: 3003..3006,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3010..3035,
+                value: Trace(
+                    Spanned {
+                        span: 3016..3034,
+                        value: Constant(
+                            String(
+                                "-- _focusrect --",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3037..3054,
+                value: Trace(
+                    Spanned {
+                        span: 3043..3053,
+                        value: Constant(
+                            Identifier(
+                                "_focusrect",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3056..3077,
+                value: Trace(
+                    Spanned {
+                        span: 3065..3076,
+                        value: Field(
+                            Spanned {
+                                span: 3062..3065,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 3066..3076,
+                                value: Constant(
+                                    String(
+                                        "_focusrect",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3079..3103,
+                value: Trace(
+                    Spanned {
+                        span: 3088..3102,
+                        value: Field(
+                            Spanned {
+                                span: 3085..3088,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 3089..3101,
+                                value: Constant(
+                                    String(
+                                        "_focusrect",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3105..3141,
+                value: Trace(
+                    Spanned {
+                        span: 3111..3140,
+                        value: GetProperty(
+                            Spanned {
+                                span: 3123..3127,
+                                value: Constant(
+                                    Identifier(
+                                        "this",
+                                    ),
+                                ),
+                            },
+                            17,
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3143..3179,
+                value: SetProperty(
+                    Spanned {
+                        span: 3155..3161,
+                        value: Constant(
+                            Identifier(
+                                "foobar",
+                            ),
+                        ),
+                    },
+                    17,
+                    Spanned {
+                        span: 3175..3178,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3181..3198,
+                value: BinaryOperator(
+                    Assign,
+                    Spanned {
+                        span: 3181..3191,
+                        value: Constant(
+                            Identifier(
+                                "_focusrect",
+                            ),
+                        ),
+                    },
+                    Spanned {
+                        span: 3194..3198,
+                        value: Constant(
+                            Boolean(
+                                true,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3202..3230,
+                value: Trace(
+                    Spanned {
+                        span: 3208..3229,
+                        value: Constant(
+                            String(
+                                "-- _soundbuftime --",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3232..3252,
+                value: Trace(
+                    Spanned {
+                        span: 3238..3251,
+                        value: Constant(
+                            Identifier(
+                                "_soundbuftime",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3254..3278,
+                value: Trace(
+                    Spanned {
+                        span: 3263..3277,
+                        value: Field(
+                            Spanned {
+                                span: 3260..3263,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 3264..3277,
+                                value: Constant(
+                                    String(
+                                        "_soundbuftime",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3280..3307,
+                value: Trace(
+                    Spanned {
+                        span: 3289..3306,
+                        value: Field(
+                            Spanned {
+                                span: 3286..3289,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 3290..3305,
+                                value: Constant(
+                                    String(
+                                        "_soundbuftime",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3309..3348,
+                value: Trace(
+                    Spanned {
+                        span: 3315..3347,
+                        value: GetProperty(
+                            Spanned {
+                                span: 3327..3331,
+                                value: Constant(
+                                    Identifier(
+                                        "this",
+                                    ),
+                                ),
+                            },
+                            18,
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3350..3389,
+                value: SetProperty(
+                    Spanned {
+                        span: 3362..3368,
+                        value: Constant(
+                            Identifier(
+                                "foobar",
+                            ),
+                        ),
+                    },
+                    18,
+                    Spanned {
+                        span: 3385..3388,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3391..3410,
+                value: BinaryOperator(
+                    Assign,
+                    Spanned {
+                        span: 3391..3404,
+                        value: Constant(
+                            Identifier(
+                                "_soundbuftime",
+                            ),
+                        ),
+                    },
+                    Spanned {
+                        span: 3407..3410,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3414..3437,
+                value: Trace(
+                    Spanned {
+                        span: 3420..3436,
+                        value: Constant(
+                            String(
+                                "-- _quality --",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3439..3454,
+                value: Trace(
+                    Spanned {
+                        span: 3445..3453,
+                        value: Constant(
+                            Identifier(
+                                "_quality",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3456..3475,
+                value: Trace(
+                    Spanned {
+                        span: 3465..3474,
+                        value: Field(
+                            Spanned {
+                                span: 3462..3465,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 3466..3474,
+                                value: Constant(
+                                    String(
+                                        "_quality",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3477..3499,
+                value: Trace(
+                    Spanned {
+                        span: 3486..3498,
+                        value: Field(
+                            Spanned {
+                                span: 3483..3486,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 3487..3497,
+                                value: Constant(
+                                    String(
+                                        "_quality",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3501..3535,
+                value: Trace(
+                    Spanned {
+                        span: 3507..3534,
+                        value: GetProperty(
+                            Spanned {
+                                span: 3519..3523,
+                                value: Constant(
+                                    Identifier(
+                                        "this",
+                                    ),
+                                ),
+                            },
+                            19,
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3537..3575,
+                value: SetProperty(
+                    Spanned {
+                        span: 3549..3555,
+                        value: Constant(
+                            Identifier(
+                                "foobar",
+                            ),
+                        ),
+                    },
+                    19,
+                    Spanned {
+                        span: 3567..3574,
+                        value: Constant(
+                            String(
+                                "value",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3577..3595,
+                value: BinaryOperator(
+                    Assign,
+                    Spanned {
+                        span: 3577..3585,
+                        value: Constant(
+                            Identifier(
+                                "_quality",
+                            ),
+                        ),
+                    },
+                    Spanned {
+                        span: 3588..3595,
+                        value: Constant(
+                            String(
+                                "value",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3599..3621,
+                value: Trace(
+                    Spanned {
+                        span: 3605..3620,
+                        value: Constant(
+                            String(
+                                "-- _xmouse --",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3623..3637,
+                value: Trace(
+                    Spanned {
+                        span: 3629..3636,
+                        value: Constant(
+                            Identifier(
+                                "_xmouse",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3639..3657,
+                value: Trace(
+                    Spanned {
+                        span: 3648..3656,
+                        value: Field(
+                            Spanned {
+                                span: 3645..3648,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 3649..3656,
+                                value: Constant(
+                                    String(
+                                        "_xmouse",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3659..3680,
+                value: Trace(
+                    Spanned {
+                        span: 3668..3679,
+                        value: Field(
+                            Spanned {
+                                span: 3665..3668,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 3669..3678,
+                                value: Constant(
+                                    String(
+                                        "_xmouse",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3682..3715,
+                value: Trace(
+                    Spanned {
+                        span: 3688..3714,
+                        value: GetProperty(
+                            Spanned {
+                                span: 3700..3704,
+                                value: Constant(
+                                    Identifier(
+                                        "this",
+                                    ),
+                                ),
+                            },
+                            20,
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3717..3750,
+                value: SetProperty(
+                    Spanned {
+                        span: 3729..3735,
+                        value: Constant(
+                            Identifier(
+                                "foobar",
+                            ),
+                        ),
+                    },
+                    20,
+                    Spanned {
+                        span: 3746..3749,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3752..3765,
+                value: BinaryOperator(
+                    Assign,
+                    Spanned {
+                        span: 3752..3759,
+                        value: Constant(
+                            Identifier(
+                                "_xmouse",
+                            ),
+                        ),
+                    },
+                    Spanned {
+                        span: 3762..3765,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3769..3791,
+                value: Trace(
+                    Spanned {
+                        span: 3775..3790,
+                        value: Constant(
+                            String(
+                                "-- _ymouse --",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3793..3807,
+                value: Trace(
+                    Spanned {
+                        span: 3799..3806,
+                        value: Constant(
+                            Identifier(
+                                "_ymouse",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3809..3827,
+                value: Trace(
+                    Spanned {
+                        span: 3818..3826,
+                        value: Field(
+                            Spanned {
+                                span: 3815..3818,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 3819..3826,
+                                value: Constant(
+                                    String(
+                                        "_ymouse",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3829..3850,
+                value: Trace(
+                    Spanned {
+                        span: 3838..3849,
+                        value: Field(
+                            Spanned {
+                                span: 3835..3838,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 3839..3848,
+                                value: Constant(
+                                    String(
+                                        "_ymouse",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3852..3885,
+                value: Trace(
+                    Spanned {
+                        span: 3858..3884,
+                        value: GetProperty(
+                            Spanned {
+                                span: 3870..3874,
+                                value: Constant(
+                                    Identifier(
+                                        "this",
+                                    ),
+                                ),
+                            },
+                            21,
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3887..3920,
+                value: SetProperty(
+                    Spanned {
+                        span: 3899..3905,
+                        value: Constant(
+                            Identifier(
+                                "foobar",
+                            ),
+                        ),
+                    },
+                    21,
+                    Spanned {
+                        span: 3916..3919,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3922..3935,
+                value: BinaryOperator(
+                    Assign,
+                    Spanned {
+                        span: 3922..3929,
+                        value: Constant(
+                            Identifier(
+                                "_ymouse",
+                            ),
+                        ),
+                    },
+                    Spanned {
+                        span: 3932..3935,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3939..3958,
+                value: Trace(
+                    Spanned {
+                        span: 3945..3957,
+                        value: Constant(
+                            String(
+                                "-- misc --",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3960..3975,
+                value: Trace(
+                    Spanned {
+                        span: 3966..3974,
+                        value: Constant(
+                            Identifier(
+                                "_QUALity",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 3977..3997,
+                value: Trace(
+                    Spanned {
+                        span: 3983..3996,
+                        value: BinaryOperator(
+                            AddAssign,
+                            Spanned {
+                                span: 3983..3989,
+                                value: Constant(
+                                    Identifier(
+                                        "_alpha",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 3993..3996,
+                                value: Constant(
+                                    Float(
+                                        1.0,
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+    ],
+    interfaces: [],
+    classes: [],
+    custom_pcodes: [],
+    compile_options: CompileOptions {
+        swf_version: 15,
+        optimizations: OptimizationOptions {
+            fold_constants: true,
+            promote_variables_to_registers: true,
+        },
+    },
+}

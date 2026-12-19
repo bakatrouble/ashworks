@@ -1,0 +1,5 @@
+Wrong number of parameters; loadMovie requires between 2 and 3.
+Wrong number of parameters; loadMovie requires between 2 and 3.
+Wrong number of parameters; loadMovie requires between 2 and 3.
+Method name must be GET or POST.
+Method name must be GET or POST.

@@ -1,0 +1,1659 @@
+Program {
+    initial_script: [
+        Expr(
+            Spanned {
+                span: 0..20,
+                value: Trace(
+                    Spanned {
+                        span: 6..19,
+                        value: Constant(
+                            String(
+                                "for_classic",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        ForIn {
+            condition: Classic {
+                initialize: Some(
+                    Declare(
+                        Declaration {
+                            name: Spanned {
+                                span: 31..32,
+                                value: "i",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 35..36,
+                                    value: Constant(
+                                        Integer(
+                                            0,
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    ),
+                ),
+                condition: [
+                    Spanned {
+                        span: 38..43,
+                        value: BinaryOperator(
+                            LessThan,
+                            Spanned {
+                                span: 38..39,
+                                value: Constant(
+                                    Identifier(
+                                        "i",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 42..43,
+                                value: Constant(
+                                    Integer(
+                                        3,
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ],
+                update: [
+                    Spanned {
+                        span: 46..48,
+                        value: UnaryOperator(
+                            Increment(
+                                Postfix,
+                            ),
+                            Spanned {
+                                span: 45..46,
+                                value: Constant(
+                                    Identifier(
+                                        "i",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ],
+            },
+            body: Block(
+                [
+                    Expr(
+                        Spanned {
+                            span: 56..64,
+                            value: Trace(
+                                Spanned {
+                                    span: 62..63,
+                                    value: Constant(
+                                        Identifier(
+                                            "i",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                ],
+            ),
+        },
+        Expr(
+            Spanned {
+                span: 134..154,
+                value: Trace(
+                    Spanned {
+                        span: 140..153,
+                        value: Constant(
+                            String(
+                                "for_no_init",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Declare(
+            Declaration {
+                name: Spanned {
+                    span: 160..161,
+                    value: "j",
+                },
+                value: Some(
+                    Spanned {
+                        span: 164..165,
+                        value: Constant(
+                            Integer(
+                                3,
+                            ),
+                        ),
+                    },
+                ),
+                type_name: None,
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 167..181,
+                value: Trace(
+                    Spanned {
+                        span: 173..180,
+                        value: Constant(
+                            String(
+                                "start",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        ForIn {
+            condition: Classic {
+                initialize: None,
+                condition: [
+                    Spanned {
+                        span: 190..195,
+                        value: BinaryOperator(
+                            LessThan,
+                            Spanned {
+                                span: 190..191,
+                                value: Constant(
+                                    Identifier(
+                                        "j",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 194..195,
+                                value: Constant(
+                                    Integer(
+                                        6,
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ],
+                update: [
+                    Spanned {
+                        span: 198..200,
+                        value: UnaryOperator(
+                            Increment(
+                                Postfix,
+                            ),
+                            Spanned {
+                                span: 197..198,
+                                value: Constant(
+                                    Identifier(
+                                        "j",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ],
+            },
+            body: Block(
+                [
+                    Expr(
+                        Spanned {
+                            span: 208..216,
+                            value: Trace(
+                                Spanned {
+                                    span: 214..215,
+                                    value: Constant(
+                                        Identifier(
+                                            "j",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                ],
+            ),
+        },
+        Expr(
+            Spanned {
+                span: 220..232,
+                value: Trace(
+                    Spanned {
+                        span: 226..231,
+                        value: Constant(
+                            String(
+                                "end",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 300..325,
+                value: Trace(
+                    Spanned {
+                        span: 306..324,
+                        value: Constant(
+                            String(
+                                "for_no_condition",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        ForIn {
+            condition: Classic {
+                initialize: Some(
+                    Declare(
+                        Declaration {
+                            name: Spanned {
+                                span: 336..337,
+                                value: "k",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 340..341,
+                                    value: Constant(
+                                        Integer(
+                                            0,
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    ),
+                ),
+                condition: [],
+                update: [
+                    Spanned {
+                        span: 346..348,
+                        value: UnaryOperator(
+                            Increment(
+                                Postfix,
+                            ),
+                            Spanned {
+                                span: 345..346,
+                                value: Constant(
+                                    Identifier(
+                                        "k",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ],
+            },
+            body: Block(
+                [
+                    Expr(
+                        Spanned {
+                            span: 356..364,
+                            value: Trace(
+                                Spanned {
+                                    span: 362..363,
+                                    value: Constant(
+                                        Identifier(
+                                            "k",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                    If {
+                        condition: Spanned {
+                            span: 374..380,
+                            value: BinaryOperator(
+                                GreaterThanEqual,
+                                Spanned {
+                                    span: 374..375,
+                                    value: Constant(
+                                        Identifier(
+                                            "k",
+                                        ),
+                                    ),
+                                },
+                                Spanned {
+                                    span: 379..380,
+                                    value: Constant(
+                                        Integer(
+                                            3,
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                        yes: Block(
+                            [
+                                Break,
+                            ],
+                        ),
+                        no: None,
+                    },
+                ],
+            ),
+        },
+        Expr(
+            Spanned {
+                span: 473..495,
+                value: Trace(
+                    Spanned {
+                        span: 479..494,
+                        value: Constant(
+                            String(
+                                "for_no_update",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        ForIn {
+            condition: Classic {
+                initialize: Some(
+                    Declare(
+                        Declaration {
+                            name: Spanned {
+                                span: 506..507,
+                                value: "n",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 510..511,
+                                    value: Constant(
+                                        Integer(
+                                            0,
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    ),
+                ),
+                condition: [
+                    Spanned {
+                        span: 513..518,
+                        value: BinaryOperator(
+                            LessThan,
+                            Spanned {
+                                span: 513..514,
+                                value: Constant(
+                                    Identifier(
+                                        "n",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 517..518,
+                                value: Constant(
+                                    Integer(
+                                        3,
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ],
+                update: [],
+            },
+            body: Block(
+                [
+                    Expr(
+                        Spanned {
+                            span: 528..536,
+                            value: Trace(
+                                Spanned {
+                                    span: 534..535,
+                                    value: Constant(
+                                        Identifier(
+                                            "n",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                    Expr(
+                        Spanned {
+                            span: 543..545,
+                            value: UnaryOperator(
+                                Increment(
+                                    Postfix,
+                                ),
+                                Spanned {
+                                    span: 542..543,
+                                    value: Constant(
+                                        Identifier(
+                                            "n",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                ],
+            ),
+        },
+        Expr(
+            Spanned {
+                span: 615..639,
+                value: Trace(
+                    Spanned {
+                        span: 621..638,
+                        value: Constant(
+                            String(
+                                "for_all_omitted",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Declare(
+            Declaration {
+                name: Spanned {
+                    span: 645..650,
+                    value: "count",
+                },
+                value: Some(
+                    Spanned {
+                        span: 653..654,
+                        value: Constant(
+                            Integer(
+                                0,
+                            ),
+                        ),
+                    },
+                ),
+                type_name: None,
+            },
+        ),
+        ForIn {
+            condition: Classic {
+                initialize: None,
+                condition: [],
+                update: [],
+            },
+            body: Block(
+                [
+                    Expr(
+                        Spanned {
+                            span: 671..684,
+                            value: Trace(
+                                Spanned {
+                                    span: 677..683,
+                                    value: Constant(
+                                        String(
+                                            "loop",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                    Expr(
+                        Spanned {
+                            span: 695..697,
+                            value: UnaryOperator(
+                                Increment(
+                                    Postfix,
+                                ),
+                                Spanned {
+                                    span: 690..695,
+                                    value: Constant(
+                                        Identifier(
+                                            "count",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                    If {
+                        condition: Spanned {
+                            span: 707..717,
+                            value: BinaryOperator(
+                                Equal,
+                                Spanned {
+                                    span: 707..712,
+                                    value: Constant(
+                                        Identifier(
+                                            "count",
+                                        ),
+                                    ),
+                                },
+                                Spanned {
+                                    span: 716..717,
+                                    value: Constant(
+                                        Integer(
+                                            3,
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                        yes: Block(
+                            [
+                                Break,
+                            ],
+                        ),
+                        no: None,
+                    },
+                ],
+            ),
+        },
+        Expr(
+            Spanned {
+                span: 744..757,
+                value: Trace(
+                    Spanned {
+                        span: 750..756,
+                        value: Constant(
+                            String(
+                                "done",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 825..847,
+                value: Trace(
+                    Spanned {
+                        span: 831..846,
+                        value: Constant(
+                            String(
+                                "for_in_object",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Declare(
+            Declaration {
+                name: Spanned {
+                    span: 853..856,
+                    value: "obj",
+                },
+                value: Some(
+                    Spanned {
+                        span: 859..861,
+                        value: InitObject(
+                            [],
+                        ),
+                    },
+                ),
+                type_name: None,
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 866..873,
+                value: BinaryOperator(
+                    Assign,
+                    Spanned {
+                        span: 866..868,
+                        value: Field(
+                            Spanned {
+                                span: 863..866,
+                                value: Constant(
+                                    Identifier(
+                                        "obj",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 867..868,
+                                value: Constant(
+                                    String(
+                                        "a",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                    Spanned {
+                        span: 871..873,
+                        value: Constant(
+                            Integer(
+                                10,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 878..885,
+                value: BinaryOperator(
+                    Assign,
+                    Spanned {
+                        span: 878..880,
+                        value: Field(
+                            Spanned {
+                                span: 875..878,
+                                value: Constant(
+                                    Identifier(
+                                        "obj",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 879..880,
+                                value: Constant(
+                                    String(
+                                        "b",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                    Spanned {
+                        span: 883..885,
+                        value: Constant(
+                            Integer(
+                                20,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        ForIn {
+            condition: Enumerate {
+                target: Variable {
+                    name: "key",
+                    declare: true,
+                },
+                object: Spanned {
+                    span: 903..906,
+                    value: Constant(
+                        Identifier(
+                            "obj",
+                        ),
+                    ),
+                },
+            },
+            body: Block(
+                [
+                    Expr(
+                        Spanned {
+                            span: 914..941,
+                            value: Trace(
+                                Spanned {
+                                    span: 920..940,
+                                    value: BinaryOperator(
+                                        Add,
+                                        Spanned {
+                                            span: 920..929,
+                                            value: BinaryOperator(
+                                                Add,
+                                                Spanned {
+                                                    span: 920..923,
+                                                    value: Constant(
+                                                        Identifier(
+                                                            "key",
+                                                        ),
+                                                    ),
+                                                },
+                                                Spanned {
+                                                    span: 926..929,
+                                                    value: Constant(
+                                                        String(
+                                                            "=",
+                                                        ),
+                                                    ),
+                                                },
+                                            ),
+                                        },
+                                        Spanned {
+                                            span: 935..940,
+                                            value: Field(
+                                                Spanned {
+                                                    span: 932..935,
+                                                    value: Constant(
+                                                        Identifier(
+                                                            "obj",
+                                                        ),
+                                                    ),
+                                                },
+                                                Spanned {
+                                                    span: 936..939,
+                                                    value: Constant(
+                                                        Identifier(
+                                                            "key",
+                                                        ),
+                                                    ),
+                                                },
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                ],
+            ),
+        },
+        Expr(
+            Spanned {
+                span: 1011..1032,
+                value: Trace(
+                    Spanned {
+                        span: 1017..1031,
+                        value: Constant(
+                            String(
+                                "for_in_array",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Declare(
+            Declaration {
+                name: Spanned {
+                    span: 1038..1041,
+                    value: "arr",
+                },
+                value: Some(
+                    Spanned {
+                        span: 1044..1053,
+                        value: InitArray(
+                            [
+                                Spanned {
+                                    span: 1045..1046,
+                                    value: Constant(
+                                        Integer(
+                                            5,
+                                        ),
+                                    ),
+                                },
+                                Spanned {
+                                    span: 1048..1049,
+                                    value: Constant(
+                                        Integer(
+                                            6,
+                                        ),
+                                    ),
+                                },
+                                Spanned {
+                                    span: 1051..1052,
+                                    value: Constant(
+                                        Integer(
+                                            7,
+                                        ),
+                                    ),
+                                },
+                            ],
+                        ),
+                    },
+                ),
+                type_name: None,
+            },
+        ),
+        Declare(
+            Declaration {
+                name: Spanned {
+                    span: 1059..1062,
+                    value: "idx",
+                },
+                value: None,
+                type_name: None,
+            },
+        ),
+        ForIn {
+            condition: Enumerate {
+                target: Variable {
+                    name: "idx",
+                    declare: false,
+                },
+                object: Spanned {
+                    span: 1076..1079,
+                    value: Constant(
+                        Identifier(
+                            "arr",
+                        ),
+                    ),
+                },
+            },
+            body: Block(
+                [
+                    Expr(
+                        Spanned {
+                            span: 1087..1114,
+                            value: Trace(
+                                Spanned {
+                                    span: 1093..1113,
+                                    value: BinaryOperator(
+                                        Add,
+                                        Spanned {
+                                            span: 1093..1102,
+                                            value: BinaryOperator(
+                                                Add,
+                                                Spanned {
+                                                    span: 1093..1096,
+                                                    value: Constant(
+                                                        Identifier(
+                                                            "idx",
+                                                        ),
+                                                    ),
+                                                },
+                                                Spanned {
+                                                    span: 1099..1102,
+                                                    value: Constant(
+                                                        String(
+                                                            "=",
+                                                        ),
+                                                    ),
+                                                },
+                                            ),
+                                        },
+                                        Spanned {
+                                            span: 1108..1113,
+                                            value: Field(
+                                                Spanned {
+                                                    span: 1105..1108,
+                                                    value: Constant(
+                                                        Identifier(
+                                                            "arr",
+                                                        ),
+                                                    ),
+                                                },
+                                                Spanned {
+                                                    span: 1109..1112,
+                                                    value: Constant(
+                                                        Identifier(
+                                                            "idx",
+                                                        ),
+                                                    ),
+                                                },
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                ],
+            ),
+        },
+        Expr(
+            Spanned {
+                span: 1184..1213,
+                value: Trace(
+                    Spanned {
+                        span: 1190..1212,
+                        value: Constant(
+                            String(
+                                "for_multiple_clauses",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        ForIn {
+            condition: Classic {
+                initialize: Some(
+                    Block(
+                        [
+                            Declare(
+                                Declaration {
+                                    name: Spanned {
+                                        span: 1224..1225,
+                                        value: "a",
+                                    },
+                                    value: Some(
+                                        Spanned {
+                                            span: 1228..1229,
+                                            value: Constant(
+                                                Integer(
+                                                    0,
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                    type_name: None,
+                                },
+                            ),
+                            Declare(
+                                Declaration {
+                                    name: Spanned {
+                                        span: 1231..1232,
+                                        value: "b",
+                                    },
+                                    value: Some(
+                                        Spanned {
+                                            span: 1235..1236,
+                                            value: Constant(
+                                                Integer(
+                                                    3,
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                    type_name: None,
+                                },
+                            ),
+                        ],
+                    ),
+                ),
+                condition: [
+                    Spanned {
+                        span: 1238..1243,
+                        value: BinaryOperator(
+                            LessThan,
+                            Spanned {
+                                span: 1238..1239,
+                                value: Constant(
+                                    Identifier(
+                                        "a",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1242..1243,
+                                value: Constant(
+                                    Identifier(
+                                        "b",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ],
+                update: [
+                    Spanned {
+                        span: 1246..1248,
+                        value: UnaryOperator(
+                            Increment(
+                                Postfix,
+                            ),
+                            Spanned {
+                                span: 1245..1246,
+                                value: Constant(
+                                    Identifier(
+                                        "a",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                    Spanned {
+                        span: 1251..1253,
+                        value: UnaryOperator(
+                            Decrement(
+                                Postfix,
+                            ),
+                            Spanned {
+                                span: 1250..1251,
+                                value: Constant(
+                                    Identifier(
+                                        "b",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ],
+            },
+            body: Block(
+                [
+                    Expr(
+                        Spanned {
+                            span: 1261..1279,
+                            value: Trace(
+                                Spanned {
+                                    span: 1267..1278,
+                                    value: BinaryOperator(
+                                        Add,
+                                        Spanned {
+                                            span: 1267..1274,
+                                            value: BinaryOperator(
+                                                Add,
+                                                Spanned {
+                                                    span: 1267..1268,
+                                                    value: Constant(
+                                                        Identifier(
+                                                            "a",
+                                                        ),
+                                                    ),
+                                                },
+                                                Spanned {
+                                                    span: 1271..1274,
+                                                    value: Constant(
+                                                        String(
+                                                            ",",
+                                                        ),
+                                                    ),
+                                                },
+                                            ),
+                                        },
+                                        Spanned {
+                                            span: 1277..1278,
+                                            value: Constant(
+                                                Identifier(
+                                                    "b",
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                ],
+            ),
+        },
+        Expr(
+            Spanned {
+                span: 1349..1376,
+                value: Trace(
+                    Spanned {
+                        span: 1355..1375,
+                        value: Constant(
+                            String(
+                                "for_continue_break",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        ForIn {
+            condition: Classic {
+                initialize: Some(
+                    Declare(
+                        Declaration {
+                            name: Spanned {
+                                span: 1387..1388,
+                                value: "x",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 1391..1392,
+                                    value: Constant(
+                                        Integer(
+                                            0,
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    ),
+                ),
+                condition: [
+                    Spanned {
+                        span: 1394..1400,
+                        value: BinaryOperator(
+                            LessThan,
+                            Spanned {
+                                span: 1394..1395,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1398..1400,
+                                value: Constant(
+                                    Integer(
+                                        10,
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ],
+                update: [
+                    Spanned {
+                        span: 1403..1405,
+                        value: UnaryOperator(
+                            Increment(
+                                Postfix,
+                            ),
+                            Spanned {
+                                span: 1402..1403,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ],
+            },
+            body: Block(
+                [
+                    If {
+                        condition: Spanned {
+                            span: 1417..1423,
+                            value: BinaryOperator(
+                                Equal,
+                                Spanned {
+                                    span: 1417..1418,
+                                    value: Constant(
+                                        Identifier(
+                                            "x",
+                                        ),
+                                    ),
+                                },
+                                Spanned {
+                                    span: 1422..1423,
+                                    value: Constant(
+                                        Integer(
+                                            5,
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                        yes: Block(
+                            [
+                                Break,
+                            ],
+                        ),
+                        no: None,
+                    },
+                    If {
+                        condition: Spanned {
+                            span: 1456..1466,
+                            value: BinaryOperator(
+                                Equal,
+                                Spanned {
+                                    span: 1456..1461,
+                                    value: BinaryOperator(
+                                        Modulo,
+                                        Spanned {
+                                            span: 1456..1457,
+                                            value: Constant(
+                                                Identifier(
+                                                    "x",
+                                                ),
+                                            ),
+                                        },
+                                        Spanned {
+                                            span: 1460..1461,
+                                            value: Constant(
+                                                Integer(
+                                                    2,
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                                Spanned {
+                                    span: 1465..1466,
+                                    value: Constant(
+                                        Integer(
+                                            1,
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                        yes: Block(
+                            [
+                                Continue,
+                            ],
+                        ),
+                        no: None,
+                    },
+                    Expr(
+                        Spanned {
+                            span: 1498..1506,
+                            value: Trace(
+                                Spanned {
+                                    span: 1504..1505,
+                                    value: Constant(
+                                        Identifier(
+                                            "x",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                ],
+            ),
+        },
+        Expr(
+            Spanned {
+                span: 1576..1595,
+                value: Trace(
+                    Spanned {
+                        span: 1582..1594,
+                        value: Constant(
+                            String(
+                                "for_nested",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        ForIn {
+            condition: Classic {
+                initialize: Some(
+                    Declare(
+                        Declaration {
+                            name: Spanned {
+                                span: 1606..1611,
+                                value: "outer",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 1614..1615,
+                                    value: Constant(
+                                        Integer(
+                                            0,
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    ),
+                ),
+                condition: [
+                    Spanned {
+                        span: 1617..1626,
+                        value: BinaryOperator(
+                            LessThan,
+                            Spanned {
+                                span: 1617..1622,
+                                value: Constant(
+                                    Identifier(
+                                        "outer",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1625..1626,
+                                value: Constant(
+                                    Integer(
+                                        2,
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ],
+                update: [
+                    Spanned {
+                        span: 1633..1635,
+                        value: UnaryOperator(
+                            Increment(
+                                Postfix,
+                            ),
+                            Spanned {
+                                span: 1628..1633,
+                                value: Constant(
+                                    Identifier(
+                                        "outer",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ],
+            },
+            body: Block(
+                [
+                    ForIn {
+                        condition: Classic {
+                            initialize: Some(
+                                Declare(
+                                    Declaration {
+                                        name: Spanned {
+                                            span: 1652..1657,
+                                            value: "inner",
+                                        },
+                                        value: Some(
+                                            Spanned {
+                                                span: 1660..1661,
+                                                value: Constant(
+                                                    Integer(
+                                                        0,
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                        type_name: None,
+                                    },
+                                ),
+                            ),
+                            condition: [
+                                Spanned {
+                                    span: 1663..1672,
+                                    value: BinaryOperator(
+                                        LessThan,
+                                        Spanned {
+                                            span: 1663..1668,
+                                            value: Constant(
+                                                Identifier(
+                                                    "inner",
+                                                ),
+                                            ),
+                                        },
+                                        Spanned {
+                                            span: 1671..1672,
+                                            value: Constant(
+                                                Integer(
+                                                    2,
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ],
+                            update: [
+                                Spanned {
+                                    span: 1679..1681,
+                                    value: UnaryOperator(
+                                        Increment(
+                                            Postfix,
+                                        ),
+                                        Spanned {
+                                            span: 1674..1679,
+                                            value: Constant(
+                                                Identifier(
+                                                    "inner",
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ],
+                        },
+                        body: Block(
+                            [
+                                Expr(
+                                    Spanned {
+                                        span: 1693..1719,
+                                        value: Trace(
+                                            Spanned {
+                                                span: 1699..1718,
+                                                value: BinaryOperator(
+                                                    Add,
+                                                    Spanned {
+                                                        span: 1699..1710,
+                                                        value: BinaryOperator(
+                                                            Add,
+                                                            Spanned {
+                                                                span: 1699..1704,
+                                                                value: Constant(
+                                                                    Identifier(
+                                                                        "outer",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                            Spanned {
+                                                                span: 1707..1710,
+                                                                value: Constant(
+                                                                    String(
+                                                                        ",",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 1713..1718,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "inner",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                            ],
+                        ),
+                    },
+                ],
+            ),
+        },
+        Expr(
+            Spanned {
+                span: 1795..1820,
+                value: Trace(
+                    Spanned {
+                        span: 1801..1819,
+                        value: Constant(
+                            String(
+                                "for_existing_var",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Declare(
+            Declaration {
+                name: Spanned {
+                    span: 1826..1827,
+                    value: "z",
+                },
+                value: None,
+                type_name: None,
+            },
+        ),
+        ForIn {
+            condition: Classic {
+                initialize: Some(
+                    Expr(
+                        Spanned {
+                            span: 1834..1839,
+                            value: BinaryOperator(
+                                Assign,
+                                Spanned {
+                                    span: 1834..1835,
+                                    value: Constant(
+                                        Identifier(
+                                            "z",
+                                        ),
+                                    ),
+                                },
+                                Spanned {
+                                    span: 1838..1839,
+                                    value: Constant(
+                                        Integer(
+                                            1,
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                ),
+                condition: [
+                    Spanned {
+                        span: 1841..1847,
+                        value: BinaryOperator(
+                            LessThanEqual,
+                            Spanned {
+                                span: 1841..1842,
+                                value: Constant(
+                                    Identifier(
+                                        "z",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1846..1847,
+                                value: Constant(
+                                    Integer(
+                                        3,
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ],
+                update: [
+                    Spanned {
+                        span: 1850..1852,
+                        value: UnaryOperator(
+                            Increment(
+                                Postfix,
+                            ),
+                            Spanned {
+                                span: 1849..1850,
+                                value: Constant(
+                                    Identifier(
+                                        "z",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ],
+            },
+            body: Block(
+                [
+                    Expr(
+                        Spanned {
+                            span: 1860..1868,
+                            value: Trace(
+                                Spanned {
+                                    span: 1866..1867,
+                                    value: Constant(
+                                        Identifier(
+                                            "z",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                ],
+            ),
+        },
+        Expr(
+            Spanned {
+                span: 1938..1972,
+                value: Trace(
+                    Spanned {
+                        span: 1944..1971,
+                        value: Constant(
+                            String(
+                                "for_single_statement_body",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        ForIn {
+            condition: Classic {
+                initialize: Some(
+                    Declare(
+                        Declaration {
+                            name: Spanned {
+                                span: 1983..1984,
+                                value: "q",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 1987..1988,
+                                    value: Constant(
+                                        Integer(
+                                            0,
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    ),
+                ),
+                condition: [
+                    Spanned {
+                        span: 1990..1995,
+                        value: BinaryOperator(
+                            LessThan,
+                            Spanned {
+                                span: 1990..1991,
+                                value: Constant(
+                                    Identifier(
+                                        "q",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 1994..1995,
+                                value: Constant(
+                                    Integer(
+                                        3,
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ],
+                update: [
+                    Spanned {
+                        span: 1998..2000,
+                        value: UnaryOperator(
+                            Increment(
+                                Postfix,
+                            ),
+                            Spanned {
+                                span: 1997..1998,
+                                value: Constant(
+                                    Identifier(
+                                        "q",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ],
+            },
+            body: Expr(
+                Spanned {
+                    span: 2006..2014,
+                    value: Trace(
+                        Spanned {
+                            span: 2012..2013,
+                            value: Constant(
+                                Identifier(
+                                    "q",
+                                ),
+                            ),
+                        },
+                    ),
+                },
+            ),
+        },
+    ],
+    interfaces: [],
+    classes: [],
+    custom_pcodes: [],
+    compile_options: CompileOptions {
+        swf_version: 15,
+        optimizations: OptimizationOptions {
+            fold_constants: true,
+            promote_variables_to_registers: true,
+        },
+    },
+}

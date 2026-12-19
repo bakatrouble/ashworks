@@ -1,0 +1,156 @@
+Program {
+    initial_script: [
+        Declare(
+            Declaration {
+                name: Spanned {
+                    span: 4..11,
+                    value: "success",
+                },
+                value: Some(
+                    Spanned {
+                        span: 14..18,
+                        value: Constant(
+                            Boolean(
+                                true,
+                            ),
+                        ),
+                    },
+                ),
+                type_name: None,
+            },
+        ),
+        If {
+            condition: Spanned {
+                span: 24..38,
+                value: BinaryOperator(
+                    Equal,
+                    Spanned {
+                        span: 24..33,
+                        value: GetRandomNumber(
+                            Spanned {
+                                span: 31..32,
+                                value: Constant(
+                                    Integer(
+                                        2,
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                    Spanned {
+                        span: 37..38,
+                        value: Constant(
+                            Integer(
+                                0,
+                            ),
+                        ),
+                    },
+                ),
+            },
+            yes: Block(
+                [
+                    Expr(
+                        Spanned {
+                            span: 45..60,
+                            value: BinaryOperator(
+                                Assign,
+                                Spanned {
+                                    span: 45..52,
+                                    value: Constant(
+                                        Identifier(
+                                            "success",
+                                        ),
+                                    ),
+                                },
+                                Spanned {
+                                    span: 55..60,
+                                    value: Constant(
+                                        Boolean(
+                                            false,
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                ],
+            ),
+            no: None,
+        },
+        If {
+            condition: Spanned {
+                span: 68..75,
+                value: Constant(
+                    Identifier(
+                        "success",
+                    ),
+                ),
+            },
+            yes: Block(
+                [
+                    Expr(
+                        Spanned {
+                            span: 82..107,
+                            value: Trace(
+                                Spanned {
+                                    span: 88..106,
+                                    value: Constant(
+                                        String(
+                                            "Success! Hurrah!",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                ],
+            ),
+            no: Some(
+                Block(
+                    [
+                        Expr(
+                            Spanned {
+                                span: 121..139,
+                                value: Trace(
+                                    Spanned {
+                                        span: 127..138,
+                                        value: Constant(
+                                            String(
+                                                "Failed :(",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                        ),
+                    ],
+                ),
+            ),
+        },
+        Expr(
+            Spanned {
+                span: 143..161,
+                value: Trace(
+                    Spanned {
+                        span: 149..160,
+                        value: Constant(
+                            String(
+                                "-- end --",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+    ],
+    interfaces: [],
+    classes: [],
+    custom_pcodes: [],
+    compile_options: CompileOptions {
+        swf_version: 15,
+        optimizations: OptimizationOptions {
+            fold_constants: true,
+            promote_variables_to_registers: true,
+        },
+    },
+}

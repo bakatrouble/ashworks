@@ -1,0 +1,243 @@
+Program {
+    initial_script: [
+        Expr(
+            Spanned {
+                span: 0..47,
+                value: Function(
+                    Function {
+                        signature: FunctionSignature {
+                            name: Some(
+                                Spanned {
+                                    span: 9..21,
+                                    value: "beforeImport",
+                                },
+                            ),
+                            args: [],
+                            return_type: None,
+                        },
+                        body: [
+                            Expr(
+                                Spanned {
+                                    span: 27..44,
+                                    value: Trace(
+                                        Spanned {
+                                            span: 33..43,
+                                            value: Constant(
+                                                Identifier(
+                                                    "BitmapData",
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                        ],
+                        scope: Scope {
+                            defined_variables: {
+                                "this": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "arguments": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "super": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "_root": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "_parent": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "_global": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                            },
+                            referenced_variables: {
+                                "BitmapData",
+                            },
+                            could_reference_anything: false,
+                        },
+                        register_count: 1,
+                        preload_this: false,
+                        suppress_this: true,
+                        preload_arguments: false,
+                        suppress_arguments: true,
+                        preload_super: false,
+                        suppress_super: true,
+                        preload_root: false,
+                        preload_parent: false,
+                        preload_global: false,
+                    },
+                ),
+            },
+        ),
+        Block(
+            [],
+        ),
+        Expr(
+            Spanned {
+                span: 81..127,
+                value: Function(
+                    Function {
+                        signature: FunctionSignature {
+                            name: Some(
+                                Spanned {
+                                    span: 90..101,
+                                    value: "afterImport",
+                                },
+                            ),
+                            args: [],
+                            return_type: None,
+                        },
+                        body: [
+                            Expr(
+                                Spanned {
+                                    span: 107..124,
+                                    value: Trace(
+                                        Spanned {
+                                            span: 113..123,
+                                            value: Field(
+                                                Spanned {
+                                                    span: 113..123,
+                                                    value: Field(
+                                                        Spanned {
+                                                            span: 113..123,
+                                                            value: Constant(
+                                                                Identifier(
+                                                                    "flash",
+                                                                ),
+                                                            ),
+                                                        },
+                                                        Spanned {
+                                                            span: 113..123,
+                                                            value: Constant(
+                                                                String(
+                                                                    "display",
+                                                                ),
+                                                            ),
+                                                        },
+                                                    ),
+                                                },
+                                                Spanned {
+                                                    span: 113..123,
+                                                    value: Constant(
+                                                        String(
+                                                            "BitmapData",
+                                                        ),
+                                                    ),
+                                                },
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                        ],
+                        scope: Scope {
+                            defined_variables: {
+                                "this": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "arguments": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "super": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "_root": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "_parent": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "_global": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                            },
+                            referenced_variables: {
+                                "flash",
+                            },
+                            could_reference_anything: false,
+                        },
+                        register_count: 1,
+                        preload_this: false,
+                        suppress_this: true,
+                        preload_arguments: false,
+                        suppress_arguments: true,
+                        preload_super: false,
+                        suppress_super: true,
+                        preload_root: false,
+                        preload_parent: false,
+                        preload_global: false,
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 128..142,
+                value: Call {
+                    name: Spanned {
+                        span: 128..140,
+                        value: Constant(
+                            Identifier(
+                                "beforeImport",
+                            ),
+                        ),
+                    },
+                    args: [],
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 143..156,
+                value: Call {
+                    name: Spanned {
+                        span: 143..154,
+                        value: Constant(
+                            Identifier(
+                                "afterImport",
+                            ),
+                        ),
+                    },
+                    args: [],
+                },
+            },
+        ),
+    ],
+    interfaces: [],
+    classes: [],
+    custom_pcodes: [],
+    compile_options: CompileOptions {
+        swf_version: 15,
+        optimizations: OptimizationOptions {
+            fold_constants: true,
+            promote_variables_to_registers: true,
+        },
+    },
+}

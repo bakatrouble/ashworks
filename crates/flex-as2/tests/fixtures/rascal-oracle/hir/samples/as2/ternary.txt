@@ -1,0 +1,252 @@
+Program {
+    initial_script: [
+        Declare(
+            Declaration {
+                name: Spanned {
+                    span: 4..5,
+                    value: "a",
+                },
+                value: Some(
+                    Spanned {
+                        span: 8..9,
+                        value: Constant(
+                            Integer(
+                                1,
+                            ),
+                        ),
+                    },
+                ),
+                type_name: None,
+            },
+        ),
+        Declare(
+            Declaration {
+                name: Spanned {
+                    span: 15..16,
+                    value: "b",
+                },
+                value: Some(
+                    Spanned {
+                        span: 19..20,
+                        value: Constant(
+                            Integer(
+                                2,
+                            ),
+                        ),
+                    },
+                ),
+                type_name: None,
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 22..55,
+                value: Trace(
+                    Spanned {
+                        span: 32..54,
+                        value: Ternary {
+                            condition: Spanned {
+                                span: 28..33,
+                                value: BinaryOperator(
+                                    LessThan,
+                                    Spanned {
+                                        span: 28..29,
+                                        value: Constant(
+                                            Identifier(
+                                                "a",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 32..33,
+                                        value: Constant(
+                                            Identifier(
+                                                "b",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                            yes: Spanned {
+                                span: 36..43,
+                                value: Constant(
+                                    String(
+                                        "a < b",
+                                    ),
+                                ),
+                            },
+                            no: Spanned {
+                                span: 46..54,
+                                value: Constant(
+                                    String(
+                                        "a >= b",
+                                    ),
+                                ),
+                            },
+                        },
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 57..90,
+                value: Trace(
+                    Spanned {
+                        span: 67..89,
+                        value: Ternary {
+                            condition: Spanned {
+                                span: 63..68,
+                                value: BinaryOperator(
+                                    GreaterThan,
+                                    Spanned {
+                                        span: 63..64,
+                                        value: Constant(
+                                            Identifier(
+                                                "a",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 67..68,
+                                        value: Constant(
+                                            Identifier(
+                                                "b",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                            yes: Spanned {
+                                span: 71..78,
+                                value: Constant(
+                                    String(
+                                        "a > b",
+                                    ),
+                                ),
+                            },
+                            no: Spanned {
+                                span: 81..89,
+                                value: Constant(
+                                    String(
+                                        "a <= b",
+                                    ),
+                                ),
+                            },
+                        },
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 92..126,
+                value: Trace(
+                    Spanned {
+                        span: 103..125,
+                        value: Ternary {
+                            condition: Spanned {
+                                span: 98..104,
+                                value: BinaryOperator(
+                                    LessThanEqual,
+                                    Spanned {
+                                        span: 98..99,
+                                        value: Constant(
+                                            Identifier(
+                                                "a",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 103..104,
+                                        value: Constant(
+                                            Identifier(
+                                                "b",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                            yes: Spanned {
+                                span: 107..115,
+                                value: Constant(
+                                    String(
+                                        "a <= b",
+                                    ),
+                                ),
+                            },
+                            no: Spanned {
+                                span: 118..125,
+                                value: Constant(
+                                    String(
+                                        "b > a",
+                                    ),
+                                ),
+                            },
+                        },
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 128..162,
+                value: Trace(
+                    Spanned {
+                        span: 139..161,
+                        value: Ternary {
+                            condition: Spanned {
+                                span: 134..140,
+                                value: BinaryOperator(
+                                    GreaterThanEqual,
+                                    Spanned {
+                                        span: 134..135,
+                                        value: Constant(
+                                            Identifier(
+                                                "a",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 139..140,
+                                        value: Constant(
+                                            Identifier(
+                                                "b",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                            yes: Spanned {
+                                span: 143..151,
+                                value: Constant(
+                                    String(
+                                        "a >= b",
+                                    ),
+                                ),
+                            },
+                            no: Spanned {
+                                span: 154..161,
+                                value: Constant(
+                                    String(
+                                        "b < a",
+                                    ),
+                                ),
+                            },
+                        },
+                    },
+                ),
+            },
+        ),
+    ],
+    interfaces: [],
+    classes: [],
+    custom_pcodes: [],
+    compile_options: CompileOptions {
+        swf_version: 15,
+        optimizations: OptimizationOptions {
+            fold_constants: true,
+            promote_variables_to_registers: true,
+        },
+    },
+}

@@ -1,0 +1,4 @@
+Wrong number of parameters; getURL requires between 1 and 3.
+Wrong number of parameters; getURL requires between 1 and 3.
+Method name must be GET or POST.
+Method name must be GET or POST.

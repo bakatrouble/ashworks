@@ -1,0 +1,6 @@
+Wrong number of parameters; setProperty requires exactly 3.
+Wrong number of parameters; setProperty requires exactly 3.
+Wrong number of parameters; setProperty requires exactly 3.
+Property name expected in SetProperty.
+Property name expected in SetProperty.
+Wrong number of parameters; setProperty requires exactly 3.

@@ -1,0 +1,1664 @@
+Program {
+    initial_script: [
+        Expr(
+            Spanned {
+                span: 25..38,
+                value: Trace(
+                    Spanned {
+                        span: 31..37,
+                        value: Constant(
+                            Boolean(
+                                true,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 40..54,
+                value: Trace(
+                    Spanned {
+                        span: 46..53,
+                        value: Constant(
+                            Boolean(
+                                false,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 64..74,
+                value: Trace(
+                    Spanned {
+                        span: 70..73,
+                        value: Constant(
+                            Boolean(
+                                false,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 76..86,
+                value: Trace(
+                    Spanned {
+                        span: 82..85,
+                        value: Constant(
+                            Boolean(
+                                true,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 88..99,
+                value: Trace(
+                    Spanned {
+                        span: 94..98,
+                        value: Constant(
+                            Boolean(
+                                true,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 111..123,
+                value: Trace(
+                    Spanned {
+                        span: 117..122,
+                        value: Constant(
+                            Boolean(
+                                false,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 125..137,
+                value: Trace(
+                    Spanned {
+                        span: 131..136,
+                        value: Constant(
+                            Boolean(
+                                true,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 150..164,
+                value: Trace(
+                    Spanned {
+                        span: 156..163,
+                        value: Constant(
+                            Boolean(
+                                true,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 166..180,
+                value: Trace(
+                    Spanned {
+                        span: 172..179,
+                        value: Constant(
+                            Boolean(
+                                true,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 182..194,
+                value: Trace(
+                    Spanned {
+                        span: 188..193,
+                        value: Constant(
+                            Boolean(
+                                false,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 196..209,
+                value: Trace(
+                    Spanned {
+                        span: 202..208,
+                        value: Constant(
+                            Boolean(
+                                false,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 211..222,
+                value: Trace(
+                    Spanned {
+                        span: 217..221,
+                        value: Constant(
+                            Boolean(
+                                false,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 224..239,
+                value: Trace(
+                    Spanned {
+                        span: 230..238,
+                        value: Constant(
+                            Boolean(
+                                false,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 241..257,
+                value: Trace(
+                    Spanned {
+                        span: 247..256,
+                        value: Constant(
+                            Boolean(
+                                false,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 298..311,
+                value: Trace(
+                    Spanned {
+                        span: 304..310,
+                        value: UnaryOperator(
+                            LogicalNot,
+                            Spanned {
+                                span: 305..310,
+                                value: UnaryOperator(
+                                    LogicalNot,
+                                    Spanned {
+                                        span: 306..310,
+                                        value: Constant(
+                                            Identifier(
+                                                "null",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 313..331,
+                value: Trace(
+                    Spanned {
+                        span: 319..330,
+                        value: UnaryOperator(
+                            LogicalNot,
+                            Spanned {
+                                span: 320..330,
+                                value: UnaryOperator(
+                                    LogicalNot,
+                                    Spanned {
+                                        span: 321..330,
+                                        value: Constant(
+                                            Identifier(
+                                                "undefined",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 333..345,
+                value: Trace(
+                    Spanned {
+                        span: 339..344,
+                        value: UnaryOperator(
+                            LogicalNot,
+                            Spanned {
+                                span: 340..344,
+                                value: UnaryOperator(
+                                    LogicalNot,
+                                    Spanned {
+                                        span: 341..344,
+                                        value: Constant(
+                                            Identifier(
+                                                "foo",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 378..390,
+                value: Trace(
+                    Spanned {
+                        span: 384..389,
+                        value: Constant(
+                            Integer(
+                                -1,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 392..405,
+                value: Trace(
+                    Spanned {
+                        span: 398..404,
+                        value: Constant(
+                            Integer(
+                                0,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 415..424,
+                value: Trace(
+                    Spanned {
+                        span: 421..423,
+                        value: Constant(
+                            Integer(
+                                0,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 426..435,
+                value: Trace(
+                    Spanned {
+                        span: 432..434,
+                        value: Constant(
+                            Integer(
+                                -1,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 437..449,
+                value: Trace(
+                    Spanned {
+                        span: 443..448,
+                        value: Constant(
+                            Integer(
+                                1,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 461..472,
+                value: Trace(
+                    Spanned {
+                        span: 467..471,
+                        value: Constant(
+                            Integer(
+                                0,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 474..485,
+                value: Trace(
+                    Spanned {
+                        span: 480..484,
+                        value: Constant(
+                            Float(
+                                -0.1,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 498..511,
+                value: Trace(
+                    Spanned {
+                        span: 504..510,
+                        value: Constant(
+                            Integer(
+                                -123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 513..526,
+                value: Trace(
+                    Spanned {
+                        span: 519..525,
+                        value: Constant(
+                            Float(
+                                -2.5,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 528..539,
+                value: Trace(
+                    Spanned {
+                        span: 534..538,
+                        value: Constant(
+                            Integer(
+                                0,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 541..553,
+                value: Trace(
+                    Spanned {
+                        span: 547..552,
+                        value: Constant(
+                            Float(
+                                NaN,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 555..565,
+                value: Trace(
+                    Spanned {
+                        span: 561..564,
+                        value: Constant(
+                            Float(
+                                NaN,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 567..581,
+                value: Trace(
+                    Spanned {
+                        span: 573..580,
+                        value: Constant(
+                            Float(
+                                NaN,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 583..598,
+                value: Trace(
+                    Spanned {
+                        span: 589..597,
+                        value: Constant(
+                            Float(
+                                NaN,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 639..651,
+                value: Trace(
+                    Spanned {
+                        span: 645..650,
+                        value: UnaryOperator(
+                            Sub,
+                            Spanned {
+                                span: 646..650,
+                                value: Constant(
+                                    Identifier(
+                                        "null",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 653..670,
+                value: Trace(
+                    Spanned {
+                        span: 659..669,
+                        value: UnaryOperator(
+                            Sub,
+                            Spanned {
+                                span: 660..669,
+                                value: Constant(
+                                    Identifier(
+                                        "undefined",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 672..683,
+                value: Trace(
+                    Spanned {
+                        span: 678..682,
+                        value: UnaryOperator(
+                            Sub,
+                            Spanned {
+                                span: 679..682,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 711..723,
+                value: Trace(
+                    Spanned {
+                        span: 717..722,
+                        value: Constant(
+                            Integer(
+                                1,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 725..738,
+                value: Trace(
+                    Spanned {
+                        span: 731..737,
+                        value: Constant(
+                            Integer(
+                                0,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 748..757,
+                value: Trace(
+                    Spanned {
+                        span: 754..756,
+                        value: Constant(
+                            Integer(
+                                0,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 759..768,
+                value: Trace(
+                    Spanned {
+                        span: 765..767,
+                        value: Constant(
+                            Integer(
+                                1,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 770..782,
+                value: Trace(
+                    Spanned {
+                        span: 776..781,
+                        value: Constant(
+                            Integer(
+                                -1,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 794..805,
+                value: Trace(
+                    Spanned {
+                        span: 800..804,
+                        value: Constant(
+                            Integer(
+                                0,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 807..818,
+                value: Trace(
+                    Spanned {
+                        span: 813..817,
+                        value: Constant(
+                            Float(
+                                0.1,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 831..844,
+                value: Trace(
+                    Spanned {
+                        span: 837..843,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 846..859,
+                value: Trace(
+                    Spanned {
+                        span: 852..858,
+                        value: Constant(
+                            Float(
+                                2.5,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 861..872,
+                value: Trace(
+                    Spanned {
+                        span: 867..871,
+                        value: Constant(
+                            Integer(
+                                0,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 874..884,
+                value: Trace(
+                    Spanned {
+                        span: 880..883,
+                        value: Constant(
+                            Float(
+                                NaN,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 886..900,
+                value: Trace(
+                    Spanned {
+                        span: 892..899,
+                        value: Constant(
+                            Float(
+                                NaN,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 902..917,
+                value: Trace(
+                    Spanned {
+                        span: 908..916,
+                        value: Constant(
+                            Float(
+                                NaN,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 958..970,
+                value: Trace(
+                    Spanned {
+                        span: 964..969,
+                        value: UnaryOperator(
+                            Add,
+                            Spanned {
+                                span: 965..969,
+                                value: Constant(
+                                    Identifier(
+                                        "null",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 972..989,
+                value: Trace(
+                    Spanned {
+                        span: 978..988,
+                        value: UnaryOperator(
+                            Add,
+                            Spanned {
+                                span: 979..988,
+                                value: Constant(
+                                    Identifier(
+                                        "undefined",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 991..1002,
+                value: Trace(
+                    Spanned {
+                        span: 997..1001,
+                        value: UnaryOperator(
+                            Add,
+                            Spanned {
+                                span: 998..1001,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1034..1046,
+                value: Trace(
+                    Spanned {
+                        span: 1040..1045,
+                        value: Constant(
+                            Integer(
+                                -2,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1048..1061,
+                value: Trace(
+                    Spanned {
+                        span: 1054..1060,
+                        value: Constant(
+                            Integer(
+                                -1,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1071..1080,
+                value: Trace(
+                    Spanned {
+                        span: 1077..1079,
+                        value: Constant(
+                            Integer(
+                                -1,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1082..1091,
+                value: Trace(
+                    Spanned {
+                        span: 1088..1090,
+                        value: Constant(
+                            Integer(
+                                -2,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1093..1105,
+                value: Trace(
+                    Spanned {
+                        span: 1099..1104,
+                        value: Constant(
+                            Integer(
+                                0,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1107..1116,
+                value: Trace(
+                    Spanned {
+                        span: 1113..1115,
+                        value: Constant(
+                            Integer(
+                                -6,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1128..1139,
+                value: Trace(
+                    Spanned {
+                        span: 1134..1138,
+                        value: Constant(
+                            Integer(
+                                -1,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1141..1152,
+                value: Trace(
+                    Spanned {
+                        span: 1147..1151,
+                        value: Constant(
+                            Integer(
+                                -1,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1154..1165,
+                value: Trace(
+                    Spanned {
+                        span: 1160..1164,
+                        value: Constant(
+                            Integer(
+                                -6,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1178..1191,
+                value: Trace(
+                    Spanned {
+                        span: 1184..1190,
+                        value: Constant(
+                            Integer(
+                                -124,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1193..1206,
+                value: Trace(
+                    Spanned {
+                        span: 1199..1205,
+                        value: Constant(
+                            Integer(
+                                -3,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1208..1219,
+                value: Trace(
+                    Spanned {
+                        span: 1214..1218,
+                        value: Constant(
+                            Integer(
+                                -1,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1221..1231,
+                value: Trace(
+                    Spanned {
+                        span: 1227..1230,
+                        value: Constant(
+                            Integer(
+                                -1,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1233..1247,
+                value: Trace(
+                    Spanned {
+                        span: 1239..1246,
+                        value: Constant(
+                            Integer(
+                                -1,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1249..1264,
+                value: Trace(
+                    Spanned {
+                        span: 1255..1263,
+                        value: Constant(
+                            Integer(
+                                -1,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1305..1317,
+                value: Trace(
+                    Spanned {
+                        span: 1311..1316,
+                        value: UnaryOperator(
+                            BitNot,
+                            Spanned {
+                                span: 1312..1316,
+                                value: Constant(
+                                    Identifier(
+                                        "null",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1319..1336,
+                value: Trace(
+                    Spanned {
+                        span: 1325..1335,
+                        value: UnaryOperator(
+                            BitNot,
+                            Spanned {
+                                span: 1326..1335,
+                                value: Constant(
+                                    Identifier(
+                                        "undefined",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1338..1349,
+                value: Trace(
+                    Spanned {
+                        span: 1344..1348,
+                        value: UnaryOperator(
+                            BitNot,
+                            Spanned {
+                                span: 1345..1348,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1369..1405,
+                value: Trace(
+                    Spanned {
+                        span: 1375..1404,
+                        value: Constant(
+                            String(
+                                "ab3true123.45",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1407..1423,
+                value: Trace(
+                    Spanned {
+                        span: 1413..1422,
+                        value: Constant(
+                            String(
+                                "12",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1424..1438,
+                value: Trace(
+                    Spanned {
+                        span: 1430..1437,
+                        value: Constant(
+                            String(
+                                "12",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1439..1453,
+                value: Trace(
+                    Spanned {
+                        span: 1445..1452,
+                        value: Constant(
+                            String(
+                                "12",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1454..1466,
+                value: Trace(
+                    Spanned {
+                        span: 1460..1465,
+                        value: Constant(
+                            Integer(
+                                3,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1467..1481,
+                value: Trace(
+                    Spanned {
+                        span: 1473..1480,
+                        value: Constant(
+                            Integer(
+                                3,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1482..1496,
+                value: Trace(
+                    Spanned {
+                        span: 1488..1495,
+                        value: Constant(
+                            Integer(
+                                3,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1498..1517,
+                value: Trace(
+                    Spanned {
+                        span: 1504..1516,
+                        value: Constant(
+                            Integer(
+                                1,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1519..1540,
+                value: Trace(
+                    Spanned {
+                        span: 1525..1539,
+                        value: Constant(
+                            String(
+                                "truefalse",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1560..1576,
+                value: Trace(
+                    Spanned {
+                        span: 1566..1575,
+                        value: Constant(
+                            Integer(
+                                -1,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1577..1591,
+                value: Trace(
+                    Spanned {
+                        span: 1583..1590,
+                        value: Constant(
+                            Integer(
+                                -1,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1592..1606,
+                value: Trace(
+                    Spanned {
+                        span: 1598..1605,
+                        value: Constant(
+                            Integer(
+                                -1,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1607..1619,
+                value: Trace(
+                    Spanned {
+                        span: 1613..1618,
+                        value: Constant(
+                            Integer(
+                                -1,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1620..1634,
+                value: Trace(
+                    Spanned {
+                        span: 1626..1633,
+                        value: Constant(
+                            Integer(
+                                -1,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1635..1649,
+                value: Trace(
+                    Spanned {
+                        span: 1641..1648,
+                        value: Constant(
+                            Integer(
+                                -1,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1651..1670,
+                value: Trace(
+                    Spanned {
+                        span: 1657..1669,
+                        value: Constant(
+                            Integer(
+                                1,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1672..1693,
+                value: Trace(
+                    Spanned {
+                        span: 1678..1692,
+                        value: Constant(
+                            Float(
+                                NaN,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1720..1736,
+                value: Trace(
+                    Spanned {
+                        span: 1726..1735,
+                        value: Constant(
+                            Integer(
+                                1,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1738..1755,
+                value: Trace(
+                    Spanned {
+                        span: 1744..1754,
+                        value: Constant(
+                            Integer(
+                                0,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1765..1778,
+                value: Trace(
+                    Spanned {
+                        span: 1771..1777,
+                        value: Constant(
+                            Integer(
+                                0,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1780..1793,
+                value: Trace(
+                    Spanned {
+                        span: 1786..1792,
+                        value: Constant(
+                            Integer(
+                                1,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1795..1811,
+                value: Trace(
+                    Spanned {
+                        span: 1801..1810,
+                        value: Constant(
+                            Integer(
+                                -1,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1813..1826,
+                value: Trace(
+                    Spanned {
+                        span: 1819..1825,
+                        value: Constant(
+                            Integer(
+                                5,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1838..1853,
+                value: Trace(
+                    Spanned {
+                        span: 1844..1852,
+                        value: Constant(
+                            Integer(
+                                0,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1855..1870,
+                value: Trace(
+                    Spanned {
+                        span: 1861..1869,
+                        value: Constant(
+                            Integer(
+                                0,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1872..1887,
+                value: Trace(
+                    Spanned {
+                        span: 1878..1886,
+                        value: Constant(
+                            Integer(
+                                5,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1900..1917,
+                value: Trace(
+                    Spanned {
+                        span: 1906..1916,
+                        value: Constant(
+                            Integer(
+                                123,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1919..1936,
+                value: Trace(
+                    Spanned {
+                        span: 1925..1935,
+                        value: Constant(
+                            Integer(
+                                2,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1938..1953,
+                value: Trace(
+                    Spanned {
+                        span: 1944..1952,
+                        value: Constant(
+                            Integer(
+                                0,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1955..1969,
+                value: Trace(
+                    Spanned {
+                        span: 1961..1968,
+                        value: Constant(
+                            Integer(
+                                -2147483648,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1971..1989,
+                value: Trace(
+                    Spanned {
+                        span: 1977..1988,
+                        value: Constant(
+                            Integer(
+                                -2147483648,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1991..2010,
+                value: Trace(
+                    Spanned {
+                        span: 1997..2009,
+                        value: Constant(
+                            Integer(
+                                -2147483648,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2051..2067,
+                value: Trace(
+                    Spanned {
+                        span: 2057..2066,
+                        value: CastToInteger(
+                            Spanned {
+                                span: 2061..2065,
+                                value: Constant(
+                                    Identifier(
+                                        "null",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2069..2090,
+                value: Trace(
+                    Spanned {
+                        span: 2075..2089,
+                        value: CastToInteger(
+                            Spanned {
+                                span: 2079..2088,
+                                value: Constant(
+                                    Identifier(
+                                        "undefined",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 2092..2107,
+                value: Trace(
+                    Spanned {
+                        span: 2098..2106,
+                        value: CastToInteger(
+                            Spanned {
+                                span: 2102..2105,
+                                value: Constant(
+                                    Identifier(
+                                        "foo",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+    ],
+    interfaces: [],
+    classes: [],
+    custom_pcodes: [],
+    compile_options: CompileOptions {
+        swf_version: 15,
+        optimizations: OptimizationOptions {
+            fold_constants: true,
+            promote_variables_to_registers: true,
+        },
+    },
+}

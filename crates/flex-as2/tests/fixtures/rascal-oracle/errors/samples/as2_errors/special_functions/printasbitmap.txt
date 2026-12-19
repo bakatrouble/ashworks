@@ -1,0 +1,5 @@
+Wrong number of parameters; printAsBitmap requires exactly 2.
+Wrong number of parameters; printAsBitmap requires exactly 2.
+Bounds type must be bmovie, bframe or bmax.
+Bounds type must be bmovie, bframe or bmax.
+Wrong number of parameters; printAsBitmap requires exactly 2.

@@ -1,0 +1,4 @@
+Wrong number of parameters; duplicateMovieClip requires exactly 3.
+Wrong number of parameters; duplicateMovieClip requires exactly 3.
+Wrong number of parameters; duplicateMovieClip requires exactly 3.
+Wrong number of parameters; duplicateMovieClip requires exactly 3.

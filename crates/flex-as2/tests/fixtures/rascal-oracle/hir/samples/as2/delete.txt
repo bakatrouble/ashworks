@@ -1,0 +1,681 @@
+Program {
+    initial_script: [
+        Declare(
+            Declaration {
+                name: Spanned {
+                    span: 4..7,
+                    value: "num",
+                },
+                value: Some(
+                    Spanned {
+                        span: 10..11,
+                        value: Constant(
+                            Integer(
+                                1,
+                            ),
+                        ),
+                    },
+                ),
+                type_name: None,
+            },
+        ),
+        Declare(
+            Declaration {
+                name: Spanned {
+                    span: 17..20,
+                    value: "obj",
+                },
+                value: Some(
+                    Spanned {
+                        span: 23..31,
+                        value: InitObject(
+                            [
+                                (
+                                    "num",
+                                    Spanned {
+                                        span: 29..30,
+                                        value: Constant(
+                                            Integer(
+                                                1,
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            ],
+                        ),
+                    },
+                ),
+                type_name: None,
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 33..69,
+                value: Trace(
+                    Spanned {
+                        span: 39..68,
+                        value: BinaryOperator(
+                            Add,
+                            Spanned {
+                                span: 39..53,
+                                value: Constant(
+                                    String(
+                                        "delete num: ",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 57..67,
+                                value: Delete(
+                                    Spanned {
+                                        span: 64..67,
+                                        value: Constant(
+                                            Identifier(
+                                                "num",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 79..115,
+                value: Trace(
+                    Spanned {
+                        span: 85..114,
+                        value: BinaryOperator(
+                            Add,
+                            Spanned {
+                                span: 85..99,
+                                value: Constant(
+                                    String(
+                                        "delete obj: ",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 103..113,
+                                value: Delete(
+                                    Spanned {
+                                        span: 110..113,
+                                        value: Constant(
+                                            Identifier(
+                                                "obj",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Declare(
+            Declaration {
+                name: Spanned {
+                    span: 129..132,
+                    value: "obj",
+                },
+                value: Some(
+                    Spanned {
+                        span: 135..143,
+                        value: InitObject(
+                            [
+                                (
+                                    "num",
+                                    Spanned {
+                                        span: 141..142,
+                                        value: Constant(
+                                            Integer(
+                                                1,
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            ],
+                        ),
+                    },
+                ),
+                type_name: None,
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 145..189,
+                value: Trace(
+                    Spanned {
+                        span: 151..188,
+                        value: BinaryOperator(
+                            Add,
+                            Spanned {
+                                span: 151..169,
+                                value: Constant(
+                                    String(
+                                        "delete obj.num: ",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 173..187,
+                                value: Delete(
+                                    Spanned {
+                                        span: 183..187,
+                                        value: Field(
+                                            Spanned {
+                                                span: 180..183,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "obj",
+                                                    ),
+                                                ),
+                                            },
+                                            Spanned {
+                                                span: 184..187,
+                                                value: Constant(
+                                                    String(
+                                                        "num",
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Declare(
+            Declaration {
+                name: Spanned {
+                    span: 203..206,
+                    value: "obj",
+                },
+                value: Some(
+                    Spanned {
+                        span: 209..217,
+                        value: InitObject(
+                            [
+                                (
+                                    "num",
+                                    Spanned {
+                                        span: 215..216,
+                                        value: Constant(
+                                            Integer(
+                                                1,
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            ],
+                        ),
+                    },
+                ),
+                type_name: None,
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 219..271,
+                value: Trace(
+                    Spanned {
+                        span: 225..270,
+                        value: BinaryOperator(
+                            Add,
+                            Spanned {
+                                span: 225..247,
+                                value: Constant(
+                                    String(
+                                        "delete obj.num + 1: ",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 251..269,
+                                value: BinaryOperator(
+                                    Add,
+                                    Spanned {
+                                        span: 251..265,
+                                        value: Delete(
+                                            Spanned {
+                                                span: 261..265,
+                                                value: Field(
+                                                    Spanned {
+                                                        span: 258..261,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "obj",
+                                                            ),
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 262..265,
+                                                        value: Constant(
+                                                            String(
+                                                                "num",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 268..269,
+                                        value: Constant(
+                                            Integer(
+                                                1,
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Declare(
+            Declaration {
+                name: Spanned {
+                    span: 282..285,
+                    value: "obj",
+                },
+                value: Some(
+                    Spanned {
+                        span: 288..296,
+                        value: InitObject(
+                            [
+                                (
+                                    "num",
+                                    Spanned {
+                                        span: 294..295,
+                                        value: Constant(
+                                            Integer(
+                                                1,
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            ],
+                        ),
+                    },
+                ),
+                type_name: None,
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 298..388,
+                value: Trace(
+                    Spanned {
+                        span: 304..387,
+                        value: BinaryOperator(
+                            Add,
+                            Spanned {
+                                span: 304..354,
+                                value: Constant(
+                                    String(
+                                        "delete obj.num == \"number\" ? \":)\" : \":(\": ",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 358..386,
+                                value: Ternary {
+                                    condition: Spanned {
+                                        span: 358..372,
+                                        value: Delete(
+                                            Spanned {
+                                                span: 368..372,
+                                                value: Field(
+                                                    Spanned {
+                                                        span: 365..368,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "obj",
+                                                            ),
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 369..372,
+                                                        value: Constant(
+                                                            String(
+                                                                "num",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                    yes: Spanned {
+                                        span: 375..379,
+                                        value: Constant(
+                                            String(
+                                                ":)",
+                                            ),
+                                        ),
+                                    },
+                                    no: Spanned {
+                                        span: 382..386,
+                                        value: Constant(
+                                            String(
+                                                ":(",
+                                            ),
+                                        ),
+                                    },
+                                },
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Declare(
+            Declaration {
+                name: Spanned {
+                    span: 400..403,
+                    value: "obj",
+                },
+                value: Some(
+                    Spanned {
+                        span: 406..414,
+                        value: InitObject(
+                            [
+                                (
+                                    "num",
+                                    Spanned {
+                                        span: 412..413,
+                                        value: Constant(
+                                            Integer(
+                                                1,
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            ],
+                        ),
+                    },
+                ),
+                type_name: None,
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 416..494,
+                value: Trace(
+                    Spanned {
+                        span: 422..493,
+                        value: BinaryOperator(
+                            Add,
+                            Spanned {
+                                span: 422..457,
+                                value: Constant(
+                                    String(
+                                        "delete obj.num + delete obj.num: ",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 461..492,
+                                value: BinaryOperator(
+                                    Add,
+                                    Spanned {
+                                        span: 461..475,
+                                        value: Delete(
+                                            Spanned {
+                                                span: 471..475,
+                                                value: Field(
+                                                    Spanned {
+                                                        span: 468..471,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "obj",
+                                                            ),
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 472..475,
+                                                        value: Constant(
+                                                            String(
+                                                                "num",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 478..492,
+                                        value: Delete(
+                                            Spanned {
+                                                span: 488..492,
+                                                value: Field(
+                                                    Spanned {
+                                                        span: 485..488,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "obj",
+                                                            ),
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 489..492,
+                                                        value: Constant(
+                                                            String(
+                                                                "num",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Declare(
+            Declaration {
+                name: Spanned {
+                    span: 505..508,
+                    value: "obj",
+                },
+                value: Some(
+                    Spanned {
+                        span: 511..533,
+                        value: InitObject(
+                            [
+                                (
+                                    "num",
+                                    Spanned {
+                                        span: 517..518,
+                                        value: Constant(
+                                            Integer(
+                                                1,
+                                            ),
+                                        ),
+                                    },
+                                ),
+                                (
+                                    "trace",
+                                    Spanned {
+                                        span: 527..532,
+                                        value: Constant(
+                                            Identifier(
+                                                "trace",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            ],
+                        ),
+                    },
+                ),
+                type_name: None,
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 535..583,
+                value: Trace(
+                    Spanned {
+                        span: 541..582,
+                        value: BinaryOperator(
+                            Add,
+                            Spanned {
+                                span: 541..561,
+                                value: Constant(
+                                    String(
+                                        "delete obj.trace: ",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 565..581,
+                                value: Delete(
+                                    Spanned {
+                                        span: 575..581,
+                                        value: Field(
+                                            Spanned {
+                                                span: 572..575,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "obj",
+                                                    ),
+                                                ),
+                                            },
+                                            Spanned {
+                                                span: 576..581,
+                                                value: Constant(
+                                                    String(
+                                                        "trace",
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Declare(
+            Declaration {
+                name: Spanned {
+                    span: 597..600,
+                    value: "obj",
+                },
+                value: Some(
+                    Spanned {
+                        span: 603..625,
+                        value: InitObject(
+                            [
+                                (
+                                    "num",
+                                    Spanned {
+                                        span: 609..610,
+                                        value: Constant(
+                                            Integer(
+                                                1,
+                                            ),
+                                        ),
+                                    },
+                                ),
+                                (
+                                    "trace",
+                                    Spanned {
+                                        span: 619..624,
+                                        value: Constant(
+                                            Identifier(
+                                                "trace",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            ],
+                        ),
+                    },
+                ),
+                type_name: None,
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 627..679,
+                value: Trace(
+                    Spanned {
+                        span: 633..678,
+                        value: BinaryOperator(
+                            Add,
+                            Spanned {
+                                span: 633..655,
+                                value: Constant(
+                                    String(
+                                        "delete obj.trace(): ",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 659..677,
+                                value: Delete(
+                                    Spanned {
+                                        span: 669..677,
+                                        value: Call {
+                                            name: Spanned {
+                                                span: 669..675,
+                                                value: Field(
+                                                    Spanned {
+                                                        span: 666..669,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "obj",
+                                                            ),
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 670..675,
+                                                        value: Constant(
+                                                            String(
+                                                                "trace",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                            args: [],
+                                        },
+                                    },
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+    ],
+    interfaces: [],
+    classes: [],
+    custom_pcodes: [],
+    compile_options: CompileOptions {
+        swf_version: 15,
+        optimizations: OptimizationOptions {
+            fold_constants: true,
+            promote_variables_to_registers: true,
+        },
+    },
+}

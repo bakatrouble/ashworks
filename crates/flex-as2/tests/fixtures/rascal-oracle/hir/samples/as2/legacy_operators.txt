@@ -1,0 +1,267 @@
+Program {
+    initial_script: [
+        Expr(
+            Spanned {
+                span: 0..13,
+                value: Trace(
+                    Spanned {
+                        span: 6..12,
+                        value: BinaryOperator(
+                            StringEqual,
+                            Spanned {
+                                span: 6..7,
+                                value: Constant(
+                                    Identifier(
+                                        "a",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 11..12,
+                                value: Constant(
+                                    Identifier(
+                                        "b",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 15..28,
+                value: Trace(
+                    Spanned {
+                        span: 21..27,
+                        value: BinaryOperator(
+                            StringGreaterThan,
+                            Spanned {
+                                span: 21..22,
+                                value: Constant(
+                                    Identifier(
+                                        "a",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 26..27,
+                                value: Constant(
+                                    Identifier(
+                                        "b",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 30..43,
+                value: Trace(
+                    Spanned {
+                        span: 36..42,
+                        value: BinaryOperator(
+                            StringGreaterThanEqual,
+                            Spanned {
+                                span: 36..37,
+                                value: Constant(
+                                    Identifier(
+                                        "a",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 41..42,
+                                value: Constant(
+                                    Identifier(
+                                        "b",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 45..58,
+                value: Trace(
+                    Spanned {
+                        span: 51..57,
+                        value: BinaryOperator(
+                            StringLessThan,
+                            Spanned {
+                                span: 51..52,
+                                value: Constant(
+                                    Identifier(
+                                        "a",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 56..57,
+                                value: Constant(
+                                    Identifier(
+                                        "b",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 60..73,
+                value: Trace(
+                    Spanned {
+                        span: 66..72,
+                        value: BinaryOperator(
+                            StringLessThanEqual,
+                            Spanned {
+                                span: 66..67,
+                                value: Constant(
+                                    Identifier(
+                                        "a",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 71..72,
+                                value: Constant(
+                                    Identifier(
+                                        "b",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 75..88,
+                value: Trace(
+                    Spanned {
+                        span: 81..87,
+                        value: BinaryOperator(
+                            StringNotEqual,
+                            Spanned {
+                                span: 81..82,
+                                value: Constant(
+                                    Identifier(
+                                        "a",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 86..87,
+                                value: Constant(
+                                    Identifier(
+                                        "b",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 90..104,
+                value: Trace(
+                    Spanned {
+                        span: 96..103,
+                        value: BinaryOperator(
+                            BooleanAnd,
+                            Spanned {
+                                span: 96..97,
+                                value: Constant(
+                                    Identifier(
+                                        "a",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 102..103,
+                                value: Constant(
+                                    Identifier(
+                                        "b",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 106..118,
+                value: Trace(
+                    Spanned {
+                        span: 112..117,
+                        value: UnaryOperator(
+                            LogicalNot,
+                            Spanned {
+                                span: 116..117,
+                                value: Constant(
+                                    Identifier(
+                                        "a",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 120..133,
+                value: Trace(
+                    Spanned {
+                        span: 126..132,
+                        value: BinaryOperator(
+                            BooleanOr,
+                            Spanned {
+                                span: 126..127,
+                                value: Constant(
+                                    Identifier(
+                                        "a",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 131..132,
+                                value: Constant(
+                                    Identifier(
+                                        "b",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+    ],
+    interfaces: [],
+    classes: [],
+    custom_pcodes: [],
+    compile_options: CompileOptions {
+        swf_version: 15,
+        optimizations: OptimizationOptions {
+            fold_constants: true,
+            promote_variables_to_registers: true,
+        },
+    },
+}

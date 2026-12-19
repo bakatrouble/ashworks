@@ -17,7 +17,7 @@ path = "src/lib.rs"
 # the workspace table only when a second member needs them).
 chumsky = { version = "1.0.0-alpha.8", features = ["unstable"] }
 logos = "0.16.1"
-indexmap = { workspace = true }
+indexmap = { workspace = true, features = ["serde"] }
 serde = { workspace = true, features = ["derive"] }
 swf = { workspace = true }
 thiserror = { workspace = true }

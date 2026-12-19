@@ -1,0 +1,150 @@
+Program {
+    initial_script: [
+        Expr(
+            Spanned {
+                span: 0..207,
+                value: Function(
+                    Function {
+                        signature: FunctionSignature {
+                            name: Some(
+                                Spanned {
+                                    span: 9..26,
+                                    value: "traceThroughPcode",
+                                },
+                            ),
+                            args: [
+                                FunctionArgument {
+                                    name: "message",
+                                    type_name: None,
+                                    register: None,
+                                },
+                            ],
+                            return_type: None,
+                        },
+                        body: [
+                            Expr(
+                                Spanned {
+                                    span: 42..88,
+                                    value: Trace(
+                                        Spanned {
+                                            span: 48..87,
+                                            value: Constant(
+                                                String(
+                                                    "-- start of a very special message --",
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                            InlinePCode(
+                                "\n        Push \"message\"\n        GetVariable\n        Trace\n    ",
+                            ),
+                            Expr(
+                                Spanned {
+                                    span: 170..204,
+                                    value: Trace(
+                                        Spanned {
+                                            span: 176..203,
+                                            value: Constant(
+                                                String(
+                                                    "-- end special message --",
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                        ],
+                        scope: Scope {
+                            defined_variables: {
+                                "this": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "arguments": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "super": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "_root": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "_parent": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "_global": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "message": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                            },
+                            referenced_variables: {},
+                            could_reference_anything: false,
+                        },
+                        register_count: 1,
+                        preload_this: false,
+                        suppress_this: true,
+                        preload_arguments: false,
+                        suppress_arguments: true,
+                        preload_super: false,
+                        suppress_super: true,
+                        preload_root: false,
+                        preload_parent: false,
+                        preload_global: false,
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 209..243,
+                value: Call {
+                    name: Spanned {
+                        span: 209..226,
+                        value: Constant(
+                            Identifier(
+                                "traceThroughPcode",
+                            ),
+                        ),
+                    },
+                    args: [
+                        Spanned {
+                            span: 227..242,
+                            value: Constant(
+                                String(
+                                    "Hello, world!",
+                                ),
+                            ),
+                        },
+                    ],
+                },
+            },
+        ),
+    ],
+    interfaces: [],
+    classes: [],
+    custom_pcodes: [],
+    compile_options: CompileOptions {
+        swf_version: 15,
+        optimizations: OptimizationOptions {
+            fold_constants: true,
+            promote_variables_to_registers: true,
+        },
+    },
+}

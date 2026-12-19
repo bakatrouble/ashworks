@@ -1,0 +1,214 @@
+Program {
+    initial_script: [
+        TellTarget {
+            target: Spanned {
+                span: 11..12,
+                value: Constant(
+                    Identifier(
+                        "x",
+                    ),
+                ),
+            },
+            body: Block(
+                [
+                    Expr(
+                        Spanned {
+                            span: 17..35,
+                            value: Trace(
+                                Spanned {
+                                    span: 23..34,
+                                    value: Constant(
+                                        String(
+                                            "this is x",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                    TellTarget {
+                        target: Spanned {
+                            span: 50..53,
+                            value: Constant(
+                                String(
+                                    "y",
+                                ),
+                            ),
+                        },
+                        body: Block(
+                            [
+                                Expr(
+                                    Spanned {
+                                        span: 59..77,
+                                        value: Trace(
+                                            Spanned {
+                                                span: 65..76,
+                                                value: Constant(
+                                                    String(
+                                                        "this is y",
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                                TellTarget {
+                                    target: Spanned {
+                                        span: 92..95,
+                                        value: Constant(
+                                            String(
+                                                "z",
+                                            ),
+                                        ),
+                                    },
+                                    body: Block(
+                                        [
+                                            Expr(
+                                                Spanned {
+                                                    span: 102..120,
+                                                    value: Trace(
+                                                        Spanned {
+                                                            span: 108..119,
+                                                            value: Constant(
+                                                                String(
+                                                                    "this is z",
+                                                                ),
+                                                            ),
+                                                        },
+                                                    ),
+                                                },
+                                            ),
+                                        ],
+                                    ),
+                                },
+                                Expr(
+                                    Spanned {
+                                        span: 128..152,
+                                        value: Trace(
+                                            Spanned {
+                                                span: 134..151,
+                                                value: Constant(
+                                                    String(
+                                                        "this is still y",
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                            ],
+                        ),
+                    },
+                    Expr(
+                        Spanned {
+                            span: 159..183,
+                            value: Trace(
+                                Spanned {
+                                    span: 165..182,
+                                    value: Constant(
+                                        String(
+                                            "this is x again",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                ],
+            ),
+        },
+        Expr(
+            Spanned {
+                span: 187..208,
+                value: Trace(
+                    Spanned {
+                        span: 193..207,
+                        value: Constant(
+                            String(
+                                "this is root",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        TellTarget {
+            target: Spanned {
+                span: 221..222,
+                value: Constant(
+                    Identifier(
+                        "x",
+                    ),
+                ),
+            },
+            body: Block(
+                [],
+            ),
+        },
+        Expr(
+            Spanned {
+                span: 225..252,
+                value: Trace(
+                    Spanned {
+                        span: 231..251,
+                        value: Constant(
+                            String(
+                                "this is still root",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        TellTarget {
+            target: Spanned {
+                span: 265..266,
+                value: Constant(
+                    Identifier(
+                        "x",
+                    ),
+                ),
+            },
+            body: Expr(
+                Spanned {
+                    span: 268..286,
+                    value: Trace(
+                        Spanned {
+                            span: 274..285,
+                            value: Constant(
+                                String(
+                                    "this is x",
+                                ),
+                            ),
+                        },
+                    ),
+                },
+            ),
+        },
+        Expr(
+            Spanned {
+                span: 288..315,
+                value: Trace(
+                    Spanned {
+                        span: 294..314,
+                        value: Constant(
+                            String(
+                                "this is still root",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+    ],
+    interfaces: [],
+    classes: [],
+    custom_pcodes: [],
+    compile_options: CompileOptions {
+        swf_version: 15,
+        optimizations: OptimizationOptions {
+            fold_constants: true,
+            promote_variables_to_registers: true,
+        },
+    },
+}

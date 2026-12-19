@@ -1,0 +1,170 @@
+Program {
+    initial_script: [
+        Declare(
+            Declaration {
+                name: Spanned {
+                    span: 97..104,
+                    value: "outside",
+                },
+                value: Some(
+                    Spanned {
+                        span: 107..116,
+                        value: Constant(
+                            String(
+                                "visible",
+                            ),
+                        ),
+                    },
+                ),
+                type_name: None,
+            },
+        ),
+        Block(
+            [
+                Declare(
+                    Declaration {
+                        name: Spanned {
+                            span: 128..134,
+                            value: "inside",
+                        },
+                        value: Some(
+                            Spanned {
+                                span: 137..146,
+                                value: Constant(
+                                    String(
+                                        "visible",
+                                    ),
+                                ),
+                            },
+                        ),
+                        type_name: None,
+                    },
+                ),
+                Expr(
+                    Spanned {
+                        span: 152..204,
+                        value: Trace(
+                            Spanned {
+                                span: 158..203,
+                                value: BinaryOperator(
+                                    Add,
+                                    Spanned {
+                                        span: 158..194,
+                                        value: BinaryOperator(
+                                            Add,
+                                            Spanned {
+                                                span: 158..179,
+                                                value: BinaryOperator(
+                                                    Add,
+                                                    Spanned {
+                                                        span: 158..169,
+                                                        value: Constant(
+                                                            String(
+                                                                "outside: ",
+                                                            ),
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 172..179,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "outside",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                            Spanned {
+                                                span: 182..194,
+                                                value: Constant(
+                                                    String(
+                                                        ", inside: ",
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 197..203,
+                                        value: Constant(
+                                            Identifier(
+                                                "inside",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            ],
+        ),
+        Expr(
+            Spanned {
+                span: 208..260,
+                value: Trace(
+                    Spanned {
+                        span: 214..259,
+                        value: BinaryOperator(
+                            Add,
+                            Spanned {
+                                span: 214..250,
+                                value: BinaryOperator(
+                                    Add,
+                                    Spanned {
+                                        span: 214..235,
+                                        value: BinaryOperator(
+                                            Add,
+                                            Spanned {
+                                                span: 214..225,
+                                                value: Constant(
+                                                    String(
+                                                        "outside: ",
+                                                    ),
+                                                ),
+                                            },
+                                            Spanned {
+                                                span: 228..235,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "outside",
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 238..250,
+                                        value: Constant(
+                                            String(
+                                                ", inside: ",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                            Spanned {
+                                span: 253..259,
+                                value: Constant(
+                                    Identifier(
+                                        "inside",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+    ],
+    interfaces: [],
+    classes: [],
+    custom_pcodes: [],
+    compile_options: CompileOptions {
+        swf_version: 15,
+        optimizations: OptimizationOptions {
+            fold_constants: true,
+            promote_variables_to_registers: true,
+        },
+    },
+}

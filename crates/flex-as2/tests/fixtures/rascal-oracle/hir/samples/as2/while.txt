@@ -1,0 +1,269 @@
+Program {
+    initial_script: [
+        Declare(
+            Declaration {
+                name: Spanned {
+                    span: 4..5,
+                    value: "x",
+                },
+                value: Some(
+                    Spanned {
+                        span: 8..9,
+                        value: Constant(
+                            Integer(
+                                0,
+                            ),
+                        ),
+                    },
+                ),
+                type_name: None,
+            },
+        ),
+        While {
+            condition: Spanned {
+                span: 18..23,
+                value: BinaryOperator(
+                    LessThan,
+                    Spanned {
+                        span: 18..19,
+                        value: Constant(
+                            Identifier(
+                                "x",
+                            ),
+                        ),
+                    },
+                    Spanned {
+                        span: 22..23,
+                        value: Constant(
+                            Integer(
+                                5,
+                            ),
+                        ),
+                    },
+                ),
+            },
+            body: Block(
+                [
+                    Expr(
+                        Spanned {
+                            span: 28..36,
+                            value: Trace(
+                                Spanned {
+                                    span: 34..35,
+                                    value: Constant(
+                                        Identifier(
+                                            "x",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                    Expr(
+                        Spanned {
+                            span: 39..45,
+                            value: BinaryOperator(
+                                AddAssign,
+                                Spanned {
+                                    span: 39..40,
+                                    value: Constant(
+                                        Identifier(
+                                            "x",
+                                        ),
+                                    ),
+                                },
+                                Spanned {
+                                    span: 44..45,
+                                    value: Constant(
+                                        Integer(
+                                            1,
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                ],
+            ),
+        },
+        While {
+            condition: Spanned {
+                span: 57..63,
+                value: BinaryOperator(
+                    GreaterThanEqual,
+                    Spanned {
+                        span: 57..58,
+                        value: Constant(
+                            Identifier(
+                                "x",
+                            ),
+                        ),
+                    },
+                    Spanned {
+                        span: 62..63,
+                        value: Constant(
+                            Integer(
+                                0,
+                            ),
+                        ),
+                    },
+                ),
+            },
+            body: Expr(
+                Spanned {
+                    span: 66..68,
+                    value: UnaryOperator(
+                        Decrement(
+                            Postfix,
+                        ),
+                        Spanned {
+                            span: 65..66,
+                            value: Constant(
+                                Identifier(
+                                    "x",
+                                ),
+                            ),
+                        },
+                    ),
+                },
+            ),
+        },
+        Expr(
+            Spanned {
+                span: 71..82,
+                value: Trace(
+                    Spanned {
+                        span: 77..81,
+                        value: Constant(
+                            String(
+                                "--",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        While {
+            condition: Spanned {
+                span: 92..96,
+                value: Constant(
+                    Boolean(
+                        true,
+                    ),
+                ),
+            },
+            body: Block(
+                [
+                    If {
+                        condition: Spanned {
+                            span: 106..113,
+                            value: BinaryOperator(
+                                Equal,
+                                Spanned {
+                                    span: 106..108,
+                                    value: UnaryOperator(
+                                        Increment(
+                                            Postfix,
+                                        ),
+                                        Spanned {
+                                            span: 105..106,
+                                            value: Constant(
+                                                Identifier(
+                                                    "x",
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                                Spanned {
+                                    span: 112..113,
+                                    value: Constant(
+                                        Integer(
+                                            2,
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                        yes: Block(
+                            [
+                                Continue,
+                            ],
+                        ),
+                        no: None,
+                    },
+                    If {
+                        condition: Spanned {
+                            span: 137..143,
+                            value: BinaryOperator(
+                                Equal,
+                                Spanned {
+                                    span: 137..138,
+                                    value: Constant(
+                                        Identifier(
+                                            "x",
+                                        ),
+                                    ),
+                                },
+                                Spanned {
+                                    span: 142..143,
+                                    value: Constant(
+                                        Integer(
+                                            5,
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                        yes: Block(
+                            [
+                                Break,
+                            ],
+                        ),
+                        no: None,
+                    },
+                    Expr(
+                        Spanned {
+                            span: 160..168,
+                            value: Trace(
+                                Spanned {
+                                    span: 166..167,
+                                    value: Constant(
+                                        Identifier(
+                                            "x",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                ],
+            ),
+        },
+        Expr(
+            Spanned {
+                span: 172..184,
+                value: Trace(
+                    Spanned {
+                        span: 178..183,
+                        value: Constant(
+                            String(
+                                "end",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+    ],
+    interfaces: [],
+    classes: [],
+    custom_pcodes: [],
+    compile_options: CompileOptions {
+        swf_version: 15,
+        optimizations: OptimizationOptions {
+            fold_constants: true,
+            promote_variables_to_registers: true,
+        },
+    },
+}

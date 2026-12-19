@@ -1,0 +1,1 @@
+Wrong number of parameters; toggleHighQuality requires exactly 0.

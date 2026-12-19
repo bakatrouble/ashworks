@@ -1,0 +1,135 @@
+Program {
+    initial_script: [
+        WaitForFrame {
+            frame: Spanned {
+                span: 14..15,
+                value: Constant(
+                    Integer(
+                        2,
+                    ),
+                ),
+            },
+            scene: None,
+            if_loaded: Expr(
+                Spanned {
+                    span: 17..37,
+                    value: Trace(
+                        Spanned {
+                            span: 23..36,
+                            value: Constant(
+                                String(
+                                    "single line",
+                                ),
+                            ),
+                        },
+                    ),
+                },
+            ),
+        },
+        WaitForFrame {
+            frame: Spanned {
+                span: 63..68,
+                value: Constant(
+                    Identifier(
+                        "frame",
+                    ),
+                ),
+            },
+            scene: Some(
+                Spanned {
+                    span: 54..61,
+                    value: Constant(
+                        String(
+                            "scene",
+                        ),
+                    ),
+                },
+            ),
+            if_loaded: Block(
+                [
+                    Expr(
+                        Spanned {
+                            span: 73..87,
+                            value: Trace(
+                                Spanned {
+                                    span: 79..86,
+                                    value: Constant(
+                                        String(
+                                            "block",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                ],
+            ),
+        },
+        WaitForFrame {
+            frame: Spanned {
+                span: 106..107,
+                value: Constant(
+                    Integer(
+                        3,
+                    ),
+                ),
+            },
+            scene: None,
+            if_loaded: If {
+                condition: Spanned {
+                    span: 113..117,
+                    value: Constant(
+                        Identifier(
+                            "this",
+                        ),
+                    ),
+                },
+                yes: Block(
+                    [
+                        Expr(
+                            Spanned {
+                                span: 122..149,
+                                value: Trace(
+                                    Spanned {
+                                        span: 128..148,
+                                        value: Constant(
+                                            String(
+                                                "nested conditions!",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                        ),
+                    ],
+                ),
+                no: None,
+            },
+        },
+        Expr(
+            Spanned {
+                span: 154..167,
+                value: Trace(
+                    Spanned {
+                        span: 160..166,
+                        value: Constant(
+                            String(
+                                "end!",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+    ],
+    interfaces: [],
+    classes: [],
+    custom_pcodes: [],
+    compile_options: CompileOptions {
+        swf_version: 15,
+        optimizations: OptimizationOptions {
+            fold_constants: true,
+            promote_variables_to_registers: true,
+        },
+    },
+}

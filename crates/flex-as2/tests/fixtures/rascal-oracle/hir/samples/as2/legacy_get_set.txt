@@ -1,0 +1,216 @@
+Program {
+    initial_script: [
+        Declare(
+            Declaration {
+                name: Spanned {
+                    span: 4..5,
+                    value: "y",
+                },
+                value: Some(
+                    Spanned {
+                        span: 8..9,
+                        value: Constant(
+                            Integer(
+                                5,
+                            ),
+                        ),
+                    },
+                ),
+                type_name: None,
+            },
+        ),
+        Declare(
+            Declaration {
+                name: Spanned {
+                    span: 15..16,
+                    value: "x",
+                },
+                value: Some(
+                    Spanned {
+                        span: 19..22,
+                        value: Constant(
+                            String(
+                                "y",
+                            ),
+                        ),
+                    },
+                ),
+                type_name: None,
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 24..56,
+                value: Trace(
+                    Spanned {
+                        span: 30..55,
+                        value: BinaryOperator(
+                            Add,
+                            Spanned {
+                                span: 30..44,
+                                value: Constant(
+                                    String(
+                                        "get(\"x\"): ",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 47..55,
+                                value: GetVariable(
+                                    Spanned {
+                                        span: 51..54,
+                                        value: Constant(
+                                            String(
+                                                "x",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 58..84,
+                value: Trace(
+                    Spanned {
+                        span: 64..83,
+                        value: BinaryOperator(
+                            Add,
+                            Spanned {
+                                span: 64..74,
+                                value: Constant(
+                                    String(
+                                        "get(x): ",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 77..83,
+                                value: GetVariable(
+                                    Spanned {
+                                        span: 81..82,
+                                        value: Constant(
+                                            Identifier(
+                                                "x",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 86..106,
+                value: Trace(
+                    Spanned {
+                        span: 92..105,
+                        value: Constant(
+                            String(
+                                "set(x, 15);",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 108..118,
+                value: SetVariable(
+                    Spanned {
+                        span: 112..113,
+                        value: Constant(
+                            Identifier(
+                                "x",
+                            ),
+                        ),
+                    },
+                    Spanned {
+                        span: 115..117,
+                        value: Constant(
+                            Integer(
+                                15,
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 120..137,
+                value: Trace(
+                    Spanned {
+                        span: 126..136,
+                        value: BinaryOperator(
+                            Add,
+                            Spanned {
+                                span: 126..132,
+                                value: Constant(
+                                    String(
+                                        "x = ",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 135..136,
+                                value: Constant(
+                                    Identifier(
+                                        "x",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 139..156,
+                value: Trace(
+                    Spanned {
+                        span: 145..155,
+                        value: BinaryOperator(
+                            Add,
+                            Spanned {
+                                span: 145..151,
+                                value: Constant(
+                                    String(
+                                        "y = ",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 154..155,
+                                value: Constant(
+                                    Identifier(
+                                        "y",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+    ],
+    interfaces: [],
+    classes: [],
+    custom_pcodes: [],
+    compile_options: CompileOptions {
+        swf_version: 15,
+        optimizations: OptimizationOptions {
+            fold_constants: true,
+            promote_variables_to_registers: true,
+        },
+    },
+}

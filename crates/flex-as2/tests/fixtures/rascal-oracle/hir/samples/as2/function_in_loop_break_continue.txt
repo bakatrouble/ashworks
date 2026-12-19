@@ -1,0 +1,518 @@
+Program {
+    initial_script: [
+        ForIn {
+            condition: Classic {
+                initialize: Some(
+                    Declare(
+                        Declaration {
+                            name: Spanned {
+                                span: 9..10,
+                                value: "i",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 13..14,
+                                    value: Constant(
+                                        Integer(
+                                            0,
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    ),
+                ),
+                condition: [
+                    Spanned {
+                        span: 16..21,
+                        value: BinaryOperator(
+                            LessThan,
+                            Spanned {
+                                span: 16..17,
+                                value: Constant(
+                                    Identifier(
+                                        "i",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 20..21,
+                                value: Constant(
+                                    Integer(
+                                        5,
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ],
+                update: [
+                    Spanned {
+                        span: 24..26,
+                        value: UnaryOperator(
+                            Increment(
+                                Postfix,
+                            ),
+                            Spanned {
+                                span: 23..24,
+                                value: Constant(
+                                    Identifier(
+                                        "i",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ],
+            },
+            body: Block(
+                [
+                    Expr(
+                        Spanned {
+                            span: 34..54,
+                            value: Trace(
+                                Spanned {
+                                    span: 40..53,
+                                    value: BinaryOperator(
+                                        Add,
+                                        Spanned {
+                                            span: 40..49,
+                                            value: Constant(
+                                                String(
+                                                    "loop i=",
+                                                ),
+                                            ),
+                                        },
+                                        Spanned {
+                                            span: 52..53,
+                                            value: Constant(
+                                                Identifier(
+                                                    "i",
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                    Declare(
+                        Declaration {
+                            name: Spanned {
+                                span: 114..120,
+                                value: "decide",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 123..288,
+                                    value: Function(
+                                        Function {
+                                            signature: FunctionSignature {
+                                                name: None,
+                                                args: [
+                                                    FunctionArgument {
+                                                        name: "v",
+                                                        type_name: None,
+                                                        register: Some(
+                                                            1,
+                                                        ),
+                                                    },
+                                                ],
+                                                return_type: None,
+                                            },
+                                            body: [
+                                                If {
+                                                    condition: Spanned {
+                                                        span: 149..155,
+                                                        value: BinaryOperator(
+                                                            Equal,
+                                                            Spanned {
+                                                                span: 149..150,
+                                                                value: Constant(
+                                                                    Register(
+                                                                        1,
+                                                                    ),
+                                                                ),
+                                                            },
+                                                            Spanned {
+                                                                span: 154..155,
+                                                                value: Constant(
+                                                                    Integer(
+                                                                        1,
+                                                                    ),
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                    yes: Block(
+                                                        [
+                                                            Return(
+                                                                [
+                                                                    Spanned {
+                                                                        span: 178..188,
+                                                                        value: Constant(
+                                                                            String(
+                                                                                "continue",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                ],
+                                                            ),
+                                                        ],
+                                                    ),
+                                                    no: None,
+                                                },
+                                                If {
+                                                    condition: Spanned {
+                                                        span: 212..218,
+                                                        value: BinaryOperator(
+                                                            Equal,
+                                                            Spanned {
+                                                                span: 212..213,
+                                                                value: Constant(
+                                                                    Register(
+                                                                        1,
+                                                                    ),
+                                                                ),
+                                                            },
+                                                            Spanned {
+                                                                span: 217..218,
+                                                                value: Constant(
+                                                                    Integer(
+                                                                        3,
+                                                                    ),
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                    yes: Block(
+                                                        [
+                                                            Return(
+                                                                [
+                                                                    Spanned {
+                                                                        span: 241..248,
+                                                                        value: Constant(
+                                                                            String(
+                                                                                "break",
+                                                                            ),
+                                                                        ),
+                                                                    },
+                                                                ],
+                                                            ),
+                                                        ],
+                                                    ),
+                                                    no: None,
+                                                },
+                                                Return(
+                                                    [
+                                                        Spanned {
+                                                            span: 275..281,
+                                                            value: Constant(
+                                                                String(
+                                                                    "none",
+                                                                ),
+                                                            ),
+                                                        },
+                                                    ],
+                                                ),
+                                            ],
+                                            scope: Scope {
+                                                defined_variables: {
+                                                    "this": Variable {
+                                                        used: false,
+                                                        used_in_inner_scope: false,
+                                                        type_name: None,
+                                                    },
+                                                    "arguments": Variable {
+                                                        used: false,
+                                                        used_in_inner_scope: false,
+                                                        type_name: None,
+                                                    },
+                                                    "super": Variable {
+                                                        used: false,
+                                                        used_in_inner_scope: false,
+                                                        type_name: None,
+                                                    },
+                                                    "_root": Variable {
+                                                        used: false,
+                                                        used_in_inner_scope: false,
+                                                        type_name: None,
+                                                    },
+                                                    "_parent": Variable {
+                                                        used: false,
+                                                        used_in_inner_scope: false,
+                                                        type_name: None,
+                                                    },
+                                                    "_global": Variable {
+                                                        used: false,
+                                                        used_in_inner_scope: false,
+                                                        type_name: None,
+                                                    },
+                                                    "v": Variable {
+                                                        used: true,
+                                                        used_in_inner_scope: false,
+                                                        type_name: None,
+                                                    },
+                                                },
+                                                referenced_variables: {},
+                                                could_reference_anything: false,
+                                            },
+                                            register_count: 2,
+                                            preload_this: false,
+                                            suppress_this: true,
+                                            preload_arguments: false,
+                                            suppress_arguments: true,
+                                            preload_super: false,
+                                            suppress_super: true,
+                                            preload_root: false,
+                                            preload_parent: false,
+                                            preload_global: false,
+                                        },
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    ),
+                    Declare(
+                        Declaration {
+                            name: Spanned {
+                                span: 371..378,
+                                value: "naughty",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 381..414,
+                                    value: Function(
+                                        Function {
+                                            signature: FunctionSignature {
+                                                name: None,
+                                                args: [],
+                                                return_type: None,
+                                            },
+                                            body: [
+                                                Break,
+                                            ],
+                                            scope: Scope {
+                                                defined_variables: {
+                                                    "this": Variable {
+                                                        used: false,
+                                                        used_in_inner_scope: false,
+                                                        type_name: None,
+                                                    },
+                                                    "arguments": Variable {
+                                                        used: false,
+                                                        used_in_inner_scope: false,
+                                                        type_name: None,
+                                                    },
+                                                    "super": Variable {
+                                                        used: false,
+                                                        used_in_inner_scope: false,
+                                                        type_name: None,
+                                                    },
+                                                    "_root": Variable {
+                                                        used: false,
+                                                        used_in_inner_scope: false,
+                                                        type_name: None,
+                                                    },
+                                                    "_parent": Variable {
+                                                        used: false,
+                                                        used_in_inner_scope: false,
+                                                        type_name: None,
+                                                    },
+                                                    "_global": Variable {
+                                                        used: false,
+                                                        used_in_inner_scope: false,
+                                                        type_name: None,
+                                                    },
+                                                },
+                                                referenced_variables: {},
+                                                could_reference_anything: false,
+                                            },
+                                            register_count: 1,
+                                            preload_this: false,
+                                            suppress_this: true,
+                                            preload_arguments: false,
+                                            suppress_arguments: true,
+                                            preload_super: false,
+                                            suppress_super: true,
+                                            preload_root: false,
+                                            preload_parent: false,
+                                            preload_global: false,
+                                        },
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    ),
+                    Expr(
+                        Spanned {
+                            span: 420..429,
+                            value: Call {
+                                name: Spanned {
+                                    span: 420..427,
+                                    value: Constant(
+                                        Identifier(
+                                            "naughty",
+                                        ),
+                                    ),
+                                },
+                                args: [],
+                            },
+                        },
+                    ),
+                    Declare(
+                        Declaration {
+                            name: Spanned {
+                                span: 440..446,
+                                value: "action",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 449..458,
+                                    value: Call {
+                                        name: Spanned {
+                                            span: 449..455,
+                                            value: Constant(
+                                                Identifier(
+                                                    "decide",
+                                                ),
+                                            ),
+                                        },
+                                        args: [
+                                            Spanned {
+                                                span: 456..457,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "i",
+                                                    ),
+                                                ),
+                                            },
+                                        ],
+                                    },
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    ),
+                    If {
+                        condition: Spanned {
+                            span: 468..488,
+                            value: BinaryOperator(
+                                Equal,
+                                Spanned {
+                                    span: 468..474,
+                                    value: Constant(
+                                        Identifier(
+                                            "action",
+                                        ),
+                                    ),
+                                },
+                                Spanned {
+                                    span: 478..488,
+                                    value: Constant(
+                                        String(
+                                            "continue",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                        yes: Block(
+                            [
+                                Continue,
+                            ],
+                        ),
+                        no: None,
+                    },
+                    If {
+                        condition: Spanned {
+                            span: 524..541,
+                            value: BinaryOperator(
+                                Equal,
+                                Spanned {
+                                    span: 524..530,
+                                    value: Constant(
+                                        Identifier(
+                                            "action",
+                                        ),
+                                    ),
+                                },
+                                Spanned {
+                                    span: 534..541,
+                                    value: Constant(
+                                        String(
+                                            "break",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                        yes: Block(
+                            [
+                                Break,
+                            ],
+                        ),
+                        no: None,
+                    },
+                    Expr(
+                        Spanned {
+                            span: 571..593,
+                            value: Trace(
+                                Spanned {
+                                    span: 577..592,
+                                    value: BinaryOperator(
+                                        Add,
+                                        Spanned {
+                                            span: 577..588,
+                                            value: Constant(
+                                                String(
+                                                    "  work i=",
+                                                ),
+                                            ),
+                                        },
+                                        Spanned {
+                                            span: 591..592,
+                                            value: Constant(
+                                                Identifier(
+                                                    "i",
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                ],
+            ),
+        },
+        Expr(
+            Spanned {
+                span: 598..610,
+                value: Trace(
+                    Spanned {
+                        span: 604..609,
+                        value: Constant(
+                            String(
+                                "end",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+    ],
+    interfaces: [],
+    classes: [],
+    custom_pcodes: [],
+    compile_options: CompileOptions {
+        swf_version: 15,
+        optimizations: OptimizationOptions {
+            fold_constants: true,
+            promote_variables_to_registers: true,
+        },
+    },
+}

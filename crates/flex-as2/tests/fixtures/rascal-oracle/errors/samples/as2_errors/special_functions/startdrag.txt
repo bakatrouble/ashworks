@@ -1,0 +1,7 @@
+Wrong number of parameters; startDrag requires between 1 and 6.
+Lock center parameter must be true or false
+Lock center parameter must be true or false
+startDrag requires 1 (target), 2 (target+lock) or 6 (target+lock+constraint) parameters.
+startDrag requires 1 (target), 2 (target+lock) or 6 (target+lock+constraint) parameters.
+startDrag requires 1 (target), 2 (target+lock) or 6 (target+lock+constraint) parameters.
+Wrong number of parameters; startDrag requires between 1 and 6.

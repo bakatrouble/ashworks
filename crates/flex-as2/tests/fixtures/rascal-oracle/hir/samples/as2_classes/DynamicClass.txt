@@ -1,0 +1,50 @@
+Program {
+    initial_script: [],
+    interfaces: [],
+    classes: [
+        Class {
+            name: "DynamicClass",
+            extends: None,
+            implements: [],
+            functions: {},
+            virtual_properties: {},
+            fields: {},
+            constructor: Function {
+                signature: FunctionSignature {
+                    name: Some(
+                        Spanned {
+                            span: 14..26,
+                            value: "DynamicClass",
+                        },
+                    ),
+                    args: [],
+                    return_type: None,
+                },
+                body: [],
+                scope: Scope {
+                    defined_variables: {},
+                    referenced_variables: {},
+                    could_reference_anything: false,
+                },
+                register_count: 1,
+                preload_this: false,
+                suppress_this: true,
+                preload_arguments: false,
+                suppress_arguments: true,
+                preload_super: false,
+                suppress_super: true,
+                preload_root: false,
+                preload_parent: false,
+                preload_global: false,
+            },
+        },
+    ],
+    custom_pcodes: [],
+    compile_options: CompileOptions {
+        swf_version: 15,
+        optimizations: OptimizationOptions {
+            fold_constants: true,
+            promote_variables_to_registers: true,
+        },
+    },
+}

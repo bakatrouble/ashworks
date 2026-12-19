@@ -1,0 +1,2 @@
+Wrong number of parameters; random requires exactly 1.
+Wrong number of parameters; random requires exactly 1.

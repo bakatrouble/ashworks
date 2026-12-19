@@ -1,0 +1,730 @@
+Program {
+    initial_script: [
+        Declare(
+            Declaration {
+                name: Spanned {
+                    span: 17..18,
+                    value: "a",
+                },
+                value: Some(
+                    Spanned {
+                        span: 21..23,
+                        value: Constant(
+                            Integer(
+                                10,
+                            ),
+                        ),
+                    },
+                ),
+                type_name: None,
+            },
+        ),
+        Declare(
+            Declaration {
+                name: Spanned {
+                    span: 29..30,
+                    value: "b",
+                },
+                value: Some(
+                    Spanned {
+                        span: 33..37,
+                        value: Constant(
+                            String(
+                                "10",
+                            ),
+                        ),
+                    },
+                ),
+                type_name: None,
+            },
+        ),
+        Declare(
+            Declaration {
+                name: Spanned {
+                    span: 43..44,
+                    value: "c",
+                },
+                value: Some(
+                    Spanned {
+                        span: 47..48,
+                        value: Constant(
+                            Integer(
+                                5,
+                            ),
+                        ),
+                    },
+                ),
+                type_name: None,
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 51..92,
+                value: Trace(
+                    Spanned {
+                        span: 57..91,
+                        value: BinaryOperator(
+                            Add,
+                            Spanned {
+                                span: 57..87,
+                                value: BinaryOperator(
+                                    Add,
+                                    Spanned {
+                                        span: 57..78,
+                                        value: BinaryOperator(
+                                            Add,
+                                            Spanned {
+                                                span: 57..74,
+                                                value: BinaryOperator(
+                                                    Add,
+                                                    Spanned {
+                                                        span: 57..65,
+                                                        value: BinaryOperator(
+                                                            Add,
+                                                            Spanned {
+                                                                span: 57..61,
+                                                                value: Constant(
+                                                                    String(
+                                                                        "a=",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                            Spanned {
+                                                                span: 64..65,
+                                                                value: Constant(
+                                                                    Identifier(
+                                                                        "a",
+                                                                    ),
+                                                                ),
+                                                            },
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 68..74,
+                                                        value: Constant(
+                                                            String(
+                                                                ", b=",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                            Spanned {
+                                                span: 77..78,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "b",
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 81..87,
+                                        value: Constant(
+                                            String(
+                                                ", c=",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                            Spanned {
+                                span: 90..91,
+                                value: Constant(
+                                    Identifier(
+                                        "c",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 94..107,
+                value: Trace(
+                    Spanned {
+                        span: 100..106,
+                        value: Constant(
+                            String(
+                                "----",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 144..173,
+                value: Trace(
+                    Spanned {
+                        span: 150..172,
+                        value: BinaryOperator(
+                            Add,
+                            Spanned {
+                                span: 150..161,
+                                value: Constant(
+                                    String(
+                                        "a == b = ",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 165..171,
+                                value: BinaryOperator(
+                                    Equal,
+                                    Spanned {
+                                        span: 165..166,
+                                        value: Constant(
+                                            Identifier(
+                                                "a",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 170..171,
+                                        value: Constant(
+                                            Identifier(
+                                                "b",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 217..246,
+                value: Trace(
+                    Spanned {
+                        span: 223..245,
+                        value: BinaryOperator(
+                            Add,
+                            Spanned {
+                                span: 223..234,
+                                value: Constant(
+                                    String(
+                                        "a != b = ",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 238..244,
+                                value: BinaryOperator(
+                                    NotEqual,
+                                    Spanned {
+                                        span: 238..239,
+                                        value: Constant(
+                                            Identifier(
+                                                "a",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 243..244,
+                                        value: Constant(
+                                            Identifier(
+                                                "b",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 259..271,
+                value: Trace(
+                    Spanned {
+                        span: 265..270,
+                        value: Constant(
+                            String(
+                                "---",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 307..338,
+                value: Trace(
+                    Spanned {
+                        span: 313..337,
+                        value: BinaryOperator(
+                            Add,
+                            Spanned {
+                                span: 313..325,
+                                value: Constant(
+                                    String(
+                                        "a === b = ",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 329..336,
+                                value: BinaryOperator(
+                                    StrictEqual,
+                                    Spanned {
+                                        span: 329..330,
+                                        value: Constant(
+                                            Identifier(
+                                                "a",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 335..336,
+                                        value: Constant(
+                                            Identifier(
+                                                "b",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 349..380,
+                value: Trace(
+                    Spanned {
+                        span: 355..379,
+                        value: BinaryOperator(
+                            Add,
+                            Spanned {
+                                span: 355..367,
+                                value: Constant(
+                                    String(
+                                        "a !== b = ",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 371..378,
+                                value: BinaryOperator(
+                                    StrictNotEqual,
+                                    Spanned {
+                                        span: 371..372,
+                                        value: Constant(
+                                            Identifier(
+                                                "a",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 377..378,
+                                        value: Constant(
+                                            Identifier(
+                                                "b",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 390..402,
+                value: Trace(
+                    Spanned {
+                        span: 396..401,
+                        value: Constant(
+                            String(
+                                "---",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 433..472,
+                value: Trace(
+                    Spanned {
+                        span: 439..471,
+                        value: BinaryOperator(
+                            Add,
+                            Spanned {
+                                span: 439..455,
+                                value: Constant(
+                                    String(
+                                        "a == b == c = ",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 459..470,
+                                value: BinaryOperator(
+                                    Equal,
+                                    Spanned {
+                                        span: 459..465,
+                                        value: BinaryOperator(
+                                            Equal,
+                                            Spanned {
+                                                span: 459..460,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "a",
+                                                    ),
+                                                ),
+                                            },
+                                            Spanned {
+                                                span: 464..465,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "b",
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 469..470,
+                                        value: Constant(
+                                            Identifier(
+                                                "c",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 483..528,
+                value: Trace(
+                    Spanned {
+                        span: 489..527,
+                        value: BinaryOperator(
+                            Add,
+                            Spanned {
+                                span: 489..509,
+                                value: Constant(
+                                    String(
+                                        "((a == b) == c) = ",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 513..526,
+                                value: BinaryOperator(
+                                    Equal,
+                                    Spanned {
+                                        span: 514..520,
+                                        value: BinaryOperator(
+                                            Equal,
+                                            Spanned {
+                                                span: 514..515,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "a",
+                                                    ),
+                                                ),
+                                            },
+                                            Spanned {
+                                                span: 519..520,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "b",
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 525..526,
+                                        value: Constant(
+                                            Identifier(
+                                                "c",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 540..583,
+                value: Trace(
+                    Spanned {
+                        span: 546..582,
+                        value: BinaryOperator(
+                            Add,
+                            Spanned {
+                                span: 546..564,
+                                value: Constant(
+                                    String(
+                                        "a !== b !== c = ",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 568..581,
+                                value: BinaryOperator(
+                                    StrictNotEqual,
+                                    Spanned {
+                                        span: 568..575,
+                                        value: BinaryOperator(
+                                            StrictNotEqual,
+                                            Spanned {
+                                                span: 568..569,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "a",
+                                                    ),
+                                                ),
+                                            },
+                                            Spanned {
+                                                span: 574..575,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "b",
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 580..581,
+                                        value: Constant(
+                                            Identifier(
+                                                "c",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 593..642,
+                value: Trace(
+                    Spanned {
+                        span: 599..641,
+                        value: BinaryOperator(
+                            Add,
+                            Spanned {
+                                span: 599..621,
+                                value: Constant(
+                                    String(
+                                        "((a !== b) !== c) = ",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 625..640,
+                                value: BinaryOperator(
+                                    StrictNotEqual,
+                                    Spanned {
+                                        span: 626..633,
+                                        value: BinaryOperator(
+                                            StrictNotEqual,
+                                            Spanned {
+                                                span: 626..627,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "a",
+                                                    ),
+                                                ),
+                                            },
+                                            Spanned {
+                                                span: 632..633,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "b",
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 639..640,
+                                        value: Constant(
+                                            Identifier(
+                                                "c",
+                                            ),
+                                        ),
+                                    },
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 652..664,
+                value: Trace(
+                    Spanned {
+                        span: 658..663,
+                        value: Constant(
+                            String(
+                                "---",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 703..740,
+                value: Trace(
+                    Spanned {
+                        span: 709..739,
+                        value: BinaryOperator(
+                            Add,
+                            Spanned {
+                                span: 709..724,
+                                value: Constant(
+                                    String(
+                                        "a == b > c = ",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 728..738,
+                                value: BinaryOperator(
+                                    Equal,
+                                    Spanned {
+                                        span: 728..729,
+                                        value: Constant(
+                                            Identifier(
+                                                "a",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 733..738,
+                                        value: BinaryOperator(
+                                            GreaterThan,
+                                            Spanned {
+                                                span: 733..734,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "b",
+                                                    ),
+                                                ),
+                                            },
+                                            Spanned {
+                                                span: 737..738,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "c",
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 751..794,
+                value: Trace(
+                    Spanned {
+                        span: 757..793,
+                        value: BinaryOperator(
+                            Add,
+                            Spanned {
+                                span: 757..776,
+                                value: Constant(
+                                    String(
+                                        "(a == (b > c)) = ",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 780..792,
+                                value: BinaryOperator(
+                                    Equal,
+                                    Spanned {
+                                        span: 780..781,
+                                        value: Constant(
+                                            Identifier(
+                                                "a",
+                                            ),
+                                        ),
+                                    },
+                                    Spanned {
+                                        span: 786..791,
+                                        value: BinaryOperator(
+                                            GreaterThan,
+                                            Spanned {
+                                                span: 786..787,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "b",
+                                                    ),
+                                                ),
+                                            },
+                                            Spanned {
+                                                span: 790..791,
+                                                value: Constant(
+                                                    Identifier(
+                                                        "c",
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                            },
+                        ),
+                    },
+                ),
+            },
+        ),
+    ],
+    interfaces: [],
+    classes: [],
+    custom_pcodes: [],
+    compile_options: CompileOptions {
+        swf_version: 15,
+        optimizations: OptimizationOptions {
+            fold_constants: true,
+            promote_variables_to_registers: true,
+        },
+    },
+}

@@ -1,0 +1,19 @@
+Program {
+    initial_script: [],
+    interfaces: [
+        Interface {
+            name: "AnEmptyInterface",
+            extends: None,
+            functions: {},
+        },
+    ],
+    classes: [],
+    custom_pcodes: [],
+    compile_options: CompileOptions {
+        swf_version: 15,
+        optimizations: OptimizationOptions {
+            fold_constants: true,
+            promote_variables_to_registers: true,
+        },
+    },
+}

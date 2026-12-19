@@ -1,0 +1,116 @@
+Program {
+    initial_script: [
+        Expr(
+            Spanned {
+                span: 0..30,
+                value: Call {
+                    name: Spanned {
+                        span: 0..20,
+                        value: Constant(
+                            Identifier(
+                                "createEmptyMovieClip",
+                            ),
+                        ),
+                    },
+                    args: [
+                        Spanned {
+                            span: 21..26,
+                            value: Constant(
+                                String(
+                                    "foo",
+                                ),
+                            ),
+                        },
+                        Spanned {
+                            span: 28..29,
+                            value: Constant(
+                                Integer(
+                                    1,
+                                ),
+                            ),
+                        },
+                    ],
+                },
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 32..44,
+                value: Trace(
+                    Spanned {
+                        span: 38..43,
+                        value: Constant(
+                            Identifier(
+                                "_name",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        With {
+            target: Spanned {
+                span: 51..54,
+                value: Constant(
+                    Identifier(
+                        "foo",
+                    ),
+                ),
+            },
+            body: Block(
+                [
+                    Expr(
+                        Spanned {
+                            span: 59..71,
+                            value: Trace(
+                                Spanned {
+                                    span: 65..70,
+                                    value: Constant(
+                                        Identifier(
+                                            "_name",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                ],
+            ),
+        },
+        With {
+            target: Spanned {
+                span: 81..84,
+                value: Constant(
+                    Identifier(
+                        "foo",
+                    ),
+                ),
+            },
+            body: Expr(
+                Spanned {
+                    span: 86..98,
+                    value: Trace(
+                        Spanned {
+                            span: 92..97,
+                            value: Constant(
+                                Identifier(
+                                    "_name",
+                                ),
+                            ),
+                        },
+                    ),
+                },
+            ),
+        },
+    ],
+    interfaces: [],
+    classes: [],
+    custom_pcodes: [],
+    compile_options: CompileOptions {
+        swf_version: 15,
+        optimizations: OptimizationOptions {
+            fold_constants: true,
+            promote_variables_to_registers: true,
+        },
+    },
+}

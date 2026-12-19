@@ -1,0 +1,819 @@
+Program {
+    initial_script: [
+        Expr(
+            Spanned {
+                span: 0..34,
+                value: Trace(
+                    Spanned {
+                        span: 6..33,
+                        value: Constant(
+                            String(
+                                " -- try catch finally -- ",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Try(
+            TryCatch {
+                try_body: [
+                    Expr(
+                        Spanned {
+                            span: 44..57,
+                            value: Trace(
+                                Spanned {
+                                    span: 50..56,
+                                    value: Constant(
+                                        String(
+                                            "try!",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                    Declare(
+                        Declaration {
+                            name: Spanned {
+                                span: 67..74,
+                                value: "message",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 77..91,
+                                    value: Constant(
+                                        String(
+                                            "Hello World!",
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    ),
+                    Throw(
+                        [
+                            Spanned {
+                                span: 103..110,
+                                value: Constant(
+                                    Identifier(
+                                        "message",
+                                    ),
+                                ),
+                            },
+                        ],
+                    ),
+                ],
+                typed_catches: [],
+                catch_all: Some(
+                    Catch {
+                        name: Spanned {
+                            span: 121..122,
+                            value: "e",
+                        },
+                        body: [
+                            Expr(
+                                Spanned {
+                                    span: 127..142,
+                                    value: Trace(
+                                        Spanned {
+                                            span: 133..141,
+                                            value: Constant(
+                                                String(
+                                                    "catch!",
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                            Expr(
+                                Spanned {
+                                    span: 148..156,
+                                    value: Trace(
+                                        Spanned {
+                                            span: 154..155,
+                                            value: Constant(
+                                                Identifier(
+                                                    "e",
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                        ],
+                    },
+                ),
+                finally: [
+                    Expr(
+                        Spanned {
+                            span: 171..188,
+                            value: Trace(
+                                Spanned {
+                                    span: 177..187,
+                                    value: Constant(
+                                        String(
+                                            "finally!",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                ],
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 193..219,
+                value: Trace(
+                    Spanned {
+                        span: 199..218,
+                        value: Constant(
+                            String(
+                                " -- try catch -- ",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Try(
+            TryCatch {
+                try_body: [
+                    Expr(
+                        Spanned {
+                            span: 228..241,
+                            value: Trace(
+                                Spanned {
+                                    span: 234..240,
+                                    value: Constant(
+                                        String(
+                                            "try!",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                    Throw(
+                        [
+                            Spanned {
+                                span: 250..256,
+                                value: Constant(
+                                    String(
+                                        "test",
+                                    ),
+                                ),
+                            },
+                        ],
+                    ),
+                ],
+                typed_catches: [],
+                catch_all: Some(
+                    Catch {
+                        name: Spanned {
+                            span: 266..267,
+                            value: "e",
+                        },
+                        body: [
+                            Expr(
+                                Spanned {
+                                    span: 272..303,
+                                    value: Trace(
+                                        Spanned {
+                                            span: 278..302,
+                                            value: BinaryOperator(
+                                                Add,
+                                                Spanned {
+                                                    span: 278..298,
+                                                    value: Constant(
+                                                        String(
+                                                            "caught something! ",
+                                                        ),
+                                                    ),
+                                                },
+                                                Spanned {
+                                                    span: 301..302,
+                                                    value: Constant(
+                                                        Identifier(
+                                                            "e",
+                                                        ),
+                                                    ),
+                                                },
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                        ],
+                    },
+                ),
+                finally: [],
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 308..334,
+                value: Trace(
+                    Spanned {
+                        span: 314..333,
+                        value: Constant(
+                            String(
+                                " -- empty try -- ",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Try(
+            TryCatch {
+                try_body: [],
+                typed_catches: [],
+                catch_all: Some(
+                    Catch {
+                        name: Spanned {
+                            span: 350..351,
+                            value: "e",
+                        },
+                        body: [
+                            Expr(
+                                Spanned {
+                                    span: 356..387,
+                                    value: Trace(
+                                        Spanned {
+                                            span: 362..386,
+                                            value: BinaryOperator(
+                                                Add,
+                                                Spanned {
+                                                    span: 362..382,
+                                                    value: Constant(
+                                                        String(
+                                                            "caught something! ",
+                                                        ),
+                                                    ),
+                                                },
+                                                Spanned {
+                                                    span: 385..386,
+                                                    value: Constant(
+                                                        Identifier(
+                                                            "e",
+                                                        ),
+                                                    ),
+                                                },
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                        ],
+                    },
+                ),
+                finally: [],
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 392..426,
+                value: Trace(
+                    Spanned {
+                        span: 398..425,
+                        value: Constant(
+                            String(
+                                " -- try with no throw -- ",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Try(
+            TryCatch {
+                try_body: [
+                    Declare(
+                        Declaration {
+                            name: Spanned {
+                                span: 442..449,
+                                value: "message",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 452..461,
+                                    value: Constant(
+                                        String(
+                                            "message",
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    ),
+                ],
+                typed_catches: [],
+                catch_all: Some(
+                    Catch {
+                        name: Spanned {
+                            span: 471..472,
+                            value: "e",
+                        },
+                        body: [
+                            Expr(
+                                Spanned {
+                                    span: 477..508,
+                                    value: Trace(
+                                        Spanned {
+                                            span: 483..507,
+                                            value: BinaryOperator(
+                                                Add,
+                                                Spanned {
+                                                    span: 483..503,
+                                                    value: Constant(
+                                                        String(
+                                                            "caught something! ",
+                                                        ),
+                                                    ),
+                                                },
+                                                Spanned {
+                                                    span: 506..507,
+                                                    value: Constant(
+                                                        Identifier(
+                                                            "e",
+                                                        ),
+                                                    ),
+                                                },
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                        ],
+                    },
+                ),
+                finally: [],
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 513..556,
+                value: Trace(
+                    Spanned {
+                        span: 519..555,
+                        value: Constant(
+                            String(
+                                " -- try with conditional throw -- ",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Try(
+            TryCatch {
+                try_body: [
+                    Declare(
+                        Declaration {
+                            name: Spanned {
+                                span: 572..579,
+                                value: "message",
+                            },
+                            value: Some(
+                                Spanned {
+                                    span: 582..591,
+                                    value: Constant(
+                                        String(
+                                            "message",
+                                        ),
+                                    ),
+                                },
+                            ),
+                            type_name: None,
+                        },
+                    ),
+                    If {
+                        condition: Spanned {
+                            span: 601..621,
+                            value: BinaryOperator(
+                                NotEqual,
+                                Spanned {
+                                    span: 601..608,
+                                    value: Constant(
+                                        Identifier(
+                                            "message",
+                                        ),
+                                    ),
+                                },
+                                Spanned {
+                                    span: 612..621,
+                                    value: Constant(
+                                        String(
+                                            "message",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                        yes: Block(
+                            [
+                                Throw(
+                                    [
+                                        Spanned {
+                                            span: 639..646,
+                                            value: Constant(
+                                                Identifier(
+                                                    "message",
+                                                ),
+                                            ),
+                                        },
+                                    ],
+                                ),
+                            ],
+                        ),
+                        no: None,
+                    },
+                ],
+                typed_catches: [],
+                catch_all: Some(
+                    Catch {
+                        name: Spanned {
+                            span: 662..663,
+                            value: "e",
+                        },
+                        body: [
+                            Expr(
+                                Spanned {
+                                    span: 668..699,
+                                    value: Trace(
+                                        Spanned {
+                                            span: 674..698,
+                                            value: BinaryOperator(
+                                                Add,
+                                                Spanned {
+                                                    span: 674..694,
+                                                    value: Constant(
+                                                        String(
+                                                            "caught something! ",
+                                                        ),
+                                                    ),
+                                                },
+                                                Spanned {
+                                                    span: 697..698,
+                                                    value: Constant(
+                                                        Identifier(
+                                                            "e",
+                                                        ),
+                                                    ),
+                                                },
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                        ],
+                    },
+                ),
+                finally: [],
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 704..749,
+                value: Trace(
+                    Spanned {
+                        span: 710..748,
+                        value: Constant(
+                            String(
+                                " -- try catch(MovieClip) finally -- ",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Try(
+            TryCatch {
+                try_body: [
+                    Expr(
+                        Spanned {
+                            span: 758..771,
+                            value: Trace(
+                                Spanned {
+                                    span: 764..770,
+                                    value: Constant(
+                                        String(
+                                            "try!",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                    Throw(
+                        [
+                            Spanned {
+                                span: 780..784,
+                                value: Constant(
+                                    Identifier(
+                                        "this",
+                                    ),
+                                ),
+                            },
+                        ],
+                    ),
+                ],
+                typed_catches: [
+                    (
+                        Spanned {
+                            span: 797..806,
+                            value: "MovieClip",
+                        },
+                        Catch {
+                            name: Spanned {
+                                span: 794..795,
+                                value: "e",
+                            },
+                            body: [
+                                Expr(
+                                    Spanned {
+                                        span: 811..842,
+                                        value: Trace(
+                                            Spanned {
+                                                span: 817..841,
+                                                value: BinaryOperator(
+                                                    Add,
+                                                    Spanned {
+                                                        span: 817..837,
+                                                        value: Constant(
+                                                            String(
+                                                                "caught something! ",
+                                                            ),
+                                                        ),
+                                                    },
+                                                    Spanned {
+                                                        span: 840..841,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "e",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                            ],
+                        },
+                    ),
+                ],
+                catch_all: None,
+                finally: [
+                    Expr(
+                        Spanned {
+                            span: 860..877,
+                            value: Trace(
+                                Spanned {
+                                    span: 866..876,
+                                    value: Constant(
+                                        String(
+                                            "finally!",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                ],
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 882..932,
+                value: Trace(
+                    Spanned {
+                        span: 888..931,
+                        value: Constant(
+                            String(
+                                " -- try catch(MovieClip) catch(Number) --",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Try(
+            TryCatch {
+                try_body: [
+                    Expr(
+                        Spanned {
+                            span: 941..954,
+                            value: Trace(
+                                Spanned {
+                                    span: 947..953,
+                                    value: Constant(
+                                        String(
+                                            "try!",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                    Throw(
+                        [
+                            Spanned {
+                                span: 963..967,
+                                value: Constant(
+                                    Identifier(
+                                        "this",
+                                    ),
+                                ),
+                            },
+                        ],
+                    ),
+                ],
+                typed_catches: [
+                    (
+                        Spanned {
+                            span: 980..989,
+                            value: "MovieClip",
+                        },
+                        Catch {
+                            name: Spanned {
+                                span: 977..978,
+                                value: "e",
+                            },
+                            body: [
+                                Expr(
+                                    Spanned {
+                                        span: 994..1032,
+                                        value: Trace(
+                                            Spanned {
+                                                span: 1000..1031,
+                                                value: Constant(
+                                                    String(
+                                                        "catch something of MovieClip!",
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                            ],
+                        },
+                    ),
+                    (
+                        Spanned {
+                            span: 1045..1051,
+                            value: "Number",
+                        },
+                        Catch {
+                            name: Spanned {
+                                span: 1042..1043,
+                                value: "e",
+                            },
+                            body: [
+                                Expr(
+                                    Spanned {
+                                        span: 1056..1091,
+                                        value: Trace(
+                                            Spanned {
+                                                span: 1062..1090,
+                                                value: Constant(
+                                                    String(
+                                                        "catch something of Number!",
+                                                    ),
+                                                ),
+                                            },
+                                        ),
+                                    },
+                                ),
+                            ],
+                        },
+                    ),
+                ],
+                catch_all: Some(
+                    Catch {
+                        name: Spanned {
+                            span: 1101..1102,
+                            value: "e",
+                        },
+                        body: [
+                            Expr(
+                                Spanned {
+                                    span: 1107..1136,
+                                    value: Trace(
+                                        Spanned {
+                                            span: 1113..1135,
+                                            value: Constant(
+                                                String(
+                                                    "catch anything else!",
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                        ],
+                    },
+                ),
+                finally: [],
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1170..1198,
+                value: Trace(
+                    Spanned {
+                        span: 1176..1197,
+                        value: Constant(
+                            String(
+                                " -- try finally -- ",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+        Try(
+            TryCatch {
+                try_body: [
+                    Expr(
+                        Spanned {
+                            span: 1208..1221,
+                            value: Trace(
+                                Spanned {
+                                    span: 1214..1220,
+                                    value: Constant(
+                                        String(
+                                            "try!",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                    Throw(
+                        [
+                            Spanned {
+                                span: 1233..1237,
+                                value: Constant(
+                                    Identifier(
+                                        "null",
+                                    ),
+                                ),
+                            },
+                        ],
+                    ),
+                ],
+                typed_catches: [],
+                catch_all: None,
+                finally: [
+                    Expr(
+                        Spanned {
+                            span: 1252..1269,
+                            value: Trace(
+                                Spanned {
+                                    span: 1258..1268,
+                                    value: Constant(
+                                        String(
+                                            "finally!",
+                                        ),
+                                    ),
+                                },
+                            ),
+                        },
+                    ),
+                ],
+            },
+        ),
+        Expr(
+            Spanned {
+                span: 1274..1319,
+                value: Trace(
+                    Spanned {
+                        span: 1280..1318,
+                        value: Constant(
+                            String(
+                                "If you see this, it didn't throw! :(",
+                            ),
+                        ),
+                    },
+                ),
+            },
+        ),
+    ],
+    interfaces: [],
+    classes: [],
+    custom_pcodes: [],
+    compile_options: CompileOptions {
+        swf_version: 15,
+        optimizations: OptimizationOptions {
+            fold_constants: true,
+            promote_variables_to_registers: true,
+        },
+    },
+}

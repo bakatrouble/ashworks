@@ -8,6 +8,7 @@
 #![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
 mod diag_tests;
+mod hir_tests;
 mod lexer_tests;
 mod parity_tests;
 mod parser_tests;

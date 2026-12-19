@@ -1,0 +1,312 @@
+Program {
+    initial_script: [
+        Expr(
+            Spanned {
+                span: 0..0,
+                value: Call {
+                    name: Spanned {
+                        span: 0..0,
+                        value: Field(
+                            Spanned {
+                                span: 0..0,
+                                value: Constant(
+                                    Identifier(
+                                        "MtascStyle",
+                                    ),
+                                ),
+                            },
+                            Spanned {
+                                span: 0..0,
+                                value: Constant(
+                                    String(
+                                        "main",
+                                    ),
+                                ),
+                            },
+                        ),
+                    },
+                    args: [
+                        Spanned {
+                            span: 0..0,
+                            value: Constant(
+                                Identifier(
+                                    "this",
+                                ),
+                            ),
+                        },
+                    ],
+                },
+            },
+        ),
+    ],
+    interfaces: [
+        Interface {
+            name: "path.to.ANestedInterface",
+            extends: None,
+            functions: {
+                "success": FunctionSignature {
+                    name: Some(
+                        Spanned {
+                            span: 47..54,
+                            value: "success",
+                        },
+                    ),
+                    args: [],
+                    return_type: None,
+                },
+            },
+        },
+        Interface {
+            name: "AnEmptyInterface",
+            extends: None,
+            functions: {},
+        },
+    ],
+    classes: [
+        Class {
+            name: "MtascStyle",
+            extends: None,
+            implements: [],
+            functions: {
+                "main": Method {
+                    function: Function {
+                        signature: FunctionSignature {
+                            name: Some(
+                                Spanned {
+                                    span: 46..50,
+                                    value: "main",
+                                },
+                            ),
+                            args: [],
+                            return_type: None,
+                        },
+                        body: [
+                            Expr(
+                                Spanned {
+                                    span: 63..84,
+                                    value: Trace(
+                                        Spanned {
+                                            span: 69..83,
+                                            value: Constant(
+                                                String(
+                                                    "Main method!",
+                                                ),
+                                            ),
+                                        },
+                                    ),
+                                },
+                            ),
+                            Expr(
+                                Spanned {
+                                    span: 94..122,
+                                    value: Trace(
+                                        Spanned {
+                                            span: 100..121,
+                                            value: CastToObject {
+                                                class: Spanned {
+                                                    span: 100..116,
+                                                    value: Constant(
+                                                        Identifier(
+                                                            "AnEmptyInterface",
+                                                        ),
+                                                    ),
+                                                },
+                                                object: Spanned {
+                                                    span: 117..120,
+                                                    value: Constant(
+                                                        Identifier(
+                                                            "foo",
+                                                        ),
+                                                    ),
+                                                },
+                                            },
+                                        },
+                                    ),
+                                },
+                            ),
+                            Expr(
+                                Spanned {
+                                    span: 132..158,
+                                    value: Trace(
+                                        Spanned {
+                                            span: 138..157,
+                                            value: Call {
+                                                name: Spanned {
+                                                    span: 138..152,
+                                                    value: Constant(
+                                                        Identifier(
+                                                            "NotAnInterface",
+                                                        ),
+                                                    ),
+                                                },
+                                                args: [
+                                                    Spanned {
+                                                        span: 153..156,
+                                                        value: Constant(
+                                                            Identifier(
+                                                                "foo",
+                                                            ),
+                                                        ),
+                                                    },
+                                                ],
+                                            },
+                                        },
+                                    ),
+                                },
+                            ),
+                            Expr(
+                                Spanned {
+                                    span: 168..204,
+                                    value: Trace(
+                                        Spanned {
+                                            span: 181..203,
+                                            value: CastToObject {
+                                                class: Spanned {
+                                                    span: 181..198,
+                                                    value: Field(
+                                                        Spanned {
+                                                            span: 178..181,
+                                                            value: Field(
+                                                                Spanned {
+                                                                    span: 174..178,
+                                                                    value: Constant(
+                                                                        Identifier(
+                                                                            "path",
+                                                                        ),
+                                                                    ),
+                                                                },
+                                                                Spanned {
+                                                                    span: 179..181,
+                                                                    value: Constant(
+                                                                        String(
+                                                                            "to",
+                                                                        ),
+                                                                    ),
+                                                                },
+                                                            ),
+                                                        },
+                                                        Spanned {
+                                                            span: 182..198,
+                                                            value: Constant(
+                                                                String(
+                                                                    "ANestedInterface",
+                                                                ),
+                                                            ),
+                                                        },
+                                                    ),
+                                                },
+                                                object: Spanned {
+                                                    span: 199..202,
+                                                    value: Constant(
+                                                        Identifier(
+                                                            "foo",
+                                                        ),
+                                                    ),
+                                                },
+                                            },
+                                        },
+                                    ),
+                                },
+                            ),
+                        ],
+                        scope: Scope {
+                            defined_variables: {
+                                "this": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: Some(
+                                        Spanned {
+                                            span: 0..0,
+                                            value: "MtascStyle",
+                                        },
+                                    ),
+                                },
+                                "arguments": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "super": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "_root": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "_parent": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                                "_global": Variable {
+                                    used: false,
+                                    used_in_inner_scope: false,
+                                    type_name: None,
+                                },
+                            },
+                            referenced_variables: {
+                                "AnEmptyInterface",
+                                "foo",
+                                "NotAnInterface",
+                                "path",
+                            },
+                            could_reference_anything: false,
+                        },
+                        register_count: 1,
+                        preload_this: false,
+                        suppress_this: true,
+                        preload_arguments: false,
+                        suppress_arguments: true,
+                        preload_super: false,
+                        suppress_super: true,
+                        preload_root: false,
+                        preload_parent: false,
+                        preload_global: false,
+                    },
+                    is_static: true,
+                },
+            },
+            virtual_properties: {},
+            fields: {},
+            constructor: Function {
+                signature: FunctionSignature {
+                    name: Some(
+                        Spanned {
+                            span: 6..16,
+                            value: "MtascStyle",
+                        },
+                    ),
+                    args: [],
+                    return_type: None,
+                },
+                body: [],
+                scope: Scope {
+                    defined_variables: {},
+                    referenced_variables: {},
+                    could_reference_anything: false,
+                },
+                register_count: 1,
+                preload_this: false,
+                suppress_this: true,
+                preload_arguments: false,
+                suppress_arguments: true,
+                preload_super: false,
+                suppress_super: true,
+                preload_root: false,
+                preload_parent: false,
+                preload_global: false,
+            },
+        },
+    ],
+    custom_pcodes: [],
+    compile_options: CompileOptions {
+        swf_version: 15,
+        optimizations: OptimizationOptions {
+            fold_constants: true,
+            promote_variables_to_registers: true,
+        },
+    },
+}
