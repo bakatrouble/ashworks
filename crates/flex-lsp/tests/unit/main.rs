@@ -8,6 +8,7 @@
 mod completion;
 mod diagnostics_sync;
 mod document_symbol;
+mod documents_provider;
 mod formatting;
 mod framing;
 mod harness;

@@ -24,7 +24,7 @@ use asc_frontend::ast::{InterfaceMember, Program, Stmt, StmtKind};
 use asc_frontend::semantics::{BindingKind, Resolver, SymbolHit};
 use serde_json::{Value, json};
 
-use crate::documents::{Document, DocumentKind, DocumentStore};
+use crate::documents::{Document, DocumentKind, DocumentStore, StoreProvider};
 use crate::positions::{self, LspPosition, PositionEncoding};
 
 mod completion;
@@ -42,18 +42,19 @@ struct Parsed<'a> {
     program: Program,
 }
 
-/// Parse every open `.as` document and build the resolver over
-/// them (URI order). Documents that fail to parse are skipped;
-/// a request against one therefore resolves to `null`.
+/// Load every open `.as` document through the store provider
+/// (FLEX-332) and build the resolver over them (URI order).
+/// Documents that fail to parse are skipped; a request against
+/// one therefore resolves to `null`.
 fn build(docs: &DocumentStore) -> (Resolver, Vec<Parsed<'_>>) {
     let mut resolver = Resolver::new();
     let mut parsed = Vec::new();
+    let provider = StoreProvider::new(docs);
     for doc in docs.values() {
         if doc.kind() != DocumentKind::ActionScript {
             continue;
         }
-        if let Ok(program) = asc_frontend::parser::parse_all(&doc.text) {
-            resolver.add_source(&doc.path, &program);
+        if let Ok(Some(program)) = resolver.add_source_from_provider(&provider, &doc.path) {
             parsed.push(Parsed { doc, program });
         }
     }

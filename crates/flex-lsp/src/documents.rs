@@ -67,6 +67,37 @@ impl Document {
 /// Open documents by URI, in URI order.
 pub type DocumentStore = BTreeMap<String, Document>;
 
+/// [`flex_source::SourceProvider`] view over a [`DocumentStore`]
+/// (FLEX-332): the open-document store *is* the in-memory source
+/// set for the navigation resolver, keyed by each document's
+/// compiler path ([`Document::path`]). `load` clones the open
+/// text (unsaved-buffer truth, never the disk copy).
+pub struct StoreProvider<'a> {
+    store: &'a DocumentStore,
+}
+
+impl<'a> StoreProvider<'a> {
+    /// Provider view over `store` (borrowed for one resolver build).
+    #[must_use]
+    pub fn new(store: &'a DocumentStore) -> Self {
+        Self { store }
+    }
+}
+
+impl flex_source::SourceProvider for StoreProvider<'_> {
+    fn load(&self, path: &str) -> Result<String, std::io::Error> {
+        self.store
+            .values()
+            .find(|doc| doc.path == path)
+            .map(|doc| doc.text.clone())
+            .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "File not found"))
+    }
+
+    fn is_file(&self, path: &str) -> bool {
+        self.store.values().any(|doc| doc.path == path)
+    }
+}
+
 /// Classify a document by URI extension, falling back to
 /// `languageId`. Extensions compare case-insensitively.
 #[must_use]

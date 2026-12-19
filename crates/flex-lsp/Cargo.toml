@@ -15,6 +15,7 @@ path = "tests/unit/main.rs"
 
 [dependencies]
 asc-frontend = { workspace = true }
+flex-source = { workspace = true }
 flex-as2 = { workspace = true }
 flex-compiler = { workspace = true }
 flex-format = { workspace = true }
@@ -26,6 +27,7 @@ serde_json = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]
+flex-source = { workspace = true }
 serde_json = { workspace = true }
 
 [lints]

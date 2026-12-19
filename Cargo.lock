@@ -1294,6 +1294,7 @@ dependencies = [
  "flex-format",
  "flex-ids",
  "flex-mxml",
+ "flex-source",
  "flex-swc",
  "serde_json",
  "thiserror",
