@@ -1,23 +1,14 @@
 //! ABC summary: header, constant-pool census, method table and method
-//! bodies with byte ranges, walked over the public `abc` reader/pool.
+//! bodies with byte ranges, from the unified decoded model
+//! (`abc::model::decode_with_spans`, FLEX-296) — structure from the
+//! model, byte ranges from the decoder's span record.
 //!
-//! `abc::AbcFile` (public) keeps only counts/sections and a raw tail;
-//! its fully-decoded method/body model is `pub(crate)` in `abc::merge`,
-//! so the per-method boundaries this tool needs are re-walked here with
-//! `abc::Reader` + `abc::ConstantPool::decode` — same field rules as
-//! `AbcFile::decode` (including the `minor == 15` exception arity).
-
 #![allow(
     clippy::cast_possible_truncation,
     reason = "u30 values are bounded by the AVM2 encoding; counts that index a Vec go through usize::try_from at the call site"
 )]
 
-use abc::{ConstantPool, MINOR_WITH_DECIMAL, Reader};
-
-const METHOD_HAS_OPTIONAL: u8 = 0x08;
-const METHOD_HAS_PARAM_NAMES: u8 = 0x80;
-const CLASS_FLAG_PROTECTED: u8 = 0x08;
-const TRAIT_FLAG_METADATA: u8 = 0x04;
+use abc::ConstantPool;
 
 /// Constant-pool entry counts (index-0 dummy excluded).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -121,7 +112,7 @@ impl AbcBody {
 }
 
 /// One walked ABC section, as absolute `(start, end)` ABC offsets
-/// (the section count field itself is excluded, like `AbcFile`).
+/// (the section count field itself is excluded).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SectionSpan {
     /// Section name: `methods`, `metadata`, `instances`, `classes`,
@@ -166,12 +157,6 @@ pub struct AbcSummary {
     pub error: Option<String>,
 }
 
-type WalkResult<T> = Result<T, String>;
-
-fn err_text(e: &abc::Error) -> String {
-    e.to_string()
-}
-
 /// Resolve a string-pool index (0 or out of range → `None`).
 #[must_use]
 pub fn resolve_string(pool: &ConstantPool, index: u32) -> Option<String> {
@@ -191,194 +176,74 @@ pub fn resolve_string(pool: &ConstantPool, index: u32) -> Option<String> {
 }
 
 /// Parse one ABC payload into a summary. Never panics; a malformed
-/// payload yields a summary whose `error` is `Some(..)`.
+/// payload yields a summary whose `error` is `Some(..)` (fields are
+/// then left at their defaults: the unified decoder is
+/// all-or-nothing, unlike the old section walker).
 #[must_use]
 pub fn parse_abc(data: &[u8]) -> AbcSummary {
     let mut summary = AbcSummary {
         len: data.len(),
         ..AbcSummary::default()
     };
-    if let Err(msg) = walk_inner(data, &mut summary) {
-        summary.error = Some(msg);
+    match abc::model::decode_with_spans(data) {
+        Ok((abc, spans)) => fill(&mut summary, &abc, &spans),
+        Err(e) => summary.error = Some(e.to_string()),
     }
     summary
 }
 
-fn walk_inner(data: &[u8], summary: &mut AbcSummary) -> WalkResult<()> {
-    let mut r = Reader::new(data);
-    summary.minor = r.read_u16().map_err(|e| err_text(&e))?;
-    summary.major = r.read_u16().map_err(|e| err_text(&e))?;
-    let pool = ConstantPool::decode(&mut r, summary.minor >= MINOR_WITH_DECIMAL)
-        .map_err(|e| err_text(&e))?;
-    summary.pool = PoolCounts::from_pool(&pool);
-    walk_methods(&mut r, &pool, summary)?;
-    walk_metadata(&mut r, summary)?;
-    walk_classes(&mut r, summary)?;
-    walk_scripts(&mut r, summary)?;
-    walk_bodies(&mut r, summary)?;
-    if r.remaining() != 0 {
-        summary.error = Some(format!(
-            "trailing {} bytes after method bodies",
-            r.remaining()
-        ));
-    }
-    Ok(())
-}
-
-fn push_section(summary: &mut AbcSummary, name: &str, start: usize, end: usize) {
-    summary.sections.push(SectionSpan {
-        name: name.to_owned(),
-        start,
-        end,
-    });
-}
-
-fn walk_methods(r: &mut Reader<'_>, pool: &ConstantPool, s: &mut AbcSummary) -> WalkResult<()> {
-    let count = r.read_u30().map_err(|e| err_text(&e))?;
-    s.method_count = usize::try_from(count).unwrap_or(usize::MAX);
-    let start = r.pos();
-    for i in 0..count {
-        let param_count = r.read_u30().map_err(|e| err_text(&e))?;
-        r.read_u30().map_err(|e| err_text(&e))?; // return type
-        r.skip_entries(param_count).map_err(|e| err_text(&e))?;
-        let name_index = r.read_u30().map_err(|e| err_text(&e))?;
-        let flags = r.read_u8().map_err(|e| err_text(&e))?;
-        if flags & METHOD_HAS_OPTIONAL != 0 {
-            let optional = r.read_u30().map_err(|e| err_text(&e))?;
-            for _ in 0..optional {
-                r.read_u30().map_err(|e| err_text(&e))?;
-                r.read_u8().map_err(|e| err_text(&e))?;
+fn fill(summary: &mut AbcSummary, abc: &abc::model::Abc, spans: &abc::model::Spans) {
+    summary.minor = abc.minor;
+    summary.major = abc.major;
+    summary.pool = PoolCounts::from_pool(&abc.pool);
+    summary.method_count = abc.methods.len();
+    summary.metadata_count = abc.metadata.len();
+    summary.class_count = abc.instances.len();
+    summary.script_count = abc.scripts.len();
+    summary.body_count = abc.bodies.len();
+    summary.methods = abc
+        .methods
+        .iter()
+        .enumerate()
+        .map(|(index, m)| AbcMethod {
+            index,
+            name_index: m.name.raw(),
+            name: resolve_string(&abc.pool, m.name.raw()),
+            param_count: u32::try_from(m.params.len()).unwrap_or(u32::MAX),
+            flags: m.flags,
+        })
+        .collect();
+    summary.bodies = abc
+        .bodies
+        .iter()
+        .zip(&spans.bodies)
+        .enumerate()
+        .map(|(index, (body, span))| {
+            let method_index = body.method.raw();
+            AbcBody {
+                index,
+                method_index,
+                method_name: usize::try_from(method_index)
+                    .ok()
+                    .and_then(|i| summary.methods.get(i))
+                    .and_then(|m| m.name.clone()),
+                code_len: span.code_len,
+                code_offset: span.code_offset,
+                offset: span.offset,
+                total_len: span.total_len,
+                max_stack: body.max_stack,
+                max_regs: body.max_locals,
             }
-        }
-        if flags & METHOD_HAS_PARAM_NAMES != 0 {
-            r.skip_entries(param_count).map_err(|e| err_text(&e))?;
-        }
-        s.methods.push(AbcMethod {
-            index: usize::try_from(i).unwrap_or(usize::MAX),
-            name_index,
-            name: resolve_string(pool, name_index),
-            param_count,
-            flags,
-        });
-    }
-    push_section(s, "methods", start, r.pos());
-    Ok(())
-}
-
-fn walk_metadata(r: &mut Reader<'_>, s: &mut AbcSummary) -> WalkResult<()> {
-    let count = r.read_u30().map_err(|e| err_text(&e))?;
-    s.metadata_count = usize::try_from(count).unwrap_or(usize::MAX);
-    let start = r.pos();
-    for _ in 0..count {
-        r.read_u30().map_err(|e| err_text(&e))?; // name
-        let values = r.read_u30().map_err(|e| err_text(&e))?;
-        let entries = values
-            .checked_mul(2)
-            .ok_or_else(|| "metadata value count overflow".to_owned())?;
-        r.skip_entries(entries).map_err(|e| err_text(&e))?;
-    }
-    push_section(s, "metadata", start, r.pos());
-    Ok(())
-}
-
-fn skip_traits(r: &mut Reader<'_>) -> WalkResult<()> {
-    let count = r.read_u30().map_err(|e| err_text(&e))?;
-    for _ in 0..count {
-        r.read_u30().map_err(|e| err_text(&e))?; // name
-        let kind = r.read_u8().map_err(|e| err_text(&e))?;
-        match kind & 0x0f {
-            0x00 | 0x06 => {
-                r.skip_entries(2).map_err(|e| err_text(&e))?;
-                if r.read_u30().map_err(|e| err_text(&e))? != 0 {
-                    r.read_u8().map_err(|e| err_text(&e))?;
-                }
-            }
-            0x01..=0x05 => r.skip_entries(2).map_err(|e| err_text(&e))?,
-            tag => return Err(format!("bad trait tag {tag}")),
-        }
-        if (kind >> 4) & TRAIT_FLAG_METADATA != 0 {
-            let n = r.read_u30().map_err(|e| err_text(&e))?;
-            r.skip_entries(n).map_err(|e| err_text(&e))?;
-        }
-    }
-    Ok(())
-}
-
-fn walk_classes(r: &mut Reader<'_>, s: &mut AbcSummary) -> WalkResult<()> {
-    let count = r.read_u30().map_err(|e| err_text(&e))?;
-    s.class_count = usize::try_from(count).unwrap_or(usize::MAX);
-    let start = r.pos();
-    for _ in 0..count {
-        r.skip_entries(2).map_err(|e| err_text(&e))?; // name + super
-        let flags = r.read_u8().map_err(|e| err_text(&e))?;
-        if flags & CLASS_FLAG_PROTECTED != 0 {
-            r.read_u30().map_err(|e| err_text(&e))?;
-        }
-        let interfaces = r.read_u30().map_err(|e| err_text(&e))?;
-        r.skip_entries(interfaces).map_err(|e| err_text(&e))?;
-        r.read_u30().map_err(|e| err_text(&e))?; // iinit
-        skip_traits(r)?;
-    }
-    push_section(s, "instances", start, r.pos());
-    let start = r.pos();
-    for _ in 0..count {
-        r.read_u30().map_err(|e| err_text(&e))?; // cinit
-        skip_traits(r)?;
-    }
-    push_section(s, "classes", start, r.pos());
-    Ok(())
-}
-
-fn walk_scripts(r: &mut Reader<'_>, s: &mut AbcSummary) -> WalkResult<()> {
-    let count = r.read_u30().map_err(|e| err_text(&e))?;
-    s.script_count = usize::try_from(count).unwrap_or(usize::MAX);
-    let start = r.pos();
-    for _ in 0..count {
-        r.read_u30().map_err(|e| err_text(&e))?; // init
-        skip_traits(r)?;
-    }
-    push_section(s, "scripts", start, r.pos());
-    Ok(())
-}
-
-fn walk_bodies(r: &mut Reader<'_>, s: &mut AbcSummary) -> WalkResult<()> {
-    let count = r.read_u30().map_err(|e| err_text(&e))?;
-    s.body_count = usize::try_from(count).unwrap_or(usize::MAX);
-    let start = r.pos();
-    let exception_fields: u32 = if s.minor == 15 { 4 } else { 5 };
-    for i in 0..count {
-        let body_start = r.pos();
-        let method_index = r.read_u30().map_err(|e| err_text(&e))?;
-        let max_stack = r.read_u30().map_err(|e| err_text(&e))?;
-        let max_regs = r.read_u30().map_err(|e| err_text(&e))?;
-        r.read_u30().map_err(|e| err_text(&e))?; // scope depth
-        r.read_u30().map_err(|e| err_text(&e))?; // max scope
-        let code_len = r.read_u30().map_err(|e| err_text(&e))?;
-        let code_offset = r.pos();
-        r.skip(usize::try_from(code_len).unwrap_or(usize::MAX))
-            .map_err(|e| err_text(&e))?;
-        let exceptions = r.read_u30().map_err(|e| err_text(&e))?;
-        let entries = exceptions
-            .checked_mul(exception_fields)
-            .ok_or_else(|| "exception count overflow".to_owned())?;
-        r.skip_entries(entries).map_err(|e| err_text(&e))?;
-        skip_traits(r)?;
-        let method_name = usize::try_from(method_index)
-            .ok()
-            .and_then(|idx| s.methods.get(idx))
-            .and_then(|m| m.name.clone());
-        s.bodies.push(AbcBody {
-            index: usize::try_from(i).unwrap_or(usize::MAX),
-            method_index,
-            method_name,
-            code_len: usize::try_from(code_len).unwrap_or(usize::MAX),
-            code_offset,
-            offset: body_start,
-            total_len: r.pos() - body_start,
-            max_stack,
-            max_regs,
-        });
-    }
-    push_section(s, "bodies", start, r.pos());
-    Ok(())
+        })
+        .collect();
+    summary.sections = spans
+        .sections
+        .iter()
+        .filter(|(name, _, _)| name != "pool")
+        .map(|(name, start, end)| SectionSpan {
+            name: name.clone(),
+            start: *start,
+            end: *end,
+        })
+        .collect();
 }

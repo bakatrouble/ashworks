@@ -12,9 +12,8 @@
 //! `en_US$core_properties` + `en_US$skins_properties`, exactly the two
 //! `[ResourceBundle]` metadata values on `UIComponent.as`).
 //!
-//! [`resource_bundle_names`] decodes just the metadata section of a linked
-//! script's ABC (via [`abc::AbcFile`]'s section walk — no new parser, no
-//! `asc-frontend`/`abc` edits) and returns the `ResourceBundle` values.
+//! [`resource_bundle_names`] decodes a linked script's ABC through
+//! the unified model and returns the `ResourceBundle` values.
 //! The caller maps them per locale with [`resource_bundle_id`].
 //!
 //! Gap (open, not hidden): the compiled `<locale>$<bundle>_properties`
@@ -41,40 +40,32 @@ pub fn is_resource_bundle_id(id: &str) -> bool {
 
 /// `ResourceBundle` metadata values carried by one ABC image.
 ///
-/// Decodes the file with [`abc::AbcFile`] (constant pool + section
-/// boundaries), then parses only the `metadata` section entries
-/// (`u30 count`, then per entry `u30 name`, `u30 item-count`,
-/// `item-count × (u30 key, u30 value)`): entries named exactly
-/// `ResourceBundle` contribute every value string (e.g. `core`, `skins`).
-/// Sorted and deduped. Any decode failure yields no names (conservative:
-/// fewer dep edges, never a crash on third-party ABCs).
+/// Decodes the file with the unified [`abc::model`] reader and
+/// returns every `ResourceBundle` metadata value string (e.g.
+/// `core`, `skins`). Sorted and deduped. Any decode failure yields
+/// no names (conservative: fewer dep edges, never a crash on
+/// third-party ABCs).
 #[must_use]
 pub fn resource_bundle_names(abc: &[u8]) -> Vec<String> {
-    let Ok(file) = abc::AbcFile::decode(abc) else {
+    let Ok(file) = abc::model::decode(abc) else {
         return Vec::new();
     };
-    let Some((_, start, end)) = file
-        .sections
-        .iter()
-        .find(|(name, _, _)| name == "metadata")
-        .cloned()
-    else {
-        return Vec::new();
-    };
-    let Some(section) = file.tail.get(start..end) else {
-        return Vec::new();
-    };
-    let mut reader = abc::reader::Reader::new(section);
     let mut out = Vec::new();
-    // NOTE: `AbcFile.sections` starts each section *after* its `u30` count
-    // (`walk_counted` records the start post-count), so entries are parsed
-    // to end-of-slice: per entry `u30 name`, `u30 item-count`,
-    // `item-count × (u30 key, u30 value)`.
-    while reader.remaining() > 0 {
-        if parse_metadata_entry(&mut reader, &file.pool, &mut out).is_err() {
-            return Vec::new();
+    for entry in &file.metadata {
+        let Some(name) = file.pool.string(entry.name).and_then(Result::ok) else {
+            continue;
+        };
+        if name != "ResourceBundle" {
+            continue;
         }
-        // Bound the walk: a corrupt section must not spin the report build.
+        for value in &entry.values {
+            if let Some(Ok(bundle)) = file.pool.string(*value) {
+                out.push(bundle.to_string());
+            }
+            if out.len() > 1024 {
+                break;
+            }
+        }
         if out.len() > 1024 {
             break;
         }
@@ -82,25 +73,4 @@ pub fn resource_bundle_names(abc: &[u8]) -> Vec<String> {
     out.sort();
     out.dedup();
     out
-}
-
-fn parse_metadata_entry(
-    reader: &mut abc::reader::Reader<'_>,
-    pool: &abc::ConstantPool,
-    out: &mut Vec<String>,
-) -> Result<(), abc::reader::Error> {
-    let name_idx = reader.read_u30()? as usize;
-    let item_count = reader.read_u30()?;
-    let name = pool.get_string(name_idx).and_then(Result::ok);
-    for _ in 0..item_count {
-        let key_idx = reader.read_u30()? as usize;
-        let value_idx = reader.read_u30()? as usize;
-        let _ = key_idx;
-        if name == Some("ResourceBundle")
-            && let Some(Ok(bundle)) = pool.get_string(value_idx)
-        {
-            out.push(bundle.to_string());
-        }
-    }
-    Ok(())
 }
