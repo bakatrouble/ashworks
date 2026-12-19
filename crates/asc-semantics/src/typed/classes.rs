@@ -73,6 +73,19 @@ pub struct ClassFact {
     /// Member declarations in source order.
     pub members: Vec<MemberFact>,
     pub span: Span,
+    /// Defined outside any `package` block (a program statement);
+    /// serialized only when true (additive, FLEX-330 census slice:
+    /// the cross-unit census covers packaged definitions only).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub outside_package: bool,
+}
+
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde skip_serializing_if predicates receive &T"
+)]
+fn is_false(value: &bool) -> bool {
+    !*value
 }
 
 fn member_fact(detail: &MemberDetail) -> MemberFact {
@@ -170,9 +183,10 @@ impl Resolver {
             } else {
                 format!("{}.{}", rec.package, rec.name)
             };
+            let packaged = is_packaged(rec.file, rec.node);
             rows.push((
                 rec.file,
-                is_packaged(rec.file, rec.node),
+                packaged,
                 ClassFact {
                     file: self.files[rec.file].clone(),
                     dotted,
@@ -188,6 +202,7 @@ impl Resolver {
                     is_dynamic: rec.is_dynamic,
                     members: rec.member_details.iter().map(member_fact).collect(),
                     span: rec.span,
+                    outside_package: !packaged,
                 },
             ));
         }

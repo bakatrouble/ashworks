@@ -270,6 +270,8 @@ fn lowering_classes_index_top_level_definitions() {
         ],
         "{got:?}"
     );
+    assert!(lowering.classes[0].outside_package);
+    assert!(lowering.classes[1..].iter().all(|c| !c.outside_package));
     let widget = &lowering.classes[1];
     assert_eq!(widget.base, None);
     let t = &lowering.classes[3];

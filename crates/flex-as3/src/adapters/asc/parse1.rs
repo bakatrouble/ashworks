@@ -75,7 +75,6 @@ impl AscAdapter {
             .replace_defined_classes(abc::emitter::refs::defined_classes(&program));
         unit.deps.referenced = abc::emitter::refs::referenced_names(&program);
         unit.deps.implements = flex_resolve::implements::implements_interfaces(&program);
-        unit.class_census = abc::emitter::class_census(&program);
         // Mirror the reference parse tree (`NodeFactory` drops bare
         // `trace(…)` at parse time under omit-trace): stripped
         // references record no dependency edge in the tail either.
@@ -92,6 +91,10 @@ impl AscAdapter {
             use asc_frontend::semantics::DepKind;
             let mut harvest = asc_frontend::semantics::Resolver::new();
             harvest.add_source(&source.name, &program);
+            // Cross-unit class census from the same collection
+            // (FLEX-330 facts; packaged definitions only).
+            unit.class_census =
+                abc::emitter::class_census_from_facts(&harvest.lowering(None, None).classes);
             harvest_multi_names(&harvest, unit, &[DepKind::Inheritance]);
         }
         // `[ResourceBundle("…")]` / `[Mixin]` metadata feed the PreLink

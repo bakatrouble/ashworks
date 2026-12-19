@@ -133,6 +133,19 @@ fn lowering_facts_for(program: &Program) -> asc_frontend::typed::Lowering {
     resolver.lowering(None, None)
 }
 
+/// Cross-unit class census rows for a program, from its semantics
+/// class facts (FLEX-330, R5 cross_refs slice): packaged
+/// definitions only, replacing the former AST-walk census.
+#[must_use]
+pub fn class_census_from_program(
+    program: &Program,
+    source_name: &str,
+) -> Vec<abc::emitter::ClassCensus> {
+    let mut resolver = asc_frontend::semantics::Resolver::new();
+    resolver.add_source(source_name, program);
+    abc::emitter::class_census_from_facts(&resolver.lowering(None, None).classes)
+}
+
 impl Default for EmitOptions {
     fn default() -> Self {
         Self {

@@ -58,7 +58,8 @@ pub fn record_generate_census(unit: &mut CompilationUnit, program: &Program) {
         .replace_defined_classes(abc::emitter::refs::defined_classes(program));
     unit.deps.referenced = abc::emitter::refs::referenced_names(program);
     unit.deps.implements = crate::implements::implements_interfaces(program);
-    unit.class_census = abc::emitter::class_census(program);
+    unit.class_census =
+        flex_resolve::abc_emit::class_census_from_program(program, &unit.source_name);
 }
 
 /// Config root attributes whose classes the reference stages in the same

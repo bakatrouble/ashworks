@@ -41,7 +41,7 @@ pub fn prepare_finish(
     records.defined_classes = abc::emitter::refs::defined_classes(program);
     records.referenced_names = abc::emitter::refs::referenced_names(program);
     records.implements_interfaces = flex_resolve::implements::implements_interfaces(program);
-    records.class_census = abc::emitter::class_census(program);
+    records.class_census = flex_resolve::abc_emit::class_census_from_program(program, &source.name);
     // `[Bindable]` machinery dep (`mx.events.PropertyChangeEvent`):
     // only generated setters reference it.
     let bindable_active = state

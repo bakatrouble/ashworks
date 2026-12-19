@@ -88,7 +88,7 @@ mod program;
 mod receiver;
 pub mod refs;
 pub use self::class_chain::ClassChainSource;
-pub use self::cross_refs::{ClassCensus, ExternalClasses, class_census};
+pub use self::cross_refs::{ClassCensus, ExternalClasses, class_census_from_facts};
 pub use self::oneshot::{emit_program, emit_program_with, emit_program_with_placeholders};
 mod scan;
 mod scripts;

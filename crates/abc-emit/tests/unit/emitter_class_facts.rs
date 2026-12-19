@@ -189,6 +189,76 @@ fn duplicate_definition_first_wins_matches_scan() {
 }
 
 #[test]
+fn census_from_facts_rows_match_expected() {
+    // Cross-unit census from facts (FLEX-330 cross_refs slice):
+    // packaged definitions only, member names as a set, printed
+    // base heads — the rows the former AST-walk census produced.
+    let src = r"
+        package p {
+            dynamic public class W extends Base {
+                public var n:int;
+                public function m():void {}
+                public function get g():int { return n; }
+                public function set g(x:int):void {}
+                public class Inner {}
+                public interface Nested {}
+            }
+            public interface I extends J {
+                function im():void;
+                function get v():int;
+            }
+        }
+        package {
+            public class Def {
+                public function Def():void {}
+            }
+        }
+        class Outside {
+            function fo():void {}
+        }
+        ";
+    let program = parse(src).expect("fixture parses");
+    let mut resolver = Resolver::new();
+    resolver.add_source("test.as", &program);
+    let rows = abc_emit::emitter::class_census_from_facts(&resolver.lowering(None, None).classes);
+    let members = |names: &[&str]| {
+        names
+            .iter()
+            .map(std::string::ToString::to_string)
+            .collect::<std::collections::HashSet<_>>()
+    };
+    assert_eq!(
+        rows,
+        [
+            abc_emit::emitter::ClassCensus {
+                dotted: "p.W".to_string(),
+                dynamic: true,
+                base: Some("Base".to_string()),
+                members: members(&["n", "m", "g", "Inner", "Nested"]),
+                interface: false,
+                iface_bases: Vec::new(),
+            },
+            abc_emit::emitter::ClassCensus {
+                dotted: "p.I".to_string(),
+                dynamic: false,
+                base: None,
+                members: members(&["im", "v"]),
+                interface: true,
+                iface_bases: vec!["J".to_string()],
+            },
+            abc_emit::emitter::ClassCensus {
+                dotted: "Def".to_string(),
+                dynamic: false,
+                base: None,
+                members: members(&["Def"]),
+                interface: false,
+                iface_bases: Vec::new(),
+            },
+        ]
+    );
+}
+
+#[test]
 fn outside_and_packaged_same_short_name_matches_scan() {
     // Scan indexes outside-`package` definitions first; the var
     // type in `b` resolves to the outside `Widget` (first-match),

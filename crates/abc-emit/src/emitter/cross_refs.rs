@@ -6,8 +6,7 @@
 //! a `dynamic` class from another file) resolve exactly like same-file
 //! ones.
 
-use super::namespaces::qualify_pkg;
-use asc_parser::ast as A;
+use asc_semantics::typed::ClassFact;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 
@@ -29,73 +28,28 @@ pub struct ClassCensus {
     pub iface_bases: Vec<String>,
 }
 
-/// Census every package-level class/interface of a program (mirrors
-/// [`super::refs::defined_classes`] coverage).
+/// Census rows from semantics class facts (FLEX-330, R5
+/// cross_refs slice): packaged definitions only
+/// (outside-`package` definitions never enter the cross-unit
+/// census), in fact order. Replaces the former AST-walk census.
 #[must_use]
-pub fn class_census(prog: &A::Program) -> Vec<ClassCensus> {
-    let mut out = Vec::new();
-    for pkg in &prog.packages {
-        let uri = pkg.name.unwrap_or_default();
-        for item in &pkg.items {
-            if let A::PackageItem::Stmt(s) = item {
-                match &s.kind {
-                    A::StmtKind::Class(c) => out.push(ClassCensus {
-                        dotted: qualify_pkg(&uri, &c.name),
-                        dynamic: c.attrs.has_modifier(A::Modifiers::DYNAMIC),
-                        base: c.base.as_ref().map(A::TypeRef::head),
-                        members: member_names(&c.members),
-                        interface: false,
-                        iface_bases: Vec::new(),
-                    }),
-                    A::StmtKind::Interface(i) => out.push(ClassCensus {
-                        dotted: qualify_pkg(&uri, &i.name),
-                        dynamic: false,
-                        base: None,
-                        members: i
-                            .members
-                            .iter()
-                            .filter_map(|m| match m {
-                                A::InterfaceMember::Method { name, .. } => {
-                                    name.map(|n| n.to_string())
-                                }
-                                A::InterfaceMember::Init(_) => None,
-                            })
-                            .collect(),
-                        interface: true,
-                        iface_bases: i.bases.iter().map(A::TypeRef::head).collect(),
-                    }),
-                    _ => {}
-                }
-            }
-        }
-    }
-    out
-}
-
-fn member_names(members: &[A::Stmt]) -> HashSet<String> {
-    let mut out = HashSet::new();
-    for m in members {
-        match &m.kind {
-            A::StmtKind::Function(f) => {
-                if let Some(name) = &f.name {
-                    out.insert(name.to_string());
-                }
-            }
-            A::StmtKind::Var(v) => {
-                for b in &v.bindings {
-                    out.insert(b.name.to_string());
-                }
-            }
-            A::StmtKind::Class(k) => {
-                out.insert(k.name.to_string());
-            }
-            A::StmtKind::Interface(k) => {
-                out.insert(k.name.to_string());
-            }
-            _ => {}
-        }
-    }
-    out
+pub fn class_census_from_facts(facts: &[ClassFact]) -> Vec<ClassCensus> {
+    facts
+        .iter()
+        .filter(|fact| !fact.outside_package)
+        .map(|fact| ClassCensus {
+            dotted: fact.dotted.clone(),
+            dynamic: fact.is_dynamic,
+            base: fact.base.clone(),
+            members: fact
+                .members
+                .iter()
+                .map(|member| member.name.clone())
+                .collect(),
+            interface: fact.is_interface,
+            iface_bases: fact.iface_bases.clone(),
+        })
+        .collect()
 }
 
 /// Driver-supplied view of same-compilation classes from other units,
