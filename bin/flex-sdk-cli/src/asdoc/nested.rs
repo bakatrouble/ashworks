@@ -6,8 +6,9 @@
 use std::collections::HashSet;
 
 use asc_frontend::ast::{FunctionDef, Stmt, StmtKind};
+use asc_frontend::visit::Visit;
 
-use crate::asdoc::body::{walk_function_body, walk_stmt};
+use crate::asdoc::body::{BodyWalker, walk_function_body};
 use crate::asdoc::news::ExprScope;
 use crate::asdoc::paramdefault::collect_param_default;
 use crate::asdoc::precollect::WalkState;
@@ -118,66 +119,60 @@ pub(crate) fn walk_literal(
     );
 }
 
-pub(crate) fn walk_try_stmt(
-    src: &str,
-    pkg: &str,
-    imports: &[String],
-    stmt: &Stmt,
-    state: &WalkState<'_>,
-    suppress_values: bool,
-    surface: &mut Surface,
-) {
-    let StmtKind::Try {
-        body,
-        catches,
-        finally,
-        ..
-    } = &stmt.kind
-    else {
-        return;
-    };
-    walk_stmt(src, pkg, imports, body, state, suppress_values, surface);
-    for catch in catches {
-        crate::asdoc::lint::param_warning(surface, &catch.param);
-        if let Some(ty) = &catch.param.ty {
-            type_refs(
-                src,
-                pkg,
-                imports,
-                ty,
-                RefStage::Body,
-                RefKind::Type,
-                surface,
-            );
-        }
-        let mut catch_state = WalkState {
-            locals: state.locals.clone(),
-            local_types: state.local_types.clone(),
-            class: state.class,
-            labels: state.labels.clone(),
-            declared: state.declared.clone(),
-            return_ty: state.return_ty.clone(),
-            slots: state.slots.clone(),
-            rest_collided: state.rest_collided.clone(),
-            catch_params: std::rc::Rc::new([catch.param.name.to_string()].into_iter().collect()),
+impl BodyWalker<'_> {
+    /// `try`/`catch`/`finally` body walking (FLEX-306: the
+    /// former free `walk_try_stmt`); each catch body walks
+    /// with the catch parameter layered onto the scope,
+    /// swapped in for exactly that subtree.
+    pub(crate) fn try_stmt(&mut self, stmt: &Stmt) {
+        let StmtKind::Try {
+            body,
+            catches,
+            finally,
+            ..
+        } = &stmt.kind
+        else {
+            return;
         };
-        catch_state.locals.insert(catch.param.name.to_string());
-        if let Some(ty) = &catch.param.ty {
-            catch_state
-                .local_types
-                .insert(catch.param.name.to_string(), ty.qualified());
+        self.visit_stmt(body);
+        for catch in catches {
+            crate::asdoc::lint::param_warning(self.surface, &catch.param);
+            if let Some(ty) = &catch.param.ty {
+                type_refs(
+                    self.src,
+                    self.pkg,
+                    self.imports,
+                    ty,
+                    RefStage::Body,
+                    RefKind::Type,
+                    self.surface,
+                );
+            }
+            let mut locals = self.state.locals.clone();
+            locals.insert(catch.param.name.to_string());
+            let mut local_types = self.state.local_types.clone();
+            if let Some(ty) = &catch.param.ty {
+                local_types.insert(catch.param.name.to_string(), ty.qualified());
+            }
+            let catch_state = WalkState {
+                locals,
+                local_types,
+                class: self.state.class,
+                labels: self.state.labels.clone(),
+                declared: self.state.declared.clone(),
+                return_ty: self.state.return_ty.clone(),
+                slots: self.state.slots.clone(),
+                rest_collided: self.state.rest_collided.clone(),
+                catch_params: std::rc::Rc::new(
+                    [catch.param.name.to_string()].into_iter().collect(),
+                ),
+            };
+            let outer = std::mem::replace(&mut self.state, catch_state);
+            self.visit_stmt(&catch.body);
+            self.state = outer;
         }
-        walk_stmt(
-            src,
-            pkg,
-            imports,
-            &catch.body,
-            &catch_state,
-            suppress_values,
-            surface,
-        );
-    }
-    if let Some(fin) = finally {
-        walk_stmt(src, pkg, imports, fin, state, suppress_values, surface);
+        if let Some(fin) = finally {
+            self.visit_stmt(fin);
+        }
     }
 }

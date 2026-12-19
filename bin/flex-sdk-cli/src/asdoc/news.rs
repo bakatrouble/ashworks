@@ -25,10 +25,10 @@
 
 use std::collections::{HashMap, HashSet};
 
-use asc_frontend::ast::{Expr, ExprKind, SelectorKind, XmlPart};
+use asc_frontend::ast::{Expr, ExprKind, SelectorKind};
 
+use crate::asdoc::news_walk::NewsWalker;
 use crate::asdoc::resolve::candidates_for;
-use crate::asdoc::rootref::root_ref;
 use crate::asdoc::surface::{
     BUILTINS, ClassInfo, NewCtx, RefStage, Surface, SurfaceRef, VALUE_BUILTINS, leaf_of,
 };
@@ -71,102 +71,15 @@ pub(crate) fn walk_expr(
     scope: &ExprScope<'_>,
     surface: &mut Surface,
 ) {
-    match &expr.kind {
-        ExprKind::New { callee, args } => {
-            crate::asdoc::negarg::neg_uint_new(pkg, imports, callee, args, ctx, scope, surface);
-            classify_new_callee(src, pkg, imports, callee, ctx, scope, surface);
-            for arg in args {
-                walk_expr(src, pkg, imports, arg, ctx, scope, surface);
-            }
-        }
-        ExprKind::Call { callee, args } => {
-            walk_call(src, pkg, imports, callee, args, ctx, scope, surface);
-        }
-        ExprKind::Member { .. } => {
-            crate::asdoc::member::member_chain(src, pkg, imports, expr, false, ctx, scope, surface);
-        }
-        ExprKind::Ident(name) => {
-            root_ref(
-                name,
-                expr.span.offset,
-                false,
-                src,
-                pkg,
-                imports,
-                ctx,
-                scope,
-                surface,
-            );
-        }
-        ExprKind::As { value, ty }
-        | ExprKind::Is { value, ty }
-        | ExprKind::InstanceOf { value, ty } => {
-            walk_expr(src, pkg, imports, value, ctx, scope, surface);
-            crate::asdoc::member::cast_refs(src, pkg, imports, ty, ctx, surface);
-        }
-        ExprKind::Vector { ty, items } => {
-            crate::asdoc::member::vector_arg_refs(src, pkg, imports, ty, ctx, surface);
-            for item in items {
-                walk_expr(src, pkg, imports, item, ctx, scope, surface);
-            }
-        }
-        ExprKind::Function(fun) => {
-            crate::asdoc::nested::walk_literal(src, pkg, imports, fun, ctx, scope, surface);
-        }
-        ExprKind::Array(items) | ExprKind::Paren(items) => {
-            for item in items {
-                walk_expr(src, pkg, imports, item, ctx, scope, surface);
-            }
-        }
-        ExprKind::Object(pairs) => {
-            for (_, value) in pairs {
-                walk_expr(src, pkg, imports, value, ctx, scope, surface);
-            }
-        }
-        ExprKind::Binary { left, right, .. } => {
-            walk_expr(src, pkg, imports, left, ctx, scope, surface);
-            walk_expr(src, pkg, imports, right, ctx, scope, surface);
-        }
-        ExprKind::Conditional {
-            cond,
-            then_branch,
-            else_branch,
-        } => {
-            walk_expr(src, pkg, imports, cond, ctx, scope, surface);
-            walk_expr(src, pkg, imports, then_branch, ctx, scope, surface);
-            walk_expr(src, pkg, imports, else_branch, ctx, scope, surface);
-        }
-        ExprKind::Assign { op, target, value } => {
-            crate::asdoc::negarg::neg_uint_assign(
-                pkg, imports, target, value, *op, ctx, scope, surface,
-            );
-            walk_expr(src, pkg, imports, target, ctx, scope, surface);
-            walk_expr(src, pkg, imports, value, ctx, scope, surface);
-        }
-        ExprKind::Unary { operand, .. }
-        | ExprKind::Void(operand)
-        | ExprKind::Delete(operand)
-        | ExprKind::Box(operand)
-        | ExprKind::ToObject(operand) => {
-            walk_expr(src, pkg, imports, operand, ctx, scope, surface);
-        }
-        ExprKind::Coerce { expr, .. } => {
-            walk_expr(src, pkg, imports, expr, ctx, scope, surface);
-        }
-        ExprKind::Xml { parts, .. } => {
-            for part in parts {
-                if let XmlPart::Expr(inner) = part {
-                    walk_expr(src, pkg, imports, inner, ctx, scope, surface);
-                }
-            }
-        }
-        ExprKind::Qualified(q) => {
-            if let Some(computed) = &q.computed {
-                walk_expr(src, pkg, imports, computed, ctx, scope, surface);
-            }
-        }
-        _ => {}
-    }
+    let mut walker = NewsWalker {
+        src,
+        pkg,
+        imports,
+        ctx,
+        scope,
+        surface,
+    };
+    asc_frontend::visit::Visit::visit_expr(&mut walker, expr);
 }
 
 pub(crate) fn param_init_ref(stage: RefStage, offset: usize) -> SurfaceRef {
@@ -179,7 +92,7 @@ pub(crate) fn param_init_ref(stage: RefStage, offset: usize) -> SurfaceRef {
     reference
 }
 
-fn classify_new_callee(
+pub(crate) fn classify_new_callee(
     src: &str,
     pkg: &str,
     imports: &[String],
@@ -313,53 +226,4 @@ fn is_ident(text: &str) -> bool {
         && text
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '$'))
-}
-
-#[expect(
-    clippy::too_many_arguments,
-    reason = "shared walk context (src/pkg/imports/ctx/scope) threaded explicitly"
-)]
-fn walk_call(
-    src: &str,
-    pkg: &str,
-    imports: &[String],
-    callee: &Expr,
-    args: &[Expr],
-    ctx: NewCtx,
-    scope: &ExprScope<'_>,
-    surface: &mut Surface,
-) {
-    // A bare `trace(…)` call is replaced by a positionless
-    // empty statement under the default `omitTrace`
-    // (`NodeFactory.java:274-283`), so its arguments are
-    // never evaluated (no diagnostics/warnings inside).
-    if crate::asdoc::javapos::is_bare_trace(callee) {
-        return;
-    }
-    crate::asdoc::negarg::neg_uint_call(pkg, imports, callee, args, ctx, scope, surface);
-    cast_call_warning(src, callee, surface);
-    match &callee.kind {
-        ExprKind::Ident(name) => {
-            root_ref(
-                name,
-                callee.span.offset,
-                true,
-                src,
-                pkg,
-                imports,
-                ctx,
-                scope,
-                surface,
-            );
-        }
-        ExprKind::Member { .. } => {
-            crate::asdoc::member::member_chain(
-                src, pkg, imports, callee, true, ctx, scope, surface,
-            );
-        }
-        _ => walk_expr(src, pkg, imports, callee, ctx, scope, surface),
-    }
-    for arg in args {
-        walk_expr(src, pkg, imports, arg, ctx, scope, surface);
-    }
 }

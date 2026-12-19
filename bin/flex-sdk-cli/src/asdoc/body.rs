@@ -7,15 +7,25 @@
 //! Stage placement probed against the reference binary: body
 //! references report after field references and are suppressed by
 //! header, named-signature and literal-signature errors.
+//!
+//! Ported onto `asc_frontend::visit::Visit` in FLEX-306: the
+//! hand recursion (`walk_stmt`/`walk_stmts`/`walk_var` in this
+//! file, `walk_control` in `controlwalk`, `walk_try_stmt` in
+//! `nested`) is now the `BodyWalker` visitor below plus
+//! inherent methods in those two sibling modules. The
+//! context the hand signatures threaded (`WalkState` plus the
+//! `suppress_values` flag) is walker state; entries build a
+//! fresh walker per function body, exactly as before.
+//! Expression walking stays in `news` (`NewsWalker`).
 
 use std::collections::{HashMap, HashSet};
 
 use asc_frontend::ast::{Expr, FunctionDef, Stmt, StmtKind, VarDef};
+use asc_frontend::visit::Visit;
 
-use crate::asdoc::controlwalk;
 use crate::asdoc::lint;
 use crate::asdoc::nested;
-use crate::asdoc::news::{ExprScope, collect_news};
+use crate::asdoc::news::collect_news;
 use crate::asdoc::precollect::{WalkState, break_ref};
 use crate::asdoc::surface::{ClassInfo, NewCtx, RefKind, RefStage, Surface, type_refs};
 
@@ -80,7 +90,18 @@ pub(crate) fn walk_function_body(
         rest_collided,
         catch_params: std::rc::Rc::new(HashSet::new()),
     };
-    walk_stmts(src, pkg, imports, body, &state, false, surface);
+    let mut walker = BodyWalker {
+        src,
+        pkg,
+        imports,
+        state,
+        suppress: false,
+        surface,
+    };
+    for stmt in body {
+        walker.visit_stmt(stmt);
+    }
+    let BodyWalker { surface, .. } = walker;
     // A rest-collided name with no recorded use in this body
     // (nested closures included) reports at both parameters
     // (probed); recorded uses already reported at their sites.
@@ -119,230 +140,205 @@ pub(crate) fn walk_initializer_block(
         rest_collided: HashSet::new(),
         catch_params: std::rc::Rc::new(HashSet::new()),
     };
-    walk_stmts(src, pkg, imports, stmts, &state, false, surface);
-}
-
-pub(crate) fn walk_stmts(
-    src: &str,
-    pkg: &str,
-    imports: &[String],
-    stmts: &[Stmt],
-    state: &WalkState<'_>,
-    suppress_values: bool,
-    surface: &mut Surface,
-) {
-    for stmt in stmts {
-        walk_stmt(src, pkg, imports, stmt, state, suppress_values, surface);
-    }
-}
-
-pub(crate) fn walk_stmt(
-    src: &str,
-    pkg: &str,
-    imports: &[String],
-    stmt: &Stmt,
-    state: &WalkState<'_>,
-    suppress_values: bool,
-    surface: &mut Surface,
-) {
-    let scope = state.scope(suppress_values);
-    match &stmt.kind {
-        StmtKind::Block(inner) => {
-            walk_stmts(src, pkg, imports, inner, state, suppress_values, surface);
-        }
-        StmtKind::Var(var) => {
-            walk_var(
-                src,
-                pkg,
-                imports,
-                var,
-                &scope,
-                &state.declared,
-                &state.slots,
-                &state.catch_params,
-                surface,
-            );
-        }
-        StmtKind::Function(fun) => {
-            nested::walk_nested_function(src, pkg, imports, fun, state, suppress_values, surface);
-        }
-        StmtKind::Expr(expr) => {
-            collect_news(src, pkg, imports, expr, NewCtx::Body, &scope, surface);
-        }
-        StmtKind::If { .. }
-        | StmtKind::While { .. }
-        | StmtKind::DoWhile { .. }
-        | StmtKind::For { .. }
-        | StmtKind::ForIn { .. }
-        | StmtKind::Switch { .. } => {
-            controlwalk::walk_control(src, pkg, imports, stmt, state, suppress_values, surface);
-        }
-        StmtKind::Try { .. } => {
-            nested::walk_try_stmt(src, pkg, imports, stmt, state, suppress_values, surface);
-        }
-        StmtKind::Return {
-            expr: Some(expr), ..
-        } => {
-            lint::return_neg_uint_warning(surface, expr, state.return_ty.as_deref());
-            walk_expr(src, pkg, imports, expr, &scope, surface);
-        }
-        StmtKind::Throw(expr) => walk_expr(src, pkg, imports, expr, &scope, surface),
-        StmtKind::Break { label, span } => {
-            break_ref(
-                src,
-                "break",
-                label.as_deref(),
-                span.offset,
-                &state.labels,
-                surface,
-            );
-        }
-        StmtKind::Continue { label, span } => {
-            break_ref(
-                src,
-                "continue",
-                label.as_deref(),
-                span.offset,
-                &state.labels,
-                surface,
-            );
-        }
-        StmtKind::Labeled { label, body } => {
-            walk_labeled(
-                src,
-                pkg,
-                imports,
-                label,
-                body,
-                state,
-                suppress_values,
-                surface,
-            );
-        }
-        StmtKind::With { target, body } => {
-            walk_expr(src, pkg, imports, target, &scope, surface);
-            walk_stmt(src, pkg, imports, body, state, true, surface);
-        }
-        StmtKind::SuperCall { args, .. } => {
-            walk_super_call(src, pkg, imports, args, state, &scope, surface);
-        }
-        _ => {}
-    }
-}
-
-#[expect(
-    clippy::too_many_arguments,
-    reason = "shared walk context (src/pkg/imports/state) threaded explicitly"
-)]
-fn walk_labeled(
-    src: &str,
-    pkg: &str,
-    imports: &[String],
-    label: &str,
-    body: &Stmt,
-    state: &WalkState<'_>,
-    suppress_values: bool,
-    surface: &mut Surface,
-) {
-    let labeled = WalkState {
-        locals: state.locals.clone(),
-        local_types: state.local_types.clone(),
-        class: state.class,
-        declared: state.declared.clone(),
-        return_ty: state.return_ty.clone(),
-        slots: state.slots.clone(),
-        rest_collided: state.rest_collided.clone(),
-        catch_params: state.catch_params.clone(),
-        labels: {
-            let mut labels = state.labels.clone();
-            labels.push(label.to_string());
-            labels
-        },
+    let mut walker = BodyWalker {
+        src,
+        pkg,
+        imports,
+        state,
+        suppress: false,
+        surface,
     };
-    walk_stmt(src, pkg, imports, body, &labeled, suppress_values, surface);
-}
-
-fn walk_super_call(
-    src: &str,
-    pkg: &str,
-    imports: &[String],
-    args: &[Expr],
-    state: &WalkState<'_>,
-    scope: &ExprScope<'_>,
-    surface: &mut Surface,
-) {
-    for (index, arg) in args.iter().enumerate() {
-        if let Some(offset) = crate::asdoc::lint::negative_literal(arg)
-            && let Some(class) = state.class
-        {
-            surface
-                .neg_uint
-                .push(crate::asdoc::surface::NegUintCandidate {
-                    offset,
-                    kind: crate::asdoc::surface::NegUintKind::Arg(
-                        crate::asdoc::surface::NegUintCallee::Super(class.owner.clone()),
-                        index,
-                    ),
-                });
-        }
-        walk_expr(src, pkg, imports, arg, scope, surface);
+    for stmt in stmts {
+        walker.visit_stmt(stmt);
     }
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "shared walk context (src/pkg/imports/scope) threaded explicitly"
-)]
-pub(crate) fn walk_var(
-    src: &str,
-    pkg: &str,
-    imports: &[String],
-    var: &VarDef,
-    scope: &ExprScope<'_>,
-    declared: &crate::asdoc::lint::DeclaredMap,
-    slots: &std::rc::Rc<std::cell::RefCell<HashMap<String, crate::asdoc::conflictlocal::SlotInfo>>>,
-    catch_params: &HashSet<String>,
-    surface: &mut Surface,
-) {
-    for binding in &var.bindings {
-        // Const redeclaration of the enclosing catch parameter:
-        // its initializer illegally assigns the const slot
-        // (probed); without an initializer it stays silent.
-        let catch_reuse = var.is_const && catch_params.contains(binding.name.as_str());
-        crate::asdoc::lint::binding_warnings(surface, var.is_const, binding, catch_reuse);
-        if catch_reuse && binding.init.is_some() {
-            crate::asdoc::conflict::body_ref(
-                surface,
-                binding.span.offset,
-                "Illegal assignment to a variable specified as constant.".to_string(),
-            );
-        }
-        crate::asdoc::lint::dup_var_warning(surface, var.is_const, binding, declared);
-        crate::asdoc::conflictlocal::local_conflict_check(surface, var.is_const, binding, slots);
-        if let Some(ty) = &binding.ty {
-            type_refs(
-                src,
-                pkg,
-                imports,
-                ty,
-                RefStage::Body,
-                RefKind::Type,
-                surface,
-            );
-        }
-        if let Some(init) = &binding.init {
-            collect_news(src, pkg, imports, init, NewCtx::Body, scope, surface);
+/// Body-stage statement/expression walker (see module doc).
+/// `suppress` is the `with`-body `suppress_values` flag.
+pub(crate) struct BodyWalker<'a> {
+    pub(crate) src: &'a str,
+    pub(crate) pkg: &'a str,
+    pub(crate) imports: &'a [String],
+    pub(crate) state: WalkState<'a>,
+    pub(crate) suppress: bool,
+    pub(crate) surface: &'a mut Surface,
+}
+
+impl BodyWalker<'_> {
+    /// Collect expression references in the body context
+    /// under the current scope/suppression state.
+    pub(crate) fn news(&mut self, expr: &Expr, ctx: NewCtx) {
+        let scope = self.state.scope(self.suppress);
+        collect_news(
+            self.src,
+            self.pkg,
+            self.imports,
+            expr,
+            ctx,
+            &scope,
+            self.surface,
+        );
+    }
+
+    fn super_call(&mut self, args: &[Expr]) {
+        for (index, arg) in args.iter().enumerate() {
+            if let Some(offset) = crate::asdoc::lint::negative_literal(arg)
+                && let Some(class) = self.state.class
+            {
+                self.surface
+                    .neg_uint
+                    .push(crate::asdoc::surface::NegUintCandidate {
+                        offset,
+                        kind: crate::asdoc::surface::NegUintKind::Arg(
+                            crate::asdoc::surface::NegUintCallee::Super(class.owner.clone()),
+                            index,
+                        ),
+                    });
+            }
+            self.news(arg, NewCtx::Body);
         }
     }
 }
 
-pub(crate) fn walk_expr(
-    src: &str,
-    pkg: &str,
-    imports: &[String],
-    expr: &Expr,
-    scope: &ExprScope<'_>,
-    surface: &mut Surface,
-) {
-    collect_news(src, pkg, imports, expr, NewCtx::Body, scope, surface);
+impl<'ast> Visit<'ast> for BodyWalker<'_> {
+    fn visit_stmt(&mut self, stmt: &'ast Stmt) {
+        match &stmt.kind {
+            StmtKind::Block(inner) => {
+                for stmt in inner {
+                    self.visit_stmt(stmt);
+                }
+            }
+            StmtKind::Var(var) => {
+                self.visit_var_def(var);
+            }
+            StmtKind::Function(fun) => {
+                nested::walk_nested_function(
+                    self.src,
+                    self.pkg,
+                    self.imports,
+                    fun,
+                    &self.state,
+                    self.suppress,
+                    self.surface,
+                );
+            }
+            StmtKind::Expr(expr) => {
+                self.news(expr, NewCtx::Body);
+            }
+            StmtKind::If { .. }
+            | StmtKind::While { .. }
+            | StmtKind::DoWhile { .. }
+            | StmtKind::For { .. }
+            | StmtKind::ForIn { .. }
+            | StmtKind::Switch { .. } => {
+                self.control_stmt(stmt);
+            }
+            StmtKind::Try { .. } => {
+                self.try_stmt(stmt);
+            }
+            StmtKind::Return {
+                expr: Some(expr), ..
+            } => {
+                lint::return_neg_uint_warning(self.surface, expr, self.state.return_ty.as_deref());
+                self.news(expr, NewCtx::Body);
+            }
+            StmtKind::Throw(expr) => self.news(expr, NewCtx::Body),
+            StmtKind::Break { label, span } => {
+                break_ref(
+                    self.src,
+                    "break",
+                    label.as_deref(),
+                    span.offset,
+                    &self.state.labels,
+                    self.surface,
+                );
+            }
+            StmtKind::Continue { label, span } => {
+                break_ref(
+                    self.src,
+                    "continue",
+                    label.as_deref(),
+                    span.offset,
+                    &self.state.labels,
+                    self.surface,
+                );
+            }
+            StmtKind::Labeled { label, body } => {
+                // `declared`/`slots` are shared `Rc` cells, so
+                // pushing/popping the label on the live state
+                // matches the hand walker's cloned state.
+                self.state.labels.push(label.to_string());
+                self.visit_stmt(body);
+                self.state.labels.pop();
+            }
+            StmtKind::With { target, body } => {
+                self.news(target, NewCtx::Body);
+                let was_suppressed = self.suppress;
+                self.suppress = true;
+                self.visit_stmt(body);
+                self.suppress = was_suppressed;
+            }
+            StmtKind::SuperCall { args, .. } => {
+                self.super_call(args);
+            }
+            _ => {}
+        }
+    }
+
+    fn visit_expr(&mut self, expr: &'ast Expr) {
+        self.news(expr, NewCtx::Body);
+    }
+
+    fn visit_var_def(&mut self, def: &'ast VarDef) {
+        let scope = self.state.scope(self.suppress);
+        for binding in &def.bindings {
+            // Const redeclaration of the enclosing catch parameter:
+            // its initializer illegally assigns the const slot
+            // (probed); without an initializer it stays silent.
+            let catch_reuse =
+                def.is_const && self.state.catch_params.contains(binding.name.as_str());
+            crate::asdoc::lint::binding_warnings(self.surface, def.is_const, binding, catch_reuse);
+            if catch_reuse && binding.init.is_some() {
+                crate::asdoc::conflict::body_ref(
+                    self.surface,
+                    binding.span.offset,
+                    "Illegal assignment to a variable specified as constant.".to_string(),
+                );
+            }
+            crate::asdoc::lint::dup_var_warning(
+                self.surface,
+                def.is_const,
+                binding,
+                &self.state.declared,
+            );
+            crate::asdoc::conflictlocal::local_conflict_check(
+                self.surface,
+                def.is_const,
+                binding,
+                &self.state.slots,
+            );
+            if let Some(ty) = &binding.ty {
+                type_refs(
+                    self.src,
+                    self.pkg,
+                    self.imports,
+                    ty,
+                    RefStage::Body,
+                    RefKind::Type,
+                    self.surface,
+                );
+            }
+            if let Some(init) = &binding.init {
+                collect_news(
+                    self.src,
+                    self.pkg,
+                    self.imports,
+                    init,
+                    NewCtx::Body,
+                    &scope,
+                    self.surface,
+                );
+            }
+        }
+    }
 }

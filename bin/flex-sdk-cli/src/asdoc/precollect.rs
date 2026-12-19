@@ -1,10 +1,19 @@
 //! Function-scope name precollection for body walking:
 //! hoisted `var` bindings and nested function declarations
 //! (catch parameters are scoped to their catch block instead).
+//!
+//! Ported onto `asc_frontend::visit::Visit` in FLEX-306: the
+//! collector overrides only the nodes that contribute or
+//! stop names (var definitions collect, function
+//! definitions record their name without descending, class
+//! and interface definitions stop the walk — matching the
+//! hand matcher's `_ => {}` arms); every container shape
+//! (blocks, branches, loops, switch cases, try/catch) is
+//! enumerated by the default `walk_stmt`.
 
 use std::collections::{HashMap, HashSet};
 
-use asc_frontend::ast::{ForInBinding, ForInit, Stmt, StmtKind, VarDef};
+use asc_frontend::ast::{FunctionDef, Stmt, VarDef};
 
 use crate::asdoc::news::ExprScope;
 use crate::asdoc::surface::{ClassInfo, RefStage, Surface, SurfaceRef};
@@ -18,87 +27,64 @@ pub(crate) fn precollect(
     locals: &mut HashSet<String>,
     local_types: &mut HashMap<String, String>,
 ) {
+    let mut collector = Precollector {
+        locals,
+        local_types,
+    };
     for stmt in stmts {
-        match &stmt.kind {
-            StmtKind::Var(var) => collect_var(var, locals, local_types),
-            StmtKind::Function(fun) => {
-                if let Some(name) = &fun.name {
-                    locals.insert(name.to_string());
-                }
+        asc_frontend::visit::Visit::visit_stmt(&mut collector, stmt);
+    }
+}
+
+struct Precollector<'a> {
+    locals: &'a mut HashSet<String>,
+    local_types: &'a mut HashMap<String, String>,
+}
+
+impl Precollector<'_> {
+    fn collect_var(&mut self, var: &VarDef) {
+        for binding in &var.bindings {
+            self.locals.insert(binding.name.to_string());
+            if let Some(ty) = &binding.ty {
+                self.local_types
+                    .entry(binding.name.to_string())
+                    .or_insert_with(|| ty.qualified());
             }
-            StmtKind::Block(inner) => precollect(inner, locals, local_types),
-            StmtKind::If {
-                then_branch,
-                else_branch,
-                ..
-            } => {
-                precollect_stmt(then_branch, locals, local_types);
-                if let Some(other) = else_branch {
-                    precollect_stmt(other, locals, local_types);
-                }
-            }
-            StmtKind::While { body, .. }
-            | StmtKind::DoWhile { body, .. }
-            | StmtKind::Labeled { body, .. }
-            | StmtKind::With { body, .. } => {
-                precollect_stmt(body, locals, local_types);
-            }
-            StmtKind::For { init, body, .. } => {
-                if let Some(ForInit::Var(var)) = init {
-                    collect_var(var, locals, local_types);
-                }
-                precollect_stmt(body, locals, local_types);
-            }
-            StmtKind::ForIn { binding, body, .. } => {
-                if let ForInBinding::Var(var) = binding {
-                    collect_var(var, locals, local_types);
-                }
-                precollect_stmt(body, locals, local_types);
-            }
-            StmtKind::Switch { cases, .. } => {
-                for case in cases {
-                    precollect(&case.body, locals, local_types);
-                }
-            }
-            StmtKind::Try {
-                body,
-                catches,
-                finally,
-                ..
-            } => {
-                precollect_stmt(body, locals, local_types);
-                for catch in catches {
-                    precollect_stmt(&catch.body, locals, local_types);
-                }
-                if let Some(fin) = finally {
-                    precollect_stmt(fin, locals, local_types);
-                }
-            }
-            _ => {}
+        }
+    }
+
+    fn collect_function_name(&mut self, fun: &FunctionDef) {
+        if let Some(name) = &fun.name {
+            self.locals.insert(name.to_string());
         }
     }
 }
 
-fn precollect_stmt(
-    stmt: &Stmt,
-    locals: &mut HashSet<String>,
-    local_types: &mut HashMap<String, String>,
-) {
-    precollect(std::slice::from_ref(stmt), locals, local_types);
-}
-
-fn collect_var(
-    var: &VarDef,
-    locals: &mut HashSet<String>,
-    local_types: &mut HashMap<String, String>,
-) {
-    for binding in &var.bindings {
-        locals.insert(binding.name.to_string());
-        if let Some(ty) = &binding.ty {
-            local_types
-                .entry(binding.name.to_string())
-                .or_insert_with(|| ty.qualified());
+impl<'ast> asc_frontend::visit::Visit<'ast> for Precollector<'_> {
+    fn visit_stmt(&mut self, stmt: &'ast Stmt) {
+        match &stmt.kind {
+            // Nested declarations: record the name, never
+            // descend (their bodies are a different scope).
+            asc_frontend::ast::StmtKind::Function(fun) => {
+                self.collect_function_name(fun);
+            }
+            asc_frontend::ast::StmtKind::Class(_) | asc_frontend::ast::StmtKind::Interface(_) => {}
+            _ => asc_frontend::visit::walk_stmt(self, stmt),
         }
+    }
+
+    fn visit_var_def(&mut self, var: &'ast VarDef) {
+        // Bindings only: initializers are not descended, so
+        // literals inside them contribute nothing (hand
+        // `collect_var` parity).
+        self.collect_var(var);
+    }
+
+    /// Function literals reached through expressions inside
+    /// walked statements: same no-descend rule as statement
+    /// declarations (their names are `None` in practice).
+    fn visit_function_def(&mut self, fun: &'ast FunctionDef) {
+        self.collect_function_name(fun);
     }
 }
 

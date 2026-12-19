@@ -63,6 +63,7 @@ pub(crate) mod negarg;
 pub(crate) mod negresolve;
 pub(crate) mod nested;
 pub mod news;
+pub(crate) mod news_walk;
 pub(crate) mod paramdefault;
 pub mod parpool;
 pub mod precollect;
