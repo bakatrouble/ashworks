@@ -10,6 +10,7 @@ mod protocol;
 mod repl;
 mod session;
 mod session_repl;
+mod ws_asyncapi;
 mod ws_client;
 mod ws_frame;
 mod ws_player;

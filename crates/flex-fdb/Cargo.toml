@@ -13,6 +13,11 @@ path = "src/lib.rs"
 name = "unit-fdb"
 path = "tests/unit/main.rs"
 
+[build-dependencies]
+# Build-time AsyncAPI generation from doc comments (FLEX-312);
+# no runtime dependency. Latest 0.2.x, MSRV 1.89 <= workspace floor.
+oas-forge = "0.2"
+
 [dependencies]
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }

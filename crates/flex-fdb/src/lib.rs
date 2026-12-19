@@ -27,6 +27,13 @@
 //! API instead of the REPL. See `docs/workflow/fdb.md`
 //! for the wire protocol and the `GATE-LIVE-PLAYER` gate.
 
+/// Generated AsyncAPI 3 document for `flex debug --ws`
+/// (FLEX-312), produced at build time by `oas-forge` from
+/// the `ws_*` doc comments (`build.rs`). The published copy
+/// is checked in at `asyncapi.json`; the drift test in
+/// `tests/unit/ws_asyncapi.rs` keeps the two in sync.
+pub const ASYNCAPI_JSON: &str = include_str!(concat!(env!("OUT_DIR"), "/asyncapi.json"));
+
 pub mod commands;
 pub(crate) mod extended;
 pub(crate) mod faults;

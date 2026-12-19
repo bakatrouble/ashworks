@@ -40,8 +40,9 @@ fn request_envelope_roundtrip_and_params_decode() {
     assert_eq!(envelope.kind, EnvelopeKind::Request);
     assert_eq!(envelope.id, 7);
     assert_eq!(envelope.method, Method::SetBreakpoint);
+    let params_value = serde_json::to_value(&envelope.params).expect("params value");
     let params: SetBreakpointParams =
-        RequestEnvelope::decode_params(&envelope.params).expect("params");
+        RequestEnvelope::decode_params(&params_value).expect("params");
     assert_eq!(params.module, Some(3));
     assert_eq!(params.file, None);
     assert_eq!(params.line, 29);
@@ -76,11 +77,22 @@ fn step_direction_wire_values() {
 
 #[test]
 fn response_envelopes_serialize_one_of_result_error() {
-    let ok = ResponseEnvelope::ok(7, Method::SetBreakpoint, serde_json::json!({"number": 1}));
+    let ok = ResponseEnvelope::ok(
+        7,
+        Method::SetBreakpoint,
+        flex_fdb::ws_params::ResponseResult::SetBreakpoint(
+            flex_fdb::ws_params::SetBreakpointResult {
+                number: 1,
+                module: 3,
+                file: "Main.as".to_string(),
+                line: 29,
+            },
+        ),
+    );
     let text = serde_json::to_string(&ok).expect("encode ok");
     assert_eq!(
         text,
-        r#"{"type":"response","id":7,"method":"setBreakpoint","result":{"number":1}}"#
+        r#"{"type":"response","id":7,"method":"setBreakpoint","result":{"number":1,"module":3,"file":"Main.as","line":29}}"#
     );
     let err = ResponseEnvelope::err(
         8,

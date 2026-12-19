@@ -11,8 +11,6 @@ use std::collections::{BTreeMap, VecDeque};
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::Duration;
 
-use serde_json::Value;
-
 use crate::repl::NO_SESSION;
 use crate::session::{BindError, FrameInfo, ScriptInfo, Session, Timeouts};
 use crate::state::{CliState, DEBUG_CONNECT_PORT, DEBUG_PORT};
@@ -161,7 +159,10 @@ impl Handler {
         )
     }
 
-    pub(crate) fn do_launch(&mut self, params: &LaunchParams) -> Result<Value, ErrorBody> {
+    pub(crate) fn do_launch(
+        &mut self,
+        params: &LaunchParams,
+    ) -> Result<crate::ws_params::ResponseResult, ErrorBody> {
         if params.uri.is_some() {
             self.state.launch_uri.clone_from(&params.uri);
         }
@@ -181,13 +182,15 @@ impl Handler {
             self.spawn_bind_accept(DEBUG_PORT);
             self.emit_connecting("accept", Some(DEBUG_PORT));
         }
-        Ok(serde_json::to_value(LaunchResult {
+        Ok(crate::ws_params::ResponseResult::Launch(LaunchResult {
             status: "connecting".to_string(),
-        })
-        .unwrap_or(Value::Null))
+        }))
     }
 
-    pub(crate) fn do_attach(&mut self, params: &AttachParams) -> Result<Value, ErrorBody> {
+    pub(crate) fn do_attach(
+        &mut self,
+        params: &AttachParams,
+    ) -> Result<crate::ws_params::ResponseResult, ErrorBody> {
         let port = params
             .port
             .or(self.state.connect_port)
@@ -201,20 +204,19 @@ impl Handler {
         }
         self.spawn_bind_connect(port);
         self.emit_connecting("connect", Some(port));
-        Ok(serde_json::to_value(LaunchResult {
+        Ok(crate::ws_params::ResponseResult::Launch(LaunchResult {
             status: "connecting".to_string(),
-        })
-        .unwrap_or(Value::Null))
+        }))
     }
 
-    pub(crate) fn do_quit(&mut self) -> Value {
+    pub(crate) fn do_quit(&mut self) -> crate::ws_params::ResponseResult {
         self.pending_bind = None;
         self.end_session();
         self.emit(
             EventName::PlayerExited,
             EventPayload::PlayerExited(crate::ws_types::PlayerExitedPayload {}),
         );
-        serde_json::to_value(UnitResult {}).unwrap_or(Value::Null)
+        crate::ws_params::ResponseResult::Unit(UnitResult {})
     }
 
     pub(crate) fn busy(&self) -> bool {

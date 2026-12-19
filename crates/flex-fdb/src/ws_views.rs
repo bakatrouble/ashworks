@@ -11,6 +11,7 @@ use crate::session::{FrameInfo, ScriptInfo};
 use crate::variables::{AtomValue, Variable};
 
 /// One loaded source file (`InScript`).
+/// @openapi
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ScriptView {
     pub module: u32,
@@ -36,6 +37,7 @@ impl From<&ScriptInfo> for ScriptView {
 /// One stack frame as clients render it. `module` is the
 /// DJAPI file id (`#n` in REPL output); `file` is the script
 /// filename label for it when known.
+/// @openapi
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FrameView {
     pub depth: usize,
@@ -65,6 +67,7 @@ impl FrameView {
 }
 
 /// One variable as clients render it (`name` + typed value).
+/// @openapi
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct VariableView {
     pub name: String,
@@ -73,6 +76,7 @@ pub struct VariableView {
 
 /// Typed atom rendering; `text` is the REPL `format_value`
 /// rendering of the same atom.
+/// @openapi
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ValueView {
     pub kind: ValueKind,
@@ -84,6 +88,7 @@ pub struct ValueView {
 }
 
 /// Atom kind tag (`number`, `boolean`, …).
+/// @openapi
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ValueKind {

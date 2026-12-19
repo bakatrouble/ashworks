@@ -1,0 +1,1024 @@
+{
+  "asyncapi": "3.0.0",
+  "info": {
+    "title": "flex debug WebSocket API",
+    "version": "1.0.0",
+    "description": "Drive one Flash Player debug session over a loopback WebSocket. One connection carries one session at a time; events are seq-numbered and replayable after reconnect via the lastSeq query parameter."
+  },
+  "servers": {
+    "loopback": {
+      "host": "127.0.0.1:7937",
+      "protocol": "ws"
+    }
+  },
+  "channels": {
+    "debug": {
+      "address": "/",
+      "messages": {
+        "Request": {
+          "$ref": "#/components/messages/Request"
+        },
+        "Response": {
+          "$ref": "#/components/messages/Response"
+        },
+        "Event": {
+          "$ref": "#/components/messages/Event"
+        }
+      },
+      "bindings": {
+        "ws": {
+          "query": {
+            "type": "object",
+            "properties": {
+              "token": {
+                "type": "string",
+                "description": "Optional auth token (required when the server is started with one)"
+              },
+              "lastSeq": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0,
+                "description": "Replay buffered events with seq greater than this after reconnect"
+              }
+            }
+          },
+          "headers": {
+            "type": "object",
+            "properties": {
+              "authorization": {
+                "type": "string",
+                "description": "Bearer token alternative to the token query parameter"
+              }
+            }
+          },
+          "bindingVersion": "0.1.0"
+        }
+      }
+    }
+  },
+  "operations": {
+    "handle_text_send": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/debug"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/debug/messages/Response"
+        },
+        {
+          "$ref": "#/channels/debug/messages/Event"
+        }
+      ],
+      "summary": "Handle one inbound text frame; returns the response",
+      "description": "frame text when one is owed (events accumulate in the\noutbox for the server to flush first).\n\nDebug session channel: requests in, responses and\nevents out, one session per connection."
+    },
+    "handle_text_receive": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/debug"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/debug/messages/Request"
+        }
+      ],
+      "summary": "Handle one inbound text frame; returns the response",
+      "description": "frame text when one is owed (events accumulate in the\noutbox for the server to flush first).\n\nDebug session channel: requests in, responses and\nevents out, one session per connection."
+    }
+  },
+  "components": {
+    "messages": {
+      "Event": {
+        "name": "Event",
+        "payload": {
+          "$ref": "#/components/schemas/EventEnvelope"
+        },
+        "description": "Unsolicited session event (trace, breakpoint.hit, player.connected, ...)"
+      },
+      "Request": {
+        "name": "Request",
+        "payload": {
+          "$ref": "#/components/schemas/RequestEnvelope"
+        },
+        "description": "One debug request (launch/attach, breakpoints, continue/step/halt, stack, variables, evaluate, setVariable, quit)"
+      },
+      "Response": {
+        "name": "Response",
+        "payload": {
+          "$ref": "#/components/schemas/ResponseEnvelope"
+        },
+        "description": "Correlated request result or error"
+      }
+    },
+    "schemas": {
+      "AttachParams": {
+        "type": "object",
+        "properties": {
+          "port": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0,
+            "maximum": 65535
+          }
+        },
+        "additionalProperties": false,
+        "description": "`attach` params: player listening port (default 7936, the DJAPI connect port)."
+      },
+      "BreakpointHitPayload": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "frames": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FrameView"
+            }
+          }
+        },
+        "required": [
+          "reason",
+          "frames"
+        ],
+        "description": "`breakpoint.hit` payload: halt reason + the full stack."
+      },
+      "ConsoleErrorPayload": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "description": "`console.error` payload (`InErrorConsole` line)."
+      },
+      "EnvelopeKind": {
+        "type": "string",
+        "enum": [
+          "request",
+          "response",
+          "event"
+        ],
+        "description": "Envelope discriminator (`type` field on the wire)."
+      },
+      "ErrorBody": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "description": "Machine-readable error body (`error.code` on the wire). Codes: `no_session`, `unknown_method`, `invalid_request`, `invalid_params`, `player_timeout`, `bind_failed`, `unsupported_expression`, `file_not_found`, `file_ambiguous`, `invalid_location`, `no_stack`, `resync_required`."
+      },
+      "EvaluateParams": {
+        "type": "object",
+        "properties": {
+          "expression": {
+            "type": "string"
+          },
+          "frame": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "expression"
+        ],
+        "additionalProperties": false,
+        "description": "`evaluate` params: plain variable name in the selected frame (REPL `print` subset; complex expressions are a named gate, not a silent stub)."
+      },
+      "EvaluateResult": {
+        "type": "object",
+        "properties": {
+          "variable": {
+            "$ref": "#/components/schemas/VariableView"
+          }
+        },
+        "required": [
+          "variable"
+        ],
+        "description": "`evaluate` result."
+      },
+      "EventEnvelope": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/EnvelopeKind"
+          },
+          "seq": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "name": {
+            "$ref": "#/components/schemas/EventName"
+          },
+          "payload": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EventPayload"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "seq",
+          "name"
+        ],
+        "description": "One server event frame (`seq` is server-monotonic)."
+      },
+      "EventName": {
+        "type": "string",
+        "enum": [
+          "session.started",
+          "player.connecting",
+          "player.connected",
+          "trace",
+          "console.error",
+          "breakpoint.hit",
+          "execution.resumed",
+          "script.loaded",
+          "script.removed",
+          "exception",
+          "player.message",
+          "player.exited",
+          "error"
+        ],
+        "description": "Unsolicited event names (wire form keeps the dotted `player.connected` style from the FLEX-312 proposal)."
+      },
+      "EventPayload": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/SessionStartedPayload"
+          },
+          {
+            "$ref": "#/components/schemas/PlayerConnectingPayload"
+          },
+          {
+            "$ref": "#/components/schemas/PlayerConnectedPayload"
+          },
+          {
+            "$ref": "#/components/schemas/TracePayload"
+          },
+          {
+            "$ref": "#/components/schemas/ConsoleErrorPayload"
+          },
+          {
+            "$ref": "#/components/schemas/BreakpointHitPayload"
+          },
+          {
+            "$ref": "#/components/schemas/ExecutionResumedPayload"
+          },
+          {
+            "$ref": "#/components/schemas/ScriptLoadedPayload"
+          },
+          {
+            "$ref": "#/components/schemas/ScriptRemovedPayload"
+          },
+          {
+            "$ref": "#/components/schemas/ExceptionPayload"
+          },
+          {
+            "$ref": "#/components/schemas/PlayerMessagePayload"
+          },
+          {
+            "$ref": "#/components/schemas/PlayerExitedPayload"
+          },
+          {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        ],
+        "description": "Event payloads (untagged: the frame `name` discriminates)."
+      },
+      "ExceptionPayload": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "description": "`exception` payload (fault message text)."
+      },
+      "ExecutionResumedPayload": {
+        "type": "object",
+        "description": "Empty payload (`execution.resumed`)."
+      },
+      "FrameView": {
+        "type": "object",
+        "properties": {
+          "depth": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "module": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "function": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "this_id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "depth",
+          "module",
+          "file",
+          "line",
+          "this_id"
+        ],
+        "description": "One stack frame as clients render it. `module` is the DJAPI file id (`#n` in REPL output); `file` is the script filename label for it when known."
+      },
+      "GetStackResult": {
+        "type": "object",
+        "properties": {
+          "frames": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FrameView"
+            }
+          }
+        },
+        "required": [
+          "frames"
+        ],
+        "description": "`getStack` result."
+      },
+      "GetVariablesParams": {
+        "type": "object",
+        "properties": {
+          "frame": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScopeKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "`getVariables` params: stack depth (default: the displayed frame, REPL `$displayframenumber`) and scope (default locals)."
+      },
+      "GetVariablesResult": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/ScopeKind"
+          },
+          "variables": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VariableView"
+            }
+          }
+        },
+        "required": [
+          "scope",
+          "variables"
+        ],
+        "description": "`getVariables` result."
+      },
+      "LaunchParams": {
+        "type": "object",
+        "properties": {
+          "uri": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "port": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0,
+            "maximum": 65535
+          }
+        },
+        "additionalProperties": false,
+        "description": "`launch` params: connect out when `port` is set, else accept-wait for the player; `uri` is recorded only."
+      },
+      "LaunchResult": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Always `\"connecting\"` in this build."
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "description": "`launch`/`attach` result, sent once the bind thread has been spawned (the bind itself completes asynchronously via `player.connected`/`error` events)."
+      },
+      "Method": {
+        "type": "string",
+        "enum": [
+          "launch",
+          "attach",
+          "setBreakpoint",
+          "removeBreakpoint",
+          "continue",
+          "step",
+          "halt",
+          "getStack",
+          "getVariables",
+          "evaluate",
+          "setVariable",
+          "quit"
+        ],
+        "description": "Client→server method names (`method` field, camelCase). Unknown wire strings map to `None` via [`Method::from_wire`] so the server can answer with a correlated `unknown_method` error instead of dropping the frame."
+      },
+      "PlayerConnectedPayload": {
+        "type": "object",
+        "properties": {
+          "uri": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "description": "`player.connected` payload."
+      },
+      "PlayerConnectingPayload": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "description": "`\"accept\"` (waiting on 7935) or `\"connect\"` (dialing out)."
+          },
+          "port": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0,
+            "maximum": 65535
+          },
+          "uri": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "description": "`player.connecting` payload: a bind is in flight."
+      },
+      "PlayerExitedPayload": {
+        "type": "object",
+        "description": "Empty payload (`player.exited`)."
+      },
+      "PlayerMessagePayload": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "DJAPI type name (`InVersion`, …)."
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "name",
+          "size"
+        ],
+        "description": "`player.message` payload (unmatched inbound DJAPI message)."
+      },
+      "RemoveBreakpointParams": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "module": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "file": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "line": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 4294967295
+          }
+        },
+        "additionalProperties": false,
+        "description": "`removeBreakpoint` params: by client breakpoint `number` (preferred) or by location (`module`/`file` + `line`)."
+      },
+      "RemoveBreakpointResult": {
+        "type": "object",
+        "properties": {
+          "removed": {
+            "type": "boolean"
+          },
+          "number": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "removed"
+        ],
+        "description": "`removeBreakpoint` result."
+      },
+      "RequestEnvelope": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/EnvelopeKind"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "method": {
+            "$ref": "#/components/schemas/Method"
+          },
+          "params": {
+            "$ref": "#/components/schemas/RequestParams"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "method"
+        ],
+        "description": "One client request frame."
+      },
+      "RequestParams": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/LaunchParams"
+          },
+          {
+            "$ref": "#/components/schemas/AttachParams"
+          },
+          {
+            "$ref": "#/components/schemas/SetBreakpointParams"
+          },
+          {
+            "$ref": "#/components/schemas/RemoveBreakpointParams"
+          },
+          {
+            "$ref": "#/components/schemas/GetVariablesParams"
+          },
+          {
+            "$ref": "#/components/schemas/EvaluateParams"
+          },
+          {
+            "$ref": "#/components/schemas/SetVariableParams"
+          },
+          {
+            "$ref": "#/components/schemas/StepParams"
+          },
+          {
+            "$ref": "#/components/schemas/UnitParams"
+          }
+        ],
+        "description": "All request params shapes (untagged union for schemas; dispatch decodes per-method instead of relying on untagged matching)."
+      },
+      "ResponseEnvelope": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/EnvelopeKind"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "method": {
+            "$ref": "#/components/schemas/Method"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResponseResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ErrorBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "method"
+        ],
+        "description": "One server response frame; exactly one of `result` / `error` is present."
+      },
+      "ResponseResult": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/LaunchResult"
+          },
+          {
+            "$ref": "#/components/schemas/SetBreakpointResult"
+          },
+          {
+            "$ref": "#/components/schemas/RemoveBreakpointResult"
+          },
+          {
+            "$ref": "#/components/schemas/GetStackResult"
+          },
+          {
+            "$ref": "#/components/schemas/GetVariablesResult"
+          },
+          {
+            "$ref": "#/components/schemas/EvaluateResult"
+          },
+          {
+            "$ref": "#/components/schemas/SetVariableResult"
+          },
+          {
+            "$ref": "#/components/schemas/UnitResult"
+          }
+        ],
+        "description": "All response result shapes (untagged union; the frame `method` discriminates, and each variant's required fields keep the shapes distinct)."
+      },
+      "ScopeKind": {
+        "type": "string",
+        "enum": [
+          "locals",
+          "arguments",
+          "scopechain"
+        ],
+        "description": "`getVariables` scope selector."
+      },
+      "ScriptLoadedPayload": {
+        "type": "object",
+        "properties": {
+          "script": {
+            "$ref": "#/components/schemas/ScriptView"
+          }
+        },
+        "required": [
+          "script"
+        ],
+        "description": "`script.loaded` payload (`InScript` registration)."
+      },
+      "ScriptRemovedPayload": {
+        "type": "object",
+        "properties": {
+          "module": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 4294967295
+          }
+        },
+        "required": [
+          "module"
+        ],
+        "description": "`script.removed` payload (`InRemoveScript` module id)."
+      },
+      "ScriptView": {
+        "type": "object",
+        "properties": {
+          "module": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "bitmap": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "name": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "swf_index": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 4294967295
+          }
+        },
+        "required": [
+          "module",
+          "bitmap",
+          "name",
+          "text"
+        ],
+        "description": "One loaded source file (`InScript`)."
+      },
+      "SessionStartedPayload": {
+        "type": "object",
+        "description": "Empty payload (`session.started`)."
+      },
+      "SetBreakpointParams": {
+        "type": "object",
+        "properties": {
+          "module": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "file": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "line": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 4294967295
+          }
+        },
+        "required": [
+          "line"
+        ],
+        "additionalProperties": false,
+        "description": "`setBreakpoint` params: exactly one of `module` (DJAPI file id) or `file` (script filename) plus `line`."
+      },
+      "SetBreakpointResult": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "module": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 4294967295
+          }
+        },
+        "required": [
+          "number",
+          "module",
+          "file",
+          "line"
+        ],
+        "description": "`setBreakpoint` result: client breakpoint number (the REPL `$bpnum` sequence) and the resolved location."
+      },
+      "SetVariableParams": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "frame": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "additionalProperties": false,
+        "description": "`setVariable` params: scalar literal assignment (REPL `set name = literal` subset)."
+      },
+      "SetVariableResult": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "description": "`setVariable` result (echoes the assigned literal)."
+      },
+      "StepDirection": {
+        "type": "string",
+        "enum": [
+          "in",
+          "over",
+          "out"
+        ],
+        "description": "`step` direction (`in`/`over`/`out` = REPL `step`/`next`/`finish`)."
+      },
+      "StepParams": {
+        "type": "object",
+        "properties": {
+          "direction": {
+            "$ref": "#/components/schemas/StepDirection"
+          }
+        },
+        "required": [
+          "direction"
+        ],
+        "additionalProperties": false,
+        "description": "`step` params."
+      },
+      "TracePayload": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "description": "`trace` payload (`InTrace` line)."
+      },
+      "UnitParams": {
+        "type": "object",
+        "description": "Empty params object."
+      },
+      "UnitResult": {
+        "type": "object",
+        "description": "Empty result object."
+      },
+      "ValueKind": {
+        "type": "string",
+        "enum": [
+          "number",
+          "boolean",
+          "string",
+          "object",
+          "null",
+          "undefined",
+          "unknown"
+        ],
+        "description": "Atom kind tag (`number`, `boolean`, …)."
+      },
+      "ValueView": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ValueKind"
+          },
+          "text": {
+            "type": "string"
+          },
+          "id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "type_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "text"
+        ],
+        "description": "Typed atom rendering; `text` is the REPL `format_value` rendering of the same atom."
+      },
+      "VariableView": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "$ref": "#/components/schemas/ValueView"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "description": "One variable as clients render it (`name` + typed value)."
+      }
+    }
+  },
+  "defaultContentType": "application/json"
+}

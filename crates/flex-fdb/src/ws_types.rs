@@ -6,17 +6,29 @@
 //! correlation `id` and a `method`; responses echo both;
 //! events are `seq`-numbered by the server. The serde shapes
 //! here are the AsyncAPI source of truth (see
-//! `docs/workflow/debug-ws.md`); `params`/`payload` stay
-//! `Value` in the envelopes so dispatch can decode the
-//! method-specific struct (and report `invalid_params`
-//! against the right method) instead of failing the whole
-//! frame on a params mismatch.
+//! `docs/workflow/debug-ws.md`); dispatch decodes `params`
+//! per method from the raw frame (and reports
+//! `invalid_params` against the right method) on top of the
+//! envelope-level untagged-union parse.
+//!
+//! @asyncapi
+//! asyncapi: 3.0.0
+//! info:
+//!   title: flex debug WebSocket API
+//!   version: 1.0.0
+//!   description: Drive one Flash Player debug session over a loopback WebSocket. One connection carries one session at a time; events are seq-numbered and replayable after reconnect via the lastSeq query parameter.
+//! defaultContentType: application/json
+//! servers:
+//!   loopback:
+//!     host: 127.0.0.1:7937
+//!     protocol: ws
 
 use serde::{Deserialize, Serialize};
 
 pub use crate::ws_views::{FrameView, ScriptView, ValueKind, ValueView, VariableView};
 
 /// Envelope discriminator (`type` field on the wire).
+/// @openapi
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum EnvelopeKind {
@@ -30,6 +42,7 @@ pub enum EnvelopeKind {
 /// [`Method::from_wire`] so the server can answer with a
 /// correlated `unknown_method` error instead of dropping the
 /// frame.
+/// @openapi
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Method {
@@ -89,6 +102,7 @@ impl Method {
 }
 
 /// One client request frame.
+/// @openapi
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RequestEnvelope {
     #[serde(rename = "type")]
@@ -96,7 +110,7 @@ pub struct RequestEnvelope {
     pub id: u64,
     pub method: Method,
     #[serde(default)]
-    pub params: serde_json::Value,
+    pub params: crate::ws_params::RequestParams,
 }
 
 impl RequestEnvelope {
@@ -118,6 +132,7 @@ impl RequestEnvelope {
 /// `unsupported_expression`, `file_not_found`,
 /// `file_ambiguous`, `invalid_location`, `no_stack`,
 /// `resync_required`.
+/// @openapi
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ErrorBody {
     pub code: String,
@@ -136,6 +151,7 @@ impl ErrorBody {
 
 /// One server response frame; exactly one of `result` /
 /// `error` is present.
+/// @openapi
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ResponseEnvelope {
     #[serde(rename = "type")]
@@ -143,14 +159,14 @@ pub struct ResponseEnvelope {
     pub id: u64,
     pub method: Method,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub result: Option<serde_json::Value>,
+    pub result: Option<crate::ws_params::ResponseResult>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<ErrorBody>,
 }
 
 impl ResponseEnvelope {
     #[must_use]
-    pub fn ok(id: u64, method: Method, result: serde_json::Value) -> Self {
+    pub fn ok(id: u64, method: Method, result: crate::ws_params::ResponseResult) -> Self {
         Self {
             kind: EnvelopeKind::Response,
             id,
@@ -173,6 +189,7 @@ impl ResponseEnvelope {
 }
 
 /// One server event frame (`seq` is server-monotonic).
+/// @openapi
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct EventEnvelope {
     #[serde(rename = "type")]
@@ -185,6 +202,7 @@ pub struct EventEnvelope {
 
 /// Unsolicited event names (wire form keeps the dotted
 /// `player.connected` style from the FLEX-312 proposal).
+/// @openapi
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum EventName {
     #[serde(rename = "session.started")]
@@ -216,6 +234,7 @@ pub enum EventName {
 }
 
 /// Event payloads (untagged: the frame `name` discriminates).
+/// @openapi
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum EventPayload {
@@ -235,18 +254,22 @@ pub enum EventPayload {
 }
 
 /// Empty payload (`session.started`).
+/// @openapi
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct SessionStartedPayload {}
 
 /// Empty payload (`execution.resumed`).
+/// @openapi
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct ExecutionResumedPayload {}
 
 /// Empty payload (`player.exited`).
+/// @openapi
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct PlayerExitedPayload {}
 
 /// `player.connecting` payload: a bind is in flight.
+/// @openapi
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlayerConnectingPayload {
     /// `"accept"` (waiting on 7935) or `"connect"` (dialing out).
@@ -258,6 +281,7 @@ pub struct PlayerConnectingPayload {
 }
 
 /// `player.connected` payload.
+/// @openapi
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlayerConnectedPayload {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -265,18 +289,21 @@ pub struct PlayerConnectedPayload {
 }
 
 /// `trace` payload (`InTrace` line).
+/// @openapi
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TracePayload {
     pub message: String,
 }
 
 /// `console.error` payload (`InErrorConsole` line).
+/// @openapi
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ConsoleErrorPayload {
     pub message: String,
 }
 
 /// `breakpoint.hit` payload: halt reason + the full stack.
+/// @openapi
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BreakpointHitPayload {
     pub reason: String,
@@ -284,24 +311,28 @@ pub struct BreakpointHitPayload {
 }
 
 /// `script.loaded` payload (`InScript` registration).
+/// @openapi
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ScriptLoadedPayload {
     pub script: ScriptView,
 }
 
 /// `script.removed` payload (`InRemoveScript` module id).
+/// @openapi
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ScriptRemovedPayload {
     pub module: u32,
 }
 
 /// `exception` payload (fault message text).
+/// @openapi
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ExceptionPayload {
     pub message: String,
 }
 
 /// `player.message` payload (unmatched inbound DJAPI message).
+/// @openapi
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlayerMessagePayload {
     /// DJAPI type name (`InVersion`, …).

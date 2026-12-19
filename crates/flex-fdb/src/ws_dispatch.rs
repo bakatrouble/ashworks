@@ -40,7 +40,16 @@ impl Handler {
     where
         T: serde::de::DeserializeOwned,
     {
-        crate::ws_types::RequestEnvelope::decode_params(value)
+        // A missing `params` member arrives as Null and means
+        // the empty object for the all-optional params structs.
+        let owned;
+        let effective = if value.is_null() {
+            owned = serde_json::Value::Object(serde_json::Map::new());
+            &owned
+        } else {
+            value
+        };
+        crate::ws_types::RequestEnvelope::decode_params(effective)
             .map_err(|error| ErrorBody::new("invalid_params", error.to_string()))
     }
 
@@ -119,7 +128,10 @@ impl Handler {
         }
     }
 
-    pub(crate) fn do_set_breakpoint(&mut self, params: &Value) -> Result<Value, ErrorBody> {
+    pub(crate) fn do_set_breakpoint(
+        &mut self,
+        params: &Value,
+    ) -> Result<crate::ws_params::ResponseResult, ErrorBody> {
         let params: SetBreakpointParams = Self::params(params)?;
         self.ensure_halted()?;
         let module = self.resolve_module(params.module, params.file.as_deref())?;
@@ -142,25 +154,30 @@ impl Handler {
             silent: false,
         });
         self.bp_locations.insert(number, (module, line));
-        Ok(serde_json::to_value(SetBreakpointResult {
-            number,
-            module,
-            file: label,
-            line,
-        })
-        .unwrap_or(Value::Null))
+        Ok(crate::ws_params::ResponseResult::SetBreakpoint(
+            SetBreakpointResult {
+                number,
+                module,
+                file: label,
+                line,
+            },
+        ))
     }
 
-    pub(crate) fn do_remove_breakpoint(&mut self, params: &Value) -> Result<Value, ErrorBody> {
+    pub(crate) fn do_remove_breakpoint(
+        &mut self,
+        params: &Value,
+    ) -> Result<crate::ws_params::ResponseResult, ErrorBody> {
         let params: RemoveBreakpointParams = Self::params(params)?;
         let session = self.require_session()?;
         let (module, line, label) = if let Some(number) = params.number {
             let Some(&(module, line)) = self.bp_locations.get(&number) else {
-                return Ok(serde_json::to_value(RemoveBreakpointResult {
-                    removed: false,
-                    number: Some(number),
-                })
-                .unwrap_or(Value::Null));
+                return Ok(crate::ws_params::ResponseResult::RemoveBreakpoint(
+                    RemoveBreakpointResult {
+                        removed: false,
+                        number: Some(number),
+                    },
+                ));
             };
             let label = self.module_label(module);
             (module, line, format!("{label}:{line}"))
@@ -194,55 +211,61 @@ impl Handler {
                 self.bp_locations.remove(&number);
             }
         }
-        Ok(serde_json::to_value(RemoveBreakpointResult {
-            removed: removed_anywhere || params.number.is_some(),
-            number: params.number,
-        })
-        .unwrap_or(Value::Null))
+        Ok(crate::ws_params::ResponseResult::RemoveBreakpoint(
+            RemoveBreakpointResult {
+                removed: removed_anywhere || params.number.is_some(),
+                number: params.number,
+            },
+        ))
     }
 
-    pub(crate) fn do_continue(&mut self) -> Result<Value, ErrorBody> {
+    pub(crate) fn do_continue(&mut self) -> Result<crate::ws_params::ResponseResult, ErrorBody> {
         self.require_session()?
             .continue_execution()
             .map_err(|error| io_error(&error))?;
-        Ok(serde_json::to_value(UnitResult {}).unwrap_or(Value::Null))
+        Ok(crate::ws_params::ResponseResult::Unit(UnitResult {}))
     }
 
-    pub(crate) fn do_step(&mut self, params: &Value) -> Result<Value, ErrorBody> {
+    pub(crate) fn do_step(
+        &mut self,
+        params: &Value,
+    ) -> Result<crate::ws_params::ResponseResult, ErrorBody> {
         let params: StepParams = Self::params(params)?;
         self.require_session()?
             .step(params.direction.into())
             .map_err(|error| io_error(&error))?;
-        Ok(serde_json::to_value(UnitResult {}).unwrap_or(Value::Null))
+        Ok(crate::ws_params::ResponseResult::Unit(UnitResult {}))
     }
 
-    pub(crate) fn do_halt(&mut self) -> Result<Value, ErrorBody> {
+    pub(crate) fn do_halt(&mut self) -> Result<crate::ws_params::ResponseResult, ErrorBody> {
         let session = self.require_session()?;
         if session.is_halted() {
-            return Ok(serde_json::to_value(UnitResult {}).unwrap_or(Value::Null));
+            return Ok(crate::ws_params::ResponseResult::Unit(UnitResult {}));
         }
         session
             .send_simple(ids::OUT_STOP_DEBUG)
             .map_err(|error| io_error(&error))?;
         if self.wait_for_halt(HALT_WAIT) {
-            Ok(serde_json::to_value(UnitResult {}).unwrap_or(Value::Null))
+            Ok(crate::ws_params::ResponseResult::Unit(UnitResult {}))
         } else {
             Err(ErrorBody::new("not_halted", "Player running"))
         }
     }
 
-    pub(crate) fn do_get_stack(&mut self) -> Result<Value, ErrorBody> {
+    pub(crate) fn do_get_stack(&mut self) -> Result<crate::ws_params::ResponseResult, ErrorBody> {
         self.ensure_halted()?;
         if self.frames.is_empty() {
             return Err(self.no_stack());
         }
-        Ok(serde_json::to_value(GetStackResult {
+        Ok(crate::ws_params::ResponseResult::GetStack(GetStackResult {
             frames: self.frame_views(),
-        })
-        .unwrap_or(Value::Null))
+        }))
     }
 
-    pub(crate) fn do_get_variables(&mut self, params: &Value) -> Result<Value, ErrorBody> {
+    pub(crate) fn do_get_variables(
+        &mut self,
+        params: &Value,
+    ) -> Result<crate::ws_params::ResponseResult, ErrorBody> {
         let params: GetVariablesParams = Self::params(params)?;
         let scope = params.scope.unwrap_or(ScopeKind::Locals);
         if scope == ScopeKind::ScopeChain {
@@ -277,10 +300,15 @@ impl Handler {
             locals
         };
         let variables: Vec<VariableView> = selected.iter().map(VariableView::from).collect();
-        Ok(serde_json::to_value(GetVariablesResult { scope, variables }).unwrap_or(Value::Null))
+        Ok(crate::ws_params::ResponseResult::GetVariables(
+            GetVariablesResult { scope, variables },
+        ))
     }
 
-    pub(crate) fn do_evaluate(&mut self, params: &Value) -> Result<Value, ErrorBody> {
+    pub(crate) fn do_evaluate(
+        &mut self,
+        params: &Value,
+    ) -> Result<crate::ws_params::ResponseResult, ErrorBody> {
         let params: EvaluateParams = Self::params(params)?;
         let expression = params.expression.trim();
         if expression.is_empty() {
@@ -308,13 +336,15 @@ impl Handler {
         let _parent = reader.ptr();
         let variable = variables::decode_variable(&mut reader)
             .map_err(|_| ErrorBody::new("evaluate_failed", "Expression could not be evaluated."))?;
-        Ok(serde_json::to_value(EvaluateResult {
+        Ok(crate::ws_params::ResponseResult::Evaluate(EvaluateResult {
             variable: VariableView::from(&variable),
-        })
-        .unwrap_or(Value::Null))
+        }))
     }
 
-    pub(crate) fn do_set_variable(&mut self, params: &Value) -> Result<Value, ErrorBody> {
+    pub(crate) fn do_set_variable(
+        &mut self,
+        params: &Value,
+    ) -> Result<crate::ws_params::ResponseResult, ErrorBody> {
         let params: SetVariableParams = Self::params(params)?;
         self.ensure_halted()?;
         let index = self.frame_at(params.frame)?;
@@ -332,10 +362,11 @@ impl Handler {
         if self.await_response(&[want]).is_none() {
             return Err(self.player_timeout());
         }
-        Ok(serde_json::to_value(SetVariableResult {
-            name: params.name.clone(),
-            value,
-        })
-        .unwrap_or(Value::Null))
+        Ok(crate::ws_params::ResponseResult::SetVariable(
+            SetVariableResult {
+                name: params.name.clone(),
+                value,
+            },
+        ))
     }
 }

@@ -18,6 +18,16 @@ impl Handler {
     /// Handle one inbound text frame; returns the response
     /// frame text when one is owed (events accumulate in the
     /// outbox for the server to flush first).
+    ///
+    /// Debug session channel: requests in, responses and
+    /// events out, one session per connection.
+    /// @channel debug /
+    /// @receive Request: $RequestEnvelope "One debug request (launch/attach, breakpoints, continue/step/halt, stack, variables, evaluate, setVariable, quit)"
+    /// @send Response: $ResponseEnvelope "Correlated request result or error"
+    /// @send Event: $EventEnvelope "Unsolicited session event (trace, breakpoint.hit, player.connected, ...)"
+    /// @ws-query token: String optional "Optional auth token (required when the server is started with one)"
+    /// @ws-query lastSeq: u64 optional "Replay buffered events with seq greater than this after reconnect"
+    /// @ws-header authorization: String optional "Bearer token alternative to the token query parameter"
     pub fn handle_text(&mut self, text: &str) -> Option<String> {
         let value: Value = match serde_json::from_str(text) {
             Ok(value) => value,
@@ -76,7 +86,8 @@ impl Handler {
                 .to_string(),
             );
         };
-        let envelope: RequestEnvelope = match serde_json::from_value(value) {
+        let params_value = value.get("params").cloned().unwrap_or(Value::Null);
+        let _envelope: RequestEnvelope = match serde_json::from_value(value) {
             Ok(envelope) => envelope,
             Err(error) => {
                 let response = crate::ws_types::ResponseEnvelope::err(
@@ -87,14 +98,18 @@ impl Handler {
                 return serde_json::to_string(&response).ok();
             }
         };
-        let response = match self.dispatch(method, &envelope.params) {
+        let response = match self.dispatch(method, &params_value) {
             Ok(result) => crate::ws_types::ResponseEnvelope::ok(id, method, result),
             Err(error) => crate::ws_types::ResponseEnvelope::err(id, method, error),
         };
         serde_json::to_string(&response).ok()
     }
 
-    fn dispatch(&mut self, method: Method, params: &Value) -> Result<Value, ErrorBody> {
+    fn dispatch(
+        &mut self,
+        method: Method,
+        params: &Value,
+    ) -> Result<crate::ws_params::ResponseResult, ErrorBody> {
         match method {
             Method::Launch => {
                 let params: LaunchParams = Self::params(params)?;
