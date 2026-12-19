@@ -8,13 +8,12 @@
 //! interface multinames out of the unit's OWN ABC (resolved to dotted
 //! QNames; the caller folds them to `:` presentation).
 //!
-//! Only the `instances` section is parsed (via [`abc::AbcFile`] section
-//! bounds); methods/metadata/classes/scripts/bodies are skipped exactly
-//! like the reference walk, and trait lists are skipped with the same
-//! field rules as `abc`'s own walker. Anything undecodable yields no
-//! names (conservative: fewer `pre` edges, never a crash).
+//! Reads go through the unified [`abc::model`] decoder (FLEX-296);
+//! anything undecodable yields no names (conservative: fewer `pre`
+//! edges, never a crash).
 
-use abc::{ConstantPool, Multiname};
+use abc::constant_pool::ConstantPool;
+use abc::model::MultinameIdx;
 
 /// Superclass + interface QNames (dotted) for every class in one unit ABC.
 ///
@@ -23,119 +22,52 @@ use abc::{ConstantPool, Multiname};
 /// ABC has no classes or fails to decode.
 #[must_use]
 pub fn unit_inheritance(abc: &[u8]) -> Vec<String> {
-    let Ok(file) = abc::AbcFile::decode(abc) else {
+    let Ok(file) = abc::model::decode(abc) else {
         return Vec::new();
     };
-    let Some((_, start, end)) = file
-        .sections
-        .iter()
-        .find(|(name, _, _)| name == "instances")
-        .cloned()
-    else {
-        return Vec::new();
-    };
-    let Some(section) = file.tail.get(start..end) else {
-        return Vec::new();
-    };
-    let mut reader = abc::reader::Reader::new(section);
     let mut out = Vec::new();
-    if parse_instances(&mut reader, &file.pool, &mut out).is_err() {
-        return Vec::new();
-    }
-    out.dedup();
-    out
-}
-
-fn parse_instances(
-    reader: &mut abc::reader::Reader<'_>,
-    pool: &ConstantPool,
-    out: &mut Vec<String>,
-) -> Result<(), abc::reader::Error> {
-    // NOTE: `AbcFile.sections` starts each section after its `u30` count
-    // (`walk_counted` records the start post-count), and the instances
-    // section holds exactly `class_count` entries with no leading count.
-    while reader.remaining() > 0 {
+    for inst in &file.instances {
         // Per-class declaration order is superclass then interfaces, but
         // the reference lists them reversed (interfaces in reverse
         // declaration order, superclass last: `[ISWFContext,
         // IFlexModuleFactory, SystemManager]`). Collect per class, then
         // append reversed.
         let mut class_inheritance = Vec::new();
-        let _name = reader.read_u30()?;
-        let sup = reader.read_u30()?;
-        if sup == 0 {
+        if inst.super_name.is_zero() {
             class_inheritance.push("Object".to_string());
-        } else if let Some(qname) = resolve_multiname(pool, sup as usize) {
+        } else if let Some(qname) = resolve_multiname(&file.pool, inst.super_name) {
             class_inheritance.push(qname);
         }
-        let flags = reader.read_u8()?;
-        if flags & 0x08 != 0 {
-            reader.read_u30()?; // protected namespace
-        }
-        let interfaces = reader.read_u30()?;
-        for _ in 0..interfaces {
-            let interface = reader.read_u30()?;
-            if let Some(qname) = resolve_multiname(pool, interface as usize) {
+        for iface in &inst.interfaces {
+            if let Some(qname) = resolve_multiname(&file.pool, *iface) {
                 class_inheritance.push(qname);
             }
         }
-        reader.read_u30()?; // iinit index
-        skip_traits(reader)?;
         out.extend(class_inheritance.into_iter().rev());
         if out.len() > 1024 {
             break;
         }
     }
-    Ok(())
-}
-
-/// Skip one trait list with the same field rules as `abc`'s own walker
-/// (`walk_traits`): `name`, `kind` byte, tag-shaped payload, optional
-/// metadata refs.
-fn skip_traits(reader: &mut abc::reader::Reader<'_>) -> Result<(), abc::reader::Error> {
-    let count = reader.read_u30()?;
-    for _ in 0..count {
-        reader.read_u30()?; // name index
-        let kind = reader.read_u8()?;
-        match kind & 0x0f {
-            0x00 | 0x06 => {
-                reader.skip_entries(2)?;
-                if reader.read_u30()? != 0 {
-                    reader.read_u8()?;
-                }
-            }
-            0x01..=0x05 => {
-                reader.skip_entries(2)?;
-            }
-            tag => {
-                return Err(abc::reader::Error::InvalidData(format!(
-                    "bad trait tag {tag}"
-                )));
-            }
-        }
-        if (kind >> 4) & 0x04 != 0 {
-            let n = reader.read_u30()?;
-            reader.skip_entries(n)?;
-        }
-    }
-    Ok(())
+    out.dedup();
+    out
 }
 
 /// Resolve a constant-pool multiname to a dotted QName (`pkg.Class`,
 /// top-level `Class`). Package-namespace names prefix; other namespaces
 /// (private/protected) resolve bare. Runtime multinames (`RTQName`,
 /// `MultinameL`, ...) need a frame and resolve to nothing here.
-fn resolve_multiname(pool: &ConstantPool, index: usize) -> Option<String> {
-    let multiname = pool.multinames.get(index)?;
+fn resolve_multiname(pool: &ConstantPool, index: MultinameIdx) -> Option<String> {
+    let multiname = pool.multinames.get(index.get())?;
     let (ns, name) = match multiname {
-        Multiname::QName { ns, name } | Multiname::QNameA { ns, name } => (*ns, *name),
-        Multiname::Multiname { name, ns_set } | Multiname::MultinameA { name, ns_set } => {
+        abc::Multiname::QName { ns, name } | abc::Multiname::QNameA { ns, name } => (*ns, *name),
+        abc::Multiname::Multiname { name, ns_set }
+        | abc::Multiname::MultinameA { name, ns_set } => {
             let set = pool.ns_sets.get(*ns_set as usize)?;
             let ns = *set.first()?;
             (ns, *name)
         }
-        Multiname::TypeName { name, .. } => {
-            return resolve_multiname(pool, *name as usize);
+        abc::Multiname::TypeName { name, .. } => {
+            return resolve_multiname(pool, MultinameIdx(*name));
         }
         _ => return None,
     };
@@ -175,12 +107,15 @@ fn resolve_multiname(pool: &ConstantPool, index: usize) -> Option<String> {
 /// the pool already records); capped well above any real pool.
 #[must_use]
 pub fn abc_reference_names(abc: &[u8]) -> Vec<String> {
-    let Ok(file) = abc::AbcFile::decode(abc) else {
+    let Ok(file) = abc::model::decode(abc) else {
         return Vec::new();
     };
     let mut out = Vec::new();
     for index in 1..file.pool.multinames.len() {
-        if let Some(name) = resolve_multiname(&file.pool, index) {
+        if let Some(name) = resolve_multiname(
+            &file.pool,
+            MultinameIdx(u32::try_from(index).unwrap_or(u32::MAX)),
+        ) {
             out.push(name);
         }
         if out.len() > 8192 {
