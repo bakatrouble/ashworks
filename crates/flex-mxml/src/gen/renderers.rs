@@ -285,7 +285,7 @@ pub(crate) fn declaration_inline_unit(
         line,
         body_lines: Vec::new(),
     });
-    codegen.decl_calls.insert(id.clone(), format!("{fname}();"));
+    codegen.decl_calls.insert(id.clone(), quote!($fname();));
     codegen.decl_defs.entry(id).or_default().push(def);
     Ok(())
 }

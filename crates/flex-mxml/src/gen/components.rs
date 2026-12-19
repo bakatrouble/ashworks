@@ -7,6 +7,8 @@
 //! nested `State` content are rejected: the reference reports
 //! `State overrides may no longer be explicitly declared`.
 
+use genco::quote;
+
 use crate::dom::{Attribute, Node, Tag};
 
 use super::exprs::attr_value;
@@ -326,7 +328,7 @@ impl Codegen<'_> {
             self.import("mx.states.AddItems");
         }
         self.import("mx.core.DeferredInstanceFromFunction");
-        let mut lines = Vec::new();
+        let mut lines: Vec<genco_as3::Tokens> = Vec::new();
         // `StatesModel.setInitialState` (StatesModel.java:139-150)
         // initializes `currentState` to the first state only for
         // `info.getVersion() >= 4` (MXML 2009+) and only when the
@@ -334,7 +336,8 @@ impl Codegen<'_> {
         // `currentState` attribute/element is emitted once with the
         // root properties instead.
         if !self.is_2006 && !self.root_has_current_state {
-            lines.push(format!("this.currentState = \"{}\";", self.state_names[0]));
+            let first_state = &self.state_names[0];
+            lines.push(quote!(this.currentState = $(super::genco_render::quoted(first_state));));
         }
         // `genSharedFactoriesAST` (StatesGenerator.java:138-179):
         // one local per shared object, named `{symbol}_factory`,
@@ -349,11 +352,9 @@ impl Codegen<'_> {
         }
         shared.sort_by(|a, b| a.symbol.cmp(&b.symbol));
         for spec in shared {
-            lines.push(format!(
-                "var {}_factory:mx.core.DeferredInstanceFromFunction = \
-                 new mx.core.DeferredInstanceFromFunction({});",
-                spec.symbol, spec.func
-            ));
+            let factory_name = format!("{}_factory", spec.symbol);
+            let func = &spec.func;
+            lines.push(quote!(var $factory_name:mx.core.DeferredInstanceFromFunction = new mx.core.DeferredInstanceFromFunction($func);));
         }
         let mut states = Vec::new();
         // Declared override instances queued for binding execution,
@@ -369,20 +370,20 @@ impl Codegen<'_> {
         }
         // `StatesGenerator.genStates` (`StatesGenerator.java:293`) emits
         // `states = [...]` with no `this.` prefix.
-        lines.push(format!("states = [{}];", states.join(", ")));
+        let joined = states.join(", ");
+        lines.push(quote!(states = [$joined];));
         // `genBindingInitializersAST` (StatesGenerator.java:197-233)
         // runs next in `getStatesASTInitializers` (ibid.:96-110).
         for decl in binding_decls {
-            lines.push(format!(
-                "mx.binding.BindingManager.executeBindings(this, \"{decl}\", {decl});"
-            ));
+            lines.push(quote!(mx.binding.BindingManager.executeBindings(this, $(super::genco_render::quoted(&decl)), $decl);));
         }
         // `genImmediateInitsAST` (StatesGenerator.java:255-281) closes
         // the sequence: `itemCreationPolicy="immediate"` nodes
         // instantiate up front (AbstractBuilder.java:468-474).
         for spec in &self.state_specifics {
             if spec.early_init {
-                lines.push(format!("{}_factory.getInstance();", spec.symbol));
+                let factory_name = format!("{}_factory", spec.symbol);
+                lines.push(quote!($factory_name.getInstance();));
             }
         }
         self.states_lines = lines;

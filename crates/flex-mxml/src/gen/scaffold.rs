@@ -141,7 +141,7 @@ pub(crate) fn emit_style_rules(e: &mut Emitter, style_rules: &[StyleRule]) {
 pub(crate) fn emit_module(
     e: &mut Emitter,
     class_name: &str,
-    style_inits: &[String],
+    style_inits: &[genco_as3::Tokens],
     renderer: bool,
     styles_init: bool,
 ) {
@@ -151,7 +151,7 @@ pub(crate) fn emit_module(
 pub(crate) fn emit_module_factory(
     e: &mut Emitter,
     class_name: &str,
-    style_inits: &[String],
+    style_inits: &[genco_as3::Tokens],
     renderer: bool,
     styles_init: bool,
 ) {
@@ -213,7 +213,7 @@ pub(crate) fn emit_module_factory(
         e.push_line("        this.styleDeclaration.defaultFactory = function():void");
         e.push_line("        {");
         for init in style_inits {
-            e.push_tokens(indented("            ", raw(init)));
+            e.push_tokens(indented("            ", init.clone()));
         }
         e.push_line("        };");
         e.push_blank();
