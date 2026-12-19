@@ -32,6 +32,7 @@ flex-format = { workspace = true }
 flex-lint = { workspace = true }
 flex-swc-deps = { workspace = true }
 flex-compiler = { workspace = true }
+flex-fdb = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 toml = { workspace = true }
@@ -46,6 +47,7 @@ flex-cli-kit = { workspace = true }
 flex-compiler = { workspace = true }
 flex-copylocale = { workspace = true }
 flex-digest = { workspace = true }
+flex-fdb = { workspace = true }
 flex-fontswf = { workspace = true }
 flex-swc-deps = { workspace = true }
 flex-xfl = { workspace = true }

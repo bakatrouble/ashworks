@@ -16,6 +16,7 @@ mod build_equivalence;
 mod check_and_diagnostics;
 mod compiler_flags_equivalence;
 mod completions;
+mod debug_parity;
 mod defaults_equivalence;
 mod deps_locale_parity;
 mod digest_parity;

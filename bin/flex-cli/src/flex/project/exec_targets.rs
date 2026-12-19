@@ -55,7 +55,8 @@ pub(crate) fn parts(command: &Command) -> Option<Parts<'_>> {
         | Command::Deps(_)
         | Command::Locale(_)
         | Command::Asc(_)
-        | Command::Doc(_) => None,
+        | Command::Doc(_)
+        | Command::Debug(_) => None,
     }
 }
 

@@ -1013,6 +1013,7 @@ dependencies = [
  "flex-config-derive",
  "flex-copylocale",
  "flex-digest",
+ "flex-fdb",
  "flex-fontswf",
  "flex-format",
  "flex-lint",

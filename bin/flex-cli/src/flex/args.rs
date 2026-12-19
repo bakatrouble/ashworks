@@ -22,6 +22,7 @@ use super::library_args::{
     LibraryIncludes, LibraryInvocation, LibraryOutput, LibraryPaths, LibraryToggles,
 };
 use super::tool_asc::AscArgs;
+use super::tool_debug::DebugArgs;
 use super::tool_deps::DepsArgs;
 use super::tool_digest::DigestArgs;
 use super::tool_doc::DocArgs;
@@ -92,6 +93,9 @@ pub enum Command {
     /// Generate API documentation (the legacy `asdoc` /
     /// `aasdoc` tools; `flex-asdoc` library).
     Doc(DocArgs),
+    /// Debug a Flash Player session (the legacy `fdb` tool;
+    /// `flex-fdb` library).
+    Debug(DebugArgs),
 }
 
 /// Flags shared by `build`, `check` and `dump-config`: pure

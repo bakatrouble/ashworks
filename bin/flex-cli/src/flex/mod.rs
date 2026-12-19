@@ -34,6 +34,7 @@ pub mod library_args;
 pub(crate) mod library_translate;
 pub mod project;
 pub mod tool_asc;
+pub mod tool_debug;
 pub mod tool_deps;
 pub mod tool_digest;
 pub mod tool_doc;
@@ -109,6 +110,10 @@ pub fn translate(raw: &[String]) -> Result<Vec<String>, clap::Error> {
             clap::error::ErrorKind::InvalidValue,
             "`flex doc` delegates to the flex-asdoc library directly and has no mxmlc argv",
         )),
+        Command::Debug(_) => Err(Cli::command().error(
+            clap::error::ErrorKind::InvalidValue,
+            "`flex debug` delegates to the flex-fdb library directly and has no mxmlc argv",
+        )),
         command => Ok(translate::command_argv(command)),
     }
 }
@@ -123,8 +128,33 @@ fn generate_completions(shell: clap_complete::Shell, buf: &mut Vec<u8>) {
 /// Production entry point (mirror of `flex_compiler::mxmlc::cli::run`): parse
 /// the modern surface, delegate to the shared pipeline — except
 /// `completions`, which is generated here and printed to stdout.
+/// The `debug` subcommand reads the process stdin.
 pub fn run(
     raw: &[String],
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> ExitCode {
+    let stdin = std::io::stdin();
+    let locked = stdin.lock();
+    let mut lines = std::io::BufRead::lines(locked).map_while(Result::ok);
+    run_inner(raw, &mut lines, stdout, stderr)
+}
+
+/// [`run`] with an injected stdin line source (the `debug`
+/// subcommand's keyboard stream; every other subcommand
+/// ignores it, matching the standalone binaries' wiring).
+pub fn run_with_stdin(
+    raw: &[String],
+    input: &mut dyn Iterator<Item = String>,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> ExitCode {
+    run_inner(raw, input, stdout, stderr)
+}
+
+fn run_inner(
+    raw: &[String],
+    input: &mut dyn Iterator<Item = String>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
@@ -167,6 +197,9 @@ pub fn run(
     }
     if let Command::Doc(args) = &parsed.command {
         return tool_doc::run(args, stdout, stderr);
+    }
+    if let Command::Debug(args) = &parsed.command {
+        return tool_debug::run(args, input, stdout, stderr);
     }
     // Project layer (`build`/`check`/`dump-config` only): an
     // explicit `--project` or an auto-discovered `flex.toml` is
@@ -235,6 +268,7 @@ fn run_xfl_cwd(
         | Command::Locale(_)
         | Command::Asc(_)
         | Command::Doc(_)
+        | Command::Debug(_)
         | Command::Completions(_) => return None,
     };
     if !positionals.is_empty() || !specs.is_empty() {
@@ -272,7 +306,8 @@ fn project_inputs(command: &Command) -> Option<(Option<&str>, bool)> {
         | Command::Deps(_)
         | Command::Locale(_)
         | Command::Asc(_)
-        | Command::Doc(_) => {
+        | Command::Doc(_)
+        | Command::Debug(_) => {
             return None;
         }
     };
