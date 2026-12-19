@@ -51,12 +51,14 @@ impl Emitter {
         self.raw_line("");
     }
 
-    /// Emit one logical line built from genco tokens (FLEX-284).
-    /// `tokens` must render to exactly one line.
+    /// Emit genco tokens as one or more lines (FLEX-284): the
+    /// rendered line count advances the counter (multi-line items
+    /// such as doc blocks count every rendered line), so mappings
+    /// stay exact.
     pub(crate) fn push_tokens(&mut self, tokens: genco_as3::Tokens) {
+        self.line += rendered_lines(&tokens);
         self.out.append(tokens);
         self.out.append("\n");
-        self.line += 1;
     }
 
     /// [`Emitter::push_tokens`] for bodyless signature tokens
@@ -84,14 +86,15 @@ impl Emitter {
     /// mapping (the `embedText` carrier for token lines).
     pub(crate) fn embed_tokens(&mut self, tokens: genco_as3::Tokens, mxml_line: usize) {
         let gen_line = self.line + 1;
+        let gen_lines = rendered_lines(&tokens);
         self.out.append(tokens);
         self.out.append("\n");
-        self.line += 1;
+        self.line += gen_lines;
         if mxml_line > 0 {
             self.map.push(LineMapping {
                 mxml_line,
                 gen_line,
-                gen_lines: 1,
+                gen_lines,
                 compile_only: false,
             });
         }
@@ -104,14 +107,15 @@ impl Emitter {
         mxml_line: usize,
     ) {
         let gen_line = self.line + 1;
+        let gen_lines = rendered_lines(&tokens);
         self.out.append(tokens);
         self.out.append("\n");
-        self.line += 1;
+        self.line += gen_lines;
         if mxml_line > 0 {
             self.map.push(LineMapping {
                 mxml_line,
                 gen_line,
-                gen_lines: 1,
+                gen_lines,
                 compile_only: true,
             });
         }
@@ -151,4 +155,12 @@ impl Emitter {
     pub(crate) fn finish_code(self) -> String {
         super::genco_render::render_output(&self.out)
     }
+}
+
+/// Rendered line count of a token stream (at least 1).
+fn rendered_lines(tokens: &genco_as3::Tokens) -> usize {
+    super::genco_render::render_line(tokens)
+        .lines()
+        .count()
+        .max(1)
 }

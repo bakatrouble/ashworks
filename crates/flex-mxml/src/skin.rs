@@ -11,7 +11,7 @@
 //! in the full port; here they are supplied directly, exactly as the
 //! `.vm` receives them pre-computed.
 
-use crate::r#gen::{Emitter, GenOptions};
+use crate::r#gen::GenOptions;
 
 /// Template context for `SkinClass.vm`: scalar flags gating fixed blocks.
 #[allow(
@@ -74,158 +74,225 @@ pub fn skin_options(flags: &SkinFlags) -> GenOptions {
     GenOptions::new(&flags.package, &flags.class_name)
 }
 
-/// Render the skin class (`SkinClass.vm` body) to AS3 text.
+/// Render the skin class (`SkinClass.vm` body) to AS3 text,
+/// composed from genco-as3 items (FLEX-284 round 3): `PackageItem`
+/// + `ClassItem` + member `FunctionItem`/`VariableItem`s rendered
+/// once. Formatting-only deltas vs the manual line emitter
+/// (whitespace normalization verified): `implements` shares the
+/// class-declaration line, the `EdgeMetrics` return wraps to one
+/// line, and blank separator lines render as single-space lines.
 #[must_use]
 pub fn generate_skin(flags: &SkinFlags) -> String {
-    let mut e = Emitter::new();
-    emit_skin_head(&mut e, flags);
-    emit_skin_ctor(&mut e, flags);
-    emit_skin_border(&mut e, flags);
-    emit_skin_display(&mut e, flags);
-    emit_skin_to_string(&mut e, flags);
-    e.raw_line("}");
-    e.raw_line("}");
-    e.finish_code()
-}
+    use genco::quote;
+    use genco_as3::{
+        ClassItem, FormatOptions, FunctionItem, MetadataItem, PackageItem, Parameter, SequenceItem,
+        Tokens, TryItem, VariableItem,
+    };
 
-/// Package, imports, and class declaration (`SkinClass.vm` header).
-fn emit_skin_head(e: &mut Emitter, flags: &SkinFlags) {
-    let (package, base_class, class_name) = (&flags.package, &flags.base_class, &flags.class_name);
-    if flags.package.is_empty() {
-        e.raw_line("package");
-    } else {
-        e.push_tokens(genco::quote!(package $package));
+    fn options() -> FormatOptions {
+        FormatOptions {
+            insert_spaces: true,
+            tab_size: 4,
+            open_brace_new_line: true,
+            indent_package_contents: false,
+            insert_space_after_type_colon: false,
+            ..FormatOptions::default()
+        }
     }
-    e.raw_line("{");
-    e.push_tokens(genco::quote!(import $base_class;));
-    if flags.needs_iborder && flags.needs_border_metrics {
-        e.raw_line("import mx.core.EdgeMetrics;");
+    fn blank(tokens: &mut Tokens) {
+        tokens.push();
+        tokens.append(" ");
     }
-    e.raw_line("import mx.core.IBorder;");
-    e.raw_line("import mx.core.IFlexAsset;");
-    e.raw_line("import mx.core.IFlexDisplayObject;");
-    e.raw_line("import mx.utils.NameUtil;");
-    e.push_blank();
-    e.raw_line("[ExcludeClass]");
-    e.push_tokens(genco::quote!(public class $class_name extends $base_class));
-    e.raw_line("    implements IBorder, IFlexAsset, IFlexDisplayObject");
-    e.raw_line("{");
-}
+    fn member(tokens: &mut Tokens, item: Tokens) {
+        tokens.push();
+        tokens.append(item);
+    }
+    fn params<'a>(pairs: &[(&'a str, &'a str)]) -> Vec<Parameter<'a>> {
+        pairs
+            .iter()
+            .map(|(name, ty)| Parameter {
+                name,
+                ty: Some(ty),
+                default: None,
+            })
+            .collect()
+    }
 
-/// Constructor with the `needsName` try/catch and the measured-size cache.
-fn emit_skin_ctor(e: &mut Emitter, flags: &SkinFlags) {
-    let class_name = &flags.class_name;
-    e.push_tokens(crate::r#gen::genco_render::indented(
-        "    ",
-        genco::quote!(public function $class_name()),
-    ));
-    e.raw_line("    {");
-    e.raw_line("        super();");
-    e.push_blank();
+    // Constructor (`needsName` try/catch, measured-size cache).
+    let mut ctor_body = Tokens::new();
+    ctor_body.append(quote!(super();));
+    ctor_body.push();
+    ctor_body.append(" ");
     if flags.needs_name {
-        e.raw_line("        try");
-        e.raw_line("        {");
-        e.raw_line("            name = NameUtil.createUniqueName(this);");
-        e.raw_line("        }");
-        e.raw_line("        catch(e:Error)");
-        e.raw_line("        {");
-        e.raw_line("        }");
-        e.push_blank();
+        let catch_body = Tokens::new();
+        ctor_body.push();
+        ctor_body.append(TryItem::tokens(
+            &quote!(name = NameUtil.createUniqueName(this);),
+            &[genco_as3::Catch {
+                ty: "Error",
+                name: "e",
+                body: &catch_body,
+            }],
+            None,
+        ));
+        ctor_body.push();
+        ctor_body.append(" ");
     }
     if flags.needs_measured_width {
-        e.raw_line("        _measuredWidth = width;");
+        ctor_body.push();
+        ctor_body.append(quote!(_measuredWidth = width;));
     }
     if flags.needs_measured_height {
-        e.raw_line("        _measuredHeight = height;");
+        ctor_body.push();
+        ctor_body.append(quote!(_measuredHeight = height;));
     }
     if flags.needs_measured_width || flags.needs_measured_height {
-        e.push_blank();
+        ctor_body.push();
+        ctor_body.append(" ");
     }
-    e.raw_line("    }");
-    e.push_blank();
-}
+    let ctor = FunctionItem::tokens("public", &flags.class_name, &[], None, &ctor_body);
+    let mut members = Tokens::new();
+    member(&mut members, ctor);
+    blank(&mut members);
 
-/// `borderMetrics` getter (`needsIBorder` + `needsBorderMetrics`).
-fn emit_skin_border(e: &mut Emitter, flags: &SkinFlags) {
-    if !(flags.needs_iborder && flags.needs_border_metrics) {
-        return;
+    // `borderMetrics` getter (`needsIBorder` + `needsBorderMetrics`).
+    if flags.needs_iborder && flags.needs_border_metrics {
+        let else_body: Tokens = quote!(return new EdgeMetrics(scale9Grid.left, scale9Grid.top, Math.ceil(measuredWidth - scale9Grid.right), Math.ceil(measuredHeight - scale9Grid.bottom)););
+        let if_item = genco_as3::IfItem::tokens(
+            &quote!(scale9Grid == null),
+            &quote!(return EdgeMetrics.EMPTY;),
+            Some(&else_body),
+        );
+        member(
+            &mut members,
+            FunctionItem::tokens(
+                "public",
+                "get borderMetrics",
+                &[],
+                Some("EdgeMetrics"),
+                &if_item,
+            ),
+        );
+        blank(&mut members);
     }
-    e.raw_line("    public function get borderMetrics():EdgeMetrics");
-    e.raw_line("    {");
-    e.raw_line("        if (scale9Grid == null)");
-    e.raw_line("        {");
-    e.raw_line("            return EdgeMetrics.EMPTY;");
-    e.raw_line("        }");
-    e.raw_line("        else");
-    e.raw_line("        {");
-    e.raw_line("            return new EdgeMetrics(scale9Grid.left,");
-    e.raw_line("                                   scale9Grid.top,");
-    e.raw_line("                                   Math.ceil(measuredWidth - scale9Grid.right),");
-    e.raw_line(
-        "                                   Math.ceil(measuredHeight - scale9Grid.bottom));",
+
+    // `IFlexDisplayObject` block (measured accessors, `move`,
+    // `setActualSize`) — height block precedes width, as emitted.
+    if flags.needs_iflexdisplayobject {
+        if flags.needs_measured_height {
+            member(
+                &mut members,
+                VariableItem::tokens("private", false, "_measuredHeight", Some("Number"), None),
+            );
+            blank(&mut members);
+            member(
+                &mut members,
+                FunctionItem::tokens(
+                    "public",
+                    "get measuredHeight",
+                    &[],
+                    Some("Number"),
+                    &quote!(return _measuredHeight;),
+                ),
+            );
+            blank(&mut members);
+        }
+        if flags.needs_measured_width {
+            member(
+                &mut members,
+                VariableItem::tokens("private", false, "_measuredWidth", Some("Number"), None),
+            );
+            blank(&mut members);
+            member(
+                &mut members,
+                FunctionItem::tokens(
+                    "public",
+                    "get measuredWidth",
+                    &[],
+                    Some("Number"),
+                    &quote!(return _measuredWidth;),
+                ),
+            );
+            blank(&mut members);
+        }
+        if flags.needs_move {
+            let body = SequenceItem::tokens(&[quote!(this.x = x;), quote!(this.y = y;)]);
+            member(
+                &mut members,
+                FunctionItem::tokens(
+                    "public",
+                    "move",
+                    &params(&[("x", "Number"), ("y", "Number")]),
+                    Some("void"),
+                    &body,
+                ),
+            );
+            blank(&mut members);
+        }
+        if flags.needs_set_actual_size {
+            let width_if = genco_as3::IfItem::tokens(
+                &quote!(width != newWidth),
+                &quote!(width = newWidth;),
+                None,
+            );
+            let height_if = genco_as3::IfItem::tokens(
+                &quote!(height != newHeight),
+                &quote!(height = newHeight;),
+                None,
+            );
+            let body = SequenceItem::tokens(&[width_if, height_if]);
+            member(
+                &mut members,
+                FunctionItem::tokens(
+                    "public",
+                    "setActualSize",
+                    &params(&[("newWidth", "Number"), ("newHeight", "Number")]),
+                    Some("void"),
+                    &body,
+                ),
+            );
+            blank(&mut members);
+        }
+    }
+
+    // `toString` override (`needsToString`).
+    if flags.needs_to_string {
+        member(
+            &mut members,
+            FunctionItem::tokens(
+                "override public",
+                "toString",
+                &[],
+                Some("String"),
+                &quote!(return NameUtil.displayObjectToString(this);),
+            ),
+        );
+        blank(&mut members);
+    }
+
+    let class = ClassItem::tokens(
+        "public",
+        &flags.class_name,
+        Some(&flags.base_class),
+        &["IBorder", "IFlexAsset", "IFlexDisplayObject"],
+        &members,
     );
-    e.raw_line("        }");
-    e.raw_line("    }");
-    e.push_blank();
-}
-
-/// `IFlexDisplayObject` block: measured accessors, `move`,
-/// `setActualSize`.
-fn emit_skin_display(e: &mut Emitter, flags: &SkinFlags) {
-    if !flags.needs_iflexdisplayobject {
-        return;
+    let mut body = Tokens::new();
+    body.append(" ");
+    body.push();
+    body.append(MetadataItem::tokens("ExcludeClass", &[], &Tokens::new()));
+    body.push();
+    body.append(class);
+    let mut imports: Vec<&str> = vec![&flags.base_class];
+    if flags.needs_iborder && flags.needs_border_metrics {
+        imports.push("mx.core.EdgeMetrics");
     }
-    if flags.needs_measured_height {
-        e.raw_line("    private var _measuredHeight:Number;");
-        e.push_blank();
-        e.raw_line("    public function get measuredHeight():Number");
-        e.raw_line("    {");
-        e.raw_line("        return _measuredHeight;");
-        e.raw_line("    }");
-        e.push_blank();
-    }
-    if flags.needs_measured_width {
-        e.raw_line("    private var _measuredWidth:Number;");
-        e.push_blank();
-        e.raw_line("    public function get measuredWidth():Number");
-        e.raw_line("    {");
-        e.raw_line("        return _measuredWidth;");
-        e.raw_line("    }");
-        e.push_blank();
-    }
-    if flags.needs_move {
-        e.raw_line("    public function move(x:Number, y:Number):void");
-        e.raw_line("    {");
-        e.raw_line("        this.x = x;");
-        e.raw_line("        this.y = y;");
-        e.raw_line("    }");
-        e.push_blank();
-    }
-    if flags.needs_set_actual_size {
-        e.raw_line("    public function setActualSize(newWidth:Number, newHeight:Number):void");
-        e.raw_line("    {");
-        e.raw_line("        if (width != newWidth)");
-        e.raw_line("        {");
-        e.raw_line("            width = newWidth;");
-        e.raw_line("        }");
-        e.push_blank();
-        e.raw_line("        if (height != newHeight)");
-        e.raw_line("        {");
-        e.raw_line("            height = newHeight;");
-        e.raw_line("        }");
-        e.raw_line("    }");
-        e.push_blank();
-    }
-}
-
-/// `toString` override (`needsToString`).
-fn emit_skin_to_string(e: &mut Emitter, flags: &SkinFlags) {
-    if !flags.needs_to_string {
-        return;
-    }
-    e.raw_line("    override public function toString():String");
-    e.raw_line("    {");
-    e.raw_line("        return NameUtil.displayObjectToString(this);");
-    e.raw_line("    }");
-    e.push_blank();
+    imports.extend([
+        "mx.core.IBorder",
+        "mx.core.IFlexAsset",
+        "mx.core.IFlexDisplayObject",
+        "mx.utils.NameUtil",
+    ]);
+    let tokens = PackageItem::tokens(&flags.package, &imports, &body);
+    options().format_file(&tokens).unwrap_or_default()
 }
