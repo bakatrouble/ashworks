@@ -87,7 +87,7 @@ impl Loop {
 
     /// Java `hashCode()`: `53 * 3 + (id ^ (id >>> 32))`.
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "Java (int) cast truncates the folded id to its low 32 bits"
     )]

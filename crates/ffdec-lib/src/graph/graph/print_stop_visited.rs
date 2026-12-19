@@ -17,7 +17,7 @@ use crate::ir::print_arena::{StmtList, sl_last, sl_len, sl_push};
 impl Graph {
     /// Stop/visited section; returns true when the main
     /// loop must end.
-    #[allow(clippy::too_many_arguments, reason = "Java printGraph locals")]
+    #[expect(clippy::too_many_arguments, reason = "Java printGraph locals")]
     pub(crate) fn check_stop_and_visited(
         &mut self,
         cx: &mut PrintCx<'_>,

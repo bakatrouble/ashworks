@@ -29,10 +29,6 @@ use crate::ir::print_arena::{StmtList, sl_take_items, stmt_list_new};
 
 impl Graph {
     /// Translates the graph (Java `translate`).
-    #[allow(
-        clippy::too_many_lines,
-        reason = "Java translate pipeline kept sequential"
-    )]
     pub fn translate(
         &mut self,
         local_data: &Rc<RefCell<dyn BaseLocalData>>,

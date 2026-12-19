@@ -29,7 +29,7 @@ pub fn lit_from_value(value: &EcmaValue) -> Option<ExprRef> {
                 && *number >= f64::from(i32::MIN)
                 && *number <= f64::from(i32::MAX)
             {
-                #[allow(clippy::cast_possible_truncation, reason = "range-checked above")]
+                #[expect(clippy::cast_possible_truncation, reason = "range-checked above")]
                 let int = *number as i32;
                 let int_item = crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item::new(None, None, int);
                 let mut writer = crate::flash::helpers::graph_text_writer::GraphTextWriter::new();

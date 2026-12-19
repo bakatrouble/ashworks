@@ -39,7 +39,7 @@ impl Graph {
 
     /// Reachable parts, not traversing successors of `stop_parts`
     /// (Java private `getReachableParts` with `stopParts`).
-    #[allow(
+    #[expect(
         clippy::cognitive_complexity,
         clippy::too_many_lines,
         reason = "Java getReachableParts stack algorithm kept whole"
@@ -248,7 +248,7 @@ impl Graph {
     }
 
     /// Common successor of `parts` (Java `getCommonPart`).
-    #[allow(
+    #[expect(
         clippy::cognitive_complexity,
         reason = "Java getCommonPart two-phase search kept whole"
     )]

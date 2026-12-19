@@ -17,7 +17,7 @@ use crate::graph::throw_state::ThrowState;
 
 impl LoopDetector {
     /// Finds loop breaks (Java `findBreaks`).
-    #[allow(
+    #[expect(
         clippy::ptr_arg,
         reason = "loops are mutated in place (Java List<Loop> mutation)"
     )]
@@ -89,7 +89,7 @@ impl LoopDetector {
         }
     }
 
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "mirrors the Java findBreaks per-loop working set"
     )]
@@ -212,7 +212,7 @@ impl LoopDetector {
 
     /// Phase B of `find_loop_break`: abrupt-target classification
     /// (Java inline phases of `findBreaks`).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "Java findBreaks per-loop working set, split by phase"
     )]

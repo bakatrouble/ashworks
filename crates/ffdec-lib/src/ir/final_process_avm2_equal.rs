@@ -44,7 +44,7 @@ pub fn expr_value_equals(a: &ExprRef, b: &ExprRef) -> bool {
     eq_inner(a, b, &mut HashSet::new())
 }
 
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "per-kind legacy item_equals mirror kept as one dispatch table"
 )]

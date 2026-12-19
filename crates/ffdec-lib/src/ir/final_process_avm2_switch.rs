@@ -88,7 +88,7 @@ impl FlatSwitch {
 
 /// Java `finalProcess` switch-merge segment (`loopi:`
 /// loop over adjacent switch items).
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     clippy::expect_used,
@@ -348,7 +348,7 @@ fn prev_loop_id_of(stmt: &Stmt) -> i64 {
 }
 
 /// Java `SwitchItem.removeValue`.
-#[allow(
+#[expect(
     clippy::expect_used,
     reason = "mapping index is a checked case index by construction"
 )]

@@ -35,7 +35,7 @@ impl StackRef<'_> {
 impl Graph {
     /// Walks graph parts converting them to target items
     /// (Java final `printGraph`): the no-`ret` overload.
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "mirrors the 18-argument Java printGraph overload"
     )]

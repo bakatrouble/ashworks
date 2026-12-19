@@ -35,13 +35,12 @@ impl TranslateStack {
     }
 
     /// Java `pop()` full semantics.
-    #[allow(clippy::expect_used, reason = "connected output checked above")]
     pub(crate) fn pop_impl(&mut self) -> Option<Box<dyn GraphTargetItem>> {
         self.pop_entry_impl().map(|(item, _ir)| item)
     }
 
     /// `pop()` with the recorded IR counterpart (S3 dual-carry).
-    #[allow(clippy::expect_used, reason = "connected output checked above")]
+    #[expect(clippy::expect_used, reason = "connected output checked above")]
     pub(crate) fn pop_entry_impl(
         &mut self,
     ) -> Option<(Box<dyn GraphTargetItem>, Option<crate::ir::ExprRef>)> {

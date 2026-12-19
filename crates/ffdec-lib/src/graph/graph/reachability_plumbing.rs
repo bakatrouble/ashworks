@@ -81,10 +81,6 @@ impl Graph {
     /// Cached reachability bit for `part_index`, if computed
     /// (Java `getCachedReachability(...).get(index)` without
     /// cloning the whole bit set, FLEX-252).
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "mirrors the Java leadsTo argument list"
-    )]
     pub fn cached_reachability_contains(
         &mut self,
         local_data: &dyn BaseLocalData,

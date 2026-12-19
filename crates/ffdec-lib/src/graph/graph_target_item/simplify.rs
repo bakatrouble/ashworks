@@ -11,10 +11,6 @@ use crate::graph::graph_target_item::GraphTargetItem;
 /// implicit coerce. Null dialect or null result keeps the item
 /// (Java `valToItem(null)` outcomes are dialect-specific and land
 /// with the dialect impls).
-#[allow(
-    clippy::nonminimal_bool,
-    reason = "Java condition ported as written (simplifySomething)"
-)]
 pub fn simplify_something(
     item: &dyn GraphTargetItem,
     implicit_coerce: &str,
@@ -27,7 +23,7 @@ pub fn simplify_something(
 
 /// Owned core of `simplify_something`: keep-item
 /// paths return the box unchanged (no clone).
-#[allow(
+#[expect(
     clippy::nonminimal_bool,
     reason = "Java condition ported as written (simplifySomething)"
 )]

@@ -161,11 +161,9 @@ impl Graph {
 
     /// Finalizes a universal loop statement (Java
     /// `handleLoop`).
-    #[allow(
-        clippy::too_many_arguments,
+    #[expect(
         clippy::cognitive_complexity,
         clippy::too_many_lines,
-        clippy::expect_used,
         reason = "mirrors Java handleLoop signature and phases"
     )]
     pub fn handle_loop(

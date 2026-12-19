@@ -58,13 +58,9 @@ impl LoopDetector {
     }
 
     /// Detects loops (Java `detectLoops`).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "mirrors the 7-argument Java detectLoops"
-    )]
-    #[allow(
-        clippy::ptr_arg,
-        reason = "loops are appended and sorted in place (Java List<Loop> mutation)"
     )]
     pub fn detect_loops(
         self,

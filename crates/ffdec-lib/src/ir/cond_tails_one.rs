@@ -22,7 +22,7 @@ fn make_break(loop_id: i64) -> Stmt {
 
 /// One-loop form (Java inline phase of
 /// `structureSharedConditionalTails`).
-#[allow(
+#[expect(
     clippy::expect_used,
     clippy::too_many_lines,
     clippy::cognitive_complexity,

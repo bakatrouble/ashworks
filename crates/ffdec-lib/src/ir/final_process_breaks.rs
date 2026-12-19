@@ -41,11 +41,6 @@ pub fn remove_trailing_continues(list: &mut [Stmt]) {
 
 /// Eliminates redundant labeled breaks (Java
 /// `eliminateRedundantLabeledBreaks`).
-#[allow(
-    clippy::needless_range_loop,
-    clippy::expect_used,
-    reason = "reverse index walk mutates breaks in place"
-)]
 pub fn eliminate_redundant_labeled_breaks(
     commands: &mut [Stmt],
     end_targets: &HashSet<i64>,
@@ -171,7 +166,7 @@ pub fn change_continue_to_break(items: &mut [Stmt], continue_loop_id: i64, break
 /// Fixes switch ends (Java `fixSwitchEnd`): drops empty
 /// default clauses and trailing case breaks. Grouped-case
 /// form of the legacy values/mapping model.
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "Java fixSwitchEnd phases kept sequential"
 )]

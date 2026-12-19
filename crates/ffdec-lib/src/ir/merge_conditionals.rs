@@ -99,7 +99,7 @@ fn contains_push_stmt(stmt: &Stmt) -> bool {
 /// Merges duplicated conditionals (Java
 /// `mergeDuplicatedConditionals`). `root` is the
 /// pre-merge snapshot of the top-level list.
-#[allow(
+#[expect(
     clippy::needless_range_loop,
     reason = "index-based block recursion mirrors Java"
 )]
@@ -131,7 +131,7 @@ pub fn merge_duplicated_conditionals(list: &mut Vec<Stmt>, root: &[Stmt]) {
 /// One merge attempt at `list[i..i+3]`; returns
 /// true when the pattern matched (Java continues
 /// scanning at the same i after removals).
-#[allow(clippy::too_many_lines, reason = "Java merge pattern kept sequential")]
+#[expect(clippy::too_many_lines, reason = "Java merge pattern kept sequential")]
 fn merge_one_conditional(list: &mut Vec<Stmt>, root: &[Stmt], i: usize) -> bool {
     // Saved temp declaration/assignment at i.
     let (saved_temp, saved_value) = match &list[i] {

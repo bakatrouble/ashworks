@@ -153,10 +153,6 @@ impl Graph {
 
     /// Translates one part (Java final `translatePart`): each
     /// sub-part range is handed to `GraphSource::translate_part`.
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "mirrors the 7-argument Java translatePart"
-    )]
     pub fn translate_part(
         &self,
         output: &mut Vec<Box<dyn GraphTargetItem>>,

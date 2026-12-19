@@ -94,8 +94,7 @@ impl Graph {
     /// Precontinue walk for loop entry (Java inline phase of
     /// `printGraph`): translates the precontinue part with the
     /// loop continue as stop, detects do-while shape.
-    #[allow(
-        clippy::too_many_arguments,
+    #[expect(
         clippy::too_many_lines,
         clippy::expect_used,
         reason = "Java printGraph precontinue working set, split by phase"

@@ -93,7 +93,7 @@ pub trait GraphSource {
     /// pipeline slices; `local_data` is the shared cell also
     /// held by the `TranslateStack` (Java passes one aliased
     /// object).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "mirrors the 10-argument Java translatePart"
     )]

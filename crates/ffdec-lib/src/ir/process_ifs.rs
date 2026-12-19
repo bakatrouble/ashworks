@@ -79,10 +79,6 @@ pub fn process_ifs(list: &mut Vec<Stmt>, do_not_process_ifs: bool) {
 /// `list` currently lacks the if (logically at
 /// index `i`), so Java index `i+1` maps to Rust
 /// index `i`, `i+2` to `i+1`.
-#[allow(
-    clippy::too_many_lines,
-    reason = "Java processIfs per-if phases kept sequential"
-)]
 #[expect(
     clippy::cognitive_complexity,
     reason = "Java processIfs per-if phases kept sequential"

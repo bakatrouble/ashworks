@@ -30,7 +30,7 @@ impl VisitedGraphParts {
     #[must_use]
     pub fn new(code_size: i32) -> Self {
         let indexed_starts = code_size.clamp(0, MAX_INDEXED_STARTS);
-        #[allow(
+        #[expect(
             clippy::cast_sign_loss,
             reason = "indexed_starts clamped to [0, 1<<16] above, non-negative by construction"
         )]
@@ -64,7 +64,7 @@ impl VisitedGraphParts {
             let Some(page) = page else {
                 return false;
             };
-            #[allow(
+            #[expect(
                 clippy::cast_sign_loss,
                 reason = "start is a regular part start (>= 0) here"
             )]
@@ -99,7 +99,7 @@ impl VisitedGraphParts {
         if regular {
             let page_index = (start.cast_unsigned() >> PAGE_SHIFT) as usize;
             if self.end_by_start[page_index].is_none() {
-                #[allow(
+                #[expect(
                     clippy::cast_possible_wrap,
                     clippy::cast_possible_truncation,
                     reason = "page_index bounded by indexed_starts <= 1<<16 pages"

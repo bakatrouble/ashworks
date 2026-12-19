@@ -60,7 +60,7 @@ impl Clone for BinaryOpItemBase {
 impl BinaryOpItemBase {
     /// Constructs the shared binary-operation state (Java
     /// `BinaryOpItem` constructor).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "mirrors the 9-argument Java BinaryOpItem constructor"
     )]

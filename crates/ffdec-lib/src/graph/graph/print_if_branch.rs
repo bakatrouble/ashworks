@@ -60,7 +60,7 @@ fn expr_contains_pop(expr: &ExprRef, seen: &mut Vec<usize>) -> bool {
 impl Graph {
     /// Two-way branch section (Java inline phase of
     /// `printGraph` for `nextParts.size() == 2` non-switch).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         clippy::cognitive_complexity,
         clippy::too_many_lines,

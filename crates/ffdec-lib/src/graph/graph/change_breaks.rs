@@ -32,7 +32,7 @@ impl Graph {
 
     /// Changes continues to breaks in a list (Java
     /// `changeContinueToBreak(List, ...)`).
-    #[allow(clippy::needless_range_loop, reason = "index replacement mirrors Java")]
+    #[expect(clippy::needless_range_loop, reason = "index replacement mirrors Java")]
     pub fn change_continue_to_break(
         items: &mut [Box<dyn GraphTargetItem>],
         continue_loop_id: i64,

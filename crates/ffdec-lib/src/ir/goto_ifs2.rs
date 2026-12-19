@@ -50,8 +50,7 @@ pub fn process_if_gotos2(root_list: &mut Vec<Stmt>) {
     process_if_gotos2_at(root_list, &[], &mut already_processed_blocks);
 }
 
-#[allow(
-    clippy::too_many_lines,
+#[expect(
     clippy::while_let_loop,
     reason = "Java processIfGotos2 index loop kept sequential; stale-path guards inline"
 )]
@@ -180,7 +179,7 @@ fn process_if_gotos2_at(
 /// `containsCommandList`): identity is path
 /// equality.
 #[must_use]
-#[allow(clippy::needless_range_loop, reason = "sublist paths built by index")]
+#[expect(clippy::needless_range_loop, reason = "sublist paths built by index")]
 pub fn contains_command_list(
     root: &Vec<Stmt>,
     start_path: &[usize],

@@ -160,8 +160,7 @@ fn stmt_to_expr(stmt: &Stmt) -> Option<ExprRef> {
 }
 
 /// Base `finalProcess` of one list (Java `Graph.
-#[allow(
-    clippy::expect_used,
+#[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "Java finalProcess phases kept sequential"

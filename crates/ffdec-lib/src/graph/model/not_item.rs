@@ -187,10 +187,6 @@ impl GraphTargetItem for NotItem {
         );
     }
 
-    #[allow(
-        clippy::only_used_in_recursion,
-        reason = "Java toString forwards noParenthesis to super; elision path ignores it"
-    )]
     fn append_try_coerce(
         &self,
         writer: &mut GraphTextWriter,

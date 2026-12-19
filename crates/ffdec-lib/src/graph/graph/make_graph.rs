@@ -108,7 +108,7 @@ impl Graph {
 
     /// Makes the connected set of graph parts from `code`,
     /// appending every block to `all_blocks` (Java `makeGraph`).
-    #[allow(
+    #[expect(
         clippy::cognitive_complexity,
         clippy::too_many_lines,
         clippy::cast_sign_loss,

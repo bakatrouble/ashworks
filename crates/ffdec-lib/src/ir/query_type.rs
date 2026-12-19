@@ -12,7 +12,7 @@ use super::{Expr, ExprKind, Lit};
 /// Rendered return-type name; `None` = unbounded (Java
 /// `TypeItem.UNBOUNDED` prints as no name).
 #[must_use]
-#[allow(clippy::too_many_lines, reason = "return-type table kept whole")]
+#[expect(clippy::too_many_lines, reason = "return-type table kept whole")]
 pub fn return_type_name(expr: &Expr) -> Option<String> {
     match &expr.kind {
         ExprKind::Lit(lit) => Some(

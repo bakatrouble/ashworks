@@ -215,10 +215,6 @@ impl From<Node> for Box<dyn GraphTargetItem> {
 }
 
 /// Classifies a legacy item once at the storage boundary.
-#[allow(
-    clippy::too_many_lines,
-    reason = "one arm per legacy block family until S4 deletes them"
-)]
 fn classify_legacy(item: &dyn GraphTargetItem) -> NodeKind {
     use crate::flash::abc::avm2::model::clauses::for_each_in_avm2_item::ForEachInAvm2Item;
     use crate::flash::abc::avm2::model::clauses::for_in_avm2_item::ForInAvm2Item;

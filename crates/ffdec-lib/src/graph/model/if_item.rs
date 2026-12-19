@@ -149,7 +149,7 @@ impl GraphTargetItem for IfItem {
         visitor.visit(self.expression.as_ref());
     }
 
-    #[allow(
+    #[expect(
         clippy::type_complexity,
         reason = "branch-selection tuple mirrors Java expr/ifBranch/elseBranch locals"
     )]

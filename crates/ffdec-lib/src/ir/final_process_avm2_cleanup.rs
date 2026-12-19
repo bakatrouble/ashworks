@@ -48,7 +48,7 @@ fn strip_temp_dup(expr: &ExprRef) -> ExprRef {
 /// Java `finalProcess` level-0 segment: removes
 /// self-assignments through findproperty and activation
 /// slots.
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "Java self-assignment segment kept sequential"
 )]
@@ -146,8 +146,7 @@ pub fn final_process_self_assignments(list: &mut Vec<Stmt>, ctx: &mut Avm2FinalC
 }
 
 /// Java `finalProcess` With/SetLocal cleanup segment.
-#[allow(
-    clippy::too_many_lines,
+#[expect(
     clippy::cognitive_complexity,
     reason = "faithful port of the Java cleanup segment; index guards mirror upstream"
 )]

@@ -17,7 +17,7 @@ pub(crate) fn part_ptr(part: &GraphPartRef) -> usize {
 
 /// Kosaraju SCC condensation + bottom-up bitset DP:
 /// per-node reachable sets for the collected region.
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
     reason = "SCC + DP kept whole (mirrors the walk's closure math)"

@@ -234,7 +234,7 @@ impl LoopDetector {
     }
 
     /// Java `isSharedPreContinueJoin`.
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "mirrors the 7-argument Java isSharedPreContinueJoin"
     )]

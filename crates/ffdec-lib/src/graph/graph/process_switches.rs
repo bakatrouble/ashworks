@@ -55,7 +55,7 @@ impl Graph {
     /// One switch item (Java inline phases of `processSwitches`
     /// for a `SwitchItem`); `list` currently lacks the switch
     /// box (it sits at index `i` logically).
-    #[allow(
+    #[expect(
         clippy::cognitive_complexity,
         clippy::too_many_lines,
         reason = "Java processSwitches per-switch phases kept sequential"
@@ -256,7 +256,7 @@ impl Graph {
 
     /// Fixes switch ends (Java `fixSwitchEnd`): drops empty
     /// default clauses and trailing case breaks.
-    #[allow(
+    #[expect(
         clippy::cognitive_complexity,
         reason = "Java fixSwitchEnd phases kept sequential"
     )]

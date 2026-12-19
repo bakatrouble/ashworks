@@ -26,7 +26,7 @@ use crate::ir::print_arena::{StmtList, sl_extend_plain, sl_last, sl_len, sl_snap
 impl Graph {
     /// Translates the part into `output`; returns a restart
     /// part on exception-at-part-start, else None.
-    #[allow(clippy::too_many_arguments, reason = "Java printGraph locals")]
+    #[expect(clippy::too_many_arguments, reason = "Java printGraph locals")]
     pub(crate) fn translate_into_output(
         &mut self,
         cx: &mut PrintCx<'_>,

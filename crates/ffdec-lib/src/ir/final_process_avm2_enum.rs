@@ -67,9 +67,8 @@ fn is_filtered_chain(obj: &ExprRef) -> bool {
 /// next), scans backwards removing dead setlocals for
 /// the obj/index registers, and rewrites the while as
 /// for-in/for-each-in in place at its (shifted) index.
-#[allow(
+#[expect(
     clippy::too_many_lines,
-    clippy::cognitive_complexity,
     reason = "faithful port of the Java checkEnumerationLoop body"
 )]
 fn check_enumeration_loop_ir(
@@ -215,7 +214,7 @@ fn stmt_to_expr_clone(stmt: &Stmt) -> ExprRef {
 /// Backwards dead-setlocal scan (Java `scanReg`): removes
 /// preceding setlocals for `reg_index` whose usages (minus
 /// the has-next ip and the next item's own use) are empty.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java scanReg closure over the shared registries"
 )]

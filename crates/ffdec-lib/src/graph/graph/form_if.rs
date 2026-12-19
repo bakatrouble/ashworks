@@ -86,7 +86,7 @@ fn sub_blk_block(stmt: &Stmt) -> bool {
 impl Graph {
     /// If/short-circuit formation (Java else-branch of the
     /// two-way section in `printGraph`).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         clippy::cognitive_complexity,
         clippy::too_many_lines,

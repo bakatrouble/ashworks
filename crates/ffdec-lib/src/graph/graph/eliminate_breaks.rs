@@ -22,7 +22,7 @@ use crate::graph::model::while_item::WhileItem;
 impl Graph {
     /// Removes redundant continues at base-body ends (Java
     /// `removeTrailingContinues`).
-    #[allow(clippy::needless_range_loop, reason = "index mutations into subs")]
+    #[expect(clippy::needless_range_loop, reason = "index mutations into subs")]
     pub fn remove_trailing_continues(list: &mut [Box<dyn GraphTargetItem>]) {
         for idx in 0..list.len() {
             if is_block_item(list[idx].as_ref())
@@ -89,7 +89,7 @@ impl Graph {
 
     /// Eliminates redundant labeled breaks (Java
     /// `eliminateRedundantLabeledBreaks`).
-    #[allow(
+    #[expect(
         clippy::needless_range_loop,
         clippy::expect_used,
         reason = "reverse index walk mutates breaks in place"

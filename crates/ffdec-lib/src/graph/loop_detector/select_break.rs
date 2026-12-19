@@ -15,7 +15,7 @@ use crate::graph::throw_prev_next_walker::ThrowPrevNextWalker;
 impl LoopDetector {
     /// Phase C of the per-loop break search (Java inline phases of
     /// `findBreaks`): assigns `loopBreak` or leaves it unset.
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "Java findBreaks per-loop working set, split by phase"
     )]
@@ -139,7 +139,7 @@ impl LoopDetector {
     /// inline phases of `findBreaks`): mutates `local_out_parts`
     /// and `excluded_targets`, returns the reachable outs and
     /// their per-edge reachable sets.
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "Java findBreaks per-loop working set, split by phase"
     )]
@@ -205,7 +205,7 @@ impl LoopDetector {
     /// Condition-completion exit (Java inline phase of
     /// `findBreaks`): assigns `loopBreak` when the condition can
     /// finish the script at a shared terminating tail.
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "Java findBreaks per-loop working set, split by phase"
     )]

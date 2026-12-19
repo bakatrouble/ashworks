@@ -11,7 +11,7 @@ use super::{As2ClassMemberKind, Expr, ExprKind, ExprRef};
 
 /// Immediate child expressions in print order.
 #[must_use]
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     clippy::match_same_arms,

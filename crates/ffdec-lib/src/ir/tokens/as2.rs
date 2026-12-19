@@ -108,7 +108,7 @@ impl Printer<'_, As2> {
         InterfaceItem::tokens("", &self.expr_text(name), &supers, &Tokens::new())
     }
 
-    #[allow(clippy::too_many_arguments, reason = "mirrors the As2Store IR fields")]
+    #[expect(clippy::too_many_arguments, reason = "mirrors the As2Store IR fields")]
     fn store(
         &self,
         name: &str,

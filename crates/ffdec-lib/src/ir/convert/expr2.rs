@@ -98,7 +98,7 @@ fn op_from_text(text: &str) -> Option<BinOp> {
 }
 
 /// Family dispatch: operations + temps.
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "converter dispatch chain"

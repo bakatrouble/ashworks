@@ -48,7 +48,7 @@ pub(super) fn find_and_mark_next_stmt(
     }
 }
 
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "Java visitor-branch descent kept sequential"

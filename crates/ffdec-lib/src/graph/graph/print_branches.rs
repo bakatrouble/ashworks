@@ -35,9 +35,8 @@ impl Graph {
     /// Branch dispatch after translating a part (Java inline
     /// phases of `printGraph`): switch, two-way, single-next,
     /// or empty-next handling.
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
-        clippy::expect_used,
         reason = "Java printGraph branch working set, split by phase"
     )]
     pub fn handle_part_branches(
@@ -89,7 +88,7 @@ impl Graph {
     /// two-way section, second-pass only): walks predecessors
     /// of the common part looking for branches that cannot
     /// reach it, and restructures them as new loops.
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         clippy::cognitive_complexity,
         clippy::too_many_lines,

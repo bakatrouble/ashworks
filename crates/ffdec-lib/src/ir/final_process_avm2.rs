@@ -246,11 +246,6 @@ fn walk_exprs(exprs: &mut Vec<ExprRef>, _level: i32, ctx: &mut Avm2FinalCtx<'_>)
 /// `if (hasNext)` bodies starting with a
 /// nextvalue/nextname assignment into for-in /
 /// for-each-in items.
-#[allow(
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    reason = "faithful port of the Java HasNext-if conversion segment"
-)]
 fn has_next_ifs(list: &mut Vec<Stmt>) {
     let mut i = 0;
     while i < list.len() {

@@ -35,10 +35,9 @@ impl Graph {
     /// chosen branch out only when transforming
     /// (FLEX-257). Returns `(loop_type_found,
     /// commands_consumed)`.
-    #[allow(
+    #[expect(
         clippy::cognitive_complexity,
         clippy::too_many_lines,
-        clippy::expect_used,
         reason = "mirrors Java handleLoop while phase, kept whole"
     )]
     pub(crate) fn handle_loop_while_transform(
@@ -209,9 +208,7 @@ impl Graph {
     /// and moves the chosen branch out only when
     /// transforming (FLEX-257). Returns
     /// `(loop_type_found, commands_consumed)`.
-    #[allow(
-        clippy::cognitive_complexity,
-        clippy::too_many_lines,
+    #[expect(
         clippy::expect_used,
         reason = "mirrors Java handleLoop do-while phase, kept whole"
     )]

@@ -78,7 +78,7 @@ pub fn process_switches_with_loop(list: &mut Vec<Stmt>, last_loop_id: i64, suppo
 /// One switch (Java inline phases of `processSwitches`
 /// for a `SwitchItem`); `list` currently lacks the
 /// switch (it sits at index `i` logically).
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
     reason = "Java processSwitches per-switch phases kept sequential"
@@ -216,7 +216,7 @@ fn process_one_switch(
 
 /// Fixes switch ends (Java `fixSwitchEnd`): drops empty
 /// default clauses and trailing case breaks.
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "Java fixSwitchEnd phases kept sequential"
 )]

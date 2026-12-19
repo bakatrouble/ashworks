@@ -191,7 +191,7 @@ pub(super) fn final_process_bottom_setlocals(list: &mut Vec<Stmt>, ctx: &mut Avm
 }
 
 /// Main hoisting visitor (Java second visitor).
-#[allow(
+#[expect(
     clippy::ptr_arg,
     reason = "parent stack must grow/shrink during the walk"
 )]

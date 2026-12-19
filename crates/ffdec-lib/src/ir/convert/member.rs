@@ -72,7 +72,7 @@ fn name_items(
 }
 
 /// Converts `object.property` access (GetProperty shape).
-#[allow(clippy::too_many_lines, reason = "formatProperty algorithm kept whole")]
+#[expect(clippy::too_many_lines, reason = "formatProperty algorithm kept whole")]
 pub(super) fn convert_member_like(
     ctx: &mut ConvertCtx<'_>,
     whole: &dyn GraphTargetItem,

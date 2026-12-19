@@ -15,10 +15,6 @@ use crate::graph::throw_state::ThrowState;
 impl Graph {
     /// Most common successor of `parts` (Java public
     /// `getMostCommonPart`; switch detection).
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "mirrors the 6-argument Java getMostCommonPart"
-    )]
     pub fn get_most_common_part(
         &mut self,
         local_data: &dyn BaseLocalData,
@@ -30,7 +26,7 @@ impl Graph {
         self.get_most_common_part_inner(local_data, parts, loops, throw_states, &[])
     }
 
-    #[allow(
+    #[expect(
         clippy::cognitive_complexity,
         clippy::too_many_lines,
         reason = "Java getMostCommonPart kept whole (reach counting + TreeSet selection phases)"

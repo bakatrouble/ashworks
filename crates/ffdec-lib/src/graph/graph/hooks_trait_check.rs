@@ -21,7 +21,7 @@ use crate::ir::print_arena::StmtList;
 /// `checkLoop`).
 pub trait GraphHooksCheck {
     /// Java `checkPartOutput`.
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "mirrors the 21-argument Java checkPartOutput hook"
     )]
@@ -52,7 +52,7 @@ pub trait GraphHooksCheck {
     }
 
     /// Java `check`.
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "mirrors the Java check hook signature (PrintCx-bundled)"
     )]
@@ -85,7 +85,7 @@ pub trait GraphHooksCheck {
     }
 
     /// Java `checkPartWithOutput`.
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "mirrors the Java checkPartWithOutput signature"
     )]

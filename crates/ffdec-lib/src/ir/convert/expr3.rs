@@ -34,7 +34,7 @@ use crate::ir::{Expr, ExprRef};
 
 type ConvResult = Option<(&'static str, ExprRef)>;
 
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "converter dispatch chain"

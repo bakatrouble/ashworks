@@ -13,7 +13,7 @@ impl LoopDetector {
     /// Phase A of `find_loop_break`: parent continue/break sets
     /// plus the natural-parent-continue removal and switch-break
     /// dispatch (Java inline phases of `findBreaks`).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "Java findBreaks per-loop working set, split by phase"
     )]

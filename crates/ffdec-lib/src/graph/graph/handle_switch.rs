@@ -48,7 +48,7 @@ impl Graph {
     /// Returns the switch item, the continuation part, and
     /// the checkLoop item for the continuation (Java
     /// `nextRef`/`tiRef` out-params).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         clippy::cognitive_complexity,
         clippy::too_many_lines,

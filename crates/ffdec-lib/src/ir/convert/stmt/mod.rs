@@ -67,7 +67,7 @@ use helpers::{
 };
 pub(crate) use helpers::{convert_list, convert_trimmed};
 
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "statement dispatch chain"

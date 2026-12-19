@@ -51,9 +51,8 @@ pub fn eval_const(expr: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
     result
 }
 
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
     clippy::cast_precision_loss,
     clippy::too_many_lines,
     clippy::cognitive_complexity,
@@ -208,7 +207,6 @@ fn eval_uncached(expr: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
                 "Number" => result.map(|r| EcmaValue::Number(r.to_number())),
                 "int" => result.map(|r| EcmaValue::Number(f64::from(r.to_int32()))),
                 "uint" => {
-                    #[allow(clippy::cast_precision_loss, reason = "u32 exact in f64")]
                     let converted = result.map(|r| f64::from(r.to_int32().cast_unsigned()));
                     converted.map(EcmaValue::Number)
                 }
@@ -254,7 +252,7 @@ fn eval_uncached(expr: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
     }
 }
 
-#[allow(
+#[expect(
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,

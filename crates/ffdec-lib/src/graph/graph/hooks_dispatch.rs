@@ -189,7 +189,7 @@ impl Graph {
 
     /// Check before decompiling the next section
     /// (Java `check` hook; base null).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "mirrors the Java check hook signature (PrintCx-bundled)"
     )]
@@ -237,7 +237,7 @@ impl Graph {
 
     /// Check before processing with output (Java
     /// `checkPartOutput` hook; base false).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "mirrors the 21-argument Java checkPartOutput hook"
     )]
@@ -284,7 +284,7 @@ impl Graph {
     /// Check of part with output (Java
     /// `checkPartWithOutput`; base delegates to
     /// `checkPart`).
-    #[allow(clippy::too_many_arguments, reason = "Java checkPartWithOutput arity")]
+    #[expect(clippy::too_many_arguments, reason = "Java checkPartWithOutput arity")]
     pub fn check_part_with_output(
         &self,
         cx: &mut PrintCx<'_>,

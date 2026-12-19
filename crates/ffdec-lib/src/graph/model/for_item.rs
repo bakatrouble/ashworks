@@ -60,7 +60,7 @@ impl Clone for ForItem {
 
 impl ForItem {
     /// Constructs a for item (Java constructor).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "mirrors the 8-argument Java ForItem constructor"
     )]

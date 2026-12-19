@@ -70,8 +70,4 @@ impl GraphTargetItem for AnyItem {
     }
 }
 
-#[allow(
-    unused_imports,
-    reason = "Java constructor threads dialect; kept for signature parity"
-)]
 type _DialectParity = Rc<dyn GraphTargetDialect>;

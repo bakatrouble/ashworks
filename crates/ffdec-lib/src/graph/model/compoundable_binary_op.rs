@@ -16,7 +16,7 @@ pub type BinaryOpSides = (Box<dyn GraphTargetItem>, Box<dyn GraphTargetItem>, St
 /// item (Java `BinaryOp` getters); concrete types
 /// enumerated as in [`is_compoundable_binary_op`].
 #[must_use]
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "concrete-type registry enumeration (Java instanceof chain)"
 )]

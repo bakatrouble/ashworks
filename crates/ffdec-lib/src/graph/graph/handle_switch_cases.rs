@@ -85,7 +85,7 @@ impl Graph {
 
     /// Prints each case body (Java per-case phase of
     /// `handleSwitch`).
-    #[allow(clippy::too_many_arguments, reason = "Java handleSwitch locals")]
+    #[expect(clippy::too_many_arguments, reason = "Java handleSwitch locals")]
     pub(crate) fn print_switch_case_commands(
         &mut self,
         cx: &mut PrintCx<'_>,
@@ -253,7 +253,7 @@ impl Graph {
     }
 
     /// Java `switchCaseLeadsTo`.
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "Java switchCaseLeadsTo signature"
     )]

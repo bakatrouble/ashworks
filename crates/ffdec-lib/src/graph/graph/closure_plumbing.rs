@@ -16,10 +16,6 @@ use crate::graph::throw_state::ThrowState;
 impl Graph {
     /// Closure answer for `from`, when this context has a
     /// closure covering it (FLEX-257).
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "mirrors the Java leadsTo argument list"
-    )]
     pub fn closure_contains(
         &mut self,
         local_data: &dyn BaseLocalData,
@@ -110,10 +106,6 @@ impl Graph {
     /// outside the built region) this context's transitive
     /// closure and answers the triggering query from it
     /// (FLEX-257). `None` declines: per-source walks remain.
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "mirrors the Java leadsTo argument list"
-    )]
     pub fn closure_build_or_extend(
         &mut self,
         local_data: &dyn BaseLocalData,
@@ -144,10 +136,6 @@ impl Graph {
     /// outside the built region (FLEX-257; replaces the
     /// full `getReachableParts` walk in branch handling,
     /// `Graph.java:5409`). `None` declines to walks.
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "mirrors the Java leadsTo argument list"
-    )]
     pub fn closure_reachable_bits(
         &mut self,
         local_data: &dyn BaseLocalData,
@@ -182,10 +170,6 @@ impl Graph {
     /// the word caps, and returns the built region (the
     /// trigger query answers from it even when storage is
     /// declined). `None` on abort (marked tried).
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "mirrors the Java leadsTo argument list"
-    )]
     fn build_closure_for_current(
         &mut self,
         local_data: &dyn BaseLocalData,

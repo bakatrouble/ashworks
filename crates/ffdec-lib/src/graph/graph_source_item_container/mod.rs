@@ -48,10 +48,6 @@ pub(super) mod try_impl;
 
 /// Container for source items (Java
 /// `GraphSourceItemContainer` interface).
-#[allow(
-    clippy::too_many_arguments,
-    reason = "mirrors the Java translateContainer signature"
-)]
 pub trait GraphSourceItemContainer: std::fmt::Debug {
     /// Header size in bytes (Java `getHeaderSize`,
     /// `GraphSourceItemContainer.java:35`).
@@ -75,9 +71,8 @@ pub trait GraphSourceItemContainer: std::fmt::Debug {
     fn get_reg_names(&self) -> HashMap<i32, String>;
     /// Translates the container (Java `translateContainer`,
     /// `:88`); delegates to `Action::action_translate_container`.
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
-        clippy::type_complexity,
         reason = "mirrors the Java translateContainer signature"
     )]
     fn translate_container(
@@ -147,7 +142,7 @@ fn header_size_of(base: &crate::flash::action::action::ActionBase, content_lengt
 /// `IllegalArgumentException("Index must be 0.")`).
 fn set_single_size(index: i32, size: i64, code_size: &mut i32) -> Result<(), String> {
     if index == 0 {
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) cast of the long size"
         )]
@@ -163,7 +158,7 @@ fn set_single_size(index: i32, size: i64, code_size: &mut i32) -> Result<(), Str
 /// Single-part `parseDivision` shared body (Java:
 /// `codeSize = (int) (size - getHeaderSize()); return false`).
 fn parse_single_division(size: i64, header: i64, code_size: &mut i32) -> bool {
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "Java (int) cast of the size difference"
     )]

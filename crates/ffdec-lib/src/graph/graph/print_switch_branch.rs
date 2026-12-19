@@ -62,10 +62,9 @@ fn int_expr(value: i32, line: i32) -> ExprRef {
 impl Graph {
     /// Switch branch section (Java inline phase of
     /// `printGraph` for >2 next parts or a switch part).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         clippy::cognitive_complexity,
-        clippy::too_many_lines,
         clippy::expect_used,
         reason = "Java printGraph switch section kept whole"
     )]

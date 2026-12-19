@@ -23,10 +23,9 @@ fn make_break(loop_id: i64) -> Stmt {
 }
 
 /// Nested form (Java `structureNestedConditionalTail`).
-#[allow(
+#[expect(
     clippy::expect_used,
     clippy::too_many_lines,
-    clippy::cognitive_complexity,
     reason = "Java structureNestedConditionalTail kept sequential"
 )]
 pub(super) fn structure_nested_conditional_tail(

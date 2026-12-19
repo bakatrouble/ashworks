@@ -74,7 +74,7 @@ impl Clone for SwitchItem {
 
 impl SwitchItem {
     /// Constructs a switch item (Java constructor).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "mirrors the 8-argument Java SwitchItem constructor"
     )]
@@ -113,7 +113,7 @@ impl SwitchItem {
 
     /// Removes the value at `index` (Java `removeValue`, ported as
     /// written; indexes panic out of bounds as in Java).
-    #[allow(
+    #[expect(
         clippy::expect_used,
         reason = "case indexes in valuesMapping are non-negative by construction; Java throws on invalid state"
     )]

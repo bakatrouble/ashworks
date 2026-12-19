@@ -21,7 +21,7 @@ use crate::ir::{Expr, ExprRef};
 type ConvResult = Option<(&'static str, ExprRef)>;
 
 /// Family dispatch: logical/ternary/comma/temp.
-#[allow(clippy::too_many_lines, reason = "converter dispatch chain")]
+#[expect(clippy::too_many_lines, reason = "converter dispatch chain")]
 pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> ConvResult {
     let any = item.as_any();
     if let Some(v) = any.downcast_ref::<AndItem>() {

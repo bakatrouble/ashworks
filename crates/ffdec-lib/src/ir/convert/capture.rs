@@ -76,7 +76,7 @@ pub fn convert_ty_opt(item: Option<&dyn GraphTargetItem>) -> Option<TypeExpr> {
 }
 
 /// Records one old-vs-new eval cross-check.
-#[allow(
+#[expect(
     clippy::float_cmp,
     reason = "NaN-aware Ecma equality (Java == semantics)"
 )]

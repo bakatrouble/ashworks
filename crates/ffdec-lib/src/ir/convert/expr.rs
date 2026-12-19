@@ -45,7 +45,7 @@ pub(super) fn lit(kind: ExprKind, item: &dyn GraphTargetItem) -> ExprRef {
 }
 
 /// Family dispatch: literals/locals/member/call/super.
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "converter dispatch chain (one arm per Java item family)"
 )]

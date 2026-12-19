@@ -68,7 +68,7 @@ pub(super) fn collect_jump_addrs(items: &[Stmt], label_name: &str, out: &mut Vec
 
 /// Whether the shared tail can move (Java
 /// `canMoveConditionalTail`).
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "Java two-phase walk kept sequential"
 )]
@@ -142,7 +142,7 @@ pub(super) fn can_move_conditional_tail(
 
 /// Whether a nested tail can be structured (Java
 /// `canStructureNestedTail`).
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "Java two-phase walk kept sequential"
 )]

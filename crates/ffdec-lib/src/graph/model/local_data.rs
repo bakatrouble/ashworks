@@ -120,7 +120,7 @@ impl LocalData {
     /// fields; the ABC constant pool is wrapped
     /// in `constants_avm2`.
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "Java create() arity mirrors the upstream factory"
     )]

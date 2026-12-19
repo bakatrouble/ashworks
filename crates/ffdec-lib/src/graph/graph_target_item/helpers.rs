@@ -128,7 +128,7 @@ pub fn to_string_semicoloned(
 
 /// Java `GraphTargetItem.appendCommands` (line-info placement is
 /// disabled in Java — `useLineInfo = false` — ported as written).
-#[allow(
+#[expect(
     clippy::nonminimal_bool,
     reason = "Java condition ported as written (appendCommands, useLineInfo=false)"
 )]

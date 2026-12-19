@@ -19,8 +19,8 @@ use crate::ir::print_arena::{StmtList, sl_push};
 impl Graph {
     /// Loop-entry/boundary section; returns true when a
     /// break/continue was emitted (main loop ends).
-    #[allow(clippy::too_many_arguments, reason = "Java printGraph locals")]
-    #[allow(
+    #[expect(clippy::too_many_arguments, reason = "Java printGraph locals")]
+    #[expect(
         clippy::cognitive_complexity,
         clippy::too_many_lines,
         reason = "Java printGraph loop-boundary section kept whole"

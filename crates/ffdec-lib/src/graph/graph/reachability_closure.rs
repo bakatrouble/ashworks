@@ -126,8 +126,7 @@ impl Graph {
     /// `None` aborts (substitution, duplicate
     /// `(start, end)` identities, size caps) and the
     /// caller falls back to per-source walks.
-    #[allow(
-        clippy::too_many_arguments,
+    #[expect(
         clippy::too_many_lines,
         reason = "mirrors the Java leadsTo argument list; region collection kept whole"
     )]

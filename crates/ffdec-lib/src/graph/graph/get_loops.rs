@@ -29,7 +29,7 @@ fn opt_ptr_eq(a: Option<&GraphPartRef>, b: &GraphPartRef) -> bool {
 
 impl Graph {
     /// Walks parts detecting loops (Java `getLoopsWalk`).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         clippy::cognitive_complexity,
         clippy::too_many_lines,
@@ -248,12 +248,12 @@ impl Graph {
     /// (most common part), and single-next handling. Returns
     /// `Some(next)` when the walk should tail-continue at that
     /// part (Java `continue loopwalk`).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         clippy::needless_pass_by_value,
         reason = "Java getLoopsWalk branch working set, split by phase"
     )]
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         reason = "three Java branch shapes kept together"
     )]

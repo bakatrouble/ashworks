@@ -19,7 +19,7 @@ type Successors = Vec<(GraphPartRef, Vec<GraphPartRef>)>;
 
 impl LoopDetector {
     /// Java `findNearestCommonPostDominator`.
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "mirrors the 7-argument Java findNearestCommonPostDominator"
     )]

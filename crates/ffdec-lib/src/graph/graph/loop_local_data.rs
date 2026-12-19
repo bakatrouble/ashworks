@@ -52,7 +52,7 @@ pub struct LoopLocalData {
 
 impl LoopLocalData {
     /// Constructs the saved state (Java constructor).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "mirrors the 12-argument Java LoopLocalData constructor"
     )]

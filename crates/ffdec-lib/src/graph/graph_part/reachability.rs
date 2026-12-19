@@ -84,9 +84,8 @@ pub(crate) fn walk_context(loops: &[LoopRef], throw_states: &[ThrowState]) -> Wa
 /// Whether a path exists from `from` to `part` (or reachable-set
 /// collection when `part` is `None` and `reachable_parts` is
 /// `Some`) — Java `hasPathTo`.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
-    clippy::cognitive_complexity,
     reason = "mirrors the 11-argument Java hasPathTo, kept whole"
 )]
 pub fn has_path_to(
@@ -205,7 +204,7 @@ pub fn get_reachable_parts(
 
 /// Whether `from` leads to `part` (Java `GraphPart.leadsTo`),
 /// consulting and populating the graph reachability cache.
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "mirrors the 8-argument Java leadsTo"
 )]
