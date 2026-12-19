@@ -1,5 +1,6 @@
 //! Semantics: Resolver driver: sources in, diagnostics out.
 
+use super::collect_visit::CollectVisitor;
 use super::core::{Resolver, Use, UseKind, is_external_head};
 use super::deps::DefinitionCatalog;
 use super::symbols::{Diagnostic, Resolution, ScopeId, ScopeKind, Severity};
@@ -18,10 +19,8 @@ impl Resolver {
         self.namespace_uris_by_file.push(HashMap::new());
         self.programs.push(program.clone());
         let file_scope = self.push_scope(ScopeKind::File, ScopeId(0), None, file);
-        for pkg in &program.packages {
-            self.collect_package(file, file_scope, pkg);
-        }
-        self.collect_block(file, file_scope, &program.statements);
+        let mut visitor = CollectVisitor::new(self, file, file_scope);
+        asc_parser::visit::Visit::visit_program(&mut visitor, program);
     }
 
     /// Folded `-define` const types for qualified cast types

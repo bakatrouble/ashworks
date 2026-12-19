@@ -15,31 +15,6 @@ use asc_parser::diag::AscCode;
 use asc_parser::lexer::Span;
 
 impl Resolver {
-    /// Collect the qualifier of `ns::name` / `ns::[expr]` as an
-    /// analysis-side namespace use, mirroring
-    /// `FlowAnalyzer.evaluate(QualifiedIdentifierNode)`
-    /// (`FlowAnalyzer.java:225-370`). Deferred to the check phase because
-    /// cross-unit namespace definitions are not known during collection.
-    pub(crate) fn collect_qualified(&mut self, file: usize, scope: ScopeId, q: &Qualified) {
-        if let Some(qual) = &q.qualifier {
-            if let ExprKind::Ident(name) = &qual.kind {
-                self.uses.push(Use {
-                    path: name.clone(),
-                    span: qual.span,
-                    scope,
-                    kind: UseKind::NamespaceQualifier,
-                    receiver: None,
-                    file,
-                });
-            } else {
-                self.collect_expr(file, scope, qual);
-            }
-        }
-        if let Some(computed) = &q.computed {
-            self.collect_expr(file, scope, computed);
-        }
-    }
-
     /// Emit the invalid-context diagnostics that
     /// `FlowAnalyzer.computeNamespaces` raises when the private/protected
     /// namespace stacks are empty (`FlowAnalyzer.java:3084-3127`). The

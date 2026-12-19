@@ -128,21 +128,6 @@ impl Resolver {
         }
     }
 
-    /// Collect one `super(...)` statement: context use above,
-    /// then plain argument collection.
-    pub(crate) fn collect_super_stmt(
-        &mut self,
-        file: usize,
-        scope: ScopeId,
-        span: Span,
-        args: &[Expr],
-    ) {
-        self.note_super_stmt_use(file, scope, span);
-        for arg in args {
-            self.collect_expr(file, scope, arg);
-        }
-    }
-
     /// Finish-time push for one recorded super-context use
     /// (driver dispatch; both kinds are FlowAnalyzer-shaped).
     pub(crate) fn push_super_context(&mut self, use_: &Use) {

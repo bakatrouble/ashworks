@@ -1,21 +1,18 @@
 //! Semantics: collection of member loads (`recv.prop`) and shared
 //! receiver-chain classification for loads, calls, and stores.
 
+use super::collect_visit::CollectVisitor;
 use super::core::{Receiver, Resolver, Use, UseKind};
 use super::symbols::{BindingKind, ScopeId};
 use super::util::after_dot;
 use asc_parser::ast::{Expr, ExprKind, SelectorKind};
 
-impl Resolver {
+impl CollectVisitor<'_> {
     /// Collect one member expression: shared notes/selector collection
     /// plus, for value loads, a [`UseKind::LoadMember`] use.
-    pub(crate) fn collect_member_expr(
-        &mut self,
-        file: usize,
-        scope: ScopeId,
-        expr: &Expr,
-        record_load: bool,
-    ) {
+    pub(crate) fn collect_member_expr(&mut self, expr: &Expr, record_load: bool) {
+        let file = self.file;
+        let scope = self.scope;
         let ExprKind::Member { base, selector } = &expr.kind else {
             return;
         };
@@ -23,11 +20,11 @@ impl Resolver {
         // dotted load; recording the head load separately would
         // double-diagnose the undefined head (master semantics).
         if record_load {
-            if self.note_qualified_chain(file, scope, expr) {
+            if self.resolver.note_qualified_chain(file, scope, expr) {
                 return;
             }
         } else {
-            self.note_qualified_chain(file, scope, expr);
+            self.resolver.note_qualified_chain(file, scope, expr);
         }
         // Plain `=` stores record no load (see `collect_assign_target`):
         // a `this.` store target notes the store-side kind, whose
@@ -39,17 +36,20 @@ impl Resolver {
         } else {
             UseKind::StoreMemberAccess
         };
-        self.note_this_member_access(file, scope, base, selector, kind);
+        self.resolver
+            .note_this_member_access(file, scope, base, selector, kind);
         if record_load && !matches!(base.kind, ExprKind::This) {
-            self.note_member_load(file, scope, base, selector);
+            self.resolver.note_member_load(file, scope, base, selector);
         }
         if let ExprKind::Ident(_) = &base.kind {
-            self.note_member_base(file, base.span);
+            self.resolver.note_member_base(file, base.span);
         }
-        self.collect_expr(file, scope, base);
-        self.collect_selector(file, scope, selector);
+        self.collect_expr(base);
+        self.collect_selector(selector);
     }
+}
 
+impl Resolver {
     pub(crate) fn note_member_load(
         &mut self,
         file: usize,
@@ -73,6 +73,9 @@ impl Resolver {
 
     /// Record a plain dotted chain as one qualified load (see
     /// `qualified_chain` in `collect_expr.rs` for the fold rule).
+
+    /// Record a plain dotted chain as one qualified load (see
+    /// `qualified_chain` in `collect_expr.rs` for the fold rule).
     pub(crate) fn note_qualified_chain(
         &mut self,
         file: usize,
@@ -92,6 +95,14 @@ impl Resolver {
         }
         false
     }
+
+    /// Whether any proper dotted prefix of `parts` (at least head +
+    /// one segment) names a known package: a compilation package,
+    /// a wildcard-import package, or an explicit import's package
+    /// chain — the port-side image of Java's parse-time
+    /// `compound_names` seeding from package/import identifiers
+    /// (`NodeFactory.java:1599,1620` accumulate each package
+    /// identifier string as it is parsed).
 
     /// Whether any proper dotted prefix of `parts` (at least head +
     /// one segment) names a known package: a compilation package,
@@ -126,6 +137,11 @@ impl Resolver {
         }
         false
     }
+
+    /// Receiver chain for a load/call base. `super` (the enclosing
+    /// class's base instance) is recorded here and on the store
+    /// path alike. Plain member segments and casts type the final
+    /// segment from the declared member type.
 
     /// Receiver chain for a load/call base. `super` (the enclosing
     /// class's base instance) is recorded here and on the store
@@ -191,6 +207,10 @@ impl Resolver {
             _ => self.receiver_static(scope, base),
         }
     }
+
+    /// Class-call cast receiver (`T(x)` / `pkg.T(x)`): the callee must
+    /// name a class in scope (a class/interface binding or an import),
+    /// or a dotted package chain whose head is unbound or class-like.
 
     /// Class-call cast receiver (`T(x)` / `pkg.T(x)`): the callee must
     /// name a class in scope (a class/interface binding or an import),
