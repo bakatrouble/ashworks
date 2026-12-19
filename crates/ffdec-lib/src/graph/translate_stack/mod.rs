@@ -29,6 +29,7 @@
 pub mod ir_carry;
 pub mod output;
 pub(crate) mod output_pop;
+pub(crate) mod output_stmt;
 pub mod snapshot;
 
 pub use snapshot::StackSnapshot;
@@ -67,16 +68,16 @@ pub struct TranslateStack {
     pub ir_memo: crate::ir::convert::ConversionMemo,
     /// Path (Java `path`, private).
     path: Option<String>,
-    /// Cached fallback pop item (Java `pop` field, lazily created
-    /// by `getPop()`).
+    /// Cached fallback pop item (Java `pop`, lazy).
     pop: Option<Box<PopItem>>,
-    /// Connected output owned by the stack (Java
-    /// `connectedOutput` list reference).
+    /// Connected output owned by the stack.
     pub connected_output: Option<Vec<Node>>,
-    /// Origin cell of the current connected-output checkout
-    /// (port-only; see the module doc). Set by
-    /// `Graph::stack_set_connected`.
+    /// Origin cell of the connected-output checkout
+    /// (port-only; see module doc).
     pub connected_origin: Option<CmdList>,
+    /// IR connected output + its origin cell (step 7).
+    pub connected_stmt_output: Option<Vec<crate::ir::Stmt>>,
+    pub connected_stmt_origin: Option<crate::ir::print_arena::StmtList>,
     /// Preceding output for `popFromOutput` recursion (Java
     /// `precedingOutput` + `precedingOutputStart`).
     pub preceding_output: Option<(Vec<Node>, usize)>,
@@ -88,8 +89,7 @@ pub struct TranslateStack {
     pub empty_pop_count: i32,
     /// Used by deobfuscation (Java `doNoPushItemsToOutput`).
     pub do_no_push_items_to_output: bool,
-    /// A with/try graph ending normally does not end its enclosing
-    /// stack scope (Java `preserveStackOnScriptEnd`).
+    /// With/try ending does not end enclosing scope.
     pub preserve_stack_on_script_end: bool,
     marks: HashMap<String, Box<dyn GraphTargetItem>>,
     /// Size of the connected output when connected (Java
@@ -131,6 +131,8 @@ impl Clone for TranslateStack {
             // out (sharing it would duplicate items into the
             // cell on every rebind of a cloned stack).
             connected_origin: None,
+            connected_stmt_output: self.connected_stmt_output.clone(),
+            connected_stmt_origin: None,
             preceding_output: self.preceding_output.clone(),
             output_queue: self.output_queue.clone(),
             local_data: self.local_data.clone(),
@@ -175,6 +177,8 @@ impl TranslateStack {
             pop: None,
             connected_output: None,
             connected_origin: None,
+            connected_stmt_output: None,
+            connected_stmt_origin: None,
             preceding_output: None,
             output_queue: Vec::new(),
             local_data: None,

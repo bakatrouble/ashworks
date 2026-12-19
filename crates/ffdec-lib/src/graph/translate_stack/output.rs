@@ -220,7 +220,7 @@ impl TranslateStack {
         output.splice(clen, wrapped, &mut self.output_queue);
     }
 
-    fn discards_stack(&self, item: &dyn GraphTargetItem) -> bool {
+    pub(super) fn discards_stack(&self, item: &dyn GraphTargetItem) -> bool {
         is_exit_item(item)
             && !(self.preserve_stack_on_script_end
                 && item.as_any().downcast_ref::<ScriptEndItem>().is_some())
