@@ -89,6 +89,7 @@ fn build_error_matches_mxmlc_exit_and_streams() {
     let src_arg = src.to_string_lossy().into_owned();
 
     let mut flex_args = flex_base(&dir, "build");
+    flex_args.push("--diagnostics-format=text".to_string());
     flex_args.push(src_arg.clone());
     let (flex_code, flex_out, flex_err) = run_flex(&flex_args);
 
@@ -184,6 +185,7 @@ fn build_two_positionals_delegates_only_one_source_rule() {
     let b_arg = b.to_string_lossy().into_owned();
 
     let mut flex_args = flex_base(&dir, "build");
+    flex_args.push("--diagnostics-format=text".to_string());
     flex_args.extend(to_owned(&[&a_arg, &b_arg]));
     let (flex_code, flex_out, flex_err) = run_flex(&flex_args);
 
@@ -265,7 +267,8 @@ fn build_no_target_delegates_missing_target_rule() {
     // (MustSpecifyTarget, or flex.toml discovery from the shared
     // cwd) is flex's answer verbatim.
     let dir = scratch("build-none");
-    let flex_args = flex_base(&dir, "build");
+    let mut flex_args = flex_base(&dir, "build");
+    flex_args.push("--diagnostics-format=text".to_string());
     let (flex_code, flex_out, flex_err) = run_flex(&flex_args);
     let mxmlc_args = mxmlc_base(&dir);
     let (mx_code, mx_out, mx_err) = run_mxmlc(&mxmlc_args);

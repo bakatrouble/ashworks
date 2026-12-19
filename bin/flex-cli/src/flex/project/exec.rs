@@ -130,11 +130,12 @@ fn cli_scalars(parts: &Parts<'_>) -> HashSet<&'static str> {
 /// Run one `flex build|check|dump-config` invocation under the
 /// project file at `project_path` (explicit or discovered —
 /// [`super::resolve_project_path`] already applied).
-pub fn run_project(
+pub(crate) fn run_project(
     command: &Command,
     project_path: &Path,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    diag: crate::flex::diag_render::ModernDiag,
 ) -> ExitCode {
     let Some(parts) = parts(command) else {
         return ExitCode::from(2);
@@ -191,6 +192,7 @@ pub fn run_project(
             positionals,
             stdout,
             stderr,
+            diag,
         );
     }
     run_targets(
@@ -204,5 +206,6 @@ pub fn run_project(
         specs,
         stdout,
         stderr,
+        diag,
     )
 }

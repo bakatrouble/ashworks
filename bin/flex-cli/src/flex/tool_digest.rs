@@ -60,6 +60,12 @@ pub struct DigestArgs {
     /// are forwarded verbatim).
     #[arg(long)]
     pub json: bool,
+
+    /// Diagnostics render format (modern `flex` surface,
+    /// FLEX-325; consumed by this front end, never forwarded
+    /// to the library argv).
+    #[arg(long = "diagnostics-format", value_name = "format", value_parser = ["pretty", "short", "json", "text"])]
+    pub diagnostics_format: Option<String>,
 }
 
 /// The legacy argv equivalent of the modern args (canonical
@@ -79,12 +85,14 @@ pub(crate) fn run(
     args: &DigestArgs,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    diag: super::diag_render::ModernDiag,
 ) -> ExitCode {
     let translated = legacy_argv(args);
     if !args.json {
-        return kit_bridge::run_kit(flex_digest::run, &translated, stdout, stderr);
+        return kit_bridge::run_kit(flex_digest::run, &translated, stdout, stderr, diag);
     }
-    let (code, captured_out, captured_err) = kit_bridge::capture_kit(flex_digest::run, &translated);
+    let (code, captured_out, captured_err) =
+        kit_bridge::capture_kit(flex_digest::run, &translated, diag);
     let _ = write!(stderr, "{captured_err}");
     let updated_line = captured_out
         .lines()

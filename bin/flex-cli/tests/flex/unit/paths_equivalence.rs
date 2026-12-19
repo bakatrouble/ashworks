@@ -170,6 +170,7 @@ fn missing_theme_delegates_pipeline_error() {
     let src_arg = src.display().to_string();
 
     let mut flex_args = flex_base(&dir, "build");
+    flex_args.push("--diagnostics-format=text".to_string());
     flex_args.extend(to_owned(&["--theme", &missing, &src_arg]));
     let (flex_code, flex_out, flex_err) = run_flex(&flex_args);
 

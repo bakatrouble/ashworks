@@ -188,6 +188,12 @@ pub struct AscArgs {
     /// forwards verbatim).
     #[arg(long)]
     pub json: bool,
+
+    /// Diagnostics render format (modern `flex` surface,
+    /// FLEX-325; consumed by this front end, never forwarded
+    /// to the library argv).
+    #[arg(long = "diagnostics-format", value_name = "format", value_parser = ["pretty", "short", "json", "text"])]
+    pub diagnostics_format: Option<String>,
 }
 
 /// The typed `Options` snapshot for one modern invocation
@@ -265,6 +271,7 @@ pub(crate) fn run(
     args: &AscArgs,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    diag: super::diag_render::ModernDiag,
 ) -> ExitCode {
     let snapshot = options(args);
     let files: Vec<(String, Options)> = if args.test {
@@ -280,6 +287,8 @@ pub(crate) fn run(
         let mut captured_err: Vec<u8> = Vec::new();
         let os_args: Vec<std::ffi::OsString> = Vec::new();
         let mut inv = flex_cli_kit::Invocation::new(os_args, &mut captured_out, &mut captured_err);
+        let (format, color) = diag.kit();
+        inv.set_report_format(format, color);
         let code = flex_asc::run(&mut inv, &files).as_u8();
         let out_text = String::from_utf8_lossy(&captured_out).into_owned();
         let err_text = String::from_utf8_lossy(&captured_err).into_owned();
@@ -298,6 +307,8 @@ pub(crate) fn run(
     let mut out = FmtWriter::new(stdout);
     let mut err = FmtWriter::new(stderr);
     let mut inv = flex_cli_kit::Invocation::new(Vec::new(), &mut out, &mut err);
+    let (format, color) = diag.kit();
+    inv.set_report_format(format, color);
     let code = flex_asc::run(&mut inv, &files);
     let _ = out.flush();
     let _ = err.flush();

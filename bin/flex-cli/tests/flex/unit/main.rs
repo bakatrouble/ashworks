@@ -31,6 +31,7 @@ mod help_and_translate;
 mod help_parity;
 mod library_equivalence;
 mod paths_equivalence;
+mod pretty_diag;
 mod project_toml;
 mod swc_equivalence;
 mod swc_remainder_equivalence;

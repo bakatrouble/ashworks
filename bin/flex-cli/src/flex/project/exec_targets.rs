@@ -109,6 +109,7 @@ pub(crate) fn run_filespec(
     positionals: &[String],
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    diag: crate::flex::diag_render::ModernDiag,
 ) -> ExitCode {
     let effective = if positionals.len() == 1 {
         let one_abs = absolutize_lexical(cwd, Path::new(&positionals[0]));
@@ -120,6 +121,7 @@ pub(crate) fn run_filespec(
     } else {
         defaults_target(project, project_dir, positionals[0].clone())
     };
+    let diag = diag.with_project_format(effective.compiler.diagnostics_format.as_deref());
     let mut groups = super::groups::options_groups(&effective);
     crate::flex::groups_merge::merge_cli_over(&mut groups, segment);
     groups.file_specs = positionals.to_vec();
@@ -127,9 +129,9 @@ pub(crate) fn run_filespec(
         let mut argv = options_argv(&effective, scalars);
         argv.extend(cli_segment.iter().cloned());
         shield(&mut argv, positionals);
-        return crate::flex::run_facade_app(&argv, stdout, stderr);
+        return crate::flex::run_facade_app(&argv, stdout, stderr, diag);
     }
-    crate::flex::run_typed_app(groups, stdout, stderr)
+    crate::flex::run_typed_app(groups, stdout, stderr, diag)
 }
 
 /// No CLI file-spec: select targets by `--target <name>` (in
@@ -151,6 +153,7 @@ pub(crate) fn run_targets(
     selection: &[String],
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    diag: crate::flex::diag_render::ModernDiag,
 ) -> ExitCode {
     let targets = match apply_selection(project.resolved_targets(project_dir), selection) {
         Ok(targets) => targets,
@@ -191,15 +194,17 @@ pub(crate) fn run_targets(
         }
         let code = match target.kind {
             TargetKind::Library => {
+                let diag = diag.with_project_format(target.compiler.diagnostics_format.as_deref());
                 let mut base = super::groups::library_base_groups(target);
                 let seg = super::groups::segment_lib_groups(segment);
                 crate::flex::groups_merge::merge_lib_over(&mut base, &seg);
-                crate::flex::run_typed_lib(base, stdout, stderr)
+                crate::flex::run_typed_lib(base, stdout, stderr, diag)
             }
             // XFL targets compile through the application
             // file-spec path, whose producer detects XFL
             // packages (archive extension or DOMDocument.xml).
             TargetKind::Application | TargetKind::Xfl => {
+                let diag = diag.with_project_format(target.compiler.diagnostics_format.as_deref());
                 let mut groups = super::groups::options_groups(target);
                 crate::flex::groups_merge::merge_cli_over(&mut groups, segment);
                 groups.file_specs = vec![target.main.clone()];
@@ -207,9 +212,9 @@ pub(crate) fn run_targets(
                     let mut argv = options_argv(target, scalars);
                     argv.extend(cli_segment.iter().cloned());
                     argv.push(target.main.clone());
-                    crate::flex::run_facade_app(&argv, stdout, stderr)
+                    crate::flex::run_facade_app(&argv, stdout, stderr, diag)
                 } else {
-                    crate::flex::run_typed_app(groups, stdout, stderr)
+                    crate::flex::run_typed_app(groups, stdout, stderr, diag)
                 }
             }
         };

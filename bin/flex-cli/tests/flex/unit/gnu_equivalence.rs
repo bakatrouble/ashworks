@@ -276,7 +276,7 @@ fn help_pins_shared_def_text_and_remainder_text() {
         "Flex framework directory (`application.home/frameworks`, else `FLEX_HOME`, else `\".\"`). Env layer: `$FLEX_HOME` gains the `frameworks` segment (`env_suffix`); the launcher's `+flexlib=` token normalizes to this flag (see `normalize`).",
         "Config name (default `flex`) for the default config path.",
         "Target player version (Java `-target-player`).",
-        "Diagnostics format: `text` (default), `json` or `sarif`.",
+        "Diagnostics format: `text` (default), `json`, `sarif`, or the modern `pretty`/`short` renderings.",
         // flex-only groups keep the former flex help text.
         "exactly like `mxmlc --load-config`",
         "Translated to the pipeline's `--compiler.library-path`",

@@ -92,6 +92,7 @@ fn font_alias_style_and_default_mode_match_legacy() {
         "--italic".into(),
         "-o".into(),
         out_m.to_string_lossy().into_owned(),
+        "--diagnostics-format=text".into(),
     ]);
     assert_eq!(
         exit_n(code_m),
@@ -109,7 +110,12 @@ fn font_alias_style_and_default_mode_match_legacy() {
 #[test]
 fn font_explicit_define_font4_on_glyf_matches_legacy_gate() {
     let (code_l, _stdout_l, err_l) = run_legacy_font(&["-4".into(), roboto_ttf()]);
-    let (code_m, _stdout_m, err_m) = run_flex(&["font".into(), roboto_ttf(), "-4".into()]);
+    let (code_m, _stdout_m, err_m) = run_flex(&[
+        "font".into(),
+        roboto_ttf(),
+        "-4".into(),
+        "--diagnostics-format=text".into(),
+    ]);
     assert_eq!(exit_n(code_m), u32::try_from(code_l).unwrap_or(99));
     assert_eq!(err_m, err_l);
     assert_eq!(exit_n(code_m), 1);

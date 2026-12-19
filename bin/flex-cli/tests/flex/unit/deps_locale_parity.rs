@@ -335,6 +335,7 @@ fn locale_missing_source_dir_matches_legacy() {
         "de_DE".into(),
         "--flexlib".into(),
         sdk.to_string_lossy().into_owned(),
+        "--diagnostics-format=text".into(),
     ]);
     assert_eq!(exit_n(code_m), u32::try_from(code_l).unwrap_or(99));
     assert_eq!(out_m, out_l);

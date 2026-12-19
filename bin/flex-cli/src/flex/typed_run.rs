@@ -6,6 +6,8 @@
 
 use std::process::ExitCode;
 
+use super::diag_render::{ModernDiag, emit_stderr, write_simple_error};
+
 /// Materialize typed-compile artifacts to disk (FLEX-316 slice
 /// 1 made `compile_typed` emission in-memory; this front end is
 /// a CLI, so its outputs land on disk like the legacy bins —
@@ -16,9 +18,10 @@ fn materialize_artifacts(
     result: &flex_compiler::CompileResult,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    diag: ModernDiag,
 ) -> ExitCode {
     let _ = write!(stdout, "{}", result.stdout);
-    let _ = write!(stderr, "{}", result.stderr);
+    emit_stderr(&result.diagnostics, &result.stderr, diag, stderr);
     if result.check_only {
         return ExitCode::SUCCESS;
     }
@@ -32,7 +35,11 @@ fn materialize_artifacts(
             .map_or(Ok(()), std::fs::create_dir_all)
             .and_then(|()| std::fs::write(path, &artifact.bytes));
         if let Err(error) = written {
-            let _ = writeln!(stderr, "Error: cannot write '{}': {error}", path.display());
+            write_simple_error(
+                stderr,
+                diag,
+                &format!("cannot write '{}': {error}", path.display()),
+            );
             return ExitCode::from(2);
         }
     }
@@ -45,12 +52,13 @@ pub(crate) fn run_typed_app(
     groups: flex_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    diag: ModernDiag,
 ) -> ExitCode {
     match flex_compiler::compile_typed(&flex_compiler::CompileRequest::application(groups)) {
-        Ok(result) => materialize_artifacts(&result, stdout, stderr),
+        Ok(result) => materialize_artifacts(&result, stdout, stderr, diag),
         Err(diagnostics) => {
             let _ = write!(stdout, "{}", diagnostics.stdout());
-            let _ = write!(stderr, "{}", diagnostics.stderr());
+            emit_stderr(diagnostics.records(), diagnostics.stderr(), diag, stderr);
             ExitCode::from(diagnostics.exit_code())
         }
     }
@@ -62,12 +70,13 @@ pub(crate) fn run_typed_lib(
     args: flex_compiler::compc::args::CompcArgs,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    diag: ModernDiag,
 ) -> ExitCode {
     match flex_compiler::compile_typed(&flex_compiler::CompileRequest::library(args)) {
-        Ok(result) => materialize_artifacts(&result, stdout, stderr),
+        Ok(result) => materialize_artifacts(&result, stdout, stderr, diag),
         Err(diagnostics) => {
             let _ = write!(stdout, "{}", diagnostics.stdout());
-            let _ = write!(stderr, "{}", diagnostics.stderr());
+            emit_stderr(diagnostics.records(), diagnostics.stderr(), diag, stderr);
             ExitCode::from(diagnostics.exit_code())
         }
     }
@@ -85,12 +94,14 @@ pub(crate) fn run_facade_app(
     argv: &[String],
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    diag: ModernDiag,
 ) -> ExitCode {
     let mut captured_stdout = String::new();
     let mut captured_stderr = String::new();
     let code = flex_compiler::mxmlc::cli::run(argv, &mut captured_stdout, &mut captured_stderr);
     let _ = write!(stdout, "{captured_stdout}");
-    let _ = write!(stderr, "{captured_stderr}");
+    let records = flex_compiler::parse_text_diagnostics(&captured_stderr);
+    emit_stderr(&records, &captured_stderr, diag, stderr);
     code
 }
 

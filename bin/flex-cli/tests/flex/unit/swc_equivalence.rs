@@ -139,6 +139,7 @@ fn build_with_swc_lists_matches_mxmlc() {
     let src_arg = src.display().to_string();
 
     let mut flex_args = flex_base(&dir, "build");
+    flex_args.push("--diagnostics-format=text".to_string());
     flex_args.extend(to_owned(&["--output", &out_arg]));
     flex_args.extend(flex_swc_args());
     flex_args.push(src_arg.clone());
@@ -180,6 +181,7 @@ fn check_with_swc_lists_matches_mxmlc() {
     let src_arg = src.display().to_string();
 
     let mut flex_args = flex_base(&dir, "check");
+    flex_args.push("--diagnostics-format=text".to_string());
     flex_args.extend(flex_swc_args());
     flex_args.push(src_arg.clone());
     let (flex_code, flex_out, flex_err) = run_flex(&flex_args);
@@ -213,6 +215,7 @@ fn missing_include_library_delegates_pipeline_error() {
     let src_arg = src.display().to_string();
 
     let mut flex_args = flex_base(&dir, "build");
+    flex_args.push("--diagnostics-format=text".to_string());
     flex_args.extend(to_owned(&["--include-libraries", &missing, &src_arg]));
     let (flex_code, flex_out, flex_err) = run_flex(&flex_args);
 
@@ -246,6 +249,7 @@ fn invalid_rsl_domain_delegates_pipeline_validation() {
     let src_arg = src.display().to_string();
 
     let mut flex_args = flex_base(&dir, "build");
+    flex_args.push("--diagnostics-format=text".to_string());
     flex_args.extend(to_owned(&["--rsl-domain", "a.swc,bogus", &src_arg]));
     let (flex_code, flex_out, flex_err) = run_flex(&flex_args);
 

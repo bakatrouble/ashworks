@@ -140,6 +140,7 @@ fn dump_config_missing_target_file_matches_mxmlc() {
     let dump_arg = dump.to_string_lossy().into_owned();
 
     let mut flex_args = flex_base(&dir, "dump-config");
+    flex_args.push("--diagnostics-format=text".to_string());
     flex_args.extend(to_owned(&["-o", &dump_arg, &missing_arg]));
     let (flex_code, flex_out, flex_err) = run_flex(&flex_args);
     let flex_dump = std::fs::read(&dump).expect("flex wrote the dump before failing");
@@ -173,6 +174,7 @@ fn dump_config_targetless_writes_no_dump_like_mxmlc() {
     let dump_arg = dump.to_string_lossy().into_owned();
 
     let mut flex_args = flex_base(&dir, "dump-config");
+    flex_args.push("--diagnostics-format=text".to_string());
     flex_args.extend(to_owned(&["-o", &dump_arg]));
     let (flex_code, flex_out, flex_err) = run_flex(&flex_args);
     assert!(!dump.exists(), "flex targetless dump-config wrote a dump");

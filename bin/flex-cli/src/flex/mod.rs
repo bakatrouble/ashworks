@@ -30,6 +30,7 @@
 pub mod args;
 pub mod compiler_flags;
 pub mod config_args;
+pub(crate) mod diag_render;
 pub mod fmt_lint;
 pub(crate) mod groups;
 pub(crate) mod groups_merge;
@@ -60,6 +61,60 @@ pub(crate) use typed_run::{run_facade_app, run_typed_app, run_typed_lib};
 
 fn parse(raw: &[String]) -> Result<Cli, clap::Error> {
     Cli::try_parse_from(std::iter::once("flex".to_string()).chain(raw.iter().cloned()))
+}
+
+/// Resolve the diagnostics mode for one parsed invocation
+/// (FLEX-325): pipeline subcommands re-render captured
+/// records unless json/sarif/text was named; kit-tool
+/// subcommands carry their format on the `Invocation`;
+/// `doc`/`fmt`/`lint`/`debug` runners write their own
+/// diagnostic text and keep it (see
+/// `docs/workflow/pretty-diagnostics.md` gaps).
+fn command_diag(command: &Command, color: bool) -> diag_render::ModernDiag {
+    use diag_render::ModernDiag;
+    match command {
+        Command::Build(args) => ModernDiag::pipeline(
+            args.common.diagnostics.diagnostics_format.as_deref(),
+            args.common.remainder.json,
+            color,
+        ),
+        Command::Check(args) => ModernDiag::pipeline(
+            args.common.diagnostics.diagnostics_format.as_deref(),
+            args.common.remainder.json,
+            color,
+        ),
+        Command::DumpConfig(args) => ModernDiag::pipeline(
+            args.common.diagnostics.diagnostics_format.as_deref(),
+            args.common.remainder.json,
+            color,
+        ),
+        Command::Library(args) => ModernDiag::pipeline(
+            args.diagnostics.diagnostics_format.as_deref(),
+            args.json,
+            color,
+        ),
+        Command::Digest(args) => {
+            ModernDiag::for_kit(args.diagnostics_format.as_deref(), args.json, color)
+        }
+        Command::Deps(args) => {
+            ModernDiag::for_kit(args.diagnostics_format.as_deref(), args.json, color)
+        }
+        Command::Font(args) => {
+            ModernDiag::for_kit(args.diagnostics_format.as_deref(), args.json, color)
+        }
+        Command::Locale(args) => {
+            ModernDiag::for_kit(args.diagnostics_format.as_deref(), false, color)
+        }
+        Command::Asc(args) => {
+            ModernDiag::for_kit(args.diagnostics_format.as_deref(), args.json, color)
+        }
+        Command::ConvertConfig(_)
+        | Command::Doc(_)
+        | Command::Fmt(_)
+        | Command::Lint(_)
+        | Command::Debug(_)
+        | Command::Completions(_) => ModernDiag::pipeline(None, false, color),
+    }
 }
 
 /// Parse `raw` (argv without the program name) as a `flex`
@@ -168,6 +223,7 @@ fn run_inner(
         Ok(parsed) => parsed,
         Err(error) => return render_clap_error(&error, stdout, stderr),
     };
+    let diag = command_diag(&parsed.command, flex_cli_kit::color_enabled_for_stderr());
     if let Command::Completions(args) = &parsed.command {
         let mut buf: Vec<u8> = Vec::new();
         generate_completions(args.shell, &mut buf);
@@ -187,19 +243,19 @@ fn run_inner(
     // libraries directly (never the compile pipeline, never the
     // project layer).
     if let Command::Digest(args) = &parsed.command {
-        return tool_digest::run(args, stdout, stderr);
+        return tool_digest::run(args, stdout, stderr, diag);
     }
     if let Command::Font(args) = &parsed.command {
-        return tool_font::run(args, stdout, stderr);
+        return tool_font::run(args, stdout, stderr, diag);
     }
     if let Command::Deps(args) = &parsed.command {
-        return tool_deps::run(args, stdout, stderr);
+        return tool_deps::run(args, stdout, stderr, diag);
     }
     if let Command::Locale(args) = &parsed.command {
-        return tool_locale::run(args, stdout, stderr);
+        return tool_locale::run(args, stdout, stderr, diag);
     }
     if let Command::Asc(args) = &parsed.command {
-        return tool_asc::run(args, stdout, stderr);
+        return tool_asc::run(args, stdout, stderr, diag);
     }
     if let Command::Doc(args) = &parsed.command {
         return tool_doc::run(args, stdout, stderr);
@@ -214,13 +270,13 @@ fn run_inner(
     if let Some((explicit, no_project)) = project_inputs(&parsed.command) {
         let cwd = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
         if let Some(path) = project::resolve_project_path(explicit, no_project, &cwd) {
-            return project::exec::run_project(&parsed.command, &path, stdout, stderr);
+            return project::exec::run_project(&parsed.command, &path, stdout, stderr, diag);
         }
         // No project file in play: a bare `flex build`/`check`
         // inside an XFL project directory (one carrying
         // `DOMDocument.xml`) compiles that directory, exactly
         // as naming it on the command line would.
-        if let Some(code) = run_xfl_cwd(&parsed.command, &cwd, stdout, stderr) {
+        if let Some(code) = run_xfl_cwd(&parsed.command, &cwd, stdout, stderr, diag) {
             return code;
         }
     }
@@ -228,19 +284,19 @@ fn run_inner(
     // argv generation. The convert-config front-end mode and
     // empty-PathBuf rejections keep the legacy argv delegation.
     match &parsed.command {
-        Command::Library(args) => run_typed_lib(groups::library_groups(args), stdout, stderr),
+        Command::Library(args) => run_typed_lib(groups::library_groups(args), stdout, stderr, diag),
         Command::ConvertConfig(_) => {
             let argv = translate::command_argv(&parsed.command);
-            run_facade_app(&argv, stdout, stderr)
+            run_facade_app(&argv, stdout, stderr, diag)
         }
         _ => {
             let mut groups = groups::command_groups(&parsed.command);
             groups.invocation.project = None;
             if groups::has_empty_path_field(&groups) {
                 let argv = translate::command_argv(&parsed.command);
-                run_facade_app(&argv, stdout, stderr)
+                run_facade_app(&argv, stdout, stderr, diag)
             } else {
-                run_typed_app(groups, stdout, stderr)
+                run_typed_app(groups, stdout, stderr, diag)
             }
         }
     }
@@ -259,6 +315,7 @@ fn run_xfl_cwd(
     cwd: &std::path::Path,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    diag: diag_render::ModernDiag,
 ) -> Option<ExitCode> {
     let (positionals, specs) = match command {
         Command::Build(args) => (&args.targets, &args.common.remainder.target),
@@ -289,9 +346,9 @@ fn run_xfl_cwd(
     if groups::has_empty_path_field(&groups) {
         let mut argv = translate::command_argv(command);
         argv.push(cwd.to_string_lossy().into_owned());
-        return Some(run_facade_app(&argv, stdout, stderr));
+        return Some(run_facade_app(&argv, stdout, stderr, diag));
     }
-    Some(run_typed_app(groups, stdout, stderr))
+    Some(run_typed_app(groups, stdout, stderr, diag))
 }
 
 /// The `(explicit --project, --no-project)` inputs of a pipeline

@@ -257,6 +257,7 @@ fn library_no_includes_delegates_compc_diagnostic() {
         "library",
         &flexlib_arg(&flexlib),
         &format!("--output={out_arg}"),
+        "--diagnostics-format=text",
     ]);
     let (flex_code, flex_out, flex_err) = run_flex(&flex_args);
 
@@ -284,6 +285,7 @@ fn library_missing_output_delegates_compc_diagnostic() {
         &flexlib_arg(&flexlib),
         &format!("--source-path={src_arg}"),
         "--include-classes=com.acme.Base",
+        "--diagnostics-format=text",
     ]);
     let (flex_code, flex_out, flex_err) = run_flex(&flex_args);
 

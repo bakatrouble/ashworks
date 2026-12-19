@@ -287,6 +287,7 @@ fn greedy_pair_space_form_delegates_missing_target() {
     let src_arg = src.display().to_string();
 
     let mut flex_args = flex_base(&dir, "build");
+    flex_args.push("--diagnostics-format=text".to_string());
     flex_args.extend(to_owned(&["--default-size", "800", &src_arg]));
     let (flex_code, flex_out, flex_err) = run_flex(&flex_args);
 
@@ -315,6 +316,7 @@ fn invalid_background_color_delegates_pipeline_error() {
     let src_arg = src.display().to_string();
 
     let mut flex_args = flex_base(&dir, "build");
+    flex_args.push("--diagnostics-format=text".to_string());
     flex_args.extend(to_owned(&["--default-background-color=red", &src_arg]));
     let (flex_code, flex_out, flex_err) = run_flex(&flex_args);
 

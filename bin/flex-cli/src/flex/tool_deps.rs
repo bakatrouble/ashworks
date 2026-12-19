@@ -152,6 +152,12 @@ pub struct DepsArgs {
     /// diagnostics are forwarded verbatim).
     #[arg(long)]
     pub json: bool,
+
+    /// Diagnostics render format (modern `flex` surface,
+    /// FLEX-325; consumed by this front end, never forwarded
+    /// to the library argv).
+    #[arg(long = "diagnostics-format", value_name = "format", value_parser = ["pretty", "short", "json", "text"])]
+    pub diagnostics_format: Option<String>,
 }
 
 fn each(sink: &mut Vec<String>, name: &str, values: &[String]) {
@@ -278,13 +284,14 @@ pub(crate) fn run(
     args: &DepsArgs,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    diag: super::diag_render::ModernDiag,
 ) -> ExitCode {
     let translated = legacy_argv(args);
     if !args.json {
-        return kit_bridge::run_kit(flex_swc_deps::run, &translated, stdout, stderr);
+        return kit_bridge::run_kit(flex_swc_deps::run, &translated, stdout, stderr, diag);
     }
     let (code, captured_out, captured_err) =
-        kit_bridge::capture_kit(flex_swc_deps::run, &translated);
+        kit_bridge::capture_kit(flex_swc_deps::run, &translated, diag);
     match (code, parse_dump(&captured_out)) {
         (0, Some(swcs)) => {
             let _ = write!(stderr, "{captured_err}");

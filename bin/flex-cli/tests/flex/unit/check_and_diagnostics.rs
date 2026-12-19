@@ -47,6 +47,7 @@ fn check_error_matches_mxmlc_check() {
     let src_arg = src.to_string_lossy().into_owned();
 
     let mut flex_args = flex_base(&dir, "check");
+    flex_args.push("--diagnostics-format=text".to_string());
     flex_args.push(src_arg.clone());
     let (flex_code, flex_out, flex_err) = run_flex(&flex_args);
 
@@ -78,6 +79,7 @@ fn check_multi_target_matches_mxmlc_check_and_writes_nothing() {
     );
 
     let mut flex_args = flex_base(&dir, "check");
+    flex_args.push("--diagnostics-format=text".to_string());
     flex_args.extend(to_owned(&[
         &format!("--target={spec_good}"),
         &format!("--target={spec_missing}"),

@@ -105,6 +105,12 @@ pub struct FontArgs {
     /// ride in the document).
     #[arg(long)]
     pub json: bool,
+
+    /// Diagnostics render format (modern `flex` surface,
+    /// FLEX-325; consumed by this front end, never forwarded
+    /// to the library argv).
+    #[arg(long = "diagnostics-format", value_name = "format", value_parser = ["pretty", "short", "json", "text"])]
+    pub diagnostics_format: Option<String>,
 }
 
 /// The library's typed args for one modern invocation.
@@ -144,7 +150,9 @@ pub(crate) fn run(
     args: &FontArgs,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    diag: super::diag_render::ModernDiag,
 ) -> ExitCode {
+    let (diag_format, diag_color) = diag.kit();
     let started = Instant::now();
     let parsed = library_args(args);
     let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
@@ -172,7 +180,15 @@ pub(crate) fn run(
                 return json_error(stdout, &message);
             }
             let _ = write!(stdout, "{}", flex_fontswf::help::BANNER);
-            let _ = writeln!(stderr, "Error: {message}");
+            let _ = writeln!(
+                stderr,
+                "{}",
+                flex_cli_kit::render_diagnostic(
+                    &flex_cli_kit::Diagnostic::error(&message),
+                    diag_format,
+                    diag_color
+                )
+            );
             return ExitCode::from(1);
         }
     };
@@ -193,7 +209,15 @@ pub(crate) fn run(
                 if args.json {
                     return json_error(stdout, &message);
                 }
-                let _ = writeln!(stderr, "Error: {message}");
+                let _ = writeln!(
+                    stderr,
+                    "{}",
+                    flex_cli_kit::render_diagnostic(
+                        &flex_cli_kit::Diagnostic::error(&message),
+                        diag_format,
+                        diag_color
+                    )
+                );
                 return ExitCode::from(1);
             }
             if args.json {
@@ -218,7 +242,15 @@ pub(crate) fn run(
                 return ExitCode::SUCCESS;
             }
             for warning in &built.warnings {
-                let _ = writeln!(stderr, "Warning: {warning}");
+                let _ = writeln!(
+                    stderr,
+                    "{}",
+                    flex_cli_kit::render_diagnostic(
+                        &flex_cli_kit::Diagnostic::warning(warning),
+                        diag_format,
+                        diag_color
+                    )
+                );
             }
             let _ = writeln!(
                 stdout,
@@ -232,7 +264,15 @@ pub(crate) fn run(
             if args.json {
                 return json_error(stdout, &message);
             }
-            let _ = writeln!(stderr, "Error: {message}");
+            let _ = writeln!(
+                stderr,
+                "{}",
+                flex_cli_kit::render_diagnostic(
+                    &flex_cli_kit::Diagnostic::error(&message),
+                    diag_format,
+                    diag_color
+                )
+            );
             ExitCode::from(1)
         }
     }

@@ -51,6 +51,12 @@ pub struct LocaleArgs {
     /// Falls back to `$FLEX_HOME` when absent.
     #[arg(long = "flexlib", value_name = "path")]
     pub flexlib: Option<String>,
+
+    /// Diagnostics render format (modern `flex` surface,
+    /// FLEX-325; consumed by this front end, never forwarded
+    /// to the library argv).
+    #[arg(long = "diagnostics-format", value_name = "format", value_parser = ["pretty", "short", "json", "text"])]
+    pub diagnostics_format: Option<String>,
 }
 
 /// Run `flex locale`: delegate to the `flex-copylocale`
@@ -59,6 +65,7 @@ pub(crate) fn run(
     args: &LocaleArgs,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    diag: super::diag_render::ModernDiag,
 ) -> ExitCode {
     let mut out = FmtWriter::new(stdout);
     let mut err = FmtWriter::new(stderr);
@@ -71,6 +78,8 @@ pub(crate) fn run(
         None => flex_cli_kit::Env::default(),
     };
     let mut inv = flex_cli_kit::Invocation::with_env(os_args, &mut out, &mut err, env);
+    let (format, color) = diag.kit();
+    inv.set_report_format(format, color);
     let mut compc =
         |cargs: &[String], cout: &mut dyn std::io::Write, cerr: &mut dyn std::io::Write| {
             // `CopyLocale.compileSWC` drops the compc result

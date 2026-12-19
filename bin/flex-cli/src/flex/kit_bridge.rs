@@ -80,17 +80,22 @@ pub(crate) type KitTool = fn(&mut flex_cli_kit::Invocation<'_>) -> flex_cli_kit:
 
 /// Run a kit tool over `argv` (without argv[0]) directly onto
 /// the caller's streams; the kit exit code maps to the process
-/// code verbatim.
+/// code verbatim. `diag` sets the invocation's diagnostics
+/// format (the modern `flex` resolution; legacy standalone
+/// binaries never route here and keep `JavaText`).
 pub(crate) fn run_kit(
     tool: KitTool,
     argv: &[String],
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    diag: crate::flex::diag_render::ModernDiag,
 ) -> ExitCode {
     let mut out = FmtWriter::new(stdout);
     let mut err = FmtWriter::new(stderr);
     let os_args: Vec<std::ffi::OsString> = argv.iter().map(std::ffi::OsString::from).collect();
     let mut inv = flex_cli_kit::Invocation::new(os_args, &mut out, &mut err);
+    let (format, color) = diag.kit();
+    inv.set_report_format(format, color);
     let code = tool(&mut inv);
     let _ = out.flush();
     let _ = err.flush();
@@ -99,11 +104,17 @@ pub(crate) fn run_kit(
 
 /// Run a kit tool over `argv` into memory; returns
 /// `(exit_code, stdout, stderr)` as lossy text.
-pub(crate) fn capture_kit(tool: KitTool, argv: &[String]) -> (u8, String, String) {
+pub(crate) fn capture_kit(
+    tool: KitTool,
+    argv: &[String],
+    diag: crate::flex::diag_render::ModernDiag,
+) -> (u8, String, String) {
     let mut out: Vec<u8> = Vec::new();
     let mut err: Vec<u8> = Vec::new();
     let os_args: Vec<std::ffi::OsString> = argv.iter().map(std::ffi::OsString::from).collect();
     let mut inv = flex_cli_kit::Invocation::new(os_args, &mut out, &mut err);
+    let (format, color) = diag.kit();
+    inv.set_report_format(format, color);
     let code = tool(&mut inv).as_u8();
     (
         code,

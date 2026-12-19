@@ -238,6 +238,7 @@ fn unwritable_resource_bundle_list_delegates_warning() {
     let src_arg = src.display().to_string();
 
     let mut flex_args = flex_base(&dir, "build");
+    flex_args.push("--diagnostics-format=text".to_string());
     flex_args.extend(to_owned(&["--resource-bundle-list", &list_arg, &src_arg]));
     let (flex_code, flex_out, flex_err) = run_flex(&flex_args);
 
