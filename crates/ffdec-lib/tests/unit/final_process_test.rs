@@ -9,7 +9,6 @@
 use ffdec_lib::graph::graph::Graph;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::loop_::Loop;
-use ffdec_lib::graph::model::break_item::BreakItem;
 use ffdec_lib::graph::model::continue_item::ContinueItem;
 use ffdec_lib::graph::model::duplicate_item::DuplicateItem;
 use ffdec_lib::graph::model::duplicate_source_item::DuplicateSourceItem;
@@ -21,7 +20,6 @@ use ffdec_lib::graph::model::pop_item::PopItem;
 use ffdec_lib::graph::model::push_item::PushItem;
 use ffdec_lib::graph::model::script_end_item::ScriptEndItem;
 use ffdec_lib::graph::model::set_temporary_item::SetTemporaryItem;
-use ffdec_lib::graph::model::switch_item::SwitchItem;
 use ffdec_lib::graph::model::true_item::TrueItem;
 use ffdec_lib::graph::model::while_item::WhileItem;
 
@@ -121,51 +119,63 @@ fn process_if_gotos_merges_branch_gotos() {
 
 #[test]
 fn propagate_breaks_retargets_inner_switch_breaks() {
-    let mut graph = graph();
-    let inner_loop = Loop::new(9, None, None);
-    let inner = SwitchItem::new(
-        None,
-        None,
-        None,
-        inner_loop,
-        true_box(),
-        vec![true_box()],
-        vec![vec![Box::new(BreakItem::new(None, None, None, 7))]],
-        vec![0],
-    );
-    let outer_loop = Loop::new(7, None, None);
-    let outer = SwitchItem::new(
-        None,
-        None,
-        None,
-        outer_loop,
-        true_box(),
-        vec![true_box()],
-        vec![vec![Box::new(inner)]],
-        vec![0],
-    );
-    let mut list: Vec<Box<dyn GraphTargetItem>> = vec![Box::new(outer)];
-    graph.propagate_breaks(&mut list);
-    let outer = list[0]
-        .as_any()
-        .downcast_ref::<SwitchItem>()
-        .expect("outer switch kept");
-    let inner = outer.case_commands[0][0]
-        .as_any()
-        .downcast_ref::<SwitchItem>()
-        .expect("inner switch kept");
+    // FLEX-282 step 5a: the pass runs on the IR tree
+    // (`ir::propagate_breaks::propagate_breaks`).
+    use ffdec_lib::ir::{Expr, ExprKind, Lit, Stmt, SwitchCase};
+    fn has_outer_break(stmt: &Stmt) -> bool {
+        if matches!(stmt, Stmt::Break { loop_id: 7, .. }) {
+            return true;
+        }
+        stmt.subs()
+            .iter()
+            .any(|sub| sub.iter().any(has_outer_break))
+    }
+    let scr = Expr::new(ExprKind::Lit(Lit::Bool(true)));
+    let inner = Stmt::Switch {
+        scrutinee: scr.clone(),
+        cases: vec![SwitchCase {
+            values: vec![scr.clone()],
+            body: vec![Stmt::Break {
+                label: None,
+                script_end_return: false,
+                loop_id: 7,
+            }],
+        }],
+        label: None,
+        loop_id: 9,
+        additional_default_position: -1,
+        additional_default_values: Vec::new(),
+    };
+    let outer = Stmt::Switch {
+        scrutinee: scr.clone(),
+        cases: vec![SwitchCase {
+            values: vec![scr],
+            body: vec![inner],
+        }],
+        label: None,
+        loop_id: 7,
+        additional_default_position: -1,
+        additional_default_values: Vec::new(),
+    };
+    let mut list: Vec<Stmt> = vec![outer];
+    ffdec_lib::ir::propagate_breaks::propagate_breaks(&mut list);
+    let Stmt::Switch { cases, .. } = &list[0] else {
+        panic!("outer switch kept");
+    };
+    let Stmt::Switch {
+        cases: inner_cases, ..
+    } = &cases[0].body[0]
+    else {
+        panic!("inner switch kept");
+    };
     // The retargeted break (now loop 9) is then popped by
     // fixSwitchEnd ("remove last break from last section");
     // no break targeting the outer loop (7) remains.
-    let all = outer.get_all_sub_items_recursively();
     assert!(
-        !all.iter().any(|item| item
-            .as_any()
-            .downcast_ref::<BreakItem>()
-            .is_some_and(|br| br.loop_id == 7)),
+        !list.iter().any(has_outer_break),
         "outer-loop breaks retargeted to the inner switch"
     );
-    assert!(inner.case_commands[0].is_empty());
+    assert!(inner_cases[0].body.is_empty());
 }
 
 #[test]

@@ -216,6 +216,7 @@ pub fn convert_actions_body(
     ctx.budget = Some(BODY_CONVERSION_BUDGET);
     ctx.computed_limit = Some(size::COMPUTED_LIMIT);
     let mut stmts = stmt::convert_list(&mut ctx, &tree[..tree_size]);
+    crate::ir::stack_finish::finish_boundary_ref(&mut ctx, &mut stmts, captured_final_data);
     let conversion_expr_addrs = std::mem::take(&mut ctx.report.expr_addrs);
     let conversion_expr_positions = std::mem::take(&mut ctx.report.expr_positions);
     drop(ctx);

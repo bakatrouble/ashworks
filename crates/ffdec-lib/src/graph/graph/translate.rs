@@ -151,9 +151,16 @@ impl Graph {
             ret.iter().map(|item| item.clone_box()).collect();
         self.merge_duplicated_conditionals(&mut ret, &root_snapshot);
         self.process_ifs(&mut ret);
-        self.propagate_breaks(&mut ret);
+        // FLEX-282 step 5a: `propagateBreaks` and
+        // `makeAllCommands` (`stack.finishBlock`) run on
+        // the IR at the conversion boundaries; the stack
+        // snapshot below carries their inputs. The
+        // `finalProcessStack` hook stays here (AS2
+        // frame-loaded scope capture reads the legacy
+        // list; the capture position moves before
+        // `propagateBreaks`, under which the captured
+        // direct-value string set is invariant).
         self.final_process_stack(&mut stack, &mut ret, path);
-        self.make_all_commands(&mut ret, &mut stack);
         // FLEX-282 step 4: resolvePopsAfterExitIfs and
         // promoteUnpoppedPushItems run on the IR at the
         // conversion boundaries (legacy pre-final
@@ -163,6 +170,7 @@ impl Graph {
         // FLEX-282: the IR final process at the
         // conversion boundary consumes this data.
         final_data.do_not_process_ifs = self.do_not_process_ifs;
+        final_data.stack_snapshot = Some(stack.take_snapshot());
         self.captured_final_data = Some(final_data);
         // FLEX-282: `structureSharedConditionalTails` and
         // `removeUnreachableCommands`,

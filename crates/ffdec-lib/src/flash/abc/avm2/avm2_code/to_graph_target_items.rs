@@ -190,18 +190,18 @@ impl Avm2Code {
         ctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
         let mut stmts = crate::ir::convert::convert_body_ctx(&mut ctx, &legacy_items);
         drop(legacy_items);
+        let snap = final_data
+            .as_mut()
+            .and_then(|data| data.stack_snapshot.take());
+        crate::ir::stack_finish::finish_boundary(&mut ctx, &mut stmts, snap);
         let conversion_dup_reads = std::mem::take(&mut ctx.report.dup_reads);
         let conversion_expr_addrs = std::mem::take(&mut ctx.report.expr_addrs);
         drop(ctx);
-        // Pop resolution + promotion (legacy pre-final position).
         crate::ir::resolve_pops::resolve_pops_after_exit_ifs(&mut stmts);
         crate::ir::resolve_pops::promote_unpopped_pushes(&mut stmts, false);
-        // `finalProcess` (Java Graph.finalProcessAll with
-        // the AVM2 override; legacy call skipped in
-        // translate): runs on the
-        // IR tree here, before tail structuring, in legacy
-        // order. First-pass bodies (`do_not_process_ifs`)
-        // skip it, as legacy did.
+        // `finalProcessAll` (AVM2 override) on the IR
+        // here, in legacy order; first-pass bodies
+        // (`do_not_process_ifs`) skip it, as legacy did.
         if !final_data
             .as_ref()
             .is_some_and(|data| data.do_not_process_ifs)
