@@ -14,8 +14,8 @@
 use std::collections::HashMap;
 
 use crate::constant_pool::ConstantPool;
+use crate::model::{Abc, Trait};
 use crate::op::{OP_CALLSTATIC, OP_NEWCLASS, OP_NEWFUNCTION};
-use crate::structured::{Abc, Trait};
 
 use super::ir::{IrError, IrMethod};
 use super::reach::TreeShakePlan;
@@ -35,11 +35,20 @@ fn remap_trait(
     class_map: &[Option<u32>],
     method_map: &[Option<u32>],
 ) -> Result<(), IrError> {
-    let old = t.type_or_target;
-    match t.tag() {
-        1..=3 | 5 => apply_map(method_map, old, &mut t.type_or_target),
-        4 => apply_map(class_map, old, &mut t.type_or_target),
+    let old = t.target;
+    match t.wire_tag() {
+        1..=3 | 5 => apply_map(method_map, old, &mut t.target),
+        4 => apply_map(class_map, old, &mut t.target),
         _ => Ok(()),
+    }
+}
+
+fn remap_map(map: &[Option<u32>], old: u32) -> Result<u32, IrError> {
+    match map.get(old as usize) {
+        Some(&Some(new)) => Ok(new),
+        _ => Err(IrError::File(format!(
+            "tree-shaking: reference to removed index {old} survives"
+        ))),
     }
 }
 
@@ -168,7 +177,7 @@ pub fn apply(abc: &Abc, irs: &[IrMethod], plan: &TreeShakePlan) -> Result<Applie
     let dropped: std::collections::HashSet<(usize, usize)> =
         plan.sites.iter().map(|s| (s.script, s.trait_pos)).collect();
     for (si, s) in out.scripts.iter_mut().enumerate() {
-        apply_map(&method_map, s.init_method, &mut s.init_method)?;
+        s.init_method = crate::model::MethodIdx(remap_map(&method_map, s.init_method.raw())?);
         let mut kept: Vec<Trait> = Vec::with_capacity(s.traits.len());
         for (ti, mut t) in std::mem::take(&mut s.traits).into_iter().enumerate() {
             if dropped.contains(&(si, ti)) {
@@ -193,12 +202,12 @@ pub fn apply(abc: &Abc, irs: &[IrMethod], plan: &TreeShakePlan) -> Result<Applie
             continue;
         }
         let mut inst = inst;
-        apply_map(&method_map, inst.init_method, &mut inst.init_method)?;
+        inst.init_method = crate::model::MethodIdx(remap_map(&method_map, inst.init_method.raw())?);
         for t in &mut inst.traits {
             remap_trait(t, &class_map, &method_map)?;
         }
         let mut cls = cls;
-        apply_map(&method_map, cls.init_method, &mut cls.init_method)?;
+        cls.init_method = crate::model::MethodIdx(remap_map(&method_map, cls.init_method.raw())?);
         for t in &mut cls.traits {
             remap_trait(t, &class_map, &method_map)?;
         }
@@ -217,10 +226,10 @@ pub fn apply(abc: &Abc, irs: &[IrMethod], plan: &TreeShakePlan) -> Result<Applie
     // Bodies: retain kept-method bodies (in order), remap fields.
     let mut bodies = Vec::with_capacity(out.bodies.len());
     for mut b in out.bodies {
-        if removed_method.contains(&b.method) {
+        if removed_method.contains(&b.method.raw()) {
             continue;
         }
-        apply_map(&method_map, b.method, &mut b.method)?;
+        b.method = crate::model::MethodIdx(remap_map(&method_map, b.method.raw())?);
         for t in &mut b.traits {
             remap_trait(t, &class_map, &method_map)?;
         }

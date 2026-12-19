@@ -9,7 +9,7 @@
 //! all-or-nothing ([`super::pool_apply`]) and fall back to unchanged
 //! bytes on any failure — a partial remap is never emitted.
 //!
-//! Live sites are every index-bearing operand the structured model
+//! Live sites are every index-bearing operand the unified model
 //! and the IR can enumerate: method signatures (return/params/name/
 //! optional defaults/param names), metadata, instance/class/script/
 //! body traits (names, slot/const types and default values),

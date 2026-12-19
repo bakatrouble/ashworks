@@ -17,7 +17,7 @@
 //!   the identical plan (removal lists are index-ordered,
 //!   sites sorted in `finish_plan`).
 
-use crate::structured::Abc;
+use crate::model::Abc;
 
 use super::ir::IrMethod;
 use super::reach::{DefinitionSite, ShakeDecision};
@@ -182,13 +182,13 @@ pub(super) fn analyze_parallel(
             .map(|m| {
                 abc.bodies
                     .iter()
-                    .position(|b| b.method == u32::try_from(m).unwrap_or(u32::MAX))
+                    .position(|b| b.method.raw() == u32::try_from(m).unwrap_or(u32::MAX))
             })
             .collect()
     });
     let excisable: Vec<bool> = sites.iter().map(Option::is_some).collect();
     for s in &abc.scripts {
-        keep_method[s.init_method as usize] = true;
+        keep_method[s.init_method.get()] = true;
     }
     fixpoint_parallel(
         &pool,

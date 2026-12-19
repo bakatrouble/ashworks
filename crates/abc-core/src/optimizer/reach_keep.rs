@@ -4,7 +4,7 @@
 //! out of `reach.rs` for the layout cap.
 
 use crate::constant_pool::ConstantPool;
-use crate::structured::Trait;
+use crate::model::Trait;
 
 use super::reach_names::{ClassName, ref_matches};
 
@@ -18,16 +18,16 @@ pub(super) fn trait_keeps(
     t: &Trait,
 ) -> bool {
     let mut changed = false;
-    match t.tag() {
+    match t.wire_tag() {
         1..=3 | 5 => {
-            let m = t.type_or_target as usize;
+            let m = t.target as usize;
             if !keep_method[m] {
                 keep_method[m] = true;
                 changed = true;
             }
         }
         4 => {
-            let c = t.type_or_target as usize;
+            let c = t.target as usize;
             if !keep_class[c] && (!script_level || !excisable[c]) {
                 keep_class[c] = true;
                 changed = true;
@@ -38,7 +38,7 @@ pub(super) fn trait_keeps(
                 if !keep_class[c]
                     && name
                         .as_ref()
-                        .is_some_and(|n| ref_matches(pool, t.type_or_target, n))
+                        .is_some_and(|n| ref_matches(pool, t.target, n))
                 {
                     keep_class[c] = true;
                     changed = true;

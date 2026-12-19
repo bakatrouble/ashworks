@@ -5,8 +5,8 @@
 //! unions them (monotone transfers - unique least fixpoint).
 
 use crate::constant_pool::ConstantPool;
+use crate::model::{Abc, Trait};
 use crate::op::{OP_CALLSTATIC, OP_NEWCLASS, OP_NEWFUNCTION};
-use crate::structured::{Abc, Trait};
 use crate::verify::tables::{PoolKind, spec};
 
 use super::ir::IrMethod;
@@ -69,29 +69,21 @@ pub(super) fn trait_deltas(
     t: &Trait,
     out: &mut Deltas,
 ) {
-    match t.tag() {
+    match t.wire_tag() {
         1..=3 | 5 => {
-            let m = t.type_or_target as usize;
+            let m = t.target as usize;
             if !keep_method[m] {
                 out.1.push(u32::try_from(m).unwrap_or(u32::MAX));
             }
         }
         4 => {
-            let c = t.type_or_target as usize;
+            let c = t.target as usize;
             if !keep_class[c] && (!script_level || !excisable[c]) {
                 out.0.push(u32::try_from(c).unwrap_or(u32::MAX));
             }
         }
         0 | 6 => {
-            push_matches(
-                pool,
-                names,
-                None,
-                None,
-                keep_class,
-                t.type_or_target,
-                &mut out.0,
-            );
+            push_matches(pool, names, None, None, keep_class, t.target, &mut out.0);
         }
         _ => {}
     }
@@ -108,7 +100,7 @@ pub(super) fn script_deltas(
     excisable: &[bool],
     keep_class: &[bool],
     keep_method: &[bool],
-    s: &crate::structured::Script,
+    s: &crate::model::Script,
 ) -> Deltas {
     let mut out: Deltas = (Vec::new(), Vec::new());
     for t in &s.traits {
@@ -146,8 +138,8 @@ pub(super) fn class_deltas(
     }
     let inst = &abc.instances[c];
     for m in [inst.init_method, abc.classes[c].init_method] {
-        if !keep_method[m as usize] {
-            out.1.push(m);
+        if !keep_method[m.get()] {
+            out.1.push(m.raw());
         }
     }
     for t in inst.traits.iter().chain(&abc.classes[c].traits) {
@@ -163,7 +155,15 @@ pub(super) fn class_deltas(
         );
     }
     for r in std::iter::once(inst.super_name).chain(inst.interfaces.iter().copied()) {
-        push_matches(&abc.pool, names, None, None, keep_class, r, &mut out.0);
+        push_matches(
+            &abc.pool,
+            names,
+            None,
+            None,
+            keep_class,
+            r.raw(),
+            &mut out.0,
+        );
     }
     out
 }
@@ -194,7 +194,15 @@ pub(super) fn method_deltas(
     let nclass = abc.classes.len();
     let meth = &abc.methods[m];
     for r in std::iter::once(meth.return_type).chain(meth.params.iter().copied()) {
-        push_matches(&abc.pool, names, None, None, keep_class, r, &mut out.0);
+        push_matches(
+            &abc.pool,
+            names,
+            None,
+            None,
+            keep_class,
+            r.raw(),
+            &mut out.0,
+        );
     }
     let Some(bi) = body_of[m] else {
         return out;
@@ -240,7 +248,7 @@ pub(super) fn method_deltas(
             None,
             None,
             keep_class,
-            e.type_name,
+            e.type_name.raw(),
             &mut out.0,
         );
     }

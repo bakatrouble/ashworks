@@ -1,5 +1,5 @@
-//! Whole-file optimizer pipeline: structured decode → per-body IR
-//! decode → (optional passes) → emit → verify → structured encode.
+//! Whole-file optimizer pipeline: unified decode → per-body IR
+//! decode → (optional passes) → emit → verify → unified encode.
 //!
 //! `round_trip_abc` is the stage 1–2 identity transform (no passes):
 //! its job is to prove decode→emit is semantically identical.
@@ -13,7 +13,7 @@
 //! invalid bytes).
 
 use crate::constant_pool::ConstantPool;
-use crate::structured::{Abc, MethodBody as StructuredBody, decode_abc, encode_abc};
+use crate::model::{Abc, MethodBody as StructuredBody};
 use crate::verify::{ExceptionEntry, MethodBody, MethodInfo, verify_body};
 
 use super::emit::emit_method_body;
@@ -30,7 +30,7 @@ pub(in crate::optimizer) const MAX_REPORTED_SKIPS: usize = 32;
 
 fn to_verify_body(b: &StructuredBody) -> MethodBody {
     MethodBody {
-        method: b.method,
+        method: b.method.raw(),
         max_stack: b.max_stack,
         max_registers: b.max_locals,
         scope_depth: b.init_scope_depth,
@@ -43,8 +43,8 @@ fn to_verify_body(b: &StructuredBody) -> MethodBody {
                 from: e.from_offset,
                 to: e.to_offset,
                 target: e.target_offset,
-                type_name: e.type_name,
-                name: e.variable_name,
+                type_name: e.type_name.raw(),
+                name: e.variable_name.raw(),
             })
             .collect(),
     }
@@ -76,9 +76,9 @@ pub(super) fn decode_abc_ir_with_jobs(
     bytes: &[u8],
     jobs: usize,
 ) -> Result<(Abc, Vec<IrMethod>), IrError> {
-    let abc = decode_abc(bytes).map_err(|e| IrError::File(e.to_string()))?;
-    let decode_one = |b: &crate::structured::MethodBody| {
-        let floor = local_floor(&abc, b.method)?;
+    let abc = crate::model::decode(bytes).map_err(|e| IrError::File(e.to_string()))?;
+    let decode_one = |b: &crate::model::MethodBody| {
+        let floor = local_floor(&abc, b.method.raw())?;
         decode_method_body(&abc.pool, abc.minor, floor, &to_verify_body(b))
     };
     let pool = crate::merge::resolve_pool(jobs, abc.bodies.len());
@@ -99,7 +99,7 @@ fn method_info(abc: &Abc, method: u32) -> Result<MethodInfo, IrError> {
         .get(method as usize)
         .ok_or_else(|| IrError::File(format!("method {method} past method table")))?;
     Ok(MethodInfo {
-        return_type: m.return_type,
+        return_type: m.return_type.raw(),
         param_count: u32::try_from(m.params.len()).unwrap_or(u32::MAX),
     })
 }
@@ -137,7 +137,7 @@ pub(super) fn apply_emitted(
     let slot = abc
         .bodies
         .get_mut(index)
-        .ok_or_else(|| IrError::File(format!("body {index} missing in structured model")))?;
+        .ok_or_else(|| IrError::File(format!("body {index} missing in unified model")))?;
     slot.max_stack = emitted.max_stack;
     slot.max_locals = emitted.max_registers;
     slot.max_scope_depth = emitted.max_scope;
@@ -145,19 +145,19 @@ pub(super) fn apply_emitted(
     slot.exceptions = emitted
         .exceptions
         .iter()
-        .map(|e| crate::structured::Exception {
+        .map(|e| crate::model::Exception {
             from_offset: e.from,
             to_offset: e.to,
             target_offset: e.target,
-            type_name: e.type_name,
-            variable_name: e.name,
+            type_name: crate::model::MultinameIdx(e.type_name),
+            variable_name: crate::model::MultinameIdx(e.name),
         })
         .collect();
     Ok(())
 }
 
 /// Identity round-trip of one ABC file through the IR. Returns the
-/// re-encoded bytes; the structured model (pool, methods, metadata,
+/// re-encoded bytes; the unified model (pool, methods, metadata,
 /// traits) is preserved, bodies are replaced by their emitted form.
 pub fn round_trip_abc(bytes: &[u8]) -> Result<Vec<u8>, IrError> {
     let (mut abc, irs) = decode_abc_ir(bytes)?;
@@ -171,7 +171,7 @@ pub fn round_trip_abc(bytes: &[u8]) -> Result<Vec<u8>, IrError> {
     for (i, emitted) in emitteds.into_iter().enumerate() {
         apply_emitted(&mut abc, i, emitted)?;
     }
-    encode_abc(&abc).map_err(|e| IrError::File(e.to_string()))
+    crate::model::encode(&abc).map_err(|e| IrError::File(e.to_string()))
 }
 
 /// Stage 3 optimization of one ABC file: run the conservative passes
@@ -231,7 +231,7 @@ fn blocked_labels(abc: &Abc, plan: &super::reach::TreeShakePlan) -> Vec<(String,
             let label = abc
                 .instances
                 .get(c as usize)
-                .and_then(|inst| super::reach_names::class_name(&abc.pool, inst.name))
+                .and_then(|inst| super::reach_names::class_name(&abc.pool, inst.name.raw()))
                 .map_or_else(|| format!("#{c}"), |n| super::reach_names::display_name(&n));
             (label, reason)
         })
@@ -259,7 +259,7 @@ pub fn optimize_abc_with_root_set(
 /// pool-cleanup per-body internals (slice 19): every
 /// `jobs` precomputes bodies on the resolved pool (`1` =
 /// pool of one worker) and collects/errors in body order. The
-/// structured decode, tree-shaking reachability, pool-cleanup
+/// unified decode, tree-shaking reachability, pool-cleanup
 /// analysis and whole-file verify stay serial.
 pub fn optimize_abc_with_root_set_jobs(
     bytes: &[u8],

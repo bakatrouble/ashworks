@@ -13,7 +13,7 @@
 //! pipeline re-emits bodies from them, as in tree shaking).
 
 use crate::constant_pool::{ConstantPool, Multiname};
-use crate::structured::{Abc, Trait, encode_abc};
+use crate::model::{Abc, Trait};
 use crate::verify::MethodBody;
 
 use super::file::{apply_emitted, emit_verified};
@@ -58,10 +58,10 @@ fn remap_default(plan: &PoolPlan, value: u32, kind: u8, what: &str) -> Result<u3
 }
 
 fn remap_trait(plan: &PoolPlan, t: &mut Trait) -> Result<(), IrError> {
-    t.name = remap(plan, Family::Mn, t.name, "trait name")?;
-    if matches!(t.tag(), 0 | 6) {
-        t.type_or_target = remap(plan, Family::Mn, t.type_or_target, "trait type")?;
-        t.value = remap_default(plan, t.value, t.value_kind, "trait default")?;
+    t.name = crate::model::MultinameIdx(remap(plan, Family::Mn, t.name.raw(), "trait name")?);
+    if matches!(t.wire_tag(), 0 | 6) {
+        t.target = remap(plan, Family::Mn, t.target, "trait type")?;
+        t.value.index = remap_default(plan, t.value.index, t.value.kind, "trait default")?;
     }
     Ok(())
 }
@@ -171,40 +171,57 @@ fn rebuild_pool(pool: &ConstantPool, plan: &PoolPlan) -> Result<ConstantPool, Ir
 
 fn remap_methods_metadata(plan: &PoolPlan, out: &mut Abc) -> Result<(), IrError> {
     for m in &mut out.methods {
-        m.return_type = remap(plan, Family::Mn, m.return_type, "method return type")?;
+        m.return_type = crate::model::MultinameIdx(remap(
+            plan,
+            Family::Mn,
+            m.return_type.raw(),
+            "method return type",
+        )?);
         for p in &mut m.params {
-            *p = remap(plan, Family::Mn, *p, "method param type")?;
+            *p = crate::model::MultinameIdx(remap(plan, Family::Mn, p.raw(), "method param type")?);
         }
-        m.name = remap(plan, Family::Str, m.name, "method name")?;
+        m.name = crate::model::StringIdx(remap(plan, Family::Str, m.name.raw(), "method name")?);
         for opt in &mut m.optional {
-            opt.0 = remap_default(plan, opt.0, opt.1, "method default")?;
+            opt.index = remap_default(plan, opt.index, opt.kind, "method default")?;
         }
         for name in &mut m.param_names {
-            *name = remap(plan, Family::Str, *name, "param name")?;
+            *name = crate::model::StringIdx(remap(plan, Family::Str, name.raw(), "param name")?);
         }
     }
     for md in &mut out.metadata {
-        md.name = remap(plan, Family::Str, md.name, "metadata name")?;
+        md.name =
+            crate::model::StringIdx(remap(plan, Family::Str, md.name.raw(), "metadata name")?);
         for k in &mut md.keys {
-            *k = remap(plan, Family::Str, *k, "metadata key")?;
+            *k = crate::model::StringIdx(remap(plan, Family::Str, k.raw(), "metadata key")?);
         }
         for v in &mut md.values {
-            *v = remap(plan, Family::Str, *v, "metadata value")?;
+            *v = crate::model::StringIdx(remap(plan, Family::Str, v.raw(), "metadata value")?);
         }
     }
     Ok(())
 }
 
-fn remap_structured(plan: &PoolPlan, out: &mut Abc) -> Result<(), IrError> {
+fn remap_unified(plan: &PoolPlan, out: &mut Abc) -> Result<(), IrError> {
     remap_methods_metadata(plan, out)?;
     for inst in &mut out.instances {
-        inst.name = remap(plan, Family::Mn, inst.name, "instance name")?;
-        inst.super_name = remap(plan, Family::Mn, inst.super_name, "instance super")?;
+        inst.name =
+            crate::model::MultinameIdx(remap(plan, Family::Mn, inst.name.raw(), "instance name")?);
+        inst.super_name = crate::model::MultinameIdx(remap(
+            plan,
+            Family::Mn,
+            inst.super_name.raw(),
+            "instance super",
+        )?);
         if inst.has_protected_ns {
-            inst.protected_ns = remap(plan, Family::Ns, inst.protected_ns, "protected namespace")?;
+            inst.protected_ns = crate::model::NsIdx(remap(
+                plan,
+                Family::Ns,
+                inst.protected_ns.raw(),
+                "protected namespace",
+            )?);
         }
         for iface in &mut inst.interfaces {
-            *iface = remap(plan, Family::Mn, *iface, "interface")?;
+            *iface = crate::model::MultinameIdx(remap(plan, Family::Mn, iface.raw(), "interface")?);
         }
         for t in &mut inst.traits {
             remap_trait(plan, t)?;
@@ -222,8 +239,18 @@ fn remap_structured(plan: &PoolPlan, out: &mut Abc) -> Result<(), IrError> {
     }
     for body in &mut out.bodies {
         for e in &mut body.exceptions {
-            e.type_name = remap(plan, Family::Mn, e.type_name, "exception type")?;
-            e.variable_name = remap(plan, Family::Mn, e.variable_name, "exception variable")?;
+            e.type_name = crate::model::MultinameIdx(remap(
+                plan,
+                Family::Mn,
+                e.type_name.raw(),
+                "exception type",
+            )?);
+            e.variable_name = crate::model::MultinameIdx(remap(
+                plan,
+                Family::Mn,
+                e.variable_name.raw(),
+                "exception variable",
+            )?);
         }
         for t in &mut body.traits {
             remap_trait(plan, t)?;
@@ -239,7 +266,7 @@ pub fn apply(abc: &Abc, irs: &[IrMethod], plan: &PoolPlan) -> Result<AppliedPool
 }
 
 /// [`apply`] with a worker cap for the per-body IR remap
-/// (slice 19); structured remap and pool rebuild stay serial.
+/// (slice 19); unified remap and pool rebuild stay serial.
 fn apply_with_jobs(
     abc: &Abc,
     irs: &[IrMethod],
@@ -247,7 +274,7 @@ fn apply_with_jobs(
     jobs: usize,
 ) -> Result<AppliedPool, IrError> {
     let mut out = abc.clone();
-    remap_structured(plan, &mut out)?;
+    remap_unified(plan, &mut out)?;
     out.pool = rebuild_pool(&abc.pool, plan)?;
     let new_irs = super::pipeline::pool_remap_irs_with_jobs(plan, abc.minor, irs, jobs)?;
     Ok(AppliedPool {
@@ -280,7 +307,7 @@ pub fn cleanup_output(bytes: &[u8]) -> PoolCleanupOutcome {
 /// per-body internals: IR decode (slice-18 mechanism), IR
 /// remap, and identity re-emit precompute on the resolved
 /// pool at every `jobs` and collect in body order. Liveness analysis,
-/// structured remap/pool rebuild, encode and whole-file
+/// unified remap/pool rebuild, encode and whole-file
 /// verify stay serial; every failure collapses to the same
 /// bounded skip as serial.
 #[must_use]
@@ -307,7 +334,7 @@ pub fn cleanup_output_with_jobs(bytes: &[u8], jobs: usize) -> PoolCleanupOutcome
             return PoolCleanupOutcome::Skipped(SKIP_CANDIDATE_REJECTED);
         }
     }
-    let Ok(out) = encode_abc(&new_abc) else {
+    let Ok(out) = crate::model::encode(&new_abc) else {
         return PoolCleanupOutcome::Skipped(SKIP_CANDIDATE_REJECTED);
     };
     match crate::verify::verify_abc(&out) {

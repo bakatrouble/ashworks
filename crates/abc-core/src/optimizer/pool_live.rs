@@ -8,9 +8,9 @@ use crate::constant_pool::{
     C_QNAME_A, C_STATIC_PROTECTED_NS, C_TYPE_NAME, C_UINTEGER, C_UTF8, ConstantPool,
     MINOR_WITH_DECIMAL, Multiname,
 };
+use crate::model::{Abc, Trait};
 use crate::op::OP_CONVERT_M_P;
 use crate::operands::{PoolDomain, operands_for};
-use crate::structured::{Abc, Trait};
 use crate::verify::tables::{Form, PoolKind, spec};
 
 use super::analysis::validate;
@@ -103,14 +103,14 @@ fn mark_default(live: &mut LiveSets, value: u32, kind: u8) -> Result<(), &'stati
 }
 
 fn mark_trait(live: &mut LiveSets, t: &Trait) -> Result<(), &'static str> {
-    live.mark(Family::Mn, t.name)?;
-    match t.tag() {
+    live.mark(Family::Mn, t.name.raw())?;
+    match t.wire_tag() {
         0 | 6 => {
-            live.mark(Family::Mn, t.type_or_target)?;
-            mark_default(live, t.value, t.value_kind)
+            live.mark(Family::Mn, t.target)?;
+            mark_default(live, t.value.index, t.value.kind)
         }
         1..=5 => {
-            if t.value != 0 {
+            if t.value.index != 0 {
                 Err(SKIP_INCONSISTENT)
             } else {
                 Ok(())
@@ -206,8 +206,8 @@ fn mark_bodies(abc: &Abc, irs: &[IrMethod], live: &mut LiveSets) -> Result<(), &
             }
         }
         for e in &body.exceptions {
-            live.mark(Family::Mn, e.type_name)?;
-            live.mark(Family::Mn, e.variable_name)?;
+            live.mark(Family::Mn, e.type_name.raw())?;
+            live.mark(Family::Mn, e.variable_name.raw())?;
         }
         for t in &body.traits {
             mark_trait(live, t)?;
@@ -227,31 +227,31 @@ fn mark_methods_metadata(abc: &Abc, live: &mut LiveSets) -> Result<(), &'static 
         {
             return Err(SKIP_INCONSISTENT);
         }
-        live.mark(Family::Mn, m.return_type)?;
+        live.mark(Family::Mn, m.return_type.raw())?;
         for &p in &m.params {
-            live.mark(Family::Mn, p)?;
+            live.mark(Family::Mn, p.raw())?;
         }
-        live.mark(Family::Str, m.name)?;
-        for &(value, kind) in &m.optional {
-            mark_default(live, value, kind)?;
+        live.mark(Family::Str, m.name.raw())?;
+        for v in &m.optional {
+            mark_default(live, v.index, v.kind)?;
         }
         for &name in &m.param_names {
-            live.mark(Family::Str, name)?;
+            live.mark(Family::Str, name.raw())?;
         }
     }
     for md in &abc.metadata {
-        live.mark(Family::Str, md.name)?;
+        live.mark(Family::Str, md.name.raw())?;
         for &k in &md.keys {
-            live.mark(Family::Str, k)?;
+            live.mark(Family::Str, k.raw())?;
         }
         for &v in &md.values {
-            live.mark(Family::Str, v)?;
+            live.mark(Family::Str, v.raw())?;
         }
     }
     Ok(())
 }
 
-fn mark_structured(abc: &Abc, live: &mut LiveSets) -> Result<(), &'static str> {
+fn mark_unified(abc: &Abc, live: &mut LiveSets) -> Result<(), &'static str> {
     mark_methods_metadata(abc, live)?;
     for inst in &abc.instances {
         if (inst.flags & CLASS_FLAG_PROTECTED != 0) != inst.has_protected_ns
@@ -259,13 +259,13 @@ fn mark_structured(abc: &Abc, live: &mut LiveSets) -> Result<(), &'static str> {
         {
             return Err(SKIP_INCONSISTENT);
         }
-        live.mark(Family::Mn, inst.name)?;
-        live.mark(Family::Mn, inst.super_name)?;
+        live.mark(Family::Mn, inst.name.raw())?;
+        live.mark(Family::Mn, inst.super_name.raw())?;
         if inst.has_protected_ns {
-            live.mark(Family::Ns, inst.protected_ns)?;
+            live.mark(Family::Ns, inst.protected_ns.raw())?;
         }
         for &iface in &inst.interfaces {
-            live.mark(Family::Mn, iface)?;
+            live.mark(Family::Mn, iface.raw())?;
         }
         for t in &inst.traits {
             mark_trait(live, t)?;
@@ -371,7 +371,7 @@ fn analyze_inner(abc: &Abc, irs: &[IrMethod]) -> Result<PoolDecision, &'static s
         }
     }
     let mut live = LiveSets::new(&abc.pool);
-    mark_structured(abc, &mut live)?;
+    mark_unified(abc, &mut live)?;
     mark_bodies(abc, irs, &mut live)?;
     close_over_pool(&abc.pool, &mut live)?;
     let mut maps: [Vec<Option<u32>>; 8] = std::array::from_fn(|i| vec![None; live.lens[i]]);

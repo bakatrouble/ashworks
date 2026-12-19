@@ -8,8 +8,8 @@
 //! all-or-nothing ([`super::treeshake`]) and fall back to unchanged
 //! bytes on any failure.
 
+use crate::model::Abc;
 use crate::op::{OP_CALLSTATIC, OP_NEWCLASS, OP_NEWFUNCTION};
-use crate::structured::Abc;
 use crate::verify::tables::{PoolKind, spec};
 
 use super::ir::IrMethod;
@@ -168,7 +168,7 @@ pub fn analyze_with_jobs(
     let names: Vec<Option<ClassName>> = abc
         .instances
         .iter()
-        .map(|i| class_name(&abc.pool, i.name))
+        .map(|i| class_name(&abc.pool, i.name.raw()))
         .collect();
     if let Some(decision) = super::reach_par::analyze_parallel(abc, irs, &names, roots, jobs) {
         return decision;
@@ -231,7 +231,7 @@ pub fn analyze_with_jobs(
         let excisable: Vec<bool> = sites.iter().map(Option::is_some).collect();
 
         for s in &abc.scripts {
-            keep_method[s.init_method as usize] = true;
+            keep_method[s.init_method.get()] = true;
         }
         loop {
             let mut changed = false;
@@ -253,8 +253,8 @@ pub fn analyze_with_jobs(
                     continue;
                 }
                 for m in [inst.init_method, abc.classes[c].init_method] {
-                    if !keep_method[m as usize] {
-                        keep_method[m as usize] = true;
+                    if !keep_method[m.get()] {
+                        keep_method[m.get()] = true;
                         changed = true;
                     }
                 }
@@ -272,7 +272,9 @@ pub fn analyze_with_jobs(
                 for r in std::iter::once(inst.super_name).chain(inst.interfaces.iter().copied()) {
                     for (k, name) in names.iter().enumerate() {
                         if !keep_class[k]
-                            && name.as_ref().is_some_and(|n| ref_matches(&abc.pool, r, n))
+                            && name
+                                .as_ref()
+                                .is_some_and(|n| ref_matches(&abc.pool, r.raw(), n))
                         {
                             keep_class[k] = true;
                             changed = true;
@@ -287,7 +289,9 @@ pub fn analyze_with_jobs(
                 for r in std::iter::once(meth.return_type).chain(meth.params.iter().copied()) {
                     for (k, name) in names.iter().enumerate() {
                         if !keep_class[k]
-                            && name.as_ref().is_some_and(|n| ref_matches(&abc.pool, r, n))
+                            && name
+                                .as_ref()
+                                .is_some_and(|n| ref_matches(&abc.pool, r.raw(), n))
                         {
                             keep_class[k] = true;
                             changed = true;
@@ -346,7 +350,7 @@ pub fn analyze_with_jobs(
                         if !keep_class[k]
                             && name
                                 .as_ref()
-                                .is_some_and(|n| ref_matches(&abc.pool, e.type_name, n))
+                                .is_some_and(|n| ref_matches(&abc.pool, e.type_name.raw(), n))
                         {
                             keep_class[k] = true;
                             changed = true;

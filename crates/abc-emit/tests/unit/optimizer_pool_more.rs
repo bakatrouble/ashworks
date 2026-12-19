@@ -1,9 +1,10 @@
 //! Pool-cleanup ordering and hazard tests (see `optimizer_pool`).
 
+use abc_core::model::{Abc, MultinameIdx};
 use abc_core::optimizer::file::{decode_abc_ir, optimize_abc_with, optimize_abc_with_roots};
 use abc_core::optimizer::pool::PoolDecision;
 use abc_core::optimizer::pool_live::analyze;
-use abc_core::structured::{Abc, decode_abc, encode_abc};
+use abc_core::structured::{decode_abc, encode_abc};
 use abc_core::{OptimizeConfig, OptimizePass, PassSelection};
 
 use crate::optimizer_pool::{assert_verifies, cleanup, emit, fixture, pool_lens};
@@ -144,7 +145,7 @@ public function C() { trace(\"x\"); }\n\
     );
     // Out-of-bounds structured site.
     let (mut abc, irs) = decode_abc_ir(&bytes).expect("decode");
-    abc.methods[0].params.push(999);
+    abc.methods[0].params.push(MultinameIdx(999));
     assert!(
         skip_reason(&abc, &irs).contains("out of bounds"),
         "structured bounds"
@@ -154,14 +155,14 @@ public function C() { trace(\"x\"); }\n\
         let (a, i) = decode_abc_ir(&encode_abc(&fixture()).expect("encode")).expect("decode");
         (a, i)
     };
-    abc.bodies[0].exceptions[0].type_name = 3;
+    abc.bodies[0].exceptions[0].type_name = MultinameIdx(3);
     assert!(skip_reason(&abc, &irs).contains("body table"), "mismatch");
     // Unsupported default-value kind (nonzero value, bogus kind).
     let (mut abc, irs) = {
         let (a, i) = decode_abc_ir(&encode_abc(&fixture()).expect("encode")).expect("decode");
         (a, i)
     };
-    abc.methods[0].optional[0].1 = 0x63;
+    abc.methods[0].optional[0].kind = 0x63;
     assert!(
         skip_reason(&abc, &irs).contains("default-value kind"),
         "default kind"

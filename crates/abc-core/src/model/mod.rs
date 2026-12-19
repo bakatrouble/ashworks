@@ -180,6 +180,13 @@ impl Trait {
         TraitTag::from_wire(self.kind & 0x0f)
     }
 
+    /// Raw tag nibble (`kind & 0x0f`), for callers matching the
+    /// wire form directly.
+    #[must_use]
+    pub const fn wire_tag(&self) -> u8 {
+        self.kind & 0x0f
+    }
+
     /// Final bit (0x10).
     #[must_use]
     pub const fn is_final(&self) -> bool {
