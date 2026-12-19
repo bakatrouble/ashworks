@@ -156,7 +156,19 @@ pub(super) fn tree_for(
         // sees the same tree shape as before the cut.
         process_script_end_legacy(&mut tree);
         if let Some(data) = &captured {
-            null_single_use_labels_legacy(&mut tree, &data.goto_single_use_labels);
+            // Pre-merge counts (this consumer does not
+            // run processIfGotos; the analysis only
+            // succeeds on flat goto-free scripts where
+            // the sets coincide).
+            let mut counts: HashMap<String, i32> = HashMap::new();
+            for label in data.goto_labels.iter().flatten() {
+                *counts.entry(label.clone()).or_insert(0) += 1;
+            }
+            let single_use: HashSet<String> = counts
+                .into_iter()
+                .filter_map(|(label, count)| (count == 1).then_some(label))
+                .collect();
+            null_single_use_labels_legacy(&mut tree, &single_use);
         }
         tree
     })
