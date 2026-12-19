@@ -38,8 +38,8 @@ you), then `--configname`/`--load-config`. See
 [Configuration](configuration.md).
 
 **`ffdec decompile --deobfuscate` → `unexpected argument`**
-The flag does not exist yet in this build (verified, exit 2). It
-is marked planned on the [ffdec](tools/ffdec.md) page.
+Use `--deobfuscate` or `--deobfuscate=<level>` (equals sign
+required for a value); see the [ffdec](tools/ffdec.md) page.
 
 **`fontswf` refuses a TrueType font with `-4`**
 DefineFont4 (CFF) needs CFF outlines. Re-run with `-3` to embed
