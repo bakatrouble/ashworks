@@ -56,19 +56,26 @@ fn final_process_flattens_if_true() {
 
 #[test]
 fn expand_gotos_appends_label_and_targets() {
-    let mut graph = graph();
-    let mut goto = GotoItem::new(None, None, None, Some("addr1".to_string()));
-    goto.target_commands = Some(vec![false_box()]);
-    let mut list: Vec<Box<dyn GraphTargetItem>> = vec![true_box(), Box::new(goto)];
-    graph.expand_gotos(&mut list);
+    // FLEX-282 step 6a: the pass runs on the IR tree
+    // (`ir::goto_expand::expand_gotos`).
+    use ffdec_lib::ir::{Expr, ExprKind, Lit, Stmt};
+    let mut list: Vec<Stmt> = vec![
+        Stmt::Expr(Expr::new(ExprKind::Lit(Lit::Bool(true)))),
+        Stmt::Goto {
+            label: Some("addr1".into()),
+            body: Some(vec![Stmt::Expr(Expr::new(ExprKind::Lit(Lit::Bool(false))))]),
+        },
+    ];
+    ffdec_lib::ir::goto_expand::expand_gotos(&mut list);
     assert_eq!(list.len(), 3);
-    assert!(
-        list[1]
-            .as_any()
-            .downcast_ref::<ffdec_lib::graph::model::label_item::LabelItem>()
-            .is_some_and(|label| label.label_name == "addr1")
-    );
-    assert!(list[2].as_any().downcast_ref::<FalseItem>().is_some());
+    assert!(matches!(
+        &list[1],
+        Stmt::Label(name) if &**name == "addr1"
+    ));
+    assert!(matches!(
+        &list[2],
+        Stmt::Expr(e) if matches!(e.kind, ExprKind::Lit(Lit::Bool(false)))
+    ));
 }
 
 #[test]

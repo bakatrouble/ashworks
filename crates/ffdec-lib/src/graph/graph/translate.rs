@@ -146,7 +146,8 @@ impl Graph {
             null_single_use_labels(&mut ret, &single_use);
         }
 
-        self.expand_gotos(&mut ret);
+        // FLEX-282 step 6a: `expandGotos` runs on the
+        // IR at the conversion boundaries.
         // FLEX-282 step 5c: `mergeDuplicatedConditionals`
         // runs on the IR at the conversion boundaries.
         // FLEX-282 step 5b: `processIfs` runs on the
@@ -158,8 +159,8 @@ impl Graph {
         // snapshot below carries their inputs. The
         // `finalProcessStack` hook stays here (AS2
         // frame-loaded scope capture reads the legacy
-        // list; the capture position moves before
-        // `propagateBreaks`, under which the captured
+        // list; the capture position moves before the
+        // boundary passes, under which the captured
         // direct-value string set is invariant).
         self.final_process_stack(&mut stack, &mut ret, path);
         // FLEX-282 step 4: resolvePopsAfterExitIfs and

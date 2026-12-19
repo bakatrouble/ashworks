@@ -67,49 +67,6 @@ fn list_mut_at<'a>(
 }
 
 impl Graph {
-    /// Expands gotos (Java `expandGotos`).
-    #[allow(
-        clippy::collapsible_if,
-        reason = "Java nested goto checks kept sequential"
-    )]
-    pub fn expand_gotos(&mut self, list: &mut Vec<Box<dyn GraphTargetItem>>) {
-        #[allow(
-            clippy::manual_pop_if,
-            reason = "Java removes the trailing goto in place"
-        )]
-        if let Some(mut goto) = list.pop_if(|last| {
-            last.as_any()
-                .downcast_ref::<GotoItem>()
-                .is_some_and(|gi| gi.target_commands.is_some())
-        }) {
-            if let Some(gi) = goto.as_any_mut().downcast_mut::<GotoItem>() {
-                if let Some(label_name) = gi.label_name.clone() {
-                    let label = LabelItem::new(
-                        self.dialect.clone(),
-                        None,
-                        gi.get_line_start_item(),
-                        label_name,
-                    );
-                    list.push(Box::new(label));
-                }
-                if let Some(targets) = gi.target_commands.take() {
-                    list.extend(targets);
-                }
-            }
-        }
-        let mut i = 0;
-        while i < list.len() {
-            if is_block_item(list[i].as_ref())
-                && let Some(subs) = block_subs_mut(&mut list[i])
-            {
-                for sub in subs {
-                    self.expand_gotos(sub);
-                }
-            }
-            i += 1;
-        }
-    }
-
     /// Processes if-gotos (Java `processIfGotos2` entry):
     /// pulls label targets out of already-processed blocks
     /// to just after their gotos.
