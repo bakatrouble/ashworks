@@ -66,6 +66,20 @@ pub struct Diagnostic {
     pub byte_span: Option<(usize, usize)>,
 }
 
+/// Parse captured pipeline stderr text into facade
+/// diagnostics (the header grammar of
+/// `docs/workflow/structured-diagnostics.md`). Used by the
+/// modern `flex` front end to re-render compatibility-pipeline
+/// output in pretty/short form (FLEX-325) on the paths where
+/// no structured `Diagnostics` value is at hand.
+#[must_use]
+pub fn parse_text_diagnostics(text: &str) -> Vec<Diagnostic> {
+    flex_driver::structdiag::parse_text_diagnostics(text)
+        .iter()
+        .map(Diagnostic::from)
+        .collect()
+}
+
 impl From<&DiagnosticRecord> for Diagnostic {
     fn from(record: &DiagnosticRecord) -> Self {
         Self {

@@ -52,7 +52,10 @@ fn defs_option_defs_agree_with_field_meta() {
 
     let diagnostics = def(Diagnostics::option_defs(), "diagnostics_format");
     assert_eq!(diagnostics.kind, ValueKind::SingleString);
-    assert_eq!(diagnostics.possible, &["text", "json", "sarif"]);
+    assert_eq!(
+        diagnostics.possible,
+        &["text", "json", "sarif", "pretty", "short"]
+    );
 }
 
 #[test]

@@ -112,6 +112,29 @@ impl ByteSpan {
         Self::at_line_col(source, line, column, len_chars.max(1))
     }
 
+    /// The whole 1-based `line` of `source` (without its
+    /// newline), for records that carry a line but no
+    /// column. `None` when the line is past the end.
+    #[must_use]
+    pub fn line_span(source: &str, line: u32) -> Option<Self> {
+        if line == 0 {
+            return None;
+        }
+        let mut offset = 0usize;
+        for _ in 1..line {
+            offset = source[offset..].find('\n')? + offset + 1;
+        }
+        if offset > source.len() {
+            return None;
+        }
+        let rest = &source[offset..];
+        let len = rest.find('\n').unwrap_or(rest.len());
+        let end = offset + len;
+        // An empty line still needs a caret position: fall
+        // back to the point span (renderers widen it).
+        Some(Self::new(offset, end.max(offset)))
+    }
+
     /// `(line, column)` of `offset` in `source`, both
     /// 1-based character positions (`None` off-boundary or
     /// past the end).

@@ -5,7 +5,7 @@
 use super::schema::{ProjectError, err_at_key};
 use super::types::{CompilerOptions, FrameDef, ProjectFile};
 
-const DIAGNOSTICS_FORMATS: &[&str] = &["text", "json", "sarif"];
+const DIAGNOSTICS_FORMATS: &[&str] = &["text", "json", "sarif", "pretty", "short"];
 
 fn non_empty_list(
     text: &str,

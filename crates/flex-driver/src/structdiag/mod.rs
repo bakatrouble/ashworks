@@ -64,6 +64,10 @@ impl DiagnosticsFormat {
         match value {
             Some("json") => Self::Json,
             Some("sarif") => Self::Sarif,
+            // `pretty`/`short` are modern-`flex` renderings
+            // (FLEX-325): the compatibility pipelines keep
+            // exact legacy text for them; the modern front
+            // end re-renders the captured text itself.
             _ => Self::Text,
         }
     }
@@ -104,15 +108,12 @@ pub struct DiagnosticRecord {
     /// Owning compile target when known (FLEX-5 seam); the current
     /// single-target drivers leave this `None`.
     pub target: Option<String>,
-    /// Byte-offset span `(start, end)` into the source file,
-    /// when the typed source carried one (FLEX-325 pretty
-    /// threading): `asc-frontend` resolution diagnostics carry
-    /// their full `Span { offset, len }`; text-parsed records
-    /// and line/column-only sources (MXML validation, semantic
-    /// checks) leave it `None` — a span is never derived from
-    /// message text. Not emitted in JSON/SARIF (the
-    /// `flex-diagnostics/1` schema is unchanged); pretty
-    /// renderers consume it with the file's source text.
+    /// Byte-offset span `(start, end)` into the source file
+    /// when the typed source carried one (FLEX-325):
+    /// resolution diagnostics carry their full byte `Span`;
+    /// text-parsed and line/column-only sources stay `None`
+    /// — never derived from message text. Not emitted in
+    /// JSON/SARIF (schema unchanged); pretty renderers use it.
     pub byte_span: Option<(usize, usize)>,
 }
 
@@ -233,14 +234,10 @@ impl DiagnosticRecord {
         }
     }
 
-    /// From an `asc-parser` parse error
-    /// (`asc_frontend::parser::ParseError`): the parser's
-    /// token-index error spans are converted to byte offsets
-    /// at `to_parse_error` (`chumsky/error.rs`), so the error
-    /// carries a byte `offset` but no length — the byte span
-    /// is the point there, and pretty renderers widen it to
-    /// the token at the offset. The ASC code maps like
-    /// [`Self::from_asc_diagnostic`]'s.
+    /// From an `asc-parser` parse error: token-index spans
+    /// convert to byte offsets at `to_parse_error`, so the
+    /// error carries a byte `offset` but no length — the byte
+    /// span is the point (pretty renderers widen it).
     #[must_use]
     pub fn from_parse_error(file: &str, error: &asc_frontend::parser::ParseError) -> Self {
         let code = if error.code == asc_frontend::AscCode::Uncoded {
