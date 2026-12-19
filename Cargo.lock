@@ -1331,6 +1331,7 @@ dependencies = [
  "flate2",
  "flex-asc",
  "flex-asdoc",
+ "flex-cli",
  "flex-cli-kit",
  "flex-compiler",
  "flex-config",

@@ -26,9 +26,10 @@
 //! explicit modern flag wins here).
 //!
 //! `--json` replaces stdout with one JSON document
-//! (`outcome`, `output_dir`, `error`, `error_count`); stderr
-//! diagnostics forward verbatim (the config-error start
-//! banner rides in the document's `stdout` field instead).
+//! (`outcome`, `output_dir`, `error`, `error_count`, `html`);
+//! stderr diagnostics forward verbatim (the config-error
+//! start banner is suppressed in json mode; the error line
+//! rides in the document and on stderr).
 //!
 //! Unrepresented on the modern surface (listed explicitly):
 //! arbitrary `+token` definitions (the special `flexlib` /

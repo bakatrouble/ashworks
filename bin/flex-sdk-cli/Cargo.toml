@@ -73,6 +73,10 @@ path = "tests/copylocale/unit/main.rs"
 name = "unit-fdb"
 path = "tests/fdb/unit/main.rs"
 
+[[test]]
+name = "parity308"
+path = "tests/parity308/main.rs"
+
 [dependencies]
 abc = { workspace = true }
 asc-frontend = { workspace = true }
@@ -92,6 +96,8 @@ swf = { workspace = true }
 [dev-dependencies]
 abc = { workspace = true }
 flex-asdoc = { workspace = true }
+flex-cli = { path = "../flex-cli" }
+flex-cli-kit = { workspace = true }
 flex-asc = { workspace = true }
 flex-copylocale = { workspace = true }
 flex-fdb = { workspace = true }

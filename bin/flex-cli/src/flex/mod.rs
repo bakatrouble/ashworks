@@ -15,7 +15,11 @@
 //! `--convert-config` converter. `flex fmt` / `flex lint`
 //! delegate to the `flex-format` / `flex-lint` library
 //! runners (see [`fmt_lint`]) with the standalone
-//! `asformat`/`aslint` option surface. When a `flex.toml` project
+//! `asformat`/`aslint` option surface. The remaining legacy
+//! tools are subcommands over their libraries since FLEX-308
+//! (`asc`/`doc`/`deps`/`digest`/`font`/`locale`/`debug`, each
+//! in its `tool_*` module; `--air` covers the AIR launcher
+//! variants on the compiler surface). When a `flex.toml` project
 //! file is in play (explicit `--project` or auto-discovered),
 //! the [`project`] layer consumes it and compiles per target
 //! through the same pipeline (see that module for discovery,
@@ -72,9 +76,11 @@ fn parse(raw: &[String]) -> Result<Cli, clap::Error> {
 /// the pipeline's own and keeps its diagnostics. `completions` has
 /// no pipeline argv (it is generated, not delegated), so it is
 /// rejected with a clap `InvalidValue` error here; [`run`] handles
-/// it before translation. `fmt`/`lint` are likewise rejected
-/// here: they delegate to the `flex-format`/`flex-lint`
-/// library runners in [`run`], never to the compile pipeline.
+/// it before translation. `fmt`/`lint` and the legacy-tool
+/// subcommands (`digest`/`font`/`deps`/`locale`/`asc`/`doc`/
+/// `debug`, FLEX-308) are likewise rejected here: they
+/// delegate to their library runners in [`run`], never to
+/// the compile pipeline.
 pub fn translate(raw: &[String]) -> Result<Vec<String>, clap::Error> {
     let parsed = parse(raw)?;
     match &parsed.command {
