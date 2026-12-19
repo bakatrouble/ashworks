@@ -41,6 +41,7 @@ pub fn supports(expr: &Expr) -> bool {
         | ExprKind::Empty
         | ExprKind::As2Function { .. }
         | ExprKind::As2StrictMode { .. }
+        | ExprKind::Exception { .. }
         | ExprKind::Opaque { .. } => true,
         ExprKind::NameExpr {
             name, namespace, ..

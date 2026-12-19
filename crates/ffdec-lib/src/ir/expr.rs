@@ -275,6 +275,13 @@ pub enum ExprKind {
         /// Index expression.
         index: Option<ExprRef>,
     },
+    /// Exception item (`ExceptionAVM2Item`); indices feed the final-process finally-exception checks.
+    Exception {
+        variable_name: i32,
+        type_name: i32,
+        catch_all: bool,
+        display: Rc<str>,
+    },
     /// `§§checkfilter(object)`.
     CheckFilter {
         /// Object expression.
@@ -298,15 +305,13 @@ pub enum ExprKind {
         /// Computed value feeding eval.
         computed: Option<ExprRef>,
     },
-    /// Explicit parentheses (ParenthesisItem.java;
-    /// produced by structuring, prints unconditionally).
+    /// Explicit parentheses (ParenthesisItem.java; produced by structuring, prints unconditionally).
     Paren(ExprRef),
     /// `§§swap()` (eval yields `null`, SwapItem.java).
     Swap,
     /// `§§pop()` / resolved pop value (PopItem.java).
     Pop(Option<ExprRef>),
-    /// Increment/decrement amount (`value + 1` print form,
-    /// IncrementAvm2Item/DecrementAvm2Item.java).
+    /// Increment/decrement amount (`value + 1` print form, IncrementAvm2Item/DecrementAvm2Item.java).
     IncAmt {
         /// Base value.
         value: ExprRef,
@@ -330,8 +335,7 @@ pub enum ExprKind {
         /// Old item precedence (Java `getPrecedence`).
         prec: i32,
     },
-    /// AS2 register store / definition (Java
-    /// `StoreRegisterActionItem`).
+    /// AS2 register store / definition (Java `StoreRegisterActionItem`).
     As2Store {
         /// Register name (already identifier-printed).
         name: Rc<str>,
@@ -348,8 +352,7 @@ pub enum ExprKind {
         /// Compound right side.
         compound_value: Option<ExprRef>,
     },
-    /// AS2 `var Name [= value]` (Java
-    /// `DefineLocalActionItem`).
+    /// AS2 `var Name [= value]` (Java `DefineLocalActionItem`).
     As2VarDecl {
         /// Name expression (raw identifier or expression).
         name: ExprRef,
@@ -382,16 +385,14 @@ pub enum ExprKind {
         /// Uninitialized var lines.
         uninitialized: Vec<Rc<str>>,
     },
-    /// AS2 interface definition (Java
-    /// `InterfaceActionItem`).
+    /// AS2 interface definition (Java `InterfaceActionItem`).
     As2Interface {
         /// Interface name expression.
         name: ExprRef,
         /// Super-interface list.
         supers: Vec<ExprRef>,
     },
-    /// AS2 strict mode marker (Java
-    /// `StrictModeActionItem`).
+    /// AS2 strict mode marker (Java `StrictModeActionItem`).
     As2StrictMode {
         /// Mode flag.
         mode: i32,

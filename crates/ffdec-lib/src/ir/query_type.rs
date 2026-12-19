@@ -145,6 +145,7 @@ pub fn return_type_name(expr: &Expr) -> Option<String> {
         | ExprKind::Swap
         | ExprKind::Default
         | ExprKind::Empty
+        | ExprKind::Exception { .. }
         | ExprKind::Opaque { .. }
         | ExprKind::As2Store { .. }
         | ExprKind::As2VarDecl { .. }

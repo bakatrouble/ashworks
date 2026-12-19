@@ -101,7 +101,8 @@ impl<S: Syntax> Printer<'_, S> {
             | ExprKind::GetLex { display, .. }
             | ExprKind::Slot { display, .. }
             | ExprKind::FunctionRef { display, .. }
-            | ExprKind::NameExpr { text: display, .. } => quote!($(&**display)),
+            | ExprKind::NameExpr { text: display, .. }
+            | ExprKind::Exception { display, .. } => quote!($(&**display)),
             ExprKind::Global => quote!(global),
             ExprKind::Member {
                 base,

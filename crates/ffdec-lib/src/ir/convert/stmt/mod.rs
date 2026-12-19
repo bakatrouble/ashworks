@@ -225,6 +225,12 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
             cases,
             label: v.label_used().then_some(v.loop_base().loop_id()),
             loop_id: v.loop_base().loop_id(),
+            additional_default_position: v.additional_default_position,
+            additional_default_values: v
+                .additional_default_values
+                .iter()
+                .map(|value| convert_expr(ctx, value.as_ref()))
+                .collect(),
         }];
     }
     if let Some(v) = any.downcast_ref::<TryAvm2Item>() {

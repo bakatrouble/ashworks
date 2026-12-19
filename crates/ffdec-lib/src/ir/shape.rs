@@ -160,6 +160,7 @@ pub fn precedence(expr: &Expr) -> Prec {
         | ExprKind::Next { .. }
         | ExprKind::HasNext { .. }
         | ExprKind::CheckFilter { .. }
+        | ExprKind::Exception { .. }
         | ExprKind::Temp { set: false, .. }
         | ExprKind::GetVariable { .. }
         | ExprKind::Swap

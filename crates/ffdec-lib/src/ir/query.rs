@@ -24,6 +24,7 @@ pub fn children(expr: &Expr) -> Vec<ExprRef> {
         ExprKind::Lit(_)
         | ExprKind::Global
         | ExprKind::Default
+        | ExprKind::Exception { .. }
         | ExprKind::Opaque { .. }
         | ExprKind::Empty
         | ExprKind::Swap

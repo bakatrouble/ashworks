@@ -129,6 +129,9 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
             Expr::at(ExprKind::HasNext { obj, index }, line),
         ));
     }
+    if let Some(converted) = convert_exception(ctx, item, line) {
+        return Some(converted);
+    }
     if let Some(v) = any.downcast_ref::<FilteredCheckAvm2Item>() {
         let object = convert_expr(ctx, v.object.as_ref());
         return Some((
@@ -169,4 +172,58 @@ pub(super) fn object_pair(ctx: &mut ConvertCtx<'_>, pair: &NameValuePair) -> Obj
         name_paren,
         value,
     }
+}
+
+/// `ExceptionAvm2Item` conversion (retained indices feed
+/// the final-process exception checks).
+fn convert_exception(
+    ctx: &mut ConvertCtx<'_>,
+    item: &dyn GraphTargetItem,
+    line: i32,
+) -> Option<(&'static str, ExprRef)> {
+    use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
+    let v = item.as_any().downcast_ref::<ExceptionAvm2Item>()?;
+    let display = ctx.render_text(item);
+    ctx.report.name_captured += 1;
+    Some((
+        "ExceptionAvm2Item",
+        Expr::at(
+            ExprKind::Exception {
+                variable_name: v.exception.variable_name.cast_signed(),
+                type_name: v.exception.type_name.cast_signed(),
+                catch_all: v.catch_all,
+                display: Rc::from(display.as_str()),
+            },
+            line,
+        ),
+    ))
+}
+
+/// Records the legacy item's source instruction address
+/// for converted local-reg/set-local/has-next items
+/// (register-usage keys for the IR final-process
+/// segments; Java `src.getAddress()`).
+pub(super) fn record_src_addr(
+    ctx: &mut ConvertCtx<'_>,
+    item: &dyn GraphTargetItem,
+    expr: &ExprRef,
+) {
+    use crate::flash::abc::avm2::model::has_next_avm2_item::HasNextAvm2Item;
+    use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
+    use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
+    let any = item.as_any();
+    if any.downcast_ref::<LocalRegAvm2Item>().is_none()
+        && any.downcast_ref::<SetLocalAvm2Item>().is_none()
+        && any.downcast_ref::<HasNextAvm2Item>().is_none()
+    {
+        return;
+    }
+    let addr = item
+        .base()
+        .src
+        .as_ref()
+        .map_or(-1, |src| i32::try_from(src.get_address()).unwrap_or(-1));
+    ctx.report
+        .expr_addrs
+        .insert(std::rc::Rc::as_ptr(expr).cast::<()>() as usize, addr);
 }

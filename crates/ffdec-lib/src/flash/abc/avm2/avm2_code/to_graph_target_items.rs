@@ -191,6 +191,7 @@ impl Avm2Code {
         let mut stmts = crate::ir::convert::convert_body_ctx(&mut ctx, &legacy_items);
         drop(legacy_items);
         let conversion_dup_reads = std::mem::take(&mut ctx.report.dup_reads);
+        let _conversion_expr_addrs = std::mem::take(&mut ctx.report.expr_addrs);
         drop(ctx);
         // Base `finalProcess` (Java Graph.finalProcess base
         // segment; legacy call guarded by

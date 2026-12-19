@@ -72,6 +72,11 @@ pub struct ConvertReport {
     /// `(temp_index, shared expr)` per hit (temp-read
     /// accounting for the post-inject unread sweep).
     pub dup_reads: Vec<(i32, ExprRef)>,
+    /// Source instruction addresses by converted-expr `Rc`
+    /// pointer for local-reg/set-local/has-next items
+    /// (final-process register-usage keys; Java
+    /// `src.getAddress()`).
+    pub expr_addrs: std::collections::HashMap<usize, i32>,
 }
 
 /// Shared Rc-conversion memo (Weak retention both
@@ -272,6 +277,12 @@ fn recorded_dup_ir(item: &dyn GraphTargetItem) -> Option<(i32, ExprRef)> {
 /// the family modules; unknown nodes fall back to counted
 /// opaque captures.
 pub fn convert_expr(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> ExprRef {
+    let converted = convert_expr_inner(ctx, item);
+    expr_exotic::record_src_addr(ctx, item, &converted);
+    converted
+}
+
+fn convert_expr_inner(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> ExprRef {
     super::counters::add_conversion();
     // Dup chains: the stack recorded the dup target IR when
     // the DuplicateItem/DuplicateSourceItem was created; share

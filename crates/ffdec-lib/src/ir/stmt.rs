@@ -172,6 +172,15 @@ pub enum Stmt {
         label: Option<i64>,
         /// Retained loop id (Java `Loop.id`).
         loop_id: i64,
+        /// Additional-default value index into the flattened
+        /// case values (Java `additionalDefaultPosition`;
+        /// -1 when absent). Consumed by the switch-merge
+        /// final-process segment; ignored by tokens.
+        additional_default_position: i32,
+        /// Additional default values (Java
+        /// `additionalDefaultValues`), retained for the
+        /// switch-merge segment.
+        additional_default_values: Vec<ExprRef>,
     },
     /// Try/catch/finally.
     Try {
