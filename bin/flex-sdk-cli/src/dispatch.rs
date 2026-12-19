@@ -2,8 +2,7 @@
 //! [`run_named`] with their historical binary name and forward
 //! real stdio; each arm delegates to the owning tool module's
 //! own `run` entry, preserving argv and exit-code semantics
-//! exactly (including the `i32`-returning tools, whose codes
-//! map through the same `u8` conversion their old mains used).
+//! exactly.
 //!
 //! Only legacy-compatible Apache Flex SDK tools are served
 //! here. `asformat`/`aslint` are not Apache SDK tools; since
@@ -30,10 +29,6 @@ pub const TOOL_NAMES: &[&str] = &[
     "mxmlc-cli",
 ];
 
-fn code_of(code: i32) -> ExitCode {
-    ExitCode::from(u8::try_from(code).unwrap_or(1))
-}
-
 /// Run the tool named `name` (a historical binary name such as
 /// `mxmlc-cli` or `digest`) over `args` (without argv[0]),
 /// writing to the given streams. Unknown names print the tool
@@ -45,7 +40,7 @@ pub fn run_named(
     err: &mut dyn std::fmt::Write,
 ) -> ExitCode {
     let code = match name {
-        "asc" => code_of(crate::asc::run(args, out, err)),
+        "asc" => crate::asc::run(args, out, err),
         "asdoc" => crate::asdoc::run(args, out, err),
         "acompc-cli" => flex_compiler::compc::run_air(args, out, err),
         "amxmlc-cli" => flex_compiler::mxmlc::cli::run_air(args, out, err),

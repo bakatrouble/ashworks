@@ -153,13 +153,13 @@ fn doc_xml_escapes_values_and_parses() {
 
     let src = "var s = \"a'b&c\";\nvar n = 1;\n";
     let program = asc_frontend::parser::parse(src).unwrap();
-    let unit = flex_sdk_cli::asc::doc::DocUnit {
+    let unit = flex_asc::doc::DocUnit {
         origin: "D.as".to_string(),
         text: src.to_string(),
         program,
         ticket: 0,
     };
-    let xml = flex_sdk_cli::asc::doc::doc_xml(&[unit], "D.as");
+    let xml = flex_asc::doc::doc_xml(&[unit], "D.as");
     let mut reader = Reader::from_str(&xml);
     let mut defaults: Vec<String> = Vec::new();
     loop {
@@ -227,13 +227,13 @@ fn doc_retains_descriptions_param_return_and_methods() {
 fn doc_class_member_and_signature_shapes() {
     let src = "package {\n  public class Object {}\n  /** Lib class doc. */\n  public class Lib {\n    /** A field. */\n    public var f = 1;\n    /** Getter doc. */\n    public function get g() { return 1; }\n    public static const C = 2;\n    /** Multi. */\n    public var a = 1, b = 2;\n  }\n  /** Iface doc. */\n  public interface IFace {\n    /** Method doc. */\n    function m(x, y = 3, ...rest);\n  }\n}\n";
     let program = asc_frontend::parser::parse(src).unwrap();
-    let unit = flex_sdk_cli::asc::doc::DocUnit {
+    let unit = flex_asc::doc::DocUnit {
         origin: "D.as".to_string(),
         text: src.to_string(),
         program,
         ticket: 0,
     };
-    let xml = flex_sdk_cli::asc::doc::doc_xml(&[unit], "D.as");
+    let xml = flex_asc::doc::doc_xml(&[unit], "D.as");
     assert!(xml.contains("fullname='Lib/f'"), "{xml}");
     assert!(xml.contains("fullname='Lib/g/get'"), "{xml}");
     assert!(
@@ -273,7 +273,7 @@ fn doc_class_member_and_signature_shapes() {
 /// `*` eats the next char, `@tag` whitespace is skipped.
 #[test]
 fn doctext_scanner_quirks() {
-    use flex_sdk_cli::asc::doc_comment::doctext;
+    use flex_asc::doc_comment::doctext;
     assert_eq!(
         doctext("/** Top var doc. */"),
         "<description><![CDATA[ Top var doc. ]]></description>"

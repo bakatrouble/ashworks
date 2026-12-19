@@ -20,7 +20,10 @@
 //! the `flex-cli-kit` contract, and `copylocale` is a thin
 //! adapter here over the `flex-copylocale` library (its
 //! bundle compile runs the `flex-compiler` crate's `compc`
-//! pipeline). Since FLEX-289 the `mxmlc`/`compc` orchestration
+//! pipeline). Since FLEX-322 the `asc` compiler pipeline
+//! lives in the `flex-asc` library; this crate keeps only
+//! its single-pass argv grammar, help text and crash-trace
+//! exit paths. Since FLEX-289 the `mxmlc`/`compc` orchestration
 //! lives in the `flex-compiler` library; this crate keeps only
 //! the thin `[[bin]]` mains and [`dispatch`] forwarding to it.
 //! Since FLEX-305 (cli C4') the `fdb` debugger logic

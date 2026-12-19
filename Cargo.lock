@@ -973,6 +973,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "flex-asc"
+version = "0.1.0"
+dependencies = [
+ "abc",
+ "asc-frontend",
+ "flex-cli-kit",
+ "flex-driver",
+ "genco-xml",
+]
+
+[[package]]
 name = "flex-asdoc"
 version = "0.1.0"
 dependencies = [
@@ -1309,6 +1320,7 @@ dependencies = [
  "asc-frontend",
  "clap",
  "flate2",
+ "flex-asc",
  "flex-asdoc",
  "flex-cli-kit",
  "flex-compiler",

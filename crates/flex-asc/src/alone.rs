@@ -24,11 +24,11 @@ use std::collections::{BTreeSet, HashSet};
 use asc_frontend::ast::Program;
 use asc_frontend::lexer::Span;
 
-use crate::asc::compile::{first_line, source_line};
-use crate::asc::flags::Flags;
-use crate::asc::names;
-use crate::asc::registration::{BaseRef, DefSite, RefKind, topo_order};
-use crate::asc::report::DiagRow;
+use crate::compile::{first_line, source_line};
+use crate::names;
+use crate::options::Options;
+use crate::registration::{BaseRef, DefSite, RefKind, topo_order};
+use crate::report::DiagRow;
 
 /// One definition site plus its origin file/text (for spliced
 /// includes the origin is the include file) and its origin
@@ -245,7 +245,7 @@ fn site_rows(
 pub fn namespace_rows(
     display: &str,
     text: &str,
-    flags: &Flags,
+    flags: &Options,
     all_programs: &[&Program],
 ) -> Vec<DiagRow> {
     let mut rows = Vec::new();
@@ -312,7 +312,7 @@ pub fn type_rows_for(
 /// Strict-mode auto-imported `Vector` definition row (`#1172`,
 /// `ConstantEvaluator` import processing).
 #[must_use]
-pub fn strict_vector_row(display: &str, text: &str, flags: &Flags) -> Option<DiagRow> {
+pub fn strict_vector_row(display: &str, text: &str, flags: &Options) -> Option<DiagRow> {
     if !flags.use_static_semantics {
         return None;
     }

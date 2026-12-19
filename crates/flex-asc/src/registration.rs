@@ -15,8 +15,8 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use asc_frontend::ast::{PackageItem, Program, Stmt};
 use asc_frontend::lexer::Span;
 
-use crate::asc::compile::source_line;
-use crate::asc::report::DiagRow;
+use crate::compile::source_line;
+use crate::report::DiagRow;
 use asc_frontend::ast::StmtKind;
 
 /// Whether a written base reference is a class base (`extends` on

@@ -11,7 +11,7 @@ use std::collections::HashSet;
 
 use abc::constant_pool::ConstantPool;
 
-use crate::asc::registration::DefSite;
+use crate::registration::DefSite;
 
 /// Names harvested from one imported `.abc` image.
 #[derive(Clone, Default)]

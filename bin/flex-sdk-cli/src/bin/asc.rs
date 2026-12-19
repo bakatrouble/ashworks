@@ -1,6 +1,7 @@
 //! `asc` binary: forwards real stdio to
 //! [`flex_sdk_cli::dispatch::run_named`] (thin main; the
-//! pipeline lives in `flex_sdk_cli::asc`).
+//! pipeline lives in `flex_asc`, the argv grammar in
+//! `flex_sdk_cli::asc`).
 
 use std::process::ExitCode;
 

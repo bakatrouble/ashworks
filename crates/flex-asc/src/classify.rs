@@ -11,8 +11,8 @@ use std::collections::HashMap;
 use asc_frontend::diag::AscCode;
 use asc_frontend::semantics::Severity;
 
-use crate::asc::flags::Flags;
-use crate::asc::report::{DiagRow, asc_code_number, is_lint_warning, message_code};
+use crate::options::Options;
+use crate::report::{DiagRow, asc_code_number, is_lint_warning, message_code};
 
 /// Resolver diagnostics split by emitting phase.
 pub struct Classified {
@@ -70,7 +70,7 @@ fn convert_error(
     texts: &HashMap<String, String>,
 ) -> DiagRow {
     let code = asc_code_number(diag.code).or_else(|| message_code(&diag.message));
-    let source = crate::asc::compile::source_line(
+    let source = crate::compile::source_line(
         texts.get(&diag.path).map_or("", String::as_str),
         diag.span.line,
     );
@@ -92,7 +92,7 @@ fn convert_error(
 )]
 pub fn classify(
     diagnostics: &[asc_frontend::semantics::Diagnostic],
-    flags: &Flags,
+    flags: &Options,
     texts: &HashMap<String, String>,
 ) -> Classified {
     let mut errors: Vec<DiagRow> = Vec::new();
@@ -132,7 +132,7 @@ pub fn classify(
                     strip_trailer(&diag.message),
                     &diag.path,
                     diag.span,
-                    &crate::asc::compile::source_line(
+                    &crate::compile::source_line(
                         texts.get(&diag.path).map_or("", String::as_str),
                         diag.span.line,
                     ),

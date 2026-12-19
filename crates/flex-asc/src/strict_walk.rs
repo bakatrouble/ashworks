@@ -7,9 +7,9 @@ use std::collections::BTreeSet;
 
 use asc_frontend::ast::{Expr, ExprKind, FunctionDef, Stmt, StmtKind, XmlPart};
 
-use crate::asc::compile::source_line;
-use crate::asc::report::DiagRow;
-use crate::asc::strict_calls::{
+use crate::compile::source_line;
+use crate::report::DiagRow;
+use crate::strict_calls::{
     hoisted_vars, is_defined, walk_class, walk_for, walk_for_in, walk_interface, walk_try,
 };
 

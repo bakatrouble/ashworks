@@ -3,7 +3,7 @@
 //! The reference keeps every switch in one mutable static set
 //! mutated while scanning argv left to right; a filespec compiles
 //! with the state accumulated up to its own token. The port keeps
-//! the same single-pass shape: [`Flags`] is snapshotted per file.
+//! the same single-pass shape: [`Options`] is snapshotted per file.
 
 /// Accumulated `Main` statics. Defaults mirror `Main.java:38-77`.
 #[derive(Debug, Clone)]
@@ -11,7 +11,7 @@
     clippy::struct_excessive_bools,
     reason = "Main statics are independent switches, not a state machine"
 )]
-pub struct Flags {
+pub struct Options {
     pub show_parsetrees: bool,
     pub show_instructions: bool,
     pub show_machinecode: bool,
@@ -48,7 +48,7 @@ pub struct Flags {
     pub optimizer_configs: Option<Vec<(String, String)>>,
 }
 
-impl Default for Flags {
+impl Default for Options {
     fn default() -> Self {
         Self {
             show_parsetrees: false,
@@ -81,7 +81,7 @@ impl Default for Flags {
     }
 }
 
-impl Flags {
+impl Options {
     /// `NS::name` defines for the parser (`-define` pairs in any
     /// config namespace, keyed `NS::name`).
     #[must_use]
@@ -155,7 +155,3 @@ pub fn parse_config_var(s: &str) -> Option<(String, String, String)> {
         after[eq + 1..].to_string(),
     ))
 }
-
-/// Reference help text (`Main.handleFile` do_help branch,
-/// `Version.getVersion()/getBuild()` = `1.0` / `20171115`).
-pub const HELP_TEXT: &str = "ActionScript 3.0 for AVM+\nversion 1.0 build 20171115\nCopyright 2017 The Apache Software Foundation\nAll rights reserved\n\nUsage:\n  asc {-AS3|-ES|-d|-f|-h|-i|-import <filename>|-in <filename>|-m|-p}* filespec\n  -AS3 = use the AS3 class based object model for greater performance and better error reporting\n  -ES = use the ECMAScript edition 3 prototype based object model to allow dynamic overriding of prototype properties\n  -d = emit debug info into the bytecode\n  -f = print the flow graph to standard out\n  -h = print this message\n  -i = write intermediate code to the .il file\n  -import <filename> = make the packages in the\n       specified file available for import\n  -in <filename> = include the specified filename\n       (multiple -in arguments allowed)\n  -m = write the avm+ assembly code to the .il file\n  -p = write parse tree to the .p file\n  -md = emit metadata information into the bytecode\n  -warnings = warn on common actionscript mistakes\n  -strict = treat undeclared variable and method access as errors\n  -sanity = system-independent error/warning output -- appropriate for sanity testing\n  -log = redirect all error output to a logfile\n  -exe <avmplus path> = emit an EXE file (projector)\n  -swf classname,width,height[,fps] = emit a SWF file\n  -language = set the language for output strings {EN|FR|DE|IT|ES|JP|KR|CN|TW}\n  -optimize = produced an optimized abc file\n  -config ns::name=value = define a configuration value in the namespace ns\n  -use <namespace> = automatically use a namespace when compiling this code\n  -avmtarget <vm version number> = emit bytecode for a specific VM version, 1 is AVM1, 2 is AVM2, etc\n\n";
