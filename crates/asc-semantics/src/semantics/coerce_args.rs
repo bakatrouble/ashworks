@@ -207,6 +207,25 @@ impl Resolver {
                 return;
             }
         }
+        // Table-driven builtin arity (FLEX-328): a bare call with no
+        // user signature — locals shadow, class/top-level signatures
+        // win via `params` above, named imports shadow the global —
+        // checks against `BUILTIN_CALLS` when it names an intrinsic.
+        if !is_new
+            && params.is_none()
+            && let ExprKind::Ident(name) = &callee.kind
+            && !state
+                .locals
+                .iter()
+                .any(|locals| locals.contains_key(name.as_str()))
+            && !self.imports.iter().any(|imp| {
+                imp.file == file && imp.path.name().is_some_and(|n| n.as_str() == name.as_str())
+            })
+            && let Some(row) = crate::typed::builtin_calls::builtin_call(name.as_str())
+        {
+            self.check_builtin_arity(file, callee, args, row);
+            return;
+        }
         let Some(params) = params else { return };
         for (index, arg) in args.iter().enumerate() {
             let Some(raw) = params.get(index) else {
@@ -276,6 +295,47 @@ impl Resolver {
                 code: AscCode::WrongNumberOfArguments,
             });
         }
+    }
+
+    /// Table-driven builtin arity (`BUILTIN_CALLS`, FLEX-328): same
+    /// texts, spans, and codes as [`Self::check_arg_count`]
+    /// (`ConstantEvaluator.java:2182-2197`), strict-gated the same way.
+    fn check_builtin_arity(
+        &mut self,
+        file: usize,
+        callee: &Expr,
+        args: &[Expr],
+        row: &crate::typed::BuiltinCall,
+    ) {
+        if !self.strict {
+            return;
+        }
+        use crate::typed::builtin_calls::ArityViolation;
+        let nargs = u32::try_from(args.len()).unwrap_or(u32::MAX);
+        let (span, expected, code) = match row.violation(nargs) {
+            Some(ArityViolation::TooMany) => (
+                args[row.excess_index()].span,
+                format!("no more than {}", row.max_args.unwrap_or(0)),
+                AscCode::TooManyArguments,
+            ),
+            Some(ArityViolation::TooFew) => (
+                args.first().map_or(callee.span, |arg| arg.span),
+                format!("{}", row.min_args),
+                AscCode::WrongNumberOfArguments,
+            ),
+            None => return,
+        };
+        self.diagnostics.push(Diagnostic {
+            path: self.files[file].clone(),
+            message: format!(
+                "Incorrect number of arguments.  Expected {}.{}",
+                expected,
+                position_trailer(&span)
+            ),
+            span,
+            severity: Severity::Error,
+            code,
+        });
     }
 
     /// `Vector.<T>.sort` arity delegates to `vector_coerce`

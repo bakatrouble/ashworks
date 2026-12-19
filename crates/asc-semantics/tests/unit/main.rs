@@ -5,6 +5,7 @@
 
 #![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
 
+mod builtin_calls;
 mod cfgap4_cast;
 mod diag_code;
 mod probe_as3type;

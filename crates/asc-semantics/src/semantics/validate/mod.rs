@@ -115,6 +115,7 @@ pub fn check_sources_both(
 }
 
 mod arg_coerce;
+mod builtin_call;
 mod checks;
 mod inheritance;
 mod meta;

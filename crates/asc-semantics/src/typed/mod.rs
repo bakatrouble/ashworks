@@ -12,6 +12,7 @@
 //! | Per-use dependency QNames (`i`/`n`/`s`/`e`) | [`crate::semantics::Resolver::referenced_definitions`] |
 //! | Assignability (`is`/`as`/coerce insertion) | [`crate::type_lattice::is_assignable`] over any [`crate::type_lattice::ClassHierarchy`] |
 //! | Cross-unit member/base lookup without touching SWC or driver tables | [`ClassCatalog`] (+ [`SharedTables`]) |
+//! | Compiler-known top-level intrinsics (bare-call arity + lowering kind) | [`BUILTIN_CALLS`] / [`CallSite::builtin`] |
 //!
 //! Cross-unit flow (replaces per-unit isolation):
 //!
@@ -79,6 +80,12 @@ pub struct CallSite {
     /// `None` when unresolvable (the diagnostic side already reported it).
     /// Derived from [`Self::resolved`]; v1 meaning unchanged.
     pub resolved_qname: Option<String>,
+    /// Compiler-known intrinsic this bare call resolves to (FLEX-328):
+    /// [`BuiltinKind::Trace`] for `trace`, the [`BUILTIN_CALLS`] kind
+    /// for fixed-arity globals/conversions, `None` for user-defined,
+    /// shadowed, member, and `new` callees. Additive-only (v1 fields
+    /// above unchanged).
+    pub builtin: Option<BuiltinKind>,
 }
 
 /// One variable/parameter/catch binding with its static types.
@@ -298,6 +305,8 @@ impl ClassCatalog for () {
     }
 }
 
+pub mod builtin_calls;
 pub mod tables;
 
+pub use builtin_calls::{BUILTIN_CALLS, BuiltinCall, BuiltinKind};
 pub use tables::SharedTables;

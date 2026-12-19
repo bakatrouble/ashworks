@@ -2,6 +2,7 @@ use asc_parser::ast::{Expr, ExprKind, SelectorKind};
 use asc_parser::lexer::Span;
 use asc_parser::visit::Visit;
 
+use super::builtin_call::imports_name;
 use super::tables::{ClassInfo, MethodSig, Tables, TopFunc, Vis, simple_name};
 use super::walk::Walker;
 use super::{CheckDiagnostic, DiagKind};
@@ -20,6 +21,17 @@ impl Walker<'_, '_> {
                     && let Some(sig) = self.class_method(&class, name).cloned()
                 {
                     self.check_arity(&sig, nargs, args, name, callee.span);
+                    return;
+                }
+                // Table-driven builtin arity (FLEX-328): no user
+                // signature and no local binding — a name imported
+                // into this file also shadows the global builtin
+                // (text scan: the walker tables carry no import list).
+                if self.lookup(name).is_none()
+                    && !imports_name(self.checks.text, name)
+                    && let Some(row) = crate::typed::builtin_calls::builtin_call(name.as_str())
+                {
+                    self.check_builtin_arity(row, callee.span, args);
                 }
             }
             ExprKind::Member { base, selector } => {

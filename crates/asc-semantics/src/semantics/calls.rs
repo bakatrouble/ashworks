@@ -6,6 +6,7 @@ use super::symbols::{BindingKind, ItemInfo, ScopeId};
 use asc_parser::ast::{QNameRef, TypeRef};
 
 use crate::type_lattice::short_name;
+use crate::typed::builtin_calls::builtin_kind;
 use crate::typed::{CallKind, CallSite, ClassCatalog, Lowering, VarType};
 use std::collections::HashSet;
 
@@ -207,6 +208,18 @@ impl Resolver {
                 CallKind::Method => None,
             };
             let resolved = resolved_qname.as_deref().map(flex_ids::QName::parse_any);
+            // FLEX-328: a bare call whose innermost binding is the
+            // global builtin binding publishes its intrinsic kind;
+            // shadowed (local/member/top-level) callees stay `None`.
+            let builtin = if kind == CallKind::Bare
+                && matches!(
+                    self.binding_scope_of(use_.scope, &use_.path),
+                    Some((_, BindingKind::Builtin))
+                ) {
+                builtin_kind(&use_.path)
+            } else {
+                None
+            };
             calls.push(CallSite {
                 file: self.files[use_.file].clone(),
                 name: use_.path.clone(),
@@ -216,6 +229,7 @@ impl Resolver {
                 receiver_static,
                 resolved,
                 resolved_qname,
+                builtin,
             });
         }
         let mut vars = Vec::with_capacity(self.var_order.len());
