@@ -26,7 +26,10 @@
 //! Since FLEX-305 (cli C4') the `fdb` debugger logic
 //! (protocol/session/commands, REPL) lives in the
 //! `flex-fdb` library crate; this crate keeps the legacy
-//! `fdb` argv/banner/stdin adapter ([`fdb`]) over it.
+//! `fdb` argv/banner/stdin adapter ([`fdb`]) over it, and
+//! likewise the `asdoc` pipeline (config/generation) lives
+//! in `flex-asdoc` behind this crate's argv/help/exit-code
+//! adapter ([`asdoc`]).
 //!
 //! Deliberately NOT merged (see the FLEX-238 census comment):
 //! `ffdec-cli` (LGPL-3.0-or-later; linking `ffdec-lib` here would
@@ -40,11 +43,3 @@ pub mod asdoc;
 pub mod copylocale;
 pub mod dispatch;
 pub mod fdb;
-
-/// The crate's rayon pool helper (FLEX-253: every seam
-/// executes on a pool executor — `1` = pool of one worker,
-/// tiny/empty inputs included, no sequential fallback;
-/// build failure panics). Since FLEX-302 the implementation
-/// is `flex_cli_kit::pool`, shared with the kit-based tools;
-/// call sites keep using `crate::build_pool`.
-pub(crate) use flex_cli_kit::pool::build_pool;

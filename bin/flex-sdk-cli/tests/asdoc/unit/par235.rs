@@ -77,14 +77,15 @@ fn parallel_bfs_level_order_matches_serial_sequence() {
     // level-2 Base dedupes to a single entry). Document type
     // order is sorted at absorb time, so BFS sequence itself is
     // probed via error-block order in the next test.
-    let args = flex_sdk_cli::asdoc::args::AsdocArgs::parse(&[
+    let args = flex_sdk_cli::asdoc::args::parse(&[
         "-doc-sources".to_string(),
         src.to_string_lossy().into_owned(),
         "-source-path".to_string(),
         src.to_string_lossy().into_owned(),
     ])
-    .unwrap();
-    let selection = flex_sdk_cli::asdoc::select::collect(
+    .unwrap()
+    .config;
+    let selection = flex_asdoc::select::collect(
         &args,
         &std::collections::BTreeMap::new(),
         &std::collections::HashSet::new(),
@@ -95,11 +96,7 @@ fn parallel_bfs_level_order_matches_serial_sequence() {
         .document
         .packages
         .iter()
-        .flat_map(|pkg| {
-            pkg.types
-                .iter()
-                .map(flex_sdk_cli::asdoc::model::TypeDef::dotted)
-        })
+        .flat_map(|pkg| pkg.types.iter().map(flex_asdoc::model::TypeDef::dotted))
         .collect();
     let mut expected: Vec<String> = vec!["p.Root".to_string()];
     expected.extend((0..10).map(|i| format!("p.D{i}")));
@@ -181,7 +178,7 @@ fn swc_parallel_load_entry_order_and_first_error_replay() {
         entries.push(path.to_string_lossy().into_owned());
     }
     // All-good parallel load: locations replay in entry order.
-    let inputs = flex_sdk_cli::asdoc::swcinput::load(&entries).unwrap();
+    let inputs = flex_asdoc::swcinput::load(&entries).unwrap();
     let loaded_names: Vec<String> = inputs
         .loaded
         .iter()
@@ -208,7 +205,7 @@ fn swc_parallel_load_entry_order_and_first_error_replay() {
     let mut with_bad = entries.clone();
     with_bad[3] = bad3.to_string_lossy().into_owned();
     with_bad[7] = bad7.to_string_lossy().into_owned();
-    let err = flex_sdk_cli::asdoc::swcinput::load(&with_bad).unwrap_err();
+    let err = flex_asdoc::swcinput::load(&with_bad).unwrap_err();
     assert!(
         err.message.starts_with("unable to load SWC bad3.swc:"),
         "first error must win, got: {}",

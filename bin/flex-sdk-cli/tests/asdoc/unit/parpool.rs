@@ -2,7 +2,7 @@
 //! input order at any thread count; tiny batches stay correct
 //! on a wide pool; `ASDOC_THREADS` value parsing.
 
-use flex_sdk_cli::asdoc::parpool::{PAR_MIN_BATCH, ParPool, parse_threads};
+use flex_asdoc::parpool::{PAR_MIN_BATCH, ParPool, parse_threads};
 
 fn squares(n: usize) -> Vec<usize> {
     (0..n).map(|i| i * i).collect()

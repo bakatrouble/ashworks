@@ -77,6 +77,7 @@ path = "tests/fdb/unit/main.rs"
 abc = { workspace = true }
 asc-frontend = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
+flex-asdoc = { workspace = true }
 flex-cli-kit = { workspace = true }
 flex-compiler = { workspace = true }
 flex-copylocale = { workspace = true }
@@ -84,16 +85,12 @@ flex-driver = { workspace = true }
 flex-fdb = { workspace = true }
 flex-config = { workspace = true }
 flex-ids = { workspace = true }
-flex-mxml = { workspace = true }
-flex-swc = { workspace = true }
 genco-xml = { workspace = true }
-quick-xml = { workspace = true }
-rayon = { workspace = true }
 swf = { workspace = true }
-zip = { workspace = true }
 
 [dev-dependencies]
 abc = { workspace = true }
+flex-asdoc = { workspace = true }
 flex-copylocale = { workspace = true }
 flex-fdb = { workspace = true }
 flex-swc = { workspace = true }

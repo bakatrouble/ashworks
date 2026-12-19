@@ -1,11 +1,11 @@
 //! Emitter tests: `toplevel.xml` reference shapes, JSON model,
 //! HTML pages.
 
-use flex_sdk_cli::asdoc::extract_as::extract_source;
-use flex_sdk_cli::asdoc::html::{HtmlOptions, emit_html};
-use flex_sdk_cli::asdoc::json::emit_json;
-use flex_sdk_cli::asdoc::model::Document;
-use flex_sdk_cli::asdoc::xml::emit_toplevel_xml;
+use flex_asdoc::extract_as::extract_source;
+use flex_asdoc::html::{HtmlOptions, emit_html};
+use flex_asdoc::json::emit_json;
+use flex_asdoc::model::Document;
+use flex_asdoc::xml::emit_toplevel_xml;
 
 fn widget_document() -> Document {
     let path = crate::fixture("widget/com/example/Widget.as");
@@ -17,7 +17,7 @@ fn widget_document() -> Document {
 fn mxml_document() -> Document {
     let path = crate::fixture("mxml/Comp.mxml");
     let src = std::fs::read_to_string(&path).unwrap();
-    flex_sdk_cli::asdoc::extract_mxml::extract_mxml(&src, &path.display().to_string())
+    flex_asdoc::extract_mxml::extract_mxml(&src, &path.display().to_string())
         .unwrap()
         .0
 }

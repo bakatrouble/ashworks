@@ -973,6 +973,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "flex-asdoc"
+version = "0.1.0"
+dependencies = [
+ "asc-frontend",
+ "flex-cli-kit",
+ "flex-config",
+ "flex-ids",
+ "flex-mxml",
+ "flex-swc",
+ "genco-xml",
+ "quick-xml",
+ "rayon",
+]
+
+[[package]]
 name = "flex-cli"
 version = "0.1.0"
 dependencies = [
@@ -1294,6 +1309,7 @@ dependencies = [
  "asc-frontend",
  "clap",
  "flate2",
+ "flex-asdoc",
  "flex-cli-kit",
  "flex-compiler",
  "flex-config",
@@ -1301,12 +1317,10 @@ dependencies = [
  "flex-driver",
  "flex-fdb",
  "flex-ids",
- "flex-mxml",
  "flex-swc",
  "genco-xml",
  "golden-harness",
  "quick-xml",
- "rayon",
  "swf",
  "zip",
 ]

@@ -2,7 +2,7 @@
 //! in entry order — first-super-wins member tables, locations
 //! in entry order, lowest-index error wins.
 
-use flex_sdk_cli::asdoc::swcinput::{LoadedSwc, SwcLoadError, merge_loaded};
+use flex_asdoc::swcinput::{LoadedSwc, SwcLoadError, merge_loaded};
 
 fn loaded(name: &str, sup: Option<&str>) -> LoadedSwc {
     let mut tables = flex_swc::LibraryMemberTables::default();

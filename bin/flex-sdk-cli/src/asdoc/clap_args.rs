@@ -14,7 +14,8 @@
 
 use clap::Parser;
 
-use crate::asdoc::args::{AsdocArgs, push_list, push_path_list};
+use crate::asdoc::args::{push_list, push_path_list};
+use flex_asdoc::args::AsdocArgs;
 
 /// Long flags the Java launcher spells with one dash (covered set +
 /// accepted-and-ignored set). Single-char alphas stay clap shorts.
@@ -232,46 +233,50 @@ fn expanded_paths(values: &[String]) -> Vec<String> {
 }
 
 impl ClapArgs {
-    /// Convert the clap mirror into the public [`AsdocArgs`] shape:
-    /// comma-list variables expand; path variables split on `,` and
-    /// `:` (Java `File.pathSeparatorChar`, `CommandLineConfigurator
-    /// .java:186-192`).
-    pub(crate) fn into_asdoc(self) -> AsdocArgs {
-        AsdocArgs {
-            doc_sources: expanded_paths(&self.doc_sources),
-            doc_classes: expanded(&self.doc_classes),
-            doc_namespaces: expanded(&self.doc_namespaces),
-            namespaces: self.namespaces.clone(),
-            output: self.output,
-            main_title: self.main_title,
-            window_title: self.window_title,
-            footer: self.footer,
-            exclude_classes: expanded(&self.exclude_classes),
-            exclude_sources: expanded_paths(&self.exclude_sources),
-            exclude_dependencies: self.exclude_dependencies.unwrap_or(false),
-            keep_xml: self.keep_xml.unwrap_or(false),
-            skip_xsl: self.skip_xsl.unwrap_or(false),
-            source_path: expanded_paths(&self.source_path),
-            library_path: expanded_paths(&self.library_path),
-            external_library_path: expanded_paths(&self.external_library_path),
-            compiler_doc: self.compiler_doc,
-            warnings: self.warnings,
-            lenient: self.lenient.unwrap_or(false),
-            date_in_footer: self.date_in_footer,
-            include_lookup_only: self.include_lookup_only.unwrap_or(false),
-            restore_builtin_classes: self.restore_builtin_classes.unwrap_or(false),
-            include_all_for_asdoc: self.include_all_for_asdoc.unwrap_or(false),
-            packages_package: self.packages_package,
-            templates_path: self.templates_path,
-            examples_path: self.examples_path,
-            package_description_file: self.package_description_file,
-            left_frameset_width: self.left_frameset_width,
-            load_config: self.load_config,
-            flexlib: self.flexlib,
-            configname: self.configname,
-            version: self.version.is_some(),
-            help_keywords: self.help.clone().unwrap_or_default(),
-            help_present: self.help.is_some(),
-        }
+    /// Convert the clap mirror into the public [`AsdocArgs`]
+    /// config plus the `-version`/`-help` triggers: comma-list
+    /// variables expand; path variables split on `,` and `:`
+    /// (Java `File.pathSeparatorChar`,
+    /// `CommandLineConfigurator.java:186-192`).
+    pub(crate) fn into_asdoc(self) -> (AsdocArgs, bool, Option<Vec<String>>) {
+        let version = self.version.is_some();
+        let help = self.help.clone();
+        (
+            AsdocArgs {
+                doc_sources: expanded_paths(&self.doc_sources),
+                doc_classes: expanded(&self.doc_classes),
+                doc_namespaces: expanded(&self.doc_namespaces),
+                namespaces: self.namespaces.clone(),
+                output: self.output,
+                main_title: self.main_title,
+                window_title: self.window_title,
+                footer: self.footer,
+                exclude_classes: expanded(&self.exclude_classes),
+                exclude_sources: expanded_paths(&self.exclude_sources),
+                exclude_dependencies: self.exclude_dependencies.unwrap_or(false),
+                keep_xml: self.keep_xml.unwrap_or(false),
+                skip_xsl: self.skip_xsl.unwrap_or(false),
+                source_path: expanded_paths(&self.source_path),
+                library_path: expanded_paths(&self.library_path),
+                external_library_path: expanded_paths(&self.external_library_path),
+                compiler_doc: self.compiler_doc,
+                warnings: self.warnings,
+                lenient: self.lenient.unwrap_or(false),
+                date_in_footer: self.date_in_footer,
+                include_lookup_only: self.include_lookup_only.unwrap_or(false),
+                restore_builtin_classes: self.restore_builtin_classes.unwrap_or(false),
+                include_all_for_asdoc: self.include_all_for_asdoc.unwrap_or(false),
+                packages_package: self.packages_package,
+                templates_path: self.templates_path,
+                examples_path: self.examples_path,
+                package_description_file: self.package_description_file,
+                left_frameset_width: self.left_frameset_width,
+                load_config: self.load_config,
+                flexlib: self.flexlib,
+                configname: self.configname,
+            },
+            version,
+            help,
+        )
     }
 }

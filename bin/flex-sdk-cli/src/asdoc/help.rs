@@ -234,9 +234,9 @@ pub fn usage(keywords: &[String]) -> String {
 /// empty set becomes `{"help"}` (`Mxmlc.processHelp`,
 /// `Mxmlc.java:754-775`).
 #[must_use]
-pub fn help_keywords(args: &crate::asdoc::args::AsdocArgs) -> Vec<String> {
+pub fn help_keywords(values: &[String]) -> Vec<String> {
     let mut keywords: Vec<String> = Vec::new();
-    for arg in &args.help_keywords {
+    for arg in values {
         let stripped = arg.trim_start_matches('-').to_string();
         if !stripped.is_empty() && !keywords.contains(&stripped) {
             keywords.push(stripped);
