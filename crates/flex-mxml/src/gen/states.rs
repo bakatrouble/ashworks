@@ -170,7 +170,13 @@ impl Codegen<'_> {
                     clear,
                 };
                 if let Some(prop) = self.embed_state_expr(base, &attr.value, info) {
-                    self.push_state_values(target, &expanded, base, &prop, flags);
+                    self.push_state_values(
+                        target,
+                        &expanded,
+                        base,
+                        &super::genco_render::raw(&prop),
+                        flags,
+                    );
                     continue;
                 }
                 if is_binding_value(&attr.value) && !clear {
@@ -185,13 +191,7 @@ impl Codegen<'_> {
                     );
                 } else {
                     let (name, value) = prop_assignment(base, &attr.value, info, self.is_fxg);
-                    self.push_state_values(
-                        target,
-                        &expanded,
-                        &name,
-                        &super::genco_render::render_line(&value),
-                        flags,
-                    );
+                    self.push_state_values(target, &expanded, &name, &value, flags);
                 }
             }
         }
@@ -204,7 +204,7 @@ impl Codegen<'_> {
         target: Option<&str>,
         expanded: &[String],
         base: &str,
-        value: &str,
+        value: &genco_as3::Tokens,
         flags: StateValueFlags,
     ) {
         for st in expanded {
@@ -212,7 +212,7 @@ impl Codegen<'_> {
                 state: st.clone(),
                 target: target.map(str::to_string),
                 name: base.to_string(),
-                value: value.to_string(),
+                value: value.clone(),
                 style: flags.style,
                 base_bound: flags.base_bound,
                 clear: flags.clear,
@@ -240,7 +240,13 @@ impl Codegen<'_> {
             clear: false,
         };
         let expanded = self.expand_state(state);
-        self.push_state_values(target, &expanded, prop, value, flags);
+        self.push_state_values(
+            target,
+            &expanded,
+            prop,
+            &super::genco_render::raw(value),
+            flags,
+        );
     }
 
     /// `@Embed(...)` carrier expression for a state-qualified value,
@@ -349,7 +355,7 @@ impl Codegen<'_> {
                 // A bound value renders as `undefined`; the binding
                 // drives the declared instance instead
                 // (StatesModel.java:1750-1755).
-                value: "undefined".to_string(),
+                value: super::genco_render::raw("undefined"),
                 style,
                 base_bound,
                 clear: false,

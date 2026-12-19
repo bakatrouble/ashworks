@@ -14,7 +14,7 @@ pub(crate) enum StateOverride {
         /// (`StatesModel.java:1674-1677,1717-1724`).
         target: Option<String>,
         name: String,
-        value: String,
+        value: genco_as3::Tokens,
         style: bool,
         /// Base property/style carries a binding (`Model.java:392-399`).
         base_bound: bool,
@@ -42,7 +42,8 @@ impl StateOverride {
     /// emitted by `Override.getDefinitionBody` (StatesModel.java:1654-1682,
     /// 1850-1888). Bound values wrap in the declaration cast
     /// (StatesModel.java:1782-1792).
-    pub(crate) fn as_init(&self) -> String {
+    pub(crate) fn as_init(&self) -> genco_as3::Tokens {
+        use super::genco_render::{join_tokens, quoted, raw};
         match self {
             Self::Value {
                 target,
@@ -55,23 +56,31 @@ impl StateOverride {
                 ..
             } => {
                 let class = if *style { "SetStyle" } else { "SetProperty" };
-                let mut fields = Vec::new();
+                let mut fields: Vec<genco_as3::Tokens> = Vec::new();
                 if *base_bound {
-                    fields.push("isBaseValueDataBound: true".to_string());
+                    fields.push(raw("isBaseValueDataBound: true"));
                 }
                 if let Some(target) = target {
-                    fields.push(format!("target: \"{target}\""));
+                    fields.push(genco::quote!(target: $(quoted(target))));
                 }
-                fields.push(format!("name: \"{name}\""));
+                fields.push(genco::quote!(name: $(quoted(name))));
                 if !clear {
-                    fields.push(format!("value: {value}"));
+                    fields.push(genco::quote!(value: $value));
                 }
-                let init = format!(
-                    "new mx.states.{class}().initializeFromObject({{{}}})",
-                    fields.join(", ")
-                );
+                let init = {
+                    let mut tokens =
+                        raw(&format!("new mx.states.{class}().initializeFromObject({{"));
+                    tokens.append(join_tokens(&fields, ", "));
+                    tokens.append("})");
+                    tokens
+                };
                 match declaration {
-                    Some(decl) => format!("{decl} = mx.states.{class}({init})"),
+                    Some(decl) => {
+                        let mut tokens = raw(&format!("{decl} = mx.states.{class}("));
+                        tokens.append(init);
+                        tokens.append(")");
+                        tokens
+                    }
                     None => init,
                 }
             }
@@ -84,24 +93,24 @@ impl StateOverride {
                 clear,
                 ..
             } => {
-                let mut fields = Vec::new();
+                let mut fields: Vec<genco_as3::Tokens> = Vec::new();
                 if *base_bound {
-                    fields.push("isBaseValueDataBound: true".to_string());
+                    fields.push(raw("isBaseValueDataBound: true"));
                 }
                 if let Some(target) = target {
-                    fields.push(format!("target: \"{target}\""));
+                    fields.push(genco::quote!(target: $(quoted(target))));
                 }
-                fields.push(format!("name: \"{name}\""));
+                fields.push(genco::quote!(name: $(quoted(name))));
                 if let Some(base) = original_handler {
-                    fields.push(format!("originalHandlerFunction: {base}"));
+                    fields.push(genco::quote!(originalHandlerFunction: $base));
                 }
                 if !clear {
-                    fields.push(format!("handlerFunction: {handler}"));
+                    fields.push(genco::quote!(handlerFunction: $handler));
                 }
-                format!(
-                    "new mx.states.SetEventHandler().initializeFromObject({{{}}})",
-                    fields.join(", ")
-                )
+                let mut tokens = raw("new mx.states.SetEventHandler().initializeFromObject({");
+                tokens.append(join_tokens(&fields, ", "));
+                tokens.append("})");
+                tokens
             }
         }
     }

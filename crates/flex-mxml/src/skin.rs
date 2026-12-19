@@ -83,63 +83,65 @@ pub fn generate_skin(flags: &SkinFlags) -> String {
     emit_skin_border(&mut e, flags);
     emit_skin_display(&mut e, flags);
     emit_skin_to_string(&mut e, flags);
-    e.push_line("}");
-    e.push_line("}");
+    e.raw_line("}");
+    e.raw_line("}");
     e.finish_code()
 }
 
 /// Package, imports, and class declaration (`SkinClass.vm` header).
 fn emit_skin_head(e: &mut Emitter, flags: &SkinFlags) {
+    let (package, base_class, class_name) = (&flags.package, &flags.base_class, &flags.class_name);
     if flags.package.is_empty() {
-        e.push_line("package");
+        e.raw_line("package");
     } else {
-        e.push_line(&format!("package {}", flags.package));
+        e.push_tokens(genco::quote!(package $package));
     }
-    e.push_line("{");
-    e.push_line(&format!("import {};", flags.base_class));
+    e.raw_line("{");
+    e.push_tokens(genco::quote!(import $base_class;));
     if flags.needs_iborder && flags.needs_border_metrics {
-        e.push_line("import mx.core.EdgeMetrics;");
+        e.raw_line("import mx.core.EdgeMetrics;");
     }
-    e.push_line("import mx.core.IBorder;");
-    e.push_line("import mx.core.IFlexAsset;");
-    e.push_line("import mx.core.IFlexDisplayObject;");
-    e.push_line("import mx.utils.NameUtil;");
+    e.raw_line("import mx.core.IBorder;");
+    e.raw_line("import mx.core.IFlexAsset;");
+    e.raw_line("import mx.core.IFlexDisplayObject;");
+    e.raw_line("import mx.utils.NameUtil;");
     e.push_blank();
-    e.push_line("[ExcludeClass]");
-    e.push_line(&format!(
-        "public class {} extends {}",
-        flags.class_name, flags.base_class
-    ));
-    e.push_line("    implements IBorder, IFlexAsset, IFlexDisplayObject");
-    e.push_line("{");
+    e.raw_line("[ExcludeClass]");
+    e.push_tokens(genco::quote!(public class $class_name extends $base_class));
+    e.raw_line("    implements IBorder, IFlexAsset, IFlexDisplayObject");
+    e.raw_line("{");
 }
 
 /// Constructor with the `needsName` try/catch and the measured-size cache.
 fn emit_skin_ctor(e: &mut Emitter, flags: &SkinFlags) {
-    e.push_line(&format!("    public function {}()", flags.class_name));
-    e.push_line("    {");
-    e.push_line("        super();");
+    let class_name = &flags.class_name;
+    e.push_tokens(crate::r#gen::genco_render::indented(
+        "    ",
+        genco::quote!(public function $class_name()),
+    ));
+    e.raw_line("    {");
+    e.raw_line("        super();");
     e.push_blank();
     if flags.needs_name {
-        e.push_line("        try");
-        e.push_line("        {");
-        e.push_line("            name = NameUtil.createUniqueName(this);");
-        e.push_line("        }");
-        e.push_line("        catch(e:Error)");
-        e.push_line("        {");
-        e.push_line("        }");
+        e.raw_line("        try");
+        e.raw_line("        {");
+        e.raw_line("            name = NameUtil.createUniqueName(this);");
+        e.raw_line("        }");
+        e.raw_line("        catch(e:Error)");
+        e.raw_line("        {");
+        e.raw_line("        }");
         e.push_blank();
     }
     if flags.needs_measured_width {
-        e.push_line("        _measuredWidth = width;");
+        e.raw_line("        _measuredWidth = width;");
     }
     if flags.needs_measured_height {
-        e.push_line("        _measuredHeight = height;");
+        e.raw_line("        _measuredHeight = height;");
     }
     if flags.needs_measured_width || flags.needs_measured_height {
         e.push_blank();
     }
-    e.push_line("    }");
+    e.raw_line("    }");
     e.push_blank();
 }
 
@@ -148,22 +150,22 @@ fn emit_skin_border(e: &mut Emitter, flags: &SkinFlags) {
     if !(flags.needs_iborder && flags.needs_border_metrics) {
         return;
     }
-    e.push_line("    public function get borderMetrics():EdgeMetrics");
-    e.push_line("    {");
-    e.push_line("        if (scale9Grid == null)");
-    e.push_line("        {");
-    e.push_line("            return EdgeMetrics.EMPTY;");
-    e.push_line("        }");
-    e.push_line("        else");
-    e.push_line("        {");
-    e.push_line("            return new EdgeMetrics(scale9Grid.left,");
-    e.push_line("                                   scale9Grid.top,");
-    e.push_line("                                   Math.ceil(measuredWidth - scale9Grid.right),");
-    e.push_line(
+    e.raw_line("    public function get borderMetrics():EdgeMetrics");
+    e.raw_line("    {");
+    e.raw_line("        if (scale9Grid == null)");
+    e.raw_line("        {");
+    e.raw_line("            return EdgeMetrics.EMPTY;");
+    e.raw_line("        }");
+    e.raw_line("        else");
+    e.raw_line("        {");
+    e.raw_line("            return new EdgeMetrics(scale9Grid.left,");
+    e.raw_line("                                   scale9Grid.top,");
+    e.raw_line("                                   Math.ceil(measuredWidth - scale9Grid.right),");
+    e.raw_line(
         "                                   Math.ceil(measuredHeight - scale9Grid.bottom));",
     );
-    e.push_line("        }");
-    e.push_line("    }");
+    e.raw_line("        }");
+    e.raw_line("    }");
     e.push_blank();
 }
 
@@ -174,44 +176,44 @@ fn emit_skin_display(e: &mut Emitter, flags: &SkinFlags) {
         return;
     }
     if flags.needs_measured_height {
-        e.push_line("    private var _measuredHeight:Number;");
+        e.raw_line("    private var _measuredHeight:Number;");
         e.push_blank();
-        e.push_line("    public function get measuredHeight():Number");
-        e.push_line("    {");
-        e.push_line("        return _measuredHeight;");
-        e.push_line("    }");
+        e.raw_line("    public function get measuredHeight():Number");
+        e.raw_line("    {");
+        e.raw_line("        return _measuredHeight;");
+        e.raw_line("    }");
         e.push_blank();
     }
     if flags.needs_measured_width {
-        e.push_line("    private var _measuredWidth:Number;");
+        e.raw_line("    private var _measuredWidth:Number;");
         e.push_blank();
-        e.push_line("    public function get measuredWidth():Number");
-        e.push_line("    {");
-        e.push_line("        return _measuredWidth;");
-        e.push_line("    }");
+        e.raw_line("    public function get measuredWidth():Number");
+        e.raw_line("    {");
+        e.raw_line("        return _measuredWidth;");
+        e.raw_line("    }");
         e.push_blank();
     }
     if flags.needs_move {
-        e.push_line("    public function move(x:Number, y:Number):void");
-        e.push_line("    {");
-        e.push_line("        this.x = x;");
-        e.push_line("        this.y = y;");
-        e.push_line("    }");
+        e.raw_line("    public function move(x:Number, y:Number):void");
+        e.raw_line("    {");
+        e.raw_line("        this.x = x;");
+        e.raw_line("        this.y = y;");
+        e.raw_line("    }");
         e.push_blank();
     }
     if flags.needs_set_actual_size {
-        e.push_line("    public function setActualSize(newWidth:Number, newHeight:Number):void");
-        e.push_line("    {");
-        e.push_line("        if (width != newWidth)");
-        e.push_line("        {");
-        e.push_line("            width = newWidth;");
-        e.push_line("        }");
+        e.raw_line("    public function setActualSize(newWidth:Number, newHeight:Number):void");
+        e.raw_line("    {");
+        e.raw_line("        if (width != newWidth)");
+        e.raw_line("        {");
+        e.raw_line("            width = newWidth;");
+        e.raw_line("        }");
         e.push_blank();
-        e.push_line("        if (height != newHeight)");
-        e.push_line("        {");
-        e.push_line("            height = newHeight;");
-        e.push_line("        }");
-        e.push_line("    }");
+        e.raw_line("        if (height != newHeight)");
+        e.raw_line("        {");
+        e.raw_line("            height = newHeight;");
+        e.raw_line("        }");
+        e.raw_line("    }");
         e.push_blank();
     }
 }
@@ -221,9 +223,9 @@ fn emit_skin_to_string(e: &mut Emitter, flags: &SkinFlags) {
     if !flags.needs_to_string {
         return;
     }
-    e.push_line("    override public function toString():String");
-    e.push_line("    {");
-    e.push_line("        return NameUtil.displayObjectToString(this);");
-    e.push_line("    }");
+    e.raw_line("    override public function toString():String");
+    e.raw_line("    {");
+    e.raw_line("        return NameUtil.displayObjectToString(this);");
+    e.raw_line("    }");
     e.push_blank();
 }

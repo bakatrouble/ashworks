@@ -92,9 +92,9 @@ impl Codegen<'_> {
         if !self.bindings.is_empty() {
             emit_binding_vars(&mut e);
         }
-        e.push_line("}");
+        e.raw_line("}");
         e.push_blank();
-        e.push_line("}");
+        e.raw_line("}");
         let (code, line_map) = e.finish();
         let watcher_chains = self.simple_watcher_chains();
         Generated {
@@ -157,12 +157,12 @@ impl Codegen<'_> {
     /// Package block, imports, metadata, class and members (`ClassDef.vm`).
     fn emit_package_head(&self, e: &mut Emitter, class_name: &str) {
         if self.opts.package.is_empty() {
-            e.push_line("package ");
+            e.raw_line("package ");
         } else {
             let package = &self.opts.package;
             e.push_tokens(genco::quote!(package $package));
         }
-        e.push_line("{");
+        e.raw_line("{");
         e.push_blank();
         for import in &self.imports {
             // Compile-error-only mapping, like ClassDef.vm's import loop.
@@ -171,25 +171,24 @@ impl Codegen<'_> {
         if !self.imports.is_empty() {
             // `[ResourceBundle]` occupies the leading metadata blank.
             e.push_blank();
-            if !self
-                .metadata
-                .first()
-                .is_some_and(|md| md.starts_with("[ResourceBundle("))
-            {
+            if !self.metadata.first().is_some_and(|md| {
+                super::genco_render::render_line(md).starts_with("[ResourceBundle(")
+            }) {
                 e.push_blank();
             }
         }
         for md in self.swf_metadata_line().iter().chain(&self.metadata) {
-            for line in md.split('\n') {
+            let text = super::genco_render::render_line(md);
+            for line in text.split('\n') {
                 let trimmed = line.trim_end();
                 if trimmed.is_empty() {
                     continue;
                 }
-                e.embed_text(trimmed, 0);
+                e.embed_tokens(super::genco_render::raw(trimmed), 0);
             }
             // Fragment rhythm pinned from `mxmlc -keep` output: `[Frame]`
             // fragments carry a trailing blank line, `[SWF]` does not.
-            if !md.starts_with("[SWF(") {
+            if !text.starts_with("[SWF(") {
                 e.push_blank();
             }
         }
@@ -209,7 +208,7 @@ impl Codegen<'_> {
                 0,
             );
         }
-        e.push_line("{");
+        e.raw_line("{");
         e.push_blank();
         self::trailing::emit_members(
             e,
@@ -241,27 +240,27 @@ impl Codegen<'_> {
     fn emit_binding_support(&mut self, e: &mut Emitter, class_name: &str) {
         e.push_blank();
         e.push_blank();
-        e.push_line("    //  binding mgmt");
+        e.raw_line("    //  binding mgmt");
         self.emit_bindings_setup(e);
         e.push_blank();
         e.push_blank();
         if self.has_binding_tags || self.has_attr_two_way() {
             self.emit_binding_exprs(e);
         }
-        e.push_line("    /**");
-        e.push_line("     * @private");
-        e.push_line("     **/");
-        e.push_line(
+        e.raw_line("    /**");
+        e.raw_line("     * @private");
+        e.raw_line("     **/");
+        e.raw_line(
             "    public static function set watcherSetupUtil(watcherSetupUtil:IWatcherSetupUtil2):void",
         );
-        e.push_line("    {");
+        e.raw_line("    {");
         e.push_tokens(super::genco_render::indented(
             "        ",
             genco::quote!(($class_name)._watcherSetupUtil = watcherSetupUtil;),
         ));
-        e.push_line("    }");
+        e.raw_line("    }");
         e.push_blank();
-        e.push_line("    private static var _watcherSetupUtil:IWatcherSetupUtil2;");
+        e.raw_line("    private static var _watcherSetupUtil:IWatcherSetupUtil2;");
         e.push_blank();
         e.push_blank();
     }
@@ -284,7 +283,7 @@ impl Codegen<'_> {
         e.push_blank();
         e.push_blank();
         e.push_blank();
-        e.push_line(
+        e.raw_line(
             "    //  supporting function definitions for properties, events, styles, effects",
         );
         let mut entries: Vec<super::SupportEntry> = Vec::new();

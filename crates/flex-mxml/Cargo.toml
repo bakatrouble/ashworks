@@ -10,6 +10,7 @@ name = "flex_mxml"
 path = "src/lib.rs"
 
 [dev-dependencies]
+genco-as3 = { workspace = true }
 roxmltree = { workspace = true }
 
 [dependencies]

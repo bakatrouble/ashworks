@@ -22,19 +22,19 @@ impl Codegen<'_> {
     ) {
         let mxml_line = usize::try_from(line).unwrap_or(0);
         e.push_tokens(indented("            ", quote!(function():$dest_ty)));
-        e.push_line("            {");
+        e.raw_line("            {");
         if dest_ty == "String" {
             e.embed_tokens_compile_only(
                 indented("                ", quote!(var result:* = ($source);)),
                 mxml_line,
             );
-            e.push_line("                return (result == undefined ? null : String(result));");
+            e.raw_line("                return (result == undefined ? null : String(result));");
         } else if dest_ty == "Array" {
             e.embed_tokens_compile_only(
                 indented("                ", quote!(var result:* = ($source);)),
                 mxml_line,
             );
-            e.push_line(
+            e.raw_line(
                 "                return ((result == null) || (result is Array) || (result is flash.utils.Proxy) ? result : [result]);",
             );
         } else {
@@ -64,7 +64,7 @@ impl Codegen<'_> {
             close.append(");");
             e.push_tokens(indented("            ", close));
         } else {
-            e.push_line("            );");
+            e.raw_line("            );");
         }
     }
 }
