@@ -46,12 +46,23 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand};
 
 use ffdec_lib::flash::abc::avm2::deobfuscation::DeobfuscationLevel;
+use ffdec_lib::flash::identifiers_deobfuscation::swf_rename::IdentifierRenameMode;
 
 /// Parses a `--deobfuscate` level value
 /// (`remove-dead-code` | `remove-traps`).
 fn parse_deobfuscate_level(value: &str) -> Result<DeobfuscationLevel, String> {
     DeobfuscationLevel::from_cli_name(value).ok_or_else(|| {
         format!("invalid deobfuscation level '{value}' (expected remove-dead-code or remove-traps)")
+    })
+}
+
+/// Parses a `--rename-identifiers` mode value
+/// (`typenumber` | `randomword` | `heuristic`;
+/// case-insensitive, mirroring Java's
+/// `renameInvalidIdentifiers typeNumber|randomWord`).
+fn parse_rename_mode(value: &str) -> Result<IdentifierRenameMode, String> {
+    IdentifierRenameMode::from_cli_name(value).ok_or_else(|| {
+        format!("invalid rename mode '{value}' (expected typenumber, randomword or heuristic)")
     })
 }
 
@@ -136,6 +147,28 @@ pub enum Command {
             value_parser = parse_deobfuscate_level
         )]
         deobfuscate: Option<DeobfuscationLevel>,
+        /// Rename invalid identifiers on load
+        /// through one consistent name map
+        /// (opt-in; default off is unchanged).
+        /// Bare `--rename-identifiers` means
+        /// `typenumber` (Java `RenameType.TYPENUMBER`,
+        /// `renameInvalidIdentifiers`); use
+        /// `=randomword` or `=heuristic` (readable
+        /// names derived from SWF evidence).
+        #[arg(
+            long,
+            num_args(0..=1),
+            require_equals(true),
+            default_missing_value = "typenumber",
+            value_name = "MODE",
+            value_parser = parse_rename_mode
+        )]
+        rename_identifiers: Option<IdentifierRenameMode>,
+        /// Write the applied rename map as JSON
+        /// (`{"old":"new",...}`) to this file for
+        /// review (requires `--rename-identifiers`).
+        #[arg(long, value_name = "FILE")]
+        rename_map: Option<PathBuf>,
         /// Print every sloppy-ABC warning one per line to stderr.
         #[arg(long, short = 'v')]
         verbose: bool,
@@ -207,6 +240,26 @@ pub enum Command {
             value_parser = parse_deobfuscate_level
         )]
         deobfuscate: Option<DeobfuscationLevel>,
+        /// Rename invalid identifiers on load
+        /// through one consistent name map
+        /// (opt-in; default off is unchanged).
+        /// Bare `--rename-identifiers` means
+        /// `typenumber` (Java `RenameType.TYPENUMBER`);
+        /// use `=randomword` or `=heuristic`.
+        #[arg(
+            long,
+            num_args(0..=1),
+            require_equals(true),
+            default_missing_value = "typenumber",
+            value_name = "MODE",
+            value_parser = parse_rename_mode
+        )]
+        rename_identifiers: Option<IdentifierRenameMode>,
+        /// Write the applied rename map as JSON
+        /// to this file (requires
+        /// `--rename-identifiers`).
+        #[arg(long, value_name = "FILE")]
+        rename_map: Option<PathBuf>,
         /// Print every sloppy-ABC warning one per line to stderr.
         #[arg(long, short = 'v')]
         verbose: bool,
@@ -255,6 +308,8 @@ fn run_inner(
             threads,
             heuristic_local_names,
             deobfuscate,
+            rename_identifiers,
+            rename_map,
             verbose,
             progress,
         } => decompile::run_decompile(
@@ -263,6 +318,8 @@ fn run_inner(
             resolve_threads(threads),
             heuristic_local_names,
             deobfuscate,
+            rename_identifiers,
+            rename_map.as_deref(),
             verbose,
             progress,
             stdout,
@@ -288,6 +345,8 @@ fn run_inner(
             heuristic_local_names,
             export_embed,
             deobfuscate,
+            rename_identifiers,
+            rename_map,
             verbose,
         } => decompile::run_export_as3(
             &swf,
@@ -296,6 +355,8 @@ fn run_inner(
             heuristic_local_names,
             export_embed,
             deobfuscate,
+            rename_identifiers,
+            rename_map.as_deref(),
             verbose,
             stdout,
             stderr,

@@ -26,6 +26,9 @@ use std::process::ExitCode;
 use ffdec_lib::flash::abc::avm2::deobfuscation::DeobfuscationLevel;
 use ffdec_lib::flash::exporters::script::as3_script_exporter::export_action_script;
 use ffdec_lib::flash::exporters::settings::script_export_settings::ScriptExportSettings;
+use ffdec_lib::flash::identifiers_deobfuscation::swf_rename::{
+    IdentifierRenameMode, RenameReport, rename_swf_identifiers,
+};
 use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::xfl::converter::ConvertError;
 use ffdec_lib::flash::xfl::export::{ExportError, export_package_with_progress};
@@ -72,10 +75,45 @@ fn load_swf(
     }
 }
 
+/// Applies the opt-in identifier rename to a
+/// freshly loaded SWF and writes the rename-map
+/// report when requested. `--rename-map`
+/// without `--rename-identifiers` is a usage
+/// error (exit 2).
+fn apply_rename(
+    swf: &mut Swf,
+    mode: Option<IdentifierRenameMode>,
+    rename_map: Option<&Path>,
+    stderr: &mut dyn std::fmt::Write,
+) -> Result<(), ExitCode> {
+    if rename_map.is_some() && mode.is_none() {
+        let _ = writeln!(stderr, "error: --rename-map requires --rename-identifiers");
+        return Err(ExitCode::from(2));
+    }
+    let Some(mode) = mode else {
+        return Ok(());
+    };
+    let report: RenameReport = rename_swf_identifiers(swf, mode);
+    if let Some(path) = rename_map {
+        if let Some(parent) = path.parent()
+            && !parent.as_os_str().is_empty()
+            && let Err(error) = std::fs::create_dir_all(parent)
+        {
+            let _ = writeln!(stderr, "error: cannot create {}: {error}", parent.display());
+            return Err(ExitCode::from(2));
+        }
+        if let Err(error) = std::fs::write(path, report.to_json()) {
+            let _ = writeln!(stderr, "error: cannot write {}: {error}", path.display());
+            return Err(ExitCode::from(2));
+        }
+    }
+    Ok(())
+}
+
 /// Runs `ffdec decompile`.
 #[expect(
     clippy::too_many_arguments,
-    reason = "mirrors the CLI flag set (threads/heuristic/deobfuscate/verbose)"
+    reason = "mirrors the CLI flag set (threads/heuristic/deobfuscate/rename/verbose)"
 )]
 pub fn run_decompile(
     swf_path: &Path,
@@ -83,6 +121,8 @@ pub fn run_decompile(
     threads: usize,
     heuristic_local_names: bool,
     deobfuscate: Option<DeobfuscationLevel>,
+    rename_identifiers: Option<IdentifierRenameMode>,
+    rename_map: Option<&Path>,
     verbose: bool,
     progress: bool,
     stdout: &mut dyn std::fmt::Write,
@@ -103,6 +143,8 @@ pub fn run_decompile(
             threads,
             heuristic_local_names,
             deobfuscate,
+            rename_identifiers,
+            rename_map,
             verbose,
             &state,
             sink.clone(),
@@ -131,6 +173,8 @@ fn run_decompile_tracked(
     threads: usize,
     heuristic_local_names: bool,
     deobfuscate: Option<DeobfuscationLevel>,
+    rename_identifiers: Option<IdentifierRenameMode>,
+    rename_map: Option<&Path>,
     verbose: bool,
     state: &std::sync::Arc<crate::progress::ProgressState>,
     sink: Option<std::sync::Arc<dyn XflProgressSink>>,
@@ -138,10 +182,13 @@ fn run_decompile_tracked(
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
     state.phase(XflPhase::Load);
-    let swf = match load_swf(swf_path, threads, stderr) {
+    let mut swf = match load_swf(swf_path, threads, stderr) {
         Ok(swf) => swf,
         Err(code) => return code,
     };
+    if let Err(code) = apply_rename(&mut swf, rename_identifiers, rename_map, stderr) {
+        return code;
+    }
     crate::warnings::emit_warnings(&crate::warnings::warnings_for_swf(&swf), verbose, stderr);
     let xfl_settings = XflExportSettings {
         threads,
@@ -213,7 +260,7 @@ fn run_decompile_tracked(
 /// Runs `ffdec export-as3`.
 #[expect(
     clippy::too_many_arguments,
-    reason = "mirrors the CLI flag set (threads/heuristic/deobfuscate/export_embed/verbose)"
+    reason = "mirrors the CLI flag set (threads/heuristic/deobfuscate/rename/export_embed/verbose)"
 )]
 pub fn run_export_as3(
     swf_path: &Path,
@@ -222,14 +269,19 @@ pub fn run_export_as3(
     heuristic_local_names: bool,
     export_embed: bool,
     deobfuscate: Option<DeobfuscationLevel>,
+    rename_identifiers: Option<IdentifierRenameMode>,
+    rename_map: Option<&Path>,
     verbose: bool,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
-    let swf = match load_swf(swf_path, threads, stderr) {
+    let mut swf = match load_swf(swf_path, threads, stderr) {
         Ok(swf) => swf,
         Err(code) => return code,
     };
+    if let Err(code) = apply_rename(&mut swf, rename_identifiers, rename_map, stderr) {
+        return code;
+    }
     crate::warnings::emit_warnings(&crate::warnings::warnings_for_swf(&swf), verbose, stderr);
     let script_settings = ScriptExportSettings {
         threads,
