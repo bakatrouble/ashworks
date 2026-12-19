@@ -53,12 +53,9 @@ fn render_new(
 }
 
 fn normalize(text: &str) -> String {
-    let joined = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    joined
-        .replace(" ;", ";")
-        .replace(" ,", ",")
-        .replace(" )", ")")
-        .replace("( ", "(")
+    // Layout comes from genco-as3 (`if (c) {` vs the old `if(c){`):
+    // compare token content only.
+    text.split_whitespace().collect()
 }
 
 #[test]
@@ -193,7 +190,10 @@ fn ir_binary_precedence_parens_match_old() {
     let mut ctx = ConvertCtx::new(&ld, Dialect::As3);
     let add = AddAvm2Item::new(None, None, local_item(1), local_item(2));
     let old = DivideAvm2Item::new(None, None, Box::new(add), int_item(2));
-    assert_eq!(normalize(&render_old(&old, &ld)), "(_loc1_ + _loc2_) / 2");
+    assert_eq!(
+        normalize(&render_old(&old, &ld)),
+        normalize("(_loc1_ + _loc2_) / 2")
+    );
     let (new_text, _) = render_new(&mut ctx, &old, &ld);
     assert_eq!(normalize(&new_text), normalize(&render_old(&old, &ld)));
 
@@ -201,7 +201,7 @@ fn ir_binary_precedence_parens_match_old() {
     let old2 = DivideAvm2Item::new(None, None, int_item(8), Box::new(inner));
     let (new_text2, _) = render_new(&mut ctx, &old2, &ld);
     assert_eq!(normalize(&new_text2), normalize(&render_old(&old2, &ld)));
-    assert_eq!(normalize(&new_text2), "8 / (4 / 2)");
+    assert_eq!(normalize(&new_text2), normalize("8 / (4 / 2)"));
 }
 
 #[test]
