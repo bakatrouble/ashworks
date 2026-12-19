@@ -2,7 +2,7 @@
 //! in one crate (FLEX-238).
 //!
 //! Each tool that used to be its own `bin/<tool>-cli` crate now
-//! lives here as one module (`asc`, `asdoc`, `asformat`, `compc`,
+//! lives here as one module (`asc`, `asdoc`, `compc`,
 //! `copylocale`, `digest`, `fdb`, `fontswf`, `mxmlc`,
 //! `swcdepends`), preserving its public `run` entry point, argv
 //! semantics and exit codes. The historical binary names are
@@ -10,7 +10,11 @@
 //! [`dispatch::run_named`] by tool name, so
 //! `target/release/<tool>` keeps working for scripts and the
 //! golden harness. The modern `flex` front end is its own
-//! crate, `flex-cli` (`bin/flex-cli`), which delegates here.
+//! crate, `flex-cli` (`bin/flex-cli`), which delegates here
+//! for compilation. `asformat`/`aslint` are not Apache SDK
+//! tools and do not live here: since FLEX-301 they are thin
+//! mains in `flex-fmt-cli` (`bin/flex-fmt-cli`) over the
+//! `flex-format`/`flex-lint` libraries.
 //!
 //! Deliberately NOT merged (see the FLEX-238 census comment):
 //! `ffdec-cli` (LGPL-3.0-or-later; linking `ffdec-lib` here would
@@ -21,7 +25,6 @@
 
 pub mod asc;
 pub mod asdoc;
-pub mod asformat;
 pub mod compc;
 pub mod copylocale;
 pub mod digest;

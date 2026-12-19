@@ -19,7 +19,7 @@ path = "tests/unit/main.rs"
 
 [dependencies]
 asc-frontend = { workspace = true }
-flex-sdk-cli = { workspace = true }
+flex-format = { workspace = true }
 flex-compiler-core = { workspace = true }
 flex-mxml = { workspace = true }
 flex-ids = { workspace = true }

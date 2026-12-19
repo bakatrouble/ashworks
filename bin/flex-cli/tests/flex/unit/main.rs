@@ -17,6 +17,7 @@ mod compiler_flags_equivalence;
 mod completions;
 mod defaults_equivalence;
 mod dump_config;
+mod fmt_lint_tests;
 mod gnu_equivalence;
 mod gnu_errors;
 mod help_and_translate;

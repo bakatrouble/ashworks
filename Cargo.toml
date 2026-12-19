@@ -10,6 +10,8 @@ members = [
     "crates/asc-parser",
     "crates/asc-semantics",
     "crates/flex-ids",
+    "crates/flex-format",
+    "crates/flex-lint",
     "crates/flex-as3",
     "crates/flex-compiler",
     "crates/genco-as2",
@@ -34,6 +36,7 @@ members = [
     "bin/swf-inspect",
     "bin/flex-sdk-cli",
     "bin/flex-cli",
+    "bin/flex-fmt-cli",
     "test/bench-suite",
 ]
 
@@ -107,6 +110,8 @@ asc-frontend = { path = "crates/asc-frontend" }
 asc-parser = { path = "crates/asc-parser" }
 asc-semantics = { path = "crates/asc-semantics" }
 flex-as3 = { path = "crates/flex-as3" }
+flex-format = { path = "crates/flex-format" }
+flex-lint = { path = "crates/flex-lint" }
 flex-ids = { path = "crates/flex-ids" }
 flex-compiler-core = { path = "crates/flex-compiler-core" }
 flex-config = { path = "crates/flex-config" }

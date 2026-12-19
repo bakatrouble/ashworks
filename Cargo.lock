@@ -962,6 +962,8 @@ dependencies = [
  "clap_complete",
  "flex-config",
  "flex-config-derive",
+ "flex-format",
+ "flex-lint",
  "flex-sdk-cli",
  "flex-xfl",
  "serde",
@@ -1044,6 +1046,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "flex-fmt-cli"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "flex-format",
+ "flex-ids",
+ "flex-lint",
+]
+
+[[package]]
+name = "flex-format"
+version = "0.1.0"
+dependencies = [
+ "asc-parser",
+ "flex-lint",
+ "genco-as3",
+ "genco-xml",
+ "golden-harness",
+ "quick-xml",
+ "roxmltree",
+]
+
+[[package]]
 name = "flex-ids"
 version = "0.1.0"
 
@@ -1068,6 +1093,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "flex-lint"
+version = "0.1.0"
+dependencies = [
+ "asc-parser",
+ "golden-harness",
+ "quick-xml",
+ "rayon",
+ "roxmltree",
+ "thiserror",
+]
+
+[[package]]
 name = "flex-localization"
 version = "0.1.0"
 dependencies = [
@@ -1080,9 +1117,9 @@ version = "0.1.0"
 dependencies = [
  "asc-frontend",
  "flex-compiler-core",
+ "flex-format",
  "flex-ids",
  "flex-mxml",
- "flex-sdk-cli",
  "flex-swc",
  "serde_json",
  "thiserror",

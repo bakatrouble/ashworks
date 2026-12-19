@@ -1,5 +1,5 @@
 //! Whole-document formatting: single full-range edit from the
-//! shared `asformat-cli` formatter, options mapping,
+//! shared `flex-format` formatter, options mapping,
 //! idempotence, and the `null` cases (unparseable, MXML,
 //! malformed). Expected texts are hand-written from the
 //! formatter's documented rules, not recomputed via the crate.

@@ -1,5 +1,5 @@
 //! `textDocument/formatting`: whole-document formatting via
-//! the shared `asformat-cli` formatter (no formatting logic
+//! the shared `flex-format` formatter (no formatting logic
 //! lives in this crate).
 //!
 //! The result is always a single `TextEdit` covering the
@@ -35,7 +35,7 @@
 //!
 //! Missing `options` entirely yields formatter defaults.
 
-use flex_sdk_cli::asformat::{FormatOptions, format_source};
+use flex_format::{FormatOptions, format_source};
 use serde_json::{Value, json};
 
 use crate::documents::{DocumentKind, DocumentStore, parse_position, text_document_uri};

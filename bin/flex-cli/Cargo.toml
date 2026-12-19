@@ -22,6 +22,8 @@ clap = { workspace = true, features = ["derive"] }
 clap_complete = "4"
 flex-config = { workspace = true }
 flex-config-derive = { workspace = true }
+flex-format = { workspace = true }
+flex-lint = { workspace = true }
 flex-sdk-cli = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 toml = { workspace = true }

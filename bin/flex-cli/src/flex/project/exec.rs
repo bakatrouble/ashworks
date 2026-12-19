@@ -53,7 +53,11 @@ fn parts(command: &Command) -> Option<Parts<'_>> {
             check: false,
             positionals: &args.targets,
         }),
-        Command::Completions(_) | Command::ConvertConfig(_) | Command::Library(_) => None,
+        Command::Completions(_)
+        | Command::ConvertConfig(_)
+        | Command::Library(_)
+        | Command::Fmt(_)
+        | Command::Lint(_) => None,
     }
 }
 
