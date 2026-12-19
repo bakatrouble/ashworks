@@ -119,7 +119,7 @@ pub(super) fn parse_catch_typed(
         let mut on_false_pos: usize = 0;
         let on_true_terminal = on_true.last().is_some_and(last_is_terminal_control);
         if if_false.is_empty() && !on_true.is_empty() && on_true_terminal {
-            on_false = body.clone();
+            on_false.clone_from(&body);
             on_false_pos = pos + 3;
         }
         if !on_true.is_empty()

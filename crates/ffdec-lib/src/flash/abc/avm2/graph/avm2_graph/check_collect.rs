@@ -78,7 +78,6 @@ impl Avm2Graph {
         }
 
         'collect: loop {
-            let mut out: Vec<Stmt> = Vec::new();
             if contains_part(&ignored_parts, &part) {
                 break;
             }
@@ -171,7 +170,7 @@ impl Avm2Graph {
             ) else {
                 break 'collect;
             };
-            out = translated_out;
+            let out = translated_out;
             let (is_strict_eq, sides): (bool, Option<StrictSides>) = match &top {
                 Some(top_expr) => match &top_expr.kind {
                     ExprKind::Binary {

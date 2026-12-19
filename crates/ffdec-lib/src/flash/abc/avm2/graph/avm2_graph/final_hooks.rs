@@ -13,9 +13,7 @@ use std::rc::Rc;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::final_process_local_data::FinalProcessLocalData;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::loop_::LoopRef;
-use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::scope_stack::ScopeStack;
 
 use super::Avm2Graph;

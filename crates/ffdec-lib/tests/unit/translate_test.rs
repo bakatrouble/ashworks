@@ -13,7 +13,6 @@ use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
 use ffdec_lib::graph::graph::Graph;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::model::local_data::LocalData;
-use ffdec_lib::graph::model::script_end_item::ScriptEndItem;
 use ffdec_lib::graph::model::true_item::TrueItem;
 
 use crate::graph_test::{StubCode, StubInsn};

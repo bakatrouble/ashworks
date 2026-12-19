@@ -174,15 +174,6 @@ impl Graph {
             *pos_field = additional_default_position;
             *values_field = additional_default_values;
         }
-        // No case expressions were unwound (equality arms
-        // dead), so there are no other sides to report.
-        let other_sides: Vec<ExprRef> = Vec::new();
-        self.check_switch(
-            &*cx.local_data.borrow(),
-            &mut switch_stmt,
-            &other_sides,
-            current_ret,
-        );
         sl_push(current_ret, switch_stmt);
         if let Some(next_part) = next {
             if let Some(ti_item) = ti {
@@ -191,15 +182,5 @@ impl Graph {
                 state.next_one_part = Some(next_part);
             }
         }
-    }
-
-    /// Checks a switch (Java `checkSwitch` hook; base no-op).
-    pub fn base_check_switch(
-        &self,
-        _local_data: &dyn crate::flash::base_local_data::BaseLocalData,
-        _switch_item: &mut Stmt,
-        _other_sides: &[ExprRef],
-        _output: &StmtList,
-    ) {
     }
 }

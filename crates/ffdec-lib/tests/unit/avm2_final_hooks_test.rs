@@ -7,25 +7,18 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use crate::avm2_property_fixture::make_abc;
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::abc::avm2::graph::avm2_graph::Avm2Graph;
-use ffdec_lib::flash::abc::avm2::model::clauses::try_avm2_item::TryAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use ffdec_lib::flash::abc::avm2_local_data::Avm2LocalData;
 use ffdec_lib::flash::base_local_data::BaseLocalData;
 use ffdec_lib::flash::final_process_local_data::FinalProcessLocalData;
 use ffdec_lib::graph::graph::Graph;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
-use ffdec_lib::graph::model::continue_item::ContinueItem;
-
-use crate::avm2_property_fixture::make_abc;
 
 fn local(reg: i32) -> Box<dyn GraphTargetItem> {
     Box::new(LocalRegAvm2Item::new(None, None, reg, None, None))
-}
-
-fn cont(loop_id: i64) -> Box<dyn GraphTargetItem> {
-    Box::new(ContinueItem::new(None, None, None, loop_id))
 }
 
 fn avm2_graph() -> (Rc<Avm2Graph>, Graph) {

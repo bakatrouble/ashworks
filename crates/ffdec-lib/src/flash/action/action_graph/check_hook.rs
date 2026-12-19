@@ -15,7 +15,6 @@
 use std::rc::Rc;
 
 use crate::graph::graph::Graph;
-use crate::graph::graph::handle_loop::stmt_cond_expr;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::{GraphPartRef, part_eq};
 use crate::graph::graph_source::GraphSource;
@@ -81,6 +80,10 @@ fn store_value(stmt: &Stmt) -> Option<ExprRef> {
     reason = "mirrors the Java check hook signature (PrintCx-bundled)"
 )]
 #[allow(clippy::too_many_lines, reason = "Java check hook ported as written")]
+#[allow(
+    clippy::cognitive_complexity,
+    reason = "Java check hook ported as written"
+)]
 pub(super) fn check_impl(
     _state: &ActionGraph,
     graph: &mut Graph,
@@ -183,7 +186,8 @@ pub(super) fn check_impl(
                 .filter_map(|seed| find_part(seed.borrow().start, cx.all_parts))
                 .collect();
             {
-                scan.case_values = spd.switch_case_expressions[si].clone();
+                scan.case_values
+                    .clone_from(&spd.switch_case_expressions[si]);
             }
             scan.second_found = true;
         }

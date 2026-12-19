@@ -172,9 +172,9 @@ fn check_switches_in_list(
                 loops,
                 throw_states,
                 cond,
-                decision_part.clone(),
-                on_true_part.clone(),
-                on_false_part.clone(),
+                decision_part.as_ref(),
+                on_true_part.as_ref(),
+                on_false_part.as_ref(),
                 item,
                 data,
                 processed_ifs,
@@ -223,21 +223,25 @@ fn strict_sides(expr: &ExprRef) -> Option<(ExprRef, ExprRef)> {
     }
 }
 
-#[allow(clippy::too_many_arguments, reason = "Java checkIfSwitchChain locals")]
+#[allow(
+    clippy::too_many_arguments,
+    clippy::too_many_lines,
+    reason = "Java checkIfSwitchChain locals, kept whole"
+)]
 fn check_if_switch_chain(
     graph: &mut Graph,
     local_data: &dyn BaseLocalData,
     loops: &[LoopRef],
     throw_states: &[ThrowState],
     cond: &ExprRef,
-    decision_part: Option<GraphPartRef>,
-    on_true_part: Option<GraphPartRef>,
-    on_false_part: Option<GraphPartRef>,
+    decision_part: Option<&GraphPartRef>,
+    on_true_part: Option<&GraphPartRef>,
+    on_false_part: Option<&GraphPartRef>,
     root_stmt: &Stmt,
     data: &mut ActionSecondPassData,
     processed_ifs: &mut Vec<GraphPartRef>,
 ) {
-    let Some(first_decision) = decision_part.clone() else {
+    let Some(first_decision) = decision_part.cloned() else {
         return;
     };
     if processed_ifs
@@ -261,19 +265,19 @@ fn check_if_switch_chain(
     };
     let mut switch_parts: Vec<GraphPartRef> = vec![first_decision.clone()];
     let mut switch_expressions: Vec<ExprRef> = vec![first_right];
-    let mut switch_on_false: Vec<Option<GraphPartRef>> = vec![on_true_part.clone()];
+    let mut switch_on_false: Vec<Option<GraphPartRef>> = vec![on_true_part.cloned()];
     let mut switch_cases: Vec<Option<GraphPartRef>> = vec![if is_neq {
-        on_true_part.clone()
+        on_true_part.cloned()
     } else {
-        on_false_part.clone()
+        on_false_part.cloned()
     }];
     let mut current_stmt: Stmt = root_stmt.clone();
     while let Stmt::If {
         then_,
         els,
         decision_part: current_decision,
-        on_true_part: current_true_part,
-        on_false_part: current_false_part,
+        on_true_part: _current_true_part,
+        on_false_part: _current_false_part,
         ..
     } = &current_stmt
     {

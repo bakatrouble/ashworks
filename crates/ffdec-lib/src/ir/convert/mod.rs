@@ -18,7 +18,6 @@ use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::local_data::LocalData;
-use crate::graph::model::script_end_item::ScriptEndItem;
 use crate::graph::model::unbounded_type_item::UnboundedTypeItem;
 
 use super::eval::{self, EvalCtx};

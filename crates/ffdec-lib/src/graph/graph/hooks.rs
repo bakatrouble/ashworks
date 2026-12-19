@@ -11,12 +11,9 @@ use std::rc::Rc;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::final_process_local_data::FinalProcessLocalData;
 use crate::graph::graph::Graph;
-use crate::graph::graph::cmd_list::CmdList;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::loop_::LoopRef;
-use crate::graph::model::switch_item::SwitchItem;
-use crate::graph::model::ternar_op_item::TernarOpItem;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
 
@@ -198,23 +195,6 @@ impl Graph {
         }
     }
 
-    /// Checks a switch (Java `checkSwitch` hook;
-    /// base no-op).
-    pub fn check_switch(
-        &self,
-        local_data: &dyn BaseLocalData,
-        switch_item: &mut crate::ir::Stmt,
-        other_sides: &[crate::ir::ExprRef],
-        output: &crate::ir::print_arena::StmtList,
-    ) {
-        match &self.hooks {
-            Some(hooks) => {
-                hooks.check_switch(self, local_data, switch_item, other_sides, output);
-            }
-            None => self.base_check_switch(local_data, switch_item, other_sides, output),
-        }
-    }
-
     /// If expression (Java `getIfExpression` hook;
     /// base pops).
     pub fn get_if_expression(
@@ -239,7 +219,7 @@ impl Graph {
     ) -> crate::ir::ExprRef {
         match &self.hooks {
             Some(hooks) => hooks.handle_ternar(self, condition, on_true, on_false),
-            None => self.base_handle_ternar(condition, on_true, on_false),
+            None => self.base_handle_ternar(&condition, on_true, on_false),
         }
     }
 

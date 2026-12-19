@@ -15,6 +15,10 @@ use crate::ir::{Expr, ExprKind, ExprRef, Lit, Stmt};
 
 /// Makes define registers up (Java
 /// `makeDefineRegistersUp`).
+#[allow(
+    clippy::implicit_hasher,
+    reason = "Java HashSet<Integer> definedRegisters"
+)]
 pub fn make_define_registers_up(list: &mut Vec<Stmt>, defined_registers: &mut HashSet<String>) {
     let mut i: i64 = 0;
     while i >= 0 && i < i64::try_from(list.len()).unwrap_or(i64::MAX) {
@@ -65,6 +69,10 @@ fn store_name(expr: &ExprRef) -> Option<Rc<str>> {
     }
 }
 
+#[allow(
+    clippy::cognitive_complexity,
+    reason = "Java makeDefineRegistersUp phases kept sequential"
+)]
 fn make_register_defines_up(
     list: &mut Vec<Stmt>,
     index: usize,
@@ -117,7 +125,8 @@ fn make_register_defines_up(
         let mut insertions: Vec<Rc<str>> = Vec::new();
         let mut removals: Vec<usize> = Vec::new();
         {
-            let sub_list = &mut stmt.subs_mut()[sub_index];
+            let mut subs = stmt.subs_mut();
+            let sub_list = &mut *subs[sub_index];
             for (j_index, item) in sub_list.iter_mut().enumerate() {
                 if let Stmt::Expr(expr) = item
                     && matches!(&expr.kind, ExprKind::As2Store { define: true, .. })
@@ -142,7 +151,8 @@ fn make_register_defines_up(
         }
         // Phase 2 (outer list free): removals, then insertions.
         {
-            let sub_list = &mut stmt.subs_mut()[sub_index];
+            let mut subs = stmt.subs_mut();
+            let sub_list = &mut *subs[sub_index];
             for remove_at in removals.iter().rev() {
                 if *remove_at < sub_list.len() {
                     sub_list.remove(*remove_at);
@@ -210,14 +220,14 @@ fn visit_register_define_expr(
         return;
     }
     seen.push(addr);
-    if let Some(name) = store_name(expr) {
-        if defined_registers.insert(name.to_string()) {
-            list.insert(
-                usize::try_from(*ri).unwrap_or(list.len()),
-                undefined_define(name),
-            );
-            *ri += 1;
-        }
+    if let Some(name) = store_name(expr)
+        && defined_registers.insert(name.to_string())
+    {
+        list.insert(
+            usize::try_from(*ri).unwrap_or(list.len()),
+            undefined_define(name),
+        );
+        *ri += 1;
     }
     if matches!(expr.kind, ExprKind::As2Function { .. }) {
         return;

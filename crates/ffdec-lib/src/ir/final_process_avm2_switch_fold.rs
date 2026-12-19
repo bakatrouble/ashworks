@@ -39,9 +39,8 @@ pub(super) fn fold_switch_scrutinee_temps(list: &mut Vec<Stmt>, ctx: &Avm2FinalC
 /// `index`: returns the assigned value to fold in when
 /// the scrutinee register is read nowhere else.
 fn switch_scrutinee_fold(list: &[Stmt], index: usize) -> Option<ExprRef> {
-    let scrutinee = match &list[index] {
-        Stmt::Switch { scrutinee, .. } => scrutinee,
-        _ => return None,
+    let Stmt::Switch { scrutinee, .. } = &list[index] else {
+        return None;
     };
     let ExprKind::Local { reg, .. } = &scrutinee.kind else {
         return None;

@@ -70,12 +70,11 @@ fn is_target_property(expr: &ExprRef) -> bool {
     if name_text(expr).as_deref() == Some("_target") {
         return true;
     }
-    if call_name_of(expr).as_deref() == Some("getProperty") {
-        if let ExprKind::Call { args, .. } = &expr.kind
-            && args.len() == 2
-        {
-            return name_text(&args[1]).as_deref() == Some("_target");
-        }
+    if call_name_of(expr).as_deref() == Some("getProperty")
+        && let ExprKind::Call { args, .. } = &expr.kind
+        && args.len() == 2
+    {
+        return name_text(&args[1]).as_deref() == Some("_target");
     }
     false
 }
@@ -147,19 +146,17 @@ fn tell_target_scan_first(list: &mut Vec<Stmt>) -> bool {
                         target_start = Some(t);
                     }
                 }
-                if !break_scan {
-                    if let Some(target_expr) = set_target2_expr(&list[t]) {
-                        if matches!(target_expr.kind, ExprKind::Pop(..) | ExprKind::Temp { .. }) {
-                            remove_current = true;
-                        } else if is_empty_string_result(&target_expr) {
-                            if target_start.is_some() {
-                                target_end = Some(t);
-                                break_scan = true;
-                            }
-                        } else {
-                            target_start = Some(t);
-                            target = Some(target_expr);
+                if !break_scan && let Some(target_expr) = set_target2_expr(&list[t]) {
+                    if matches!(target_expr.kind, ExprKind::Pop(..) | ExprKind::Temp { .. }) {
+                        remove_current = true;
+                    } else if is_empty_string_result(&target_expr) {
+                        if target_start.is_some() {
+                            target_end = Some(t);
+                            break_scan = true;
                         }
+                    } else {
+                        target_start = Some(t);
+                        target = Some(target_expr);
                     }
                 }
             }
@@ -187,12 +184,16 @@ fn tell_target_scan_first(list: &mut Vec<Stmt>) -> bool {
             target: target_value,
             body: tell_items,
         };
-        list.splice(start..end + 1, [tell_stmt]);
+        list.splice(start..=end, [tell_stmt]);
         return true;
     }
     false
 }
 
+#[allow(
+    clippy::cognitive_complexity,
+    reason = "Java tellTarget second scan kept whole"
+)]
 fn tell_target_scan_second(list: &mut Vec<Stmt>) {
     let mut target_start: Option<usize> = None;
     let mut target_end: Option<usize> = None;

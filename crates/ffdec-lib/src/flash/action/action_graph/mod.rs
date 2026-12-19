@@ -40,7 +40,6 @@ use crate::graph::graph::Graph;
 use crate::graph::graph::print_state::format_address;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;
-use crate::graph::graph_target_item::GraphTargetItem;
 
 use super::action_graph_source::{
     ActionGraphSource, SharedActionItems, SharedActions, SharedRegNames,

@@ -16,9 +16,7 @@ use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
 use crate::graph::graph_source::GraphSource;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
-use crate::ir::print_arena::{
-    StmtList, sl_extend_plain, sl_snapshot, sl_take_items, stmt_list_from,
-};
+use crate::ir::print_arena::{StmtList, sl_extend_plain, sl_snapshot, sl_take_items};
 use crate::ir::{Expr, ExprKind, ExprRef, Stmt};
 
 use super::Avm2Graph;
@@ -71,7 +69,7 @@ impl Avm2Graph {
         &self,
         graph: &mut Graph,
         cx: &mut PrintCx<'_>,
-        current_ret: &StmtList,
+        _current_ret: &StmtList,
         code: &std::rc::Rc<dyn GraphSource>,
         stack: &mut TranslateStack,
         _parent: Option<&GraphPartRef>,
@@ -251,7 +249,6 @@ impl Avm2Graph {
         // left or on the right side of === operator.
         let (left_reg, right_reg) = register_sides(&case_values_left, &case_values_right);
         let mut case_values_map: Vec<ExprRef> = case_values_left.clone();
-        let mut other_side: Vec<ExprRef> = Vec::new();
         let local_expr = |reg: i32| {
             Expr::new(ExprKind::Local {
                 reg,
@@ -262,11 +259,9 @@ impl Avm2Graph {
         };
         if left_reg >= 0 {
             switched_object = Some(local_expr(left_reg));
-            case_values_map = case_values_right.clone();
-            other_side = case_values_left.clone();
+            case_values_map.clone_from(&case_values_right);
         } else if right_reg >= 0 {
             switched_object = Some(local_expr(right_reg));
-            other_side = case_values_right.clone();
         }
 
         for i in 0..case_values_map.len() {
@@ -305,7 +300,7 @@ impl Avm2Graph {
             graph.make_all_commands_stmt(cx, &mut items, stack);
             sl_extend_plain(output, items);
         }
-        let (mut switch_stmt, next_ref, ti_ref) = graph.handle_switch(
+        let (switch_stmt, next_ref, ti_ref) = graph.handle_switch(
             cx,
             switched_object.unwrap_or_else(|| {
                 Expr::new(ExprKind::Opaque {
@@ -323,23 +318,6 @@ impl Avm2Graph {
             0,
         );
         let mut ret_items: Vec<Stmt> = sl_snapshot(output);
-        if ret_items.is_empty() {
-            graph.check_switch(
-                &*cx.local_data.borrow(),
-                &mut switch_stmt,
-                &other_side,
-                current_ret,
-            );
-        } else {
-            let ret_cell = stmt_list_from(ret_items.clone());
-            graph.check_switch(
-                &*cx.local_data.borrow(),
-                &mut switch_stmt,
-                &other_side,
-                &ret_cell,
-            );
-            ret_items = sl_take_items(&ret_cell);
-        }
         ret_items.push(switch_stmt);
         if let Some(next_part) = next_ref {
             if let Some(ti_item) = ti_ref {

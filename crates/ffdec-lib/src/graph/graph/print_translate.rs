@@ -21,8 +21,7 @@ use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::translate_stack::TranslateStack;
-use crate::ir::Stmt;
-use crate::ir::print_arena::{StmtList, sl_extend_plain, sl_last, sl_len, sl_push, sl_snapshot};
+use crate::ir::print_arena::{StmtList, sl_extend_plain, sl_last, sl_len, sl_snapshot};
 
 impl Graph {
     /// Translates the part into `output`; returns a restart

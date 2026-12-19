@@ -17,8 +17,7 @@ use super::{ClassInheritanceMap, ClassTraitsMap, TraitAccumulator, contains_trai
 /// `direct_string` over DirectValue name items).
 fn direct_string_expr(expr: &ExprRef) -> Option<String> {
     match &expr.kind {
-        ExprKind::Lit(Lit::Str(text)) => Some(text.to_string()),
-        ExprKind::NameExpr { text, .. } => Some(text.to_string()),
+        ExprKind::Lit(Lit::Str(text)) | ExprKind::NameExpr { text, .. } => Some(text.to_string()),
         ExprKind::GetVariable { name, .. } => direct_string_expr(name),
         _ => None,
     }
@@ -39,8 +38,9 @@ fn expr_path(expr: &ExprRef) -> Option<Vec<String>> {
             Some(path)
         }
         ExprKind::GetVariable { name, .. } => direct_string_expr(name).map(|n| vec![n]),
-        ExprKind::NameExpr { text, .. } => Some(vec![text.to_string()]),
-        ExprKind::Lit(Lit::Str(text)) => Some(vec![text.to_string()]),
+        ExprKind::NameExpr { text, .. } | ExprKind::Lit(Lit::Str(text)) => {
+            Some(vec![text.to_string()])
+        }
         _ => None,
     }
 }
@@ -112,7 +112,8 @@ pub(super) fn register_packages_tree(
                                 setter,
                                 ..
                             } => (
-                                name.as_ref().map_or_default(|n| n.to_string()),
+                                name.as_ref()
+                                    .map_or_default(std::string::ToString::to_string),
                                 *getter,
                                 *setter,
                             ),

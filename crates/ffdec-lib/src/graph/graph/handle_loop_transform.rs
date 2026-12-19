@@ -42,7 +42,6 @@ impl Graph {
         reason = "mirrors Java handleLoop while phase, kept whole"
     )]
     pub(crate) fn handle_loop_while_transform(
-        &mut self,
         commands: &mut Vec<Stmt>,
         data: &mut LoopLocalData,
         current_id: i64,
@@ -217,7 +216,6 @@ impl Graph {
         reason = "mirrors Java handleLoop do-while phase, kept whole"
     )]
     pub(crate) fn handle_loop_dowhile_transform(
-        &mut self,
         commands: &mut Vec<Stmt>,
         data: &mut LoopLocalData,
         current_id: i64,

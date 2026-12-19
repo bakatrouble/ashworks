@@ -154,7 +154,7 @@ pub(super) fn make_all_commands_stmt_impl(
                 }
             })
         };
-        let Some(_reg_id) = reg_id else {
+        let Some(reg_id) = reg_id else {
             continue;
         };
         for (index, command) in commands.iter_mut().enumerate() {
@@ -175,7 +175,7 @@ pub(super) fn make_all_commands_stmt_impl(
                         super::super::model::set_type_action_item::set_type_get_value(&*st_box)
                         && let Some(store) =
                             value.as_any_mut().downcast_mut::<StoreRegisterActionItem>()
-                        && store.register.number == _reg_id
+                        && store.register.number == reg_id
                     {
                         store.temporary = false;
                         super::super::model::set_type_action_item::set_type_set_value(

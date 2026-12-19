@@ -11,7 +11,6 @@ use std::rc::Rc;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::model::comment_item::CommentItem;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::super::action::Action;

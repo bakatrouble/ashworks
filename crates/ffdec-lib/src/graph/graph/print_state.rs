@@ -48,6 +48,7 @@ pub struct PrintCx<'a> {
 impl PrintCx<'_> {
     /// IR conversion local data for on-demand
     /// item→IR conversion during print (step-7 flip).
+    #[must_use]
     pub fn ir_ld(&self) -> LocalData {
         self.local_data.borrow().ir_local_data()
     }

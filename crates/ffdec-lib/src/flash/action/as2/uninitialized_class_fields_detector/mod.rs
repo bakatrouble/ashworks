@@ -261,10 +261,3 @@ pub(crate) fn natural_compare(a: &str, b: &str) -> Ordering {
         ib += 1;
     }
 }
-
-/// Dotted join of a members path, empty when the item has
-/// no path (Java `String.join(".", getMembersPath(x))`
-/// sites; Java would NPE on null paths).
-pub(super) fn join_path(item: &dyn GraphTargetItem) -> String {
-    get_members_path(item).map_or_default(|path| path.join("."))
-}

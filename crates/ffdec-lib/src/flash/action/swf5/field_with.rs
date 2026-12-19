@@ -10,11 +10,9 @@ use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::swf_input_stream::SwfInputStream;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::model::pop_item::PopItem;
 
 use super::super::action::{Action, ActionBase, UTF8_CHARSET};
 use super::super::action_graph_source::{SharedActionItems, SharedRegNames};
-use super::super::model::clauses::with_action_item::WithActionItem;
 
 /// With (Java `ActionWith`, a
 /// `GraphSourceItemContainer` whose body handling is

@@ -13,7 +13,6 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::block::is_block_item;
 use crate::graph::graph::Graph;
 use crate::graph::graph::cmd_list::CmdList;
 use crate::graph::graph::handle_loop::stmt_cond_expr;
@@ -22,14 +21,7 @@ use crate::graph::graph::print_state::{
 };
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::loop_::LoopRef;
-use crate::graph::model::comma_expression_item::CommaExpressionItem;
-use crate::graph::model::duplicate_item::DuplicateItem;
-use crate::graph::model::has_temp_index::temp_index_of;
-use crate::graph::model::pop_item::PopItem;
-use crate::graph::model::push_item::PushItem;
-use crate::graph::model::set_temporary_item::SetTemporaryItem;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
@@ -375,6 +367,7 @@ impl Graph {
 
     /// Check of part with output (Java `checkPartWithOutput`;
     /// base delegates to `checkPart`).
+    #[allow(clippy::too_many_arguments, reason = "Java checkPartWithOutput arity")]
     pub fn base_check_part_with_output(
         &self,
         _cx: &mut PrintCx<'_>,

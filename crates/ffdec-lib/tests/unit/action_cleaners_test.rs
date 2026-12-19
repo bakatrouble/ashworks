@@ -21,8 +21,6 @@ use ffdec_lib::flash::action::cleaners::{
     ActionClassHeaderCrippler, ActionDebugResolveCleaner, actions_to_tree,
     clean_actions_for_decompilation,
 };
-use ffdec_lib::flash::action::model::delete_action_item::DeleteActionItem;
-use ffdec_lib::flash::action::model::operand_items::TraceActionItem;
 use ffdec_lib::flash::action::special::ActionEnd;
 use ffdec_lib::flash::action::swf4::jump_if::ActionIf;
 use ffdec_lib::flash::action::swf4::push::{ActionPush, PushValue};

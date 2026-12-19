@@ -284,8 +284,8 @@ impl BaseLocalData for Avm2LocalData {
     }
 
     fn ir_local_data(&self) -> crate::graph::model::local_data::LocalData {
-        match &self.abc {
-            Some(abc) => crate::graph::model::local_data::LocalData::create(
+        if let Some(abc) = &self.abc {
+            crate::graph::model::local_data::LocalData::create(
                 self.call_stack.clone(),
                 abc,
                 self.local_reg_names.clone(),
@@ -295,14 +295,13 @@ impl BaseLocalData for Avm2LocalData {
                 self.base.used_deobfuscations().clone(),
                 self.class_index,
                 self.script_index,
-            ),
-            None => {
-                let mut ld = crate::graph::model::local_data::LocalData::new();
-                ld.used_deobfuscations
-                    .clone_from(self.base.used_deobfuscations());
-                ld.swf_version = self.base.swf_version();
-                ld
-            }
+            )
+        } else {
+            let mut ld = crate::graph::model::local_data::LocalData::new();
+            ld.used_deobfuscations
+                .clone_from(self.base.used_deobfuscations());
+            ld.swf_version = self.base.swf_version();
+            ld
         }
     }
 

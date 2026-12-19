@@ -5,13 +5,7 @@
 //! lookupswitch-target helpers.
 
 use crate::flash::abc::avm2::instructions::avm2_instructions;
-use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
-use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
-use crate::flash::abc::avm2_local_data::Avm2LocalData;
-use crate::graph::graph::cmd_list::CmdList;
 use crate::graph::graph_part::{GraphPartRef, part_eq};
-use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::model::switch_item::SwitchItem;
 
 use super::Avm2Graph;
 use super::finally_switch_helpers::is_opcode;
@@ -25,62 +19,6 @@ fn state_of(states: &[(GraphPartRef, i32)], part: &GraphPartRef) -> i32 {
 
 #[allow(dead_code, reason = "consumed by the check port (next slice)")]
 impl Avm2Graph {
-    /// Instruction IP of an item (Java
-    /// `InstructionDefinition.getItemIp`).
-    pub(super) fn get_item_ip(&self, item: &dyn GraphTargetItem) -> i32 {
-        let Some(src) = item.base().src.clone() else {
-            return -1;
-        };
-        self.code.borrow().adr2pos(src.get_address()).unwrap_or(-1)
-    }
-
-    /// Java `checkSwitch`.
-    pub(super) fn check_switch_impl(
-        &self,
-        local_data: &Avm2LocalData,
-        switch_item: &mut SwitchItem,
-        other_sides: &[Box<dyn GraphTargetItem>],
-        output: &CmdList,
-    ) {
-        let mut borrowed = output.borrow_mut();
-        if borrowed.is_empty() {
-            return;
-        }
-        let Some(set_local) = borrowed
-            .items()
-            .last()
-            .and_then(|item| item.as_any().downcast_ref::<SetLocalAvm2Item>())
-            .cloned()
-        else {
-            return;
-        };
-        let set_local_ip = self.get_item_ip(&set_local);
-        let mut all_usages: crate::graph::fast_hasher::FastHashSet<i32> =
-            local_data.get_set_local_usages(set_local_ip);
-        let mut is_other_side_reg = false;
-        for other_side in other_sides {
-            let Some(other_log) = other_side.as_any().downcast_ref::<LocalRegAvm2Item>() else {
-                continue;
-            };
-            if other_log.reg_index != set_local.reg_index {
-                break;
-            }
-            let get_local_ip = self.get_item_ip(other_log);
-            all_usages.remove(&get_local_ip);
-            is_other_side_reg = true;
-        }
-        if !is_other_side_reg {
-            return;
-        }
-        if all_usages.is_empty() {
-            let len = borrowed.len();
-            borrowed.remove_at(len - 1);
-            if let Some(value) = set_local.get_value() {
-                switch_item.switched_object = value.clone_box();
-            }
-        }
-    }
-
     /// Java `partIsSwitch`.
     pub(super) fn part_is_switch_impl(&self, part: &GraphPartRef) -> bool {
         let (end, code_len) = {

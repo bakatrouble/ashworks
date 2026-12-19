@@ -46,7 +46,6 @@ use crate::flash::tags::base::depth_tag::DepthTag;
 use crate::flash::tags::resolved_tag::ResolvedTag;
 use crate::flash::types::clip_actions::ClipActions;
 use crate::flash::xfl::component_definition::ComponentDefinition;
-use crate::graph::graph_target_item::GraphTargetItem;
 
 /// Initializer key: (owner character id, tag
 /// index within the owner, clip-action record

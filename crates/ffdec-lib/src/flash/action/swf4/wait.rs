@@ -16,10 +16,8 @@ use crate::flash::swf_input_stream::SwfInputStream;
 use crate::graph::translate_stack::TranslateStack;
 
 use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::model::pop_item::PopItem;
 
 use super::super::action::{Action, ActionBase, UTF8_CHARSET};
-use super::super::model::clauses::if_frame_loaded_action_item::IfFrameLoadedActionItem;
 use super::super::special::ActionStore;
 
 /// Wait for frame level 2 (Java `ActionWaitForFrame2`):

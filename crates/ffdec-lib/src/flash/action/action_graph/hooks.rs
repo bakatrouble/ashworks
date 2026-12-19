@@ -15,7 +15,6 @@ use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::Graph;
-use crate::graph::graph::cmd_list::{CmdList, cmd_extend_plain, cmd_push, cmd_take_items};
 use crate::graph::graph::hooks_trait::GraphHooks;
 use crate::graph::graph::hooks_trait_check::GraphHooksCheck;
 use crate::graph::graph::print_state::{PrintCx, format_address};
@@ -23,13 +22,11 @@ use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::loop_::LoopRef;
-use crate::graph::model::goto_item::GotoItem;
 use crate::graph::second_pass_data::SecondPassData;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
 
-use super::super::action_graph_target_dialect::ActionGraphTargetDialect;
 use super::super::action_second_pass::ActionSecondPassContext;
 use super::super::swf4::push::PushValue;
 use super::super::swf4::{ActionEquals, ActionIf, ActionJump, ActionNot};

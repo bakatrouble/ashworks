@@ -16,14 +16,11 @@ use std::rc::Rc;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::final_process_local_data::FinalProcessLocalData;
 use crate::graph::graph::Graph;
-use crate::graph::graph::cmd_list::CmdList;
 use crate::graph::graph::hooks_trait_check::GraphHooksCheck;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::loop_::LoopRef;
-use crate::graph::model::switch_item::SwitchItem;
-use crate::graph::model::ternar_op_item::TernarOpItem;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
 
@@ -148,25 +145,6 @@ pub trait GraphHooks: GraphHooksCheck {
         graph.base_process_other(list, last_loop_id);
     }
 
-    /// Java `checkLoop` (loop-item replacement;
-    /// `None` = Java null, loop item is dropped).
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "Java checkLoop arity (output, loopItem, localData, loops, throwStates, stack) plus the graph receiver"
-    )]
-    fn check_loop_item(
-        &self,
-        graph: &Graph,
-        output: &crate::ir::print_arena::StmtList,
-        loop_item: &crate::ir::Stmt,
-        local_data: &dyn BaseLocalData,
-        loops: &[LoopRef],
-        throw_states: &[ThrowState],
-        stack: &mut TranslateStack,
-    ) -> Option<crate::ir::Stmt> {
-        graph.base_check_loop_item(output, loop_item, local_data, loops, throw_states, stack)
-    }
-
     /// Java `getFinalData`.
     fn get_final_data(
         &self,
@@ -206,19 +184,6 @@ pub trait GraphHooks: GraphHooksCheck {
         local_data: &Rc<RefCell<dyn BaseLocalData>>,
     ) -> Rc<RefCell<dyn BaseLocalData>> {
         graph.base_prepare_branch_local_data(local_data)
-    }
-
-    /// Java `checkSwitch`.
-    fn check_switch(
-        &self,
-        graph: &Graph,
-        local_data: &dyn BaseLocalData,
-        switch_item: &mut crate::ir::Stmt,
-        other_sides: &[crate::ir::ExprRef],
-        output: &crate::ir::print_arena::StmtList,
-    ) {
-        let _ = (local_data, switch_item, other_sides, output);
-        let _ = graph;
     }
 
     /// Java `partIsSwitch`.
@@ -303,7 +268,7 @@ pub trait GraphHooks: GraphHooksCheck {
         on_true: crate::ir::ExprRef,
         on_false: crate::ir::ExprRef,
     ) -> crate::ir::ExprRef {
-        graph.base_handle_ternar(condition, on_true, on_false)
+        graph.base_handle_ternar(&condition, on_true, on_false)
     }
 
     /// Java `checkGraph`.

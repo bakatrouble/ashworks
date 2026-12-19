@@ -12,10 +12,8 @@ use abc::structured::Exception;
 
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::graph::graph::Graph;
-use crate::graph::graph::cmd_list::CmdList;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::print_arena::{StmtList, sl_take_items};

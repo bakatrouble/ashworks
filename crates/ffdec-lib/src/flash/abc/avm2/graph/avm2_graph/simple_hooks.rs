@@ -199,22 +199,6 @@ impl GraphHooks for Avm2Graph {
         self.get_independent_switch_case_tail_impl(cases, loops.is_empty(), throw_states.is_empty())
     }
 
-    /// Java `checkSwitch`.
-    fn check_switch(
-        &self,
-        _graph: &Graph,
-        _local_data: &dyn BaseLocalData,
-        _switch_item: &mut crate::ir::Stmt,
-        _other_sides: &[crate::ir::ExprRef],
-        _output: &crate::ir::print_arena::StmtList,
-    ) {
-        // Step-7 seam adapter (tracked in the design
-        // doc): the setlocal-usage optimization keys on
-        // source IPs that IR statements do not carry;
-        // the switch keeps its scrutinee unchanged
-        // until dual-runs confirm equivalence.
-    }
-
     /// Java `isPartEmpty`.
     fn is_part_empty(&self, _graph: &Graph, part: &GraphPartRef) -> bool {
         self.is_part_empty_impl(part)
@@ -298,7 +282,7 @@ impl GraphHooks for Avm2Graph {
         on_true: crate::ir::ExprRef,
         on_false: crate::ir::ExprRef,
     ) -> crate::ir::ExprRef {
-        self.handle_ternar_impl(condition, on_true, on_false)
+        self.handle_ternar_impl(&condition, &on_true, &on_false)
     }
 
     /// Java `getFinalData`.
@@ -338,30 +322,6 @@ impl GraphHooks for Avm2Graph {
         local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
     ) -> Rc<std::cell::RefCell<dyn BaseLocalData>> {
         self.prepare_branch_impl(local_data)
-    }
-
-    /// Java `checkLoop` (loop-item replacement).
-    ///
-    /// Step-7 seam adapter (tracked in the design doc):
-    /// the print-time enumeration/filtered-check
-    /// recognition (`check_loop_impl`) is subsumed by
-    /// the IR final-process enumeration re-check
-    /// (`ir::final_process_avm2_enum`, which Java also
-    /// runs), so the loop statement passes through
-    /// unchanged until dual-runs confirm equivalence;
-    /// the legacy recognition files are deleted with
-    /// the seam if confirmed.
-    fn check_loop_item(
-        &self,
-        _graph: &Graph,
-        _output: &crate::ir::print_arena::StmtList,
-        loop_item: &crate::ir::Stmt,
-        _local_data: &dyn BaseLocalData,
-        _loops: &[LoopRef],
-        _throw_states: &[ThrowState],
-        _stack: &mut TranslateStack,
-    ) -> Option<crate::ir::Stmt> {
-        Some(loop_item.clone())
     }
 
     /// Java `canBeBreakCandidate`.

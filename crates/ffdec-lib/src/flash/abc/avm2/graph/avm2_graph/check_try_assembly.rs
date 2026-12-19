@@ -50,7 +50,7 @@ pub(super) struct AssemblyCtx {
 
 /// Builds catch clauses from exceptions + bodies
 /// (naming mirrors the IR converter).
-fn build_catches(cx: &PrintCx<'_>, exceptions: &[Exception], bodies: Vec<Vec<Stmt>>) -> Vec<Catch> {
+fn build_catches(cx: &PrintCx<'_>, exceptions: &[Exception], bodies: &[Vec<Stmt>]) -> Vec<Catch> {
     let ld = cx.ir_ld();
     let fin_catch_name = String::new();
     exceptions
@@ -59,7 +59,7 @@ fn build_catches(cx: &PrintCx<'_>, exceptions: &[Exception], bodies: Vec<Vec<Stm
         .map(|(index, exception)| {
             let mut var = exception_var_name(exception, &ld);
             if var.is_empty() {
-                var = fin_catch_name.clone();
+                var.clone_from(&fin_catch_name);
             }
             Catch {
                 var,
@@ -107,14 +107,14 @@ impl Avm2Graph {
         let _ = finally_as_unnamed;
         let mut try_stmt = Stmt::Try {
             body: try_commands,
-            catches: build_catches(cx, &catched_exceptions, catch_commands),
+            catches: build_catches(cx, &catched_exceptions, &catch_commands),
             finally: Some(finally_commands),
         };
         if inlined_finally {
             let parent_catch_commands = vec![std::mem::take(&mut finally_target_items)];
             let parent_catched: Vec<Exception> = finally_exception.clone().into_iter().collect();
             let parent_try_commands = if catched_exceptions.is_empty()
-                && matches!(&try_stmt, Stmt::Try { finally, .. } if finally.as_ref().is_none_or(|f| f.is_empty()))
+                && matches!(&try_stmt, Stmt::Try { finally, .. } if finally.as_ref().is_none_or(std::vec::Vec::is_empty))
             {
                 match &mut try_stmt {
                     Stmt::Try { body, .. } => std::mem::take(body),
@@ -125,7 +125,7 @@ impl Avm2Graph {
             };
             try_stmt = Stmt::Try {
                 body: parent_try_commands,
-                catches: build_catches(cx, &parent_catched, parent_catch_commands),
+                catches: build_catches(cx, &parent_catched, &parent_catch_commands),
                 finally: Some(Vec::new()),
             };
         }
@@ -140,7 +140,9 @@ impl Avm2Graph {
             if catches_empty && finally_nonempty && inner_is_try {
                 let sub_finally_empty = match &try_stmt {
                     Stmt::Try { body, .. } => match &body[0] {
-                        Stmt::Try { finally, .. } => finally.as_ref().is_none_or(|f| f.is_empty()),
+                        Stmt::Try { finally, .. } => {
+                            finally.as_ref().is_none_or(std::vec::Vec::is_empty)
+                        }
                         _ => false,
                     },
                     _ => false,

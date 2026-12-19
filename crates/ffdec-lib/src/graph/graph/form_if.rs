@@ -30,8 +30,8 @@ fn strip_coerce(expr: &ExprRef) -> ExprRef {
 /// and duplicate reads resolve to their values).
 fn not_coerced(expr: &ExprRef) -> ExprRef {
     match &expr.kind {
-        ExprKind::Coerce { value, .. } => not_coerced(value),
-        ExprKind::Temp {
+        ExprKind::Coerce { value, .. }
+        | ExprKind::Temp {
             dup: true,
             value: Some(value),
             ..
@@ -97,12 +97,12 @@ impl Graph {
         cx: &mut PrintCx<'_>,
         _state: &mut PrintState,
         stack: &mut TranslateStack,
-        _part: &GraphPartRef,
+        part: &GraphPartRef,
         current_ret: &StmtList,
         expr: &mut ExprRef,
         on_true: &mut StmtList,
         on_false: &mut StmtList,
-        _nps: &[GraphPartRef],
+        nps: &[GraphPartRef],
     ) {
         let line_start = cx.local_data.borrow().line_start_instruction();
         let mut is_if = true;
@@ -263,9 +263,9 @@ impl Graph {
                 cond: invert_cond(expr),
                 then_: sl_take_items(on_true),
                 els: sl_take_items(on_false),
-                decision_part: Some(_part.clone()),
-                on_true_part: Some(_nps[0].clone()),
-                on_false_part: Some(_nps[1].clone()),
+                decision_part: Some(part.clone()),
+                on_true_part: Some(nps[0].clone()),
+                on_false_part: Some(nps[1].clone()),
             };
             // `process_sub_blk` with no replacement only
             // reads (FLEX-247).

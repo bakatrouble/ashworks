@@ -290,8 +290,8 @@ impl Graph {
             && Self::can_be_commaised(on_true.borrow().items())
             && Self::can_be_commaised(on_false.borrow().items())
         {
-            let ternar_on_true = self.push_value_as_ternar_branch(&on_true);
-            let ternar_on_false = self.push_value_as_ternar_branch(&on_false);
+            let ternar_on_true = Self::push_value_as_ternar_branch(&on_true);
+            let ternar_on_false = Self::push_value_as_ternar_branch(&on_false);
             if let (Some(on_true_value), Some(on_false_value)) = (ternar_on_true, ternar_on_false) {
                 let both_single = sl_len(&on_true) == 1 && sl_len(&on_false) == 1;
                 let cond_inv = invert_cond(&expr);
@@ -338,7 +338,7 @@ impl Graph {
     /// operand (Java inline phase): single push unwraps, longer
     /// lists become comma expressions with the push replaced
     /// by its value.
-    fn push_value_as_ternar_branch(&self, list: &StmtList) -> Option<ExprRef> {
+    fn push_value_as_ternar_branch(list: &StmtList) -> Option<ExprRef> {
         let items = sl_take_items(list);
         let last_item = items.last()?;
         let Stmt::Push {
@@ -361,7 +361,7 @@ impl Graph {
     #[must_use]
     pub fn base_handle_ternar(
         &self,
-        condition: ExprRef,
+        condition: &ExprRef,
         on_true: ExprRef,
         on_false: ExprRef,
     ) -> ExprRef {

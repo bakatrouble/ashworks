@@ -112,9 +112,9 @@ impl Avm2Graph {
     /// documented equivalent).
     pub(super) fn handle_ternar_impl(
         &self,
-        condition: ExprRef,
-        on_true: ExprRef,
-        on_false: ExprRef,
+        condition: &ExprRef,
+        on_true: &ExprRef,
+        on_false: &ExprRef,
     ) -> ExprRef {
         let conditional = || {
             Expr::at(
@@ -137,7 +137,7 @@ impl Avm2Graph {
         } = &condition.kind
             && matches!(right.kind, ExprKind::Lit(Lit::Null))
         {
-            let on_false_nc = strip_coerce(&on_false);
+            let on_false_nc = strip_coerce(on_false);
             if let ExprKind::Member {
                 base: Some(obj), ..
             } = &on_false_nc.kind
@@ -177,7 +177,7 @@ impl Avm2Graph {
             ..
         } = &condition.kind
             && matches!(right.kind, ExprKind::Lit(Lit::Null))
-            && on_true == *left
+            && *on_true == *left
         {
             return Expr::at(
                 ExprKind::Binary {

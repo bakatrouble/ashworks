@@ -9,11 +9,9 @@ use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::Graph;
-use crate::graph::graph::cmd_list::CmdList;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::loop_::LoopRef;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::throw_state::ThrowState;
@@ -286,6 +284,7 @@ impl Graph {
     /// Check of part with output (Java
     /// `checkPartWithOutput`; base delegates to
     /// `checkPart`).
+    #[allow(clippy::too_many_arguments, reason = "Java checkPartWithOutput arity")]
     pub fn check_part_with_output(
         &self,
         cx: &mut PrintCx<'_>,

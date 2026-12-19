@@ -16,15 +16,11 @@ use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::Graph;
-use crate::graph::graph::cmd_list::CmdList;
 use crate::graph::graph_part::{GraphPart, GraphPartRef, contains_part};
 use crate::graph::graph_part_change_exception::GraphPartChangeException;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::loop_::LoopRef;
-use crate::graph::model::break_item::BreakItem;
-use crate::graph::model::continue_item::ContinueItem;
-use crate::graph::model::loop_item::LoopItem;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
 
@@ -305,48 +301,5 @@ impl Graph {
             }
         }
         None
-    }
-
-    /// Hook: replace a loop item (Java `checkLoop(LoopItem...)`;
-    /// base returns the item unchanged). Java returns null to
-    /// signal the loop item is dropped from the output.
-    pub fn check_loop_item(
-        &self,
-        output: &crate::ir::print_arena::StmtList,
-        loop_item: &crate::ir::Stmt,
-        local_data: &dyn BaseLocalData,
-        loops: &[LoopRef],
-        throw_states: &[ThrowState],
-        stack: &mut TranslateStack,
-    ) -> Option<crate::ir::Stmt> {
-        match &self.hooks {
-            Some(hooks) => hooks.check_loop_item(
-                self,
-                output,
-                loop_item,
-                local_data,
-                loops,
-                throw_states,
-                stack,
-            ),
-            None => {
-                self.base_check_loop_item(output, loop_item, local_data, loops, throw_states, stack)
-            }
-        }
-    }
-
-    /// Base `checkLoop(LoopItem...)` (Java base body:
-    /// return the loop item unchanged).
-    pub fn base_check_loop_item(
-        &self,
-        _output: &crate::ir::print_arena::StmtList,
-        loop_item: &crate::ir::Stmt,
-        _local_data: &dyn BaseLocalData,
-        _loops: &[LoopRef],
-        _throw_states: &[ThrowState],
-        _stack: &mut TranslateStack,
-    ) -> Option<crate::ir::Stmt> {
-        let _ = self;
-        Some(loop_item.clone())
     }
 }

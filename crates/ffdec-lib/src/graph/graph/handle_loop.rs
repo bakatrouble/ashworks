@@ -241,7 +241,7 @@ impl Graph {
 
         // While loop (condition at the beginning).
         if !loop_type_found {
-            let (found, consumed) = self.handle_loop_while_transform(
+            let (found, consumed) = Self::handle_loop_while_transform(
                 &mut commands,
                 &mut data,
                 current_id,
@@ -259,7 +259,7 @@ impl Graph {
 
         // DoWhile (condition at the end).
         if !loop_type_found {
-            let (found, consumed) = self.handle_loop_dowhile_transform(
+            let (found, consumed) = Self::handle_loop_dowhile_transform(
                 &mut commands,
                 &mut data,
                 current_id,
@@ -282,14 +282,12 @@ impl Graph {
             .take()
             .unwrap_or_else(|| self.create_translate_stack(cx.path));
         if let Some(li) = data.li.clone() {
-            let replaced = self.check_loop_item(
-                &data.ret,
-                &li,
-                &*cx.local_data.borrow(),
-                cx.loops.as_slice(),
-                &*cx.throw_states,
-                &mut s_pre_loop,
-            );
+            // S4: the print-time `checkLoop` hook is gone
+            // (identity in every implementation; enumeration
+            // recognition lives in the IR final-process
+            // re-check) — the loop item passes through.
+            let replaced = Some(li.clone());
+            let _ = &s_pre_loop;
             let li_discriminant = std::mem::discriminant(&li);
             let loop_index = Self::find_loop_item_index(&data.ret).or_else(|| {
                 data.ret

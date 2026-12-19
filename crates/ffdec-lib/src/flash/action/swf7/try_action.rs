@@ -26,8 +26,6 @@ use crate::graph::translate_stack::TranslateStack;
 
 use super::super::action_graph_source::{SharedActionItems, SharedRegNames};
 use super::super::model::clauses::try_action_item::TryActionItem;
-use super::super::model::direct_value_action_item::DirectValueActionItem;
-use super::super::swf4::push::PushValue;
 use super::field::ub_i32;
 use super::try_catch_parse::{parse_catch_typed, take_part};
 
@@ -233,17 +231,6 @@ impl Action for ActionTry {
         } else {
             Vec::new()
         };
-        fn expr_text(expr: &crate::ir::ExprRef) -> String {
-            match &expr.kind {
-                crate::ir::ExprKind::NameExpr { text, .. } => text.to_string(),
-                crate::ir::ExprKind::Lit(crate::ir::Lit::Str(text)) => text.to_string(),
-                crate::ir::ExprKind::GetVariable { name, .. } => match &name.kind {
-                    crate::ir::ExprKind::Lit(crate::ir::Lit::Str(text)) => text.to_string(),
-                    _ => String::new(),
-                },
-                _ => String::new(),
-            }
-        }
         let catches: Vec<crate::ir::Catch> = catch_names
             .iter()
             .enumerate()
@@ -259,8 +246,7 @@ impl Action for ActionTry {
                 let ty = catch_types
                     .get(index)
                     .and_then(|t| t.as_ref())
-                    .map(|t| expr_text(t))
-                    .unwrap_or_default();
+                    .map_or_default(expr_text);
                 crate::ir::Catch {
                     var,
                     ty,
@@ -287,5 +273,17 @@ impl Action for ActionTry {
             res += i32::try_from(name_len).unwrap_or(i32::MAX);
         }
         res
+    }
+}
+
+fn expr_text(expr: &crate::ir::ExprRef) -> String {
+    match &expr.kind {
+        crate::ir::ExprKind::NameExpr { text, .. }
+        | crate::ir::ExprKind::Lit(crate::ir::Lit::Str(text)) => text.to_string(),
+        crate::ir::ExprKind::GetVariable { name, .. } => match &name.kind {
+            crate::ir::ExprKind::Lit(crate::ir::Lit::Str(text)) => text.to_string(),
+            _ => String::new(),
+        },
+        _ => String::new(),
     }
 }

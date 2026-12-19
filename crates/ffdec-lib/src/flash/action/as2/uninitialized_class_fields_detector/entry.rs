@@ -15,7 +15,6 @@ use crate::flash::action::as2::action_script2_classes::ActionScript2Classes;
 use crate::flash::action::as2::trait_::Trait;
 use crate::flash::swf::Swf;
 use crate::flash::tags::resolved_tag::ResolvedTag;
-use crate::graph::graph_target_item::GraphTargetItem;
 
 use super::scan::{register_packages_tree, scan_static_assignments, scan_this_assignments};
 use super::{ClassInheritanceMap, ClassTraitsMap, TraitAccumulator, natural_compare};

@@ -8,7 +8,6 @@ use std::rc::Rc;
 
 use crate::flash::action::swf4::push::RegisterNumber;
 
-use super::action_item::{is_valid_name, print_identifier};
 use super::function_action_item::FunctionActionItem;
 
 impl FunctionActionItem {

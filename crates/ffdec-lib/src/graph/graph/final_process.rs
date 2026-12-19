@@ -6,7 +6,6 @@
 //! conversion boundaries (FLEX-282).
 
 use crate::graph::graph::Graph;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::translate_stack::TranslateStack;
 
 impl Graph {

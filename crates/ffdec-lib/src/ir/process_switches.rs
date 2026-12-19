@@ -147,10 +147,10 @@ fn process_one_switch(
 
     let mut has_continues = false;
     for case in cases.iter() {
-        if let Some(Stmt::Continue { loop_id: id, .. }) = case.body.last() {
-            if *id == last_loop_id {
-                has_continues = true;
-            }
+        if let Some(Stmt::Continue { loop_id: id, .. }) = case.body.last()
+            && *id == last_loop_id
+        {
+            has_continues = true;
         }
     }
 

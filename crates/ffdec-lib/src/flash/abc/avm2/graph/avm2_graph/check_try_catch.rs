@@ -8,9 +8,7 @@ use std::rc::Rc;
 
 use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
 use crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
-use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
-use crate::flash::abc::avm2::model::with_avm2_item::WithAvm2Item;
 use crate::flash::abc::avm2::model::with_object_avm2_item::WithObjectAvm2Item;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;
@@ -18,7 +16,6 @@ use crate::graph::graph::Graph;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::model::set_temporary_item::SetTemporaryItem;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::print_arena::{StmtList, sl_extend_plain, sl_take_items};
@@ -187,13 +184,6 @@ impl Avm2Graph {
             {
                 temp_exception_pos += 1;
             }
-            fn is_exception_value(value: &crate::ir::ExprRef) -> bool {
-                match &value.kind {
-                    crate::ir::ExprKind::Coerce { value: inner, .. } => is_exception_value(inner),
-                    crate::ir::ExprKind::Exception { .. } => true,
-                    _ => false,
-                }
-            }
             while current_catch_commands.len() > temp_exception_pos
                 && matches!(
                     &current_catch_commands[temp_exception_pos],
@@ -332,5 +322,13 @@ impl Avm2Graph {
                 after_part,
             },
         )
+    }
+}
+
+fn is_exception_value(value: &crate::ir::ExprRef) -> bool {
+    match &value.kind {
+        crate::ir::ExprKind::Coerce { value: inner, .. } => is_exception_value(inner),
+        crate::ir::ExprKind::Exception { .. } => true,
+        _ => false,
     }
 }
