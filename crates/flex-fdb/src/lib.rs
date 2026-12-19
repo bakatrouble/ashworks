@@ -21,11 +21,15 @@
 //! `(fdb)` prompt loop to a caller-supplied writer. The
 //! legacy `fdb` binary stays in `flex-sdk-cli` as a thin
 //! adapter (argv grammar, startup banner, `.fdbinit`
-//! queueing, stdin wiring) driving the REPL; a later
-//! WebSocket front end (FLEX-312) can drive
-//! [`session::Session`] directly through the same event
-//! API instead of the REPL. See `docs/workflow/fdb.md`
-//! for the wire protocol and the `GATE-LIVE-PLAYER` gate.
+//! queueing, stdin wiring) driving the REPL. The WebSocket
+//! front end (`flex debug --ws`, FLEX-312; `ws_server` /
+//! `ws_handler` / `ws_dispatch`) drives the same
+//! [`session::Session`] event API directly, with the
+//! AsyncAPI document generated from the `ws_*` doc comments
+//! by `oas-forge` at build time ([`ASYNCAPI_JSON`]). See
+//! `docs/workflow/fdb.md` for the wire protocol;
+//! `docs/workflow/debug-ws.md` for the WebSocket design. The
+//! `GATE-LIVE-PLAYER` gate stands for live-player proof.
 
 /// Generated AsyncAPI 3 document for `flex debug --ws`
 /// (FLEX-312), produced at build time by `oas-forge` from
