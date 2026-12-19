@@ -9,7 +9,7 @@ use crate::flash::swf_input_stream::SwfInputStream;
 use super::tag::Tag;
 
 /// FileAttributes tag (Java `FileAttributesTag`).
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Java FileAttributes fields are individual flag booleans"
 )]
@@ -94,7 +94,7 @@ impl FileAttributesTag {
             if bit_count > available_bits {
                 bit_count = available_bits;
             }
-            #[allow(
+            #[expect(
                 clippy::cast_possible_truncation,
                 reason = "Java (int) cast of the UB long reserved field"
             )]

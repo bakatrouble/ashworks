@@ -9,7 +9,7 @@ use super::morph_fill_style::MorphFillStyle;
 use super::morph_gradient::MorphGradient;
 
 /// Morph line style 2 (Java `MORPHLINESTYLE2`).
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Java fields are individual flag booleans"
 )]

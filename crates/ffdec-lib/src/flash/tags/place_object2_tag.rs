@@ -23,7 +23,7 @@ use super::tag::Tag;
 use super::tag_stub::remaining_payload_range;
 
 /// PlaceObject2 tag (Java `PlaceObject2Tag`).
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Java placeFlag* fields are individual flag booleans"
 )]
@@ -106,7 +106,7 @@ impl PlaceObject2Tag {
     /// name, clipDepth, clipActions)`; flags derived
     /// upstream: presence / `>= 0` tests).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "Java parts constructor arity (11 parameters)"
     )]

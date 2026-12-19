@@ -24,7 +24,7 @@ impl MorphGradient {
     /// per-channel lerp in double (alpha in float
     /// upstream), truncated, clamped to 255 above.
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_precision_loss,
         reason = "Java (int) casts of the lerped channel doubles mirror the port conversion"

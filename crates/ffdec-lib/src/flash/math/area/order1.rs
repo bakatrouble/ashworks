@@ -4,7 +4,7 @@
 //! (line curve variant of `Curve`; the
 //! `compareTo` fast path lives in `curve.rs`
 //! dispatch).
-#![allow(
+#![expect(
     clippy::float_cmp,
     reason = "Java source preserved verbatim in this port"
 )]

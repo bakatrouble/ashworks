@@ -38,7 +38,7 @@ use super::resolve_helpers::{data_range, resolve_with};
 /// Late-batch `resolveTag` arms (Java
 /// `SWFInputStream.resolveTag` cases 2, 4, 7, 10, 12,
 /// 11, 13, 17, 22, 23, 26, 32, 33, 34, 37, 39, 42, 46, 48, 51, 64, 70, 75, 83, 84, 91, 94).
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "mirrors the upstream resolveTag switch arm-for-arm"
 )]

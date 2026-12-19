@@ -13,7 +13,7 @@
 /// Java `cut(double)` clamp (Filtering.java:623-632):
 /// round, then clamp to 0..=255.
 #[must_use]
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     reason = "Java (int) Math.round cast truncates like upstream"
 )]
@@ -27,7 +27,7 @@ pub fn cut(value: f64) -> i32 {
 /// `cut(((channel * mult) / 256) + add)` with
 /// Java truncating int division, repacked ARGB.
 #[must_use]
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java colorEffect signature carries all eight terms"
 )]

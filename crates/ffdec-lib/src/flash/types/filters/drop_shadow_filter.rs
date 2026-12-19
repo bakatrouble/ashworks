@@ -8,10 +8,6 @@ use crate::flash::types::rgba::Rgba;
 use super::filter::{FilterBase, default_angle};
 
 /// Drop shadow filter (Java `DROPSHADOWFILTER`).
-#[allow(
-    clippy::struct_excessive_bools,
-    reason = "Java fields are individual flag booleans"
-)]
 #[derive(Debug, Clone)]
 pub struct DropShadowFilter {
     /// Shared base state (Java `FILTER`).

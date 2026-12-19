@@ -90,7 +90,7 @@ impl Edge {
 
     /// Ordering with compare cache (Java
     /// `Edge.compareTo`).
-    #[allow(clippy::collapsible_if, reason = "Java cache-check nesting preserved")]
+    #[expect(clippy::collapsible_if, reason = "Java cache-check nesting preserved")]
     pub fn compare_to(self: &Rc<Self>, other: &Rc<Self>, yrange: &mut [f64; 2]) -> i32 {
         {
             let last = self.cached_other.borrow();

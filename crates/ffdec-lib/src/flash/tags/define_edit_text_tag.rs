@@ -19,7 +19,7 @@ use super::base::character_tag::CharacterTag;
 use super::tag::Tag;
 
 /// DefineEditText tag (Java `DefineEditTextTag`).
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Java fields are individual flag booleans"
 )]

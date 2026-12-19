@@ -132,7 +132,7 @@ impl ColorTransform {
     /// there is no AWT `RescaleOp` — documented
     /// adaptation).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::cast_precision_loss,
         reason = "Java RescaleOp float scales from int terms (lossy as upstream)"
     )]
@@ -171,7 +171,7 @@ impl ColorTransform {
 
 /// Java `ColorTransform.hashCode` chain.
 #[must_use]
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java hashCode chains all eight getters"
 )]
@@ -200,7 +200,7 @@ pub fn color_transform_hash(
 /// Java `ColorTransform.toString` format over the
 /// effective getter values.
 #[must_use]
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "Java toString reads all eight getters"
 )]

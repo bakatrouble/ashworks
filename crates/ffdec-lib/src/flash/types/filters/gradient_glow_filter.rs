@@ -8,7 +8,7 @@ use crate::flash::types::rgba::Rgba;
 use super::filter::{FilterBase, default_angle};
 
 /// Gradient glow filter (Java `GRADIENTGLOWFILTER`).
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Java fields are individual flag booleans"
 )]

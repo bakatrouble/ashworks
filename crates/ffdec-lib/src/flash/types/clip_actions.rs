@@ -246,7 +246,7 @@ pub fn key_to_string(key: i32) -> String {
     {
         return (*name).to_string();
     }
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
         reason = "Java (char) cast truncates to one UTF-16 unit"
@@ -288,7 +288,7 @@ fn read_record_flags(
 ) -> Result<ClipEventFlags, EndOfStreamException> {
     let mut flags = sis.read_clip_event_flags()?;
     if version >= 6 && sis.available() > 0 {
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) cast of the UB5/UB8 fields (always fits)"
         )]
@@ -298,7 +298,7 @@ fn read_record_flags(
         flags.clip_event_construct = sis.read_ub(1)? == 1;
         flags.clip_event_key_press = sis.read_ub(1)? == 1;
         flags.clip_event_drag_out = sis.read_ub(1)? == 1;
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) cast of the UB5/UB8 fields (always fits)"
         )]

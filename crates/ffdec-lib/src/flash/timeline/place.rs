@@ -71,7 +71,7 @@ fn cxform_with_alpha_to_color_transform(cxform: &CxformWithAlpha) -> ColorTransf
     ret
 }
 
-#[allow(
+#[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "Java PlaceObjectTypeTag branch ports section-by-section"
@@ -212,15 +212,9 @@ fn amf_data_bytes(
     Some(sos.finish())
 }
 
-#[allow(
+#[expect(
     clippy::type_complexity,
     reason = "extracted place fields mirror the Java getter set"
-)]
-#[allow(
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    reason = "Java getter set mirrors PlaceObjectTypeTag; the Java branch ports section-by-section"
 )]
 fn extract_place(
     tag: &ResolvedTag,

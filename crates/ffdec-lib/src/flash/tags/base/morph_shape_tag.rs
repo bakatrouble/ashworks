@@ -23,10 +23,6 @@ pub const MAX_RATIO: i32 = 65535;
 /// Interpolated delta at a ratio (Java
 /// `start + (int) Math.round((end - start) * ratio
 /// / (double) MAX_RATIO)`).
-#[allow(
-    clippy::cast_precision_loss,
-    reason = "Java computes the lerp in double the same way"
-)]
 fn lerp_delta(start: i32, end: i32, ratio: i32) -> i32 {
     start + java_round_i32(f64::from(end - start) * f64::from(ratio) / f64::from(MAX_RATIO))
 }
@@ -160,7 +156,7 @@ fn straight_step(
 /// one side only re-reads that side next iteration
 /// (upstream index decrement).
 #[must_use]
-#[allow(
+#[expect(
     clippy::cast_sign_loss,
     reason = "the loop condition guards both indices to >= 0 before indexing"
 )]

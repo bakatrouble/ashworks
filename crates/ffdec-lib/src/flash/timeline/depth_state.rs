@@ -30,7 +30,7 @@ pub fn new_instance_id() -> i64 {
 /// Placed-object state at one depth (Java
 /// `DepthState` core fields).
 #[derive(Debug, Clone)]
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "state flags mirror the Java DepthState fields"
 )]

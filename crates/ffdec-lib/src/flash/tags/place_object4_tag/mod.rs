@@ -28,7 +28,7 @@ use super::tag::Tag;
 pub mod setters;
 
 /// PlaceObject4 tag (Java `PlaceObject4Tag`).
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Java placeFlag* fields are individual flag booleans"
 )]
@@ -165,7 +165,7 @@ impl PlaceObject4Tag {
     /// From parsed bytes (Java `(sis, data)`
     /// constructor; 16 flag bits then conditional
     /// fields in upstream order).
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         clippy::cognitive_complexity,
         reason = "mirrors the upstream readData statement-for-statement"

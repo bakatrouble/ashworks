@@ -5,7 +5,7 @@
 //! subclasses as one struct with a kind tag;
 //! `print()` debug output dropped).
 
-#![allow(
+#![expect(
     clippy::float_cmp,
     reason = "Java source compares doubles exactly (==/!=) at these sites"
 )]
@@ -284,7 +284,7 @@ impl Crossings {
         Self::find_crossings_path_inner(segments, winding_nonzero, xlo, ylo, xhi, yhi)
     }
 
-    #[allow(
+    #[expect(
         clippy::similar_names,
         reason = "movx/curx mirror the Java local names"
     )]

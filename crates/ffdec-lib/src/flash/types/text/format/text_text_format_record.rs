@@ -17,7 +17,7 @@ impl TextTextFormatRecord {
     /// divergence documented).
     #[must_use]
     pub fn get_format_record_id(&self) -> i32 {
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             clippy::cast_possible_wrap,
             reason = "Java int length cast; text lengths fit i32 in practice"

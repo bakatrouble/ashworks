@@ -3,7 +3,7 @@
 //! `bezier_edge.rs` (Java `findXCriticalT`,
 //! `yAt`, `quadraticBBox`, `evalQuad`, `quad`).
 
-#![allow(
+#![expect(
     clippy::many_single_char_names,
     reason = "Java local variable names preserved in the port"
 )]
@@ -166,7 +166,7 @@ pub(super) fn format_decimal_3(value: f64) -> String {
 /// Java `Double.toString` approximation for
 /// coordinate magnitudes (integral values print
 /// with a trailing `.0`).
-#[allow(
+#[expect(
     clippy::float_cmp,
     reason = "integral-value check for Java Double.toString rendering"
 )]

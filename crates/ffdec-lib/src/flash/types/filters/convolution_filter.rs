@@ -8,10 +8,6 @@ use crate::flash::types::rgba::Rgba;
 use super::filter::FilterBase;
 
 /// Convolution filter (Java `CONVOLUTIONFILTER`).
-#[allow(
-    clippy::struct_excessive_bools,
-    reason = "Java fields are individual flag booleans"
-)]
 #[derive(Debug, Clone)]
 pub struct ConvolutionFilter {
     /// Shared base state (Java `FILTER`).

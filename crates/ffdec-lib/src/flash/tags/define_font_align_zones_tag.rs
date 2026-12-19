@@ -56,12 +56,12 @@ impl DefineFontAlignZonesTag {
         data: ByteArrayRange,
     ) -> Result<Self, EndOfStreamException> {
         let font_id = sis.read_ui16()?;
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) casts of the UB field longs"
         )]
         let csm_table_hint = sis.read_ub(2)? as i32;
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) cast of the UB field long"
         )]

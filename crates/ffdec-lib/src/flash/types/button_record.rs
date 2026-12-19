@@ -19,7 +19,7 @@ use crate::flash::types::has_character_id::HasCharacterId;
 use crate::flash::types::matrix::Matrix;
 
 /// Button record (Java `BUTTONRECORD`).
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Java BUTTONRECORD fields are individual flag booleans"
 )]

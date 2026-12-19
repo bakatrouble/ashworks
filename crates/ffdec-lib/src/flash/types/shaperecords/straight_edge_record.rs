@@ -7,10 +7,6 @@ use std::fmt;
 use crate::flash::types::rect::{fits_in_ub, get_needed_bits_s};
 
 /// Straight edge record (Java `StraightEdgeRecord`).
-#[allow(
-    clippy::struct_excessive_bools,
-    reason = "Java fields are individual flag booleans"
-)]
 #[derive(Debug, Clone, Default)]
 pub struct StraightEdgeRecord {
     /// Bit count minus 2 (Java `numBits`).

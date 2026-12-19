@@ -9,7 +9,7 @@ use crate::flash::helpers::byte_array_range::ByteArrayRange;
 
 /// Button conditional action (Java
 /// `BUTTONCONDACTION`).
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Java BUTTONCONDACTION fields are individual condition booleans"
 )]

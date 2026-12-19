@@ -12,10 +12,6 @@ use super::cxform::Cxform;
 
 /// CXFORMWITHALPHA color transform (Java
 /// `CXFORMWITHALPHA`).
-#[allow(
-    clippy::struct_excessive_bools,
-    reason = "Java CXFORMWITHALPHA has the two has*Terms flag fields"
-)]
 #[derive(Debug, Clone)]
 pub struct CxformWithAlpha {
     /// Has color addition values (Java
@@ -285,7 +281,7 @@ impl CxformWithAlpha {
     /// subclass); term-presence flags follow the
     /// getter-visible values.
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::cast_precision_loss,
         clippy::cast_possible_truncation,
         reason = "Java merge float multiplication (lossy as upstream)"

@@ -12,7 +12,7 @@ impl QuadraticEquation {
     /// writing roots into `res` (Java `solve`;
     /// `-1` when degenerate constant, else the
     /// root count).
-    #[allow(
+    #[expect(
         clippy::cast_sign_loss,
         clippy::many_single_char_names,
         reason = "root counter non-negative; a/b/c mirror the Java locals"

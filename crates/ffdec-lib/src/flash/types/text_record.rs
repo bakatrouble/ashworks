@@ -8,7 +8,7 @@ use crate::flash::types::rgba::Rgba;
 use super::glyph_entry::GlyphEntry;
 
 /// Text record (Java `TEXTRECORD`).
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Java fields are individual style flag booleans"
 )]

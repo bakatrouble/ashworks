@@ -152,9 +152,8 @@ pub use super::cyclic::cyclic_characters;
 
 /// Builds a timeline (Java `Timeline`
 /// constructor + `initialize`).
-#[allow(
+#[expect(
     clippy::too_many_lines,
-    clippy::cognitive_complexity,
     reason = "Java initialize ports section-by-section"
 )]
 #[must_use]

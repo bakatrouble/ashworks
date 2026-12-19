@@ -62,10 +62,6 @@ fn placed_sprite_adjacency(swf: &Swf) -> (Vec<i32>, HashMap<i32, usize>, Vec<Vec
 
 /// Cyclic sprite character ids (see module doc).
 #[must_use]
-#[allow(
-    clippy::cognitive_complexity,
-    reason = "generation-stamped DFS mirrors the original per-start walk"
-)]
 pub fn cyclic_characters(swf: &Swf) -> HashSet<i32> {
     let (sprite_ids, index_of, adjacency) = placed_sprite_adjacency(swf);
     let mut cyclic: HashSet<i32> = HashSet::new();

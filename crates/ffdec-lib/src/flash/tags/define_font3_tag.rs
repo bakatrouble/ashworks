@@ -18,7 +18,7 @@ use super::base::character_tag::CharacterTag;
 use super::tag::Tag;
 
 /// DefineFont3 tag (Java `DefineFont3Tag`).
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Java fields are individual flag booleans"
 )]
@@ -113,7 +113,7 @@ impl DefineFont3Tag {
     /// constructor; offset-table seeks mirror
     /// upstream, including the stripped-shapes
     /// special case).
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         clippy::cognitive_complexity,
         reason = "mirrors the upstream readData statement-for-statement"

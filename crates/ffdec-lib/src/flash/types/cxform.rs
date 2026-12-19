@@ -10,10 +10,6 @@ use std::fmt;
 use super::color_transform::{ColorTransform, color_transform_hash, format_color_transform};
 
 /// CXFORM color transform (Java `CXFORM`).
-#[allow(
-    clippy::struct_excessive_bools,
-    reason = "Java CXFORM has the two has*Terms flag fields"
-)]
 #[derive(Debug, Clone, Default)]
 pub struct Cxform {
     /// Has color addition values (Java

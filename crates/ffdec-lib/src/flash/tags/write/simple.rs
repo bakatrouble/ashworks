@@ -322,7 +322,7 @@ pub(crate) fn hex_to_bytes(hex: &str) -> Vec<u8> {
         let lo = (bytes[index + 1] as char).to_digit(16);
         match (hi, lo) {
             (Some(hi), Some(lo)) => {
-                #[allow(
+                #[expect(
                     clippy::cast_possible_truncation,
                     reason = "two hex digits always fit in a byte"
                 )]

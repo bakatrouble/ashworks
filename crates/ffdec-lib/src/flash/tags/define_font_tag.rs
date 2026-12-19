@@ -54,10 +54,6 @@ impl DefineFontTag {
 
     /// From parsed bytes (Java `(sis, data)`
     /// constructor; offset-table seek shape reads).
-    #[allow(
-        clippy::too_many_lines,
-        reason = "mirrors the upstream readData statement-for-statement"
-    )]
     pub fn from_data(
         sis: &mut SwfInputStream<'_>,
         data: ByteArrayRange,

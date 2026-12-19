@@ -69,7 +69,7 @@ impl DefineButton2Tag {
         data: ByteArrayRange,
     ) -> Result<Self, EndOfStreamException> {
         let button_id = sis.read_ui16()?;
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) cast of the UB[7] reserved long"
         )]

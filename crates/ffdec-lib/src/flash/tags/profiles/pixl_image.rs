@@ -9,7 +9,7 @@
 //! stream position is modeled; the stored padding bytes are
 //! written verbatim — documented divergence).
 
-#![allow(
+#![expect(
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
@@ -111,7 +111,7 @@ impl PixlImage {
         }
     }
 
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         reason = "single Java readData port (fixed-slot header walk)"
     )]

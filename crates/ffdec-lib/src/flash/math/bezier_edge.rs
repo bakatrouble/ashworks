@@ -4,11 +4,6 @@
 //! (core edge model; `yAt`/`quadraticBBox`
 //! helpers split into `bezier_edge_eval`).
 
-#![allow(
-    clippy::float_cmp,
-    reason = "Java source compares doubles exactly (==/!=) at these sites"
-)]
-
 use super::bezier_edge_eval::{format_decimal_3, java_double_to_string};
 use super::bezier_utils::BezierUtils;
 use super::intersections::Intersections;

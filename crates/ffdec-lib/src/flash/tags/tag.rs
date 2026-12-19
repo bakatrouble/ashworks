@@ -24,7 +24,7 @@ use crate::flash::helpers::byte_array_range::ByteArrayRange;
 use crate::flash::swf_output_stream::SwfOutputStream;
 
 /// SWF tag (Java abstract `Tag`; data core).
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Java Tag state flags are booleans (forceWriteAsLong/modified/imported/importedDeep)"
 )]
@@ -130,7 +130,7 @@ impl Tag {
     /// (Java private `getOriginalId`; panics on a
     /// range shorter than 2 bytes like Java).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::expect_used,
         reason = "Java dereferences originalRange unguarded here (NPE/AIOOBE); documented"
     )]
@@ -225,7 +225,7 @@ impl Tag {
     /// `swf.version` back-reference); panics never:
     /// header writes cannot fail for valid ids.
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::expect_used,
         reason = "Java wraps IOException in Error here (Tag.java:537); header writes are infallible for in-range ids"
     )]
@@ -249,7 +249,7 @@ impl Tag {
     /// Raw tag header bytes (Java static
     /// `getTagHeader`, Tag.java:551).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::expect_used,
         reason = "Java wraps IOException in Error here (Tag.java:563); header writes are infallible for in-range ids"
     )]

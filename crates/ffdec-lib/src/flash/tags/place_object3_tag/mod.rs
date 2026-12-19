@@ -22,7 +22,7 @@ use super::tag::Tag;
 pub mod setters;
 
 /// PlaceObject3 tag (Java `PlaceObject3Tag`).
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Java placeFlag* fields are individual flag booleans"
 )]
@@ -156,7 +156,7 @@ impl PlaceObject3Tag {
     /// derived from nullability/sign of the parts;
     /// the SWF back-ref is not modeled).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "Java parts constructor carries every field"
     )]
@@ -217,7 +217,7 @@ impl PlaceObject3Tag {
     /// From parsed bytes (Java `(sis, data)`
     /// constructor; 16 flag bits then conditional
     /// fields in upstream order).
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         reason = "mirrors the upstream readData statement-for-statement"
     )]

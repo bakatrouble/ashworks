@@ -7,7 +7,7 @@
 //! AWT `FlatteningPathIterator` by midpoint
 //! subdivision to the requested flatness).
 
-#![allow(
+#![expect(
     clippy::float_cmp,
     reason = "Java source compares doubles exactly (==/!=) at these sites"
 )]
@@ -217,7 +217,7 @@ impl BezierArea {
 
     /// Integer bounds (Java `getBounds`).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "Java getBounds narrows double bounds to ints"
     )]

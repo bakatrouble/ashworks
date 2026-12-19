@@ -8,7 +8,7 @@
 use super::sound_envelope::SoundEnvelope;
 
 /// Sound info (Java `SOUNDINFO`).
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Java SOUNDINFO fields are individual flag booleans"
 )]

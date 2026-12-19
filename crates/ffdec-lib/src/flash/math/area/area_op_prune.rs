@@ -4,13 +4,9 @@
 //! pruning; `InternalError` throws port as
 //! panics, debug prints dropped).
 
-#![allow(
+#![expect(
     clippy::float_cmp,
     reason = "Java source compares doubles exactly (==/!=) at these sites"
-)]
-#![allow(
-    clippy::cast_sign_loss,
-    reason = "scanline indices are non-negative by construction"
 )]
 
 use std::rc::Rc;
@@ -39,7 +35,7 @@ fn yx_top_cmp(a: &Rc<Edge>, b: &Rc<Edge>) -> std::cmp::Ordering {
 }
 
 /// Scanline pruning (Java `pruneEdges`).
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
     reason = "single-pass scan mirroring Java pruneEdges"
@@ -223,7 +219,7 @@ fn get_opt<T: Clone>(v: &[T], i: i64) -> Option<T> {
 
 /// Links row segments into chains (Java static
 /// `resolveLinks`).
-#[allow(
+#[expect(
     clippy::expect_used,
     reason = "Java dereferences null only on unpaired parity-guarded states"
 )]

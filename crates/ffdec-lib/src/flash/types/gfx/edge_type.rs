@@ -27,7 +27,7 @@ pub const EDGE_LINE: i32 = 2;
 pub const EDGE_QUAD: i32 = 3;
 
 /// Java `SInt8`: `(byte) val` sign-extended.
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     reason = "Java (byte) cast truncates to the low byte, sign-extended"
@@ -38,10 +38,6 @@ fn s_int8(val: i32) -> i32 {
 
 /// Sign-extended byte value (Java signed
 /// `byte` promotion).
-#[allow(
-    clippy::cast_possible_truncation,
-    reason = "Java (byte) cast truncates to the low byte"
-)]
 fn s8(byte: u8) -> i32 {
     i32::from(byte.cast_signed())
 }
@@ -172,7 +168,7 @@ fn read_byte(sis: &mut GFxInputStream) -> Result<u8, EndOfStreamException> {
 }
 
 /// Bit-unpacking reader (Java `readEdge`).
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "16-case Java bit-unpacking switch ported faithfully"
 )]

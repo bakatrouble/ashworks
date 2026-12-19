@@ -2,15 +2,15 @@
 //! `rectCrossingsFor*` split from
 //! `curve_crossings_path.rs` (Java `Curve`
 //! rectangle-crossing statics).
-#![allow(
+#![expect(
     clippy::similar_names,
     reason = "Java source preserved verbatim in this port"
 )]
-#![allow(
+#![expect(
     clippy::float_cmp,
     reason = "Java source compares doubles exactly (==/!=) at these sites"
 )]
-#![allow(
+#![expect(
     clippy::too_many_arguments,
     reason = "mirrors the Java statics signatures"
 )]
@@ -22,10 +22,6 @@ impl Curve {
     /// Rect crossings for a path (Java
     /// `rectCrossingsForPath`).
     #[must_use]
-    #[allow(
-        clippy::cognitive_complexity,
-        reason = "mirrors Java rectCrossingsForPath dispatch loop"
-    )]
     pub fn rect_crossings_for_path(
         segments: &[PathSegment],
         rxmin: f64,
@@ -106,7 +102,7 @@ impl Curve {
     /// Line rect crossings (Java
     /// `rectCrossingsForLine`).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::cognitive_complexity,
         reason = "mirrors Java rectCrossingsForLine branch structure"
     )]

@@ -5,13 +5,9 @@
 //! `Point2D`/`Rectangle2D` port as
 //! `Point2d`/`Rect2d`).
 
-#![allow(
+#![expect(
     clippy::float_cmp,
     reason = "Java source compares doubles exactly (==/!=) at these sites"
-)]
-#![allow(
-    clippy::many_single_char_names,
-    reason = "Java local variable names preserved in the port"
 )]
 
 use super::point2d::{Point2d, Rect2d};
@@ -208,7 +204,7 @@ impl Intersections {
     /// Line/line intersection (Java
     /// `intersectLineLine`).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::similar_names,
         reason = "ua_t/ub_t mirror the Java parameter names"
     )]

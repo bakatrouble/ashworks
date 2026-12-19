@@ -104,7 +104,7 @@ impl DefineMorphShape2Tag {
         let end_bounds = sis.read_rect()?;
         let start_edge_bounds = sis.read_rect()?;
         let end_edge_bounds = sis.read_rect()?;
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) cast of the UB[6] reserved long"
         )]

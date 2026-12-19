@@ -32,7 +32,7 @@ use crate::flash::tags::resolved_tag::ResolvedTag;
 impl ResolvedTag {
     /// Serializes the tag payload (Java abstract
     /// `getData(SWFOutputStream)`, Tag.java:708).
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         reason = "variant dispatch table over every ported tag class"
     )]

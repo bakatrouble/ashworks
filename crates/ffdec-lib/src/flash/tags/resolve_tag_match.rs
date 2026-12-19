@@ -65,7 +65,7 @@ use super::video_frame_tag::VideoFrameTag;
 
 /// Arm-for-arm `resolveTag` switch (Java
 /// `SWFInputStream.resolveTag`).
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "mirrors the upstream resolveTag switch arm-for-arm"
 )]

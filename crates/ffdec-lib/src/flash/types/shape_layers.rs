@@ -101,7 +101,7 @@ impl ShapeLayers {
     /// Splits a shape into style-bank layers
     /// (Java `split`).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::cognitive_complexity,
         reason = "mirrors the Java split record walk"
     )]
@@ -254,7 +254,7 @@ impl ShapeLayers {
     }
 }
 
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "mirrors the Java compactStyles walk and remap"
 )]

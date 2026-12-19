@@ -53,10 +53,6 @@ pub fn write_define_bits_lossless2(
     Ok(())
 }
 
-#[allow(
-    clippy::too_many_arguments,
-    reason = "mirrors the Java field order for the lossless header"
-)]
 fn write_lossless_header(
     character_id: i32,
     bitmap_format: i32,

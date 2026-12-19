@@ -150,11 +150,6 @@ impl<'a> GfxOutputStream<'a> {
 
     /// Writes UI32 little-endian (Java
     /// `writeUI32`).
-    #[allow(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "Java (int)(value >> shift & 0xff) byte extraction; masked to a byte"
-    )]
     pub fn write_ui32(&mut self, value: i64) {
         self.write((value & 0xff) as i32);
         self.write(((value >> 8) & 0xff) as i32);

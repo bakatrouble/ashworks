@@ -13,7 +13,7 @@ use crate::flash::swf_input_stream::SwfInputStream;
 use super::tag::Tag;
 
 /// GenCommand tag (Java `GenCommandTag`).
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Java GenCommand fields are individual type/flag booleans"
 )]

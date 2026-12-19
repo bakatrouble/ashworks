@@ -5,15 +5,15 @@
 //! `PathSegment` slices, and the missing-
 //! initial-moveto `IllegalPathStateException`
 //! ports as a panic).
-#![allow(
+#![expect(
     clippy::similar_names,
     reason = "Java source preserved verbatim in this port"
 )]
-#![allow(
+#![expect(
     clippy::float_cmp,
     reason = "Java source compares doubles exactly (==/!=) at these sites"
 )]
-#![allow(
+#![expect(
     clippy::too_many_arguments,
     reason = "mirrors the Java statics signatures"
 )]

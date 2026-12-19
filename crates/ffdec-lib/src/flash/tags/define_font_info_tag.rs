@@ -17,7 +17,7 @@ use super::base::font_info_tag::FontInfoTag;
 use super::tag::Tag;
 
 /// DefineFontInfo tag (Java `DefineFontInfoTag`).
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Java DefineFontInfo fields are individual flag booleans"
 )]
@@ -82,7 +82,7 @@ impl DefineFontInfoTag {
     ) -> Result<Self, EndOfStreamException> {
         let font_id = sis.read_ui16()?;
         let font_name = sis.read_net_string()?;
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) cast of the UB[2] reserved long"
         )]

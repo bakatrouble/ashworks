@@ -50,7 +50,7 @@ impl DefineSceneAndFrameLabelDataTag {
         sis: &mut SwfInputStream<'_>,
         data: ByteArrayRange,
     ) -> Result<Self, EndOfStreamException> {
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) cast of the EncodedU32 count"
         )]
@@ -61,7 +61,7 @@ impl DefineSceneAndFrameLabelDataTag {
             scene_offsets.push(sis.read_encoded_u32()?);
             scene_names.push(sis.read_string()?);
         }
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) cast of the EncodedU32 count"
         )]

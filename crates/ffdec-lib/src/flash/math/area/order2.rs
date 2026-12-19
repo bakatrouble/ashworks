@@ -2,7 +2,7 @@
 //! Port of
 //! `com.jpexs.decompiler.flash.math.area.Order2`
 //! (quadratic curve variant of `Curve`).
-#![allow(
+#![expect(
     clippy::too_many_arguments,
     reason = "Java source preserved verbatim in this port"
 )]

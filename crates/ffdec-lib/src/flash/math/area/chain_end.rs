@@ -66,7 +66,7 @@ impl ChainEnd {
     /// Links two chains (Java `linkTo`); returns
     /// the completed chain head when a contour
     /// closes on itself.
-    #[allow(
+    #[expect(
         clippy::expect_used,
         reason = "resolveLinks pairs partners before linkTo"
     )]

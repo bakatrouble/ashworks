@@ -15,10 +15,6 @@ use super::tag::Tag;
 use super::tag_stub::remaining_payload_range;
 
 /// DefineFont4 tag (Java `DefineFont4Tag`).
-#[allow(
-    clippy::struct_excessive_bools,
-    reason = "Java fields are individual flag booleans"
-)]
 #[derive(Debug, Clone)]
 pub struct DefineFont4Tag {
     /// Base tag state (Java `FontTag` superclass).
@@ -74,7 +70,7 @@ impl DefineFont4Tag {
         data: ByteArrayRange,
     ) -> Result<Self, EndOfStreamException> {
         let font_id = sis.read_ui16()?;
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) cast of the UB[5] reserved long"
         )]

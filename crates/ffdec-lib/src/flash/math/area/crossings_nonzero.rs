@@ -2,7 +2,7 @@
 //! `NonZero.record` split from `crossings.rs`
 //! (Java `Crossings.NonZero`).
 
-#![allow(
+#![expect(
     clippy::float_cmp,
     reason = "Java source compares doubles exactly (==/!=) at these sites"
 )]

@@ -25,7 +25,7 @@ impl MorphFocalGradient {
     /// Focal gradient at a ratio (Java
     /// `getGradientAt`, MORPHFOCALGRADIENT.java:72-86).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::cast_precision_loss,
         reason = "Java float arithmetic converts the int ratio the same way"
     )]

@@ -8,7 +8,7 @@ use crate::flash::types::fill_style_array::FillStyleArray;
 use crate::flash::types::line_style_array::LineStyleArray;
 
 /// Style change record (Java `StyleChangeRecord`).
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Java fields are individual state flag booleans"
 )]

@@ -4,7 +4,7 @@
 //! (Java linked-list node ports as
 //! `Rc<RefCell<CurveLink>>`; `InternalError`
 //! throws port as panics).
-#![allow(
+#![expect(
     clippy::float_cmp,
     reason = "Java source preserved verbatim in this port"
 )]

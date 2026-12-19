@@ -2,7 +2,7 @@
 //! `findIntersect` split from `curve_compare.rs`
 //! (Java `Curve.findIntersect`).
 
-#![allow(
+#![expect(
     clippy::float_cmp,
     reason = "Java source compares doubles exactly (==/!=) at these sites"
 )]
@@ -16,7 +16,7 @@ impl Curve {
     /// Subdivision intersection search (Java
     /// `findIntersect`); no-progress stalls return
     /// false (see module deviation note).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         clippy::too_many_lines,
         reason = "mirrors the Java findIntersect signature and body"

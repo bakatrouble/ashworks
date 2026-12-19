@@ -4,11 +4,11 @@
 //! `intersectBezier2Bezier2*` /
 //! `intersectBezier2Line*`).
 
-#![allow(
+#![expect(
     clippy::float_cmp,
     reason = "Java source compares doubles exactly (==/!=) at these sites"
 )]
-#![allow(
+#![expect(
     clippy::many_single_char_names,
     reason = "Java local variable names preserved in the port"
 )]

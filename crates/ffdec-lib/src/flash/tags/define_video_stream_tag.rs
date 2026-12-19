@@ -104,12 +104,12 @@ impl DefineVideoStreamTag {
         let num_frames = sis.read_ui16()?;
         let width = sis.read_ui16()?;
         let height = sis.read_ui16()?;
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) casts of the UB field longs"
         )]
         let reserved = sis.read_ub(4)? as i32;
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) cast of the UB field long"
         )]

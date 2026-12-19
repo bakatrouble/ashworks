@@ -45,7 +45,7 @@ pub enum AreaOpKind {
 }
 
 /// Area operator (Java `AreaOp`).
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Java operator state flags preserved"
 )]

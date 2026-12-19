@@ -2,11 +2,11 @@
 //! `Order3.TforY`/`refine` split from
 //! `order3.rs` (Java `Order3` cubic root
 //! solving with memo cache).
-#![allow(
+#![expect(
     clippy::float_cmp,
     reason = "Java source preserved verbatim in this port"
 )]
-#![allow(
+#![expect(
     clippy::many_single_char_names,
     reason = "Java source preserved verbatim in this port"
 )]

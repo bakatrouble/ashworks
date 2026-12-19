@@ -6,7 +6,7 @@
 //! formats of `DDSReader` are not ported — only the two
 //! block decoders the profile tag calls.
 
-#![allow(
+#![expect(
     clippy::cast_sign_loss,
     clippy::many_single_char_names,
     reason = "DDSReader port keeps Java variable names (c0/c1/a/t) and u32 mask indexing"

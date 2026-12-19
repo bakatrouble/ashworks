@@ -47,7 +47,7 @@ fn flatten_quad(p0: Point2d, p1: Point2d, p2: Point2d, depth: u32, out: &mut Vec
     flatten_quad(m, b, p2, depth + 1, out);
 }
 
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     reason = "Java (int) cast of the step count; segment lengths fit i64"
 )]
@@ -57,12 +57,12 @@ fn add_line_points(points: &mut Vec<Point2d>, x1: f64, y1: f64, x2: f64, y2: f64
     let steps = ((dx * dx + dy * dy).sqrt() / spacing).ceil() as i64;
     let steps = steps.max(1);
     for step in 1..=steps {
-        #[allow(
+        #[expect(
             clippy::cast_precision_loss,
             reason = "sample step count fits f64 exactly for batch sizes here"
         )]
         let current_f = step as f64;
-        #[allow(
+        #[expect(
             clippy::cast_precision_loss,
             reason = "sample step count fits f64 exactly for batch sizes here"
         )]

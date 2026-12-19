@@ -7,7 +7,7 @@
 //! become `None` (the caller discards all roots,
 //! matching the catch in `Intersections`).
 
-#![allow(
+#![expect(
     clippy::float_cmp,
     reason = "Java source compares doubles exactly (==/!=) at these sites"
 )]

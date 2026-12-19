@@ -6,12 +6,6 @@
 //! failures (1x1 transparent) port as `None` from
 //! `pixels()`.
 
-#![allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "UI16/UI32 tag fields bounded by the SWF stream"
-)]
-
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
 use crate::flash::swf_input_stream::SwfInputStream;

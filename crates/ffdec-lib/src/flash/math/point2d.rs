@@ -42,7 +42,7 @@ impl Point2d {
 
     /// Java `Point2D.hashCode`.
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "Java hashCode narrows long bits to int with wrap"
     )]
@@ -84,7 +84,7 @@ pub fn java_round(value: f64) -> f64 {
 /// cast in Rust; values reaching here are in
 /// `i32` range by construction).
 #[must_use]
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     reason = "Java (int) Math.round cast; value is integral after rounding"
 )]

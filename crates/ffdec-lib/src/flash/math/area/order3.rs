@@ -3,7 +3,7 @@
 //! `com.jpexs.decompiler.flash.math.area.Order3`
 //! (cubic curve variant of `Curve`; `TforY`/
 //! `refine` split into `order3_tfory`).
-#![allow(
+#![expect(
     clippy::cast_sign_loss,
     reason = "Java source preserved verbatim in this port"
 )]
@@ -93,7 +93,7 @@ impl Order3Curve {
     /// New cubic curve (Java `Order3`; control
     /// Y values clamped into range).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "mirrors the Java Order3 constructor"
     )]

@@ -47,7 +47,7 @@ use super::resolved_tag::ResolvedTag;
 /// sub-tags only (Java `DefineSpriteTag.java:486`:
 /// `PlaceObjectTypeTag`, `StartSoundTag`,
 /// `StartSound2Tag`, `VideoFrameTag`).
-#[allow(
+#[expect(
     clippy::implicit_hasher,
     reason = "HashSet is the collector currency of every per-tag port; callers pass std HashSets"
 )]

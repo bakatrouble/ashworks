@@ -61,7 +61,7 @@ impl Rgba {
 
     /// Alpha as float (Java `getAlphaFloat`).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::cast_precision_loss,
         reason = "Java converts the alpha int to float the same way"
     )]

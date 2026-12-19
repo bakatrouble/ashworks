@@ -79,9 +79,8 @@ fn effective_wide_flags(
     (wide_offsets, wide_codes)
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
-    clippy::too_many_lines,
     clippy::cognitive_complexity,
     clippy::fn_params_excessive_bools,
     reason = "Font2/3 shared body mirrors the Java getData field list"

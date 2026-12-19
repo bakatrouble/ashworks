@@ -7,7 +7,7 @@ use crate::flash::types::rgba::Rgba;
 use super::fill_style::FillStyle;
 
 /// Line style 2 (Java `LINESTYLE2`).
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Java LINESTYLE2 fields are individual flag booleans"
 )]

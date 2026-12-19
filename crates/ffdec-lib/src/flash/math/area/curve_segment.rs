@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! `enlarge`/`getSegment`/debug rendering split
 //! from `curve.rs` (Java `Curve`).
-#![allow(
+#![expect(
     clippy::similar_names,
     reason = "Java source preserved verbatim in this port"
 )]
-#![allow(
+#![expect(
     clippy::float_cmp,
     reason = "Java source compares doubles exactly (==/!=) at these sites"
 )]
@@ -17,7 +17,7 @@ use crate::flash::xfl::shapefixer::path_area::PathSegment;
 impl Curve {
     /// Grows `rect` to include this curve (Java
     /// `enlarge`; `Rectangle2D.add` semantics).
-    #[allow(
+    #[expect(
         clippy::cast_sign_loss,
         reason = "root index is non-negative by construction"
     )]

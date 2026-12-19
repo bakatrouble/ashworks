@@ -4,11 +4,11 @@
 //! static `pathToCurves` and the
 //! `FlatteningPathIterator` approximation
 //! documented in `bezier_area`).
-#![allow(
+#![expect(
     clippy::many_single_char_names,
     reason = "Java source preserved verbatim in this port"
 )]
-#![allow(
+#![expect(
     clippy::similar_names,
     reason = "Java source preserved verbatim in this port"
 )]

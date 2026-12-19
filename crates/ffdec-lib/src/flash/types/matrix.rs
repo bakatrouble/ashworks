@@ -10,10 +10,6 @@ use std::fmt;
 use super::rect::Rect;
 
 /// 2x3 transformation matrix (Java `MATRIX`).
-#[allow(
-    clippy::struct_excessive_bools,
-    reason = "Java MATRIX has the hasScale/hasRotate flag fields"
-)]
 #[derive(Debug, Clone, Default)]
 pub struct Matrix {
     /// Has scale values (Java `hasScale`).
@@ -70,7 +66,7 @@ impl Matrix {
     /// Fixed-point integer to float (Java static
     /// `toFloat`).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::cast_precision_loss,
         reason = "Java converts the int to float the same way"
     )]
@@ -82,7 +78,7 @@ impl Matrix {
     /// `fromFloat`: `(int) (f * (1 << 16))` in
     /// double arithmetic).
     fn from_float(f: f64) -> i32 {
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) cast of the scaled double; truncates like Java"
         )]
@@ -95,7 +91,7 @@ impl Matrix {
     /// `apply(Point)` over `(x, y)` tuples —
     /// `java.awt.Point` adaptation).
     #[must_use]
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_precision_loss,
         reason = "Java float arithmetic then (int) cast truncates like Java"

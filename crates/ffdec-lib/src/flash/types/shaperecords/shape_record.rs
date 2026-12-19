@@ -89,7 +89,7 @@ impl ShapeRecord {
     /// walks the records tracking the pen position,
     /// expanding the box by half the current line
     /// width unless `edge_bounds`.
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         clippy::cognitive_complexity,
         reason = "faithful port of the Java bounds walk"

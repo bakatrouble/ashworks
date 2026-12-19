@@ -60,17 +60,17 @@ impl CsmSettingsTag {
         data: ByteArrayRange,
     ) -> Result<Self, EndOfStreamException> {
         let text_id = sis.read_ui16()?;
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) casts of the UB field longs"
         )]
         let use_flash_type = sis.read_ub(2)? as i32;
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) cast of the UB field long"
         )]
         let grid_fit = sis.read_ub(3)? as i32;
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) cast of the UB field long"
         )]

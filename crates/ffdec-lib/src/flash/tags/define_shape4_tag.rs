@@ -85,7 +85,7 @@ impl DefineShape4Tag {
         let shape_id = sis.read_ui16()?;
         let shape_bounds = sis.read_rect()?;
         let edge_bounds = sis.read_rect()?;
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) cast of the UB[5] reserved long"
         )]

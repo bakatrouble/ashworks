@@ -8,11 +8,6 @@
 //! `curve_crossings_path`, ordering in
 //! `curve_compare`.
 
-#![allow(
-    clippy::float_cmp,
-    reason = "Java source compares doubles exactly (==/!=) at these sites"
-)]
-
 use std::rc::Rc;
 
 use super::order0::Order0Curve;

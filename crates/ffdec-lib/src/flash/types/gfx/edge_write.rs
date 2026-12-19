@@ -36,7 +36,7 @@ impl EdgeType {
 
     /// Writes the packed edge (Java `write`,
     /// EdgeType.java:338).
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         reason = "branch-for-branch port of EdgeType.write packing bands"
     )]

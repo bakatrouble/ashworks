@@ -4,11 +4,11 @@
 //! isPolygonal/isRectangular/isSingular/
 //! contains/intersects).
 
-#![allow(
+#![expect(
     clippy::float_cmp,
     reason = "Java source compares doubles exactly (==/!=) at these sites"
 )]
-#![allow(
+#![expect(
     clippy::many_single_char_names,
     reason = "Java parameter names (x, y, w, h) preserved"
 )]

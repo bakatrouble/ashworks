@@ -9,7 +9,7 @@
 //! Java instance methods port as associated
 //! functions (the class is stateless).
 
-#![allow(
+#![expect(
     clippy::many_single_char_names,
     reason = "Java local variable names preserved in the port"
 )]
@@ -69,7 +69,7 @@ impl BezierUtils {
             .iter()
             .map(|pt| Point2d::new(pt.x - p.x, pt.y - p.y))
             .collect();
-        #[allow(
+        #[expect(
             clippy::cast_precision_loss,
             reason = "curve degree is a small integer"
         )]
@@ -83,12 +83,12 @@ impl BezierUtils {
                 cd.push(di.x * cp.x + di.y * cp.y);
             }
         }
-        #[allow(
+        #[expect(
             clippy::cast_precision_loss,
             reason = "curve degree is a small integer"
         )]
         let d_inv = 1.0 / degree as f64;
-        #[allow(
+        #[expect(
             clippy::cast_precision_loss,
             reason = "curve degree is a small integer"
         )]

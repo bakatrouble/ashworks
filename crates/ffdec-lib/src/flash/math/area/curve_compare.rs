@@ -11,7 +11,7 @@
 //! and 0 from the comparison). Debug prints
 //! dropped.
 
-#![allow(
+#![expect(
     clippy::float_cmp,
     reason = "Java source compares doubles exactly (==/!=) at these sites"
 )]
@@ -99,7 +99,7 @@ impl Curve {
         self.compare_to_generic(that, yrange)
     }
 
-    #[allow(
+    #[expect(
         clippy::cognitive_complexity,
         clippy::too_many_lines,
         reason = "mirrors Java Curve.compareTo single-pass subdivision"

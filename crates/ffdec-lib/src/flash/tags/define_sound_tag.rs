@@ -73,12 +73,12 @@ impl DefineSoundTag {
         data: ByteArrayRange,
     ) -> Result<Self, EndOfStreamException> {
         let sound_id = sis.read_ui16()?;
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) cast of the UB[4] sound format long"
         )]
         let sound_format = sis.read_ub(4)? as i32;
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             reason = "Java (int) cast of the UB[2] sound rate long"
         )]

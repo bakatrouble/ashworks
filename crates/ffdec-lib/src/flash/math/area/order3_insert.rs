@@ -2,11 +2,11 @@
 //! `Order3.insert`/`addInstance`/
 //! `getHorizontalParams`/`split` statics split
 //! from `order3.rs` (Java `Order3`).
-#![allow(
+#![expect(
     clippy::similar_names,
     reason = "Java source preserved verbatim in this port"
 )]
-#![allow(
+#![expect(
     clippy::cast_sign_loss,
     reason = "Java source preserved verbatim in this port"
 )]
@@ -20,7 +20,7 @@ use super::quadratic_equation::QuadraticEquation;
 impl Order3Curve {
     /// Inserts a cubic into `curves` (Java
     /// `Order3.insert` + `addInstance`).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "mirrors the Java Order3.insert signature"
     )]
@@ -66,7 +66,7 @@ impl Order3Curve {
             index += numparams * 6;
         }
         while numparams >= 0 {
-            #[allow(
+            #[expect(
                 clippy::cast_sign_loss,
                 reason = "index is non-negative by construction"
             )]
@@ -94,7 +94,7 @@ impl Order3Curve {
 
     /// Adds one monotonic instance (Java
     /// `addInstance`).
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "mirrors the Java addInstance signature"
     )]

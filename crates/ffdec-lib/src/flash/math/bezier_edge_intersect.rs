@@ -3,11 +3,6 @@
 //! split from `bezier_edge.rs` (Java
 //! `getIntersections`/`intersects`/`length`).
 
-#![allow(
-    clippy::float_cmp,
-    reason = "Java source compares doubles exactly (==/!=) at these sites"
-)]
-
 use super::bezier_edge::BezierEdge;
 use super::bezier_utils::BezierUtils;
 use super::intersections::Intersections;
@@ -123,10 +118,6 @@ impl BezierEdge {
                 last = inter_points[i];
             } else {
                 if num_same > 0 {
-                    #[allow(
-                        clippy::cast_precision_loss,
-                        reason = "cluster count is a small integer"
-                    )]
                     let n = f64::from(num_same);
                     t1_ref.push(sum_t1 / n);
                     t2_ref.push(sum_t2 / n);
@@ -138,10 +129,6 @@ impl BezierEdge {
             }
         }
         if num_same > 0 {
-            #[allow(
-                clippy::cast_precision_loss,
-                reason = "cluster count is a small integer"
-            )]
             let n = f64::from(num_same);
             t1_ref.push(sum_t1 / n);
             t2_ref.push(sum_t2 / n);
@@ -149,7 +136,7 @@ impl BezierEdge {
         ret
     }
 
-    #[allow(
+    #[expect(
         clippy::too_many_arguments,
         reason = "mirrors the Java recursive intersects signature"
     )]

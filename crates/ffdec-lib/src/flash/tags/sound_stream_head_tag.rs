@@ -22,7 +22,7 @@ use super::tag::Tag;
 
 /// Shared sound-stream head fields (Java field
 /// declarations common to both head tags).
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Java sound-stream head fields are individual flag booleans"
 )]
@@ -111,24 +111,24 @@ impl SoundStreamHeadFields {
 pub(crate) fn read_head_fields(
     sis: &mut SwfInputStream<'_>,
 ) -> Result<SoundStreamHeadFields, EndOfStreamException> {
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "Java (int) casts of the UB field longs"
     )]
     let reserved = sis.read_ub(4)? as i32;
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "Java (int) cast of the UB field long"
     )]
     let play_back_sound_rate = sis.read_ub(2)? as i32;
     let play_back_sound_size = sis.read_ub(1)? == 1;
     let play_back_sound_type = sis.read_ub(1)? == 1;
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "Java (int) cast of the UB field long"
     )]
     let stream_sound_compression = sis.read_ub(4)? as i32;
-    #[allow(
+    #[expect(
         clippy::cast_possible_truncation,
         reason = "Java (int) cast of the UB field long"
     )]

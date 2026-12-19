@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! `Curve.insert*` statics split from
 //! `curve.rs` (Java `Curve` insertion helpers).
-#![allow(
+#![expect(
     clippy::float_cmp,
     reason = "Java source preserved verbatim in this port"
 )]

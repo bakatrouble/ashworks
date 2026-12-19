@@ -10,11 +10,11 @@
 //! `Intersections` catches the same throw and
 //! discards all roots).
 
-#![allow(
+#![expect(
     clippy::float_cmp,
     reason = "Java source compares doubles exactly (==/!=) at these sites"
 )]
-#![allow(
+#![expect(
     clippy::many_single_char_names,
     reason = "Java local variable names preserved in the port"
 )]
@@ -64,7 +64,7 @@ impl Polynomial {
     /// Degree (Java `getDegree`).
     #[must_use]
     pub fn get_degree(&self) -> i32 {
-        #[allow(
+        #[expect(
             clippy::cast_possible_truncation,
             clippy::cast_possible_wrap,
             reason = "coefficient count fits i32 by construction"
@@ -113,7 +113,7 @@ impl Polynomial {
         for (i, v) in a.iter().enumerate() {
             if i < n {
                 let base = if i == 0 { *v / 2.0 } else { *v };
-                #[allow(
+                #[expect(
                     clippy::cast_precision_loss,
                     reason = "exponent is a small coefficient index"
                 )]
@@ -220,7 +220,7 @@ impl Polynomial {
         let an = self.coefs[n];
         let mut m = 0.0;
         for (i, v) in self.coefs.iter().enumerate() {
-            #[allow(
+            #[expect(
                 clippy::cast_precision_loss,
                 reason = "exponent is a small coefficient index"
             )]
@@ -306,7 +306,7 @@ impl Polynomial {
             if degree < 0 {
                 break;
             }
-            #[allow(
+            #[expect(
                 clippy::cast_sign_loss,
                 reason = "degree is non-negative in this branch"
             )]
@@ -334,7 +334,7 @@ impl Polynomial {
         let mut pol = Polynomial::empty();
         pol.coefs = vec![0.0; self.coefs.len().saturating_sub(1)];
         for i in 1..self.coefs.len() {
-            #[allow(
+            #[expect(
                 clippy::cast_precision_loss,
                 reason = "coefficient index fits f64 exactly"
             )]

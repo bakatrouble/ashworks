@@ -8,10 +8,6 @@ use crate::flash::types::rgba::Rgba;
 use super::filter::FilterBase;
 
 /// Glow filter (Java `GLOWFILTER`).
-#[allow(
-    clippy::struct_excessive_bools,
-    reason = "Java fields are individual flag booleans"
-)]
 #[derive(Debug, Clone)]
 pub struct GlowFilter {
     /// Shared base state (Java `FILTER`).

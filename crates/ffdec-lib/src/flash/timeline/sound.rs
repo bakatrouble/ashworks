@@ -11,7 +11,7 @@ use super::sound_stream_range::SoundStreamFrameRange;
 
 const MIN_NUM_FRAMES_NO_SOUND: i32 = 2;
 
-#[allow(
+#[expect(
     clippy::cognitive_complexity,
     reason = "Java populate loop ports branch-by-branch"
 )]

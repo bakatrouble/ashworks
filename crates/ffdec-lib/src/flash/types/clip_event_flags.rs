@@ -6,7 +6,7 @@
 //! `clip_actions`).
 
 /// Clip event flags (Java `CLIPEVENTFLAGS`).
-#[allow(
+#[expect(
     clippy::struct_excessive_bools,
     reason = "Java CLIPEVENTFLAGS fields are individual event booleans"
 )]
