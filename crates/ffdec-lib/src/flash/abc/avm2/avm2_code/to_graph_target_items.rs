@@ -190,10 +190,7 @@ impl Avm2Code {
         ctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
         let mut stmts = crate::ir::convert::convert_body_ctx(&mut ctx, &legacy_items);
         drop(legacy_items);
-        let snap = final_data
-            .as_mut()
-            .and_then(|data| data.stack_snapshot.take());
-        crate::ir::stack_finish::finish_boundary(&mut ctx, &mut stmts, snap);
+        crate::ir::stack_finish::finish_boundary(&mut ctx, &mut stmts, &mut final_data);
         let conversion_dup_reads = std::mem::take(&mut ctx.report.dup_reads);
         let conversion_expr_addrs = std::mem::take(&mut ctx.report.expr_addrs);
         drop(ctx);
