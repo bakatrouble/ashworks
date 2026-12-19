@@ -10,7 +10,7 @@ use std::io::Write as _;
 use std::path::PathBuf;
 
 use crate::exit_code::ExitCode;
-use crate::report::Reporter;
+use crate::report::{ReportFormat, Reporter};
 
 /// One tool run: argv, streams and environment.
 pub struct Invocation<'a> {
@@ -18,6 +18,13 @@ pub struct Invocation<'a> {
     stdout: &'a mut dyn std::io::Write,
     stderr: &'a mut dyn std::io::Write,
     env: Env,
+    /// Diagnostics format for [`Invocation::reporter`]
+    /// (legacy `JavaText` unless the embedding front end —
+    /// the modern `flex` CLI — sets a modern format).
+    report_format: ReportFormat,
+    /// Pretty-rendering color switch (terminal + no
+    /// `NO_COLOR`; see `report::resolve_color`).
+    color: bool,
 }
 
 impl<'a> Invocation<'a> {
@@ -32,6 +39,8 @@ impl<'a> Invocation<'a> {
             stdout,
             stderr,
             env: Env::default(),
+            report_format: ReportFormat::default(),
+            color: false,
         }
     }
 
@@ -48,7 +57,23 @@ impl<'a> Invocation<'a> {
             stdout,
             stderr,
             env,
+            report_format: ReportFormat::default(),
+            color: false,
         }
+    }
+
+    /// Set the diagnostics format (and pretty color
+    /// switch) reporters from this invocation render in.
+    /// Legacy mains never call this and keep `JavaText`.
+    pub fn set_report_format(&mut self, format: ReportFormat, color: bool) {
+        self.report_format = format;
+        self.color = color;
+    }
+
+    /// The diagnostics format reporters render in.
+    #[must_use]
+    pub const fn report_format(&self) -> ReportFormat {
+        self.report_format
     }
 
     /// The raw arguments (without argv[0]).
@@ -87,7 +112,12 @@ impl<'a> Invocation<'a> {
 
     /// A diagnostics reporter over this invocation's streams.
     pub fn reporter(&mut self) -> Reporter<'_> {
-        Reporter::new(&mut *self.stdout, &mut *self.stderr)
+        Reporter::with_format_and_color(
+            &mut *self.stdout,
+            &mut *self.stderr,
+            self.report_format,
+            self.color,
+        )
     }
 }
 

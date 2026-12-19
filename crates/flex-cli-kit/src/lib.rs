@@ -27,4 +27,7 @@ pub mod text_io;
 
 pub use exit_code::ExitCode;
 pub use invocation::{Env, Invocation, run_main};
-pub use report::{Diagnostic, ReportFormat, Reporter, Severity};
+pub use report::{
+    ByteSpan, Diagnostic, ReportFormat, Reporter, Severity, SpanLabel, color_enabled_for_stderr,
+    render_diagnostic, render_short, resolve_color,
+};

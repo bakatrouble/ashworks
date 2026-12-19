@@ -10,7 +10,9 @@ use flex_cli_kit::flags::{effective_jobs_value, help_keywords, jobs_error, parse
 use flex_cli_kit::help::{HelpEntry, HelpTable, OptionRow, format_text, render_help, usage};
 use flex_cli_kit::invocation::{Env, Invocation};
 use flex_cli_kit::pool::resolve_threads;
-use flex_cli_kit::report::{Diagnostic, ReportFormat, Reporter};
+use flex_cli_kit::report::{
+    ByteSpan, Diagnostic, ReportFormat, Reporter, SpanLabel, resolve_color,
+};
 use flex_cli_kit::text_io::{absolute_path, io_strerror};
 
 #[test]
@@ -245,4 +247,120 @@ fn text_io_helpers() {
         absolute_path("/abs/file.txt", std::path::Path::new("/cwd")),
         "/abs/file.txt"
     );
+}
+
+#[test]
+fn byte_span_line_col_and_token() {
+    // café (é = 2 bytes, 1 cell) + 変数 (3 bytes, 2 cells each)
+    // precede the token on line 2: char column 16, byte 30.
+    let source = "package {\n  var caf\u{e9}\u{5909}\u{6570} = missingThing;\n}\n";
+    assert_eq!(ByteSpan::line_col(source, 30), Some((2, 16)));
+    assert_eq!(
+        ByteSpan::token_at_line_col(source, 2, 16),
+        Some(ByteSpan::new(30, 42))
+    );
+    assert_eq!(
+        ByteSpan::at_line_col(source, 2, 16, 4),
+        Some(ByteSpan::new(30, 34))
+    );
+    assert_eq!(ByteSpan::token_at_line_col(source, 9, 1), None);
+    assert_eq!(ByteSpan::at_line_col(source, 0, 1, 1), None);
+    assert_eq!(ByteSpan::line_col(source, 20), None); // inside `é`
+}
+
+fn pretty_fixture() -> (Diagnostic, String) {
+    let source = "package {\n  var caf\u{e9}\u{5909}\u{6570} = missingThing;\n}\n".to_string();
+    let span = ByteSpan::new(30, 42);
+    let diagnostic = Diagnostic::error("Definition missingThing could not be found.")
+        .with_code("E0321")
+        .with_label(SpanLabel::primary(
+            Some("T.as".to_string()),
+            Some(source.clone()),
+            span,
+            "not found here",
+        ))
+        .with_note("imports are checked first");
+    (diagnostic, source)
+}
+
+#[test]
+fn reporter_pretty_golden() {
+    let (diagnostic, _source) = pretty_fixture();
+    let mut out: Vec<u8> = Vec::new();
+    let mut err: Vec<u8> = Vec::new();
+    {
+        let mut rep = Reporter::with_format(&mut out, &mut err, ReportFormat::Pretty);
+        rep.diagnostic(&diagnostic);
+    }
+    assert_eq!(
+        String::from_utf8(err).expect("utf8"),
+        "error[E0321]: Definition missingThing could not be found.\n  \u{256d}\u{25b8} T.as:2:16\n  \u{2502}\n2 \u{2502}   var caf\u{e9}\u{5909}\u{6570} = missingThing;\n  \u{2502}                  \u{2501}\u{2501}\u{2501}\u{2501}\u{2501}\u{2501}\u{2501}\u{2501}\u{2501}\u{2501}\u{2501}\u{2501} not found here\n  \u{2502}\n  \u{2570} note: imports are checked first\n"
+    );
+}
+
+#[test]
+fn reporter_short_and_pretty_fallback() {
+    let (diagnostic, _source) = pretty_fixture();
+    let mut out: Vec<u8> = Vec::new();
+    let mut err: Vec<u8> = Vec::new();
+    {
+        let mut rep = Reporter::with_format(&mut out, &mut err, ReportFormat::Short);
+        rep.diagnostic(&diagnostic);
+        // Spanless diagnostics fall back to the short form
+        // in pretty mode (same one-line shape, no location).
+        let mut pretty = Reporter::with_format(&mut out, &mut err, ReportFormat::Pretty);
+        pretty.warning("heads up");
+        pretty.error_blank("worse thing");
+    }
+    assert_eq!(
+        String::from_utf8(err).expect("utf8"),
+        "T.as:2:16: error[E0321]: Definition missingThing could not be found.\nT.as:2:16: note: imports are checked first\nwarning: heads up\nerror: worse thing\n"
+    );
+}
+
+#[test]
+fn reporter_pretty_color_switch() {
+    let (diagnostic, _source) = pretty_fixture();
+    let render = |color: bool| {
+        let mut out: Vec<u8> = Vec::new();
+        let mut err: Vec<u8> = Vec::new();
+        let mut rep =
+            Reporter::with_format_and_color(&mut out, &mut err, ReportFormat::Pretty, color);
+        rep.diagnostic(&diagnostic);
+        String::from_utf8(err).expect("utf8")
+    };
+    assert!(!render(false).contains('\u{1b}'), "plain must not color");
+    assert!(render(true).contains('\u{1b}'), "styled must color");
+    assert!(resolve_color(false, true));
+    assert!(!resolve_color(true, true));
+    assert!(!resolve_color(false, false));
+    assert_eq!(ReportFormat::parse("pretty"), Some(ReportFormat::Pretty));
+    assert_eq!(ReportFormat::parse("short"), Some(ReportFormat::Short));
+    assert_eq!(ReportFormat::parse("json"), Some(ReportFormat::Json));
+    assert_eq!(ReportFormat::parse("text"), Some(ReportFormat::JavaText));
+    assert_eq!(ReportFormat::parse("sarif"), None);
+}
+
+#[test]
+fn reporter_json_extended_fields_only_when_carried() {
+    let (diagnostic, _source) = pretty_fixture();
+    let mut out: Vec<u8> = Vec::new();
+    let mut err: Vec<u8> = Vec::new();
+    {
+        let mut rep = Reporter::with_format(&mut out, &mut err, ReportFormat::Json);
+        rep.diagnostic(&diagnostic.clone().with_location("T.as", Some(2), Some(16)));
+    }
+    let text = String::from_utf8(err).expect("utf8");
+    let value: serde_json::Value = serde_json::from_str(text.trim()).expect("json");
+    assert_eq!(value["code"], "E0321");
+    assert_eq!(value["file"], "T.as");
+    assert_eq!(value["line"], 2);
+    assert_eq!(value["column"], 16);
+    assert_eq!(value["notes"][0], "imports are checked first");
+    assert_eq!(value["labels"][0]["start"], 30);
+    assert_eq!(value["labels"][0]["end"], 42);
+    assert_eq!(value["labels"][0]["message"], "not found here");
+    assert_eq!(value["labels"][0]["primary"], true);
+    // Source text never rides in JSON (records stay small).
+    assert!(!text.contains("package"), "{text}");
 }
