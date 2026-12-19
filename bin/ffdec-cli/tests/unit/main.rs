@@ -7,6 +7,7 @@
 mod deobfuscate_flag_test;
 mod fixtures;
 mod progress_test;
+mod rename_identifiers_flag_test;
 
 use std::process::ExitCode;
 
