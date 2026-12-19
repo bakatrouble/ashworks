@@ -1,0 +1,29 @@
+[package]
+name = "flex-xfl-compile"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "flex_xfl_compile"
+path = "src/lib.rs"
+
+[dependencies]
+flex-media = { workspace = true }
+flex-xfl = { workspace = true }
+swf = { workspace = true }
+usvg = { workspace = true }
+nanomp3 = "0.2"
+rusty_mp3 = "1.3.1"
+
+[dev-dependencies]
+flate2 = "1"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif"] }
+
+[[test]]
+name = "unit"
+path = "tests/unit/main.rs"
+
+[lints]
+workspace = true

@@ -931,6 +931,7 @@ dependencies = [
  "flex-mxml",
  "flex-swc",
  "flex-xfl",
+ "flex-xfl-compile",
  "genco",
  "genco-as3",
  "genco-xml",
@@ -986,6 +987,7 @@ dependencies = [
  "flex-media",
  "flex-swc",
  "flex-swf",
+ "flex-xfl-compile",
  "golden-harness",
  "quick-xml",
  "rayon",
@@ -1021,14 +1023,12 @@ dependencies = [
  "ab_glyph",
  "flate2",
  "flex-swf",
- "flex-xfl",
  "genco",
  "genco-as3",
  "golden-harness",
  "image",
  "nanomp3",
  "quick-xml",
- "rusty_mp3",
  "swf",
  "thiserror",
  "tiny-skia",
@@ -1067,6 +1067,7 @@ dependencies = [
  "flex-mxml",
  "flex-swc",
  "flex-swf",
+ "flex-xfl-compile",
  "genco-as3",
  "genco-xml",
  "golden-harness",
@@ -1119,6 +1120,20 @@ dependencies = [
  "roxmltree",
  "thiserror",
  "zip",
+]
+
+[[package]]
+name = "flex-xfl-compile"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "flex-media",
+ "flex-xfl",
+ "image",
+ "nanomp3",
+ "rusty_mp3",
+ "swf",
+ "usvg",
 ]
 
 [[package]]

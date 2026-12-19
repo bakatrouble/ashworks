@@ -6,11 +6,11 @@ use std::fmt::Write as _;
 
 use flex_compiler_core::abc_emit::EmitOptions;
 use flex_compiler_core::adapters::xfl;
-use flex_media::{TimelineIdentity, TimelineRequest, TimelineSlot};
 use flex_xfl::{
     EdgeSegment, FillKind, FillStyleEntry, Frame, Layer, LayerType, Matrix2d, ShapeEdge,
     ShapeInterior, StrokeStyleEntry, Timeline, TimelineElement,
 };
+use flex_xfl_compile::{TimelineIdentity, TimelineRequest, TimelineSlot};
 
 fn rect_interior() -> ShapeInterior {
     ShapeInterior {
@@ -200,7 +200,7 @@ fn open_package_with_jobs_resolves_in_include_order() {
 #[test]
 fn generator_symbol_identity_reduces_to_simple_name() {
     let generator = xfl::timeline_generator(EmitOptions::default());
-    let frames = [flex_media::FrameScript {
+    let frames = [flex_xfl_compile::FrameScript {
         frame_index: 0,
         source: "stop();".to_string(),
     }];
@@ -217,7 +217,7 @@ fn generator_symbol_identity_reduces_to_simple_name() {
 #[test]
 fn generator_document_identity_uses_qualified_variant() {
     let generator = xfl::timeline_generator(EmitOptions::default());
-    let frames = [flex_media::FrameScript {
+    let frames = [flex_xfl_compile::FrameScript {
         frame_index: 0,
         source: "stop();".to_string(),
     }];

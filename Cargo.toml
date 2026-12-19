@@ -23,6 +23,7 @@ members = [
     "crates/flex-swc",
     "crates/flex-swf",
     "crates/flex-xfl",
+    "crates/flex-xfl-compile",
     "crates/flex-config-derive",
     "test/golden-harness",
     "bin/swf-inspect",
@@ -100,6 +101,7 @@ flex-swc = { path = "crates/flex-swc" }
 flex-swf = { path = "crates/flex-swf" }
 flex-config-derive = { path = "crates/flex-config-derive" }
 flex-xfl = { path = "crates/flex-xfl" }
+flex-xfl-compile = { path = "crates/flex-xfl-compile" }
 ffdec-lib = { path = "crates/ffdec-lib" }
 swf-inspect = { path = "bin/swf-inspect" }
 flex-sdk-cli = { path = "bin/flex-sdk-cli" }
