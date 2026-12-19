@@ -334,16 +334,20 @@ impl Codegen<'_> {
         };
         let e4x = attr_value(attributes, "format").is_none_or(|f| f.eq_ignore_ascii_case("e4x"));
         let (ty, short, expr) = match (is_list, e4x) {
-            (true, _) => ("XMLList", "XMLList", format!("<>{serialized}</>")),
-            (false, true) => ("XML", "XML", serialized),
-            (false, false) => (
-                "flash.xml.XMLNode",
-                "XMLNode",
-                format!(
-                    "mx.utils.XMLUtil.createXMLDocument(\"{}\").firstChild",
-                    fixup_xml_string(&serialized)
-                ),
-            ),
+            (true, _) => {
+                let mut tokens = super::super::genco_render::raw("<>");
+                tokens.append(serialized.as_str());
+                tokens.append("</>");
+                ("XMLList", "XMLList", tokens)
+            }
+            (false, true) => ("XML", "XML", super::super::genco_render::raw(&serialized)),
+            (false, false) => {
+                let mut tokens =
+                    super::super::genco_render::raw("mx.utils.XMLUtil.createXMLDocument(\"");
+                tokens.append(fixup_xml_string(&serialized).as_str());
+                tokens.append("\").firstChild");
+                ("flash.xml.XMLNode", "XMLNode", tokens)
+            }
         };
         if !e4x && !is_list {
             self.import("flash.xml.XMLNode");
