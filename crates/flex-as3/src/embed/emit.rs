@@ -75,13 +75,6 @@ pub(crate) fn emit_pbj_shader_class(
     out
 }
 
-/// `NameFormatter.toColon`: only the last dot becomes a colon.
-pub(crate) fn to_colon(dotted: &str) -> String {
-    match dotted.rfind('.') {
-        Some(i) => format!("{}:{}", &dotted[..i], &dotted[i + 1..]),
-        None => dotted.to_string(),
-    }
-}
 /// Splits `source#symbol` like `EmbedEvaluator.getMetaDataValues`.
 pub(crate) fn split_symbol(source: &str) -> (String, Option<String>) {
     match source.split_once('#') {

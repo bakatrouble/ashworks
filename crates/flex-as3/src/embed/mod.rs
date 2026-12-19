@@ -197,7 +197,8 @@ impl Extension for EmbedExtension {
                 } else {
                     format!("{pkg}.{asset_short}")
                 };
-                self.type_deps.push(emit::to_colon(&qualified));
+                self.type_deps
+                    .push(flex_ids::QName::parse_any(&qualified).colon().to_string());
                 // Ordered params; `source` may carry `#symbol`.
                 let mut embed_map: Vec<(String, String)> = vec![];
                 let mut source: Option<String> = None;
@@ -289,8 +290,11 @@ impl Extension for EmbedExtension {
                         &ordered,
                     ));
                     // PBJ additionalAssets sibling dep (ByteArray).
-                    self.type_deps
-                        .push(emit::to_colon(&format!("{qualified}ByteArray")));
+                    self.type_deps.push(
+                        flex_ids::QName::parse_any(&format!("{qualified}ByteArray"))
+                            .colon()
+                            .to_string(),
+                    );
                 } else {
                     let code = emit::emit_embed_class(&pkg, &asset_short, base, &ordered, &[]);
                     self.generated.push((qualified.clone(), code));

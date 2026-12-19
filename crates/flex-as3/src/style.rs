@@ -61,13 +61,6 @@ impl StyleExtension {
     pub fn new() -> Self {
         Self::default()
     }
-
-    fn to_colon(dotted: &str) -> String {
-        match dotted.rfind('.') {
-            Some(i) => format!("{}:{}", &dotted[..i], &dotted[i + 1..]),
-            None => dotted.to_string(),
-        }
-    }
 }
 
 impl Extension for StyleExtension {
@@ -86,7 +79,7 @@ impl Extension for StyleExtension {
                     continue;
                 };
                 if let Some(ty) = meta.value("type") {
-                    let dep = Self::to_colon(ty);
+                    let dep = flex_ids::QName::parse_any(ty).colon().to_string();
                     if !self.type_deps.contains(&dep) {
                         self.type_deps.push(dep);
                     }
