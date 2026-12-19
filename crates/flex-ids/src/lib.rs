@@ -20,6 +20,8 @@
 pub mod ids;
 pub mod ns_name;
 pub mod qname;
+#[cfg(feature = "serde")]
+mod serde_impls;
 pub mod symbol;
 
 pub use ids::{FileId, NodeId, UnitId};
