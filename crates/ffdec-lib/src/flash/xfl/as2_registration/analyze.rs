@@ -20,7 +20,7 @@ use crate::flash::tags::resolved_tag::ResolvedTag;
 use crate::flash::types::clip_actions::ClipActionRecord;
 use crate::flash::xfl::component_definition::ComponentDefinition;
 
-use super::literal::{empty_array_expr, literal_expr, parameter_value_expr};
+use super::literal::{empty_array_expr, literal_expr, literal_name_expr, parameter_value_expr};
 use super::{As2RegistrationAnalysis, InitializerKey, place_info, remove_depth, tree_for};
 
 impl As2RegistrationAnalysis {
@@ -185,20 +185,28 @@ fn extract_parameter(
     values: &mut Vec<(String, String)>,
     arrays: &mut HashMap<String, Vec<Option<String>>>,
 ) -> bool {
-    use crate::ir::{ExprKind, Stmt};
+    use crate::ir::{ExprKind, ExprRef, Stmt};
 
+    // IR production wraps AS2 assignments in `Expr`
+    // statements (only AVM2 SetSlot unwraps to
+    // `Stmt::Assign`); accept both shapes.
+    let (target, assigned_value): (&ExprRef, Option<&ExprRef>) = match stmt {
+        Stmt::Assign { target, value, .. } => (target, value.as_ref()),
+        Stmt::Expr(expr) => {
+            let ExprKind::Assign { target, value, .. } = &expr.kind else {
+                return false;
+            };
+            (target, value.as_ref())
+        }
+        _ => return false,
+    };
     // Flash 5 emits _name through SetProperty
     // rather than SetVariable (empty target converts
     // to a bare `_name` name expression).
     if definition.smart_clip
-        && let Stmt::Assign {
-            target,
-            value: Some(value),
-            ..
-        } = stmt
         && matches!(&target.kind, ExprKind::NameExpr { text, .. } if text.as_ref() == "_name")
     {
-        let Some(value) = literal_expr(value) else {
+        let Some(value) = assigned_value.and_then(literal_expr) else {
             return false;
         };
         if values.iter().any(|(key, _)| key == "_name") {
@@ -207,15 +215,11 @@ fn extract_parameter(
         values.push(("_name".to_string(), value));
         return true;
     }
-    if let Stmt::Assign {
-        target,
-        value: Some(value),
-        ..
-    } = stmt
-        && let ExprKind::Member { base, display, .. } = &target.kind
+    if let ExprKind::Member { base, display, .. } = &target.kind
+        && let Some(value) = assigned_value
     {
         let name = match base.as_ref().map(|b| &b.kind) {
-            Some(ExprKind::GetVariable { name, .. }) => literal_expr(name),
+            Some(ExprKind::GetVariable { name, .. }) => literal_name_expr(name),
             _ => None,
         };
         let Some(name) = name else {
@@ -240,25 +244,18 @@ fn extract_parameter(
         let _ = put_value(values, &name, joined);
         return true;
     }
-    let Stmt::Assign {
-        target,
-        value: assigned,
-        ..
-    } = stmt
-    else {
-        return false;
+    let name = match &target.kind {
+        ExprKind::NameExpr { .. } => literal_name_expr(target),
+        ExprKind::GetVariable {
+            name: name_expr, ..
+        } => literal_name_expr(name_expr),
+        _ => None,
     };
-    let ExprKind::GetVariable {
-        name: name_expr, ..
-    } = &target.kind
-    else {
-        return false;
-    };
-    let Some(name) = literal_expr(name_expr) else {
+    let Some(name) = name else {
         return false;
     };
     let parameter = definition.parameter(&name);
-    let Some(assigned) = assigned.as_ref() else {
+    let Some(assigned) = assigned_value else {
         return false;
     };
     let is_array_parameter = parameter.is_some_and(|param| param.parameter_type == "Array");

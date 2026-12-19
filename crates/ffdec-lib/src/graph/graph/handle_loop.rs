@@ -41,7 +41,12 @@ pub(crate) fn single_continue_id(items: &[Stmt]) -> Option<i64> {
 
 /// Legacy `expr.invert(None)` on the IR (generic
 /// invert; boolean literals flip, mirroring
-/// `TrueItem`/`FalseItem` invert).
+/// `TrueItem`/`FalseItem` invert). The IR passes
+/// downstream (`process_ifs` etc.) key on this
+/// operator-flipping form, so print-phase formation
+/// keeps it: `!(a == b)` renders as `a != b`
+/// (semantically exact; dual-run classification
+/// FLEX-282 step 7 vs Java `NotItem` wrap).
 pub(crate) fn invert_cond(expr: &ExprRef) -> ExprRef {
     if let ExprKind::Lit(Lit::Bool(value)) = &expr.kind {
         return Expr::at(ExprKind::Lit(Lit::Bool(!value)), expr.line);

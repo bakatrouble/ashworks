@@ -55,6 +55,7 @@ pub(crate) mod final_process_avm2_enum;
 pub(crate) mod final_process_avm2_equal;
 pub(crate) mod final_process_avm2_find;
 pub(crate) mod final_process_avm2_switch;
+pub(crate) mod final_process_avm2_switch_fold;
 pub(crate) mod final_process_breaks;
 pub mod goto_expand;
 pub mod goto_ifs;

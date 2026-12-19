@@ -8,7 +8,7 @@ use crate::flash::tags::resolved_tag::ResolvedTag;
 use crate::flash::xfl::component_definition::ComponentDefinition;
 use crate::ir::{ExprKind, ExprRef, Stmt};
 
-use super::literal::literal_expr;
+use super::literal::{literal_expr, literal_name_expr};
 use super::tree_for;
 
 /// Whether the character's init script registers
@@ -51,7 +51,7 @@ fn registration_matches(stmt: &Stmt, definition: &ComponentDefinition) -> bool {
     let ExprKind::GetVariable { name, .. } = &receiver.kind else {
         return false;
     };
-    if literal_expr(name).as_deref() != Some("Object")
+    if literal_name_expr(name).as_deref() != Some("Object")
         || method.as_ref() != "registerClass"
         || args.len() != 2
         || literal_expr(&args[0]).as_ref() != Some(&definition.export_name)
@@ -61,7 +61,7 @@ fn registration_matches(stmt: &Stmt, definition: &ComponentDefinition) -> bool {
     let target = &args[1];
     if definition.legacy
         && let ExprKind::GetVariable { name, .. } = &target.kind
-        && literal_expr(name).as_deref() == Some(definition.class_name.as_str())
+        && literal_name_expr(name).as_deref() == Some(definition.class_name.as_str())
     {
         return true;
     }
@@ -87,7 +87,7 @@ fn registration_matches(stmt: &Stmt, definition: &ComponentDefinition) -> bool {
                 current = base;
             }
             ExprKind::GetVariable { name, .. } => {
-                let Some(root) = literal_expr(name) else {
+                let Some(root) = literal_name_expr(name) else {
                     return false;
                 };
                 members.insert(0, root);

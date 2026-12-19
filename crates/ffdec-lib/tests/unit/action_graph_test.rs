@@ -107,16 +107,19 @@ fn define_function_nests_body() {
     let list = read_action_list_from_bytes(&bytes, 5);
     let params = params_for(list, 5);
     let ret = translate_full(&params);
-    let funcs: Vec<&Stmt> = ret
-        .iter()
-        .filter(|item| {
-            matches!(item, Stmt::Expr(expr) if matches!(&expr.kind, ExprKind::As2Function { name: Some(name), .. } if name.as_ref() == "f"))
-        })
-        .collect();
+    fn as2_function_of(item: &Stmt) -> Option<ffdec_lib::ir::ExprRef> {
+        match item {
+            Stmt::Expr(expr) => Some(expr.clone()),
+            Stmt::Push {
+                value: Some(expr), ..
+            } => Some(expr.clone()),
+            _ => None,
+        }
+        .filter(|expr| matches!(&expr.kind, ExprKind::As2Function { name: Some(name), .. } if name.as_ref() == "f"))
+    }
+    let funcs: Vec<ffdec_lib::ir::ExprRef> = ret.iter().filter_map(as2_function_of).collect();
     assert_eq!(funcs.len(), 1);
-    assert!(
-        matches!(funcs[0], Stmt::Expr(expr) if matches!(&expr.kind, ExprKind::As2Function { body, .. } if !body.is_empty()))
-    );
+    assert!(matches!(&funcs[0].kind, ExprKind::As2Function { body, .. } if !body.is_empty()));
     assert!(has_trace_call(&ret));
 }
 

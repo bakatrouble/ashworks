@@ -123,7 +123,15 @@ impl Graph {
         {
             let last_is_exit = sl_last(output).is_some_and(|last| is_exit_stmt(&last));
             if !last_is_exit {
-                sl_push(output, Stmt::ScriptEnd(Rc::from("return;")));
+                // Legacy sequence: checkout, exit-item
+                // append (finish-drains stack leftovers
+                // ahead of the script end), restore.
+                let ld = cx.ir_ld();
+                let dialect = cx.dialect();
+                self.stack_set_connected_stmt(stack, output, sl_len(current_ret));
+                let drained = stack.script_end_drain_stmts(&ld, dialect, self.dialect.clone());
+                sl_extend_plain(output, drained);
+                self.stack_restore_connected_stmt(stack, output);
             }
         }
         None

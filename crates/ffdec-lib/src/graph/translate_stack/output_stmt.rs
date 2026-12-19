@@ -4,9 +4,15 @@
 //! `translate_stack::output` for the layout gate):
 //! `finishBlock` into a statement list.
 
+use std::rc::Rc;
+
+use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
+use crate::flash::abc::avm2::model::new_activation_avm2_item::NewActivationAvm2Item;
+use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::pop_item::PopItem;
+use crate::graph::model::script_end_item::ScriptEndItem;
 use crate::graph::translate_stack::TranslateStack;
 use crate::graph::translate_stack::output::is_branch_stack_resistant;
 use crate::ir::convert::{ConvertCtx, convert_expr};
@@ -138,6 +144,42 @@ impl TranslateStack {
             .map(Node::into_legacy)
             .collect();
         out.extend(self.convert_queue_ir(&queue_boxes, ld, dialect));
+    }
+
+    /// Java `addToOutput(scriptEndItem)` exit drain:
+    /// with a plain (non-AVM2-special-topped) non-empty
+    /// stack, queue the exit item and finish-drain so
+    /// leftovers splice in ahead of the script end
+    /// (bare when it discards the stack); an empty or
+    /// special-topped stack appends the script end
+    /// alone. Caller holds the target list checked
+    /// out (`stack_set_connected_stmt`), so the
+    /// finish guard passes and the returned statements
+    /// append after the checked-out items on restore.
+    pub(crate) fn script_end_drain_stmts(
+        &mut self,
+        ld: &LocalData,
+        dialect: Dialect,
+        item_dialect: Option<Rc<dyn GraphTargetDialect>>,
+    ) -> Vec<Stmt> {
+        let peek_is_avm2_special = !self.items.is_empty()
+            && self.peek_ref().is_some_and(|top| {
+                top.as_any().downcast_ref::<ExceptionAvm2Item>().is_some()
+                    || top
+                        .as_any()
+                        .downcast_ref::<NewActivationAvm2Item>()
+                        .is_some()
+            });
+        if self.items.is_empty() || peek_is_avm2_special {
+            return vec![Stmt::ScriptEnd(Rc::from("return;"))];
+        }
+        self.output_queue
+            .push(Node::from_legacy(Box::new(ScriptEndItem::new(
+                item_dialect,
+            ))));
+        let mut drained = Vec::new();
+        self.finish_block_stmts(&mut drained, false, ld, dialect);
+        drained
     }
 
     /// Converts one stack item to IR on demand (as in

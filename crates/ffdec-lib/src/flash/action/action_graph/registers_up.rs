@@ -92,77 +92,74 @@ fn make_register_defines_up(
     let mut seen: Vec<usize> = Vec::new();
     let root = list[index].clone();
     visit_register_define_stmt(&root, list, defined_registers, &mut seen, ri);
-    if is_block_stmt(&list[index]) {
-        let sub_count = list[index].subs().len();
-        for sub_index in 0..sub_count {
-            let mut sub = {
-                let mut subs = list[index].subs_mut();
-                std::mem::take(&mut *subs[sub_index])
-            };
-            make_define_registers_up(&mut sub, defined_registers);
-            *list[index].subs_mut()[sub_index] = sub;
-        }
-        for sub_index in 0..sub_count {
-            // Phase 1 (subs borrowed): reset define flags and
-            // collect hoisted declarations + undefined removals.
-            let mut insertions: Vec<Rc<str>> = Vec::new();
-            let mut removals: Vec<usize> = Vec::new();
-            {
-                let sub_list = &mut list[index].subs_mut()[sub_index];
-                for (j_index, item) in sub_list.iter_mut().enumerate() {
-                    let found = match item {
-                        Stmt::Expr(expr)
-                            if matches!(&expr.kind, ExprKind::As2Store { define: true, .. }) =>
-                        {
-                            let (name, _) = match &expr.kind {
-                                ExprKind::As2Store { name, value, .. } => {
-                                    let remove = matches!(
-                                        value.as_ref().map(|v| &v.kind),
-                                        Some(ExprKind::Lit(Lit::Undefined))
-                                    );
-                                    (name.clone(), remove)
-                                }
-                                _ => unreachable!("checked"),
-                            };
-                            let remove = match &expr.kind {
-                                ExprKind::As2Store { value, .. } => {
-                                    matches!(
-                                        value.as_ref().map(|v| &v.kind),
-                                        Some(ExprKind::Lit(Lit::Undefined))
-                                    )
-                                }
-                                _ => false,
-                            };
-                            *expr = with_define(expr, false);
-                            Some((name, remove))
+    // Java holds `ti` by reference across insertions at `ri`;
+    // insertions before it shift it right, so after the visit
+    // it sits at the final `ri` position. Work on a clone
+    // taken from there and write it back after the block
+    // phase's own insertions (Java `ti instanceof Block`).
+    let ti_pos = usize::try_from(*ri).unwrap_or(usize::MAX);
+    if ti_pos >= list.len() || !is_block_stmt(&list[ti_pos]) {
+        return;
+    }
+    let mut stmt = list[ti_pos].clone();
+    let sub_count = stmt.subs().len();
+    for sub_index in 0..sub_count {
+        let mut sub = {
+            let mut subs = stmt.subs_mut();
+            std::mem::take(&mut *subs[sub_index])
+        };
+        make_define_registers_up(&mut sub, defined_registers);
+        *stmt.subs_mut()[sub_index] = sub;
+    }
+    for sub_index in 0..sub_count {
+        // Phase 1 (subs borrowed): reset define flags and
+        // collect hoisted declarations + undefined removals.
+        let mut insertions: Vec<Rc<str>> = Vec::new();
+        let mut removals: Vec<usize> = Vec::new();
+        {
+            let sub_list = &mut stmt.subs_mut()[sub_index];
+            for (j_index, item) in sub_list.iter_mut().enumerate() {
+                if let Stmt::Expr(expr) = item
+                    && matches!(&expr.kind, ExprKind::As2Store { define: true, .. })
+                {
+                    let (name, remove) = match &expr.kind {
+                        ExprKind::As2Store { name, value, .. } => {
+                            let remove = matches!(
+                                value.as_ref().map(|v| &v.kind),
+                                Some(ExprKind::Lit(Lit::Undefined))
+                            );
+                            (name.clone(), remove)
                         }
-                        _ => None,
+                        _ => unreachable!("checked"),
                     };
-                    if let Some((name, remove)) = found {
-                        insertions.push(name);
-                        if remove {
-                            removals.push(j_index);
-                        }
+                    *expr = with_define(expr, false);
+                    insertions.push(name);
+                    if remove {
+                        removals.push(j_index);
                     }
                 }
-            }
-            // Phase 2 (outer list free): removals, then insertions.
-            {
-                let sub_list = &mut list[index].subs_mut()[sub_index];
-                for remove_at in removals.iter().rev() {
-                    if *remove_at < sub_list.len() {
-                        sub_list.remove(*remove_at);
-                    }
-                }
-            }
-            for name in insertions {
-                list.insert(
-                    usize::try_from(*ri).unwrap_or(list.len()),
-                    undefined_define(name),
-                );
-                *ri += 1;
             }
         }
+        // Phase 2 (outer list free): removals, then insertions.
+        {
+            let sub_list = &mut stmt.subs_mut()[sub_index];
+            for remove_at in removals.iter().rev() {
+                if *remove_at < sub_list.len() {
+                    sub_list.remove(*remove_at);
+                }
+            }
+        }
+        for name in insertions {
+            list.insert(
+                usize::try_from(*ri).unwrap_or(list.len()),
+                undefined_define(name),
+            );
+            *ri += 1;
+        }
+    }
+    let final_pos = usize::try_from(*ri).unwrap_or(ti_pos);
+    if final_pos < list.len() {
+        list[final_pos] = stmt;
     }
 }
 

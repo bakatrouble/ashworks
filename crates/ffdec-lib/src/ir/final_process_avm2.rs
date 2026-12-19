@@ -181,6 +181,12 @@ pub fn final_process_all_avm2(stmts: &mut Vec<Stmt>, ctx: &mut Avm2FinalCtx<'_>)
 fn walk(list: &mut Vec<Stmt>, level: i32, ctx: &mut Avm2FinalCtx<'_>) {
     super::final_process_avm2_enum::enumeration_recheck(list, ctx);
     super::final_process_avm2_switch::merge_switches(list);
+    // Seam-2 fold keys on whole-body read counts, so it
+    // only runs on the top-level list (nested switches
+    // decline; see `fold_switch_scrutinee_temps`).
+    if level == 0 {
+        super::final_process_avm2_switch_fold::fold_switch_scrutinee_temps(list, ctx);
+    }
     if level == 0 && matches!(list.last(), Some(Stmt::Return(None))) {
         list.pop();
     }

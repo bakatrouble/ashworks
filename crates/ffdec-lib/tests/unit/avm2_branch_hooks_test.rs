@@ -110,7 +110,7 @@ fn make_all_branch_commands_keeps_new_function_for_ternar() {
     };
     graph.make_all_branch_commands_cmd(&mut cx, &list, &mut stack, true);
     let has_new_function = list.borrow().items().iter().any(|item| {
-        matches!(item, Stmt::Push { value: Some(value), .. } | Stmt::Expr(value) if matches!(&value.kind, ExprKind::Opaque { name, .. } if name.as_ref() == "NewFunctionAvm2Item"))
+        matches!(item, Stmt::Push { value: Some(value), .. } | Stmt::Expr(value) if matches!(value.kind, ExprKind::FunctionRef { .. }))
     });
     assert!(has_new_function, "ternar candidates keep new-functions");
 }

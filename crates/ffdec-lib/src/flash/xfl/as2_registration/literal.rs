@@ -65,3 +65,14 @@ pub fn empty_array_expr(expr: &ExprRef) -> bool {
             _ => false,
         }
 }
+
+/// Name-field text of an expression (Java
+/// `literal` over DirectValue name items, which
+/// convert to name expressions in name positions).
+#[must_use]
+pub fn literal_name_expr(expr: &ExprRef) -> Option<String> {
+    match &expr.kind {
+        ExprKind::NameExpr { text, .. } => Some(text.to_string()),
+        _ => literal_expr(expr),
+    }
+}

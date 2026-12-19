@@ -30,7 +30,6 @@ impl Graph {
         local_line_start: Option<&Rc<dyn GraphSourceItem>>,
         stack: &mut TranslateStack,
     ) -> bool {
-        let _ = stack;
         if contains_part(stop_part, part) {
             let mut is_real_stop_part = false;
             for idx in (0..stop_part_kind.len()).rev() {
@@ -63,7 +62,15 @@ impl Graph {
         if code.size() <= part.borrow().start {
             let last_is_exit = sl_last(ret_local).is_some_and(|last| is_exit_stmt(&last));
             if !last_is_exit {
-                sl_push(ret_local, Stmt::ScriptEnd(Rc::from("return;")));
+                // Legacy sequence: checkout, exit-item
+                // append (finish-drains stack leftovers
+                // ahead of the script end), restore.
+                let ld = cx.ir_ld();
+                let dialect = cx.dialect();
+                self.stack_set_connected_stmt(stack, ret_local, 0);
+                let drained = stack.script_end_drain_stmts(&ld, dialect, self.dialect.clone());
+                crate::ir::print_arena::sl_extend_plain(ret_local, drained);
+                self.stack_restore_connected_stmt(stack, ret_local);
             }
             return true;
         }

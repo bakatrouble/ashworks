@@ -7,7 +7,7 @@
 //! mutated exactly as upstream, then regrouped.
 
 use super::final_process_breaks::fix_switch_end;
-use super::{ExprKind, Lit, Stmt};
+use super::{ExprKind, ExprRef, Lit, Stmt};
 
 /// Integer value of a case/push expression (Java
 /// `intValue()` over integer items; IR literals).

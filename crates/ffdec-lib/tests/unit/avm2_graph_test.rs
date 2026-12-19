@@ -377,7 +377,7 @@ fn translate_via_graph_straight_line() {
                 ffdec_lib::ir::Stmt::CapturedDecl { .. }
                     | ffdec_lib::ir::Stmt::TempDecl { .. }
                     | ffdec_lib::ir::Stmt::AssignLocal { .. }
-            )
+            ) || matches!(item, ffdec_lib::ir::Stmt::Expr(expr) if matches!(expr.kind, ffdec_lib::ir::ExprKind::AssignLocal { .. }))
         }),
         "setlocal or declaration produced, got {} items",
         items.len()
