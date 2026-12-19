@@ -96,12 +96,19 @@ pub(crate) fn exit_n(code: ExitCode) -> u32 {
 }
 
 /// Stdout with every `(<n> bytes)` progress-line count masked to
-/// `(N bytes)` and every `<n>ms` benchmark duration masked to
-/// `Nms`. Identical invocations can differ by a byte in the
-/// emitted SWF length (the encoder's pre-existing nondeterminism —
-/// see `docs/workflow/toml-project.md`) and by wall-clock
-/// durations (real `-benchmark` timings since FLEX-74 §10);
-/// masked tag dumps remain the SWF oracle.
+/// `(N bytes)`, every `<n>ms` benchmark duration masked to
+/// `Nms`, and every digit run on a `Peak memory usage:` line
+/// masked to `N`. Identical invocations can differ by a byte in
+/// the emitted SWF length (the encoder's pre-existing
+/// nondeterminism — see `docs/workflow/toml-project.md`), by
+/// wall-clock durations (real `-benchmark` timings since
+/// FLEX-74 §10), and by peak-memory readings: that line carries
+/// the process peak RSS (VmHWM, integer MB), a monotonic
+/// high-water mark, so the second of two in-process runs can
+/// read a megabyte higher than the first under load (FLEX-301
+/// gate finding; same treatment as durations, and the line's
+/// presence/shape stays checked). Masked tag dumps remain the
+/// SWF oracle.
 pub(crate) fn stdout_modulo_byte_counts(stdout: &str) -> String {
     const SUFFIX: [char; 7] = [' ', 'b', 'y', 't', 'e', 's', ')'];
     let chars: Vec<char> = stdout.chars().collect();
@@ -130,7 +137,33 @@ pub(crate) fn stdout_modulo_byte_counts(stdout: &str) -> String {
         out.push(chars[i]);
         i += 1;
     }
-    out.into_iter().collect()
+    let masked: String = out.into_iter().collect();
+    masked
+        .lines()
+        .map(|line| {
+            if line.starts_with("Peak memory usage:") {
+                line.chars()
+                    .fold((String::new(), false), |(mut acc, in_run), c| {
+                        if c.is_ascii_digit() {
+                            if in_run {
+                                (acc, true)
+                            } else {
+                                acc.push('N');
+                                (acc, true)
+                            }
+                        } else {
+                            acc.push(c);
+                            (acc, false)
+                        }
+                    })
+                    .0
+            } else {
+                line.to_string()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+        + if masked.ends_with('\n') { "\n" } else { "" }
 }
 
 pub(crate) fn write_file(dir: &Path, rel: &str, text: &str) -> PathBuf {

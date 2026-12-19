@@ -180,7 +180,7 @@ fn build_with_swc_remainder_matches_mxmlc_and_writes_list() {
     assert_eq!(
         stdout_modulo_byte_counts(&flex_out),
         stdout_modulo_byte_counts(&mx_out),
-        "stdout parity modulo SWF byte-count (encoder length nondeterminism)"
+        "stdout parity modulo SWF byte-count and benchmark measurements (durations, peak memory)"
     );
     assert_eq!(
         masked_tag_dump(&flex_swf),
