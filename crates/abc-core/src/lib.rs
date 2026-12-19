@@ -6,6 +6,7 @@
 //! the bytecode verifier. No frontend dependency: this crate never
 //! consumes an AS3 AST.
 
+pub mod catalog;
 pub mod constant_pool;
 pub mod merge;
 pub mod model;
