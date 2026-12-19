@@ -241,6 +241,7 @@ dependencies = [
  "criterion",
  "flex-as3",
  "flex-compiler-core",
+ "flex-ids",
  "flex-linker",
  "flex-mxml",
  "flex-swc",

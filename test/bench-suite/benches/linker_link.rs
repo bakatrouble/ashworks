@@ -34,7 +34,7 @@ fn unit(
     let mut u = flex_linker::LinkUnit::new(name, &[def], abc, is_root);
     u.inherits = inherits
         .iter()
-        .map(std::string::ToString::to_string)
+        .map(|name| flex_ids::QName::parse_any(name))
         .collect();
     u
 }
@@ -64,12 +64,12 @@ fn chain_units(n: usize) -> Vec<flex_linker::LinkUnit> {
     for i in 0..n {
         let class = format!("Unit{i}");
         let def = format!("pkg.Unit{i}");
-        let (base, inherits): (Option<String>, Vec<String>) = if i == 0 {
+        let (base, inherits): (Option<String>, Vec<flex_ids::QName>) = if i == 0 {
             (None, Vec::new())
         } else {
             (
                 Some(format!("Unit{}", i - 1)),
-                vec![format!("pkg.Unit{}", i - 1)],
+                vec![flex_ids::QName::parse_any(&format!("pkg.Unit{}", i - 1))],
             )
         };
         let mut u = flex_linker::LinkUnit::new(
