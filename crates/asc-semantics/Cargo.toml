@@ -1,0 +1,24 @@
+[package]
+name = "asc-semantics"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "asc_semantics"
+path = "src/lib.rs"
+
+[dependencies]
+asc-parser = { workspace = true }
+
+[[test]]
+name = "unit"
+path = "tests/unit/main.rs"
+
+[[test]]
+name = "corpus"
+path = "tests/corpus.rs"
+
+[lints]
+workspace = true

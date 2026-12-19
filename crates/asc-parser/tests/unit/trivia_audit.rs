@@ -1,0 +1,141 @@
+//! Trivia-retention audit for FLEX-21 slice 1 (see
+//! `docs/workflow/formatter-linter.md`).
+//!
+//! These tests pin the *current* (lossy) behaviour as evidence: the
+//! lexer drops comments/whitespace from the token stream, keeping only
+//! spans plus a `newline_before` flag, so a formatter cannot work from
+//! tokens alone. The same spans do, however, make the dropped trivia
+//! recoverable from the source text (the gap between two tokens), which
+//! is the lossless layer the prototype in `crates/asformat-cli` uses.
+
+use asc_parser::lexer::{TokenKind, tokenize};
+use asc_parser::parser::parse;
+
+/// Kinds plus the one retained trivia bit, spans excluded.
+fn kinds_and_newlines(src: &str) -> Vec<(TokenKind, bool)> {
+    tokenize(src)
+        .unwrap()
+        .iter()
+        .map(|t| (t.kind.clone(), t.newline_before))
+        .collect()
+}
+
+#[test]
+fn comments_and_asdoc_are_skipped_not_tokenized() {
+    let src = "// SECRET_LINE\n/* SECRET_BLOCK */\n/** SECRET_ASDOC */\nvar x:int = 1; // SECRET_TRAIL\nvar y = 2;\n";
+    let toks = tokenize(src).unwrap();
+    // No token text comes from inside a comment.
+    for tok in &toks {
+        let text = &src[tok.span.offset..tok.span.end()];
+        assert!(
+            !text.contains("SECRET"),
+            "token at {} leaked comment text: {text:?}",
+            tok.span.offset
+        );
+    }
+    // Concatenating token source slices loses every comment.
+    let joined: String = toks
+        .iter()
+        .flat_map(|t| src[t.span.offset..t.span.end()].chars())
+        .collect();
+    assert!(!joined.contains("SECRET"));
+    // The comments live in the gaps between token spans.
+    let mut prev_end = 0;
+    let mut gaps = String::new();
+    for tok in &toks {
+        gaps.push_str(&src[prev_end..tok.span.offset]);
+        prev_end = tok.span.end();
+    }
+    gaps.push_str(&src[prev_end..]);
+    for secret in [
+        "SECRET_LINE",
+        "SECRET_BLOCK",
+        "SECRET_ASDOC",
+        "SECRET_TRAIL",
+    ] {
+        assert!(gaps.contains(secret), "gap lost {secret}: {gaps:?}");
+    }
+}
+
+#[test]
+fn token_spans_plus_gaps_rebuild_the_source() {
+    // The lossless-layer basis: token slices interleaved with the gaps
+    // between them reproduce the input byte for byte.
+    let src = "\u{FEFF}// head\r\npackage foo {\n\t/* body\n       multi */\npublic var x:int=1; // tail\n}\n";
+    let toks = tokenize(src).unwrap();
+    let mut rebuilt = String::new();
+    let mut prev_end = 0;
+    for tok in &toks {
+        rebuilt.push_str(&src[prev_end..tok.span.offset]);
+        rebuilt.push_str(&src[tok.span.offset..tok.span.end()]);
+        prev_end = tok.span.end();
+    }
+    rebuilt.push_str(&src[prev_end..]);
+    assert_eq!(rebuilt, src);
+}
+
+#[test]
+fn whitespace_survives_only_as_a_newline_bool_on_the_next_token() {
+    // Blank-line count, tab-vs-space indent, and trailing spaces are
+    // not represented: all three sources lex to the same kind stream.
+    let plain = kinds_and_newlines("var a = 1\nvar b = 2");
+    let blanky = kinds_and_newlines("var a = 1\n\n\nvar b = 2");
+    let indented = kinds_and_newlines("var a = 1\n\t\tvar b = 2   ");
+    assert_eq!(plain, blanky);
+    assert_eq!(plain, indented);
+    // ...but their spans differ, so the source gaps still tell them apart.
+    let spans = |src: &str| {
+        tokenize(src)
+            .unwrap()
+            .iter()
+            .map(|t| (t.span.offset, t.span.len))
+            .collect::<Vec<_>>()
+    };
+    assert_ne!(
+        spans("var a = 1\nvar b = 2"),
+        spans("var a = 1\n\n\nvar b = 2")
+    );
+}
+
+#[test]
+fn ast_carries_no_comment_text() {
+    let src = "package p { /* SECRET_IN_CLASS */\npublic class C {\n// SECRET_IN_BODY\npublic function f():void {}\n} }\n";
+    let program = parse(src).unwrap();
+    let debug = format!("{program:?}");
+    assert!(!debug.contains("SECRET"), "AST kept comment text: {debug}");
+    // Positions survive (that is what makes gap recovery possible).
+    assert!(debug.contains("offset:"));
+}
+
+#[test]
+fn string_tokens_are_decoded_and_quote_style_is_lost() {
+    // `\x41` decodes to `A` in the token payload; only the source slice
+    // still shows the escape and the quote characters.
+    let src = "var s = \"A\\x41B\";";
+    let toks = tokenize(src).unwrap();
+    let tok = toks
+        .iter()
+        .find(|t| matches!(t.kind, TokenKind::Str(_)))
+        .unwrap();
+    assert!(matches!(&tok.kind, TokenKind::Str(s) if s == "AAB"));
+    assert_eq!(&src[tok.span.offset..tok.span.end()], "\"A\\x41B\"");
+    // Single- and double-quoted forms are the same token modulo spans.
+    assert_eq!(
+        kinds_and_newlines("var s = 'x';"),
+        kinds_and_newlines("var s = \"x\";")
+    );
+}
+
+#[test]
+fn xml_literal_token_keeps_its_full_source_slice() {
+    let src = "var x:XML = <a b=\"1\">text {v}</a>;";
+    let toks = tokenize(src).unwrap();
+    let tok = toks
+        .iter()
+        .find(|t| matches!(t.kind, TokenKind::Xml { .. }))
+        .unwrap();
+    assert_eq!(
+        &src[tok.span.offset..tok.span.end()],
+        "<a b=\"1\">text {v}</a>"
+    );
+}

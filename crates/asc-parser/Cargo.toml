@@ -1,0 +1,22 @@
+[package]
+name = "asc-parser"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "asc_parser"
+path = "src/lib.rs"
+
+[dependencies]
+chumsky = { version = "1.0.0-alpha.8", features = ["unstable"] }
+logos = "0.16.1"
+thiserror = "2.0.21"
+
+[[test]]
+name = "unit"
+path = "tests/unit/main.rs"
+
+[lints]
+workspace = true

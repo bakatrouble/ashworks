@@ -178,9 +178,24 @@ checksum = "47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d"
 name = "asc-frontend"
 version = "0.1.0"
 dependencies = [
+ "asc-parser",
+ "asc-semantics",
+]
+
+[[package]]
+name = "asc-parser"
+version = "0.1.0"
+dependencies = [
  "chumsky",
  "logos",
  "thiserror",
+]
+
+[[package]]
+name = "asc-semantics"
+version = "0.1.0"
+dependencies = [
+ "asc-parser",
 ]
 
 [[package]]
