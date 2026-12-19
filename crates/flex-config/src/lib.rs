@@ -58,6 +58,8 @@ pub mod convert;
 pub mod defs;
 pub mod group;
 pub mod normalize;
+pub mod option_def;
+pub mod option_loader;
 
 // The `FlexConfig` derive generates code naming `::flex_config`
 // (see `group`); inside this crate that path must resolve to

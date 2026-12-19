@@ -20,6 +20,7 @@
 mod clap_gen;
 mod glue_gen;
 mod model;
+mod option_def_gen;
 mod serde_gen;
 
 use proc_macro::TokenStream;

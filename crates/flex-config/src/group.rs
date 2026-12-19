@@ -41,6 +41,13 @@ pub struct FieldMeta {
 pub trait FlexConfigGroup: Sized {
     /// Per-field cross-surface metadata (compile-time generated).
     fn field_meta() -> &'static [FieldMeta];
+    /// Per-field option-table rows (FLEX-310; compile-time
+    /// generated alongside `field_meta`). Defaults to empty for
+    /// hand-written impls; the derive always emits rows.
+    #[must_use]
+    fn option_defs() -> &'static [crate::option_def::OptionDef] {
+        &[]
+    }
     /// Layer `upper` over `self`: lists concatenate (union with
     /// `union`, replace with `replace`), scalars replace when set,
     /// bool flags OR.
