@@ -1005,6 +1005,8 @@ dependencies = [
  "flex-swc",
  "flex-swf",
  "flex-xfl-compile",
+ "genco",
+ "genco-xml",
  "golden-harness",
  "quick-xml",
  "rayon",

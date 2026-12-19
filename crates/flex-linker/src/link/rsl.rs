@@ -22,8 +22,6 @@
 //!   (static linkage) renders nothing, so reports without RSLs are
 //!   byte-identical to before.
 
-use std::fmt::Write as _;
-
 /// One runtime load entry for the SWF/link output.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RslLink {
@@ -127,26 +125,50 @@ pub fn rsl_abc_bytes(links: &[RslLink]) -> Vec<u8> {
 }
 
 /// Render the `<rsls>` link-report block for `links` (`""` when empty, so
-/// statically-linked reports are byte-identical to before).
+/// statically-linked reports are byte-identical to before). Built with
+/// genco-xml items (FLEX-284) at report indent level 1.
 #[must_use]
 pub fn render_rsls_xml(links: &[RslLink]) -> String {
+    use crate::link_report::{format_link_report_xml, indented_lines};
+    use genco_xml::{Attribute, Element, EmptyElement, Tokens};
+
     if links.is_empty() {
         return String::new();
     }
-    let mut out = String::from("  <rsls>\n");
+    let mut children = Vec::new();
     for link in links {
-        let _ = writeln!(
-            out,
-            "    <rsl swc=\"{}\" url=\"{}\" policy=\"{}\" signed=\"{}\" digest=\"{}\" />",
-            crate::link_report::escape_xml(&link.swc),
-            crate::link_report::escape_xml(&link.rsl_url),
-            crate::link_report::escape_xml(&link.policy_file_url),
-            link.signed,
-            link.digest.as_deref().unwrap_or("absent")
-        );
+        let signed = link.signed.to_string();
+        let digest = link.digest.as_deref().unwrap_or("absent");
+        children.push(EmptyElement::tokens(
+            "rsl",
+            &[
+                Attribute {
+                    name: "swc",
+                    value: &link.swc,
+                },
+                Attribute {
+                    name: "url",
+                    value: &link.rsl_url,
+                },
+                Attribute {
+                    name: "policy",
+                    value: &link.policy_file_url,
+                },
+                Attribute {
+                    name: "signed",
+                    value: &signed,
+                },
+                Attribute {
+                    name: "digest",
+                    value: digest,
+                },
+            ],
+        ));
     }
-    out.push_str("  </rsls>\n");
-    out
+    let mut tokens = Tokens::new();
+    tokens.indent();
+    tokens.append(Element::tokens("rsls", &[], &indented_lines(children)));
+    format_link_report_xml(&tokens)
 }
 
 /// Splice an `<rsls>` block into a rendered link report (before the closing

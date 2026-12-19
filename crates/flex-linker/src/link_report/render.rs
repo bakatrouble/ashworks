@@ -1,7 +1,62 @@
 //! `link_report::render`: split from `link_report.rs`.
 use super::{LinkReport, ReportScript, ordered_unique, sorted_unique};
 use crate::FrameworkScript;
-use std::fmt::Write as _;
+
+use genco_xml::{Attribute, Element, EmptyElement, Tokens};
+
+/// Format options for report XML (FLEX-284): the `DependencyWalker.dump`
+/// byte shape — ` />` self-close spacing (2-space indent is applied by
+/// [`format_link_report_xml`], which the options struct cannot express).
+pub(crate) fn report_xml_options() -> genco_xml::FormatOptions {
+    genco_xml::FormatOptions {
+        empty_element_space: true,
+        ..genco_xml::FormatOptions::default()
+    }
+}
+
+/// Render report tokens with 2-space indentation and a trailing
+/// newline (the manual renderer's shape; genco-xml `format_file`
+/// would use the default 4-space indent).
+pub(crate) fn format_link_report_xml(tokens: &Tokens) -> String {
+    let options = report_xml_options();
+    let fmt = options
+        .genco_fmt_config()
+        .with_indentation(genco::fmt::Indentation::Space(2));
+    let mut writer = genco::fmt::FmtWriter::new(String::new());
+    let rendered = {
+        let mut formatter = writer.as_formatter(&fmt);
+        tokens.format(&mut formatter, &options, &())
+    };
+    if rendered.is_err() {
+        return String::new();
+    }
+    let mut out = writer.into_inner();
+    if !out.is_empty() && !out.ends_with('\n') {
+        out.push('\n');
+    }
+    out
+}
+
+/// Indented child lines for an element body: one rendered line per
+/// child, closing tag back at the parent level. An empty child list
+/// renders a single blank-ish line break (whitespace-only).
+pub(crate) fn indented_lines(children: Vec<Tokens>) -> Tokens {
+    let mut body = Tokens::new();
+    body.indent();
+    for child in children {
+        body.push();
+        body.append(child);
+    }
+    body.push();
+    body.unindent();
+    body
+}
+
+/// Append `item` on its own line to `tokens`.
+pub(crate) fn line(tokens: &mut Tokens, item: Tokens) {
+    tokens.push();
+    tokens.append(item);
+}
 
 /// Report form of an SWC location: the location path as recorded,
 /// matching Java `SwcScript.getSwcLocation()` which `SwcScript.toString()`
@@ -36,44 +91,107 @@ pub fn escape_xml(s: &str) -> String {
 
 /// Render [`LinkReport`] in `DependencyWalker.dump` byte shape (2-space
 /// indent, ` />` self-close, trailing newline; no XML prolog — the reference
-/// emits none).
+/// emits none). Built with genco-xml items (FLEX-284); attribute values
+/// escape through genco-xml (`&`/`<`/`>`/`"` plus tab/newline/CR
+/// entities; `'` stays raw inside double quotes — the manual
+/// renderer's `&apos;` form parsed to the same values).
 #[must_use]
 pub fn render_link_report(report: &LinkReport) -> String {
-    let mut out = String::from("<report>\n  <scripts>\n");
     let mut scripts = report.scripts.clone();
     scripts.sort_by(|a, b| a.name.cmp(&b.name));
+    let mut script_tokens = Vec::new();
     for script in &scripts {
-        let _ = writeln!(
-            out,
-            "    <script name=\"{}\" mod=\"{}\" size=\"{}\" optimizedsize=\"{}\">",
-            escape_xml(&script.name),
-            script.modtime,
-            script.size,
-            script.optimized_size
-        );
+        let mut children = Vec::new();
         for def in sorted_unique(script.defs.iter().cloned()) {
-            let _ = writeln!(out, "      <def id=\"{}\" />", escape_xml(&def));
+            children.push(EmptyElement::tokens(
+                "def",
+                &[Attribute {
+                    name: "id",
+                    value: &def,
+                }],
+            ));
         }
         // Every element kind renders sorted: the reference order is
         // incidental hash iteration, not a report contract (batch 1 of
         // `plan-parity-phaseout.md`); the harness sorts runs both sides.
         for pre in sorted_unique(script.pres.iter().cloned()) {
-            let _ = writeln!(out, "      <pre id=\"{}\" />", escape_xml(&pre));
+            children.push(EmptyElement::tokens(
+                "pre",
+                &[Attribute {
+                    name: "id",
+                    value: &pre,
+                }],
+            ));
         }
         for dep in sorted_unique(script.deps.iter().cloned()) {
-            let _ = writeln!(out, "      <dep id=\"{}\" />", escape_xml(&dep));
+            children.push(EmptyElement::tokens(
+                "dep",
+                &[Attribute {
+                    name: "id",
+                    value: &dep,
+                }],
+            ));
         }
-        out.push_str("    </script>\n");
+        let (modtime, size, optimized_size) = (
+            script.modtime.to_string(),
+            script.size.to_string(),
+            script.optimized_size.to_string(),
+        );
+        script_tokens.push(Element::tokens(
+            "script",
+            &[
+                Attribute {
+                    name: "name",
+                    value: &script.name,
+                },
+                Attribute {
+                    name: "mod",
+                    value: &modtime,
+                },
+                Attribute {
+                    name: "size",
+                    value: &size,
+                },
+                Attribute {
+                    name: "optimizedsize",
+                    value: &optimized_size,
+                },
+            ],
+            &indented_lines(children),
+        ));
     }
-    out.push_str("  </scripts>\n  <external-defs>\n");
+    let mut external_children = Vec::new();
     for ext in sorted_unique(report.externals.iter().cloned()) {
-        let _ = writeln!(out, "    <ext id=\"{}\" />", escape_xml(&ext));
+        external_children.push(EmptyElement::tokens(
+            "ext",
+            &[Attribute {
+                name: "id",
+                value: &ext,
+            }],
+        ));
     }
     for id in sorted_unique(report.missing.iter().cloned()) {
-        let _ = writeln!(out, "    <missing id=\"{}\" />", escape_xml(&id));
+        external_children.push(EmptyElement::tokens(
+            "missing",
+            &[Attribute {
+                name: "id",
+                value: &id,
+            }],
+        ));
     }
-    out.push_str("  </external-defs>\n</report>\n");
-    out
+    let mut report_body = Tokens::new();
+    report_body.indent();
+    line(
+        &mut report_body,
+        Element::tokens("scripts", &[], &indented_lines(script_tokens)),
+    );
+    line(
+        &mut report_body,
+        Element::tokens("external-defs", &[], &indented_lines(external_children)),
+    );
+    report_body.unindent();
+    let tokens = Element::tokens("report", &[], &report_body);
+    format_link_report_xml(&tokens)
 }
 
 /// Prerequisites in catalog (recorded) order, deduped. Rendering sorts

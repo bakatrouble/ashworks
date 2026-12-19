@@ -10,6 +10,8 @@ name = "flex_linker"
 path = "src/lib.rs"
 
 [dependencies]
+genco = { workspace = true }
+genco-xml = { workspace = true }
 rayon = { workspace = true }
 abc = { workspace = true }
 swf = { workspace = true }
