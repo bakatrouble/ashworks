@@ -1,9 +1,6 @@
 //! Shared fixture helpers for the const-fold / const-branch tests.
 
 #![expect(
-    dead_code,
-    clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
     reason = "shared harness: helpers serve both const test modules; byte construction reinterprets i32 bit patterns"
 )]

@@ -367,10 +367,6 @@ fn hand_broken_ir_fails_validation_and_emit() {
 }
 
 #[test]
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "deterministic corruption sweep; splitting would hide the point"
-)]
 fn every_truncation_fails_or_round_trips_without_panic() {
     let mut b = body(vec![0x24, 1, 0x63, 0, 0x26, 0x12, 3, 0, 0, 0x21, 0x48]);
     b.exceptions = vec![ExceptionEntry {

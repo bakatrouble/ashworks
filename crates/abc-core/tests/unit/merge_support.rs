@@ -80,10 +80,6 @@ fn write_count(w: &mut Writer, len: usize) {
 }
 
 /// Assemble a whole ABC from parts.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "test-only builder: one slice per ABC section keeps call sites readable"
-)]
 pub(crate) fn assemble(
     pool: &ConstantPool,
     methods: &[MethodSpec],
@@ -95,10 +91,6 @@ pub(crate) fn assemble(
 }
 
 /// `assemble` with an explicit minor version and decimal pool section.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "test-only builder: one slice per ABC section keeps call sites readable"
-)]
 pub(crate) fn assemble_minor(
     minor: u16,
     pool: &ConstantPool,
