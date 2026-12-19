@@ -1,0 +1,396 @@
+//! Semantics: Collection: statements.
+
+use super::core::{Resolver, Use, UseKind};
+use super::symbols::{BindingKind, ItemInfo, ScopeId, ScopeKind};
+use super::util::{qualify, stmt_span};
+use asc_parser::ast::{Expr, ExprKind, FunctionDef, Stmt, VarDef};
+use asc_parser::lexer::Span;
+use std::collections::{HashMap, HashSet};
+
+impl Resolver {
+    /// `var`/`const` bindings. `from_for_init` marks `for (var i …)` /
+    /// `for (var k in …)`: they bind but never warn as duplicates themselves
+    /// (Java `LintEvaluator` warns on a repeated initializer; not mirrored).
+    pub(crate) fn collect_var(
+        &mut self,
+        file: usize,
+        scope: ScopeId,
+        v: &VarDef,
+        from_for_init: bool,
+    ) {
+        let target = self.hoist_scope(scope);
+        let mut seen_here = HashSet::new();
+        self.collect_def_namespaces(file, scope, &v.attrs, v.span);
+        // Var attribute shapes (`FlowAnalyzer.java:3036-3049`,
+        // `:3192-3203`); class vars defer to the inherit pass.
+        let at_class = self.scopes[target.0].kind == ScopeKind::Class;
+        if !from_for_init && !at_class {
+            let bind_spans: Vec<Span> = v.bindings.iter().map(|b| b.span).collect();
+            let last_span = bind_spans.last().copied().unwrap_or(v.span);
+            self.check_var_attr_shapes(file, &v.attrs, last_span, &bind_spans);
+        }
+        for b in &v.bindings {
+            // `LintEvaluator.evaluate(VariableBindingNode)` warns in
+            // source order: no-type (1009, `:1785-1786`) before
+            // missing-namespace (1085, `:1828`); untyped binds warn
+            // everywhere incl. `for`/`for each` headers.
+            if b.ty.is_none() {
+                self.warn_missing_type(file, b.span, &b.name);
+            }
+            self.warn_missing_namespace_decl(file, target, "var", &b.name, &v.attrs, b.span);
+            // Same-statement repeats (`var d, d`) warn directly; repeats
+            // of an earlier statement warn via the scope check (package
+            // level: the reference's conflict error instead).
+            if !from_for_init {
+                let at_package = self.scopes[target.0].kind == ScopeKind::Package;
+                if at_package {
+                    self.check_conflict_var(file, target, &b.name, b.span);
+                } else if seen_here.insert(b.name.clone()) {
+                    self.check_dup_var(file, target, &b.name, b.span, b.span);
+                } else {
+                    self.warn_duplicate_variable(file, b.span);
+                }
+            }
+            let kind = if v.is_const {
+                BindingKind::Const
+            } else {
+                BindingKind::Var
+            };
+            self.bind(target, &b.name, kind, b.span);
+            self.record_decl(file, target, &b.name, b.ty.as_ref());
+            if self.scopes[scope.0].kind == ScopeKind::Package
+                && let Some(pkg) = self.scopes[scope.0].package.clone()
+                && let Some(symbols) = self.packages.get_mut(&pkg)
+            {
+                symbols.variables.insert(b.name.clone(), v.span);
+            }
+            if let Some(ty) = &b.ty {
+                self.collect_type(file, scope, ty, UseKind::Type);
+            }
+            if let Some(init) = &b.init {
+                if v.is_const && matches!(init.kind, ExprKind::Null) {
+                    self.note_const_null_decl(file, target, b, init);
+                }
+                self.collect_expr(file, scope, init);
+                // Class-member initializers evaluate twice in the
+                // reference (`ConstantEvaluator.java:2636` + `:3611`):
+                // record the range for finish-time duplication keyed by
+                // the enclosing statement. Locals skip it (`:2627-2629`).
+                if self.scopes[target.0].kind == ScopeKind::Class {
+                    self.member_init_ranges.push((
+                        file,
+                        init.span.offset,
+                        init.span.end(),
+                        v.span.offset,
+                    ));
+                }
+                if let Some(ty) = &b.ty {
+                    let at_class = self.scopes[target.0].kind == ScopeKind::Class;
+                    self.check_implicit_coercion(file, ty, init, at_class);
+                }
+                // `var w = new Widget();` narrows `w` when absent/`*`.
+                let inferred = self.infer_value_type(scope, init);
+                self.narrow_flow(scope, &b.name, inferred);
+            }
+        }
+    }
+
+    /// Function declarations: bindings, params, body.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one walk over binding/params/body mirroring the reference function evaluation"
+    )]
+    fn collect_function(&mut self, file: usize, scope: ScopeId, f: &FunctionDef) {
+        if let Some(name) = &f.name {
+            let target = self.hoist_scope(scope);
+            // Constructors default to public: no warning (`:1866`).
+            let is_ctor = self.enclosing.last().is_some_and(|c| c.name == *name);
+            if !is_ctor {
+                self.warn_missing_namespace_decl(
+                    file,
+                    target,
+                    "function",
+                    name,
+                    &f.attrs,
+                    f.name_span.unwrap_or(f.span),
+                );
+            }
+            self.check_dup_function(file, target, f);
+            // Collisions with non-function definitions at package/class
+            // level are the duplicate-function error; fn-vs-fn above.
+            if matches!(
+                self.scopes[target.0].kind,
+                ScopeKind::Package | ScopeKind::Class
+            ) {
+                self.check_dup_function_def(file, target, f);
+            }
+            self.bind(
+                target,
+                name,
+                BindingKind::Function,
+                f.name_span.unwrap_or(f.span),
+            );
+        }
+        self.collect_def_namespaces(file, scope, &f.attrs, f.span);
+        if self.scopes[scope.0].kind == ScopeKind::Package
+            && let Some(pkg) = self.scopes[scope.0].package.clone()
+            && let Some(name) = &f.name
+            && let Some(symbols) = self.packages.get_mut(&pkg)
+        {
+            symbols.functions.insert(name.clone(), f.span);
+        }
+        let fn_scope = self.push_scope(ScopeKind::Function, scope, None, file);
+        self.fn_ctxs.push(super::super_context::FnCtx::for_def(
+            f,
+            self.enclosing.last().map(|ctx| ctx.name.as_str()),
+        ));
+        for p in &f.sig.params {
+            // Typed rest must be `Array` (`ConstantEvaluator.java:3236-3242`, 1140).
+            if p.rest
+                && let Some(ty) = &p.ty
+                && ty.base != "Array"
+            {
+                // Reference points at `RestParameterNode.pos` (at `)`,
+                // mark-derived); with no space before `)` the type end is it.
+                let name_span = Span {
+                    offset: ty.span.offset + ty.span.len,
+                    len: 0,
+                    line: ty.span.line,
+                    column: ty.span.column + u32::try_from(ty.span.len).unwrap_or(u32::MAX),
+                };
+                self.diagnostics.push(super::symbols::Diagnostic {
+                    path: self.files[file].clone(),
+                    message: format!(
+                        "Parameters specified after the ...rest parameter definition keyword can only be an Array data type.{}",
+                        super::util::position_trailer(&name_span)
+                    ),
+                    span: name_span,
+                    severity: super::symbols::Severity::Error,
+                    code: asc_parser::diag::AscCode::Uncoded,
+                });
+            }
+            if p.ty.is_none() && !p.rest {
+                self.warn_missing_param_type(file, p.span, &p.name);
+            }
+            self.check_dup_param(file, fn_scope, &p.name, p.span);
+            self.bind(fn_scope, &p.name, BindingKind::Param, p.span);
+            self.record_decl(file, fn_scope, &p.name, p.ty.as_ref());
+            if let Some(ty) = &p.ty {
+                self.collect_type(file, fn_scope, ty, UseKind::Type);
+            }
+            if let Some(default) = &p.default {
+                self.collect_expr(file, fn_scope, default);
+                self.check_param_default(file, fn_scope, p.ty.as_ref(), default);
+                let inferred = self.infer_value_type(fn_scope, default);
+                self.narrow_flow(fn_scope, &p.name, inferred);
+            }
+        }
+        // Missing return-type annotation (`LintEvaluator.java:2026`).
+        let is_ctor = f
+            .name
+            .as_ref()
+            .is_some_and(|name| self.enclosing.last().is_some_and(|c| c.name == *name));
+        if f.sig.return_type.is_none()
+            && !is_ctor
+            && let Some(span) = f.sig.no_return_span
+        {
+            let display = f.name.as_deref().unwrap_or("anonymous");
+            self.warn_missing_return_type(file, span, display);
+        }
+        if let Some(ret) = &f.sig.return_type {
+            self.collect_type(file, fn_scope, ret, UseKind::Type);
+        }
+        self.fn_returns.push(
+            f.sig
+                .return_type
+                .as_ref()
+                .map(asc_parser::ast::TypeExpression::qualified),
+        );
+        if let Some(body) = &f.body {
+            self.collect_block(file, fn_scope, body);
+        }
+        self.check_missing_return(file, f);
+        self.fn_returns.pop();
+        self.fn_ctxs.pop();
+    }
+
+    /// `namespace` definitions: bind plus table entry.
+    fn collect_namespace(
+        &mut self,
+        file: usize,
+        scope: ScopeId,
+        stmt: &Stmt,
+        name: &str,
+        name_span: Option<Span>,
+        value: Option<&Expr>,
+    ) {
+        let target = self.hoist_scope(scope);
+        let name_span = name_span.unwrap_or_else(|| stmt_span(stmt));
+        self.check_dup_namespace_def(file, target, name, name_span);
+        self.bind(target, name, BindingKind::Namespace, name_span);
+        // Record the namespace URI for source trait matching: a
+        // literal string value, else the qualified-name default
+        // (`package:name`, or the bare name in the default package).
+        {
+            let mut pkg_scope = scope;
+            let package = loop {
+                if let Some(pkg) = self.scopes[pkg_scope.0].package.clone() {
+                    break pkg;
+                }
+                match self.scopes[pkg_scope.0].parent {
+                    Some(parent) => pkg_scope = parent,
+                    None => break String::new(),
+                }
+            };
+            let uri = match value.map(|v| &super::coerce_infer::unwrapped(v).kind) {
+                Some(ExprKind::Str(text)) => Some(text.clone()),
+                Some(_) => None,
+                None => Some(if package.is_empty() {
+                    name.to_string()
+                } else {
+                    format!("{package}:{name}")
+                }),
+            };
+            if let Some(uri) = uri {
+                self.namespace_uris
+                    .insert((package.clone(), name.to_string()), uri.clone());
+                if self.namespace_uris_by_file.len() <= file {
+                    self.namespace_uris_by_file
+                        .resize_with(file + 1, HashMap::new);
+                }
+                self.namespace_uris_by_file[file].insert((package, name.to_string()), uri);
+            }
+        }
+        if let Some(pkg) = self.scopes[scope.0].package.clone()
+            && let Some(symbols) = self.packages.get_mut(&pkg)
+        {
+            symbols.namespaces.insert(
+                name.to_owned(),
+                ItemInfo {
+                    fqname: qualify(Some(&pkg), name),
+                    file,
+                    base: None,
+                    interfaces: Vec::new(),
+                    bases: Vec::new(),
+                    members: HashMap::new(),
+                    member_details: Vec::new(),
+                    is_namespace: true,
+                    is_dynamic: false,
+                    is_final: false,
+                    span: stmt_span(stmt),
+                },
+            );
+        }
+        if let Some(v) = value {
+            self.collect_expr(file, scope, v);
+        }
+    }
+
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one match arm per statement shape mirroring the reference AST walk"
+    )]
+    pub(crate) fn collect_stmt(&mut self, file: usize, scope: ScopeId, stmt: &Stmt) {
+        match stmt {
+            Stmt::Block(stmts) => self.collect_block(file, scope, stmts),
+            Stmt::Empty
+            | Stmt::Break { .. }
+            | Stmt::Continue { .. }
+            | Stmt::Include(_)
+            | Stmt::UsePragma(_)
+            | Stmt::BinaryDef(_)
+            | Stmt::Error(_) => {}
+            Stmt::Expr(e) | Stmt::Throw(e) | Stmt::DefaultXmlNamespace(e) => {
+                self.collect_expr(file, scope, e);
+            }
+            Stmt::Var(v) => self.collect_var(file, scope, v, false),
+            Stmt::Function(f) => self.collect_function(file, scope, f),
+            Stmt::Class(c) => self.collect_class(file, scope, c),
+            Stmt::Interface(i) => self.collect_interface(file, scope, i),
+            Stmt::If {
+                cond,
+                then_branch,
+                else_branch,
+            } => self.collect_if(file, scope, cond, then_branch, else_branch.as_deref()),
+            Stmt::While { cond, body } => {
+                self.check_assign_in_cond(file, scope, cond);
+                self.collect_expr(file, scope, cond);
+                self.collect_stmt(file, scope, body);
+            }
+            Stmt::DoWhile { body, cond } => {
+                self.collect_stmt(file, scope, body);
+                self.check_assign_in_cond(file, scope, cond);
+                self.collect_expr(file, scope, cond);
+            }
+            Stmt::For {
+                init,
+                cond,
+                step,
+                body,
+            } => self.collect_for(
+                file,
+                scope,
+                init.as_ref(),
+                cond.as_ref(),
+                step.as_ref(),
+                body,
+            ),
+            Stmt::ForIn {
+                binding,
+                target,
+                body,
+                ..
+            } => self.collect_for_in(file, scope, binding, target, body),
+            Stmt::Switch { scrutinee, cases } => {
+                self.collect_expr(file, scope, scrutinee);
+                for c in cases {
+                    if let Some(v) = &c.value {
+                        self.collect_expr(file, scope, v);
+                    }
+                    self.collect_block(file, scope, &c.body);
+                }
+            }
+            Stmt::Try {
+                body,
+                catches,
+                finally,
+            } => {
+                self.collect_try(file, scope, body, catches, finally.as_deref());
+            }
+            Stmt::Return { expr: e, .. } => {
+                if let Some(e) = e {
+                    self.collect_expr(file, scope, e);
+                    self.check_return_value(file, e);
+                }
+            }
+            Stmt::Labeled { body, .. } => self.collect_stmt(file, scope, body),
+            Stmt::Import(import) => self.collect_import(file, scope, import),
+            Stmt::UseNamespace { name, span } => {
+                self.uses.push(Use {
+                    path: name.clone(),
+                    span: *span,
+                    scope,
+                    kind: UseKind::UseDirective,
+                    receiver: None,
+                    file,
+                });
+            }
+            Stmt::SuperCall { args, span } => {
+                self.collect_super_stmt(file, scope, *span, args);
+            }
+            Stmt::With { target, body } => {
+                self.collect_expr(file, scope, target);
+                let with_scope = self.push_scope(ScopeKind::With, scope, None, file);
+                self.collect_stmt(file, with_scope, body);
+            }
+            Stmt::NamespaceDef {
+                name,
+                name_span,
+                value,
+                ..
+            } => {
+                self.collect_namespace(file, scope, stmt, name, *name_span, value.as_ref());
+            }
+        }
+    }
+}
