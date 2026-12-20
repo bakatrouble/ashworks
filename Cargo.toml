@@ -64,8 +64,7 @@ rust-version = "1.100"
 license = "Apache-2.0"
 
 # Shared dependencies: version/source live here once. Members keep
-# per-crate `features` / `optional` / `default-features` (see
-# docs/workflow/dep-policy.md).
+# per-crate `features` / `optional` / `default-features`.
 [workspace.dependencies]
 bitter = "0.9.1"
 clap = "4.6.10"
@@ -74,7 +73,7 @@ crc32fast = "1"
 cssparser = "0.38"
 genco = "0.20.2"
 indexmap = "2"
-# Progress display for ffdec-cli only (FLEX-270): the ffdec-lib
+# Progress display for ffdec-cli only: the ffdec-lib
 # converter reports through the UI-free `XflProgressSink`
 # callback/atomic interface; indicatif renders it in the CLI.
 indicatif = "0.18"
@@ -93,8 +92,8 @@ signal-hook = "0.4"
 # flex-compiler-core's watch engine). Measured justification: the
 # std polling engine hashes the whole watched tree every 200ms —
 # on a 20k-file source tree that costs 55.8% of one core while idle
-# and ~1.7s edit-to-rebuild latency (slice-5 bench, see
-# docs/workflow/incremental.md). std has no watch API; notify's
+# and ~1.7s edit-to-rebuild latency. std has no watch API;
+# notify's
 # inotify backend is the maintained minimal surface. Polling
 # remains the fallback (init failure, FLEX_WATCH_NATIVE=0, non-unix);
 # every native wakeup is still verified by a content-hash snapshot.
@@ -104,7 +103,7 @@ notify = "8"
 # the hard case). Behavioral justification: ECMA number formatting
 # (exponent thresholds) is observable in decompiled source text.
 num-bigint = "0.4"
-# Cache entry codec (FLEX-298): compact serde binary format for
+# Cache entry codec: compact serde binary format for
 # the persistent incremental cache in flex-compiler-core (the
 # only member using it; features live there per dep-policy).
 # Chosen over bincode: upstream bincode is abandoned (its 3.0.0
@@ -167,15 +166,14 @@ golden-harness = { path = "test/golden-harness" }
 unsafe_code = "forbid"
 # Self-recursive fns (a body that only calls itself, e.g. a botched
 # mechanical replacement) are compile errors, not runtime hangs
-# (FLEX-261 slice E; the FLEX-262 manifest_dir() incident).
+# (a self-recursive helper once spun for 42 minutes).
 unconditional_recursion = "deny"
 
 # `swf` is stock crates.io 0.5.0: the former local fork
-# (/home/user/dev/ruffle-swf-fork) only changed Java byte encodings
+# (a local fork checkout) only changed Java byte encodings
 # (minBits widths, matrix scale presence, font-name NULs, glyph header,
 # blend byte 1-vs-0 for normal) that decode to identical values.
-# Dropped with the Java byte-identity requirement (FLEX-61); see
-# docs/workflow/swf-devendor.md.
+# Dropped with the Java byte-identity requirement.
 
 [workspace.lints.clippy]
 unwrap_used = "warn"
@@ -197,8 +195,9 @@ self_named_module_files = "warn"
 # keep one log per helper.
 cognitive_complexity = "warn"
 
-# Test profile: optimized builds (SDT-scale probes dominate scoped-run and
-# gate time at opt-0), while inheriting dev's debug-assertions and
+# Test profile: optimized builds (large sample probes dominate
+# scoped-run and test time at opt-0), while inheriting dev's
+# debug-assertions and
 # overflow-checks so parity strictness is unchanged. Full --release for
 # tests would drop both checks and is intentionally not used.
 [profile.test]
