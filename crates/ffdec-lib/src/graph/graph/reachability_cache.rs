@@ -19,81 +19,7 @@ use crate::graph::graph_part::{GraphPartRef, part_key};
 use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
 
-/// Minimal `java.util.BitSet` stand-in (set/get by index).
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct PartBitSet {
-    words: Vec<u64>,
-}
-
-impl PartBitSet {
-    /// Constructs an empty bit set (Java `new BitSet()`).
-    #[must_use]
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    /// Sets a bit (Java `BitSet.set`).
-    pub fn set(&mut self, index: usize) {
-        let word = index / 64;
-        if self.words.len() <= word {
-            self.words.resize(word + 1, 0);
-        }
-        self.words[word] |= 1u64 << (index % 64);
-    }
-
-    /// Number of backing words (cache budget accounting).
-    #[must_use]
-    pub fn word_count(&self) -> usize {
-        self.words.len()
-    }
-
-    /// Bits `0..len` set (Java `BitSet` fully-set range).
-    #[must_use]
-    pub fn all_set(len: usize) -> Self {
-        let word_count = len.div_ceil(64);
-        let mut words = vec![u64::MAX; word_count];
-        if !len.is_multiple_of(64)
-            && let Some(last) = words.last_mut()
-        {
-            *last = (1u64 << (len % 64)) - 1;
-        }
-        Self { words }
-    }
-
-    /// Intersection in place (Java `BitSet.and`); trailing
-    /// zero words are trimmed so derived equality is logical.
-    pub fn and_with(&mut self, other: &Self) {
-        if self.words.len() < other.words.len() {
-            self.words.resize(other.words.len(), 0);
-        }
-        for (index, word) in self.words.iter_mut().enumerate() {
-            *word &= other.words.get(index).copied().unwrap_or(0);
-        }
-        while self.words.last() == Some(&0) {
-            self.words.pop();
-        }
-    }
-
-    /// Union in place (Java `BitSet.or`); used by the
-    /// transitive-closure DP.
-    pub fn or_with(&mut self, other: &Self) {
-        if self.words.len() < other.words.len() {
-            self.words.resize(other.words.len(), 0);
-        }
-        for (index, word) in self.words.iter_mut().enumerate() {
-            *word |= other.words.get(index).copied().unwrap_or(0);
-        }
-    }
-
-    /// Whether a bit is set (Java `BitSet.get`).
-    #[must_use]
-    pub fn get(&self, index: usize) -> bool {
-        match self.words.get(index / 64) {
-            Some(word) => word & (1u64 << (index % 64)) != 0,
-            None => false,
-        }
-    }
-}
+pub use crate::graph::graph::part_bitset::PartBitSet;
 
 /// Identity address of a trait object (Java
 /// `System.identityHashCode` consistency stand-in).
@@ -152,16 +78,47 @@ pub struct ClosureData {
     pub words: usize,
     /// Last-use tick (LRU eviction across contexts).
     pub last_used: u64,
+    /// Nodes whose reachable set is partial (their region
+    /// was truncated at the node cap, or they depend on a
+    /// frontier/truncated terminal): a clear bit for these
+    /// nodes is unknown, not false, so queries fall back
+    /// to the walk. Set bits remain exact.
+    pub incomplete: HashSet<usize, FastBuildHasher>,
+    /// Bit-index space of the stored sets: region-local
+    /// slots (the DP unions only region-width rows instead
+    /// of full graph-width rows for cone regions).
+    /// Global part index -> local slot.
+    pub global_to_local: HashMap<usize, usize, FastBuildHasher>,
+    /// Local slot -> global part index.
+    pub local_to_global: Vec<usize>,
+    /// Memoized `checkPart` outcomes by raw part pointer
+    /// (this layer's context fixes the finally-throw set
+    /// `checkPart` reads, so outcomes are stable here).
+    pub expand_memo: std::cell::RefCell<HashMap<usize, ExpandMemo, FastBuildHasher>>,
 }
 
-/// Retained closures by effective-context id.
-pub type ClosureStore = HashMap<usize, ClosureData, FastBuildHasher>;
+/// Memoized `checkPart` outcome for one raw part.
+#[derive(Debug, Clone, Copy)]
+pub enum ExpandMemo {
+    /// `checkPart` rejected the part.
+    Dead,
+    /// Effective part pointer.
+    Effective(usize),
+    /// `checkPart` substituted a different part.
+    Substituted,
+}
+
+/// Retained closures by effective-context id: one layer
+/// per built seed cone (each layer's sets are exact over
+/// its cone in its own slot space; queries try layers).
+pub type ClosureStore = HashMap<usize, Vec<ClosureData>, FastBuildHasher>;
 
 /// Max effective nodes in one transitive-closure build
 ///; larger regions keep the per-source walks.
 pub const MAX_CLOSURE_NODES: usize = 1 << 13;
-/// Max backing words of one context closure (~4 MiB).
-pub const MAX_CLOSURE_WORDS_PER_CONTEXT: usize = 1 << 19;
+/// Max backing words of one context closure (~8 MiB;
+/// the total retained bound below is unchanged).
+pub const MAX_CLOSURE_WORDS_PER_CONTEXT: usize = 1 << 20;
 /// Max total retained closure words across contexts
 /// (~64 MiB; LRU-evicted beyond this).
 pub const MAX_CLOSURE_WORDS_TOTAL: usize = 1 << 23;
@@ -227,7 +184,7 @@ pub struct ReachabilityContext {
     throw_state_objects: Vec<*const ()>,
     throw_state_values: Vec<i32>,
     throw_targets: Vec<Option<GraphPartRef>>,
-    throwing_parts: Vec<Vec<GraphPartRef>>,
+    throwing_key_sets: Vec<std::collections::HashSet<(i32, i32), FastBuildHasher>>,
 }
 
 fn opt_part_ptr_eq(a: Option<&GraphPartRef>, b: Option<&GraphPartRef>) -> bool {
@@ -238,16 +195,18 @@ fn opt_part_ptr_eq(a: Option<&GraphPartRef>, b: Option<&GraphPartRef>) -> bool {
     }
 }
 
-pub(crate) fn part_sets_equal(a: &[GraphPartRef], b: &[GraphPartRef]) -> bool {
-    // Java Set.equals over `GraphPart` (start,end) equality
-    // (GraphPart.java:375-390); key sets keep this O(n) instead
-    // of the O(n^2) all/any scan per context match.
-    if a.len() != b.len() {
-        return false;
-    }
-    let a_keys: HashSet<(i32, i32), FastBuildHasher> = a.iter().map(part_key).collect();
-    let b_keys: HashSet<(i32, i32), FastBuildHasher> = b.iter().map(part_key).collect();
-    a_keys == b_keys
+/// Whether `current` (deduped by construction, see
+/// `ThrowState::add_throwing_part`) has exactly the
+/// snapshot key set: length plus membership, without
+/// allocating comparison sets per `matches` call.
+fn throwing_keys_match(
+    current: &[GraphPartRef],
+    snapshot: &std::collections::HashSet<(i32, i32), FastBuildHasher>,
+) -> bool {
+    current.len() == snapshot.len()
+        && current
+            .iter()
+            .all(|part| snapshot.contains(&part_key(part)))
 }
 
 impl ReachabilityContext {
@@ -288,9 +247,9 @@ impl ReachabilityContext {
                 .iter()
                 .map(|ts| ts.target_part.clone())
                 .collect(),
-            throwing_parts: throw_states
+            throwing_key_sets: throw_states
                 .iter()
-                .map(|ts| ts.throwing_parts.clone())
+                .map(|ts| ts.throwing_parts.iter().map(part_key).collect())
                 .collect(),
         }
     }
@@ -329,7 +288,7 @@ impl ReachabilityContext {
             if std::ptr::addr_of!(*ts).cast::<()>() != self.throw_state_objects[i]
                 || i32::from(ts.state == 1) != self.throw_state_values[i]
                 || !opt_part_ptr_eq(ts.target_part.as_ref(), self.throw_targets[i].as_ref())
-                || !part_sets_equal(&ts.throwing_parts, &self.throwing_parts[i])
+                || !throwing_keys_match(&ts.throwing_parts, &self.throwing_key_sets[i])
             {
                 return false;
             }
@@ -368,7 +327,7 @@ impl ReachabilityContext {
                     self.throw_targets[i].as_ref(),
                     other.throw_targets[i].as_ref(),
                 )
-                || !part_sets_equal(&self.throwing_parts[i], &other.throwing_parts[i])
+                || self.throwing_key_sets[i] != other.throwing_key_sets[i]
             {
                 return false;
             }

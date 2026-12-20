@@ -10,9 +10,12 @@ use crate::graph::graph::Graph;
 use crate::graph::graph::loop_local_data::LoopLocalData;
 use crate::graph::graph::print_state::{PrintCx, PrintState};
 use crate::graph::graph_part::GraphPartRef;
-use crate::graph::graph_part::contains_part;
+use crate::graph::graph_part::part_key;
+
+/// Back-edge key set by (from, to) part keys.
+type EdgeKeySet =
+    std::collections::HashSet<((i32, i32), (i32, i32)), crate::graph::fast_hasher::FastBuildHasher>;
 use crate::graph::graph_part::reachability::{get_reachable_parts, leads_to};
-use crate::graph::graph_part_edge::GraphPartEdge;
 use crate::graph::loop_::Loop;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
@@ -115,39 +118,45 @@ impl Graph {
         let Some(next_part) = next.clone() else {
             return;
         };
-        let mut ig: Vec<GraphPartRef> = Vec::new();
-        let mut back_edges: Vec<GraphPartEdge> = Vec::new();
+        // Membership by part key (`part_eq` semantics):
+        // linear Vec scans here are quadratic over the
+        // walked region on branch-heavy bodies.
+        let mut ig: std::collections::HashSet<
+            (i32, i32),
+            crate::graph::fast_hasher::FastBuildHasher,
+        > = crate::graph::fast_hasher::fast_hash_set();
+        let mut back_edges: EdgeKeySet = crate::graph::fast_hasher::fast_hash_set();
         for el in cx.loops.iter() {
             let borrowed = el.borrow();
             if let Some(cont) = &borrowed.loop_continue {
                 for be in &borrowed.back_edges {
-                    back_edges.push(GraphPartEdge::new(be.clone(), cont.clone()));
+                    back_edges.insert((part_key(be), part_key(cont)));
                 }
             }
             if borrowed.phase == 1 {
                 if let Some(cont) = &borrowed.loop_continue {
-                    ig.push(cont.clone());
+                    ig.insert(part_key(cont));
                 }
                 if let Some(brk) = &borrowed.loop_break {
-                    ig.push(brk.clone());
+                    ig.insert(part_key(brk));
                 }
             }
         }
 
         let mut stack: Vec<GraphPartRef> = vec![next_part.clone()];
-        let mut visited: Vec<GraphPartRef> = Vec::new();
+        let mut visited: std::collections::HashSet<
+            (i32, i32),
+            crate::graph::fast_hasher::FastBuildHasher,
+        > = crate::graph::fast_hasher::fast_hash_set();
         let mut part_reachable: Option<crate::graph::graph::reachability_cache::PartBitSet> = None;
         'loops: while let Some(p) = stack.pop() {
-            if !contains_part(&visited, &p) {
-                visited.push(p.clone());
-            }
+            visited.insert(part_key(&p));
             if Rc::ptr_eq(&p, part) {
                 continue;
             }
             let refs = p.borrow().refs.clone();
             for r in &refs {
-                let edge = GraphPartEdge::new(r.clone(), p.clone());
-                if back_edges.iter().any(|known| known.edge_eq(&edge)) {
+                if back_edges.contains(&(part_key(r), part_key(&p))) {
                     continue;
                 }
                 if part_reachable.is_none() {
@@ -186,15 +195,15 @@ impl Graph {
                 if Rc::ptr_eq(r, part) {
                     continue;
                 }
-                if contains_part(&ig, r) {
+                if ig.contains(&part_key(r)) {
                     continue;
                 }
-                if contains_part(&visited, r) {
+                if visited.contains(&part_key(r)) {
                     continue;
                 }
                 let r_nexts = self.get_next_parts(&*cx.local_data.borrow(), r);
                 for n in &r_nexts {
-                    if contains_part(&visited, n) {
+                    if visited.contains(&part_key(n)) {
                         continue;
                     }
                     if !leads_to(
@@ -222,8 +231,8 @@ impl Graph {
                                 second.goto_target_ips.contains(&next_part.borrow().start)
                             });
                         if n2.is_none()
-                            && !contains_part(&ig, &next_part)
-                            && !contains_part(&ig, n)
+                            && !ig.contains(&part_key(&next_part))
+                            && !ig.contains(&part_key(n))
                             && second_pass_goto_target
                             && self.is_terminal_exit_part(
                                 &*cx.local_data.borrow(),
@@ -235,7 +244,7 @@ impl Graph {
                         }
                         if n2.is_none()
                             && let Some(shared) = shared_exit
-                            && !contains_part(&ig, shared)
+                            && !ig.contains(&part_key(shared))
                             && leads_to(
                                 &*cx.local_data.borrow(),
                                 self,
@@ -260,7 +269,7 @@ impl Graph {
                             el.borrow_mut().phase = 1;
                             cx.loops.push(el.clone());
                             part_reachable = None;
-                            ig.push(n2_part.clone());
+                            ig.insert(part_key(&n2_part));
                             let commands = stmt_list_new();
                             let new_loop_stmt = Stmt::UniversalLoop {
                                 cond: vec![Expr::new(ExprKind::Lit(Lit::Bool(true)))],
@@ -299,7 +308,7 @@ impl Graph {
                             ret_local.clone_from(current_ret);
                             *current_ret = commands;
                             state.is_loop = true;
-                            if !contains_part(&ig, &next_part) {
+                            if !ig.contains(&part_key(&next_part)) {
                                 stack.clear();
                                 stack.push(next_part.clone());
                                 visited.clear();

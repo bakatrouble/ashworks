@@ -117,7 +117,37 @@ const PRINT_CLONE_BUDGET: u64 = 2_000_000;
 /// abort typed at this bound in ~10s instead of grinding
 /// to completion. 12M keeps ~2x headroom over the legit
 /// calibration point.
-const PRINT_PATH_BUDGET: u64 = 12_000_000;
+///
+/// The limit scales with graph size: legit reachability
+/// work (closure builds per branch context, cross-product
+/// common-part queries) grows with part count — measured
+/// complete bodies run up to ~9.4k charged steps per part
+/// (largest graphs included) — while blowup bodies run
+/// orders of magnitude beyond their part count. The
+/// allowance is `parts * PRINT_PATH_BUDGET_PER_PART`
+/// clamped to `[PRINT_PATH_BUDGET_MIN, PRINT_PATH_BUDGET_MAX]`;
+/// small bodies keep the original bound, and the clone
+/// budget above is unchanged (representation blowups trip
+/// there regardless of graph size).
+const PRINT_PATH_BUDGET_MIN: u64 = 12_000_000;
+const PRINT_PATH_BUDGET_PER_PART: u64 = 16_384;
+const PRINT_PATH_BUDGET_MAX: u64 = 256_000_000;
+
+thread_local! {
+    /// Active per-print path budget (set at `printGraph`
+    /// entry from the graph's part count; see above).
+    pub(crate) static PATH_BUDGET_LIMIT: std::cell::Cell<u64> =
+        const { std::cell::Cell::new(PRINT_PATH_BUDGET_MIN) };
+}
+
+/// Sets the active path budget for a top-level print over
+/// `parts` graph parts (see `PRINT_PATH_BUDGET_PER_PART`).
+pub(crate) fn set_path_budget_limit(parts: usize) {
+    let scaled = (parts as u64)
+        .saturating_mul(PRINT_PATH_BUDGET_PER_PART)
+        .clamp(PRINT_PATH_BUDGET_MIN, PRINT_PATH_BUDGET_MAX);
+    PATH_BUDGET_LIMIT.with(|limit| limit.set(scaled));
+}
 
 /// Raises the typed budget failure once either per-body
 /// work budget is spent (checked at the `printGraph` loop
@@ -129,7 +159,8 @@ pub(crate) fn check_print_budget() {
         return;
     }
     assert!(
-        cloned_items() <= PRINT_CLONE_BUDGET && path_steps() <= PRINT_PATH_BUDGET,
+        cloned_items() <= PRINT_CLONE_BUDGET
+            && path_steps() <= PATH_BUDGET_LIMIT.with(std::cell::Cell::get),
         "printGraph work budget exceeded."
     );
 }

@@ -233,76 +233,62 @@ pub fn leads_to(
         }
     }
     let part_index = gr.get_reachability_part_index(part);
-    // Transitive closure for this context, when built
-    //: answers every source in the built region;
-    // a miss for an unbuilt source falls through to the
-    // per-source cache / walk / closure-extension below.
-    if let Some(cached) = gr.closure_contains(
-        local_data,
-        from,
-        loops,
-        throw_states,
-        first_can_be_loop_continue,
-        part_index,
-    ) {
-        return cached;
-    }
-    if let Some(cached) = gr.cached_reachability_contains(
-        local_data,
-        from,
-        loops,
-        throw_states,
-        first_can_be_loop_continue,
-        part_index,
-    ) {
-        return cached;
-    }
-    // First miss in this effective context: build (or
-    // extend) the transitive closure once instead of
-    // paying a full walk per source (Java primes
-    // per source on its second query,
-    // `GraphPart.java:208-211` — the closure primes the
-    // whole context at once, so the first miss is the
-    // right trigger: first-miss walks in a fresh context
-    // are themselves full-region walks).
-    if gr.note_effective_miss() >= 1
-        && let Some(answer) = gr.closure_build_or_extend(
-            local_data,
-            from,
-            loops,
-            throw_states,
-            first_can_be_loop_continue,
-            part_index,
-        )
+    // Prepare the reachability context once for the
+    // whole query chain below (closure layers, per-source
+    // cache, priming): each helper used to re-run the
+    // full context match per question.
+    if gr
+        .prepare_closure_context(local_data, loops, throw_states)
+        .is_some()
     {
-        return answer;
-    }
-    if gr.should_cache_reachability(
-        local_data,
-        from,
-        loops,
-        throw_states,
-        first_can_be_loop_continue,
-    ) {
-        let reachable_parts = get_reachable_parts(
-            local_data,
-            gr,
-            code,
-            from,
-            loops,
-            throw_states,
-            first_can_be_loop_continue,
-        );
-        let result = reachable_parts.get(part_index);
-        gr.cache_reachability(
-            local_data,
-            from,
-            loops,
-            throw_states,
-            first_can_be_loop_continue,
-            reachable_parts,
-        );
-        return result;
+        // Transitive closure for this context, when built
+        //: answers every source in the built region;
+        // a miss for an unbuilt source falls through to the
+        // per-source cache / walk / closure-extension below.
+        if let Some(cached) =
+            gr.closure_contains_prepared(local_data, from, first_can_be_loop_continue, part_index)
+        {
+            return cached;
+        }
+        if let Some(cached) =
+            gr.cached_reachability_contains_prepared(from, first_can_be_loop_continue, part_index)
+        {
+            return cached;
+        }
+        // First miss in this effective context: build (or
+        // extend) the transitive closure once instead of
+        // paying a full walk per source (Java primes
+        // per source on its second query,
+        // `GraphPart.java:208-211` — the closure primes the
+        // whole context at once, so the first miss is the
+        // right trigger: first-miss walks in a fresh context
+        // are themselves full-region walks).
+        if gr.note_effective_miss() >= 1
+            && let Some(answer) = gr.closure_build_or_extend(
+                local_data,
+                from,
+                loops,
+                throw_states,
+                first_can_be_loop_continue,
+                part_index,
+            )
+        {
+            return answer;
+        }
+        if gr.should_cache_reachability_prepared(from, first_can_be_loop_continue) {
+            let reachable_parts = get_reachable_parts(
+                local_data,
+                gr,
+                code,
+                from,
+                loops,
+                throw_states,
+                first_can_be_loop_continue,
+            );
+            let result = reachable_parts.get(part_index);
+            gr.cache_reachability_prepared(from, first_can_be_loop_continue, reachable_parts);
+            return result;
+        }
     }
     let mut visited = VisitedGraphParts::new(code.size());
     has_path_to(

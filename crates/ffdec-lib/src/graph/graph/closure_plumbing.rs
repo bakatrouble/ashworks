@@ -3,6 +3,12 @@
 //! `reachability_plumbing.rs`): effective
 //! context resolution, closure query/build/store with
 //! LRU eviction over the total word cap.
+//!
+//! Storage is layered per effective context: each build
+//! (seeded at a query source) appends one layer whose
+//! sets are exact over its cone in its own region-local
+//! slot space; queries try layers until one answers
+//! exactly (set bit, or clear bit on a complete entry).
 
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::Graph;
@@ -25,27 +31,72 @@ impl Graph {
         first_can_be_loop_continue: bool,
         part_index: usize,
     ) -> Option<bool> {
+        self.prepare_closure_context(local_data, loops, throw_states)?;
+        self.closure_contains_prepared(local_data, from, first_can_be_loop_continue, part_index)
+    }
+
+    /// Resolves the current effective context (setting
+    /// `closure_eff_current`) for a subsequent prepared
+    /// query chain (`leadsTo` prepares once, then asks
+    /// closure/cache questions against the same slot).
+    pub(crate) fn prepare_closure_context(
+        &mut self,
+        local_data: &dyn BaseLocalData,
+        loops: &[LoopRef],
+        throw_states: &[ThrowState],
+    ) -> Option<usize> {
         self.closure_eff_current = None;
         self.prepare_reachability_cache(identity_addr(local_data), loops, throw_states);
         let slot = self.reachability_cache_index?;
         let effective = self.effective_id_for_slot(slot, local_data, loops, throw_states);
         self.closure_eff_current = Some(effective);
-        let closure_ref = self.closures.get(&effective)?;
-        let answer = self.closure_answer(
-            local_data,
-            closure_ref,
-            from,
-            first_can_be_loop_continue,
-            part_index,
-        );
+        Some(slot)
+    }
+
+    /// `closure_contains` after `prepare_closure_context`.
+    pub(crate) fn closure_contains_prepared(
+        &mut self,
+        local_data: &dyn BaseLocalData,
+        from: &GraphPartRef,
+        first_can_be_loop_continue: bool,
+        part_index: usize,
+    ) -> Option<bool> {
+        let effective = self.closure_eff_current?;
+        let layers = self.closures.get(&effective)?;
+        let mut answer: Option<bool> = None;
+        for layer in layers {
+            match self.closure_answer(
+                local_data,
+                layer,
+                from,
+                first_can_be_loop_continue,
+                part_index,
+            ) {
+                // A set bit is exact in every layer; a
+                // clear bit is exact only on complete
+                // entries (closure_answer already yields
+                // None for incomplete clears).
+                Some(true) => {
+                    answer = Some(true);
+                    break;
+                }
+                Some(false) => {
+                    answer = Some(false);
+                }
+                None => {}
+            }
+        }
         if answer.is_some() {
             self.closure_tick += 1;
             let tick = self.closure_tick;
-            if let Some(closure) = self.closures.get_mut(&effective) {
-                closure.last_used = tick;
+            if let Some(layers) = self.closures.get_mut(&effective) {
+                for layer in layers.iter_mut() {
+                    layer.last_used = tick;
+                }
             }
+            return answer;
         }
-        answer
+        None
     }
 
     /// Effective-context id for a reachability cache slot,
@@ -103,7 +154,7 @@ impl Graph {
     }
 
     /// Builds (first time) or extends (later, for sources
-    /// outside the built region) this context's transitive
+    /// outside the built regions) this context's transitive
     /// closure and answers the triggering query from it
     ///. `None` declines: per-source walks remain.
     pub fn closure_build_or_extend(
@@ -133,7 +184,7 @@ impl Graph {
 
     /// Reachable bit set for `from` via this context's
     /// closure, building/extending it when the entry is
-    /// outside the built region (replaces the
+    /// outside the built regions (replaces the
     /// full `getReachableParts` walk in branch handling,
     /// `Graph.java:5409`). `None` declines to walks.
     pub fn closure_reachable_bits(
@@ -149,11 +200,14 @@ impl Graph {
         let slot = self.reachability_cache_index?;
         let effective = self.effective_id_for_slot(slot, local_data, loops, throw_states);
         self.closure_eff_current = Some(effective);
-        if let Some(closure) = self.closures.get(&effective)
-            && let Some(bits) =
-                self.closure_bits_for(local_data, closure, from, first_can_be_loop_continue)
-        {
-            return Some(bits);
+        if let Some(layers) = self.closures.get(&effective) {
+            for layer in layers {
+                if let Some(bits) =
+                    self.closure_bits_for(local_data, layer, from, first_can_be_loop_continue)
+                {
+                    return Some(bits);
+                }
+            }
         }
         let built = self.build_closure_for_current(
             local_data,
@@ -165,11 +219,12 @@ impl Graph {
         self.closure_bits_for(local_data, &built, from, first_can_be_loop_continue)
     }
 
-    /// Builds/extends the current effective context's
-    /// closure seeded at `seed`, stores/merges it under
-    /// the word caps, and returns the built region (the
-    /// trigger query answers from it even when storage is
-    /// declined). `None` on abort (marked tried).
+    /// Builds a new closure layer for the current
+    /// effective context seeded at `seed`, stores it
+    /// under the word caps, and returns the built region
+    /// (the trigger query answers from it even when
+    /// storage is declined). `None` on abort (marked
+    /// tried).
     fn build_closure_for_current(
         &mut self,
         local_data: &dyn BaseLocalData,
@@ -179,37 +234,62 @@ impl Graph {
         first_can_be_loop_continue: bool,
     ) -> Option<crate::graph::graph::reachability_cache::ClosureData> {
         let effective = self.closure_eff_current?;
+        self.build_closure_for_current_as(
+            effective,
+            local_data,
+            seed,
+            loops,
+            throw_states,
+            first_can_be_loop_continue,
+            None,
+        )
+    }
+
+    /// `build_closure_for_current` for an explicit
+    /// effective context (general-first subset builds
+    /// pass the candidate's id + blocked-set override).
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "mirrors the leadsTo argument list; subset build kept whole"
+    )]
+    fn build_closure_for_current_as(
+        &mut self,
+        effective: usize,
+        local_data: &dyn BaseLocalData,
+        seed: &GraphPartRef,
+        loops: &[LoopRef],
+        throw_states: &[ThrowState],
+        first_can_be_loop_continue: bool,
+        blocked_override: Option<&[usize]>,
+    ) -> Option<crate::graph::graph::reachability_cache::ClosureData> {
         if self.closure_tried.contains(&effective) {
             return None;
         }
-        // Take the existing closure out while building the
-        // extension region (avoids cloning its whole map
-        // per build); it is put back below on every path.
-        let mut existing_closure = self.closures.remove(&effective);
-        let existing_words = existing_closure.as_ref().map_or(0, |closure| closure.words);
+        // Take the stored layers out while building (the
+        // build borrows `&mut self` for part indexing);
+        // they act as extension terminals and are put
+        // back with the new layer appended on every path.
+        let mut layers = self.closures.remove(&effective).unwrap_or_default();
+        let existing_words: usize = layers.iter().map(|layer| layer.words).sum();
         let built = self.build_closure_region(
             local_data,
             seed,
             loops,
             throw_states,
             first_can_be_loop_continue,
-            existing_closure.as_ref().map(|closure| &closure.by_node),
+            &layers,
+            blocked_override,
         );
         let Some(mut built) = built else {
-            if let Some(existing) = existing_closure {
-                self.closures.insert(effective, existing);
-            }
+            self.closures.insert(effective, layers);
             self.closure_tried.insert(effective);
             return None;
         };
-        // Store/merge unless the merged closure would
+        // Store as a new layer unless the context would
         // exceed the per-context cap; the built region
         // still answers the triggering query.
-        let merged_words = existing_words + built.words;
-        if merged_words > MAX_CLOSURE_WORDS_PER_CONTEXT {
-            if let Some(existing) = existing_closure {
-                self.closures.insert(effective, existing);
-            }
+        if existing_words + built.words > MAX_CLOSURE_WORDS_PER_CONTEXT {
+            self.closures.insert(effective, layers);
             self.closure_tried.insert(effective);
             return Some(built);
         }
@@ -217,16 +297,9 @@ impl Graph {
         self.closure_tick += 1;
         built.last_used = self.closure_tick;
         self.evict_closures_for(built_words, effective);
-        if let Some(mut existing) = existing_closure.take() {
-            existing.by_node.extend(built.by_node.clone());
-            existing.words = merged_words;
-            existing.last_used = self.closure_tick;
-            self.closure_words += built_words;
-            self.closures.insert(effective, existing);
-        } else {
-            self.closure_words += built_words;
-            self.closures.insert(effective, built.clone());
-        }
+        self.closure_words += built_words;
+        layers.push(built.clone());
+        self.closures.insert(effective, layers);
         Some(built)
     }
 
@@ -236,12 +309,18 @@ impl Graph {
     fn evict_closures_for(&mut self, need: usize, keep_effective: usize) {
         while self.closure_words + need > MAX_CLOSURE_WORDS_TOTAL {
             let mut victim: Option<(u64, usize, usize)> = None;
-            for (&effective, closure) in &self.closures {
+            for (&effective, layers) in &self.closures {
                 if effective == keep_effective {
                     continue;
                 }
-                if victim.is_none_or(|(used, _, _)| closure.last_used < used) {
-                    victim = Some((closure.last_used, effective, closure.words));
+                let used = layers
+                    .iter()
+                    .map(|layer| layer.last_used)
+                    .min()
+                    .unwrap_or(0);
+                let words: usize = layers.iter().map(|layer| layer.words).sum();
+                if victim.is_none_or(|(used_best, _, _)| used < used_best) {
+                    victim = Some((used, effective, words));
                 }
             }
             let Some((_, effective, words)) = victim else {
