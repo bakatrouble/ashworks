@@ -24,7 +24,7 @@ fn run_once(src: &str, all: bool) {
 }
 
 fn bench_one(label: &str, src: &str, all: bool) -> (u64, f64) {
-    // Warmup (grammar construction happens per call in the spike).
+    // Warmup (grammar construction happens per call in the bench).
     run_once(src, all);
     let mut iters: u64 = 0;
     let start = Instant::now();
