@@ -21,11 +21,10 @@
 //! the XFL format does not have (no SWF->TTF writer is
 //! landed; see FontExporter census row)). AS3 whole-SWF
 //! packs (incl. sound embed/linkage classes) are now
-//! emitted into `scripts/` by the converter, but the
-//! repo compiler does not yet consume `scripts/` packs
-//! (linker staging unwired), so recompiled sound chars
-//! remain timeline-placement sounds only — zero for
-//! the sample, which has no timeline placements (placement
+//! emitted into `scripts/` by the converter; the
+//! recompiled sound chars are the distinct placement
+//! sounds plus exported linkage sound media (the
+//! sample has no timeline placements; placement
 //! carriage itself is proven synthetically by
 //! `xfl_sound_placement_test`).
 
@@ -134,8 +133,8 @@ fn assert_kinds(orig: &ffdec_lib::flash::swf::Swf, re: &ffdec_lib::flash::swf::S
     assert_eq!(get("image"), reach.bitmaps.len(), "reachable bitmap chars");
     assert_eq!(
         get("sound"),
-        reach.sound_frames,
-        "timeline sound placements"
+        reach.sound_names.len(),
+        "sound chars (placements + linkage media)"
     );
     assert_eq!(get("font"), reach.dyn_faces.len(), "dynamic device fonts");
     // Shape tweens bake per-frame shapes; no morph chars.
@@ -170,6 +169,22 @@ fn assert_equivalence(
     assert_header(orig, re, document, gridded);
     assert_kinds(orig, re, reach);
     assert_abc(re, scripted_left, classes_len);
+}
+
+/// Whether the authored publish settings name a
+/// `DocumentClass` other than the derived
+/// `<pkg>.MainTimeline` (then the main timeline is
+/// owned from `scripts/*.as` and generates no class).
+fn authored_main_class(package: &ash_xfl::XflPackage) -> bool {
+    package
+        .parse_publish_settings()
+        .ok()
+        .flatten()
+        .and_then(|s| {
+            s.active()
+                .and_then(|p| p.flash.as_ref().and_then(|f| f.document_class.clone()))
+        })
+        .is_some_and(|dc| dc != format!("{}.MainTimeline", package.document_package_name()))
 }
 
 #[test]
@@ -257,9 +272,9 @@ fn sample_xfl_round_trip() {
         .count();
     assert!(gridded > 0, "scale-grid coverage present");
     // Expected classes: reachable scripted symbols + the
-    // document class when the main timeline is scripted.
-    let scripted_left =
-        scripted_remaining(&symbols, &reach) + usize::from(main_scripted(&document));
+    // document class when scripted and not authored-owned.
+    let scripted_left = scripted_remaining(&symbols, &reach)
+        + usize::from(main_scripted(&document) && !authored_main_class(&package));
 
     let d_open = t_phase.elapsed();
     t_phase = std::time::Instant::now();

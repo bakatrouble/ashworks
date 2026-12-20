@@ -170,7 +170,10 @@ pub(crate) struct Reach {
     pub(crate) static_kept: usize,
     pub(crate) bitmaps: HashSet<String>,
     pub(crate) dyn_faces: HashSet<String>,
-    pub(crate) sound_frames: usize,
+    /// Distinct sound-media names expected as
+    /// `DefineSound` chars: closure frame placements
+    /// plus exported linkage sound media.
+    pub(crate) sound_names: HashSet<String>,
 }
 
 fn walk_element(
@@ -255,8 +258,8 @@ fn walk_timeline_reach(
         seen: &mut HashSet<usize>,
     ) {
         for fr in &layer.frames {
-            if fr.raw_attrs.contains_key("soundName") {
-                reach.sound_frames += 1;
+            if let Some(name) = fr.raw_attrs.get("soundName") {
+                reach.sound_names.insert(name.clone());
             }
             for el in &fr.elements {
                 walk_element(el, by_name, faces, reach, work, seen);
@@ -271,10 +274,20 @@ fn walk_timeline_reach(
     }
 }
 
-/// Reachable-from-main closure over the converted
-/// model: symbols, dynamic/static-kept texts, bitmap
+/// Reachable closure over the converted model:
+/// symbols reachable from the main timeline, plus
+/// exported linkage symbols and their transitive
+/// instance closure (Flash publish defines the whole
+/// exported linkage library, placed or not — symbols
+/// only instantiated from code still emit chars, with
+/// their nested dependencies). Linkage criteria are
+/// derived here from the XFL attrs (`linkageClassName`
+/// present and non-empty, `linkageExportForAS` not
+/// `"false"`), independent of the lowering code under
+/// test. Also counts dynamic/static-kept texts, bitmap
 /// paths (instances + fills), dynamic faces, and
-/// timeline sound placements.
+/// sound-char names (placements + linkage media)
+/// over the same closure.
 pub(crate) fn reachable(document: &ash_xfl::DomDocument, symbols: &[ash_xfl::SymbolItem]) -> Reach {
     let by_name: HashMap<String, usize> = symbols
         .iter()
@@ -286,6 +299,31 @@ pub(crate) fn reachable(document: &ash_xfl::DomDocument, symbols: &[ash_xfl::Sym
     let (mut work, mut seen) = (Vec::new(), HashSet::new());
     if let Some(main) = document.timelines.first() {
         walk_timeline_reach(main, &by_name, &faces, &mut reach, &mut work, &mut seen);
+    }
+    // Seed exported linkage symbols (Flash publish
+    // force-lowers the exported library); the worklist
+    // loop below walks their timelines transitively.
+    for (i, s) in symbols.iter().enumerate() {
+        if linkage_class_name(&s.linkage_attrs).is_some()
+            && let Some(name) = &s.name
+        {
+            reach.syms.insert(name.clone());
+            if seen.insert(i) {
+                work.push(i);
+            }
+        }
+    }
+    // Exported linkage sound media force-allocate
+    // `DefineSound` chars (Flash publish defines the
+    // exported media library, placed or not), deduped
+    // by media name against placement sounds.
+    for item in &document.media {
+        if item.kind == ash_xfl::MediaKind::Sound
+            && linkage_class_name(&item.raw_attrs).is_some()
+            && let Some(name) = &item.name
+        {
+            reach.sound_names.insert(name.clone());
+        }
     }
     while let Some(i) = work.pop() {
         if let Some(tl) = &symbols[i].timeline {
@@ -305,12 +343,35 @@ pub(crate) fn main_total_frames(document: &ash_xfl::DomDocument) -> usize {
     total
 }
 
+/// Exported linkage class of a symbol from its XFL
+/// attrs (`linkageClassName` present/non-empty and
+/// `linkageExportForAS` not `"false"`), derived here
+/// from the source model.
+fn linkage_class_name(attrs: &ash_xfl::RawAttrs) -> Option<String> {
+    let exported = attrs
+        .get("linkageExportForAS")
+        .is_none_or(|v| !v.trim().eq_ignore_ascii_case("false"));
+    if !exported {
+        return None;
+    }
+    attrs
+        .get("linkageClassName")
+        .map(|v| v.trim().to_string())
+        .filter(|v| !v.is_empty())
+}
+
+/// Scripted symbols that generate a timeline class
+/// during lowering: reachable, frame-scripted, and
+/// not linkage-owned (linkage classes are authored in
+/// `scripts/*.as` and compiled externally — no
+/// generated twin).
 pub(crate) fn scripted_remaining(symbols: &[ash_xfl::SymbolItem], reach: &Reach) -> usize {
     symbols
         .iter()
         .filter(|s| {
             // Classes record only for lowered (reachable) symbols.
             reach.syms.contains(s.name.as_deref().unwrap_or(""))
+                && linkage_class_name(&s.linkage_attrs).is_none()
                 && s.timeline.as_ref().is_some_and(|tl| {
                     let mut found = false;
                     walk_frames(tl, &mut |fr| {
