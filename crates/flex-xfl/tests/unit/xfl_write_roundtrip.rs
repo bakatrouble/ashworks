@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Writer round-trips (lane=xfl slice B): a
+//! Writer round-trips: a
 //! document + symbol exercising shape
 //! interiors, text, filters, linkage attrs,
 //! folders and a component payload survive
@@ -255,7 +255,7 @@ fn assert_parsed_frame(parsed: &DomDocument) {
 
 #[test]
 fn genco_xml_escaping_diffs_are_benign_and_parse_equal() {
-    // Genco-xml migration (FLEX-232): the only
+    // Genco-xml migration: the only
     // byte diffs vs the hand-rolled escapers are
     // `'` raw in attributes (was `&#x27;`) and
     // `\r` as `&#xD;` in text (was a raw CR,

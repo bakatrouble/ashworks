@@ -14,8 +14,8 @@
 //! a pool of one worker, and `jobs > 1` caps the
 //! pool at that many workers. Every seam executes
 //! on the resolved pool at every value — no serial
-//! fallback, tiny inputs included (FLEX-253
-//! superseding directive; cached pools amortize
+//! fallback, tiny inputs included (superseding directive;
+//! cached pools amortize
 //! the trivial empty/singleton installs). Pool
 //! build failure panics immediately — no retry, no
 //! inline fallback.
@@ -28,7 +28,7 @@ static POOLS: LazyLock<Mutex<HashMap<usize, Arc<rayon::ThreadPool>>>> =
 
 #[expect(
     clippy::expect_used,
-    reason = "FLEX-253: pool build failure is a hard internal error, never a retry or inline fallback"
+    reason = "pool build failure is a hard internal error, never a retry or inline fallback"
 )]
 fn cached_pool(threads: usize) -> Arc<rayon::ThreadPool> {
     if let Ok(map) = POOLS.lock()
@@ -40,7 +40,7 @@ fn cached_pool(threads: usize) -> Arc<rayon::ThreadPool> {
         rayon::ThreadPoolBuilder::new()
             .num_threads(threads)
             .build()
-            .expect("FLEX-253: thread pool build failed; refusing inline fallback"),
+            .expect("thread pool build failed; refusing inline fallback"),
     );
     if let Ok(mut map) = POOLS.lock() {
         map.insert(threads, Arc::clone(&pool));

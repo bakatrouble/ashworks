@@ -1,8 +1,7 @@
 //! Parallel write/resolve at jobs=4: duplicate href
 //! last-wins, first errors in symbol/include order,
-//! and partial trees on write error. (The serial-vs-
-//! parallel tree/error equality asserts were cut by
-//! FLEX-261.)
+//! and partial trees on write error. (The serial-vs-parallel
+//! tree/error equality asserts are not repeated here.)
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;

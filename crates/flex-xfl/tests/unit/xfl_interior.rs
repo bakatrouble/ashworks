@@ -1,4 +1,4 @@
-//! Morph-token / alternate-edge parse tests (slice I).
+//! Morph-token / alternate-edge parse tests.
 
 use super::xfl::{scratch, write_zip};
 use flex_xfl::XflPackage;
