@@ -1,4 +1,4 @@
-//! Flat-TOML -> `flex.toml` value pins (FLEX-162): typed
+//! Flat-TOML -> `flex.toml` value pins: typed
 //! conversions, alias-resolution warnings, uncovered warn-and-omit,
 //! target attachment, and malformed-value hard errors.
 

@@ -1,5 +1,5 @@
 //! Java argv normalization, originally in `mxmlc` (`cli/args.rs`),
-//! via slice 1's `flex-config-cli`, now here with behavior identical
+//! via 's `flex-config-cli`, now here with behavior identical
 //! to the original: single-dash long spellings (`-output=x`,
 //! `-compiler.debug`) are rewritten to the two-dash forms clap
 //! expects, Java `+=` append markers are stripped, and the scalar
@@ -11,8 +11,7 @@
 //! code to call (see `group.rs`); `mxmlc` (and later `compc`
 //! via [`normalize_with_flags`]) consume it from here.
 
-/// Long flags the Java launcher spells with one dash (`mxmlc` table,
-/// copied verbatim from `mxmlc-cli/src/cli/args.rs`).
+/// Long flags the Java launcher spells with one dash (`mxmlc` table).
 pub const JAVA_LONG_FLAGS: &[&str] = &[
     "version",
     "help",
@@ -174,7 +173,6 @@ pub fn normalize_with_flags(args: &[String], long_flags: &[&str]) -> Vec<String>
 
 /// List-valued config variables (`ConfigurationInfo` "infinite list");
 /// space-separated spellings are rejected (`AmbiguousParse`).
-/// Copied verbatim from `mxmlc-cli/src/cli/args.rs`.
 pub const LIST_VARS: &[(&str, &str)] = &[
     ("locale", "compiler.locale"),
     ("compiler.locale", "compiler.locale"),
@@ -262,7 +260,7 @@ fn split_locale_value(value: &str) -> Vec<String> {
 /// alias of `compiler.locale` (`getAliases` at `:339`); `+=`
 /// marks append (`:145-152`); space form consumes following
 /// non-argument tokens (here exactly one, matching both CLIs' clap
-/// surfaces — Java accumulates more, see the FLEX-163 doc entry);
+/// surfaces — Java accumulates more, see the doc entry);
 /// `--` ends option processing; `+token` forms consume their value.
 /// Empty values (bare flag, `-locale=`) yield empty occurrences,
 /// which the locale fold treats as the Java clear/reset case.
@@ -330,7 +328,7 @@ pub fn scan_locale_occurrences(args: &[String]) -> Vec<crate::LocaleOccurrence> 
 /// Split repeatable comma-separated multi-value args (`-source-path=foo,bar`
 /// plus `-source-path baz`): `None` when the flag was never given (layer
 /// falls through to the config), `Some` (possibly empty, as in Java
-/// `-locale=`) otherwise. Copied from `mxmlc-cli/src/cli/args.rs`.
+/// `-locale=`) otherwise.
 #[must_use]
 pub fn split_multi(values: &[String]) -> Option<Vec<String>> {
     if values.is_empty() {

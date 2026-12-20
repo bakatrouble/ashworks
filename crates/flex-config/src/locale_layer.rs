@@ -13,8 +13,8 @@
 //! - `-locale=` (empty `=` value) never reaches `setVar`:
 //!   `CommandLineConfigurator` calls `clearVar` instead
 //!   (`CommandLineConfigurator.java:177` in the SDK tree; verified by
-//!   `-dump-config` probes, see `docs/workflow/config-crate.md`
-//!   FLEX-163 entry). A bare `-locale`
+//!   `-dump-config` probes, see
+//!    entry). A bare `-locale`
 //!   commits one empty value list, with the same net effect.
 //!
 //! Net rule per layer (probed against reference `mxmlc`/`compc`

@@ -35,7 +35,7 @@ pub struct CliOverrides {
     pub benchmark: Option<bool>,
     /// `-benchmark-compiler-details` raw Java int (top-level var).
     pub benchmark_compiler_details: Option<i64>,
-    // Slice-2 (FLEX-316): the 60 compiler-affecting gap options.
+    // Slice-2: the 60 compiler-affecting gap options.
     // `None` = flag absent = keep lower layer, as above; lists are
     // the derive groups' occurrence strings.
     pub compress: Option<bool>,
@@ -192,7 +192,7 @@ impl FlexConfig {
         self.apply_cli_sections(cli);
     }
 
-    /// Slice-2 (FLEX-316) CLI arms, split from `apply_cli`
+    /// Slice-2 CLI arms, split from `apply_cli`
     /// for the line cap.
     fn apply_cli_sections(&mut self, cli: &CliOverrides) {
         let c = &mut self.compiler;

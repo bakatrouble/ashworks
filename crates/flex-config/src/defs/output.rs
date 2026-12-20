@@ -6,10 +6,10 @@
 //! They are two groups, not one, because consumers legitimately
 //! separate them: the modern `flex` subcommands `check` and
 //! `dump-config` take `--target-player` without an SWF `--output`
-//! (FLEX-160), while `mxmlc`/`compc` compose both. `-link-report`
+//!, while `mxmlc`/`compc` compose both. `-link-report`
 //! stays per-consumer: `mxmlc`'s `Option<PathBuf>` rejects an
 //! empty `--link-report=` value while `compc`'s `Option<String>`
-//! accepts it (slice-3a probe evidence).
+//! accepts it (a probe evidence).
 
 use flex_config_derive::FlexConfig;
 

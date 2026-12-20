@@ -1,4 +1,4 @@
-//! Dump arms for the FLEX-316 slice-2 top-level sections
+//! Dump arms for the top-level sections
 //! (movie defaults, SWC/RSL, metadata, flat singles): see
 //! `dump_sections` for the guarding rules.
 

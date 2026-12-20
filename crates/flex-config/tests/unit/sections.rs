@@ -1,4 +1,4 @@
-//! Slice-2 section typing (FLEX-316): defaults, file layer,
+//! Slice-2 section typing: defaults, file layer,
 //! CLI precedence, dump rendering, and the shipped SDK
 //! `flex-config.xml` parsing through the extended model.
 

@@ -1,4 +1,4 @@
-//! FLEX-163 `compiler.locale` layering tests (split from `config.rs`
+//!  `compiler.locale` layering tests (split from `config.rs`
 //! for the layout cap): expectations are the reference
 //! `mxmlc`/`compc -dump-config` probe outcomes (4.16.1) folded by
 //! `cfgLocale` (`CompilerConfiguration.java:1249-1252`) over the

@@ -135,7 +135,7 @@ fn full_schema_child_config_and_single_string_are_accepted() {
         .expect("schema child config and string var must pass");
 }
 
-// FLEX-309 audit pins: these two vars are NOT live in Java reflection
+//  audit pins: these two vars are NOT live in Java reflection
 // (their cfg setters sit inside Java block comments;
 // ConfigurationBuffer.isValidVar == false, probed against the bin-SDK
 // mxmlc.jar). They remain accepted here via the disclosed baseline
@@ -209,7 +209,7 @@ fn hidden_schema_var_is_accepted() {
 }
 
 // ---------------------------------------------------------------------------
-// FLEX-84: ConfigurationBuffer error fidelity. Each case below is synthetic
+// ConfigurationBuffer error fidelity. Each case below is synthetic
 // and fails against the pre-port walker.
 
 #[test]

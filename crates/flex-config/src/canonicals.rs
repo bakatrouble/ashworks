@@ -1,15 +1,15 @@
-//! Covered-canonical roster for [`super::FlexConfig`] (FLEX-316
-//! slice 2): the `FlexConfig::TYPED_CANONICALS` table, split
+//! Covered-canonical roster for [`super::FlexConfig`] (
+//!): the `FlexConfig::TYPED_CANONICALS` table, split
 //! out for the layout cap. The gap test in `flex-compiler`
 //! holds it against the live `OptionDef` tables.
 
 use super::FlexConfig;
 
 impl FlexConfig {
-    /// Every canonical this model types (FLEX-316 slice 2): the
+    /// Every canonical this model types: the
     /// original covered subset plus the 60 compiler-affecting
     /// (`A`-category) gap canonicals from
-    /// `docs/workflow/compile-api-spike.md` §2. The driver-knob
+    ///  The driver-knob
     /// (`B`-category) canonicals stay front-end state. A
     /// `flex-compiler` test holds this list against the live
     /// `OptionDef` tables so new options cannot drift untyped.

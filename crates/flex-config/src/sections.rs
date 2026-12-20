@@ -1,6 +1,6 @@
 //! Typed sections of [`super::FlexConfig`] beyond the original
-//! covered subset (FLEX-316 slice 2): every compiler-affecting
-//! (`A`-category, `docs/workflow/compile-api-spike.md` §2) mxmlc
+//! covered subset: every compiler-affecting
+//! (`A`-category) mxmlc
 //! canonical the model did not type, grouped by the Java
 //! `flex-config.xml` schema section it lives in. Defaults mirror
 //! the Java field defaults (cited per field); lists default empty
@@ -55,7 +55,7 @@ pub struct CompilerSection {
     /// `CompilerConfiguration.java:1355-1377`): the target runtime is
     /// a mobile device (airmobile preset sets it; selects the FXG
     /// mobile parser profile in Java — port FXG consumption tracked
-    /// in `docs/workflow/air-targets.md`).
+    /// as a gap).
     pub mobile: Tracked<bool>,
     /// `compiler.compress` (field default true,
     /// `CompilerConfiguration.java:702`).

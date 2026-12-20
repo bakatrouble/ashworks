@@ -1,7 +1,6 @@
-//! Dump arms for the FLEX-316 slice-2 `compiler` section
+//! Dump arms for the  `compiler` section
 //! (see `super::sections`): every renderer is guarded on
-//! `source != Defaults`, so a config that never sets a slice-2
-//! variable dumps byte-identically to the pre-slice template
+//! `source != Defaults`, so a config that never sets a //! variable dumps byte-identically to the pre-slice template
 //! rendering. Application split: compiler arms here, top-level
 //! arms in `dump_top`, renderers in `dump_helpers`.
 
@@ -12,7 +11,7 @@ use super::dump_helpers::{
 use super::file::switch_bool;
 use super::{FlexConfig, Source, Tracked};
 
-/// Dump arms for every slice-2 variable (see module doc).
+/// Dump arms for every variable (see module doc).
 pub(crate) fn apply(out: &mut String, config: &FlexConfig) {
     apply_compiler_bools(out, config);
     apply_compiler_strings(out, config);

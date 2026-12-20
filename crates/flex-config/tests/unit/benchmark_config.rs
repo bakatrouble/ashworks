@@ -1,5 +1,5 @@
-//! Top-level `<benchmark>` / `<benchmark-compiler-details>` layering
-//! (FLEX-74 slice 12): Java field defaults false/0
+//! Top-level `<benchmark>` / `<benchmark-compiler-details>` layering:
+//! Java field defaults false/0
 //! (`Configuration.java:368,393`), file layer sets them, CLI layer
 //! wins in both directions.
 

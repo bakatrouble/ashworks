@@ -1,4 +1,4 @@
-//! Shared-definition smoke tests (FLEX-152 slice 3a): the groups
+//! Shared-definition smoke tests: the groups
 //! lifted into `flex_config::defs` parse standalone with the same
 //! shapes both CLIs accept, and carry the cross-surface metadata
 //! (env fallback, possible values) the derive generates.

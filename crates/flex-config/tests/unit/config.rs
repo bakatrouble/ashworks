@@ -23,7 +23,7 @@ const MINIMAL_XML: &str = r#"<?xml version="1.0"?>
   </library-path>
    </compiler>
    <metadata>
-  <title>Ignored by the spike subset</title>
+  <title>Ignored</title>
    </metadata>
 </flex-config>
 "#;

@@ -85,7 +85,7 @@ pub(crate) fn parse_int(name: &str, raw: &str) -> Result<i64, ConfigError> {
 
 // `flex-config.xml` file model (serde shape for the covered subset).
 //
-// Serde structs ignore unknown elements by default, which is how the spike
+// Serde structs ignore unknown elements by default, which is how the port
 // tolerates full-size SDK config files while only modeling a few fields.
 // ---------------------------------------------------------------------------
 

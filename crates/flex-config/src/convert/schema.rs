@@ -11,7 +11,7 @@
 //! key takes in the project schema (`mxmlc`'s `COMPILER_KEYS`
 //! in `cli/project/schema.rs`, mirrored by `CompilerOptions` in
 //! `cli/project/types.rs`). The typed mismatches from
-//! `docs/workflow/config-crate.md`'s slice-3 map live here as
+//! 's map live here as
 //! shapes: `swf-version`/`default-frame-rate` (flat string <->
 //! project integer), `default-background-color` (flat hex/dec
 //! string <-> project `u32`), `default-size`/

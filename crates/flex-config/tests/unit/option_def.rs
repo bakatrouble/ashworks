@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-310 phase 0/1 tests: derive-emitted `OptionDef` rows
+//!  phase 0/1 tests: derive-emitted `OptionDef` rows
 //! agree with `FieldMeta` on the shared defs groups, and the
 //! TOML/env/merge interpreters over those rows match the
 //! generated serde/env/merge surfaces.

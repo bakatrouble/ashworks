@@ -2,7 +2,7 @@
 //! definition): the Rust-port `--diagnostics-format` extension
 //! flag, identical in both drivers (possible values
 //! `text`/`json`/`sarif`/`pretty`/`short`). `pretty`/`short`
-//! are the modern `flex` renderings (FLEX-325): the
+//! are the modern `flex` renderings: the
 //! compatibility drivers accept them and keep legacy text
 //! (their contract), while the modern front end intercepts
 //! the captured text and re-renders it. The port-only mxmlc `--check` flag is

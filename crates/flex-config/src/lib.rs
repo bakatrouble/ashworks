@@ -21,7 +21,7 @@
 //!   `show-deprecation-warnings`, `warnings`,
 //!   `keep-generated-actionscript`, `allow-source-path-overlap`,
 //!   `keep-as3-metadata` (list), `locale` (list), `library-path`
-//!   (list), `mobile`), the FLEX-316 slice-2 sections
+//!   (list), `mobile`), the sections
 //!   ([`MovieDefaultsSection`], [`SwcRslSection`],
 //!   [`MetadataSection`], [`OptimizerSection`]) and the remaining
 //!   compiler-affecting singles/lists — the full covered set is
@@ -254,7 +254,7 @@ impl FlexConfig {
             )?;
             // `<locale>` occurrences (repeated elements and
             // `append="true"` included) fold with the Java rule in
-            // `locale_layer` (FLEX-163); hand-scanned like
+            // `locale_layer`; hand-scanned like
             // `keep-as3-metadata` because the serde model collapses
             // repeated elements (and rejected them as duplicates).
             let locale_occurrences = locale_layer::scan_locale_occurrences(xml);

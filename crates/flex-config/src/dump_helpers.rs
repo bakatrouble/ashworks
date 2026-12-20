@@ -1,4 +1,4 @@
-//! Shared dump renderers for the FLEX-316 slice-2 sections
+//! Shared dump renderers for the sections
 //! (see [`super::sections`]): guarded usage->element switches
 //! and element-form replacements. Split from `dump_sections`
 //! for the layout cap; application lives in `dump_sections`

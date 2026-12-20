@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Interpreters over [`OptionDef`] rows (FLEX-310 phase 1):
+//! Interpreters over [`OptionDef`] rows (phase 1):
 //! the flat-TOML loader, the env layer, and buffer merge.
-//! Productionised from the `flex-config-table-spike` prototype
+//! Productionised from the option-table prototype
 //! (`toml_env.rs`/`buffer.rs`) with the full production kind
 //! set; semantics match the generated serde/env/merge glue
 //! they will incrementally replace (unknown TOML keys are
@@ -19,7 +19,7 @@ use crate::option_def::{Merge, OptionDef, ValueKind};
 
 /// Which layer set a value. Precedence order is declaration
 /// order: `Default < File < Toml < Env < Cli` (the crate's
-/// resolution order, `docs/workflow/config-crate.md`).
+/// resolution order).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Layer {
     /// Baked-in defaults.

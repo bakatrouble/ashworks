@@ -1,5 +1,4 @@
-//! File-layer model and application for the FLEX-316 slice-2
-//! sections (see [`super::sections`]): serde shapes mirror the
+//! File-layer model and application for the  //! sections (see [`super::sections`]): serde shapes mirror the
 //! Java `flex-config.xml` schema (child-element names from the
 //! strict schema table, `strict/schema.generated.rs`), and
 //! [`super::FlexConfig::apply_file_sections`] folds one parsed
@@ -15,7 +14,7 @@ use super::file_shapes::{
 use super::{ConfigError, FlexConfig, Source, TokenContext, Tracked};
 
 impl FlexConfig {
-    /// File layer for the slice-2 sections (compiler additions
+    /// File layer for the sections (compiler additions
     /// and the non-`compiler` sections). Runs before the original
     /// `compiler` block in `apply_file`; the sections are
     /// disjoint, so layering order inside one file is immaterial.

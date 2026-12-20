@@ -1,5 +1,5 @@
-//! `flex.toml` -> flat TOML conversion and both round-trips
-//! (FLEX-162): preferred flat spellings, target folding, lossy
+//! `flex.toml` -> flat TOML conversion and both round-trips:
+//! preferred flat spellings, target folding, lossy
 //! pins, reverse warnings/errors.
 
 use flex_config::convert::{flat_to_project, project_to_flat};

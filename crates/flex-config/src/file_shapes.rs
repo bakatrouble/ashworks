@@ -1,4 +1,4 @@
-//! Serde sub-shapes for the FLEX-316 slice-2 file sections
+//! Serde sub-shapes for the file sections
 //! (composite wrappers: pairs, frames, licenses, metadata,
 //! RSL paths, fonts/mxml/namespaces). Split from
 //! `file_sections` for the layout cap.

@@ -1,4 +1,4 @@
-//! Java argv normalization runtime (FLEX-152 slice 2): token
+//! Java argv normalization runtime: token
 //! rewriting, `AmbiguousParse` verdicts, and `split_multi` — the
 //! generic machinery the `FlexConfig` derive generates against
 //! (it lives here because a proc-macro crate cannot export
@@ -153,11 +153,11 @@ fn ambiguous_parse_triggers() {
 
 #[test]
 fn dotted_single_and_double_dash_agree() {
-    // FLEX-161: `-compiler.x` and `--compiler.x` normalize to the
+    // `-compiler.x` and `--compiler.x` normalize to the
     // same token (Java `CommandLineConfigurator.java:143` treats
     // one/two dashes alike); the derive's clap alias then resolves
     // leaf and dotted spellings onto one field. The leaf
-    // `library-path` token (a real mxmlc alias since FLEX-161)
+    // `library-path` token (a real mxmlc alias since)
     // keeps its `LIST_VARS` ambiguity verdict.
     for dotted in ["compiler.debug", "compiler.source-path", "compiler.locale"] {
         let single = format!("-{dotted}");

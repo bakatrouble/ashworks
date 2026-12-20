@@ -13,7 +13,7 @@
 //! `flex-config.xml` shape). Divergences found while adapting (root
 //! qualification, `ignoreUnknownItems`, child `file-path`, repeated
 //! non-`allowMultiple` vars, manifest-file existence at commit) are
-//! recorded in `docs/workflow/probe-adaptation.md`, utilconf slice.
+//! recorded in , utilconf slice.
 
 use std::path::PathBuf;
 

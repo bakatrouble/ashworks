@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Runtime option-table row (FLEX-310 phase 0/1, productionised
-//! from the `flex-config-table-spike` prototype design,
-//! `docs/workflow/config-option-table.md` §4).
+//! Runtime option-table row (productionised from the
+//! option-table prototype).
 //!
 //! The derive emits one [`OptionDef`] per `#[flex(...)]` field
 //! (`FlexConfigGroup::option_defs`); the TOML/env/merge
@@ -76,7 +75,7 @@ pub enum Merge {
     /// Lists extend with deduplication (`compiler.keep-as3-metadata`).
     UnionList,
     /// Lists replace when the upper layer is non-empty
-    /// (`compiler.locale`, FLEX-163).
+    /// (`compiler.locale`).
     ReplaceListWhenNonEmpty,
 }
 

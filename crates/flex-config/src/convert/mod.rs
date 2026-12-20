@@ -1,11 +1,11 @@
-//! Flat-TOML <-> `flex.toml` conversion (FLEX-162): the library
+//! Flat-TOML <-> `flex.toml` conversion: the library
 //! machinery between the generated `#[flex(...)]` definitions'
 //! flat serde surface and the `flex.toml` project form. The flat
 //! form is the derive-generated serde keys of the consumer groups
 //! (`toml` names mirroring the CLI flags, dotted spellings quoted:
 //! `"compiler.library-path"`); the project form is the grouped
 //! schema of `mxmlc`'s `cli/project/types.rs` (`[project]`,
-//! `[compiler]`, `[[target]]`). See `docs/workflow/config-crate.md`,
+//! `[compiler]`, `[[target]]`). See ,
 //! "Slice 3b" for the field map.
 //!
 //! The conversion is value-level and metadata-driven: the caller

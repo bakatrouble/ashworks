@@ -296,7 +296,8 @@ pub fn default_theme_for(flexlib: &str) -> String {
 // boundary the CLI stages against — implement it with the real `ResourceBundlePath`
 // + `I18nUtils` wiring (`getGeneratedResourceModule`,
 // `codegenCompiledResourceBundleInfo`) and call
-// `stage_properties_bundles` (in `mxmlc-cli/src/staging.rs`) for the
+// `stage_properties_bundles` (in `flex-compiler`'s
+// `mxmlc::staging::env`) for the
 // directory side. `flex-config` will never stage bundles as compilation
 // roots itself.
 
