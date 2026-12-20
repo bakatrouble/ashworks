@@ -4,6 +4,7 @@
 //! Java overrides `operandToString` for large
 //! integer operands (hex form); ported in `append_to`.
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -85,11 +86,8 @@ impl GraphTargetItem for BitNotAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
-        out.append(&self.unary.operator);
-        match self.unary.get_value() {
-            Some(value) => {
-                let hex = value
+        let value_toks: genco_lang_as3::Tokens = if let Some(value) = self.unary.get_value() {
+            let hex = value
                     .as_any()
                     .downcast_ref::<crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item>()
                     .and_then(|int_item| {
@@ -103,21 +101,17 @@ impl GraphTargetItem for BitNotAvm2Item {
                             None
                         }
                     });
-                match hex {
-                    Some(hex) => {
-                        out.append("0x");
-                        out.append(&hex);
-                    }
-                    None => {
-                        out.append(value.tokens(local_data).into_as3());
-                    }
-                }
+            if let Some(hex) = hex {
+                let text = format!("0x{hex}");
+                quote!($text)
+            } else {
+                value.tokens(local_data).into_as3()
             }
-            None => {
-                out.append("null");
-            }
-        }
-        ItemTokens::As3(out)
+        } else {
+            quote!(null)
+        };
+        let operator = &self.unary.operator;
+        ItemTokens::As3(quote!($operator$value_toks))
     }
 
     #[expect(

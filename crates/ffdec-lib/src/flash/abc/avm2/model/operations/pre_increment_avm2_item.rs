@@ -6,6 +6,7 @@
 //! `toSource` via `AssignableAVM2Item` deferred with
 //! the parser/script slice.
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -106,9 +107,7 @@ impl GraphTargetItem for PreIncrementAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
-        out.append(self.unary.tokens_unary(local_data).into_as3());
-        ItemTokens::As3(out)
+        ItemTokens::As3(quote!($(self.unary.tokens_unary(local_data).into_as3())))
     }
 
     fn has_side_effect(&self) -> bool {

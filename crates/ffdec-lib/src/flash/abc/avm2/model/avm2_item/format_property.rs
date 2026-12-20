@@ -24,6 +24,7 @@
 //! (printing takes `&self`); `mustStayIntact1` returns
 //! false until `ExceptionAVM2Item` (clauses) ports.
 
+use genco::quote;
 use std::collections::HashSet;
 
 use crate::flash::abc::avm2::model::find_property_avm2_item::FindPropertyAvm2Item;
@@ -171,7 +172,6 @@ pub fn format_property_tokens(
     is_static: bool,
     null_condition: bool,
 ) -> ItemTokens {
-    let mut out = genco_lang_as3::Tokens::new();
     let mut empty = through_duplicate_ref(object)
         .as_any()
         .downcast_ref::<FindPropertyAvm2Item>()
@@ -210,21 +210,22 @@ pub fn format_property_tokens(
         effective_name = fp.property_name.as_ref();
     }
 
+    let mut head: Option<genco_lang_as3::Tokens> = None;
     if !empty {
         let object_tokens = object.tokens(local_data);
+        let renders_empty = object_tokens.renders_empty();
         if object.get_precedence() > PRECEDENCE_PRIMARY
             || object
                 .as_any()
                 .downcast_ref::<IntegerValueAvm2Item>()
                 .is_some()
         {
-            out.append("(");
-            out.append(object_tokens.into_as3());
-            out.append(")");
-        } else if object_tokens.renders_empty() {
+            let object_tokens = object_tokens.into_as3();
+            head = Some(quote!(($object_tokens)));
+        } else if renders_empty {
             empty = true;
         } else {
-            out.append(object_tokens.into_as3());
+            head = Some(object_tokens.into_as3());
         }
     }
 
@@ -244,35 +245,29 @@ pub fn format_property_tokens(
             );
             parent_type = Some(TypeItem::from_chain(chain));
         }
-        if let Some(qualifier) = get_shadowed_trait_qualifier(local_data, effective_name) {
-            out.append(&qualifier);
-            out.append(".");
-        }
-        match effective_name
+        let qualifier_toks: Option<genco_lang_as3::Tokens> =
+            get_shadowed_trait_qualifier(local_data, effective_name)
+                .map(|qualifier| quote!($qualifier.));
+        // Java casts here for the name; unreachable when
+        // `empty` came from a findproperty chain. Defensive
+        // plain printing where Java would throw.
+        let name_toks: genco_lang_as3::Tokens = if let Some(full) = effective_name
             .as_any()
-            .downcast_ref::<FullMultinameAvm2Item>()
-        {
-            Some(full) => {
-                out.append(
-                    full.tokens_full(
-                        local_data,
-                        false,
-                        parent_type
-                            .as_ref()
-                            .map(|item| item as &dyn GraphTargetItem),
-                        is_static,
-                    )
-                    .into_as3(),
-                );
-            }
-            // Java casts here; unreachable when `empty`
-            // came from a findproperty chain. Defensive
-            // plain printing where Java would throw.
-            None => {
-                out.append(effective_name.tokens(local_data).into_as3());
-            }
-        }
-        return ItemTokens::As3(out);
+            .downcast_ref::<FullMultinameAvm2Item>(
+        ) {
+            full.tokens_full(
+                local_data,
+                false,
+                parent_type
+                    .as_ref()
+                    .map(|item| item as &dyn GraphTargetItem),
+                is_static,
+            )
+            .into_as3()
+        } else {
+            effective_name.tokens(local_data).into_as3()
+        };
+        return ItemTokens::As3(quote!($qualifier_toks$name_toks));
     }
 
     if let Some(full) = effective_name
@@ -328,12 +323,9 @@ pub fn format_property_tokens(
             // this.xmlNamespace. A QName keeps the runtime
             // namespace and also works for attribute
             // assignment and deletion.
-            out.append(operator);
-            out.append("@[new QName(");
-            out.append(namespace.tokens(local_data).into_as3());
-            out.append(",");
-            if let Some(name_item) = &full.name {
-                out.append(name_item.tokens(local_data).into_as3());
+            let namespace_toks = namespace.tokens(local_data).into_as3();
+            let name_toks: genco_lang_as3::Tokens = if let Some(name_item) = &full.name {
+                name_item.tokens(local_data).into_as3()
             } else {
                 let name_index =
                     constants.map_or(-1, |pool| pool.multiname_name_index(multiname_index));
@@ -344,36 +336,30 @@ pub fn format_property_tokens(
                     std::cmp::Ordering::Equal => "*".to_string(),
                     std::cmp::Ordering::Less => String::new(),
                 };
-                out.append(
-                    StringAvm2Item::new(None, None, text)
-                        .tokens(local_data)
-                        .into_as3(),
-                );
-            }
-            out.append(")]");
-            return ItemTokens::As3(out);
+                StringAvm2Item::new(None, None, text)
+                    .tokens(local_data)
+                    .into_as3()
+            };
+            let head: genco_lang_as3::Tokens = head.unwrap_or_default();
+            return ItemTokens::As3(quote!($head$operator@[new QName($namespace_toks,$name_toks)]));
         }
 
-        if is_valid_name {
-            if full.name.is_some() {
-                // x[name] needs no dot, but x.ns::[name]
-                // and x.@[name] do.
-                if full.namespace.is_some() || is_attribute {
-                    out.append(operator);
-                }
+        // x[name] needs no dot, but x.ns::[name] and
+        // x.@[name] do.
+        let operator_toks: Option<genco_lang_as3::Tokens> =
+            if is_valid_name && (full.name.is_none() || full.namespace.is_some() || is_attribute) {
+                Some(quote!($operator))
             } else {
-                out.append(operator);
-            }
-        }
-        out.append(
-            full.tokens_full(local_data, true, Some(return_type.as_ref()), is_static)
-                .into_as3(),
-        );
-        return ItemTokens::As3(out);
+                None
+            };
+        let full_toks = full
+            .tokens_full(local_data, true, Some(return_type.as_ref()), is_static)
+            .into_as3();
+        let head: genco_lang_as3::Tokens = head.unwrap_or_default();
+        return ItemTokens::As3(quote!($head$operator_toks$full_toks));
     }
 
-    out.append("[");
-    out.append(effective_name.tokens(local_data).into_as3());
-    out.append("]");
-    ItemTokens::As3(out)
+    let name_toks = effective_name.tokens(local_data).into_as3();
+    let head: genco_lang_as3::Tokens = head.unwrap_or_default();
+    ItemTokens::As3(quote!($head[$name_toks]))
 }

@@ -5,6 +5,7 @@
 //! parenthesis-spacing format flag has no plain-core
 //! writer hook and defaults Java-false.)
 
+use genco::quote;
 use std::any::Any;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -195,28 +196,22 @@ impl GraphTargetItem for ForEachInAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
-        let loop_id = self.loop_base.loop_id();
-        if self.label_used.get() {
-            out.append("loop");
-            out.append(loop_id.to_string());
-            out.append(":");
-            out.push();
-        }
-        out.append("for each");
-        out.append("(");
-        out.append(self.expression.tokens(local_data).into_as3());
-        out.append(")");
+        let label_toks: Option<genco_lang_as3::Tokens> = if self.label_used.get() {
+            let loop_id = self.loop_base.loop_id().to_string();
+            Some(quote!($loop_id: $['\r']))
+        } else {
+            None
+        };
+        let expression_toks = self.expression.tokens(local_data).into_as3();
         let commands: &[Box<dyn GraphTargetItem>] = self.commands.as_deref().unwrap_or(&[]);
-        out.append(
-            crate::graph::graph_target_item::block_tokens(
-                local_data,
-                commands,
-                Some(self.expression.as_ref()),
-            )
-            .into_as3(),
-        );
-        ItemTokens::As3(out)
+        let body_toks = crate::graph::graph_target_item::block_tokens(
+            local_data,
+            commands,
+            Some(self.expression.as_ref()),
+        )
+        .into_as3();
+        let for_toks = quote!(for each($expression_toks) $body_toks);
+        ItemTokens::As3(quote!($label_toks$for_toks))
     }
 
     fn needs_semicolon(&self) -> bool {

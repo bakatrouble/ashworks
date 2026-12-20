@@ -5,6 +5,7 @@
 //! ported; the `Object` default result case returns
 //! `None` until the ecma ObjectType port).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -111,11 +112,10 @@ impl GraphTargetItem for ConvertAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
         // Same for CoerceAVM2Item (upstream note).
         let mut display_convert = true;
         let Some(value) = self.get_value() else {
-            return ItemTokens::As3(out);
+            return ItemTokens::As3(genco_lang_as3::Tokens::new());
         };
         let value_return_type = value.return_type();
         let type_name = render_item_empty(self.type_item.as_ref());
@@ -166,15 +166,14 @@ impl GraphTargetItem for ConvertAvm2Item {
             }
             _ => {}
         }
-        if display_convert {
-            out.append(self.type_item.tokens(local_data).into_as3());
-            out.append("(");
-        }
-        out.append(value.tokens(local_data).into_as3());
-        if display_convert {
-            out.append(")");
-        }
-        ItemTokens::As3(out)
+        let value_toks = value.tokens(local_data).into_as3();
+        let body: genco_lang_as3::Tokens = if display_convert {
+            let type_toks = self.type_item.tokens(local_data).into_as3();
+            quote!($type_toks($value_toks))
+        } else {
+            value_toks
+        };
+        ItemTokens::As3(body)
     }
 
     fn get_not_coerced(&self) -> Box<dyn GraphTargetItem> {

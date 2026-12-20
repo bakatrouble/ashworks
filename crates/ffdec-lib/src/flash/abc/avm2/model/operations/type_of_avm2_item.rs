@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of
 //! `com.jpexs.decompiler.flash.abc.avm2.model.operations.TypeOfAVM2Item.java`
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -82,9 +83,7 @@ impl GraphTargetItem for TypeOfAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
-        out.append(self.unary.tokens_unary(local_data).into_as3());
-        ItemTokens::As3(out)
+        ItemTokens::As3(quote!($(self.unary.tokens_unary(local_data).into_as3())))
     }
 
     fn is_compile_time(&self) -> bool {

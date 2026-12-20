@@ -6,6 +6,7 @@
 
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
+use genco::quote;
 
 /// Token-tree `getDefinitionByName` construct form when
 /// the multiname is a runtime-name multiname with a
@@ -34,40 +35,40 @@ pub(crate) fn get_definition_by_name_tokens(
     {
         return None;
     }
-    let mut out = genco_lang_as3::Tokens::new();
-    out.append("(");
-    if local_data.fully_qualified_names.iter().any(|qualified| {
+    let callee = if local_data.fully_qualified_names.iter().any(|qualified| {
         *qualified
             == crate::graph::dotted_chain::DottedChain::parse_no_suffix(Some(
                 "flash.utils.getDefinitionByName",
             ))
     }) {
-        out.append("flash.utils.getDefinitionByName");
+        "flash.utils.getDefinitionByName"
     } else {
-        out.append("getDefinitionByName");
-    }
-    out.append("(");
-    if let Some((_, name_index)) = constants.multiname_single_namespace(fm.multiname_index) {
-        let nname = if name_index == 0 {
-            String::new()
-        } else {
-            constants
-                .namespace_name_by_name_index(name_index)
-                .to_raw_string()
-        };
-        if !nname.is_empty() {
-            out.append("\"");
-            out.append(
-                crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string(
-                    &nname,
-                ),
-            );
-            out.append("\"+\".\"+");
-        }
-    }
-    if let Some(name) = &fm.name {
-        out.append(name.tokens(local_data).into_as3());
-    }
-    out.append("))");
-    Some(ItemTokens::As3(out))
+        "getDefinitionByName"
+    };
+    let prefix_toks: Option<genco_lang_as3::Tokens> = constants
+        .multiname_single_namespace(fm.multiname_index)
+        .and_then(|(_, name_index)| {
+            let nname = if name_index == 0 {
+                String::new()
+            } else {
+                constants
+                    .namespace_name_by_name_index(name_index)
+                    .to_raw_string()
+            };
+            if nname.is_empty() {
+                None
+            } else {
+                let escaped =
+                    crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string(
+                        &nname,
+                    );
+                let text = format!("\"{escaped}\".\"+");
+                Some(quote!($text))
+            }
+        });
+    let name_toks: Option<genco_lang_as3::Tokens> = fm
+        .name
+        .as_ref()
+        .map(|name| name.tokens(local_data).into_as3());
+    Some(ItemTokens::As3(quote!(($callee(($prefix_toks$name_toks))))))
 }

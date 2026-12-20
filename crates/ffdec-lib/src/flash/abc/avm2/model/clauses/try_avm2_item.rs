@@ -10,6 +10,7 @@
 //! in 6e-103 (spans dropped port-wide), so catch names/types print
 //! plain.)
 
+use genco::quote;
 use std::any::Any;
 
 use crate::graph::block::{Block, collect_breaks, collect_continues};
@@ -226,46 +227,44 @@ impl GraphTargetItem for TryAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
-        out.append("try");
         let try_commands: &[Box<dyn GraphTargetItem>] = self.try_commands.as_deref().unwrap_or(&[]);
-        out.append(
+        let try_toks =
             crate::graph::graph_target_item::block_tokens(local_data, try_commands, None)
-                .into_as3(),
-        );
-        for (index, exception) in self.catch_exceptions.iter().enumerate() {
-            out.push();
-            out.append("catch(");
-            let mut local_name = exception_var_name(exception, local_data);
-            if local_name.is_empty() {
-                local_name.clone_from(&self.fin_catch_name);
-            }
-            // Java TryAVM2Item (:162-164): hilightSpecial
-            // TRY_NAME (with HighlightData) + TRY_TYPE;
-            // spans dropped port-wide, text kept (6e-103).
-            out.append(&local_name);
-            out.append(":");
-            let type_name = exception_type_name(exception, local_data);
-            out.append(&type_name);
-            out.append(")");
-            let empty: &[Box<dyn GraphTargetItem>] = &[];
-            let commands = self.catch_commands.get(index).map_or(empty, Vec::as_slice);
-            out.append(
-                crate::graph::graph_target_item::block_tokens(local_data, commands, None)
-                    .into_as3(),
-            );
-        }
+                .into_as3();
+        let catch_toks: Vec<genco_lang_as3::Tokens> = self
+            .catch_exceptions
+            .iter()
+            .enumerate()
+            .map(|(index, exception)| {
+                let mut local_name = exception_var_name(exception, local_data);
+                if local_name.is_empty() {
+                    local_name.clone_from(&self.fin_catch_name);
+                }
+                // Java TryAVM2Item (:162-164): hilightSpecial
+                // TRY_NAME (with HighlightData) + TRY_TYPE;
+                // spans dropped port-wide, text kept (6e-103).
+                let type_name = exception_type_name(exception, local_data);
+                let empty: &[Box<dyn GraphTargetItem>] = &[];
+                let commands = self.catch_commands.get(index).map_or(empty, Vec::as_slice);
+                let body_toks =
+                    crate::graph::graph_target_item::block_tokens(local_data, commands, None)
+                        .into_as3();
+                quote!($['\r'] catch($local_name:$type_name) $body_toks)
+            })
+            .collect();
         let finally_empty: &[Box<dyn GraphTargetItem>] = &[];
         let finally_commands = self.finally_commands.as_deref().unwrap_or(finally_empty);
-        if self.catch_exceptions.is_empty() || !finally_commands.is_empty() {
-            out.push();
-            out.append("finally");
-            out.append(
+        let finally_toks: Option<genco_lang_as3::Tokens> = if self.catch_exceptions.is_empty()
+            || !finally_commands.is_empty()
+        {
+            let body_toks =
                 crate::graph::graph_target_item::block_tokens(local_data, finally_commands, None)
-                    .into_as3(),
-            );
-        }
-        ItemTokens::As3(out)
+                    .into_as3();
+            Some(quote!($['\r'] finally $body_toks))
+        } else {
+            None
+        };
+        ItemTokens::As3(quote!(try $try_toks $(for catch in catch_toks => $catch) $finally_toks))
     }
 
     fn needs_semicolon(&self) -> bool {

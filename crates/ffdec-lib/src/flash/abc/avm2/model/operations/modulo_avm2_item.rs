@@ -3,6 +3,7 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.operations.ModuloAVM2Item.java`
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -92,26 +93,23 @@ impl GraphTargetItem for ModuloAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
         let bin = self.binary_base();
-        if bin.right_side.get_precedence() >= bin.base().precedence {
-            if bin.left_side.get_precedence() > bin.base().precedence {
-                out.append("(");
-                out.append(bin.left_side.tokens(local_data).into_as3());
-                out.append(")");
+        let left_toks = bin.left_side.tokens(local_data).into_as3();
+        let right_toks = bin.right_side.tokens(local_data).into_as3();
+        let operator = &bin.operator;
+        let body: genco_lang_as3::Tokens =
+            if bin.right_side.get_precedence() >= bin.base().precedence {
+                let left_toks: genco_lang_as3::Tokens =
+                    if bin.left_side.get_precedence() > bin.base().precedence {
+                        quote!(($left_toks))
+                    } else {
+                        left_toks
+                    };
+                quote!($left_toks $operator ($right_toks))
             } else {
-                out.append(bin.left_side.tokens(local_data).into_as3());
-            }
-            out.append(" ");
-            out.append(&bin.operator);
-            out.append(" ");
-            out.append("(");
-            out.append(bin.right_side.tokens(local_data).into_as3());
-            out.append(")");
-        } else {
-            out.append(bin.tokens_binary(local_data).into_as3());
-        }
-        ItemTokens::As3(out)
+                bin.tokens_binary(local_data).into_as3()
+            };
+        ItemTokens::As3(body)
     }
 
     fn is_compile_time(&self) -> bool {
