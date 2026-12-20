@@ -3,7 +3,8 @@
 //! After the parity run, every staged case workdir's emitted SWF is
 //! verified with [`golden_harness::verify`]; failures are printed with
 //! case id and the exact `VerifyError`, written as JSON lines to
-//! `VERIFY_ABC_REPORT` (default `/tmp/opencode/fabricated-verify.jsonl`),
+//! `VERIFY_ABC_REPORT` (default `fabricated-verify.jsonl` under
+//! the temp dir),
 //! and fail the test unless allow-listed in
 //! `tests/fabricated/verify-allowlist.tsv` (scope `port`). Port output
 //! is expected clean; reference tolerances live under scope `blessed`.
@@ -20,7 +21,12 @@ use super::json_escape;
 use super::runner::Ctx;
 use super::stage::{build_argv, find_output};
 
-const DEFAULT_REPORT: &str = "/tmp/opencode/fabricated-verify.jsonl";
+fn default_report() -> String {
+    std::env::temp_dir()
+        .join("fabricated-verify.jsonl")
+        .display()
+        .to_string()
+}
 
 #[must_use]
 pub fn enabled() -> bool {
@@ -84,8 +90,7 @@ fn collect(cases: &[CaseInput], ctx: &Ctx) -> (usize, usize, usize, Vec<Failure>
 /// Write the JSONL failure report; returns its path.
 fn write_report(failures: &[Failure], bad: &[Failure]) -> String {
     use std::fmt::Write as _;
-    let report_path =
-        std::env::var("VERIFY_ABC_REPORT").unwrap_or_else(|_| DEFAULT_REPORT.to_string());
+    let report_path = std::env::var("VERIFY_ABC_REPORT").unwrap_or_else(|_| default_report());
     if let Some(parent) = Path::new(&report_path).parent() {
         std::fs::create_dir_all(parent).expect("create verify report dir");
     }

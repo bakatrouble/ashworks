@@ -14,7 +14,8 @@
 //! tag-stream/size divergence, where it carries the exact first-divergence
 //! text from `swf-inspect` — and `elapsed_ms`, the per-case wall-clock
 //! cost in milliseconds; report consumers ignore unknown fields) to
-//! `/tmp/opencode/fabricated-report.jsonl` and prints a per-area summary.
+//! `fabricated-report.jsonl` under the temp dir and prints a
+//! per-area summary.
 //! Set `FABRICATED_STRICT=1` to fail on divergences (CI); ids listed in
 //! `tests/fabricated/known-divergences.tsv` (`id\treason`) are subtracted
 //! before the strict gate.
@@ -58,7 +59,12 @@ use areas::{AREAS, CaseInput, load_area, workspace_root};
 use outcome::Outcome;
 use runner::{Ctx, run_case};
 
-const DEFAULT_REPORT: &str = "/tmp/opencode/fabricated-report.jsonl";
+fn default_report() -> String {
+    std::env::temp_dir()
+        .join("fabricated-report.jsonl")
+        .display()
+        .to_string()
+}
 
 /// Resolve the port multicall binary: `ASH_CLASSIC`, else the workspace release build,
 /// else the debug build.
@@ -222,17 +228,13 @@ fn fabricated_parity() {
         compc_binary,
         flex_home,
         workspace: root.to_string_lossy().into_owned(),
-        // Per-process work root: concurrent harness runs (master gates plus
-        // lane worktrees) stage cases into per-case dirs under this root and
+        // Per-process work root: concurrent harness runs (parallel
+        // runs in separate checkouts) stage cases into per-case
+        // dirs under this root and
         // `stage` recreates them with remove_dir_all, so a shared fixed root
         // makes parallel runs delete each other's inputs mid-compile.
         work_root: std::env::var_os("FABRICATED_WORK_ROOT").map_or_else(
-            || {
-                PathBuf::from(format!(
-                    "/tmp/opencode/fabricated-work-{}",
-                    std::process::id()
-                ))
-            },
+            || std::env::temp_dir().join(format!("fabricated-work-{}", std::process::id())),
             PathBuf::from,
         ),
         timeout: Duration::from_secs(env_usize("FABRICATED_TIMEOUT_SECS", 120) as u64),
@@ -281,8 +283,7 @@ fn fabricated_parity() {
     });
     timed.sort_by(|a, b| (&a.outcome.area, &a.outcome.id).cmp(&(&b.outcome.area, &b.outcome.id)));
 
-    let report_path =
-        std::env::var("FABRICATED_REPORT").unwrap_or_else(|_| DEFAULT_REPORT.to_string());
+    let report_path = std::env::var("FABRICATED_REPORT").unwrap_or_else(|_| default_report());
     if let Some(parent) = PathBuf::from(&report_path).parent() {
         std::fs::create_dir_all(parent).expect("create report dir");
     }
