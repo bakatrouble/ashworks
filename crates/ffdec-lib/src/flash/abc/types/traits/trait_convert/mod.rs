@@ -4,6 +4,7 @@
 //! synthesis deferred, identity identifier printing, highlight
 //! calls dropped (emitted text unchanged).
 
+use genco::{quote, quote_in};
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -100,34 +101,34 @@ pub fn write_meta_data(
         if name == METADATA_DEFINITION || name == METADATA_CTOR_DEFINITION {
             continue;
         }
-        out.append("[");
         // Java getMetaData (Trait.java:640-650):
         // name and keys print via `printIdentifier`.
-        out.append(
-            crate::flash::identifiers_deobfuscation::print::print_identifier_detached(true, &name),
-        );
-        if !data.is_empty() {
-            out.append("(");
-            for (position, (key, value)) in data.iter().enumerate() {
-                if position > 0 {
-                    out.append(",");
-                }
-                if !key.is_empty() {
-                    out.append(
-                        crate::flash::identifiers_deobfuscation::print::print_identifier_detached(
-                            true, key,
-                        ),
-                    );
-                    out.append("=");
-                }
-                out.append("\"");
-                out.append(escape_action_script_string(value));
-                out.append("\"");
-            }
-            out.append(")");
-        }
-        out.append("]");
-        out.push();
+        let printed_name =
+            crate::flash::identifiers_deobfuscation::print::print_identifier_detached(true, &name);
+        let args_toks: Option<genco_lang_as3::Tokens> = if data.is_empty() {
+            None
+        } else {
+            let args_toks_inner: Vec<genco_lang_as3::Tokens> = data
+                .iter()
+                .map(|(key, value)| {
+                    let value_text =
+                        format!("\"{}\"", escape_action_script_string(value));
+                    if key.is_empty() {
+                        quote!($value_text)
+                    } else {
+                        let printed_key =
+                            crate::flash::identifiers_deobfuscation::print::print_identifier_detached(
+                                true, key,
+                            );
+                        quote!($printed_key=$value_text)
+                    }
+                })
+                .collect();
+            Some(quote!($(for arg in &args_toks_inner join (,) => $arg)))
+        };
+        let paren_toks: Option<genco_lang_as3::Tokens> =
+            args_toks.map(|args_toks_inner| quote!(($args_toks_inner)));
+        quote_in!(*out => [$printed_name$paren_toks] $['\r']);
     }
 }
 
@@ -187,12 +188,8 @@ pub fn write_modifiers(
     class_index: i32,
     script_index: i32,
 ) {
-    if trait_.is_final() && !is_static {
-        out.append("final ");
-    }
-    if trait_.is_override() {
-        out.append("override ");
-    }
+    let final_toks = (trait_.is_final() && !is_static).then_some(quote!(final$[' ']));
+    let override_toks = trait_.is_override().then_some(quote!(override$[' ']));
     let name_index = i32::try_from(trait_.name).unwrap_or(0);
     let dc = pool.find_custom_ns_of_multiname(name_index, class_index, script_index);
     let dc_name = dc.as_ref().and_then(|chain| {
@@ -203,19 +200,23 @@ pub fn write_modifiers(
         }
     });
     let nskind = simple_ns_kind(pool, trait_);
-    if inside_interface {
+    let ns_toks: Option<genco_lang_as3::Tokens> = if inside_interface {
         // no namespace identifier
+        None
     } else if nskind == 8 && dc_name.is_none() {
         // §§namespace("...")
-        out.append("§§namespace(\"");
-        if let Some(simple) = pool.multiname_simple_namespace_name(name_index) {
-            out.append(escape_action_script_string(&simple.to_raw_string()));
-        }
-        out.append("\") ");
+        let escaped = pool
+            .multiname_simple_namespace_name(name_index)
+            .map_or_else(String::new, |simple| {
+                escape_action_script_string(&simple.to_raw_string())
+            });
+        let text = format!("§§namespace(\"{escaped}\") ");
+        Some(quote!($text))
     } else if let Some(nsname) = &dc_name {
-        if !nsname.is_empty() {
-            out.append(nsname);
-            out.append(" ");
+        if nsname.is_empty() {
+            None
+        } else {
+            Some(quote!($nsname$[' ']))
         }
     } else if nskind != 0 {
         let kind = resolve_private_kind(abc, pool, trait_, nskind, class_index);
@@ -223,16 +224,18 @@ pub fn write_modifiers(
             && let Some(prefix) = namespace_kind_to_prefix(kind)
             && !prefix.is_empty()
         {
-            out.append(prefix);
-            out.append(" ");
+            Some(quote!($prefix$[' ']))
+        } else {
+            None
         }
-    }
-    if is_static
+    } else {
+        None
+    };
+    let static_toks = (is_static
         && class_index > -1
-        && !(trait_.tag() == 0 && is_namespace_value_kind(trait_.value_kind))
-    {
-        out.append("static ");
-    }
+        && !(trait_.tag() == 0 && is_namespace_value_kind(trait_.value_kind)))
+    .then_some(quote!(static$[' ']));
+    quote_in!(*out => $final_toks$override_toks$ns_toks$static_toks);
 }
 
 /// Prints an assigned initializer value (Java
@@ -264,7 +267,7 @@ fn write_assigned_value(
         fully_qualified_names,
         &mut generated,
     );
-    out.append(&tokens);
+    quote_in!(*out => $tokens);
 }
 
 /// Slot/const trait AS conversion (Java
@@ -346,10 +349,10 @@ pub fn slot_const_to_string(
     } else {
         "var"
     };
-    out.append(format!("{keyword} "));
     let plain_name = pool.multiname_get_name(name_index, &HashSet::new(), &[], false, true);
-    out.append(&plain_name);
-    if !is_namespace_decl {
+    let type_toks: Option<genco_lang_as3::Tokens> = if is_namespace_decl {
+        None
+    } else {
         let type_str = if trait_.type_or_target == 0 {
             String::from("*")
         } else {
@@ -361,18 +364,18 @@ pub fn slot_const_to_string(
                 true,
             )
         };
-        out.append(format!(":{type_str}"));
-    }
+        Some(quote!(:$type_str))
+    };
 
     // hasValueStr / getValueStr
     let has_namespace_value = trait_.value_kind == 0x08
         && pool.namespace_kind(i32::try_from(trait_.value).unwrap_or(0)) == 23;
     let has_value = assigned.is_some() || (trait_.value_kind != 0 && !has_namespace_value);
-    if has_value {
-        out.append(" = ");
+    let value_toks: Option<genco_lang_as3::Tokens> = if has_value {
         if let Some(assignment) = assigned {
+            let mut value_toks_inner = genco_lang_as3::Tokens::new();
             write_assigned_value(
-                out,
+                &mut value_toks_inner,
                 abc,
                 abc_index,
                 assignment,
@@ -381,11 +384,13 @@ pub fn slot_const_to_string(
                 script_index,
                 fully_qualified_names,
             );
+            Some(quote!($[' ']= $value_toks_inner))
         } else {
             let rendered = value_kind_as_string(&pool, abc, trait_.value, trait_.value_kind);
-            out.append(&rendered);
+            Some(quote!($[' ']= $rendered))
         }
-    }
-    out.append(";");
-    out.push();
+    } else {
+        None
+    };
+    quote_in!(*out => $keyword $plain_name$type_toks$value_toks; $['\r']);
 }

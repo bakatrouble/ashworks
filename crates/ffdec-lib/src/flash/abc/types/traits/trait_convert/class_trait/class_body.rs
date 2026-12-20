@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! `TraitClass.toString` core (split of `class_trait`).
 
+use genco::quote_in;
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -60,8 +61,7 @@ pub fn class_trait_to_string(
     // convert_data.rs). Prints before trait metadata,
     // as upstream.
     if let Some(line) = convert_data.swf_metadata_lines.get(&raw_class_name) {
-        out.append(line);
-        out.push();
+        quote_in!(*out => $line $['\r']);
     }
     super::super::write_meta_data(out, abc, &pool, trait_);
     // Synthesized [Embed] lines by raw class name
@@ -81,9 +81,10 @@ pub fn class_trait_to_string(
         fully_qualified_names,
         &embed_lines,
     );
-    out.append("{");
-    out.indent();
-    out.push();
+    // Unpaired in this fragment (the closing brace is in
+    // the matching fragment at the end), so the brace is
+    // a static literal.
+    quote_in!(*out => $(genco::tokens::static_literal("{")) $(ref toks { toks.indent(); }) $['\r']);
 
     // Parallel method-body pre-render on the batch pool
     // (parallel batch only; sequential renders have no
@@ -189,7 +190,7 @@ pub fn class_trait_to_string(
     };
 
     let mut first = true;
-    out.push();
+    quote_in!(*out => $['\r']);
     // Static variables & constants.
     traits_to_string(
         out,
@@ -214,7 +215,7 @@ pub fn class_trait_to_string(
     {
         let items = &cached.body;
         if !first {
-            out.push();
+            quote_in!(*out => $['\r']);
         }
         first = false;
         crate::flash::abc::types::method_body::write_method_body_items_full_with_names(
@@ -355,12 +356,9 @@ pub fn class_trait_to_string(
     );
 
     if first {
-        out.push();
+        quote_in!(*out => $['\r']);
     }
-    out.unindent();
-    out.push();
-    out.append("}");
-    out.push();
+    quote_in!(*out => $(ref toks { toks.unindent(); }) $['\r'] $(genco::tokens::static_literal("}")) $['\r']);
 }
 
 /// Ignored instance variable names (Java

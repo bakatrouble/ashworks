@@ -359,9 +359,7 @@ pub fn new_function_tokens(
         FunctionItem::new("", &item.function_name, &[], return_type.as_deref(), &body);
     function.parameters = parameters;
     function.kind = FunctionKind::Function;
-    let mut result = Tokens::new();
-    result.append(function);
-    result
+    quote!($function)
 }
 
 /// Value-kind literal token text (Java `valueKindAsString`).

@@ -10,6 +10,7 @@
 //! bookends dropped; the conversion path
 //! string is empty (Java debug path only).
 
+use genco::{quote, quote_in};
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -80,9 +81,12 @@ fn write_signature(
     let method = method_of(abc, trait_);
     let body_ref = find_body(abc, trait_.method_info()).map(|(_, body)| body);
     let is_native = method.is_some_and(|m| m.flags & FLAG_NATIVE != 0);
-    if native_first && body_ref.is_none() {
-        out.append("native ");
-    }
+    let native_first_toks: Option<genco_lang_as3::Tokens> = if native_first && body_ref.is_none() {
+        Some(quote!(native$[' ']))
+    } else {
+        None
+    };
+    quote_in!(*out => $native_first_toks);
     super::write_modifiers(
         out,
         abc,
@@ -93,10 +97,12 @@ fn write_signature(
         class_index,
         script_index,
     );
-    if !native_first && is_native {
-        out.append("native ");
-    }
-    out.append(format!("function {add_kind}"));
+    let native_toks: Option<genco_lang_as3::Tokens> = if !native_first && is_native {
+        Some(quote!(native$[' ']))
+    } else {
+        None
+    };
+    let header = format!("function {add_kind}");
     let name = if trait_.tag() == 5 {
         pool.multiname_get_name(
             i32::try_from(trait_.name).unwrap_or(0),
@@ -108,28 +114,29 @@ fn write_signature(
     } else {
         plain_name(pool, trait_)
     };
-    out.append(&name);
-    out.append("(");
-    if let Some(method) = method {
-        out.append(
-            crate::flash::abc::avm2::avm2_code::method_asm::param_str_tokens(
-                pool,
-                abc,
-                method,
-                body_ref.as_deref(),
-                fully_qualified_names,
-            )
-            .into_as3(),
-        );
-        out.append(") : ");
-        out.append(
-            crate::flash::abc::avm2::avm2_code::method_asm::return_type_str_tokens(
-                pool,
-                method,
-                fully_qualified_names,
-            )
-            .into_as3(),
-        );
+    let tail_toks: Option<genco_lang_as3::Tokens> = method.map(|method| {
+        let params_toks = crate::flash::abc::avm2::avm2_code::method_asm::param_str_tokens(
+            pool,
+            abc,
+            method,
+            body_ref.as_deref(),
+            fully_qualified_names,
+        )
+        .into_as3();
+        let return_toks = crate::flash::abc::avm2::avm2_code::method_asm::return_type_str_tokens(
+            pool,
+            method,
+            fully_qualified_names,
+        )
+        .into_as3();
+        quote!(($params_toks) : $return_toks)
+    });
+    if tail_toks.is_some() {
+        quote_in!(*out => $native_toks$header$name$tail_toks);
+    } else {
+        // Lone opening paren (no method): a bare `(` cannot
+        // sit in template text unclosed.
+        quote_in!(*out => $native_toks$header$name$(genco::tokens::static_literal("(")));
     }
 }
 
@@ -162,7 +169,8 @@ fn write_method_body(
     };
     if let Some(rendered) = convert_data.rendered_method(&key) {
         if !convert_data.prepass {
-            out.append(&*rendered);
+            let text = &*rendered;
+            quote_in!(*out => $text);
         }
         return true;
     }
@@ -267,13 +275,11 @@ pub fn method_trait_to_string(
     );
     let has_body = find_body(abc, trait_.method_info()).is_some();
     if is_interface_class(abc, class_index) || !has_body {
-        out.append(";");
+        quote_in!(*out => ;);
     } else {
-        out.append("{");
-        out.indent();
-        out.push();
+        let mut body_toks = genco_lang_as3::Tokens::new();
         write_method_body(
-            out,
+            &mut body_toks,
             abc,
             abc_index,
             trait_,
@@ -284,11 +290,16 @@ pub fn method_trait_to_string(
             script_index,
             fully_qualified_names,
         );
-        out.unindent();
-        out.push();
-        out.append("}");
+        let whole: genco_lang_as3::Tokens = quote! {
+            {
+                $(ref toks { toks.indent(); }) $['\r']
+                $body_toks
+                $(ref toks { toks.unindent(); }) $['\r']
+            }
+        };
+        quote_in!(*out => $whole);
     }
-    out.push();
+    quote_in!(*out => $['\r']);
 }
 
 /// Function trait AS conversion (Java
@@ -325,11 +336,9 @@ pub fn function_trait_to_string(
         "",
         true,
     );
-    out.append("{");
-    out.indent();
-    out.push();
+    let mut body_toks = genco_lang_as3::Tokens::new();
     write_method_body(
-        out,
+        &mut body_toks,
         abc,
         abc_index,
         trait_,
@@ -340,8 +349,12 @@ pub fn function_trait_to_string(
         script_index,
         fully_qualified_names,
     );
-    out.unindent();
-    out.push();
-    out.append("}");
-    out.push();
+    let whole: genco_lang_as3::Tokens = quote! {
+        {
+            $(ref toks { toks.indent(); }) $['\r']
+            $body_toks
+            $(ref toks { toks.unindent(); }) $['\r']
+        }
+    };
+    quote_in!(*out => $whole $['\r']);
 }

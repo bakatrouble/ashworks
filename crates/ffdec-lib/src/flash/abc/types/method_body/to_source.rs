@@ -13,6 +13,7 @@
 //! - A fresh `ScopeStack` per conversion (Java threads caller's).
 //! - Java returns `null` on interruption; port panics (sample probe).
 
+use genco::quote_in;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -237,7 +238,7 @@ pub fn write_method_body_items_full(
         heuristic_local_names,
         deobfuscation_mode,
     );
-    out.append(tokens);
+    quote_in!(*out => $tokens);
 }
 
 /// [`write_method_body_items_full`] with local register names
@@ -316,7 +317,7 @@ pub fn write_method_body_items_full_with_names(
         deobfuscation_mode,
         local_reg_names,
     );
-    out.append(tokens);
+    quote_in!(*out => $tokens);
 }
 
 #[expect(

@@ -24,6 +24,7 @@
 //! - `makePackages` list generation is
 //!   deferred to the script-generation slice.
 
+use genco::{quote, quote_in};
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -73,8 +74,7 @@ pub fn write_class_header(
     embed_lines: &[String],
 ) {
     for line in embed_lines {
-        out.append(line);
-        out.push();
+        quote_in!(*out => $line $['\r']);
     }
     let name_index = i32::try_from(instance.name).unwrap_or(0);
     let ns_index = pool.multiname_namespace_index(name_index);
@@ -85,27 +85,35 @@ pub fn write_class_header(
     };
     // allowPrivate=false (Java TraitClass call).
     let prefix = if prefix == "private" { "" } else { prefix };
-    if !prefix.is_empty() {
-        out.append(prefix);
-        out.append(" ");
-    }
-    if instance.flags & 0x02 != 0 {
-        out.append("final ");
-    }
+    let prefix_toks: Option<genco_lang_as3::Tokens> = if prefix.is_empty() {
+        None
+    } else {
+        Some(quote!($prefix$[' ']))
+    };
     let is_interface = instance.flags & 0x04 != 0;
-    if !is_interface && instance.flags & 0x01 == 0 {
-        out.append("dynamic ");
-    }
-    out.append(if is_interface { "interface " } else { "class " });
+    let final_toks: Option<genco_lang_as3::Tokens> = if instance.flags & 0x02 != 0 {
+        Some(quote!(final$[' ']))
+    } else {
+        None
+    };
+    let dynamic_toks: Option<genco_lang_as3::Tokens> =
+        if !is_interface && instance.flags & 0x01 == 0 {
+            Some(quote!(dynamic$[' ']))
+        } else {
+            None
+        };
+    let kind = if is_interface { "interface" } else { "class" };
     let class_name = pool.multiname_get_name(name_index, &HashSet::new(), &[], false, true);
-    out.append(&class_name);
     // Non-nullable marker (Java InstanceInfo.java:324-326 +
     // isNullable at :396-398): printed only when
     // CLASS_NON_NULLABLE (16, :109) is SET.
-    if instance.flags & 16 != 0 {
-        out.append("!");
-    }
-    if instance.super_name > 0 {
+    let nullable_toks: Option<genco_lang_as3::Tokens> = if instance.flags & 16 != 0 {
+        Some(quote!(!))
+    } else {
+        None
+    };
+    let class_toks: genco_lang_as3::Tokens = quote!($class_name$nullable_toks);
+    let extends_toks: Option<genco_lang_as3::Tokens> = if instance.super_name > 0 {
         let super_index = i32::try_from(instance.super_name).unwrap_or(0);
         let parent_name = pool.multiname_get_name(
             super_index,
@@ -114,32 +122,39 @@ pub fn write_class_header(
             false,
             true,
         );
-        if parent_name != "Object" {
-            out.append(" extends ");
-            out.append(&parent_name);
-        }
-    }
-    if !instance.interfaces.is_empty() {
-        out.append(if is_interface {
-            " extends "
+        if parent_name == "Object" {
+            None
         } else {
-            " implements "
-        });
-        for (position, interface_index) in instance.interfaces.iter().enumerate() {
-            if position > 0 {
-                out.append(", ");
-            }
-            let name = pool.multiname_get_name(
-                i32::try_from(*interface_index).unwrap_or(0),
-                &HashSet::new(),
-                fully_qualified_names,
-                false,
-                true,
-            );
-            out.append(&name);
+            Some(quote!($[' ']extends $parent_name))
         }
-    }
+    } else {
+        None
+    };
+    let interfaces_toks: Option<genco_lang_as3::Tokens> = if instance.interfaces.is_empty() {
+        None
+    } else {
+        let keyword = if is_interface {
+            "extends"
+        } else {
+            "implements"
+        };
+        let names_toks: Vec<String> = instance
+            .interfaces
+            .iter()
+            .map(|interface_index| {
+                pool.multiname_get_name(
+                    i32::try_from(*interface_index).unwrap_or(0),
+                    &HashSet::new(),
+                    fully_qualified_names,
+                    false,
+                    true,
+                )
+            })
+            .collect();
+        Some(quote!($[' ']$keyword $(for name in &names_toks join (, ) => $name)))
+    };
     let _ = abc;
+    quote_in!(*out => $prefix_toks$final_toks$dynamic_toks$kind $class_toks$extends_toks$interfaces_toks);
 }
 
 fn plain_name(pool: &Avm2ConstantPool, trait_: &Trait, suffix: bool) -> String {
@@ -187,7 +202,7 @@ pub fn traits_to_string(
             continue;
         }
         if !*first {
-            out.push();
+            quote_in!(*out => $['\r']);
         }
         *first = false;
         match trait_.tag() {

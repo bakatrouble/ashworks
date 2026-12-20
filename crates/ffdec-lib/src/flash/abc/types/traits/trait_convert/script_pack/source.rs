@@ -3,6 +3,7 @@
 //! declaration tokens (Java ScriptPack.java; trait text
 //! writer replaced by `decl_tokens`).
 
+use genco::quote_in;
 use std::collections::HashSet;
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
@@ -191,6 +192,6 @@ impl ScriptPack {
             used_deobfuscations,
             &mut generated,
         );
-        out.append(&tokens);
+        quote_in!(*out => $tokens);
     }
 }

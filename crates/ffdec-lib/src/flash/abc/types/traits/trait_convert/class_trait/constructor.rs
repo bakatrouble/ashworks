@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Constructor printing split from `class_body` (layout limit).
 
+use genco::{quote, quote_in};
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -34,10 +35,9 @@ pub(super) fn write_constructor(
     deobfuscation_mode: i32,
 ) {
     if !*first {
-        out.push();
+        quote_in!(*out => $['\r']);
     }
     *first = false;
-    out.append("public function ");
     let ctor_name = plain_name(
         pool,
         &Trait {
@@ -51,14 +51,11 @@ pub(super) fn write_constructor(
         },
         true,
     );
-    out.append(&ctor_name);
-    out.append("(");
-    if let Some(method) = abc
+    let params_toks: Option<genco_lang_as3::Tokens> = abc
         .methods
         .get(usize::try_from(instance.init_method).unwrap_or(usize::MAX))
-    {
-        let body_ref = iinit.map(|(_, body)| body.as_ref());
-        out.append(
+        .map(|method| {
+            let body_ref = iinit.map(|(_, body)| body.as_ref());
             crate::flash::abc::avm2::avm2_code::method_asm::param_str_tokens(
                 pool,
                 abc,
@@ -66,16 +63,12 @@ pub(super) fn write_constructor(
                 body_ref,
                 fully_qualified_names,
             )
-            .into_as3(),
-        );
-    }
-    out.append(")");
-    out.append("{");
-    out.indent();
-    out.push();
+            .into_as3()
+        });
+    let mut body_toks = genco_lang_as3::Tokens::new();
     if let (Some((_, body_rc)), Some(items)) = (iinit, iinit_items) {
         crate::flash::abc::types::method_body::write_method_body_items_full_with_names(
-            out,
+            &mut body_toks,
             abc,
             body_rc,
             items,
@@ -91,8 +84,13 @@ pub(super) fn write_constructor(
             iinit_names.cloned().unwrap_or_default(),
         );
     }
-    out.unindent();
-    out.push();
-    out.append("}");
-    out.push();
+    let whole: genco_lang_as3::Tokens = quote! {
+        public function $ctor_name($params_toks) {
+            $(ref toks { toks.indent(); }) $['\r']
+            $body_toks
+            $(ref toks { toks.unindent(); }) $['\r']
+        }
+        $['\r']
+    };
+    quote_in!(*out => $whole);
 }

@@ -3,6 +3,7 @@
 //! (tests / legacy item printers; production declarations use
 //! `build_imports`).
 
+use genco::quote_in;
 use std::rc::Rc;
 
 use ash_abc_core::structured::{Abc, Trait};
@@ -43,33 +44,24 @@ pub fn write_imports(
         &mut generated,
     );
     for imp in &block.import_names {
-        out.append("import ");
-        out.append(imp);
-        out.append(";");
-        out.push();
+        quote_in!(*out => import $imp; $['\r']);
     }
     if !block.use_names.is_empty() {
         if block.has_import {
-            out.push();
+            quote_in!(*out => $['\r']);
         }
         for name in &block.use_names {
-            out.append("use namespace ");
-            out.append(name);
-            out.append(";");
-            out.push();
+            quote_in!(*out => use namespace $name; $['\r']);
         }
     }
     if let Some(pragma) = &block.pragma {
         if block.use_names.is_empty() && block.has_import {
-            out.push();
+            quote_in!(*out => $['\r']);
         }
-        out.append("use ");
-        out.append(pragma);
-        out.append(";");
-        out.push();
+        quote_in!(*out => use $pragma; $['\r']);
     }
     if block.has_import || block.has_use {
-        out.push();
+        quote_in!(*out => $['\r']);
     }
     block.has_import || block.has_use
 }

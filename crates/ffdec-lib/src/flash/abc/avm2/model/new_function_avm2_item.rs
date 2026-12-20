@@ -19,6 +19,7 @@
 //! - Missing method/body records degrade to the empty
 //!   header (Java would throw).
 
+use genco::quote;
 use std::any::Any;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -232,12 +233,12 @@ impl GraphTargetItem for NewFunctionAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
         if local_data.seen_methods.contains(&self.method_index) {
-            out.append("undefined /* recursive function reference (id=");
-            out.append(self.method_index.to_string());
-            out.append(") */");
-            return ItemTokens::As3(out);
+            let text = format!(
+                "undefined /* recursive function reference (id={}) */",
+                self.method_index
+            );
+            return ItemTokens::As3(quote!($text));
         }
         // Java NewFunctionAVM2Item.appendTo (:114-144):
         // header via MethodInfo.getParamStr /
@@ -250,40 +251,38 @@ impl GraphTargetItem for NewFunctionAvm2Item {
             .abc
             .methods
             .get(usize::try_from(self.method_index).unwrap_or(usize::MAX));
-        out.append("function");
-        if !self.function_name.is_empty() {
-            out.append(" ");
-            out.append(&self.function_name);
-        }
-        out.append("(");
+        let function_name = &self.function_name;
+        let name_toks: Option<genco_lang_as3::Tokens> = if function_name.is_empty() {
+            None
+        } else {
+            Some(quote!($[' ']$function_name))
+        };
         let pool =
             crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool::new(self.abc.clone());
-        if let (Some(method), Some(body)) = (method, body_rc.as_deref()) {
-            out.append(
-                crate::flash::abc::avm2::avm2_code::method_asm::param_str_tokens(
-                    &pool,
-                    &self.abc,
-                    method,
-                    Some(body),
-                    &local_data.fully_qualified_names,
+        let params_toks: Option<genco_lang_as3::Tokens> =
+            if let (Some(method), Some(body)) = (method, body_rc.as_deref()) {
+                Some(
+                    crate::flash::abc::avm2::avm2_code::method_asm::param_str_tokens(
+                        &pool,
+                        &self.abc,
+                        method,
+                        Some(body),
+                        &local_data.fully_qualified_names,
+                    )
+                    .into_as3(),
                 )
-                .into_as3(),
-            );
-        }
-        out.append("):");
-        if let Some(method) = method {
-            out.append(
-                crate::flash::abc::avm2::avm2_code::method_asm::return_type_str_tokens(
-                    &pool,
-                    method,
-                    &local_data.fully_qualified_names,
-                )
-                .into_as3(),
-            );
-        }
-        out.append("{");
-        out.indent();
-        out.push();
+            } else {
+                None
+            };
+        let return_toks: Option<genco_lang_as3::Tokens> = method.map(|method| {
+            crate::flash::abc::avm2::avm2_code::method_asm::return_type_str_tokens(
+                &pool,
+                method,
+                &local_data.fully_qualified_names,
+            )
+            .into_as3()
+        });
+        let mut body_toks = genco_lang_as3::Tokens::new();
         if let Some(body) = &body_rc {
             let empty_index;
             let indexing = if let Some(index) = &local_data.abc_index {
@@ -302,7 +301,7 @@ impl GraphTargetItem for NewFunctionAvm2Item {
             // Java toString classIndex is localData.classIndex
             // (:138), not the item field used by convert above.
             crate::flash::abc::types::method_body::write_method_body_items_full(
-                &mut out,
+                &mut body_toks,
                 &self.abc,
                 body,
                 &items,
@@ -317,10 +316,13 @@ impl GraphTargetItem for NewFunctionAvm2Item {
                 local_data.deobfuscation_mode,
             );
         }
-        out.unindent();
-        out.push();
-        out.append("}");
-        ItemTokens::As3(out)
+        ItemTokens::As3(quote! {
+            function$name_toks($params_toks):$return_toks {
+                $(ref toks { toks.indent(); }) $['\r']
+                $body_toks
+                $(ref toks { toks.unindent(); }) $['\r']
+            }
+        })
     }
 
     fn is_empty(&self) -> bool {
