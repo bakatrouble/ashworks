@@ -363,6 +363,11 @@ impl LoopDetector {
     ) -> bool {
         let loop_body = loop_ref.borrow().loop_body.clone();
         let reachable = Self::get_reachable_one(out_part, back_edges, &[], walker, ignored_edges);
+        // Key sets, not linear scans: reachable/loop-body
+        // membership here is per part over thousands of
+        // parts (Java sets are hash-backed).
+        let loop_body_keys = crate::graph::loop_detector::PartKeySet::from_parts(&loop_body);
+        let reachable_keys = crate::graph::loop_detector::PartKeySet::from_parts(&reachable);
         for part in &reachable {
             if part.borrow().start >= self.code_size {
                 continue;
@@ -371,7 +376,7 @@ impl LoopDetector {
                 if prev.borrow().start < 0 {
                     continue;
                 }
-                if !contains_part(&loop_body, &prev) && !contains_part(&reachable, &prev) {
+                if !loop_body_keys.contains(&prev) && !reachable_keys.contains(&prev) {
                     return false;
                 }
             }
