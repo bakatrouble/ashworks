@@ -135,9 +135,6 @@ fn skin_format_options() -> genco_lang_as3::FormatOptions {
         open_brace_new_line: true,
         indent_package_contents: false,
         insert_space_after_type_colon: false,
-        // Royale/Flex reference style keeps `else` on its
-        // own line (goldens).
-        insert_new_line_else: true,
         ..genco_lang_as3::FormatOptions::default()
     }
 }
