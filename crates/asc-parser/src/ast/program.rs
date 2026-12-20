@@ -220,3 +220,50 @@ impl std::fmt::Debug for Import {
             .finish()
     }
 }
+
+impl Program {
+    /// Spanless hand-built root (zero span, unnumbered) for
+    /// synthesized compilation units.
+    #[must_use]
+    pub fn new(packages: Vec<Package>, statements: Vec<Stmt>) -> Self {
+        Self {
+            id: super::UNNUMBERED_NODE,
+            packages,
+            statements,
+            span: Span::ZERO,
+        }
+    }
+
+    /// Empty spanless unit (payload-only / placeholder trees).
+    #[must_use]
+    pub fn empty() -> Self {
+        Self::new(Vec::new(), Vec::new())
+    }
+}
+
+impl Package {
+    /// Spanless hand-built package (zero span, unnumbered).
+    #[must_use]
+    pub fn new(name: Option<Symbol>, items: Vec<PackageItem>) -> Self {
+        Self {
+            id: super::UNNUMBERED_NODE,
+            name,
+            items,
+            span: Span::ZERO,
+        }
+    }
+}
+
+impl Import {
+    /// Spanless synthesized import (zero span, unnumbered, no
+    /// dot-separator span).
+    #[must_use]
+    pub fn new(path: ImportPath) -> Self {
+        Self {
+            id: super::UNNUMBERED_NODE,
+            path,
+            span: Span::ZERO,
+            last_dot: None,
+        }
+    }
+}

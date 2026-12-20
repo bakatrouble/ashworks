@@ -17,6 +17,17 @@ pub struct Span {
 }
 
 impl Span {
+    /// The zero span carried by hand-built / synthesized nodes
+    /// (line 0 is the synthetic marker the emitter ignores).
+    /// Prefer the spanless constructors (`Expr::spanless`,
+    /// `TypeRef::any_spanless`, …) over spelling this directly.
+    pub const ZERO: Self = Self {
+        offset: 0,
+        len: 0,
+        line: 0,
+        column: 0,
+    };
+
     #[must_use]
     pub fn end(&self) -> usize {
         self.offset + self.len

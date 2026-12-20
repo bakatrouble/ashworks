@@ -104,6 +104,48 @@ impl TypeRef {
         Self::new(TypeKind::Raw(text.into()), span)
     }
 
+    /// Spanless [`any`](Self::any) for hand-built trees.
+    #[must_use]
+    pub fn any_spanless() -> Self {
+        Self::any(Span::ZERO)
+    }
+
+    /// Spanless [`void`](Self::void) for hand-built trees.
+    #[must_use]
+    pub fn void_spanless() -> Self {
+        Self::void(Span::ZERO)
+    }
+
+    /// Spanless [`error`](Self::error) for hand-built trees.
+    #[must_use]
+    pub fn error_spanless() -> Self {
+        Self::error(Span::ZERO)
+    }
+
+    /// Spanless [`named`](Self::named) for hand-built trees.
+    #[must_use]
+    pub fn named_spanless(name: QNameRef) -> Self {
+        Self::named(name, Span::ZERO)
+    }
+
+    /// Spanless [`simple`](Self::simple) for hand-built trees.
+    #[must_use]
+    pub fn simple_spanless(name: impl Into<Symbol>) -> Self {
+        Self::simple(name, Span::ZERO)
+    }
+
+    /// Spanless [`from_printed`](Self::from_printed) for hand-built trees.
+    #[must_use]
+    pub fn from_printed_spanless(text: &str) -> Self {
+        Self::from_printed(text, Span::ZERO)
+    }
+
+    /// Spanless [`raw`](Self::raw) for hand-built trees.
+    #[must_use]
+    pub fn raw_spanless(text: impl Into<String>) -> Self {
+        Self::raw(text, Span::ZERO)
+    }
+
     #[must_use]
     pub fn apply(base: TypeRef, args: Vec<TypeRef>, span: Span) -> Self {
         Self::new(

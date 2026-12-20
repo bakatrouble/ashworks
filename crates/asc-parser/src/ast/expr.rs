@@ -51,6 +51,14 @@ impl Expr {
             span,
         }
     }
+
+    /// Build a spanless expression for hand-built / synthesized
+    /// trees (zero span, unnumbered). Prefer this over inventing a
+    /// dummy [`Span`] at each construction site.
+    #[must_use]
+    pub fn spanless(kind: ExprKind) -> Self {
+        Self::new(kind, Span::ZERO)
+    }
 }
 
 /// Object-literal field key, retaining its source form: the

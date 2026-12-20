@@ -250,6 +250,18 @@ impl std::fmt::Debug for Case {
     }
 }
 
+impl Case {
+    /// Unnumbered hand-built arm (`value: None` for `default:`).
+    #[must_use]
+    pub fn new(value: Option<Expr>, body: Vec<Stmt>) -> Self {
+        Self {
+            id: UNNUMBERED_NODE,
+            value,
+            body,
+        }
+    }
+}
+
 /// One `use`-pragma item (`precision 34`, `rounding UP`, `id [arg]`).
 /// Mirrors `PragmaExpressionNode` + `UsePragmaNode` (identifier + argument).
 #[derive(Clone, Debug, PartialEq)]
@@ -307,5 +319,17 @@ impl std::fmt::Debug for Catch {
             .field("param", &self.param)
             .field("body", &self.body)
             .finish()
+    }
+}
+
+impl Catch {
+    /// Unnumbered hand-built clause around `param` and `body`.
+    #[must_use]
+    pub fn new(param: Param, body: Box<Stmt>) -> Self {
+        Self {
+            id: UNNUMBERED_NODE,
+            param,
+            body,
+        }
     }
 }

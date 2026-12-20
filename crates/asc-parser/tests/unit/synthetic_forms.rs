@@ -8,7 +8,9 @@
 
 use ash_asc_parser::Symbol;
 use ash_asc_parser::ast::{
-    Expr, ExprKind, Program, Stmt, StmtKind, TypeKind, TypeRef, UNNUMBERED_NODE, VarBinding, VarDef,
+    Case, Catch, ClassDef, Expr, ExprKind, FunctionDef, FunctionSig, ImportPath, InterfaceDef,
+    InterfaceMember, Package, PackageItem, Param, Program, Qualified, Selector, SelectorKind, Stmt,
+    StmtKind, TypeKind, TypeRef, UNNUMBERED_NODE, VarBinding, VarDef,
 };
 use ash_asc_parser::lexer::Span;
 use ash_asc_parser::visit::Visit;
@@ -188,4 +190,107 @@ fn raw_type_text_prints_verbatim_and_parser_never_emits_it() {
     };
     assert_ne!(def.id, UNNUMBERED_NODE);
     assert_ne!(def.bindings[0].id, UNNUMBERED_NODE);
+}
+
+#[test]
+fn spanless_builders_hand_build_a_numberable_program() {
+    // The full hand-build surface: no caller invents a dummy span.
+    fn hand_program() -> Program {
+        let member = Stmt::new(StmtKind::Function(
+            FunctionDef::new_getter(
+                Symbol::intern("size"),
+                FunctionSig::new(
+                    vec![Param::new(Symbol::intern("ignored"))],
+                    Some(TypeRef::simple_spanless("int")),
+                ),
+            )
+            .with_body(vec![Stmt::new(StmtKind::Return {
+                expr: Some(Expr::spanless(ExprKind::Number("0".to_string()))),
+                span: Span::ZERO,
+            })]),
+        ));
+        let class = ClassDef::new(Symbol::intern("Widget"), vec![member])
+            .with_interfaces(vec![TypeRef::simple_spanless("Worker")]);
+        let var = VarDef::new(
+            false,
+            vec![
+                VarBinding::new(Symbol::intern("count"))
+                    .with_type(Some(TypeRef::simple_spanless("int")))
+                    .with_init(Some(Expr::spanless(ExprKind::Number("1".to_string())))),
+            ],
+        );
+        let iface = InterfaceDef::new(
+            Symbol::intern("Worker"),
+            vec![
+                InterfaceMember::getter(
+                    Symbol::intern("size"),
+                    FunctionSig::new(vec![], Some(TypeRef::simple_spanless("int"))),
+                ),
+                InterfaceMember::setter(
+                    Symbol::intern("size"),
+                    FunctionSig::new(
+                        vec![Param::new(Symbol::intern("v"))],
+                        Some(TypeRef::void_spanless()),
+                    ),
+                ),
+            ],
+        );
+        let qualified = Qualified::attr(Symbol::intern("id"));
+        let selector = Selector::spanless(SelectorKind::Qualified(qualified));
+        let call = Expr::spanless(ExprKind::Call {
+            callee: Box::new(Expr::spanless(ExprKind::Ident(Symbol::intern("run")))),
+            args: vec![Expr::spanless(ExprKind::Member {
+                base: Box::new(Expr::spanless(ExprKind::This)),
+                selector,
+            })],
+        });
+        let case = Case::new(Some(call), vec![]);
+        assert_eq!(case.id, UNNUMBERED_NODE);
+        let catch = Catch::new(
+            Param::new(Symbol::intern("e")),
+            Box::new(Stmt::new(StmtKind::Block(vec![]))),
+        );
+        assert_eq!(catch.id, UNNUMBERED_NODE);
+        let switch = Stmt::new(StmtKind::Switch {
+            scrutinee: Expr::spanless(ExprKind::Number("1".to_string())),
+            cases: vec![case],
+        });
+        Program::new(
+            vec![Package::new(
+                Some(Symbol::intern("demo")),
+                vec![
+                    PackageItem::Import(ash_asc_parser::ast::Import::new(ImportPath::parse(
+                        "flash.utils.ByteArray",
+                    ))),
+                    PackageItem::Stmt(Box::new(Stmt::new(StmtKind::Class(class)))),
+                    PackageItem::Stmt(Box::new(Stmt::new(StmtKind::Var(var)))),
+                    PackageItem::Stmt(Box::new(Stmt::new(StmtKind::Interface(iface)))),
+                ],
+            )],
+            vec![switch],
+        )
+    }
+
+    let mut program = hand_program();
+    let twin = hand_program();
+    assert_eq!(program, twin, "ids are identity, not content");
+
+    let mut counter = Counter::default();
+    counter.visit_program(&program);
+    assert_eq!(counter.idents, vec![Symbol::intern("run")]);
+
+    ash_asc_parser::number_nodes(&mut program);
+    assert_ne!(program.id, UNNUMBERED_NODE);
+    assert_eq!(program, twin, "numbering never changes tree equality");
+    let PackageItem::Stmt(class_stmt) = &program.packages[0].items[1] else {
+        panic!("expected class item");
+    };
+    let StmtKind::Class(class) = &class_stmt.kind else {
+        panic!("expected class");
+    };
+    assert_ne!(class.id, UNNUMBERED_NODE);
+    let StmtKind::Function(getter) = &class.members[0].kind else {
+        panic!("expected getter");
+    };
+    assert!(getter.is_getter && !getter.is_setter);
 }
