@@ -60,7 +60,7 @@ pub(super) fn is_exit_stmt(stmt: &Stmt) -> bool {
         )
 }
 
-fn is_exit_if(stmt: &Stmt) -> bool {
+pub(super) fn is_exit_if(stmt: &Stmt) -> bool {
     let Stmt::If {
         cond, then_, els, ..
     } = stmt
@@ -84,7 +84,11 @@ fn is_set_temporary(stmt: &Stmt) -> bool {
     matches!(stmt, Stmt::TempAssign { .. } | Stmt::TempDecl { .. })
 }
 
-fn temp_index_of_expr(expr: &ExprRef, out: &mut HashSet<i32>, seen: &mut HashSet<usize>) {
+pub(super) fn temp_index_of_expr(
+    expr: &ExprRef,
+    out: &mut HashSet<i32>,
+    seen: &mut HashSet<usize>,
+) {
     let ptr = Rc::as_ptr(expr).cast::<()>() as usize;
     if !seen.insert(ptr) {
         return;
@@ -112,7 +116,7 @@ fn temp_index_of_expr(expr: &ExprRef, out: &mut HashSet<i32>, seen: &mut HashSet
 /// definition already evaluated at the temp decl).
 /// Unset temp reads keep the Java delegation
 /// (`TemporaryItem.hasSideEffect` forwards to `value`).
-fn movable_se_free(
+pub(super) fn movable_se_free(
     expr: &super::ExprRef,
     temps_before: &HashSet<i32>,
     seen: &mut HashSet<usize>,
@@ -200,7 +204,11 @@ fn can_move_pushed_values(list: &[Stmt], push_indices: &[usize], command_index: 
 /// DAGs (dup chains), so unmemoized descent is
 /// exponential. Entries are `(expr pointer,
 /// retained order)`.
-fn collect_pop_ptrs_expr(expr: &ExprRef, out: &mut Vec<(usize, i64)>, seen: &mut HashSet<usize>) {
+pub(super) fn collect_pop_ptrs_expr(
+    expr: &ExprRef,
+    out: &mut Vec<(usize, i64)>,
+    seen: &mut HashSet<usize>,
+) {
     let ptr = Rc::as_ptr(expr).cast::<()>() as usize;
     if !seen.insert(ptr) {
         return;

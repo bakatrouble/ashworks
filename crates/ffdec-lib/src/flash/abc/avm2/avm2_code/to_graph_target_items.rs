@@ -192,6 +192,7 @@ impl Avm2Code {
         }
         drop(ctx);
         crate::ir::resolve_pops::resolve_pops_after_exit_ifs(&mut stmts);
+        crate::ir::resolve_pops_tree::resolve_pops_tree(&mut stmts);
         crate::ir::resolve_pops::promote_unpopped_pushes(&mut stmts, false);
         // `finalProcessAll` (AVM2 override) on the IR
         // here, in legacy order; first-pass bodies
