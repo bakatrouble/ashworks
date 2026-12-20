@@ -22,7 +22,7 @@ mismatch.
 ## Regenerating
 
 ```sh
-export FLEX_HOME=/home/user/Applications/apache-flex-sdk-4.16.1-bin
+export FLEX_HOME=$HOME/Applications/apache-flex-sdk-4.16.1-bin
 export PLAYERGLOBAL_HOME=$FLEX_HOME/frameworks/libs/player
 bash tests/collect_blessed.sh [--rebless]
 ```

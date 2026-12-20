@@ -4,7 +4,7 @@
 # stdout/stderr + normalized link-report + SWF bytes + masked-payload hash.
 #
 # Blessed reference is NEVER an ant build: FLEX_HOME must point at the
-# prebuilt binary SDK (default /home/user/Applications/apache-flex-sdk-4.16.1-bin).
+# prebuilt binary SDK (default $HOME/Applications/apache-flex-sdk-4.16.1-bin).
 # Usage: bash tests/collect_blessed.sh [--rebless]
 #   without flags: only blesses cases missing spec.json (safe to re-run);
 #   --rebless: redo every case.
@@ -18,7 +18,7 @@
 set -u
 cd "$(dirname "$0")/.."   # workspace root
 
-FLEX_HOME="${FLEX_HOME:-/home/user/Applications/apache-flex-sdk-4.16.1-bin}"
+FLEX_HOME="${FLEX_HOME:-"$HOME/Applications/apache-flex-sdk-4.16.1-bin"}"
 export FLEX_HOME
 # Pin the reference JVM/locale exactly like the Rust harness
 # (golden_harness::reference::run_reference): headless AWT so @Embed
