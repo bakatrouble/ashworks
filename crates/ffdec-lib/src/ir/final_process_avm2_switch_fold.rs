@@ -5,6 +5,8 @@
 //! Java `checkSwitch` — a set-local whose only remaining
 //! read is the following switch scrutinee folds into it.
 
+use std::collections::HashMap;
+
 use super::final_process_avm2::Avm2FinalCtx;
 use super::{ExprKind, ExprRef, Stmt};
 
@@ -20,12 +22,39 @@ use super::{ExprKind, ExprRef, Stmt};
 /// exact remaining usages. Runs after pop resolution
 /// substituted the scrutinee (the flipped print-time
 /// hook saw only the unresolved Pop placeholder).
+///
+/// Read counts for the candidate registers are computed
+/// once over the list and maintained incrementally: a
+/// fold removes the single scrutinee read (the assigned
+/// value's own reads leave and re-enter identically),
+/// so only that register's count changes. Counting is
+/// memoized per shared subtree (`Rc` identity) — operand
+/// trees are DAGs under dup sharing, and re-walking
+/// shared subtrees per path is exponential.
 pub(super) fn fold_switch_scrutinee_temps(list: &mut Vec<Stmt>, ctx: &Avm2FinalCtx<'_>) {
     let _ = ctx;
+    // Candidate registers: scrutinee locals with a
+    // matching immediately-preceding assignment.
+    let mut candidates: Vec<i32> = Vec::new();
+    for index in 1..list.len() {
+        if let Some((reg, _)) = switch_candidate(list, index)
+            && !candidates.contains(&reg)
+        {
+            candidates.push(reg);
+        }
+    }
+    if candidates.is_empty() {
+        return;
+    }
+    let mut counts = count_candidate_reads(list, &candidates);
     let mut i = 1usize;
     while i < list.len() {
-        let fold = switch_scrutinee_fold(list, i);
-        if let Some(value) = fold {
+        if let Some((reg, value)) = switch_candidate(list, i)
+            && counts.get(&reg) == Some(&1)
+        {
+            if let Some(count) = counts.get_mut(&reg) {
+                *count -= 1;
+            }
             list.remove(i - 1);
             if let Stmt::Switch { scrutinee, .. } = &mut list[i - 1] {
                 *scrutinee = value;
@@ -35,10 +64,9 @@ pub(super) fn fold_switch_scrutinee_temps(list: &mut Vec<Stmt>, ctx: &Avm2FinalC
     }
 }
 
-/// The fold decision for the (prev, switch) pair at
-/// `index`: returns the assigned value to fold in when
-/// the scrutinee register is read nowhere else.
-fn switch_scrutinee_fold(list: &[Stmt], index: usize) -> Option<ExprRef> {
+/// The fold candidate for the (prev, switch) pair at
+/// `index`: scrutinee register and assigned value.
+fn switch_candidate(list: &[Stmt], index: usize) -> Option<(i32, ExprRef)> {
     let Stmt::Switch { scrutinee, .. } = &list[index] else {
         return None;
     };
@@ -66,31 +94,88 @@ fn switch_scrutinee_fold(list: &[Stmt], index: usize) -> Option<ExprRef> {
         } if *set_reg == reg => value.clone()?,
         _ => return None,
     };
-    // The scrutinee read itself is the only allowed read.
-    if count_local_reads(list, reg) != 1 {
-        return None;
-    }
-    Some(value)
+    Some((reg, value))
 }
 
-/// Reads of local register `reg` in a statement tree.
-fn count_local_reads(stmts: &[Stmt], reg: i32) -> usize {
-    let mut count = 0usize;
+/// Exact read counts of `candidates` over the whole
+/// statement list, memoized per shared subtree.
+fn count_candidate_reads(
+    list: &[Stmt],
+    candidates: &[i32],
+) -> std::collections::HashMap<i32, usize> {
+    let mut memo: HashMap<usize, Vec<usize>> = HashMap::new();
+    let mut totals = vec![0usize; candidates.len()];
+    walk_stmts(list, candidates, &mut memo, &mut totals);
+    candidates
+        .iter()
+        .copied()
+        .zip(totals)
+        .filter(|(_, count)| *count > 0)
+        .collect()
+}
+
+fn walk_stmts(
+    stmts: &[Stmt],
+    candidates: &[i32],
+    memo: &mut HashMap<usize, Vec<usize>>,
+    totals: &mut [usize],
+) {
     for stmt in stmts {
         for expr in stmt.direct_exprs() {
-            count += count_local_reads_in_expr(&expr, reg);
+            let counts = count_subtree(&expr, candidates, memo);
+            for (total, count) in totals.iter_mut().zip(counts.iter()) {
+                *total += *count;
+            }
         }
         for sub in stmt.subs() {
-            count += count_local_reads(sub, reg);
+            walk_stmts(sub, candidates, memo, totals);
         }
     }
-    count
 }
 
-fn count_local_reads_in_expr(expr: &ExprRef, reg: i32) -> usize {
-    let mut count = usize::from(matches!(&expr.kind, ExprKind::Local { reg: r, .. } if *r == reg));
-    for child in super::query::children(expr) {
-        count += count_local_reads_in_expr(&child, reg);
+/// Per-candidate-register read counts of one expression
+/// subtree (iterative post-order; shared subtrees are
+/// counted once and memoized by `Rc` identity).
+fn count_subtree(
+    root: &ExprRef,
+    candidates: &[i32],
+    memo: &mut HashMap<usize, Vec<usize>>,
+) -> Vec<usize> {
+    fn ptr_of(expr: &ExprRef) -> usize {
+        std::rc::Rc::as_ptr(expr).cast::<()>() as usize
     }
-    count
+    if let Some(counts) = memo.get(&ptr_of(root)) {
+        return counts.clone();
+    }
+    let mut stack: Vec<(ExprRef, bool)> = vec![(root.clone(), false)];
+    while let Some((expr, expanded)) = stack.pop() {
+        let ptr = ptr_of(&expr);
+        if memo.contains_key(&ptr) {
+            continue;
+        }
+        if !expanded {
+            stack.push((expr.clone(), true));
+            for child in super::query::children(&expr) {
+                if !memo.contains_key(&ptr_of(&child)) {
+                    stack.push((child, false));
+                }
+            }
+            continue;
+        }
+        let mut counts = vec![0usize; candidates.len()];
+        if let ExprKind::Local { reg, .. } = &expr.kind
+            && let Some(pos) = candidates.iter().position(|candidate| candidate == reg)
+        {
+            counts[pos] += 1;
+        }
+        for child in super::query::children(&expr) {
+            if let Some(child_counts) = memo.get(&ptr_of(&child)) {
+                for (count, child_count) in counts.iter_mut().zip(child_counts.iter()) {
+                    *count += *child_count;
+                }
+            }
+        }
+        memo.insert(ptr, counts);
+    }
+    memo.get(&ptr_of(root)).cloned().unwrap_or_default()
 }
