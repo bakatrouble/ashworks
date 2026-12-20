@@ -223,10 +223,47 @@ fn e4x_entities_decode() {
         .iter()
         .filter_map(|pt| match pt {
             XmlPart::Text(t) => Some(t.clone()),
-            XmlPart::Expr(_) => None,
+            XmlPart::Raw(_) | XmlPart::Expr(_) => None,
         })
         .collect();
     assert!(text.contains("R & D <t> AB"), "decoded: {text}");
+}
+
+#[test]
+fn e4x_cdata_comment_and_pi_stay_raw() {
+    // CDATA/comment/PI markup is verbatim (`Raw`): entities inside
+    // CDATA must not decode, while ordinary text still decodes.
+    let p = parse(
+        r"var x:XML = <a>plain &amp; text<![CDATA[<raw> &amp;]]>user<!-- c --><?pi data?></a>;",
+    )
+    .expect("raw markup parses");
+    let StmtKind::Var(v) = &p.statements[0].kind else {
+        panic!("expected var");
+    };
+    let Some(e) = &v.bindings[0].init else {
+        panic!("expected init");
+    };
+    let ExprKind::Xml { parts, .. } = &e.kind else {
+        panic!("expected XML");
+    };
+    assert!(
+        parts
+            .iter()
+            .any(|pt| matches!(pt, XmlPart::Raw(t) if t == "<![CDATA[<raw> &amp;]]>")),
+        "CDATA verbatim: {parts:?}"
+    );
+    assert!(
+        parts
+            .iter()
+            .any(|pt| matches!(pt, XmlPart::Raw(t) if t == "<!-- c -->")),
+        "comment verbatim: {parts:?}"
+    );
+    assert!(
+        parts
+            .iter()
+            .any(|pt| matches!(pt, XmlPart::Text(t) if t.contains("plain & text"))),
+        "ordinary text decoded: {parts:?}"
+    );
 }
 
 #[test]

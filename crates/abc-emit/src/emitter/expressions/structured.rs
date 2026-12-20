@@ -50,7 +50,11 @@ impl super::super::Emitter<'_> {
         let mut n = 0u32;
         for part in parts {
             match part {
-                A::XmlPart::Text(t) => {
+                // `Raw` markup (CDATA/comments/PIs) reaches the XML
+                // value verbatim, exactly as its source text — the
+                // decoded-text path and the verbatim path push the
+                // same string constant here.
+                A::XmlPart::Text(t) | A::XmlPart::Raw(t) => {
                     let i = self.pool.string(t);
                     fr.op1(OP_PUSHSTRING, i, 1);
                 }

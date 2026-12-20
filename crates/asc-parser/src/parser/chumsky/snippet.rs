@@ -93,9 +93,11 @@ pub(crate) fn xml_kind(
     let mut last_snippet_mark: Option<SnippetMark> = None;
     for seg in segs {
         match seg {
-            // `Raw` (comments/CDATA/PIs) is kept verbatim: entities in
-            // CDATA must not decode.
-            XmlSeg::Text(t) | XmlSeg::Raw(t) => parts.push(XmlPart::Text(t)),
+            // `Raw` (comments/CDATA/PIs) stays verbatim in its own
+            // variant: entities in CDATA must not decode, and a
+            // printer must re-emit it unchanged (see `XmlPart::Raw`).
+            XmlSeg::Text(t) => parts.push(XmlPart::Text(t)),
+            XmlSeg::Raw(t) => parts.push(XmlPart::Raw(t)),
             XmlSeg::Code {
                 text,
                 line,

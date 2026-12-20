@@ -91,7 +91,7 @@ pub fn walk_expr_mut<V: VisitMut + ?Sized>(v: &mut V, node: &mut Expr) {
 /// Walk one E4X literal part mutably.
 pub fn walk_xml_part_mut<V: VisitMut + ?Sized>(v: &mut V, node: &mut XmlPart) {
     match node {
-        XmlPart::Text(_) => {}
+        XmlPart::Text(_) | XmlPart::Raw(_) => {}
         XmlPart::Expr(expr) => v.visit_expr(expr),
     }
 }

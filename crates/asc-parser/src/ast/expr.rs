@@ -208,13 +208,22 @@ pub enum ExprKind {
     },
 }
 
-/// One piece of an E4X literal: raw markup text (entities decoded) or an
-/// embedded `{…}` expression. Mirrors `LiteralXMLNode.list` (string parts
-/// interleaved with `[[ToXMLString]]`/`[[ToXMLAttrString]]` invokes, added
-/// by later passes).
+/// One piece of an E4X literal. Mirrors `LiteralXMLNode.list` (string
+/// parts interleaved with `[[ToXMLString]]`/`[[ToXMLAttrString]]`
+/// invokes, added by later passes).
 #[derive(Clone, Debug, PartialEq)]
 pub enum XmlPart {
+    /// Markup text with entities decoded (`&lt;` → `<`, …). A printer
+    /// re-encodes it on output.
     Text(String),
+    /// Verbatim markup that must never be entity-decoded or
+    /// re-encoded: CDATA sections, comments, processing
+    /// instructions, and `<!…>` declarations, byte-for-byte as
+    /// written. A printer emits it unchanged; treating it as
+    /// decoded [`Text`](Self::Text) would corrupt `<`/`&` inside
+    /// CDATA on reprint.
+    Raw(String),
+    /// Embedded `{…}` expression.
     Expr(Box<Expr>),
 }
 

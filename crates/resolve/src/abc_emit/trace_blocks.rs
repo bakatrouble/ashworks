@@ -205,7 +205,7 @@ fn expr_blocks(expr: &A::Expr) -> bool {
         | A::ExprKind::This
         | A::ExprKind::Super => false,
         A::ExprKind::Xml { parts, .. } => parts.iter().any(|part| match part {
-            A::XmlPart::Text(_) => false,
+            A::XmlPart::Text(_) | A::XmlPart::Raw(_) => false,
             A::XmlPart::Expr(e) => expr_blocks(e),
         }),
         A::ExprKind::Vector { items, .. } | A::ExprKind::Array(items) => {
