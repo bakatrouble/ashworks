@@ -1,5 +1,5 @@
-//! `flex-config.xml` -> `flex.toml` conversion core: parse layered
-//! XML documents (Java `FileConfigurator` shapes) into the `flex.toml`
+//! `flex-config.xml` -> `ashworks.toml` conversion core: parse layered
+//! XML documents (Java `FileConfigurator` shapes) into the `ashworks.toml`
 //! compiler options. Layering mirrors `ConfigurationBuffer.storeValue`
 //! (`ConfigurationBuffer.java:291-315`, probed against reference
 //! `mxmlc -dump-config` 4.16.1): a list occurrence replaces earlier

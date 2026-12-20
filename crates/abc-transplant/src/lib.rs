@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! abc-transplant library: ABC surgery for fast ActionScript round-trips.
+//! ash-transplant library: ABC surgery for fast ActionScript round-trips.
 //!
 //! LGPL-3.0-or-later crate (FFDec-derived port; see the crate `LICENSE`
 //! and the workspace `NOTICE`). It depends on this workspace's Apache-2.0
@@ -11,8 +11,8 @@
 //! deletion/compaction, the transplant merge+remap, the
 //! verifier-lite, and the DoABC2 payload rebuild (see `doabc`).
 //!
-//! Library crate: the `abc-transplant` binary is a thin
-//! main in `bin/abc-transplant` (`abc-transplant-cli` package, same
+//! Library crate: the `ash-transplant` binary is a thin
+//! main in `bin/abc-transplant` (`ash-transplant` package, same
 //! LGPL license) that parses argv and forwards to [`plan`]. No
 //! Apache-2.0 crate depends on this crate.
 pub mod axis;

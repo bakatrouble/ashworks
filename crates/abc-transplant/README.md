@@ -1,13 +1,13 @@
-# abc-transplant
+# ash-transplant
 
 Replaces classes inside an existing SWF with freshly compiled versions,
 without decompiling or re-importing the whole file. It is the fast path of
 the rebuild loop: `mxmlc` recompiles only the changed `.as` files,
-`abc-transplant` merges the resulting ABC bytecode into the app SWF, and
+`ash-transplant` merges the resulting ABC bytecode into the app SWF, and
 everything outside the touched `DoABC2` tags stays byte-for-byte as it was.
 
 It replaces FFDec's `-importScript` for this job. FFDec stays as the
-fallback when `abc-transplant` reports a valve (exit code 3).
+fallback when `ash-transplant` reports a valve (exit code 3).
 
 This crate is an FFDec-derived port and is licensed LGPL-3.0-or-later
 (see `LICENSE`); every source file carries an
@@ -21,7 +21,7 @@ no Apache-2.0 crate depends on it.
 ## Usage
 
 ```text
-abc-transplant --app APP.SWF --main NAME \
+ash-transplant --app APP.SWF --main NAME \
          --replace OUT.SWF[:com.foo.Bar] [--replace ...] \
          -o PATCHED.SWF
 ```
@@ -73,7 +73,7 @@ Garbage already present in the input is tolerated.
 
 | Path | Role |
 |---|---|
-| `bin/abc-transplant/src/main.rs` (`abc-transplant-cli` package) | CLI arguments and exit-code mapping only |
+| `bin/abc-transplant/src/main.rs` (`ash-transplant` package) | CLI arguments and exit-code mapping only |
 | `src/plan.rs`, `src/spec.rs` | `--replace` parsing, routing to tags, lazy ABC parsing, output validation |
 | `src/doabc.rs` | DoABC2 payload split/join + lazy fresh-ABC entries (container framing is `flex_swf::raw`) |
 | `src/codec.rs`, `src/opcodes.rs` | bytecode decode, branch fixups, encode; thin wrapper over Apache `abc::operands` layout table |
@@ -123,9 +123,9 @@ equivalent:
 ## Build and test
 
 ```sh
-cargo test -p abc-transplant -p abc-transplant-cli
-cargo clippy -p abc-transplant -p abc-transplant-cli --all-targets -- -D warnings
-cargo run -p swf-inspect-cli --bin swf-inspect -- dump APP.SWF --abc-symbolic > APP.symbolic.txt
+cargo nextest run -p ash-transplant-lib -p ash-transplant
+cargo clippy -p ash-transplant-lib -p ash-transplant --all-targets -- -D warnings
+cargo run -p ashworks -- inspect dump APP.SWF --abc-symbolic > APP.symbolic.txt
 ```
 
 Unit tests live in `tests/unit/` (entry `tests/unit/main.rs`). The

@@ -1,5 +1,5 @@
 [package]
-name = "flex-copylocale"
+name = "ash-copylocale"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,8 +10,8 @@ name = "flex_copylocale"
 path = "src/lib.rs"
 
 [dependencies]
-flex-cli-kit = { workspace = true }
-flex-config = { workspace = true }
+ash-cli-kit = { workspace = true }
+ash-config = { workspace = true }
 
 [lints]
 workspace = true

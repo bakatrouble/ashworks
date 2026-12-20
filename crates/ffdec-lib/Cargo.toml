@@ -16,10 +16,10 @@ path = "src/lib.rs"
 [dependencies]
 roxmltree = { workspace = true }
 genco = { workspace = true }
-genco-as2 = { workspace = true }
-genco-as3 = { workspace = true }
-abc = { workspace = true }
-flex-xfl = { workspace = true }
+genco-lang-as2 = { workspace = true }
+genco-lang-as3 = { workspace = true }
+ash-abc = { workspace = true }
+ash-xfl = { workspace = true }
 indexmap = { workspace = true }
 thiserror = { workspace = true }
 num-bigint = { workspace = true }
@@ -52,8 +52,8 @@ skrifa = "0.50"
 ttf-parser = "0.25"
 # Round-trip co-bar test: recompiles XFL projects through the
 # repo compiler entry (flex-compiler-core XFL adapter).
-flex-compiler-core = { workspace = true }
-flex-media = { workspace = true }
+ash-compiler-core = { workspace = true }
+ash-media = { workspace = true }
 swf = { workspace = true }
 flate2 = { version = "1", default-features = false, features = ["zlib"] }
 # Same stack as the main dep, for JPEG fixture encoding in tests.

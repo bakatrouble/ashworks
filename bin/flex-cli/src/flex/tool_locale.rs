@@ -1,4 +1,4 @@
-//! `flex locale`: the modern front end for the legacy
+//! `ashworks locale`: the modern front end for the legacy
 //! `copylocale` tool.
 //!
 //! The legacy tool has no configuration buffer and no options:
@@ -35,7 +35,7 @@ use clap::Args as ClapArgs;
 use super::kit_bridge::FmtWriter;
 use super::kit_bridge::IoFmt;
 
-/// `flex locale` arguments.
+/// `ashworks locale` arguments.
 #[derive(Debug, ClapArgs)]
 pub struct LocaleArgs {
     /// Source locale to copy from (e.g. `en_US`).
@@ -52,14 +52,14 @@ pub struct LocaleArgs {
     #[arg(long = "flexlib", value_name = "path")]
     pub flexlib: Option<String>,
 
-    /// Diagnostics render format (modern `flex` surface,
+    /// Diagnostics render format (modern `ashworks` surface,
     /// ; consumed by this front end, never forwarded
     /// to the library argv).
     #[arg(long = "diagnostics-format", value_name = "format", value_parser = ["pretty", "short", "json", "text"])]
     pub diagnostics_format: Option<String>,
 }
 
-/// Run `flex locale`: delegate to the `flex-copylocale`
+/// Run `ashworks locale`: delegate to the `flex-copylocale`
 /// library with `compc` as its bundle compiler.
 pub(crate) fn run(
     args: &LocaleArgs,

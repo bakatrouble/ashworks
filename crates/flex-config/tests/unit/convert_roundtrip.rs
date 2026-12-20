@@ -1,4 +1,4 @@
-//! `flex.toml` -> flat TOML conversion and both round-trips:
+//! `ashworks.toml` -> flat TOML conversion and both round-trips:
 //! preferred flat spellings, target folding, lossy
 //! pins, reverse warnings/errors.
 

@@ -1,6 +1,6 @@
-//! `flex.toml` project definition for the modern (`flex`) CLI.
+//! `ashworks.toml` project definition for the modern (`ashworks`) CLI.
 //!
-//! `flex build|check|dump-config` consume the project file here
+//! `ashworks build|check|dump-config` consume the project file here
 //! instead of forwarding `--project` to the pipeline: the modern
 //! schema is a superset of the pipeline project's
 //!  — its flex-only keys
@@ -17,11 +17,11 @@
 //!
 //! - An explicit `--project <file>` always activates the layer
 //!   (resolved against the cwd when relative).
-//! - Otherwise the nearest `flex.toml` at or above the cwd is
+//! - Otherwise the nearest `ashworks.toml` at or above the cwd is
 //!   used — for `build`/`check`/`dump-config` alike, and even
 //!   when a positional target is given (a deliberate deviation
 //!   from the pipeline's no-file-spec-only discovery: under
-//!   `flex` the project layer is the modern default, and a
+//!   `ashworks` the project layer is the modern default, and a
 //!   positional then matches a `[[target]]` by `main` or takes
 //!   the `[compiler]` defaults, exactly as the pipeline's
 //!   explicit-`--project` file-spec mode does).
@@ -47,10 +47,10 @@
 //!
 //! ## Converter
 //!
-//! `flex convert-config` delegates to the pipeline's
+//! `ashworks convert-config` delegates to the pipeline's
 //! `--convert-config` converter (
 //! "Converter"): layered `flex-config.xml` documents become one
-//! `flex.toml` in the pipeline schema, which this layer parses
+//! `ashworks.toml` in the pipeline schema, which this layer parses
 //! unchanged. Elements with no TOML key are warned about and
 //! omitted by the converter itself; see that document for the
 //! mapping and its limits.
@@ -74,12 +74,12 @@ use std::process::ExitCode;
 
 use resolve::absolutize_lexical;
 
-/// Nearest `flex.toml` at or above `start`, if any.
+/// Nearest `ashworks.toml` at or above `start`, if any.
 #[must_use]
 pub fn discover_project_from(start: &Path) -> Option<PathBuf> {
     start
         .ancestors()
-        .map(|dir| dir.join("flex.toml"))
+        .map(|dir| dir.join("ashworks.toml"))
         .find(|candidate| candidate.is_file())
 }
 
@@ -100,9 +100,9 @@ pub(crate) fn resolve_project_path(
     discover_project_from(cwd)
 }
 
-/// Render a project-layer error in the `flex` shape
+/// Render a project-layer error in the `ashworks` shape
 /// (`flex: {path}({line}:{col}): error: {message}` on stderr,
-/// exit 2 — the clap convention for errors on `flex`'s own
+/// exit 2 — the clap convention for errors on `ashworks`'s own
 /// surface) and return the exit code.
 pub(crate) fn fail(
     shown: &str,
@@ -113,13 +113,16 @@ pub(crate) fn fail(
 ) -> ExitCode {
     match (line, column) {
         (Some(line), Some(column)) => {
-            let _ = writeln!(stderr, "flex: {shown}({line}:{column}): error: {message}");
+            let _ = writeln!(
+                stderr,
+                "ashworks: {shown}({line}:{column}): error: {message}"
+            );
         }
         (Some(line), None) => {
-            let _ = writeln!(stderr, "flex: {shown}({line}): error: {message}");
+            let _ = writeln!(stderr, "ashworks: {shown}({line}): error: {message}");
         }
         _ => {
-            let _ = writeln!(stderr, "flex: {shown}: error: {message}");
+            let _ = writeln!(stderr, "ashworks: {shown}: error: {message}");
         }
     }
     ExitCode::from(2)

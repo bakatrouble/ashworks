@@ -1,5 +1,5 @@
 [package]
-name = "flex-compiler-core"
+name = "ash-compiler-core"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,8 +10,8 @@ name = "flex_compiler_core"
 path = "src/lib.rs"
 
 [dependencies]
-flex-driver = { workspace = true }
-flex-resolve = { workspace = true }
+ash-driver = { workspace = true }
+ash-resolve = { workspace = true }
 
 [lints]
 workspace = true

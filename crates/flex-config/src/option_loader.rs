@@ -26,7 +26,7 @@ pub enum Layer {
     Default,
     /// `flex-config.xml` file layer.
     File,
-    /// Flat `flex.toml` layer.
+    /// Flat `ashworks.toml` layer.
     Toml,
     /// Environment layer.
     Env,

@@ -1,7 +1,7 @@
 //! `flex-fdb`: the Flash Player Debugger (DJAPI) client
 //! library — port of SDK 4.16.1 `modules/debugger`
 //! (`flex.tools.debugger.cli.DebugCLI`, protocol version
-//! "82"), extracted from `flex-sdk-cli`'s `fdb` module.
+//! "82"), extracted from `ashworks-compat`'s `fdb` module.
 //!
 //! The library owns the debugger behaviour:
 //! [`protocol`] (wire framing, message ids, payload
@@ -17,7 +17,7 @@
 //! [`repl::Repl`] is one front end over a [`session::Session`]:
 //! it turns input lines into session calls and writes the
 //! `(fdb)` prompt loop to a caller-supplied writer. The
-//! legacy `fdb` binary stays in `flex-sdk-cli` as a thin
+//! legacy `fdb` binary stays in `ashworks-compat` as a thin
 //! adapter (argv grammar, startup banner, `.fdbinit`
 //! queueing, stdin wiring) driving the REPL. The WebSocket
 //! front end (`flex debug --ws`; `ws_server` /

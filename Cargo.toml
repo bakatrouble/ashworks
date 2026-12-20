@@ -49,7 +49,6 @@ members = [
     "crates/flex-asc",
     "test/golden-harness",
     "crates/swf-inspect",
-    "bin/swf-inspect",
     "bin/flex-sdk-cli",
     "bin/flex-cli",
     "bin/flex-fmt-cli",
@@ -116,48 +115,49 @@ thiserror = "2.0.21"
 usvg = "0.51"
 zip = "9"
 
-abc = { path = "crates/abc" }
-abc-core = { path = "crates/abc-core" }
-abc-emit = { path = "crates/abc-emit" }
-genco-as2 = { path = "crates/genco-as2" }
-genco-as3 = { path = "crates/genco-as3" }
-genco-xml = { path = "crates/genco-xml" }
-asc-frontend = { path = "crates/asc-frontend" }
-asc-parser = { path = "crates/asc-parser" }
-flex-as2 = { path = "crates/flex-as2" }
-asc-semantics = { path = "crates/asc-semantics" }
-flex-as3 = { path = "crates/flex-as3" }
-flex-format = { path = "crates/flex-format" }
-flex-lint = { path = "crates/flex-lint" }
-flex-ids = { path = "crates/flex-ids" }
-flex-source = { path = "crates/flex-source" }
-flex-compiler = { path = "crates/flex-compiler" }
-flex-compiler-core = { path = "crates/flex-compiler-core" }
-flex-driver = { path = "crates/flex-driver" }
-flex-prelink = { path = "crates/flex-prelink" }
-flex-resolve = { path = "crates/flex-resolve" }
-flex-config = { path = "crates/flex-config" }
-flex-cli-kit = { path = "crates/flex-cli-kit" }
-flex-digest = { path = "crates/flex-digest" }
-flex-fontswf = { path = "crates/flex-fontswf" }
-flex-swc-deps = { path = "crates/flex-swc-deps" }
-flex-copylocale = { path = "crates/flex-copylocale" }
-flex-fdb = { path = "crates/flex-fdb" }
-flex-asdoc = { path = "crates/flex-asdoc" }
-flex-asc = { path = "crates/flex-asc" }
-flex-css = { path = "crates/flex-css" }
-flex-linker = { path = "crates/flex-linker" }
-flex-media = { path = "crates/flex-media" }
-flex-mxml = { path = "crates/flex-mxml" }
-flex-swc = { path = "crates/flex-swc" }
-flex-swf = { path = "crates/flex-swf" }
-flex-config-derive = { path = "crates/flex-config-derive" }
-flex-xfl = { path = "crates/flex-xfl" }
-flex-xfl-compile = { path = "crates/flex-xfl-compile" }
+ash-abc = { path = "crates/abc" }
+ash-abc-core = { path = "crates/abc-core" }
+ash-abc-emit = { path = "crates/abc-emit" }
+genco-lang-as2 = { path = "crates/genco-as2" }
+genco-lang-as3 = { path = "crates/genco-as3" }
+genco-lang-xml = { path = "crates/genco-xml" }
+ash-asc-frontend = { path = "crates/asc-frontend" }
+ash-asc-parser = { path = "crates/asc-parser" }
+ash-as2 = { path = "crates/flex-as2" }
+ash-asc-semantics = { path = "crates/asc-semantics" }
+ash-as3 = { path = "crates/flex-as3" }
+ash-format = { path = "crates/flex-format" }
+ash-lint = { path = "crates/flex-lint" }
+ash-ids = { path = "crates/flex-ids" }
+ash-source = { path = "crates/flex-source" }
+ash-compiler = { path = "crates/flex-compiler" }
+ash-compiler-core = { path = "crates/flex-compiler-core" }
+ash-driver = { path = "crates/flex-driver" }
+ash-prelink = { path = "crates/flex-prelink" }
+ash-resolve = { path = "crates/flex-resolve" }
+ash-config = { path = "crates/flex-config" }
+ash-cli-kit = { path = "crates/flex-cli-kit" }
+ash-digest = { path = "crates/flex-digest" }
+ash-fontswf = { path = "crates/flex-fontswf" }
+ash-swc-deps = { path = "crates/flex-swc-deps" }
+ash-copylocale = { path = "crates/flex-copylocale" }
+ash-fdb = { path = "crates/flex-fdb" }
+ash-asdoc = { path = "crates/flex-asdoc" }
+ash-asc = { path = "crates/flex-asc" }
+ash-css = { path = "crates/flex-css" }
+ash-linker = { path = "crates/flex-linker" }
+ash-media = { path = "crates/flex-media" }
+ash-mxml = { path = "crates/flex-mxml" }
+ash-swc = { path = "crates/flex-swc" }
+ash-swf = { path = "crates/flex-swf" }
+ash-config-derive = { path = "crates/flex-config-derive" }
+ash-xfl = { path = "crates/flex-xfl" }
+ash-xfl-compile = { path = "crates/flex-xfl-compile" }
 ffdec-lib = { path = "crates/ffdec-lib" }
-swf-inspect = { path = "crates/swf-inspect" }
-abc-transplant = { path = "crates/abc-transplant" }
-flex-lsp = { path = "crates/flex-lsp" }
+ash-inspect = { path = "crates/swf-inspect" }
+ash-verify = { path = "bin/abc-verify" }
+ash-transplant-lib = { path = "crates/abc-transplant" }
+ash-lsp = { path = "crates/flex-lsp" }
 golden-harness = { path = "test/golden-harness" }
 
 # Lint policy, shared by every member crate (`[lints] workspace = true`).

@@ -1,5 +1,5 @@
 [package]
-name = "flex-media"
+name = "ash-media"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -7,7 +7,7 @@ license.workspace = true
 
 [dependencies]
 genco = { workspace = true }
-genco-as3 = { workspace = true }
+genco-lang-as3 = { workspace = true }
 thiserror = "2.0.21"
 nanomp3 = "0.2"
 swf = { workspace = true }
@@ -24,7 +24,7 @@ zip = { workspace = true }
 [dev-dependencies]
 golden-harness = { workspace = true }
 swf = { workspace = true }
-flex-swf = { workspace = true }
+ash-swf = { workspace = true }
 
 [lints]
 workspace = true
@@ -32,3 +32,6 @@ workspace = true
 [[test]]
 name = "unit"
 path = "tests/unit/main.rs"
+
+[lib]
+name = "flex_media"

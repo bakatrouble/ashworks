@@ -1,5 +1,5 @@
 [package]
-name = "flex-sdk-cli"
+name = "ashworks-compat"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -54,30 +54,30 @@ name = "multicall"
 path = "tests/multicall/main.rs"
 
 [dependencies]
-abc = { workspace = true }
-asc-frontend = { workspace = true }
+ash-abc = { workspace = true }
+ash-asc-frontend = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
-flex-asdoc = { workspace = true }
-flex-asc = { workspace = true }
-flex-cli-kit = { workspace = true }
-flex-compiler = { workspace = true }
-flex-copylocale = { workspace = true }
-flex-driver = { workspace = true }
-flex-fdb = { workspace = true }
-flex-config = { workspace = true }
-flex-ids = { workspace = true }
-genco-xml = { workspace = true }
+ash-asdoc = { workspace = true }
+ash-asc = { workspace = true }
+ash-cli-kit = { workspace = true }
+ash-compiler = { workspace = true }
+ash-copylocale = { workspace = true }
+ash-driver = { workspace = true }
+ash-fdb = { workspace = true }
+ash-config = { workspace = true }
+ash-ids = { workspace = true }
+genco-lang-xml = { workspace = true }
 swf = { workspace = true }
 
 [dev-dependencies]
-abc = { workspace = true }
-flex-asdoc = { workspace = true }
-flex-cli = { path = "../flex-cli" }
-flex-cli-kit = { workspace = true }
-flex-asc = { workspace = true }
-flex-copylocale = { workspace = true }
-flex-fdb = { workspace = true }
-flex-swc = { workspace = true }
+ash-abc = { workspace = true }
+ash-asdoc = { workspace = true }
+ashworks = { path = "../flex-cli" }
+ash-cli-kit = { workspace = true }
+ash-asc = { workspace = true }
+ash-copylocale = { workspace = true }
+ash-fdb = { workspace = true }
+ash-swc = { workspace = true }
 flate2 = "1"
 golden-harness = { path = "../../test/golden-harness" }
 quick-xml = { workspace = true }

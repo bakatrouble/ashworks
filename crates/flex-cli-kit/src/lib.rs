@@ -11,7 +11,7 @@
 //! `flex-fontswf`, `flex-swc-deps`, `flex-copylocale`); the
 //! historical binaries are thin mains over
 //! [`run_main`]. The legacy `fmt::Write`/`i32` tools still
-//! inside `flex-sdk-cli` (`mxmlc`, `compc`, `asc`, `asdoc`,
+//! inside `ashworks-compat` (`mxmlc`, `compc`, `asc`, `asdoc`,
 //! `fdb`) keep their signatures until their own kit ports;
 //! this crate is the migration target, not yet their runtime.
 

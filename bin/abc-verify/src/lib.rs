@@ -1,36 +1,36 @@
-//! `abc-verify`: read-only ABC verifier scanner over staged SWFs.
+//! `ashworks verify`: read-only ABC verifier scanner over staged SWFs.
 //!
 //! The structural/stack verifier itself lives in `abc::verify` (registers,
 //! branch boundaries, pool indices, stack/scope flow). This crate exposes it
-//! over `swf-inspect`'s SWF tag walk and adds the one check the reader does
-//! not expose: duplicate trait slot ids within a trait container. No product,
-//! harness, or reader crate is modified.
+//! over the `ash-inspect` SWF tag walk and adds the one check the reader does
+//! not expose: duplicate trait slot ids within a trait container. The
+//! `ashworks` binary's `verify` subcommand is the only front end (there is
+//! no separate verify binary, so the LGPL split that forces separate
+//! decompiler/transplant binaries does not apply here).
 
 use std::fmt;
 use std::path::Path;
 use std::path::PathBuf;
 
 use abc::VerifyError as AbcVerifyError;
-use clap::Parser;
 use swf_inspect::{ParsedSwf, parse_bytes, parse_file};
 
-/// `abc-verify` command line: one or more SWF files to scan.
-///
-/// The tool defines no options: every token is a file path, including
-/// hyphen-leading ones (the pre-clap parser collected argv verbatim), so
-/// the positional accepts hyphen values and help/version stay disabled.
-#[derive(Debug, Parser)]
-#[command(
-    name = "abc-verify",
-    disable_help_flag = true,
-    disable_version_flag = true,
-    arg_required_else_help = false
-)]
-pub struct Args {
-    /// SWF files to verify.
-    #[arg(value_name = "file.swf", required = true, allow_hyphen_values = true)]
-    pub files: Vec<PathBuf>,
-}
+/// One-line usage printed to stderr when no files are named.
+pub const USAGE: &str = "usage: ashworks verify <file.swf>...";
+
+/// Help text for `ashworks verify --help` (stdout, exit 0).
+pub const HELP: &str = "\
+Verify the ABC units inside SWF files.
+
+Usage: ashworks verify <file.swf>...
+
+Each finding is printed as
+  <file>: unit <unit> tag <tag>: <check> — <detail>
+followed by a final `findings: <n>` summary line.
+
+Exit codes: 0 = no findings, 1 = findings present,
+2 = error (no files named, unreadable input, or malformed SWF/ABC).
+";
 
 mod traits;
 
@@ -166,4 +166,42 @@ pub fn verify_swf_file(path: &Path) -> Result<Vec<Finding>, VerifyError> {
 pub fn verify_swf_bytes(data: &[u8]) -> Result<Vec<Finding>, VerifyError> {
     let swf = parse_bytes(data).map_err(|e| VerifyError::Swf(e.to_string()))?;
     Ok(verify_parsed(&swf))
+}
+
+/// Run the verifier over `files`, writing findings to `out` and the
+/// first error line to `err`. Returns the process exit code: `0` no
+/// findings, `1` findings present, `2` error (no files, or the first
+/// unreadable/malformed input — later files are not scanned, exactly
+/// as the former standalone binary behaved).
+#[must_use]
+pub fn run(files: &[PathBuf], out: &mut dyn fmt::Write, err: &mut dyn fmt::Write) -> u8 {
+    if files.is_empty() {
+        let _ = writeln!(err, "{USAGE}");
+        return 2;
+    }
+    let mut total = 0usize;
+    for path in files {
+        match verify_swf_file(path) {
+            Ok(findings) => {
+                for finding in &findings {
+                    let _ = writeln!(
+                        out,
+                        "{}: unit {} tag {}: {} — {}",
+                        path.display(),
+                        finding.unit,
+                        finding.tag,
+                        finding.check,
+                        finding.detail
+                    );
+                }
+                total += findings.len();
+            }
+            Err(error) => {
+                let _ = writeln!(err, "{}: {error}", path.display());
+                return 2;
+            }
+        }
+    }
+    let _ = writeln!(out, "findings: {total}");
+    u8::from(total > 0)
 }

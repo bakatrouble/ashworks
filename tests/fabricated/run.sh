@@ -66,8 +66,8 @@ else
   unset FABRICATED_OLD_GOLDENS
 fi
 
-echo "building flex-sdk-cli (ashworks-compat multicall binary, release)..." >&2
-cargo build --release -p flex-sdk-cli || exit 1
+echo "building ashworks-compat (multicall binary, release)..." >&2
+cargo build --release -p ashworks-compat || exit 1
 
 echo "running fabricated parity (jobs=$JOBS timeout=${TIMEOUT}s)..." >&2
 cargo test --release -p golden-harness --test fabricated -- --nocapture --test-threads=1

@@ -44,7 +44,7 @@ fn parse_rsl_path(acc: &mut Acc, ctx: &Ctx<'_>, node: Node) -> Result<(), Conver
                     acc.warnings.push(format!(
                         "{}: Warning: unsupported configuration variable \
                          'runtime-shared-library-path.policy-file-url' policy file URLs are not \
-                         representable in flex.toml runtime-shared-library-path values; \
+                         representable in ashworks.toml runtime-shared-library-path values; \
                          the policy URL was omitted",
                         ctx.shown
                     ));

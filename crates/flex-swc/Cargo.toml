@@ -1,5 +1,5 @@
 [package]
-name = "flex-swc"
+name = "ash-swc"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -20,11 +20,11 @@ crc32fast = { workspace = true }
 quick-xml = { workspace = true }
 sha2 = { workspace = true }
 swf = { workspace = true }
-flex-ids = { workspace = true }
-flex-swf = { workspace = true }
+ash-ids = { workspace = true }
+ash-swf = { workspace = true }
 thiserror = { workspace = true }
-abc-core = { workspace = true }
-genco-xml = { workspace = true }
+ash-abc-core = { workspace = true }
+genco-lang-xml = { workspace = true }
 
 [dev-dependencies]
 golden-harness = { workspace = true }

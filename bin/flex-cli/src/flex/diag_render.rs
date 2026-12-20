@@ -1,4 +1,4 @@
-//! Modern diagnostics for the `flex` front end:
+//! Modern diagnostics for the `ashworks` front end:
 //! resolution of `--diagnostics-format` into a rendering
 //! mode, conversion of pipeline records
 //! (`flex_compiler::Diagnostic`) into `flex-cli-kit`
@@ -20,6 +20,8 @@
 
 use std::collections::HashMap;
 
+use crate::flex::args::Command;
+
 use flex_cli_kit::report::{
     ByteSpan, Diagnostic as KitDiagnostic, ReportFormat, Severity as KitSeverity, SpanLabel,
     render_diagnostic,
@@ -35,13 +37,13 @@ pub(crate) enum DiagRender {
     Modern(ReportFormat),
 }
 
-/// Resolved diagnostics mode for one `flex` invocation.
+/// Resolved diagnostics mode for one `ashworks` invocation.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct ModernDiag {
     pub(crate) render: DiagRender,
     pub(crate) color: bool,
     /// Whether the user named a format (or `--json`)
-    /// explicitly; project-layer `flex.toml` values only
+    /// explicitly; project-layer `ashworks.toml` values only
     /// apply when this is false.
     pub(crate) explicit: bool,
 }
@@ -275,5 +277,60 @@ pub(crate) fn write_simple_error(
         DiagRender::PassThrough => {
             let _ = writeln!(stderr, "Error: {message}");
         }
+    }
+}
+
+/// Resolve the diagnostics mode for one parsed invocation
+///: pipeline subcommands re-render captured
+/// records unless json/sarif/text was named; kit-tool
+/// subcommands carry their format on the `Invocation`;
+/// `doc`/`fmt`/`lint`/`debug` runners write their own
+/// diagnostic text and keep it (see
+///  gaps).
+pub(crate) fn command_diag(command: &Command, color: bool) -> ModernDiag {
+    match command {
+        Command::Build(args) => ModernDiag::pipeline(
+            args.common.diagnostics.diagnostics_format.as_deref(),
+            args.common.remainder.json,
+            color,
+        ),
+        Command::Check(args) => ModernDiag::pipeline(
+            args.common.diagnostics.diagnostics_format.as_deref(),
+            args.common.remainder.json,
+            color,
+        ),
+        Command::DumpConfig(args) => ModernDiag::pipeline(
+            args.common.diagnostics.diagnostics_format.as_deref(),
+            args.common.remainder.json,
+            color,
+        ),
+        Command::Library(args) => ModernDiag::pipeline(
+            args.diagnostics.diagnostics_format.as_deref(),
+            args.json,
+            color,
+        ),
+        Command::Digest(args) => {
+            ModernDiag::for_kit(args.diagnostics_format.as_deref(), args.json, color)
+        }
+        Command::Deps(args) => {
+            ModernDiag::for_kit(args.diagnostics_format.as_deref(), args.json, color)
+        }
+        Command::Font(args) => {
+            ModernDiag::for_kit(args.diagnostics_format.as_deref(), args.json, color)
+        }
+        Command::Locale(args) => {
+            ModernDiag::for_kit(args.diagnostics_format.as_deref(), false, color)
+        }
+        Command::Asc(args) => {
+            ModernDiag::for_kit(args.diagnostics_format.as_deref(), args.json, color)
+        }
+        Command::ConvertConfig(_)
+        | Command::Doc(_)
+        | Command::Fmt(_)
+        | Command::Lint(_)
+        | Command::Debug(_)
+        | Command::Inspect(_)
+        | Command::Verify(_)
+        | Command::Completions(_) => ModernDiag::pipeline(None, false, color),
     }
 }

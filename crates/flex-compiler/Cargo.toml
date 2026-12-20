@@ -1,5 +1,5 @@
 [package]
-name = "flex-compiler"
+name = "ash-compiler"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -22,20 +22,20 @@ name = "unit-compc"
 path = "tests/compc/unit/main.rs"
 
 [dependencies]
-abc = { workspace = true }
-asc-frontend = { workspace = true }
+ash-abc = { workspace = true }
+ash-asc-frontend = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
-flex-as2 = { workspace = true }
-flex-as3 = { workspace = true }
-flex-cli-kit = { workspace = true }
-flex-driver = { workspace = true }
-flex-config = { workspace = true }
-flex-config-derive = { workspace = true }
-flex-ids = { workspace = true }
-flex-linker = { workspace = true }
-flex-media = { workspace = true }
-flex-swc = { workspace = true }
-flex-xfl-compile = { workspace = true }
+ash-as2 = { workspace = true }
+ash-as3 = { workspace = true }
+ash-cli-kit = { workspace = true }
+ash-driver = { workspace = true }
+ash-config = { workspace = true }
+ash-config-derive = { workspace = true }
+ash-ids = { workspace = true }
+ash-linker = { workspace = true }
+ash-media = { workspace = true }
+ash-swc = { workspace = true }
+ash-xfl-compile = { workspace = true }
 rayon = { workspace = true }
 roxmltree = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
@@ -43,7 +43,7 @@ swf = { workspace = true }
 toml = { workspace = true }
 
 [dev-dependencies]
-flex-cli-kit = { workspace = true }
+ash-cli-kit = { workspace = true }
 golden-harness = { workspace = true }
 zip = { workspace = true, features = ["unreserved"] }
 

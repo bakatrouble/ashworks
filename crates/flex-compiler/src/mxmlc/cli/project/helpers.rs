@@ -1,4 +1,4 @@
-//! Entry helpers for `flex.toml` project mode: argv surgery for the
+//! Entry helpers for `ashworks.toml` project mode: argv surgery for the
 //! recursive per-target runs, project discovery, and the shaped
 //! error banners. Extracted verbatim from `mod.rs` under the
 //! 400-line layout cap.
@@ -36,10 +36,10 @@ pub(super) fn strip_project_flag(normalized: &[String]) -> Vec<String> {
     out
 }
 
-/// Nearest `flex.toml` at or above `cwd`, if any.
+/// Nearest `ashworks.toml` at or above `cwd`, if any.
 pub(super) fn discover(cwd: &Path) -> Option<PathBuf> {
     cwd.ancestors()
-        .map(|dir| dir.join("flex.toml"))
+        .map(|dir| dir.join("ashworks.toml"))
         .find(|candidate| candidate.is_file())
 }
 

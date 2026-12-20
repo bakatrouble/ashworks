@@ -1,4 +1,4 @@
-//! Structural validation of a parsed `flex.toml` (see `schema`
+//! Structural validation of a parsed `ashworks.toml` (see `schema`
 //! for parsing and span-carrying errors): empty entries, pair
 //! shapes, frame entries, duplicate names/outputs.
 

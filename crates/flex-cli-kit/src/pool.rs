@@ -7,7 +7,7 @@
 //! caller thread (directive; `flex-compiler-core`'s
 //! cached variant lives inside that crate, this helper
 //! keeps the fresh-pool semantics the legacy
-//! `flex-sdk-cli::build_pool` had).
+//! `ashworks-compat::build_pool` had).
 
 /// Build a rayon pool with `threads` workers.
 #[expect(

@@ -3,7 +3,7 @@
 //! with both ABC readers.
 //!
 //! Run with:
-//! `cargo run -p abc-emit --example abc_emit_as3 [<dir>]`
+//! `cargo run -p ash-abc-emit --example abc_emit_as3 [<dir>]`
 //! (defaults to `$HOME/tmp/flex-samples/as3`; override with
 //! `FLEX_SAMPLES_AS3`).
 //!

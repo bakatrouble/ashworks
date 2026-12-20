@@ -1,4 +1,4 @@
-//! `flex.toml` parsing: unknown-key and type-error reporting with TOML
+//! `ashworks.toml` parsing: unknown-key and type-error reporting with TOML
 //! line numbers, plus structural validation. The field types live in
 //! `types`; resolution into targets lives in `resolve`.
 
@@ -152,7 +152,12 @@ fn check_unknown_keys(text: &str, root: &toml::Value) -> Result<(), ProjectError
     let Some(table) = root.as_table() else {
         return Ok(());
     };
-    check_table_keys(text, table, &["project", "compiler", "target"], "flex.toml")?;
+    check_table_keys(
+        text,
+        table,
+        &["project", "compiler", "target"],
+        "ashworks.toml",
+    )?;
     if let Some(toml::Value::Table(project)) = table.get("project") {
         check_table_keys(text, project, PROJECT_KEYS, "[project]")?;
     }
@@ -340,7 +345,7 @@ fn validate_file(text: &str, file: &ProjectFile) -> Result<(), ProjectError> {
     Ok(())
 }
 
-/// Parse and validate a `flex.toml` document. Unknown keys name the key;
+/// Parse and validate an `ashworks.toml` document. Unknown keys name the key;
 /// TOML syntax/type errors carry the 1-based line.
 pub fn parse_project_str(text: &str) -> Result<ProjectFile, ProjectError> {
     let value: toml::Value = match toml::from_str(text) {

@@ -208,7 +208,7 @@ fn deps_json_mode() {
 fn deps_help_and_translate() {
     let (code, out, err) = run_flex(&["deps".into(), "--help".into()]);
     assert_eq!(exit_n(code), 0, "stderr: {err}");
-    assert!(out.contains("Usage: flex deps"), "stdout: {out}");
+    assert!(out.contains("Usage: ashworks deps"), "stdout: {out}");
     for flag in ["--library-path", "--show-types", "--json", "--load-config"] {
         assert!(out.contains(flag), "help missing {flag}: {out}");
     }
@@ -369,7 +369,7 @@ fn locale_copy_happy_path() {
 fn locale_help_and_translate() {
     let (code, out, err) = run_flex(&["locale".into(), "--help".into()]);
     assert_eq!(exit_n(code), 0, "stderr: {err}");
-    assert!(out.contains("Usage: flex locale"), "stdout: {out}");
+    assert!(out.contains("Usage: ashworks locale"), "stdout: {out}");
     assert!(out.contains("--flexlib"), "stdout: {out}");
     assert!(
         flex_cli::flex::translate(&[

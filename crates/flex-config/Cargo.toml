@@ -1,5 +1,5 @@
 [package]
-name = "flex-config"
+name = "ash-config"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -11,8 +11,8 @@ path = "src/lib.rs"
 
 [dependencies]
 clap = { workspace = true }
-flex-config-derive = { workspace = true }
-flex-ids = { workspace = true }
+ash-config-derive = { workspace = true }
+ash-ids = { workspace = true }
 quick-xml = { workspace = true, features = ["serialize"] }
 serde = { workspace = true, features = ["derive"] }
 thiserror = { workspace = true }

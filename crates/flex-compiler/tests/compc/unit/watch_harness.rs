@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 /// these tests live in `flex-compiler` (no bins), so the fallback
 /// walks up from the test binary to the profile dir (`debug/` /
 /// `release/`) holding the `flex-sdk-cli` bins built alongside.
-/// Build the bins first (`cargo build -p flex-sdk-cli`) when
+/// Build the bins first (`cargo build -p ashworks-compat`) when
 /// running this suite on its own.
 pub(crate) fn exe() -> PathBuf {
     if let Ok(path) = std::env::var("CARGO_BIN_EXE_ashworks-compat") {
@@ -32,7 +32,7 @@ pub(crate) fn exe() -> PathBuf {
     }
     panic!(
         "ashworks-compat binary not found above {}; build flex-sdk-cli bins first \
-         (cargo build -p flex-sdk-cli)",
+         (cargo build -p ashworks-compat)",
         exe.display()
     );
 }

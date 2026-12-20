@@ -177,13 +177,13 @@ fn write_swf(path: &Path, abc: &AbcFile) {
 }
 
 fn transplant_bin() -> PathBuf {
-    if let Ok(p) = std::env::var("CARGO_BIN_EXE_abc-transplant") {
+    if let Ok(p) = std::env::var("CARGO_BIN_EXE_ash-transplant") {
         return PathBuf::from(p);
     }
     PathBuf::from(format!(
         "{}{}",
         manifest_dir().display(),
-        "/../../target/debug/abc-transplant"
+        "/../../target/debug/ash-transplant"
     ))
 }
 

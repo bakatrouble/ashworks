@@ -1,4 +1,4 @@
-//! `flex.toml` end-to-end run tests: project-vs-flag equivalence,
+//! `ashworks.toml` end-to-end run tests: project-vs-flag equivalence,
 //! precedence, discovery and sequential multi-target execution through
 //! the public [`flex_compiler::mxmlc::cli::run`].
 
@@ -71,14 +71,14 @@ fn project_compile_matches_flag_invocation() {
     let dir = scratch("proj-eq");
     write_tiny(&dir);
     std::fs::write(
-        dir.join("flex.toml"),
+        dir.join("ashworks.toml"),
         "[compiler]\nuse-network = false\ndefault-size = [800, 600]\ndefault-frame-rate = 30\n\n[[target]]\nname = \"app\"\nmain = \"TinyMain.as\"\noutput = \"TinyMain.swf\"\n",
     )
-    .expect("write flex.toml");
+    .expect("write ashworks.toml");
     let out = dir.join("TinyMain.swf");
     let mut args = base_args(&dir);
     args.push("--project".to_string());
-    args.push(dir.join("flex.toml").to_string_lossy().into_owned());
+    args.push(dir.join("ashworks.toml").to_string_lossy().into_owned());
     let (code, _, err) = run_args(&args);
     assert_eq!(code, 0, "stderr was: {err}");
     let (proj_buf, proj_summary) = parse_swf(&out);
@@ -123,15 +123,15 @@ fn cli_flags_beat_project_file() {
     let dir = scratch("proj-cli");
     write_tiny(&dir);
     std::fs::write(
-        dir.join("flex.toml"),
+        dir.join("ashworks.toml"),
         "[compiler]\ndefault-frame-rate = 12\n\n[[target]]\nmain = \"TinyMain.as\"\noutput = \"proj.swf\"\n",
     )
-    .expect("write flex.toml");
+    .expect("write ashworks.toml");
     let mut args = base_args(&dir);
     args.extend(
         [
             "--project",
-            dir.join("flex.toml").to_string_lossy().as_ref(),
+            dir.join("ashworks.toml").to_string_lossy().as_ref(),
             "--default-frame-rate=30",
             "--output",
             dir.join("cli.swf").to_string_lossy().as_ref(),
@@ -158,10 +158,10 @@ fn project_beats_flex_config_defaults() {
     )
     .expect("write config");
     std::fs::write(
-        dir.join("flex.toml"),
+        dir.join("ashworks.toml"),
         "[compiler]\ndefault-frame-rate = 30\n\n[[target]]\nmain = \"TinyMain.as\"\noutput = \"out.swf\"\n",
     )
-    .expect("write flex.toml");
+    .expect("write ashworks.toml");
     let layer_args = |extra: &[&str]| {
         let mut args = vec![
             "--flexlib".to_string(),
@@ -182,7 +182,7 @@ fn project_beats_flex_config_defaults() {
     // Project file on top of the same config gives 30.
     let mut layered = layer_args(&[
         "--project",
-        dir.join("flex.toml").to_string_lossy().as_ref(),
+        dir.join("ashworks.toml").to_string_lossy().as_ref(),
     ]);
     let (code, _, err) = run_args(&layered);
     assert_eq!(code, 0, "stderr was: {err}");
@@ -198,10 +198,10 @@ fn auto_discovery_from_parent_directory() {
     std::fs::create_dir_all(&sub).expect("create subdir");
     write_tiny(&dir);
     std::fs::write(
-        dir.join("flex.toml"),
+        dir.join("ashworks.toml"),
         "[[target]]\nmain = \"TinyMain.as\"\noutput = \"auto.swf\"\n",
     )
-    .expect("write flex.toml");
+    .expect("write ashworks.toml");
     let previous = std::env::current_dir().expect("cwd");
     std::env::set_current_dir(&sub).expect("chdir sub");
     let (code, _, err) = run_args(&base_args(&dir));
@@ -239,12 +239,12 @@ fn multi_target_compiles_sequentially_and_guards_output() {
         "package { import flash.display.Sprite; public class Other extends Sprite { public function Other() { super(); } } }\n",
     )
     .expect("write Other.as");
-    let project = dir.join("flex.toml");
+    let project = dir.join("ashworks.toml");
     std::fs::write(
         &project,
         "[compiler]\nuse-network = false\n\n[[target]]\nname = \"one\"\nmain = \"TinyMain.as\"\noutput = \"one.swf\"\n\n[[target]]\nname = \"two\"\nkind = \"library\"\nmain = \"Other.as\"\noutput = \"two.swf\"\n",
     )
-    .expect("write flex.toml");
+    .expect("write ashworks.toml");
     let mut args = base_args(&dir);
     args.push("--project".to_string());
     args.push(project.to_string_lossy().into_owned());
@@ -317,12 +317,12 @@ fn source_path_resolves_relative_to_project_dir() {
         "package { import flash.display.Sprite; import helper.Helper; public class Main extends Sprite { public function Main() { super(); var h:Helper = new Helper(); } } }\n",
     )
     .expect("write Main.as");
-    let project = dir.join("flex.toml");
+    let project = dir.join("ashworks.toml");
     std::fs::write(
         &project,
         "[compiler]\nsource-path = [\"src\"]\n\n[[target]]\nmain = \"Main.as\"\noutput = \"main.swf\"\n",
     )
-    .expect("write flex.toml");
+    .expect("write ashworks.toml");
     // Run from a sibling cwd with no src/ of its own: resolution must
     // use the project dir, or the import cannot be found.
     let elsewhere = dir.join("elsewhere");
@@ -345,11 +345,11 @@ fn project_jobs_reaches_driver_and_cli_jobs_beats_it() {
     let dir = scratch("proj-jobs");
     write_tiny(&dir);
     std::fs::write(
-        dir.join("flex.toml"),
+        dir.join("ashworks.toml"),
         "[compiler]\njobs = 0\n\n[[target]]\nmain = \"TinyMain.as\"\noutput = \"out.swf\"\n",
     )
-    .expect("write flex.toml");
-    let project = dir.join("flex.toml");
+    .expect("write ashworks.toml");
+    let project = dir.join("ashworks.toml");
 
     // Project value alone: driver rejects it, reference style.
     let mut args = base_args(&dir);
@@ -379,14 +379,14 @@ fn project_jobs_short_cli_spelling_beats_it() {
     let dir = scratch("proj-jobs-short");
     write_tiny(&dir);
     std::fs::write(
-        dir.join("flex.toml"),
+        dir.join("ashworks.toml"),
         "[compiler]\njobs = 0\n\n[[target]]\nmain = \"TinyMain.as\"\noutput = \"out.swf\"\n",
     )
-    .expect("write flex.toml");
+    .expect("write ashworks.toml");
     let mut args = base_args(&dir);
     args.push(format!(
         "--project={}",
-        dir.join("flex.toml").to_string_lossy()
+        dir.join("ashworks.toml").to_string_lossy()
     ));
     args.push("-j=4".to_string());
     let (code, _, err) = run_args(&args);

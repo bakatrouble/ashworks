@@ -1,4 +1,4 @@
-//! `flex-sdk-cli`: the Apache Flex SDK `bin/` command-line tools
+//! `ashworks-compat`: the Apache Flex SDK `bin/` command-line tools
 //! in one crate.
 //!
 //! Each tool that used to be its own `bin/<tool>-cli` crate now
@@ -12,7 +12,7 @@
 //! explicit `ashworks-compat <tool>` form — dispatch to the
 //! tool modules via [`dispatch::run_multicall`], so scripts
 //! and the golden harness keep invoking the classic names. The modern `flex` front end is its own
-//! crate, `flex-cli` (`bin/flex-cli`), which delegates here
+//! crate, `ashworks` (`bin/flex-cli`), which delegates here
 //! for compilation. `asformat`/`aslint` are not Apache SDK
 //! tools and do not live here: since they are thin
 //! mains in `flex-fmt-cli` (`bin/flex-fmt-cli`) over the

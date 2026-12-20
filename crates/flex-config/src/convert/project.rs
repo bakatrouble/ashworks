@@ -1,4 +1,4 @@
-//! `flex.toml` -> flat TOML (see `super`): `[project]` flexlib,
+//! `ashworks.toml` -> flat TOML (see `super`): `[project]` flexlib,
 //! `[compiler]` onto preferred flat spellings, and one folded
 //! `[[target]]` (`file-spec`/`output`, compiler merged over).
 
@@ -122,7 +122,7 @@ pub(super) fn convert(
     meta: &[FieldMeta],
 ) -> Result<ConvertedDocument, ConversionError> {
     let toml::Value::Table(root) = project_doc else {
-        return Err(err("flex.toml document must be a table".to_string()));
+        return Err(err("ashworks.toml document must be a table".to_string()));
     };
     let mut warnings: Vec<String> = Vec::new();
     let mut flat = toml::Table::new();

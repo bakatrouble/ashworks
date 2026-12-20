@@ -23,7 +23,7 @@ mod wire;
 use wire::{initialize_result, send_error, send_result};
 
 /// Server name reported in `serverInfo`.
-pub const SERVER_NAME: &str = "flex-lsp";
+pub const SERVER_NAME: &str = "ashworks-lsp";
 
 /// JSON-RPC error code for requests before `initialize`.
 const ERR_SERVER_NOT_INITIALIZED: i64 = -32002;

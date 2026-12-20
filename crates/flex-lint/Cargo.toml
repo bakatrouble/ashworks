@@ -1,5 +1,5 @@
 [package]
-name = "flex-lint"
+name = "ash-lint"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -14,14 +14,14 @@ name = "unit"
 path = "tests/unit/main.rs"
 
 [dependencies]
-asc-parser = { workspace = true }
+ash-asc-parser = { workspace = true }
 quick-xml = { workspace = true }
 rayon = { workspace = true }
 roxmltree = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]
-asc-parser = { workspace = true }
+ash-asc-parser = { workspace = true }
 golden-harness = { workspace = true }
 
 [lints]

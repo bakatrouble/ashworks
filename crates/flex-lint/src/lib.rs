@@ -1,5 +1,5 @@
 //! `flex-lint`: the AS3/MXML linter library (extracted from
-//! `flex-sdk-cli`'s `asformat` module).
+//! `ashworks-compat`'s `asformat` module).
 //!
 //! Read-only syntactic linting over `asc-parser`'s lexer/AST
 //! (Royale's `aslint` rule set; no semantic resolution is

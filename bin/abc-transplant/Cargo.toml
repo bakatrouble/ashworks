@@ -1,12 +1,12 @@
 [package]
-name = "abc-transplant-cli"
+name = "ash-transplant"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license = "LGPL-3.0-or-later"
 
 [[bin]]
-name = "abc-transplant"
+name = "ash-transplant"
 path = "src/main.rs"
 
 [[test]]
@@ -18,13 +18,13 @@ name = "valves"
 path = "tests/valves.rs"
 
 [dependencies]
-abc-transplant = { workspace = true }
+ash-transplant-lib = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
 
 [dev-dependencies]
-flex-swf = { workspace = true }
+ash-swf = { workspace = true }
 swf = { workspace = true }
-swf-inspect = { workspace = true }
+ash-inspect = { workspace = true }
 
 [lints]
 workspace = true

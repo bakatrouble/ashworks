@@ -3,7 +3,7 @@
 //! A `-` argument benches the empty input (fixed-cost proxy; the
 //! grammar is cached per worker thread).
 //!
-//! Run: `cargo run --release -p asc-frontend \
+//! Run: `cargo run --release -p ash-asc-frontend \
 //!   --example parse_bench -- <files...>`
 
 #![expect(

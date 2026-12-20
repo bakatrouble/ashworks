@@ -250,7 +250,7 @@ fn validate(req: &CompileRequest) -> Result<(), Diagnostics> {
             }
             if args.invocation.project.is_some() {
                 return Err(invalid(
-                    "flex.toml project resolution is a front-end mode; pass resolved groups",
+                    "ashworks.toml project resolution is a front-end mode; pass resolved groups",
                 ));
             }
             if !args.invocation.convert_config.is_empty() {

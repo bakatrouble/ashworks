@@ -1,5 +1,5 @@
 [package]
-name = "flex-resolve"
+name = "ash-resolve"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,11 +10,11 @@ name = "flex_resolve"
 path = "src/lib.rs"
 
 [dependencies]
-abc = { workspace = true }
-asc-frontend = { workspace = true }
-flex-ids = { workspace = true, features = ["serde"] }
-flex-mxml = { workspace = true }
-flex-swc = { workspace = true }
+ash-abc = { workspace = true }
+ash-asc-frontend = { workspace = true }
+ash-ids = { workspace = true, features = ["serde"] }
+ash-mxml = { workspace = true }
+ash-swc = { workspace = true }
 rayon = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 

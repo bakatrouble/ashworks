@@ -337,7 +337,7 @@ fn library_help_lists_compc_surface_and_rejects_app_flags() {
         (c, o, e)
     };
     assert_eq!(exit_n(code), 0, "stderr: {err}");
-    assert!(out.contains("Usage: flex library"), "stdout: {out}");
+    assert!(out.contains("Usage: ashworks library"), "stdout: {out}");
     for flag in [
         "--include-classes",
         "--include-sources",

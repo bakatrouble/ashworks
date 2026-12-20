@@ -348,7 +348,7 @@ fn help_first_lines_stable() {
         stdout.starts_with("Decompile Flash SWF files (ffdec-lib port)"),
         "first line: {stdout:?}"
     );
-    assert!(stdout.contains("Usage: ffdec"), "{stdout:?}");
+    assert!(stdout.contains("Usage: ash-decompiler"), "{stdout:?}");
     for sub in ["decompile", "check", "export-as3"] {
         assert!(stdout.contains(sub), "missing {sub}: {stdout:?}");
     }

@@ -1,5 +1,5 @@
 [package]
-name = "flex-small-cli"
+name = "ashworks-small"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -34,19 +34,19 @@ name = "unit-swcdepends"
 path = "tests/swcdepends/unit/main.rs"
 
 [dependencies]
-flex-cli-kit = { workspace = true }
-flex-digest = { workspace = true }
-flex-fontswf = { workspace = true }
-flex-ids = { workspace = true }
-flex-swc-deps = { workspace = true }
+ash-cli-kit = { workspace = true }
+ash-digest = { workspace = true }
+ash-fontswf = { workspace = true }
+ash-ids = { workspace = true }
+ash-swc-deps = { workspace = true }
 
 [dev-dependencies]
-flex-cli-kit = { workspace = true }
-flex-digest = { workspace = true }
-flex-fontswf = { workspace = true }
-flex-media = { workspace = true }
-flex-swc = { workspace = true }
-flex-swc-deps = { workspace = true }
+ash-cli-kit = { workspace = true }
+ash-digest = { workspace = true }
+ash-fontswf = { workspace = true }
+ash-media = { workspace = true }
+ash-swc = { workspace = true }
+ash-swc-deps = { workspace = true }
 golden-harness = { workspace = true }
 swf = { workspace = true }
 zip = { workspace = true, features = ["unreserved"] }

@@ -1,4 +1,4 @@
-//! `flex digest`: the modern front end for the legacy `digest`
+//! `ashworks digest`: the modern front end for the legacy `digest`
 //! tool.
 //!
 //! The legacy variable table is `flex_digest::config::VARS`
@@ -21,7 +21,7 @@
 //! Unrepresented on the modern surface (listed explicitly,
 //! never silently dropped): the `-help` keyword search and
 //! `-version` triggers (clap `--help`/`--version` instead; the
-//! version line names the `flex` binary), `+token` definitions,
+//! version line names the `ashworks` binary), `+token` definitions,
 //! `-variable+=` append spellings, dotted flag spellings
 //! (`-digest.swc-path`), and space-separated boolean values
 //! (`-signed false` — use `--signed=false`).
@@ -32,7 +32,7 @@ use clap::Args as ClapArgs;
 
 use super::kit_bridge;
 
-/// `flex digest` arguments.
+/// `ashworks digest` arguments.
 #[derive(Debug, ClapArgs)]
 pub struct DigestArgs {
     /// RSL file to compute the SHA-256 digest of (the legacy
@@ -61,7 +61,7 @@ pub struct DigestArgs {
     #[arg(long)]
     pub json: bool,
 
-    /// Diagnostics render format (modern `flex` surface,
+    /// Diagnostics render format (modern `ashworks` surface,
     /// ; consumed by this front end, never forwarded
     /// to the library argv).
     #[arg(long = "diagnostics-format", value_name = "format", value_parser = ["pretty", "short", "json", "text"])]
@@ -79,7 +79,7 @@ fn legacy_argv(args: &DigestArgs) -> Vec<String> {
     translated
 }
 
-/// Run `flex digest`: delegate to the `flex-digest` library
+/// Run `ashworks digest`: delegate to the `flex-digest` library
 /// over the translated legacy argv.
 pub(crate) fn run(
     args: &DigestArgs,

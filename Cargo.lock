@@ -19,74 +19,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "366ffbaa4442f4684d91e2cd7c5ea7c4ed8add41959a31447066e279e432b618"
 
 [[package]]
-name = "abc"
-version = "0.1.0"
-dependencies = [
- "abc-core",
- "abc-emit",
-]
-
-[[package]]
-name = "abc-core"
-version = "0.1.0"
-dependencies = [
- "golden-harness",
- "rayon",
- "swf",
- "thiserror",
- "zip",
-]
-
-[[package]]
-name = "abc-emit"
-version = "0.1.0"
-dependencies = [
- "abc-core",
- "asc-parser",
- "asc-semantics",
- "flex-ids",
- "flex-swc",
- "golden-harness",
- "serde",
- "swf",
- "thiserror",
-]
-
-[[package]]
-name = "abc-transplant"
-version = "0.1.0"
-dependencies = [
- "abc",
- "bitter",
- "flex-swf",
- "proptest",
- "rayon",
- "swf",
- "swf-inspect",
- "thiserror",
-]
-
-[[package]]
-name = "abc-transplant-cli"
-version = "0.1.0"
-dependencies = [
- "abc-transplant",
- "clap",
- "flex-swf",
- "swf",
- "swf-inspect",
-]
-
-[[package]]
-name = "abc-verify"
-version = "0.1.0"
-dependencies = [
- "abc",
- "clap",
- "swf-inspect",
-]
-
-[[package]]
 name = "adler2"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -223,32 +155,632 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d"
 
 [[package]]
-name = "asc-frontend"
+name = "ash-abc"
 version = "0.1.0"
 dependencies = [
- "asc-parser",
- "asc-semantics",
+ "ash-abc-core",
+ "ash-abc-emit",
 ]
 
 [[package]]
-name = "asc-parser"
+name = "ash-abc-core"
 version = "0.1.0"
 dependencies = [
+ "golden-harness",
+ "rayon",
+ "swf",
+ "thiserror",
+ "zip",
+]
+
+[[package]]
+name = "ash-abc-emit"
+version = "0.1.0"
+dependencies = [
+ "ash-abc-core",
+ "ash-asc-parser",
+ "ash-asc-semantics",
+ "ash-ids",
+ "ash-swc",
+ "golden-harness",
+ "serde",
+ "swf",
+ "thiserror",
+]
+
+[[package]]
+name = "ash-as2"
+version = "0.1.0"
+dependencies = [
+ "ash-source",
  "chumsky",
- "flex-ids",
+ "indexmap",
+ "logos",
+ "serde",
+ "swf",
+ "thiserror",
+]
+
+[[package]]
+name = "ash-as3"
+version = "0.1.0"
+dependencies = [
+ "ash-abc",
+ "ash-asc-frontend",
+ "ash-css",
+ "ash-ids",
+ "ash-media",
+ "ash-mxml",
+ "ash-prelink",
+ "ash-resolve",
+ "ash-swc",
+ "genco-lang-as3",
+ "rayon",
+ "swf",
+]
+
+[[package]]
+name = "ash-asc"
+version = "0.1.0"
+dependencies = [
+ "ash-abc",
+ "ash-asc-frontend",
+ "ash-cli-kit",
+ "ash-driver",
+ "genco-lang-xml",
+]
+
+[[package]]
+name = "ash-asc-frontend"
+version = "0.1.0"
+dependencies = [
+ "ash-asc-parser",
+ "ash-asc-semantics",
+]
+
+[[package]]
+name = "ash-asc-parser"
+version = "0.1.0"
+dependencies = [
+ "ash-ids",
+ "chumsky",
  "logos",
  "serde",
  "thiserror",
 ]
 
 [[package]]
-name = "asc-semantics"
+name = "ash-asc-semantics"
 version = "0.1.0"
 dependencies = [
- "asc-parser",
- "flex-ids",
- "flex-source",
+ "ash-asc-parser",
+ "ash-ids",
+ "ash-source",
  "serde",
+]
+
+[[package]]
+name = "ash-asdoc"
+version = "0.1.0"
+dependencies = [
+ "ash-asc-frontend",
+ "ash-cli-kit",
+ "ash-config",
+ "ash-ids",
+ "ash-mxml",
+ "ash-swc",
+ "genco-lang-xml",
+ "quick-xml",
+ "rayon",
+]
+
+[[package]]
+name = "ash-cli-kit"
+version = "0.1.0"
+dependencies = [
+ "annotate-snippets",
+ "rayon",
+ "serde_json",
+]
+
+[[package]]
+name = "ash-compiler"
+version = "0.1.0"
+dependencies = [
+ "ash-abc",
+ "ash-as2",
+ "ash-as3",
+ "ash-asc-frontend",
+ "ash-cli-kit",
+ "ash-config",
+ "ash-config-derive",
+ "ash-driver",
+ "ash-ids",
+ "ash-linker",
+ "ash-media",
+ "ash-swc",
+ "ash-xfl-compile",
+ "clap",
+ "golden-harness",
+ "rayon",
+ "roxmltree",
+ "serde",
+ "swf",
+ "toml",
+ "zip",
+]
+
+[[package]]
+name = "ash-compiler-core"
+version = "0.1.0"
+dependencies = [
+ "ash-driver",
+ "ash-resolve",
+]
+
+[[package]]
+name = "ash-config"
+version = "0.1.0"
+dependencies = [
+ "ash-config-derive",
+ "ash-ids",
+ "clap",
+ "quick-xml",
+ "serde",
+ "thiserror",
+ "toml",
+]
+
+[[package]]
+name = "ash-config-derive"
+version = "0.1.0"
+dependencies = [
+ "ash-config",
+ "clap",
+ "proc-macro2",
+ "quote",
+ "serde",
+ "syn 2.0.119",
+ "toml",
+]
+
+[[package]]
+name = "ash-copylocale"
+version = "0.1.0"
+dependencies = [
+ "ash-cli-kit",
+ "ash-config",
+]
+
+[[package]]
+name = "ash-css"
+version = "0.1.0"
+dependencies = [
+ "cssparser",
+ "genco",
+ "genco-lang-as3",
+ "precomputed-hash",
+ "selectors",
+ "thiserror",
+]
+
+[[package]]
+name = "ash-decompiler"
+version = "0.1.0"
+dependencies = [
+ "ash-abc",
+ "ash-xfl",
+ "clap",
+ "ffdec-lib",
+ "indicatif",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "ash-digest"
+version = "0.1.0"
+dependencies = [
+ "ash-cli-kit",
+ "ash-swc",
+]
+
+[[package]]
+name = "ash-driver"
+version = "0.1.0"
+dependencies = [
+ "ash-abc",
+ "ash-as3",
+ "ash-asc-frontend",
+ "ash-ids",
+ "ash-media",
+ "ash-mxml",
+ "ash-prelink",
+ "ash-resolve",
+ "ash-swc",
+ "ash-xfl",
+ "ash-xfl-compile",
+ "genco",
+ "genco-lang-as3",
+ "golden-harness",
+ "notify",
+ "postcard",
+ "rayon",
+ "serde",
+ "signal-hook",
+ "swf",
+ "zip",
+]
+
+[[package]]
+name = "ash-fdb"
+version = "0.1.0"
+dependencies = [
+ "oas-forge",
+ "serde",
+ "serde_json",
+ "sha1",
+]
+
+[[package]]
+name = "ash-fontswf"
+version = "0.1.0"
+dependencies = [
+ "ash-cli-kit",
+ "ash-media",
+ "ash-swf",
+ "swf",
+]
+
+[[package]]
+name = "ash-format"
+version = "0.1.0"
+dependencies = [
+ "ash-asc-parser",
+ "ash-lint",
+ "genco-lang-as3",
+ "genco-lang-xml",
+ "golden-harness",
+ "quick-xml",
+ "roxmltree",
+]
+
+[[package]]
+name = "ash-ids"
+version = "0.1.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "ash-inspect"
+version = "0.1.0"
+dependencies = [
+ "ash-abc",
+ "ash-linker",
+ "ash-swc",
+ "ash-swf",
+ "clap",
+ "golden-harness",
+ "swf",
+ "thiserror",
+ "zip",
+]
+
+[[package]]
+name = "ash-linker"
+version = "0.1.0"
+dependencies = [
+ "ash-abc",
+ "ash-asc-frontend",
+ "ash-ids",
+ "ash-media",
+ "ash-swc",
+ "ash-swf",
+ "ash-xfl-compile",
+ "genco",
+ "genco-lang-xml",
+ "golden-harness",
+ "quick-xml",
+ "rayon",
+ "swf",
+ "thiserror",
+ "zip",
+]
+
+[[package]]
+name = "ash-lint"
+version = "0.1.0"
+dependencies = [
+ "ash-asc-parser",
+ "golden-harness",
+ "quick-xml",
+ "rayon",
+ "roxmltree",
+ "thiserror",
+]
+
+[[package]]
+name = "ash-localization"
+version = "0.1.0"
+dependencies = [
+ "genco",
+]
+
+[[package]]
+name = "ash-lsp"
+version = "0.1.0"
+dependencies = [
+ "ash-as2",
+ "ash-asc-frontend",
+ "ash-compiler",
+ "ash-driver",
+ "ash-format",
+ "ash-ids",
+ "ash-mxml",
+ "ash-source",
+ "ash-swc",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "ash-media"
+version = "0.1.0"
+dependencies = [
+ "ab_glyph",
+ "ash-swf",
+ "flate2",
+ "genco",
+ "genco-lang-as3",
+ "golden-harness",
+ "image",
+ "nanomp3",
+ "quick-xml",
+ "swf",
+ "thiserror",
+ "tiny-skia",
+ "tiny-skia-path",
+ "ttf-parser",
+ "usvg",
+ "zip",
+]
+
+[[package]]
+name = "ash-mxml"
+version = "0.1.0"
+dependencies = [
+ "ash-css",
+ "genco",
+ "genco-lang-as3",
+ "genco-lang-xml",
+ "quick-xml",
+ "roxmltree",
+ "serde",
+ "thiserror",
+]
+
+[[package]]
+name = "ash-prelink"
+version = "0.1.0"
+dependencies = [
+ "ash-asc-frontend",
+ "ash-css",
+ "ash-ids",
+ "ash-media",
+ "ash-mxml",
+ "ash-resolve",
+ "ash-swc",
+ "genco",
+ "genco-lang-as3",
+ "genco-lang-xml",
+ "rayon",
+]
+
+[[package]]
+name = "ash-resolve"
+version = "0.1.0"
+dependencies = [
+ "ash-abc",
+ "ash-asc-frontend",
+ "ash-ids",
+ "ash-mxml",
+ "ash-swc",
+ "rayon",
+ "serde",
+]
+
+[[package]]
+name = "ash-source"
+version = "0.1.0"
+
+[[package]]
+name = "ash-swc"
+version = "0.1.0"
+dependencies = [
+ "ash-abc-core",
+ "ash-ids",
+ "ash-swf",
+ "crc32fast",
+ "flate2",
+ "genco-lang-xml",
+ "golden-harness",
+ "indexmap",
+ "quick-xml",
+ "rayon",
+ "sha2",
+ "swf",
+ "thiserror",
+ "zip",
+]
+
+[[package]]
+name = "ash-swc-deps"
+version = "0.1.0"
+dependencies = [
+ "ash-cli-kit",
+ "ash-config",
+ "ash-ids",
+ "ash-swc",
+ "quick-xml",
+]
+
+[[package]]
+name = "ash-swf"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "golden-harness",
+ "swf",
+ "thiserror",
+ "zip",
+]
+
+[[package]]
+name = "ash-transplant"
+version = "0.1.0"
+dependencies = [
+ "ash-inspect",
+ "ash-swf",
+ "ash-transplant-lib",
+ "clap",
+ "swf",
+]
+
+[[package]]
+name = "ash-transplant-lib"
+version = "0.1.0"
+dependencies = [
+ "ash-abc",
+ "ash-inspect",
+ "ash-swf",
+ "bitter",
+ "proptest",
+ "rayon",
+ "swf",
+ "thiserror",
+]
+
+[[package]]
+name = "ash-verify"
+version = "0.1.0"
+dependencies = [
+ "ash-abc",
+ "ash-inspect",
+]
+
+[[package]]
+name = "ash-xfl"
+version = "0.1.0"
+dependencies = [
+ "genco-lang-xml",
+ "rayon",
+ "roxmltree",
+ "thiserror",
+ "zip",
+]
+
+[[package]]
+name = "ash-xfl-compile"
+version = "0.1.0"
+dependencies = [
+ "ash-media",
+ "ash-xfl",
+ "flate2",
+ "image",
+ "nanomp3",
+ "rusty_mp3",
+ "swf",
+ "usvg",
+]
+
+[[package]]
+name = "ashworks"
+version = "0.1.0"
+dependencies = [
+ "ash-abc",
+ "ash-asc",
+ "ash-asdoc",
+ "ash-cli-kit",
+ "ash-compiler",
+ "ash-config",
+ "ash-config-derive",
+ "ash-copylocale",
+ "ash-digest",
+ "ash-fdb",
+ "ash-fontswf",
+ "ash-format",
+ "ash-inspect",
+ "ash-lint",
+ "ash-swc-deps",
+ "ash-verify",
+ "ash-xfl",
+ "clap",
+ "clap_complete",
+ "serde",
+ "serde_json",
+ "swf",
+ "toml",
+ "zip",
+]
+
+[[package]]
+name = "ashworks-compat"
+version = "0.1.0"
+dependencies = [
+ "ash-abc",
+ "ash-asc",
+ "ash-asc-frontend",
+ "ash-asdoc",
+ "ash-cli-kit",
+ "ash-compiler",
+ "ash-config",
+ "ash-copylocale",
+ "ash-driver",
+ "ash-fdb",
+ "ash-ids",
+ "ash-swc",
+ "ashworks",
+ "clap",
+ "flate2",
+ "genco-lang-xml",
+ "golden-harness",
+ "quick-xml",
+ "swf",
+ "zip",
+]
+
+[[package]]
+name = "ashworks-fmt"
+version = "0.1.0"
+dependencies = [
+ "ash-format",
+ "ash-ids",
+ "ash-lint",
+ "clap",
+]
+
+[[package]]
+name = "ashworks-lsp"
+version = "0.1.0"
+dependencies = [
+ "ash-lsp",
+]
+
+[[package]]
+name = "ashworks-small"
+version = "0.1.0"
+dependencies = [
+ "ash-cli-kit",
+ "ash-digest",
+ "ash-fontswf",
+ "ash-ids",
+ "ash-media",
+ "ash-swc",
+ "ash-swc-deps",
+ "golden-harness",
+ "swf",
+ "zip",
 ]
 
 [[package]]
@@ -267,15 +799,15 @@ checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 name = "bench-suite"
 version = "0.1.0"
 dependencies = [
- "abc",
- "asc-frontend",
+ "ash-abc",
+ "ash-as3",
+ "ash-asc-frontend",
+ "ash-ids",
+ "ash-linker",
+ "ash-mxml",
+ "ash-resolve",
+ "ash-swc",
  "criterion",
- "flex-as3",
- "flex-ids",
- "flex-linker",
- "flex-mxml",
- "flex-resolve",
- "flex-swc",
  "golden-harness",
  "zip",
 ]
@@ -920,31 +1452,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "ffdec-cli"
-version = "0.1.0"
-dependencies = [
- "abc",
- "clap",
- "ffdec-lib",
- "flex-xfl",
- "indicatif",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "ffdec-lib"
 version = "0.1.0"
 dependencies = [
- "abc",
+ "ash-abc",
+ "ash-compiler-core",
+ "ash-media",
+ "ash-xfl",
  "flate2",
- "flex-compiler-core",
- "flex-media",
- "flex-xfl",
  "font-types",
  "genco",
- "genco-as2",
- "genco-as3",
+ "genco-lang-as2",
+ "genco-lang-as3",
  "image",
  "indexmap",
  "lzma-rust2",
@@ -982,509 +1501,6 @@ dependencies = [
  "libz-sys",
  "miniz_oxide 0.9.1",
  "zlib-rs",
-]
-
-[[package]]
-name = "flex-as2"
-version = "0.1.0"
-dependencies = [
- "chumsky",
- "flex-source",
- "indexmap",
- "logos",
- "serde",
- "swf",
- "thiserror",
-]
-
-[[package]]
-name = "flex-as3"
-version = "0.1.0"
-dependencies = [
- "abc",
- "asc-frontend",
- "flex-css",
- "flex-ids",
- "flex-media",
- "flex-mxml",
- "flex-prelink",
- "flex-resolve",
- "flex-swc",
- "genco-as3",
- "rayon",
- "swf",
-]
-
-[[package]]
-name = "flex-asc"
-version = "0.1.0"
-dependencies = [
- "abc",
- "asc-frontend",
- "flex-cli-kit",
- "flex-driver",
- "genco-xml",
-]
-
-[[package]]
-name = "flex-asdoc"
-version = "0.1.0"
-dependencies = [
- "asc-frontend",
- "flex-cli-kit",
- "flex-config",
- "flex-ids",
- "flex-mxml",
- "flex-swc",
- "genco-xml",
- "quick-xml",
- "rayon",
-]
-
-[[package]]
-name = "flex-cli"
-version = "0.1.0"
-dependencies = [
- "abc",
- "clap",
- "clap_complete",
- "flex-asc",
- "flex-asdoc",
- "flex-cli-kit",
- "flex-compiler",
- "flex-config",
- "flex-config-derive",
- "flex-copylocale",
- "flex-digest",
- "flex-fdb",
- "flex-fontswf",
- "flex-format",
- "flex-lint",
- "flex-swc-deps",
- "flex-xfl",
- "serde",
- "serde_json",
- "swf",
- "toml",
- "zip",
-]
-
-[[package]]
-name = "flex-cli-kit"
-version = "0.1.0"
-dependencies = [
- "annotate-snippets",
- "rayon",
- "serde_json",
-]
-
-[[package]]
-name = "flex-compiler"
-version = "0.1.0"
-dependencies = [
- "abc",
- "asc-frontend",
- "clap",
- "flex-as2",
- "flex-as3",
- "flex-cli-kit",
- "flex-config",
- "flex-config-derive",
- "flex-driver",
- "flex-ids",
- "flex-linker",
- "flex-media",
- "flex-swc",
- "flex-xfl-compile",
- "golden-harness",
- "rayon",
- "roxmltree",
- "serde",
- "swf",
- "toml",
- "zip",
-]
-
-[[package]]
-name = "flex-compiler-core"
-version = "0.1.0"
-dependencies = [
- "flex-driver",
- "flex-resolve",
-]
-
-[[package]]
-name = "flex-config"
-version = "0.1.0"
-dependencies = [
- "clap",
- "flex-config-derive",
- "flex-ids",
- "quick-xml",
- "serde",
- "thiserror",
- "toml",
-]
-
-[[package]]
-name = "flex-config-derive"
-version = "0.1.0"
-dependencies = [
- "clap",
- "flex-config",
- "proc-macro2",
- "quote",
- "serde",
- "syn 2.0.119",
- "toml",
-]
-
-[[package]]
-name = "flex-copylocale"
-version = "0.1.0"
-dependencies = [
- "flex-cli-kit",
- "flex-config",
-]
-
-[[package]]
-name = "flex-css"
-version = "0.1.0"
-dependencies = [
- "cssparser",
- "genco",
- "genco-as3",
- "precomputed-hash",
- "selectors",
- "thiserror",
-]
-
-[[package]]
-name = "flex-digest"
-version = "0.1.0"
-dependencies = [
- "flex-cli-kit",
- "flex-swc",
-]
-
-[[package]]
-name = "flex-driver"
-version = "0.1.0"
-dependencies = [
- "abc",
- "asc-frontend",
- "flex-as3",
- "flex-ids",
- "flex-media",
- "flex-mxml",
- "flex-prelink",
- "flex-resolve",
- "flex-swc",
- "flex-xfl",
- "flex-xfl-compile",
- "genco",
- "genco-as3",
- "golden-harness",
- "notify",
- "postcard",
- "rayon",
- "serde",
- "signal-hook",
- "swf",
- "zip",
-]
-
-[[package]]
-name = "flex-fdb"
-version = "0.1.0"
-dependencies = [
- "oas-forge",
- "serde",
- "serde_json",
- "sha1",
-]
-
-[[package]]
-name = "flex-fmt-cli"
-version = "0.1.0"
-dependencies = [
- "clap",
- "flex-format",
- "flex-ids",
- "flex-lint",
-]
-
-[[package]]
-name = "flex-fontswf"
-version = "0.1.0"
-dependencies = [
- "flex-cli-kit",
- "flex-media",
- "flex-swf",
- "swf",
-]
-
-[[package]]
-name = "flex-format"
-version = "0.1.0"
-dependencies = [
- "asc-parser",
- "flex-lint",
- "genco-as3",
- "genco-xml",
- "golden-harness",
- "quick-xml",
- "roxmltree",
-]
-
-[[package]]
-name = "flex-ids"
-version = "0.1.0"
-dependencies = [
- "serde",
-]
-
-[[package]]
-name = "flex-linker"
-version = "0.1.0"
-dependencies = [
- "abc",
- "asc-frontend",
- "flex-ids",
- "flex-media",
- "flex-swc",
- "flex-swf",
- "flex-xfl-compile",
- "genco",
- "genco-xml",
- "golden-harness",
- "quick-xml",
- "rayon",
- "swf",
- "thiserror",
- "zip",
-]
-
-[[package]]
-name = "flex-lint"
-version = "0.1.0"
-dependencies = [
- "asc-parser",
- "golden-harness",
- "quick-xml",
- "rayon",
- "roxmltree",
- "thiserror",
-]
-
-[[package]]
-name = "flex-localization"
-version = "0.1.0"
-dependencies = [
- "genco",
-]
-
-[[package]]
-name = "flex-lsp"
-version = "0.1.0"
-dependencies = [
- "asc-frontend",
- "flex-as2",
- "flex-compiler",
- "flex-driver",
- "flex-format",
- "flex-ids",
- "flex-mxml",
- "flex-source",
- "flex-swc",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "flex-lsp-cli"
-version = "0.1.0"
-dependencies = [
- "flex-lsp",
-]
-
-[[package]]
-name = "flex-media"
-version = "0.1.0"
-dependencies = [
- "ab_glyph",
- "flate2",
- "flex-swf",
- "genco",
- "genco-as3",
- "golden-harness",
- "image",
- "nanomp3",
- "quick-xml",
- "swf",
- "thiserror",
- "tiny-skia",
- "tiny-skia-path",
- "ttf-parser",
- "usvg",
- "zip",
-]
-
-[[package]]
-name = "flex-mxml"
-version = "0.1.0"
-dependencies = [
- "flex-css",
- "genco",
- "genco-as3",
- "genco-xml",
- "quick-xml",
- "roxmltree",
- "serde",
- "thiserror",
-]
-
-[[package]]
-name = "flex-prelink"
-version = "0.1.0"
-dependencies = [
- "asc-frontend",
- "flex-css",
- "flex-ids",
- "flex-media",
- "flex-mxml",
- "flex-resolve",
- "flex-swc",
- "genco",
- "genco-as3",
- "genco-xml",
- "rayon",
-]
-
-[[package]]
-name = "flex-resolve"
-version = "0.1.0"
-dependencies = [
- "abc",
- "asc-frontend",
- "flex-ids",
- "flex-mxml",
- "flex-swc",
- "rayon",
- "serde",
-]
-
-[[package]]
-name = "flex-sdk-cli"
-version = "0.1.0"
-dependencies = [
- "abc",
- "asc-frontend",
- "clap",
- "flate2",
- "flex-asc",
- "flex-asdoc",
- "flex-cli",
- "flex-cli-kit",
- "flex-compiler",
- "flex-config",
- "flex-copylocale",
- "flex-driver",
- "flex-fdb",
- "flex-ids",
- "flex-swc",
- "genco-xml",
- "golden-harness",
- "quick-xml",
- "swf",
- "zip",
-]
-
-[[package]]
-name = "flex-small-cli"
-version = "0.1.0"
-dependencies = [
- "flex-cli-kit",
- "flex-digest",
- "flex-fontswf",
- "flex-ids",
- "flex-media",
- "flex-swc",
- "flex-swc-deps",
- "golden-harness",
- "swf",
- "zip",
-]
-
-[[package]]
-name = "flex-source"
-version = "0.1.0"
-
-[[package]]
-name = "flex-swc"
-version = "0.1.0"
-dependencies = [
- "abc-core",
- "crc32fast",
- "flate2",
- "flex-ids",
- "flex-swf",
- "genco-xml",
- "golden-harness",
- "indexmap",
- "quick-xml",
- "rayon",
- "sha2",
- "swf",
- "thiserror",
- "zip",
-]
-
-[[package]]
-name = "flex-swc-deps"
-version = "0.1.0"
-dependencies = [
- "flex-cli-kit",
- "flex-config",
- "flex-ids",
- "flex-swc",
- "quick-xml",
-]
-
-[[package]]
-name = "flex-swf"
-version = "0.1.0"
-dependencies = [
- "flate2",
- "golden-harness",
- "swf",
- "thiserror",
- "zip",
-]
-
-[[package]]
-name = "flex-xfl"
-version = "0.1.0"
-dependencies = [
- "genco-xml",
- "rayon",
- "roxmltree",
- "thiserror",
- "zip",
-]
-
-[[package]]
-name = "flex-xfl-compile"
-version = "0.1.0"
-dependencies = [
- "flate2",
- "flex-media",
- "flex-xfl",
- "image",
- "nanomp3",
- "rusty_mp3",
- "swf",
- "usvg",
 ]
 
 [[package]]
@@ -1578,20 +1594,28 @@ dependencies = [
 ]
 
 [[package]]
-name = "genco-as2"
+name = "genco-lang-as2"
 version = "0.1.0"
 dependencies = [
- "asc-frontend",
+ "ash-asc-frontend",
  "genco",
 ]
 
 [[package]]
-name = "genco-as3"
+name = "genco-lang-as3"
 version = "0.1.0"
 dependencies = [
- "asc-frontend",
+ "ash-asc-frontend",
  "genco",
- "genco-xml",
+ "genco-lang-xml",
+]
+
+[[package]]
+name = "genco-lang-xml"
+version = "0.1.0"
+dependencies = [
+ "genco",
+ "quick-xml",
 ]
 
 [[package]]
@@ -1603,14 +1627,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
-]
-
-[[package]]
-name = "genco-xml"
-version = "0.1.0"
-dependencies = [
- "genco",
- "quick-xml",
 ]
 
 [[package]]
@@ -1641,14 +1657,14 @@ dependencies = [
 name = "golden-harness"
 version = "0.1.0"
 dependencies = [
- "abc",
- "asc-parser",
- "asc-semantics",
- "flex-linker",
- "flex-swf",
+ "ash-abc",
+ "ash-asc-parser",
+ "ash-asc-semantics",
+ "ash-inspect",
+ "ash-linker",
+ "ash-swf",
  "serde_json",
  "swf",
- "swf-inspect",
 ]
 
 [[package]]
@@ -2955,28 +2971,6 @@ dependencies = [
  "num-derive",
  "num-traits",
  "simple_asn1",
-]
-
-[[package]]
-name = "swf-inspect"
-version = "0.1.0"
-dependencies = [
- "abc",
- "clap",
- "flex-linker",
- "flex-swc",
- "flex-swf",
- "golden-harness",
- "swf",
- "thiserror",
- "zip",
-]
-
-[[package]]
-name = "swf-inspect-cli"
-version = "0.1.0"
-dependencies = [
- "swf-inspect",
 ]
 
 [[package]]

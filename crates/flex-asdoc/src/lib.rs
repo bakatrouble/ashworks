@@ -1,5 +1,5 @@
 //! `flex-asdoc`: the `bin/asdoc` documentation generator
-//! library (extracted from `flex-sdk-cli`'s `asdoc` module).
+//! library (extracted from `ashworks-compat`'s `asdoc` module).
 //!
 //! The library owns the typed
 //! configuration ([`args::AsdocArgs`]), config layering
@@ -16,7 +16,7 @@
 //! caller extracted from argv, writes progress/warning
 //! text to the given streams, and returns an [`Outcome`]
 //! describing the terminal state. The legacy `asdoc`
-//! binary stays in `flex-sdk-cli` as a thin adapter owning
+//! binary stays in `ashworks-compat` as a thin adapter owning
 //! the argv grammar (`+token` scan, clap surface), the
 //! help/version text, and rendering each `Outcome` to the
 //! reference stderr shapes and exit codes.

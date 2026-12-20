@@ -9,19 +9,19 @@ license.workspace = true
 # asc-parser/asc-semantics + serde_json: stage-boundary snapshot
 # rendering (src/stage_snapshot.rs) — tokens/AST/Lowering
 # dumps serialized as test goldens.
-asc-parser = { workspace = true }
-asc-semantics = { workspace = true }
+ash-asc-parser = { workspace = true }
+ash-asc-semantics = { workspace = true }
 serde_json = { workspace = true }
 # swf-inspect: semantic SWF diff descriptions for divergence reports
 # (see src/swf_diff.rs). SHA-256 stays hand-rolled in src/sha256.rs.
-swf-inspect = { workspace = true }
+ash-inspect = { workspace = true }
 # abc: AVM2 bytecode verification of corpus SWFs (see src/verify.rs).
-abc = { workspace = true }
+ash-abc = { workspace = true }
 # swf_parity: SWF tag-stream comparison (moved from flex-linker);
 # flex-linker supplies define_dedup content keys for the A5 run rule.
 swf = { workspace = true }
-flex-swf = { workspace = true }
-flex-linker = { workspace = true }
+ash-swf = { workspace = true }
+ash-linker = { workspace = true }
 
 [dev-dependencies]
 # none beyond the library dependencies above

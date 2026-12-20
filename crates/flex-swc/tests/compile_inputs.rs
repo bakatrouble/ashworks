@@ -15,7 +15,7 @@
 //! applied, so RSL linkage is actually exercised), everything else is
 //! `Library`.
 //!
-//! Run: `cargo test -p flex-swc --test compile_inputs -- --nocapture`.
+//! Run: `cargo test -p ash-swc --test compile_inputs -- --nocapture`.
 //! Skips gracefully when a root is absent so plain `cargo test` stays
 //! hermetic.
 

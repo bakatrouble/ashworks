@@ -263,7 +263,7 @@ fn asc_json_and_test_modes() {
 fn asc_help_errors_and_translate() {
     let (code, out, err) = run_flex(&["asc".into(), "--help".into()]);
     assert_eq!(exit_n(code), 0, "stderr: {err}");
-    assert!(out.contains("Usage: flex asc"), "stdout: {out}");
+    assert!(out.contains("Usage: ashworks asc"), "stdout: {out}");
     for flag in [
         "--parse-tree",
         "--strict",

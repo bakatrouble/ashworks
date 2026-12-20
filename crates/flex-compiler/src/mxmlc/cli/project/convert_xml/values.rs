@@ -67,7 +67,7 @@ pub(super) fn warn(acc: &mut Acc, ctx: &Ctx<'_>, dotted: &str) {
     };
     acc.warnings.push(format!(
         "{shown}: Warning: unsupported configuration variable '{dotted}' \
-         is not representable in flex.toml and was omitted"
+         is not representable in ashworks.toml and was omitted"
     ));
 }
 

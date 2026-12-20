@@ -1,5 +1,5 @@
 [package]
-name = "abc"
+name = "ash-abc"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,8 +10,8 @@ name = "abc"
 path = "src/lib.rs"
 
 [dependencies]
-abc-core = { workspace = true }
-abc-emit = { workspace = true }
+ash-abc-core = { workspace = true }
+ash-abc-emit = { workspace = true }
 
 [lints]
 workspace = true

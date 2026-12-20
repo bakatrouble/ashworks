@@ -1,4 +1,4 @@
-//! `swf-inspect` command line via `clap` derive: subcommands
+//! `ashworks inspect` command line via `clap` derive: subcommands
 //! `dump`/`diff`/`linked`/`swc dump`/`swc diff` over one shared leaf flag set
 //! (`--tags`/`--abc`/`--abc-symbolic`/`--json`/`--help`), matching the
 //! pre-clap parser's acceptance exactly (the shared set is accepted at
@@ -62,13 +62,13 @@ pub enum ParseFailure {
 
 #[derive(Debug, Parser)]
 #[command(
-    name = "swf-inspect",
+    name = "ashworks-inspect",
     disable_help_flag = true,
     disable_version_flag = true,
     arg_required_else_help = false
 )]
 struct Cli {
-    /// Print usage (manual `swf-inspect --help`).
+    /// Print usage (manual `ashworks inspect --help`).
     #[arg(short = 'h', long = "help", action = clap::ArgAction::Count)]
     help: u8,
     #[command(subcommand)]
@@ -90,7 +90,7 @@ enum Command {
 #[derive(Debug, Args)]
 #[command(disable_help_flag = true, disable_version_flag = true)]
 struct SwcArgs {
-    /// Print usage (manual `swf-inspect swc --help`).
+    /// Print usage (manual `ashworks inspect swc --help`).
     #[arg(short = 'h', long = "help", action = clap::ArgAction::Count)]
     help: u8,
     #[command(subcommand)]
@@ -164,7 +164,7 @@ impl Leaf {
 
 /// Parse argv (without the program name) into a [`ParsedCommand`].
 pub fn parse_args(args: &[String]) -> Result<ParsedCommand, ParseFailure> {
-    let command_line = std::iter::once("swf-inspect".to_string()).chain(args.iter().cloned());
+    let command_line = std::iter::once("ashworks-inspect".to_string()).chain(args.iter().cloned());
     match Cli::try_parse_from(command_line) {
         Ok(cli) => parsed_of(cli),
         Err(error) => Err(classify(args, &error)),
@@ -201,12 +201,12 @@ pub fn leaf_prefix(args: &[String]) -> &'static str {
         args.first().map(String::as_str),
         args.get(1).map(String::as_str),
     ) {
-        (Some("swc"), Some("dump")) => "swf-inspect swc dump",
-        (Some("swc"), Some("diff")) => "swf-inspect swc diff",
-        (Some("dump"), _) => "swf-inspect dump",
-        (Some("diff"), _) => "swf-inspect diff",
-        (Some("linked"), _) => "swf-inspect linked",
-        _ => "swf-inspect",
+        (Some("swc"), Some("dump")) => "ashworks inspect swc dump",
+        (Some("swc"), Some("diff")) => "ashworks inspect swc diff",
+        (Some("dump"), _) => "ashworks inspect dump",
+        (Some("diff"), _) => "ashworks inspect diff",
+        (Some("linked"), _) => "ashworks inspect linked",
+        _ => "ashworks inspect",
     }
 }
 

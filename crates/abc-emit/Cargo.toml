@@ -1,5 +1,5 @@
 [package]
-name = "abc-emit"
+name = "ash-abc-emit"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -11,14 +11,14 @@ path = "src/lib.rs"
 
 [dependencies]
 serde = { workspace = true, features = ["derive"] }
-abc-core = { workspace = true }
-asc-parser = { workspace = true }
-asc-semantics = { workspace = true }
-flex-ids = { workspace = true }
+ash-abc-core = { workspace = true }
+ash-asc-parser = { workspace = true }
+ash-asc-semantics = { workspace = true }
+ash-ids = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]
-flex-swc = { workspace = true }
+ash-swc = { workspace = true }
 golden-harness = { workspace = true }
 swf = { workspace = true }
 

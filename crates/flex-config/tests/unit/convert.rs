@@ -1,4 +1,4 @@
-//! Flat-TOML -> `flex.toml` conversion tests: covered
+//! Flat-TOML -> `ashworks.toml` conversion tests: covered
 //! subset end to end. The metadata comes from real `defs` groups
 //! plus dummy derive groups mirroring the `mxmlc` shapes (alias
 //! pairs as separate fields), proving the conversion is

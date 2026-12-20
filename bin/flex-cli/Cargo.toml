@@ -1,5 +1,5 @@
 [package]
-name = "flex-cli"
+name = "ashworks"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,8 +10,8 @@ name = "flex_cli"
 path = "src/lib.rs"
 
 [[bin]]
-name = "flex"
-path = "src/bin/flex.rs"
+name = "ashworks"
+path = "src/bin/ashworks.rs"
 
 [[test]]
 name = "unit-flex"
@@ -20,37 +20,39 @@ path = "tests/flex/unit/main.rs"
 [dependencies]
 clap = { workspace = true, features = ["derive"] }
 clap_complete = "4"
-flex-asdoc = { workspace = true }
-flex-asc = { workspace = true }
-flex-cli-kit = { workspace = true }
-flex-config = { workspace = true }
-flex-config-derive = { workspace = true }
-flex-copylocale = { workspace = true }
-flex-digest = { workspace = true }
-flex-fontswf = { workspace = true }
-flex-format = { workspace = true }
-flex-lint = { workspace = true }
-flex-swc-deps = { workspace = true }
-flex-compiler = { workspace = true }
-flex-fdb = { workspace = true }
+ash-asdoc = { workspace = true }
+ash-asc = { workspace = true }
+ash-cli-kit = { workspace = true }
+ash-config = { workspace = true }
+ash-config-derive = { workspace = true }
+ash-copylocale = { workspace = true }
+ash-digest = { workspace = true }
+ash-fontswf = { workspace = true }
+ash-format = { workspace = true }
+ash-lint = { workspace = true }
+ash-swc-deps = { workspace = true }
+ash-compiler = { workspace = true }
+ash-fdb = { workspace = true }
+ash-inspect = { workspace = true }
+ash-verify = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 toml = { workspace = true }
 
 [dev-dependencies]
-abc = { workspace = true }
+ash-abc = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
 clap_complete = "4"
-flex-asdoc = { workspace = true }
-flex-asc = { workspace = true }
-flex-cli-kit = { workspace = true }
-flex-compiler = { workspace = true }
-flex-copylocale = { workspace = true }
-flex-digest = { workspace = true }
-flex-fdb = { workspace = true }
-flex-fontswf = { workspace = true }
-flex-swc-deps = { workspace = true }
-flex-xfl = { workspace = true }
+ash-asdoc = { workspace = true }
+ash-asc = { workspace = true }
+ash-cli-kit = { workspace = true }
+ash-compiler = { workspace = true }
+ash-copylocale = { workspace = true }
+ash-digest = { workspace = true }
+ash-fdb = { workspace = true }
+ash-fontswf = { workspace = true }
+ash-swc-deps = { workspace = true }
+ash-xfl = { workspace = true }
 serde_json = { workspace = true }
 swf = { workspace = true }
 zip = { workspace = true, features = ["unreserved"] }

@@ -109,7 +109,7 @@ fn debug_uri_positional_matches_legacy_run_line() {
 fn debug_help_and_translate() {
     let (code, out, err) = run_modern(&["debug", "--help"], &[]);
     assert_eq!(code, 0, "stderr: {err}");
-    assert!(out.contains("Usage: flex debug"), "stdout: {out}");
+    assert!(out.contains("Usage: ashworks debug"), "stdout: {out}");
     for flag in [
         "--unit",
         "--fullname",

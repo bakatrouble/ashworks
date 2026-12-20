@@ -21,8 +21,8 @@
    infinite recursion; test binaries then spin forever).
 7. Dependency direction: no manifest
    under `crates/` or `bin/` (other than `bin/flex-sdk-cli` itself)
-   may depend on `flex-sdk-cli` in any dependency section. Legacy
-   binaries stay in `flex-sdk-cli` as thin argv/help/exit-code
+   may depend on `ashworks-compat` in any dependency section. Legacy
+   binaries stay in `ashworks-compat` as thin argv/help/exit-code
    adapters; modern tooling consumes libraries instead. The
    ratcheted edges have since been removed; the set is empty.
 
@@ -178,7 +178,7 @@ def over_cap() -> list[str]:
 
 
 # Dependency-direction ratchet: manifests allowed to depend on
-# flex-sdk-cli (repo-relative directory). The set is currently
+# ashworks-compat (repo-relative directory `bin/flex-sdk-cli`). The set is currently
 # empty (the mxmlc/compc pipelines live in `flex-compiler` and
 # the typed compile API sits on top); keep the mechanism for
 # future edges.
@@ -194,15 +194,15 @@ def _toml_dependency_names(data, found: set[str]) -> None:
     for key, value in data.items():
         if key.endswith("dependencies") and isinstance(value, dict):
             for dep_name, spec in value.items():
-                if dep_name == "flex-sdk-cli":
+                if dep_name == "ashworks-compat":
                     found.add(dep_name)
-                elif isinstance(spec, dict) and spec.get("package") == "flex-sdk-cli":
+                elif isinstance(spec, dict) and spec.get("package") == "ashworks-compat":
                     found.add(dep_name)
         else:
             _toml_dependency_names(value, found)
 
 
-def _manifest_depends_on_flex_sdk_cli(path: pathlib.Path) -> bool:
+def _manifest_depends_on_compat(path: pathlib.Path) -> bool:
     text = path.read_text()
     if tomllib is not None:
         try:
@@ -217,11 +217,11 @@ def _manifest_depends_on_flex_sdk_cli(path: pathlib.Path) -> bool:
             _toml_dependency_names(data, found)
             return bool(found)
     return bool(
-        re.search(r"(?m)^\s*(?:flex-sdk-cli|[\w.-]+\s*=\s*\{[^}]*package\s*=\s*\"flex-sdk-cli\")", text)
+        re.search(r"(?m)^\s*(?:ashworks-compat|[\w.-]+\s*=\s*\{[^}]*package\s*=\s*\"ashworks-compat\")", text)
     )
 
 
-def flex_sdk_cli_dependents() -> list[str]:
+def compat_dependents() -> list[str]:
     """Rule 7: dependency-direction assertion."""
     hits = []
     paths = ignored_paths()
@@ -236,15 +236,15 @@ def flex_sdk_cli_dependents() -> list[str]:
                 continue
             if SKIP_DIRS.intersection(rel.parts) or ignored(manifest, paths):
                 continue
-            if not _manifest_depends_on_flex_sdk_cli(manifest):
+            if not _manifest_depends_on_compat(manifest):
                 continue
             owner = rel.parent.as_posix()
             if owner in KNOWN_FLEX_SDK_CLI_CONSUMERS:
                 seen_allowlisted.add(owner)
                 continue
-            hits.append(f"{rel} depends on flex-sdk-cli")
+            hits.append(f"{rel} depends on ashworks-compat")
     for owner in sorted(seen_allowlisted):
-        print(f"note ratcheted flex-sdk-cli consumer (remove when its edge lands): {owner}")
+        print(f"note ratcheted ashworks-compat consumer (remove when its edge lands): {owner}")
     for owner in sorted(KNOWN_FLEX_SDK_CLI_CONSUMERS - seen_allowlisted):
         print(f"note stale ratchet entry (edge gone, delete it): {owner}")
     return hits
@@ -267,8 +267,8 @@ def main() -> int:
         ),
         (
             "dependency direction: no crates/** or modern bin depends "
-            "on flex-sdk-cli",
-            flex_sdk_cli_dependents(),
+            "on ashworks-compat",
+            compat_dependents(),
         ),
     ]
     failed = False

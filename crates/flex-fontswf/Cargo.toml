@@ -1,5 +1,5 @@
 [package]
-name = "flex-fontswf"
+name = "ash-fontswf"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,9 +10,9 @@ name = "flex_fontswf"
 path = "src/lib.rs"
 
 [dependencies]
-flex-cli-kit = { workspace = true }
-flex-media = { workspace = true }
-flex-swf = { workspace = true }
+ash-cli-kit = { workspace = true }
+ash-media = { workspace = true }
+ash-swf = { workspace = true }
 swf = { workspace = true }
 
 [lints]

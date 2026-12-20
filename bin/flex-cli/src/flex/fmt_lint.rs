@@ -1,4 +1,4 @@
-//! `flex fmt` / `flex lint` delegation: the
+//! `ashworks fmt` / `ashworks lint` delegation: the
 //! clap subcommands in [`super::args`] translate to the
 //! argv-free library runners (`flex_format::format_run` /
 //! `flex_lint::lint_run`) with the standalone
@@ -23,7 +23,7 @@ use clap::Args as ClapArgs;
 
 use super::kit_bridge::FmtWriter;
 
-/// `flex fmt` arguments: the standalone `asformat` flag
+/// `ashworks fmt` arguments: the standalone `asformat` flag
 /// surface verbatim (see `flex_fmt_cli::cli`), translated to
 /// `flex_format::format_run::FormatRunParams` by
 /// [`run_fmt`]. Compilation is never involved; the
@@ -82,7 +82,7 @@ pub struct FmtArgs {
     pub paths: Vec<PathBuf>,
 }
 
-/// `flex lint` arguments: the standalone `aslint` flag
+/// `ashworks lint` arguments: the standalone `aslint` flag
 /// surface verbatim (see `flex_fmt_cli::lint_cli`), translated
 /// to `flex_lint::lint_run::LintRunParams` by [`run_lint`].
 /// Compilation is never involved; the project layer never
@@ -133,7 +133,7 @@ pub struct LintArgs {
     pub json: bool,
 }
 
-/// Run `flex fmt`: delegate to the `flex-format` library
+/// Run `ashworks fmt`: delegate to the `flex-format` library
 /// runner with the standalone `asformat` options.
 pub(crate) fn run_fmt(
     args: &FmtArgs,
@@ -162,7 +162,7 @@ pub(crate) fn run_fmt(
     code
 }
 
-/// Run `flex lint`: delegate to the `flex-lint` library
+/// Run `ashworks lint`: delegate to the `flex-lint` library
 /// runner with the standalone `aslint` options. `--json`
 /// captures the runner's stdout as diagnostic lines into one
 /// JSON document (stderr forwards verbatim).
@@ -196,7 +196,7 @@ fn lint_params(args: &LintArgs) -> flex_lint::lint_run::LintRunParams {
     }
 }
 
-/// `flex lint --json`: capture the runner's streams, forward
+/// `ashworks lint --json`: capture the runner's streams, forward
 /// stderr verbatim, and emit one JSON document whose
 /// `diagnostics` are the captured stdout lines.
 fn run_lint_json(

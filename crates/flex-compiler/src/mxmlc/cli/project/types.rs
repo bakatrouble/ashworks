@@ -1,4 +1,4 @@
-//! `flex.toml` serde types (see `schema` for parsing/validation and
+//! `ashworks.toml` serde types (see `schema` for parsing/validation and
 //!  for the full schema reference).
 
 use serde::Deserialize;
@@ -17,7 +17,7 @@ pub enum TargetKind {
 }
 
 impl TargetKind {
-    /// The `flex.toml` spelling (`application` / `library`).
+    /// The `ashworks.toml` spelling (`application` / `library`).
     #[must_use]
     pub fn as_str(self) -> &'static str {
         match self {
@@ -191,7 +191,7 @@ pub struct TargetDef {
     pub compiler: CompilerOptions,
 }
 
-/// A parsed `flex.toml` document.
+/// A parsed `ashworks.toml` document.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProjectFile {

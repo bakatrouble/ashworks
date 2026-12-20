@@ -1,25 +1,23 @@
-//! `swf-inspect`: read-only SWF inspection and semantic diff tooling
-//! for closing Flex parity gaps (reference behaviour: Apache
+//! `ashworks inspect`: read-only SWF/SWC inspection and semantic diff
+//! tooling for closing Flex parity gaps (reference behaviour: Apache
 //! `swfdump`, subset needed here).
 //!
-//! Library crate: the `swf-inspect`/`swc-inspect` binaries are thin
-//! mains in `bin/swf-inspect` (`swf-inspect-cli` package) forwarding
-//! to [`cli::run`]; `golden-harness`, `abc-verify` and
-//! `abc-transplant` consume this library directly.
+//! Library crate: the `ashworks` binary's `inspect` subcommand
+//! forwards to [`cli::run`]; `golden-harness`, `ash-verify` and
+//! `ash-transplant-lib` consume this library directly.
 //!
 //! ```text
-//! swf-inspect dump <file.swf> [--tags] [--abc] [--abc-symbolic] [--json]
-//! swf-inspect diff <a.swf> <b.swf> [--json]
-//! swf-inspect linked <report.xml> [--root <def>]...
-//! swf-inspect linked <before.xml> <after.xml> [--root <def>]...
-//! swf-inspect swc dump <file.swc> [--json]
-//! swc-inspect dump <file.swc> [--json]
-//! swf-inspect swc diff <a.swc> <b.swc> [--json]
+//! ashworks inspect dump <file.swf|file.swc> [--tags] [--abc] [--abc-symbolic] [--json]
+//! ashworks inspect diff <a.swf|a.swc> <b.swf|b.swc> [--json]
+//! ashworks inspect linked <report.xml> [--root <def>]...
+//! ashworks inspect linked <before.xml> <after.xml> [--root <def>]...
+//! ashworks inspect swc dump <file.swc> [--json]
+//! ashworks inspect swc diff <a.swc> <b.swc> [--json]
 //! ```
 //!
 //! SWC archives are read through `flex-swc` (`SwcArchive` + catalog
-//! parse); `dump`/`diff` auto-detect SWCs by ZIP magic (or `.swc`
-//! suffix). SWC diffs compare the catalog (versions, components,
+//! parse); `dump`/`diff` auto-detect SWF vs SWC by magic bytes
+//! (`FWS`/`CWS`/`ZWS` vs `PK` zip). SWC diffs compare the catalog (versions, components,
 //! libraries/scripts, digests; `mod` times ignored), other entries
 //! by size, and each `library.swf` with the semantic SWF diff.
 //!

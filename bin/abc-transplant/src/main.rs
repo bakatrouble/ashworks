@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! abc-transplant CLI: transplant recompiled per-file ABCs into the app SWF.
+//! ash-transplant CLI: transplant recompiled per-file ABCs into the app SWF.
 //!
 //! ```text
-//! abc-transplant --app APP.SWF --main frame2 \
+//! ash-transplant --app APP.SWF --main frame2 \
 //!          --replace OUT.SWF[:com.foo.Bar]... \
 //!          -o PATCHED.SWF
 //! ```

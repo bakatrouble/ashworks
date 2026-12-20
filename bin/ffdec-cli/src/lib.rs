@@ -93,13 +93,13 @@ pub(crate) fn one_line(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// Top-level `ffdec` command line.
+/// Top-level `ash-decompiler` command line.
 #[derive(Debug, Parser)]
 #[command(
-    name = "ffdec",
+    name = "ash-decompiler",
     version,
     about = "Decompile Flash SWF files (ffdec-lib port)",
-    long_about = "Decompile Flash SWF files (ffdec-lib port).\n\nExamples:\n  ffdec decompile movie.swf --output movie-xfl\n  ffdec check movie.swf --json\n  ffdec export-as3 movie.swf --output scripts",
+    long_about = "Decompile Flash SWF files (ffdec-lib port).\n\nExamples:\n  ash-decompiler decompile movie.swf --output movie-xfl\n  ash-decompiler check movie.swf --json\n  ash-decompiler export-as3 movie.swf --output scripts",
     arg_required_else_help = true
 )]
 pub struct Cli {
@@ -108,7 +108,7 @@ pub struct Cli {
     pub command: Command,
 }
 
-/// `ffdec` subcommands.
+/// `ash-decompiler` subcommands.
 #[derive(Debug, Subcommand)]
 pub enum Command {
     /// Decompile a SWF to a loose XFL project directory.
@@ -267,7 +267,7 @@ pub enum Command {
     },
 }
 
-/// Runs one `ffdec` invocation (argv without the program
+/// Runs one `ash-decompiler` invocation (argv without the program
 /// name) writing to the given streams.
 pub fn run(
     args: &[String],
@@ -283,7 +283,7 @@ fn run_inner(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
-    let full = std::iter::once("ffdec".to_string()).chain(args.iter().cloned());
+    let full = std::iter::once("ash-decompiler".to_string()).chain(args.iter().cloned());
     let cli = match Cli::try_parse_from(full) {
         Ok(cli) => cli,
         Err(error) => {

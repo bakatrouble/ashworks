@@ -1,4 +1,4 @@
-//! `flex.toml` project layer: schema parsing with span
+//! `ashworks.toml` project layer: schema parsing with span
 //! errors, discovery, CLI-over-project precedence, per-target
 //! output resolution, and the `convert-config` delegation.
 //! Parse/discovery rows use the public `flex_cli::flex::project` API;
@@ -47,7 +47,7 @@ compiler = { debug = true, source-path = [\"extra\"] }\n"
 
 #[test]
 fn parse_valid_document_covers_flex_surface() {
-    let file = parse_project_str(valid_text()).expect("valid flex.toml parses");
+    let file = parse_project_str(valid_text()).expect("valid ashworks.toml parses");
     assert_eq!(file.project.name.as_deref(), Some("demo"));
     assert_eq!(file.project.configname.as_deref(), Some("flex"));
     assert_eq!(file.compiler.source_path, ["src"]);
@@ -64,7 +64,7 @@ fn parse_valid_document_covers_flex_surface() {
 
 #[test]
 fn parse_valid_target_fields() {
-    let file = parse_project_str(valid_text()).expect("valid flex.toml parses");
+    let file = parse_project_str(valid_text()).expect("valid ashworks.toml parses");
     let target = &file.targets[0];
     assert_eq!(target.name.as_deref(), Some("app"));
     assert_eq!(target.kind.as_str(), "library");
@@ -75,7 +75,7 @@ fn parse_valid_target_fields() {
 fn resolution_merges_and_resolves_paths() {
     // Target scalars win, lists concatenate defaults-first,
     // paths resolve against the project dir.
-    let file = parse_project_str(valid_text()).expect("valid flex.toml parses");
+    let file = parse_project_str(valid_text()).expect("valid ashworks.toml parses");
     let base = scratch("parse-resolve");
     let resolved = file.resolved_targets(&base);
     let compiler = &resolved[0].compiler;
@@ -183,18 +183,18 @@ fn validation_errors_carry_key_lines() {
 #[test]
 fn discovery_walks_ancestors_nearest_wins() {
     let dir = scratch("discover");
-    write_file(&dir, "flex.toml", "[project]\n");
+    write_file(&dir, "ashworks.toml", "[project]\n");
     let deep = write_file(&dir, "sub/deeper/.keep", "");
     assert_eq!(
         discover_project_from(deep.parent().unwrap()),
-        Some(dir.join("flex.toml")),
-        "ancestor flex.toml found from a nested dir"
+        Some(dir.join("ashworks.toml")),
+        "ancestor ashworks.toml found from a nested dir"
     );
-    write_file(&dir, "sub/flex.toml", "[project]\n");
+    write_file(&dir, "sub/ashworks.toml", "[project]\n");
     assert_eq!(
         discover_project_from(deep.parent().unwrap()),
-        Some(dir.join("sub/flex.toml")),
-        "nearest flex.toml wins"
+        Some(dir.join("sub/ashworks.toml")),
+        "nearest ashworks.toml wins"
     );
 }
 
@@ -214,7 +214,7 @@ fn cli_link_report_overrides_project_link_report() {
         "{}link-report = \"toml-report.txt\"\n",
         project_header(&dir)
     );
-    let project = write_file(&dir, "flex.toml", &toml);
+    let project = write_file(&dir, "ashworks.toml", &toml);
     let project_arg = project.to_string_lossy().into_owned();
 
     let args = to_owned(&["build", "--project", &project_arg, &src_arg]);
@@ -259,7 +259,7 @@ fn target_output_resolves_against_project_dir() {
         "{}\n[[target]]\nmain = \"Solo.as\"\noutput = \"bin/app.swf\"\n",
         project_header(&dir)
     );
-    let project = write_file(&dir, "flex.toml", &toml);
+    let project = write_file(&dir, "ashworks.toml", &toml);
     let project_arg = project.to_string_lossy().into_owned();
     let (code, _out, err) = run_flex(&to_owned(&["build", "--project", &project_arg]));
     assert_eq!(exit_n(code), 0, "target build stderr: {err}");
@@ -274,7 +274,7 @@ fn invalid_project_file_is_flex_error_exit2() {
         "Solo.as",
         "package { public class Solo { public function Solo() {} } }\n",
     );
-    let project = write_file(&dir, "flex.toml", "[compiler]\nbogus = 1\n");
+    let project = write_file(&dir, "ashworks.toml", "[compiler]\nbogus = 1\n");
     let project_arg = project.to_string_lossy().into_owned();
     let src_arg = dir.join("Solo.as").to_string_lossy().into_owned();
     let (code, out, err) = run_flex(&to_owned(&["build", "--project", &project_arg, &src_arg]));
@@ -307,7 +307,7 @@ fn discovered_project_applies_with_positional_and_no_project_opts_out() {
         "{}link-report = \"disc-report.txt\"\n",
         project_header(&dir)
     );
-    write_file(&dir, "flex.toml", &toml);
+    write_file(&dir, "ashworks.toml", &toml);
     let original = std::env::current_dir().expect("cwd");
     std::env::set_current_dir(dir.join("sub")).expect("chdir sub");
     let fw = dir.join("frameworks").to_string_lossy().into_owned();
@@ -323,7 +323,7 @@ fn discovered_project_applies_with_positional_and_no_project_opts_out() {
     assert_eq!(exit_n(code), 0, "discovered build stderr: {err}");
     assert!(
         dir.join("disc-report.txt").is_file(),
-        "discovered flex.toml defaults applied with a positional target"
+        "discovered ashworks.toml defaults applied with a positional target"
     );
 
     std::fs::remove_file(dir.join("disc-report.txt")).expect("remove report");
@@ -386,8 +386,8 @@ fn convert_config_end_to_end_writes_parseable_flex_toml() {
         &out_arg,
     ]));
     assert_eq!(exit_n(code), 0, "convert stderr: {err}");
-    let text = std::fs::read_to_string(&out).expect("converted flex.toml written");
-    let file = parse_project_str(&text).expect("converted flex.toml parses in the flex layer");
+    let text = std::fs::read_to_string(&out).expect("converted ashworks.toml written");
+    let file = parse_project_str(&text).expect("converted ashworks.toml parses in the flex layer");
     assert_eq!(file.compiler.target_player.as_deref(), Some("27.0"));
     assert_eq!(file.compiler.swf_version, Some(38));
     assert_eq!(file.compiler.locale, ["en_US"]);

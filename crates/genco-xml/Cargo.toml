@@ -1,5 +1,5 @@
 [package]
-name = "genco-xml"
+name = "genco-lang-xml"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -13,3 +13,6 @@ quick-xml = { workspace = true }
 
 [lints]
 workspace = true
+
+[lib]
+name = "genco_xml"

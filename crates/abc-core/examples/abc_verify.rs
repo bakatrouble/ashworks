@@ -2,7 +2,7 @@
 //! SWF files (via the `swf` crate) and/or raw `.abc` files.
 //!
 //! Run with:
-//! `cargo run -p abc-core --example abc_verify -- <path>...`
+//! `cargo run -p ash-abc-core --example abc_verify -- <path>...`
 //!
 //! Paths may be `.swf` files, `.abc` files, or directories (walked
 //! recursively for both extensions). Prints one line per unit plus a

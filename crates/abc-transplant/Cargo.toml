@@ -1,5 +1,5 @@
 [package]
-name = "abc-transplant"
+name = "ash-transplant-lib"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,12 +10,12 @@ name = "abc_transplant"
 path = "src/lib.rs"
 
 [dependencies]
-abc = { workspace = true }
+ash-abc = { workspace = true }
 bitter = { workspace = true }
-flex-swf = { workspace = true }
+ash-swf = { workspace = true }
 rayon = { workspace = true }
 swf = { workspace = true }
-swf-inspect = { workspace = true }
+ash-inspect = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]

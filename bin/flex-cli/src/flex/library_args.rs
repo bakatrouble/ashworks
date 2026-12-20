@@ -1,4 +1,4 @@
-//! `flex library` setting definitions: the modern
+//! `ashworks library` setting definitions: the modern
 //! compc front end's covered flag set, defined once here on
 //! `#[derive(FlexConfig)]` and flattened into
 //! [`super::args::LibraryArgs`] beside the shared
@@ -8,7 +8,7 @@
 //! compute-digest output controls, and the compc toggles. Flags
 //! `compc` does not define (mxmlc movie defaults, RSL bindings,
 //! themes, defines, frames) are not exposed here — clap rejects
-//! them on `flex library` rather than translating to a compc
+//! them on `ashworks library` rather than translating to a compc
 //! unknown-variable error.
 //!
 //! Each field mirrors the compc field's spelling and shape;
@@ -18,7 +18,7 @@
 
 use flex_config_derive::FlexConfig;
 
-/// `flex library` invocation remainder (`--load-config`).
+/// `ashworks library` invocation remainder (`--load-config`).
 #[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]
 pub struct LibraryInvocation {
     /// Config file over defaults (repeatable). Naming a config this
@@ -33,11 +33,11 @@ pub struct LibraryInvocation {
     pub air: bool,
 }
 
-/// `flex library` path lists: source/library/external paths,
+/// `ashworks library` path lists: source/library/external paths,
 /// locales and namespace mappings, mirroring `compc`'s
 /// `LibraryPaths` group (the two library paths translate to the
 /// pipeline's dotted canonical forms, the `--library-path`
-/// precedent from `flex build`).
+/// precedent from `ashworks build`).
 #[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]
 pub struct LibraryPaths {
     /// Source-path root (repeatable)
@@ -86,7 +86,7 @@ pub struct LibraryPaths {
     pub namespace: Vec<String>,
 }
 
-/// `flex library` include roots (mirrors `compc`'s `Include`
+/// `ashworks library` include roots (mirrors `compc`'s `Include`
 /// group): classes, sources, namespaces, resource bundles and
 /// extra files, plus SWCs to force-load (`include-libraries`,
 /// translated to `--compiler.include-libraries`).
@@ -122,7 +122,7 @@ pub struct LibraryIncludes {
     pub include_libraries: Vec<String>,
 }
 
-/// `flex library` output remainder: directory mode, size/link
+/// `ashworks library` output remainder: directory mode, size/link
 /// reports and the structured-diagnostics destination (mirrors
 /// `compc`'s `OutputRemainder` plus its `--diagnostics-output`).
 #[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]
@@ -145,7 +145,7 @@ pub struct LibraryOutput {
     pub diagnostics_output: Option<String>,
 }
 
-/// `flex library` toggles and driver knobs (mirrors `compc`'s
+/// `ashworks library` toggles and driver knobs (mirrors `compc`'s
 /// `Toggles` group): compute-digest, debug/strict,
 /// omit-trace-statements, allow-source-path-overlap,
 /// kept AS3 metadata, verbose-stacktraces, benchmark traces,

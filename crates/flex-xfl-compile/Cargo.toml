@@ -1,5 +1,5 @@
 [package]
-name = "flex-xfl-compile"
+name = "ash-xfl-compile"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,8 +10,8 @@ name = "flex_xfl_compile"
 path = "src/lib.rs"
 
 [dependencies]
-flex-media = { workspace = true }
-flex-xfl = { workspace = true }
+ash-media = { workspace = true }
+ash-xfl = { workspace = true }
 swf = { workspace = true }
 usvg = { workspace = true }
 nanomp3 = "0.2"

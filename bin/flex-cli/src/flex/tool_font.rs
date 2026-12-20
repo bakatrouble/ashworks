@@ -1,4 +1,4 @@
-//! `flex font`: the modern front end for the legacy `fontswf`
+//! `ashworks font`: the modern front end for the legacy `fontswf`
 //! tool.
 //!
 //! The legacy option table is `flex_fontswf::args::parse`
@@ -33,7 +33,7 @@ use flex_cli_kit::text_io::{absolute_path, io_strerror};
 
 use super::kit_bridge;
 
-/// `flex font` arguments.
+/// `ashworks font` arguments.
 #[derive(Debug, ClapArgs)]
 pub struct FontArgs {
     /// Font file to convert (TTF/OTF/TTC/DFONT).
@@ -106,7 +106,7 @@ pub struct FontArgs {
     #[arg(long)]
     pub json: bool,
 
-    /// Diagnostics render format (modern `flex` surface,
+    /// Diagnostics render format (modern `ashworks` surface,
     /// ; consumed by this front end, never forwarded
     /// to the library argv).
     #[arg(long = "diagnostics-format", value_name = "format", value_parser = ["pretty", "short", "json", "text"])]
@@ -144,7 +144,7 @@ fn output_path(input: &str, args: &flex_fontswf::args::Args) -> PathBuf {
     }
 }
 
-/// Run `flex font` over the typed library args (mirrors
+/// Run `ashworks font` over the typed library args (mirrors
 /// `flex_fontswf::run`; see module docs).
 pub(crate) fn run(
     args: &FontArgs,

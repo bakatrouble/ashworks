@@ -2,7 +2,7 @@
 //! set, `ASDocConfiguration.java` + inherited tool/compiler vars).
 //!
 //! This is the library's config value: the legacy adapter in
-//! `flex-sdk-cli` owns the argv grammar that produces it (clap
+//! `ashworks-compat` owns the argv grammar that produces it (clap
 //! derive over normalized Java spellings, `flex_config::normalize`,
 //! boolean `require_equals` — see the adapter's `args`/`clap_args`
 //! modules there). Setter/validate-time checks live in

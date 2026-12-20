@@ -1,5 +1,5 @@
 [package]
-name = "flex-lsp"
+name = "ash-lsp"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -14,20 +14,20 @@ name = "unit"
 path = "tests/unit/main.rs"
 
 [dependencies]
-asc-frontend = { workspace = true }
-flex-source = { workspace = true }
-flex-as2 = { workspace = true }
-flex-compiler = { workspace = true }
-flex-format = { workspace = true }
-flex-driver = { workspace = true }
-flex-mxml = { workspace = true }
-flex-ids = { workspace = true }
-flex-swc = { workspace = true }
+ash-asc-frontend = { workspace = true }
+ash-source = { workspace = true }
+ash-as2 = { workspace = true }
+ash-compiler = { workspace = true }
+ash-format = { workspace = true }
+ash-driver = { workspace = true }
+ash-mxml = { workspace = true }
+ash-ids = { workspace = true }
+ash-swc = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]
-flex-source = { workspace = true }
+ash-source = { workspace = true }
 serde_json = { workspace = true }
 
 [lints]

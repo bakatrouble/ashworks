@@ -24,7 +24,7 @@ pub enum TargetKind {
 }
 
 impl TargetKind {
-    /// Stable spelling (`"application"` / `"library"`, the `flex.toml`
+    /// Stable spelling (`"application"` / `"library"`, the `ashworks.toml`
     /// `kind` values).
     #[must_use]
     pub const fn as_str(self) -> &'static str {

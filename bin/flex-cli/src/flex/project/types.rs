@@ -1,4 +1,4 @@
-//! `flex.toml` serde types for the modern (`flex`) CLI layer.
+//! `ashworks.toml` serde types for the modern (`ashworks`) CLI layer.
 //!
 //! The schema is the pipeline project's schema
 //! (`crates/flex-compiler/src/mxmlc/cli/project/types.rs`,
@@ -37,7 +37,7 @@ pub enum TargetKind {
 }
 
 impl TargetKind {
-    /// The `flex.toml` spelling (`application` / `library` /
+    /// The `ashworks.toml` spelling (`application` / `library` /
     /// `xfl`).
     #[must_use]
     pub fn as_str(self) -> &'static str {
@@ -244,7 +244,7 @@ pub struct TargetDef {
     pub compiler: CompilerOptions,
 }
 
-/// A parsed `flex.toml` document.
+/// A parsed `ashworks.toml` document.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProjectFile {

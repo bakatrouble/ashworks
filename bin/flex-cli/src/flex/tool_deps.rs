@@ -1,4 +1,4 @@
-//! `flex deps`: the modern front end for the legacy
+//! `ashworks deps`: the modern front end for the legacy
 //! `swcdepends` tool.
 //!
 //! The legacy variable table is `flex_swc_deps::config::SCHEMA`
@@ -35,7 +35,7 @@ use clap::Args as ClapArgs;
 
 use super::kit_bridge;
 
-/// `flex deps` arguments (the dump-observable subset of the
+/// `ashworks deps` arguments (the dump-observable subset of the
 /// `swcdepends` schema; see module docs).
 #[derive(Debug, ClapArgs)]
 pub struct DepsArgs {
@@ -153,7 +153,7 @@ pub struct DepsArgs {
     #[arg(long)]
     pub json: bool,
 
-    /// Diagnostics render format (modern `flex` surface,
+    /// Diagnostics render format (modern `ashworks` surface,
     /// ; consumed by this front end, never forwarded
     /// to the library argv).
     #[arg(long = "diagnostics-format", value_name = "format", value_parser = ["pretty", "short", "json", "text"])]
@@ -278,7 +278,7 @@ fn parse_dump(stdout: &str) -> Option<Vec<serde_json::Value>> {
     Some(swcs)
 }
 
-/// Run `flex deps`: delegate to the `flex-swc-deps` library
+/// Run `ashworks deps`: delegate to the `flex-swc-deps` library
 /// over the translated legacy argv.
 pub(crate) fn run(
     args: &DepsArgs,

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! `ffdec` binary: collect argv and forward real stdio
+//! `ash-decompiler` binary: collect argv and forward real stdio
 //! to [`ffdec_cli::run`] (mirrors the other workspace
 //! CLIs' thin-bin shape).
 

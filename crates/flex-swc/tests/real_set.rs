@@ -6,7 +6,7 @@
 //! Whole-tree verification over the real binary SDK:
 //! `.../apache-flex-sdk-4.16.1-bin/frameworks/**/*.swc` (~430 files).
 //!
-//! Run: `cargo test -p flex-swc --test real_set -- --nocapture`.
+//! Run: `cargo test -p ash-swc --test real_set -- --nocapture`.
 //! Root defaults to the shared locator's install path, overridable
 //! with `FLEX_SDK_BIN`. Skips (visibly) when the tree is absent so
 //! plain `cargo test` stays hermetic.

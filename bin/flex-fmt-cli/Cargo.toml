@@ -1,5 +1,5 @@
 [package]
-name = "flex-fmt-cli"
+name = "ashworks-fmt"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -23,13 +23,13 @@ path = "tests/unit/main.rs"
 
 [dependencies]
 clap = { workspace = true, features = ["derive"] }
-flex-format = { workspace = true }
-flex-ids = { workspace = true }
-flex-lint = { workspace = true }
+ash-format = { workspace = true }
+ash-ids = { workspace = true }
+ash-lint = { workspace = true }
 
 [dev-dependencies]
-flex-format = { workspace = true }
-flex-lint = { workspace = true }
+ash-format = { workspace = true }
+ash-lint = { workspace = true }
 
 [lints]
 workspace = true

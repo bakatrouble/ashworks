@@ -1,5 +1,5 @@
 [package]
-name = "flex-swf"
+name = "ash-swf"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

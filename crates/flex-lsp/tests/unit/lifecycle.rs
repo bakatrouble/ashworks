@@ -17,7 +17,7 @@ fn happy_path_exits_zero_after_shutdown() {
     assert_eq!(output.len(), 2, "got: {output:?}");
 
     let init = result_for(&output, 1).expect("initialize result");
-    assert_eq!(init["serverInfo"]["name"], "flex-lsp");
+    assert_eq!(init["serverInfo"]["name"], "ashworks-lsp");
     assert_eq!(
         init["capabilities"]["positionEncoding"], "utf-16",
         "absent positionEncodings defaults to UTF-16 (explicitly reported)"

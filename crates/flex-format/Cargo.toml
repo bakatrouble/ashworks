@@ -1,5 +1,5 @@
 [package]
-name = "flex-format"
+name = "ash-format"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -14,16 +14,16 @@ name = "unit"
 path = "tests/unit/main.rs"
 
 [dependencies]
-asc-parser = { workspace = true }
-flex-lint = { workspace = true }
-genco-as3 = { workspace = true }
-genco-xml = { workspace = true }
+ash-asc-parser = { workspace = true }
+ash-lint = { workspace = true }
+genco-lang-as3 = { workspace = true }
+genco-lang-xml = { workspace = true }
 quick-xml = { workspace = true }
 roxmltree = { workspace = true }
 
 [dev-dependencies]
-asc-parser = { workspace = true }
-flex-lint = { workspace = true }
+ash-asc-parser = { workspace = true }
+ash-lint = { workspace = true }
 golden-harness = { workspace = true }
 
 [lints]

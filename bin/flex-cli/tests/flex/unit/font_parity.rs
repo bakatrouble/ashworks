@@ -148,7 +148,7 @@ fn font_json_mode() {
 fn font_help_and_translate() {
     let (code, out, err) = run_flex(&["font".into(), "--help".into()]);
     assert_eq!(exit_n(code), 0, "stderr: {err}");
-    assert!(out.contains("Usage: flex font"), "stdout: {out}");
+    assert!(out.contains("Usage: ashworks font"), "stdout: {out}");
     for flag in [
         "--alias",
         "--output",

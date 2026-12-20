@@ -131,7 +131,7 @@ fn fmt_and_lint_help_surface() {
     let (code, out, err) = run_flex(&["fmt".into(), "--help".into()]);
     assert_eq!(exit_n(code), 0, "stderr: {err}");
     assert!(err.is_empty(), "stderr: {err}");
-    assert!(out.contains("Usage: flex fmt"), "stdout: {out}");
+    assert!(out.contains("Usage: ashworks fmt"), "stdout: {out}");
     for flag in ["--write-files", "--check", "--use-spaces", "--load-config"] {
         assert!(out.contains(flag), "fmt help missing {flag}: {out}");
     }
@@ -139,7 +139,7 @@ fn fmt_and_lint_help_surface() {
     let (code, out, err) = run_flex(&["lint".into(), "--help".into()]);
     assert_eq!(exit_n(code), 0, "stderr: {err}");
     assert!(err.is_empty(), "stderr: {err}");
-    assert!(out.contains("Usage: flex lint"), "stdout: {out}");
+    assert!(out.contains("Usage: ashworks lint"), "stdout: {out}");
     for flag in ["--enable", "--disable", "--list-rules", "--load-config"] {
         assert!(out.contains(flag), "lint help missing {flag}: {out}");
     }

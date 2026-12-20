@@ -1,4 +1,4 @@
-//! Resolving a parsed `flex.toml` into per-target configs: `[compiler]`
+//! Resolving a parsed `ashworks.toml` into per-target configs: `[compiler]`
 //! merged under each target, paths resolved against the project dir.
 
 use std::collections::HashSet;

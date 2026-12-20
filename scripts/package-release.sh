@@ -28,8 +28,10 @@ for tool in mxmlc compc amxmlc acompc asc asdoc copylocale fdb; do
   fi
 done
 
-# Modern tools ship under their own names.
-for tool in flex ffdec swf-inspect swc-inspect abc-verify abc-transplant flex-lsp; do
+# Modern tools ship under their own names. `ashworks` hosts the
+# inspect/verify subcommands (no separate inspect/verify binaries);
+# `ash-decompiler` and `ash-transplant` are separate LGPL binaries.
+for tool in ashworks ash-decompiler ash-transplant ashworks-lsp; do
   cp "${src}/${tool}${ext}" "dist/${name}/${tool}${ext}"
 done
 

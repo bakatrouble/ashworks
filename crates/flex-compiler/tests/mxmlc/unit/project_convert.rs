@@ -52,7 +52,7 @@ pub(crate) fn converted(
     extra: &[&str],
 ) -> (u8, String, String, PathBuf) {
     std::fs::write(dir.join(xml_name), xml).expect("write xml");
-    let out = dir.join("flex.toml");
+    let out = dir.join("ashworks.toml");
     let mut args = vec![
         format!("--convert-config={}", dir.join(xml_name).to_string_lossy()),
         format!("--output={}", out.to_string_lossy()),
@@ -158,7 +158,7 @@ fn layered_files_replace_unless_append() {
 <strict>true</strict><locale><locale-element>fr_FR</locale-element></locale>\
 <source-path><path-element>other</path-element></source-path></compiler></flex-config>\n";
     std::fs::write(dir.join("b.xml"), over).expect("write b");
-    let out = dir.join("flex.toml");
+    let out = dir.join("ashworks.toml");
     let args = vec![
         format!("--convert-config={}", dir.join("a.xml").to_string_lossy()),
         format!("--convert-config={}", dir.join("b.xml").to_string_lossy()),
@@ -285,7 +285,7 @@ fn missing_input_and_flag_combinations_error() {
         &dir,
         &[
             "--convert-config={DIR}/flex-config.xml",
-            "--project={DIR}/flex.toml",
+            "--project={DIR}/ashworks.toml",
         ],
     );
     assert_eq!(code, 1, "stderr was: {err}");
@@ -324,7 +324,7 @@ fn stdout_mode_and_cross_directory_rebase() {
     );
     assert_eq!(code, 0, "stderr was: {err}");
     assert!(
-        out.starts_with("# flex.toml generated"),
+        out.starts_with("# ashworks.toml generated"),
         "stdout was: {out}"
     );
     let file = parse_project_str(&out).expect("stdout toml parses");

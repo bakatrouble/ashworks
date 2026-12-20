@@ -1,7 +1,7 @@
 //! Byte-level ABC comparison: ours vs reference SWF `DoAbc2` payloads.
 //!
 //! Run with:
-//! `cargo run -p abc-emit --example abc_byte_compare -- <ours.swf> <ref.swf>`
+//! `cargo run -p ash-abc-emit --example abc_byte_compare -- <ours.swf> <ref.swf>`
 //!
 //! For every `DoAbc2` tag (matched by index) it prints lengths,
 //! byte-identity, and — when both sides decode — a classified diff:
@@ -10,7 +10,7 @@
 //! is byte-identical, 1 otherwise (also 1 when tag counts differ).
 //!
 //! Whole-corpus mode:
-//! `cargo run -p abc-emit --example abc_byte_compare -- --corpus <cases-dir> [--scratch <dir>]`
+//! `cargo run -p ash-abc-emit --example abc_byte_compare -- --corpus <cases-dir> [--scratch <dir>]`
 //! runs the port emitter against the reference `-optimize=false` output
 //! for every valid `as3` fabricated case and reports the byte-identical
 //! count.

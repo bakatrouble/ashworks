@@ -94,7 +94,7 @@ fn default_on_writes_and_reads_under_xdg() {
     let envs = [("XDG_CACHE_HOME", xdg.to_string_lossy().into_owned())];
     let env_refs: Vec<(&str, &str)> = envs.iter().map(|(k, v)| (*k, v.as_str())).collect();
     let cold = compile(&dir, &sdk, &env_refs);
-    let catalogs = xdg.join("flex-sdk-rs/catalogs");
+    let catalogs = xdg.join("ashworks/catalogs");
     let written = fcat_files(&catalogs);
     assert!(
         !written.is_empty(),

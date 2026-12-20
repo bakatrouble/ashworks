@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Dev-loop validation for abc-transplant.
+# Dev-loop validation for ash-transplant.
 #
 # Two-step flow, end to end with real artifacts:
 #   1. Compile a small AS3 app with this workspace's release ashworks-compat (`mxmlc` tool).
 #   2. Change one class (Greeter), recompile, and transplant the fresh
-#      class SWF into the app with the release abc-transplant binary.
-# Then check with swf-inspect diff (expect: first divergence at the
+#      class SWF into the app with the release ash-transplant binary.
+# Then check with `ashworks inspect diff` (expect: first divergence at the
 # frame1 DoABC2 tag) and with the symbolic dump (expect: v2 string).
 #
 # Requires FLEX_HOME (the Apache Flex SDK root, for flex-config.xml /
@@ -21,11 +21,11 @@ if [ -z "${FLEX_HOME:-}" ]; then
 fi
 
 cd "$ROOT"
-cargo build --release -p flex-sdk-cli --bin ashworks-compat -p abc-transplant-cli -p swf-inspect-cli
+cargo build --release -p ashworks-compat --bin ashworks-compat -p ash-transplant -p ashworks
 
 MXMLC="$ROOT/target/release/ashworks-compat"
-TRANSPLANT="$ROOT/target/release/abc-transplant"
-INSPECT="$ROOT/target/release/swf-inspect"
+TRANSPLANT="$ROOT/target/release/ash-transplant"
+INSPECT="$ROOT/target/release/ashworks"
 
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/abc-transplant-devloop.XXXXXX")
 if [ "${KEEP_WORK:-0}" != "1" ]; then
@@ -58,15 +58,15 @@ env FLEX_HOME="$FLEX_HOME" "$MXMLC" mxmlc -source-path "$WORK/src" -output "$WOR
 echo "== transplant Greeter into app (main tag frame1)"
 "$TRANSPLANT" --app "$WORK/app.swf" --main frame1 --replace "$WORK/fresh.swf:Greeter" -o "$WORK/patched.swf"
 
-echo "== swf-inspect diff (exit 1 = different, expected at frame1)"
-if "$INSPECT" diff "$WORK/app.swf" "$WORK/patched.swf" > "$WORK/diff.txt" 2>&1; then
-    echo "error: swf-inspect reports app and patched identical" >&2
+echo "== ashworks inspect diff (exit 1 = different, expected at frame1)"
+if "$INSPECT" inspect diff "$WORK/app.swf" "$WORK/patched.swf" > "$WORK/diff.txt" 2>&1; then
+    echo "error: ashworks inspect reports app and patched identical" >&2
     exit 1
 fi
 head -n 20 "$WORK/diff.txt"
 
 echo "== symbolic dump patched (expect the v2 string)"
-"$INSPECT" dump "$WORK/patched.swf" --abc-symbolic > "$WORK/patched.dump"
+"$INSPECT" inspect dump "$WORK/patched.swf" --abc-symbolic > "$WORK/patched.dump"
 grep -q 'hello v2 gloriously longer' "$WORK/patched.dump"
 head -n 1 "$WORK/patched.dump"
 

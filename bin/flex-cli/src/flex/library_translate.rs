@@ -1,4 +1,4 @@
-//! `flex library` translation: the modern compc front end's
+//! `ashworks library` translation: the modern compc front end's
 //! parsed args become the exact argv the `compc` pipeline
 //! (`flex_compiler::compc::run`) consumes, in canonical order. Split from
 //! [`super::translate`] (the mxmlc-side translator) to keep both
@@ -22,7 +22,7 @@ fn push_list(argv: &mut Vec<String>, flag: &str, values: &[String]) {
     }
 }
 
-/// Translate `flex library` into the `compc` pipeline argv.
+/// Translate `ashworks library` into the `compc` pipeline argv.
 pub(crate) fn library_argv(parsed: &LibraryArgs) -> Vec<String> {
     let mut argv = head_argv(parsed);
     push_head_toggles(&mut argv, parsed);

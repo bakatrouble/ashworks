@@ -97,7 +97,7 @@ fn malformed_and_usage_exit_2() {
 
     let (code, out, _) = run_cli(&["--help"]);
     assert_eq!(code, 0);
-    assert!(out.contains("swf-inspect diff"), "{out}");
+    assert!(out.contains("ashworks inspect diff"), "{out}");
     let (code, _, _) = run_cli(&[]);
     assert_eq!(code, 2, "no command");
     let (code, _, _) = run_cli(&["frobnicate", &good_s]);
@@ -281,6 +281,6 @@ fn repeated_boolean_flags_accepted() {
     assert!(out.contains("\"tag_count\""), "{out}");
     let (code, out, _) = run_cli(&["dump", "-h", "-h"]);
     assert_eq!(code, 0);
-    assert!(out.contains("swf-inspect diff"), "{out}");
+    assert!(out.contains("ashworks inspect diff"), "{out}");
     let _ = std::fs::remove_file(&good);
 }

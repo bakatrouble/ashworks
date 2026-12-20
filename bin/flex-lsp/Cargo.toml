@@ -1,16 +1,16 @@
 [package]
-name = "flex-lsp-cli"
+name = "ashworks-lsp"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "flex-lsp"
+name = "ashworks-lsp"
 path = "src/main.rs"
 
 [dependencies]
-flex-lsp = { workspace = true }
+ash-lsp = { workspace = true }
 
 [lints]
 workspace = true

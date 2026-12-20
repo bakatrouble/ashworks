@@ -37,10 +37,10 @@ fn locate_multicall() -> Option<PathBuf> {
 }
 
 fn transplant_bin() -> PathBuf {
-    if let Ok(p) = std::env::var("CARGO_BIN_EXE_abc-transplant") {
+    if let Ok(p) = std::env::var("CARGO_BIN_EXE_ash-transplant") {
         return PathBuf::from(p);
     }
-    workspace_root().join("target/debug/abc-transplant")
+    workspace_root().join("target/debug/ash-transplant")
 }
 
 fn compile(mxmlc: &Path, flex_home: &str, src_dir: &Path, main_as: &Path, out: &Path) {
@@ -158,7 +158,7 @@ fn transplant_compiled_app_roundtrip() {
     let Some(mxmlc) = locate_multicall() else {
         eprintln!(
             "SKIP e2e transplant test: no ashworks-compat binary found \
-             (build with `cargo build --release -p flex-sdk-cli --bin ashworks-compat` or set ASH_CLASSIC_BIN)"
+             (build with `cargo build --release -p ashworks-compat --bin ashworks-compat` or set ASH_CLASSIC_BIN)"
         );
         return;
     };

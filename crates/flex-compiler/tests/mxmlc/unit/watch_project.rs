@@ -1,5 +1,5 @@
 //! Project-mode `--watch` tests: explicit `--project`
-//! and auto-discovered `flex.toml` watch loops over the ordinary
+//! and auto-discovered `ashworks.toml` watch loops over the ordinary
 //! project runner. Spawned-binary, exact-PID signals, bounded
 //! output waits (same harness as). Contract:
 //! , "Watch mode".
@@ -33,7 +33,7 @@ fn write_project(dir: &Path, frame_rate: u32, targets: &[(&str, &str, &str)]) {
             "\n[[target]]\nname = \"{name}\"\nmain = \"{main}\"\noutput = \"{output}\"\n"
         );
     }
-    std::fs::write(dir.join("flex.toml"), text).expect("write flex.toml");
+    std::fs::write(dir.join("ashworks.toml"), text).expect("write ashworks.toml");
 }
 
 fn write_tiny(dir: &Path, marker: &str) {
@@ -44,7 +44,7 @@ fn write_tiny(dir: &Path, marker: &str) {
 /// Project-mode argv: hermetic base + explicit `--project` + extras.
 fn project_args(dir: &Path, extra: &[String]) -> Vec<String> {
     let mut args = base_args(dir);
-    args.push(format!("--project={}", dir.join("flex.toml").display()));
+    args.push(format!("--project={}", dir.join("ashworks.toml").display()));
     args.extend(extra.iter().cloned());
     args
 }

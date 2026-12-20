@@ -1,8 +1,8 @@
-//! `flex.toml` parsing for the modern CLI: unknown-key and
+//! `ashworks.toml` parsing for the modern CLI: unknown-key and
 //! type-error reporting with byte spans, plus structural
 //! validation. The field types live in `types`; resolution into
 //! targets lives in `resolve`. Errors carry the offending byte
-//! span (and its 1-based line/column) so `flex` can render them
+//! span (and its 1-based line/column) so `ashworks` can render them
 //! in its own diagnostic shape (`path(line:col): error: …`).
 
 use std::ops::Range;
@@ -214,7 +214,12 @@ fn check_unknown_keys(text: &str, root: &toml::Value) -> Result<(), ProjectError
     let Some(table) = root.as_table() else {
         return Ok(());
     };
-    check_table_keys(text, table, &["project", "compiler", "target"], "flex.toml")?;
+    check_table_keys(
+        text,
+        table,
+        &["project", "compiler", "target"],
+        "ashworks.toml",
+    )?;
     if let Some(toml::Value::Table(project)) = table.get("project") {
         check_table_keys(text, project, PROJECT_KEYS, "[project]")?;
     }
@@ -235,7 +240,7 @@ fn check_unknown_keys(text: &str, root: &toml::Value) -> Result<(), ProjectError
     Ok(())
 }
 
-/// Parse and validate a `flex.toml` document. Unknown keys name
+/// Parse and validate an `ashworks.toml` document. Unknown keys name
 /// the key and point at its token; TOML syntax/type errors carry
 /// the parser's byte span; structural validation points at the
 /// offending key when one can be located.

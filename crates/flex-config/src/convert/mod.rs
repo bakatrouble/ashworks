@@ -1,6 +1,6 @@
-//! Flat-TOML <-> `flex.toml` conversion: the library
+//! Flat-TOML <-> `ashworks.toml` conversion: the library
 //! machinery between the generated `#[flex(...)]` definitions'
-//! flat serde surface and the `flex.toml` project form. The flat
+//! flat serde surface and the `ashworks.toml` project form. The flat
 //! form is the derive-generated serde keys of the consumer groups
 //! (`toml` names mirroring the CLI flags, dotted spellings quoted:
 //! `"compiler.library-path"`); the project form is the grouped
@@ -15,13 +15,13 @@
 //! from it; only the project destinations/shapes live in
 //! [`schema`]. No variable is keyed to a fixture or case.
 //!
-//! Conventions mirror the XML -> `flex.toml` converter
+//! Conventions mirror the XML -> `ashworks.toml` converter
 //! (`mxmlc`'s `cli/project/convert_xml`):
 //!
 //! - Unsupported/unrepresentable variables are warned and omitted,
 //!   never silently dropped: warning lines read `Warning:
 //!   unsupported configuration variable '{var}' is not
-//!   representable in {flex.toml|flat TOML} and was omitted` (the
+//!   representable in {ashworks.toml|flat TOML} and was omitted` (the
 //!   converter's `values.rs::warn` shape, minus its
 //!   `{path}({line}):` prefix, which a value-level API cannot
 //!   supply). Conversion still succeeds.
@@ -84,7 +84,7 @@ pub struct ConvertedDocument {
 
 /// Convert a flat-TOML document (the derive serde shape: keys are
 /// the fields' `toml` names, e.g. `"compiler.library-path"`) to a
-/// `flex.toml` project document (`[project]`/`[compiler]`/
+/// `ashworks.toml` project document (`[project]`/`[compiler]`/
 /// `[[target]]`). `meta` is the definitions' generated metadata.
 /// Covered variables convert per `schema`; every other set
 /// variable warns and is omitted; malformed covered values are
@@ -97,7 +97,7 @@ pub fn flat_to_project(
     flat::convert(flat, meta)
 }
 
-/// Convert a `flex.toml` project document to a flat-TOML document
+/// Convert an `ashworks.toml` project document to a flat-TOML document
 /// (the derive serde shape). `[compiler]` lands on the preferred
 /// flat spelling per variable; one `[[target]]` folds its
 /// `compiler` table over `[compiler]` (lists concatenate, scalars

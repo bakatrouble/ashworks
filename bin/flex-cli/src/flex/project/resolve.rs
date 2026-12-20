@@ -1,9 +1,9 @@
-//! Resolving a parsed `flex.toml` into per-target configs:
+//! Resolving a parsed `ashworks.toml` into per-target configs:
 //! `[compiler]` merged under each target, paths resolved against
 //! the project file's directory. The rules mirror the pipeline
 //! project's resolution (`crates/flex-compiler/src/mxmlc/cli/project/
 //! resolve.rs`, "Path resolution"
-//! and "Precedence") so a file means the same thing under `flex`
+//! and "Precedence") so a file means the same thing under `ashworks`
 //! and under `mxmlc --project`; only the flex-only keys
 //! (`link-report`, `diagnostics-output` among path values) resolve
 //! additionally here.
@@ -28,7 +28,7 @@ pub struct ResolvedTarget {
     pub output: Option<String>,
     /// Frameworks directory from `[project] flexlib` (resolved).
     pub flexlib: Option<String>,
-    /// Config name from `[project] configname` (flex-only key).
+    /// Config name from `[project] configname` (ashworks-only key).
     pub configname: Option<String>,
     /// Effective compiler options for this target.
     pub compiler: CompilerOptions,

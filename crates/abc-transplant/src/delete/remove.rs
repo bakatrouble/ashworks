@@ -226,7 +226,7 @@ fn check_dangling_refs(
         .collect();
     if let Some((bi, method, off, val)) = dangled.into_iter().min_by_key(|t| t.0) {
         eprintln!(
-            "abc-transplant: dangled class ref: body={bi} method={method} off={off} val={val}"
+            "ash-transplant: dangled class ref: body={bi} method={method} off={off} val={val}"
         );
         return Err(Valve::DanglingClassRef { value: val });
     }

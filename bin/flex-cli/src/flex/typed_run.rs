@@ -1,4 +1,4 @@
-//! Typed/facade compile runners shared by the `flex` run path
+//! Typed/facade compile runners shared by the `ashworks` run path
 //! and the project layer: `compile_typed` results materialized
 //! to disk, and the legacy argv facade kept for the front-end
 //! modes and empty-path rejections the typed entry refuses
@@ -87,7 +87,7 @@ pub(crate) fn run_typed_lib(
 /// empty-PathBuf rejections): run it with in-memory writers, then
 /// re-emit the captured stdout/stderr verbatim and return its
 /// exit code, so bytes and codes are exactly the direct
-/// pipeline's. `flex` has no watch surface, so one-shot capture
+/// pipeline's. `ashworks` has no watch surface, so one-shot capture
 /// is safe here (watch stays on the direct entries in the
 /// pipeline binaries).
 pub(crate) fn run_facade_app(
@@ -105,7 +105,7 @@ pub(crate) fn run_facade_app(
     code
 }
 
-/// Render a `flex`-surface clap error the clap way: help/version to
+/// Render a `ashworks`-surface clap error the clap way: help/version to
 /// stdout with exit 0, everything else to stderr with exit 2.
 pub(crate) fn render_clap_error(
     error: &clap::Error,

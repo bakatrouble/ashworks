@@ -1,4 +1,4 @@
-//! `flex`-only setting definitions: the remainder of
+//! `ashworks`-only setting definitions: the remainder of
 //! the modern surface that the shared `flex_config::defs` groups
 //! do not cover, defined once here on `#[derive(FlexConfig)]` and
 //! flattened into [`super::args::CommonArgs`] alongside the shared
@@ -6,12 +6,12 @@
 //! `configname`, `target-player`, `output`, `diagnostics-format`)
 //! are consumed from there and never re-declared here.
 //!
-//! These groups stay `flex`-local because the corresponding
+//! These groups stay `ashworks`-local because the corresponding
 //! `mxmlc` groups (`Invocation`, `Paths`, `Compiler`,
 //! `DiagnosticsExtras`, `OutputExtras` in `mxmlc`) carry
 //! spellings and shapes the modern surface deliberately does not
 //! expose (dotted `compiler.*` spellings, alias pairs, extra
-//! flags); flattening them would silently widen the `flex`
+//! flags); flattening them would silently widen the `ashworks`
 //! surface. Each field below keeps the exact spelling, arity and
 //! help text the former hand-written `CommonArgs` declared, so
 //! parse behavior and translation are unchanged (the equivalence
@@ -27,7 +27,7 @@ use flex_config_derive::FlexConfig;
 /// Invocation flags with no shared definition (`--load-config`,
 /// `--project`): the `mxmlc` `Invocation` group also carries
 /// `--version`/`--help`/convert triggers, which the clap-driven
-/// `flex` surface handles itself.
+/// `ashworks` surface handles itself.
 #[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]
 pub struct Invocation {
     /// Config file over defaults (repeatable). Naming a config this
@@ -36,13 +36,13 @@ pub struct Invocation {
     #[flex(compat = "load-config", value_name = "filename")]
     pub load_config: Vec<String>,
 
-    /// Project file (`flex.toml`); consumed by the `flex` project
+    /// Project file (`ashworks.toml`); consumed by the `ashworks` project
     /// layer (`crate::flex::project`): CLI flags beat it, it beats the
     /// `flex-config.xml` layers
     #[flex(compat = "project", value_name = "filename")]
     pub project: Option<String>,
 
-    /// Disable `flex.toml` auto-discovery (flex layer only; never
+    /// Disable `ashworks.toml` auto-discovery (ashworks layer only; never
     /// forwarded to the pipeline)
     #[flex(compat = "no-project")]
     pub no_project: bool,
@@ -284,7 +284,7 @@ pub struct MovieDefaults {
 /// `OutputExtras` group
 /// (`flex-compiler`'s `mxmlc::cli::config_args::output`) not
 /// already
-/// carried by the `flex` subcommands (`dump-config` is the
+/// carried by the `ashworks` subcommands (`dump-config` is the
 /// dump-config subcommand's `-o`; `target` is `--target`).
 /// `link-report` is `Option<String>` here (not the pipeline's
 /// `Option<PathBuf>`), following the `diagnostics-output`

@@ -220,7 +220,7 @@ fn digest_json_mode() {
 fn digest_help_and_translate() {
     let (code, out, err) = run_flex(&["digest".into(), "--help".into()]);
     assert_eq!(exit_n(code), 0, "stderr: {err}");
-    assert!(out.contains("Usage: flex digest"), "stdout: {out}");
+    assert!(out.contains("Usage: ashworks digest"), "stdout: {out}");
     for flag in ["--swc-path", "--signed", "--json"] {
         assert!(out.contains(flag), "help missing {flag}: {out}");
     }

@@ -20,7 +20,7 @@ const SHELLS: [(&str, clap_complete::Shell); 5] = [
 fn generated(shell: clap_complete::Shell) -> String {
     let mut command = flex_cli::flex::args::Cli::command();
     let mut buf: Vec<u8> = Vec::new();
-    clap_complete::generate(shell, &mut command, "flex", &mut buf);
+    clap_complete::generate(shell, &mut command, "ashworks", &mut buf);
     String::from_utf8(buf).expect("completion script is utf8")
 }
 
@@ -91,7 +91,7 @@ fn completions_contain_build_check_dump_config_surface() {
     // `--dump-config` string leaks onto the flex surface).
     let (code, out, err) = run_flex_strs(&["completions", "bash"]);
     assert_eq!(exit_n(code), 0, "bash stderr: {err}");
-    assert!(out.contains("_flex"), "bash stdout: {out}");
+    assert!(out.contains("_ashworks"), "bash stdout: {out}");
 }
 
 #[test]
@@ -99,7 +99,7 @@ fn completions_help_lists_shells() {
     let (code, out, err) = run_flex_strs(&["completions", "--help"]);
     assert_eq!(exit_n(code), 0, "stderr: {err}");
     assert!(err.is_empty(), "stderr: {err}");
-    assert!(out.contains("Usage: flex completions"), "stdout: {out}");
+    assert!(out.contains("Usage: ashworks completions"), "stdout: {out}");
     for shell in ["bash", "elvish", "fish", "powershell", "zsh"] {
         assert!(out.contains(shell), "help missing {shell}: {out}");
     }

@@ -3,7 +3,7 @@
 //! decode→encode round-trip each one with the `abc` crate.
 //!
 //! Parse/write only — no AVM execution. Run with:
-//! `cargo run -p abc-core --example abc_corpus [<root>...]`
+//! `cargo run -p ash-abc-core --example abc_corpus [<root>...]`
 //!
 //! With no roots, the real binary SDK (shared locator: `$FLEX_HOME`,
 //! else `$HOME/Applications/apache-flex-sdk-4.16.1-bin`) is used when

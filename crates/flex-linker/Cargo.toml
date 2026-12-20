@@ -1,5 +1,5 @@
 [package]
-name = "flex-linker"
+name = "ash-linker"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -11,22 +11,22 @@ path = "src/lib.rs"
 
 [dependencies]
 genco = { workspace = true }
-genco-xml = { workspace = true }
+genco-lang-xml = { workspace = true }
 rayon = { workspace = true }
-abc = { workspace = true }
+ash-abc = { workspace = true }
 swf = { workspace = true }
 quick-xml = { workspace = true }
-flex-swf = { workspace = true }
-flex-ids = { workspace = true }
-flex-swc = { workspace = true }
-flex-media = { workspace = true }
-flex-xfl-compile = { workspace = true }
+ash-swf = { workspace = true }
+ash-ids = { workspace = true }
+ash-swc = { workspace = true }
+ash-media = { workspace = true }
+ash-xfl-compile = { workspace = true }
 zip = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]
 golden-harness = { workspace = true }
-asc-frontend = { workspace = true }
+ash-asc-frontend = { workspace = true }
 
 [[test]]
 name = "unit"

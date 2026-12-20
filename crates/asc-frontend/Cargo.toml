@@ -1,5 +1,5 @@
 [package]
-name = "asc-frontend"
+name = "ash-asc-frontend"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,8 +10,8 @@ name = "asc_frontend"
 path = "src/lib.rs"
 
 [dependencies]
-asc-parser = { workspace = true }
-asc-semantics = { workspace = true }
+ash-asc-parser = { workspace = true }
+ash-asc-semantics = { workspace = true }
 
 [lints]
 workspace = true

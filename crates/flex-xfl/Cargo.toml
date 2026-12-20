@@ -1,5 +1,5 @@
 [package]
-name = "flex-xfl"
+name = "ash-xfl"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,7 +10,7 @@ name = "flex_xfl"
 path = "src/lib.rs"
 
 [dependencies]
-genco-xml = { workspace = true }
+genco-lang-xml = { workspace = true }
 rayon = { workspace = true }
 roxmltree = { workspace = true }
 thiserror = { workspace = true }

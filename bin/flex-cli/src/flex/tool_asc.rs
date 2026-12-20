@@ -1,4 +1,4 @@
-//! `flex asc`: the modern front end for the legacy `asc`
+//! `ashworks asc`: the modern front end for the legacy `asc`
 //! tool.
 //!
 //! The legacy switch table is `macromedia.asc.embedding.Main`
@@ -50,7 +50,7 @@ fn validate_config_var(value: &str) -> Result<String, String> {
         .ok_or_else(|| format!("invalid config variable '{value}' (expected ns::name=value)"))
 }
 
-/// `flex asc` arguments.
+/// `ashworks asc` arguments.
 #[derive(Debug, ClapArgs)]
 #[expect(
     clippy::struct_excessive_bools,
@@ -189,7 +189,7 @@ pub struct AscArgs {
     #[arg(long)]
     pub json: bool,
 
-    /// Diagnostics render format (modern `flex` surface,
+    /// Diagnostics render format (modern `ashworks` surface,
     /// ; consumed by this front end, never forwarded
     /// to the library argv).
     #[arg(long = "diagnostics-format", value_name = "format", value_parser = ["pretty", "short", "json", "text"])]
@@ -266,7 +266,7 @@ fn options(args: &AscArgs) -> Options {
     }
 }
 
-/// Run `flex asc` through the `flex-asc` whole-job runner.
+/// Run `ashworks asc` through the `flex-asc` whole-job runner.
 pub(crate) fn run(
     args: &AscArgs,
     stdout: &mut dyn std::fmt::Write,

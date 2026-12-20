@@ -1,5 +1,5 @@
 //! `flex-format`: the AS3/MXML formatter library
-//! (extracted from `flex-sdk-cli`'s `asformat` module).
+//! (extracted from `ashworks-compat`'s `asformat` module).
 //!
 //! The formatter handles `.as` (token-stream rewriting over
 //! the lossless trivia layer, rendered through the

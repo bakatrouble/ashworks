@@ -16,14 +16,14 @@ golden-harness = { workspace = true }
 # lib is fixture data + path resolution (std only); benches and unit
 # tests drive the real stages.
 [dev-dependencies]
-abc = { workspace = true }
-asc-frontend = { workspace = true }
-flex-as3 = { workspace = true }
-flex-resolve = { workspace = true }
-flex-ids = { workspace = true }
-flex-linker = { workspace = true }
-flex-mxml = { workspace = true }
-flex-swc = { workspace = true }
+ash-abc = { workspace = true }
+ash-asc-frontend = { workspace = true }
+ash-as3 = { workspace = true }
+ash-resolve = { workspace = true }
+ash-ids = { workspace = true }
+ash-linker = { workspace = true }
+ash-mxml = { workspace = true }
+ash-swc = { workspace = true }
 criterion = { workspace = true }
 # Synthetic-SWC fallback for the swc_read bench when the binary SDK is
 # absent; already in the workspace lockfile via flex-swc.

@@ -15,7 +15,7 @@
 //! is dotted-only in `mxmlc`, so the modern surface accepts the
 //! leaf spelling and translates to the dotted canonical, the
 //! `--library-path` precedent). The dotted spellings themselves
-//! stay unexposed on `flex` (exit 2 at this layer).
+//! stay unexposed on `ashworks` (exit 2 at this layer).
 //!
 //! Doc comments carry no trailing period (the `config_args`
 //! precedent: the derive emits doc text verbatim, and omitting

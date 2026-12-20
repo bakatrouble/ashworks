@@ -1,4 +1,4 @@
-//! `flex` binary: forwards real stdio to
+//! `ashworks` binary: forwards real stdio to
 //! [`flex_cli::flex::run`] (thin main; the pipeline lives in
 //! `flex_compiler`).
 

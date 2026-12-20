@@ -2,7 +2,7 @@
 //! `crates/flex-fdb/asyncapi.json` must match the document
 //! `oas-forge` generates from the current `ws_*` doc
 //! comments at build time. Regenerate with
-//! `FLEX_UPDATE_ASYNCAPI=1 cargo nextest run -p flex-fdb
+//! `FLEX_UPDATE_ASYNCAPI=1 cargo nextest run -p ash-fdb
 //! ws_asyncapi`.
 
 use std::path::PathBuf;
@@ -44,7 +44,7 @@ fn asyncapi_spec_matches_generated() {
         checked.trim(),
         flex_fdb::ASYNCAPI_JSON.trim(),
         "asyncapi.json drifted from the doc comments; regenerate with \
-         FLEX_UPDATE_ASYNCAPI=1 cargo nextest run -p flex-fdb ws_asyncapi"
+         FLEX_UPDATE_ASYNCAPI=1 cargo nextest run -p ash-fdb ws_asyncapi"
     );
     let document: serde_json::Value =
         serde_json::from_str(flex_fdb::ASYNCAPI_JSON).expect("generated spec parses as JSON");

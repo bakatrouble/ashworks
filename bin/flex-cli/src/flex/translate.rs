@@ -1,4 +1,4 @@
-//! Translation from the modern `flex` surface to the exact argv the
+//! Translation from the modern `ashworks` surface to the exact argv the
 //! `mxmlc` pipeline (`flex_compiler::mxmlc::cli::run`) consumes.
 //!
 //! General rules only, no per-flag behaviour beyond the mapping
@@ -22,7 +22,7 @@
 //! - `convert-config` delegates to the pipeline's port-only
 //!   `--convert-config` mode (its argv trigger), emitting only
 //!   the flags that mode accepts;
-//! - `--no-project` is a `flex`-layer flag and is never emitted
+//! - `--no-project` is a `ashworks`-layer flag and is never emitted
 //!   (project handling lives in [`crate::flex::project`], which uses
 //!   [`segment_argv`] for its CLI segment);
 //! - a positional target starting with `-` is shielded behind `--`.
@@ -31,7 +31,7 @@ use super::args::{Command, CommonArgs};
 use super::compiler_flags::CompilerFlags;
 use super::config_args::{MovieDefaults, OutputScalars, SwcLists, SwcRslRemainder};
 
-/// Translate a parsed `flex` command into the `mxmlc` argv (without
+/// Translate a parsed `ashworks` command into the `mxmlc` argv (without
 /// the program name) that [`crate::flex::run`] forwards to the pipeline.
 #[must_use]
 pub fn command_argv(command: &Command) -> Vec<String> {
@@ -61,7 +61,9 @@ pub fn command_argv(command: &Command) -> Vec<String> {
         | Command::Locale(_)
         | Command::Asc(_)
         | Command::Doc(_)
-        | Command::Debug(_) => Vec::new(),
+        | Command::Debug(_)
+        | Command::Inspect(_)
+        | Command::Verify(_) => Vec::new(),
         Command::Library(args) => super::library_translate::library_argv(args),
         Command::ConvertConfig(cfg) => {
             let mut argv: Vec<String> = Vec::new();
@@ -85,41 +87,7 @@ pub fn command_argv(command: &Command) -> Vec<String> {
     }
 }
 
-/// The CLI segment of a pipeline subcommand: every flag token
-/// except `--project`, `--target` specs and positional targets
-/// (the project layer in [`crate::flex::project`] consumes those
-/// itself and appends this segment per target). Order matches
-/// [`command_argv`]'s flag prefix exactly, output/dump slot and
-/// `--check` included.
-pub(crate) fn segment_argv(command: &Command) -> Vec<String> {
-    match command {
-        Command::Build(args) => segment_for(
-            &args.common,
-            args.output.output.as_deref(),
-            None,
-            false,
-            false,
-        ),
-        Command::Check(args) => segment_for(&args.common, None, None, true, false),
-        Command::DumpConfig(args) => {
-            segment_for(&args.common, None, Some(&args.output), false, false)
-        }
-        Command::Completions(_)
-        | Command::ConvertConfig(_)
-        | Command::Library(_)
-        | Command::Fmt(_)
-        | Command::Lint(_)
-        | Command::Digest(_)
-        | Command::Font(_)
-        | Command::Deps(_)
-        | Command::Locale(_)
-        | Command::Asc(_)
-        | Command::Doc(_)
-        | Command::Debug(_) => Vec::new(),
-    }
-}
-
-fn segment_for(
+pub(crate) fn segment_for(
     common: &CommonArgs,
     output: Option<&str>,
     dump_config: Option<&str>,

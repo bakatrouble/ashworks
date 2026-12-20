@@ -56,8 +56,8 @@ if [ ! -x "$REF_BIN" ]; then
   exit 2
 fi
 if [ -z "${SKIP_BUILD:-}" ]; then
-  echo "building flex-sdk-cli (ashworks-compat binary, release)..." >&2
-  (CDPATH= cd -- "$REPO" && cargo build --release -p flex-sdk-cli) || exit 1
+  echo "building ashworks-compat (multicall binary, release)..." >&2
+  (CDPATH= cd -- "$REPO" && cargo build --release -p ashworks-compat) || exit 1
 fi
 if [ ! -x "$PORT_BIN" ]; then
   echo "port binary not executable: $PORT_BIN" >&2

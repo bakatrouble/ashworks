@@ -3,7 +3,7 @@
 //! tag-parse via Ruffle `swf` (same full load as
 //! `flex_swc::SwcArchive::verify_library_swf`).
 //!
-//! Run: `cargo test -p flex-swf --test real_library_swfs -- --nocapture`.
+//! Run: `cargo test -p ash-swf --test real_library_swfs -- --nocapture`.
 //! Root defaults to the shared locator's install path, overridable
 //! with `FLEX_SDK_BIN`. Skips (visibly) when the tree is absent so
 //! plain `cargo test` stays hermetic.

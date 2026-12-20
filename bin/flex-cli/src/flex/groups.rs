@@ -1,4 +1,4 @@
-//! Direct typed-config front end: the parsed `flex`
+//! Direct typed-config front end: the parsed `ashworks`
 //! surface becomes pipeline config groups (`MxmlcArgs` /
 //! `CompcArgs`) for [`flex_compiler::compile_typed`], with no argv
 //! generation on the run path. The argv translator in
@@ -54,6 +54,8 @@ pub(crate) fn command_groups(command: &Command) -> MxmlcArgs {
         | Command::Asc(_)
         | Command::Doc(_)
         | Command::Debug(_)
+        | Command::Inspect(_)
+        | Command::Verify(_)
         | Command::Completions(_) => MxmlcArgs::default(),
     }
 }
@@ -90,6 +92,8 @@ pub(crate) fn segment_groups(command: &Command) -> MxmlcArgs {
         | Command::Asc(_)
         | Command::Doc(_)
         | Command::Debug(_)
+        | Command::Inspect(_)
+        | Command::Verify(_)
         | Command::Completions(_) => MxmlcArgs::default(),
     };
     groups.invocation.project = None;
@@ -227,7 +231,7 @@ fn common_tail_groups(common: &CommonArgs, args: &mut MxmlcArgs) {
         .clone_from(&defaults.default_frame_rate);
 }
 
-/// `flex library` args as pipeline `CompcArgs` (comma lists
+/// `ashworks library` args as pipeline `CompcArgs` (comma lists
 /// expanded like compc's argv conversion; `strict` and
 /// `verbose-stacktraces` drop here exactly as compc's own
 /// conversion drops them — the argv render keeps them only for
@@ -309,4 +313,42 @@ pub(crate) fn has_empty_path_field(args: &MxmlcArgs) -> bool {
     empty(&args.output_extras.link_report)
         || empty(&args.diagnostics_extras.diagnostics_output)
         || empty(&args.output_extras.dump_config)
+}
+
+/// The CLI segment of a pipeline subcommand: every flag token
+/// except `--project`, `--target` specs and positional targets
+/// (the project layer in [`crate::flex::project`] consumes those
+/// itself and appends this segment per target). Order matches
+/// [`super::translate::command_argv`]'s flag prefix exactly, output/dump slot and
+/// `--check` included.
+pub(crate) fn segment_argv(command: &Command) -> Vec<String> {
+    match command {
+        Command::Build(args) => super::translate::segment_for(
+            &args.common,
+            args.output.output.as_deref(),
+            None,
+            false,
+            false,
+        ),
+        Command::Check(args) => {
+            super::translate::segment_for(&args.common, None, None, true, false)
+        }
+        Command::DumpConfig(args) => {
+            super::translate::segment_for(&args.common, None, Some(&args.output), false, false)
+        }
+        Command::Completions(_)
+        | Command::ConvertConfig(_)
+        | Command::Library(_)
+        | Command::Fmt(_)
+        | Command::Lint(_)
+        | Command::Digest(_)
+        | Command::Font(_)
+        | Command::Deps(_)
+        | Command::Locale(_)
+        | Command::Asc(_)
+        | Command::Doc(_)
+        | Command::Debug(_)
+        | Command::Inspect(_)
+        | Command::Verify(_) => Vec::new(),
+    }
 }

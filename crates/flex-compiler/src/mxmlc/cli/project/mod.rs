@@ -1,4 +1,4 @@
-//! `flex.toml` project support for `mxmlc` (new surface; the reference
+//! `ashworks.toml` project support for `mxmlc` (new surface; the reference
 //! has no TOML project file). A resolved application target is compiled
 //! by feeding the equivalent flags through the ordinary driver
 //! (`cli::run`); a `library` target routes through `crate::compc::run`

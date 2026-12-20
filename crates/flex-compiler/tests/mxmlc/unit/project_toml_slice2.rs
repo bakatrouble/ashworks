@@ -17,12 +17,12 @@ fn selection_project(name: &str) -> (PathBuf, PathBuf) {
         )
         .expect("write source");
     }
-    let project = dir.join("flex.toml");
+    let project = dir.join("ashworks.toml");
     std::fs::write(
         &project,
         "[[target]]\nname = \"one\"\nmain = \"TinyMain.as\"\noutput = \"one.swf\"\n\n[[target]]\nname = \"two\"\nmain = \"Other.as\"\noutput = \"two.swf\"\n\n[[target]]\nname = \"three\"\nmain = \"Third.as\"\noutput = \"three.swf\"\n",
     )
-    .expect("write flex.toml");
+    .expect("write ashworks.toml");
     (dir, project)
 }
 
@@ -146,12 +146,12 @@ fn library_target_routes_through_compc() {
         "package { public class Lib {} }\n",
     )
     .expect("write Lib.as");
-    let project = dir.join("flex.toml");
+    let project = dir.join("ashworks.toml");
     std::fs::write(
         &project,
         "[compiler]\nsource-path = [\"src\"]\n\n[[target]]\nname = \"app\"\nmain = \"TinyMain.as\"\noutput = \"app.swf\"\n\n[[target]]\nname = \"lib\"\nkind = \"library\"\nmain = \"src/Lib.as\"\n",
     )
-    .expect("write flex.toml");
+    .expect("write ashworks.toml");
     let (code, _, err) = run_args(&selection_args(&dir, &project, &[]));
     assert_eq!(code, 0, "stderr was: {err}");
     let _ = parse_swf(&dir.join("app.swf"));
@@ -177,12 +177,12 @@ fn library_failure_fails_fast() {
     let dir = scratch("proj-lib-fail");
     write_tiny(&dir);
     std::fs::create_dir_all(dir.join("src")).expect("create src");
-    let project = dir.join("flex.toml");
+    let project = dir.join("ashworks.toml");
     std::fs::write(
         &project,
         "[compiler]\nsource-path = [\"src\"]\n\n[[target]]\nname = \"lib\"\nkind = \"library\"\nmain = \"src/Missing.as\"\noutput = \"out.swc\"\n\n[[target]]\nname = \"app\"\nmain = \"TinyMain.as\"\noutput = \"app.swf\"\n",
     )
-    .expect("write flex.toml");
+    .expect("write ashworks.toml");
     let (code, _, err) = run_args(&selection_args(&dir, &project, &[]));
     assert_eq!(code, 1, "stderr was: {err}");
     assert!(

@@ -1,8 +1,8 @@
-//! `flex debug`: the modern front end for the legacy `fdb`
+//! `ashworks debug`: the modern front end for the legacy `fdb`
 //! debugger.
 //!
 //! The legacy argv grammar is `processArgs` in the legacy
-//! adapter (`flex-sdk-cli` `fdb.rs`): `-unit`, `-fullname`/`-f`,
+//! adapter (`ashworks-compat` `fdb.rs`): `-unit`, `-fullname`/`-f`,
 //! `-cd <path>`, `-p <port>`, `-ide`, `-lang <tag>`, and bare
 //! URI arguments becoming synthetic `run <uri>` lines. The
 //! modern spellings below are the same options in GNU form
@@ -39,7 +39,7 @@ use std::process::ExitCode;
 
 use clap::Args as ClapArgs;
 
-/// `flex debug` arguments.
+/// `ashworks debug` arguments.
 #[derive(Debug, ClapArgs)]
 #[allow(
     clippy::struct_excessive_bools,
@@ -92,7 +92,7 @@ pub struct DebugArgs {
     pub ws_token: Option<String>,
 }
 
-/// Run `flex debug` over the injected keyboard lines (see
+/// Run `ashworks debug` over the injected keyboard lines (see
 /// module docs for the wiring mirrored from the legacy
 /// adapter).
 pub(crate) fn run(
@@ -136,7 +136,7 @@ pub(crate) fn run(
     ExitCode::SUCCESS
 }
 
-/// `flex debug --ws`: serve the WebSocket API
+/// `ashworks debug --ws`: serve the WebSocket API
 /// until the process is terminated. Bind failure (the port
 /// is taken) is the one startup error path and exits 1.
 fn run_ws(
@@ -165,12 +165,12 @@ fn run_ws(
             let addr = server
                 .local_addr()
                 .map_or_else(|_| "127.0.0.1:0".to_string(), |addr| addr.to_string());
-            let _ = writeln!(stdout, "flex debug --ws listening on ws://{addr}");
+            let _ = writeln!(stdout, "ashworks debug --ws listening on ws://{addr}");
             server.serve();
             ExitCode::SUCCESS
         }
         Err(error) => {
-            let _ = writeln!(stderr, "flex debug --ws: {error}");
+            let _ = writeln!(stderr, "ashworks debug --ws: {error}");
             ExitCode::FAILURE
         }
     }

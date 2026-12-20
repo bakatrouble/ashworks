@@ -1,4 +1,4 @@
-//! `--check` x `flex.toml` composition: every selected target is
+//! `--check` x `ashworks.toml` composition: every selected target is
 //! checked through its own runner (applications via the `mxmlc`
 //! check path, libraries via the `compc` runner with its port-only
 //! `--check`), nothing is written, and aggregation stays the
@@ -21,14 +21,14 @@ fn write_app_lib(dir: &Path) {
     std::fs::write(dir.join("Lib.as"), LIB_AS).expect("write Lib.as");
 }
 
-/// App + library project at `dir/flex.toml`; returns the project path.
+/// App + library project at `dir/ashworks.toml`; returns the project path.
 fn app_lib_project(dir: &Path) -> PathBuf {
-    let project = dir.join("flex.toml");
+    let project = dir.join("ashworks.toml");
     std::fs::write(
         &project,
         "[[target]]\nname = \"app\"\nmain = \"App.as\"\noutput = \"app.swf\"\n\n[[target]]\nname = \"lib\"\nkind = \"library\"\nmain = \"Lib.as\"\noutput = \"lib.swc\"\n",
     )
-    .expect("write flex.toml");
+    .expect("write ashworks.toml");
     project
 }
 
@@ -69,12 +69,12 @@ fn check_mode_app_error_fails_fast_with_compile_exit_code() {
     let dir = scratch("proj-check-app-err");
     std::fs::write(dir.join("Bad.as"), BAD_AS).expect("write Bad.as");
     std::fs::write(dir.join("Bad2.as"), BAD2_AS).expect("write Bad2.as");
-    let project = dir.join("flex.toml");
+    let project = dir.join("ashworks.toml");
     std::fs::write(
         &project,
         "[[target]]\nname = \"bad\"\nmain = \"Bad.as\"\noutput = \"bad.swf\"\n\n[[target]]\nname = \"bad2\"\nmain = \"Bad2.as\"\noutput = \"bad2.swf\"\n",
     )
-    .expect("write flex.toml");
+    .expect("write ashworks.toml");
     let (code, _, err) = run_args(&project_args(&dir, &project, &["--check"]));
     // Two undefined imports: exit == Error:-line count, exactly the
     // single-file check/compile code; fail-fast: the second target's
@@ -95,12 +95,12 @@ fn check_mode_library_error_fails_fast_and_writes_nothing() {
     let dir = scratch("proj-check-lib-err");
     std::fs::write(dir.join("SynLib.as"), SYN_LIB_AS).expect("write SynLib.as");
     std::fs::write(dir.join("Bad.as"), BAD_AS).expect("write Bad.as");
-    let project = dir.join("flex.toml");
+    let project = dir.join("ashworks.toml");
     std::fs::write(
         &project,
         "[[target]]\nname = \"syn\"\nkind = \"library\"\nmain = \"SynLib.as\"\noutput = \"syn.swc\"\n\n[[target]]\nname = \"bad\"\nmain = \"Bad.as\"\noutput = \"bad.swf\"\n",
     )
-    .expect("write flex.toml");
+    .expect("write ashworks.toml");
     let (code, _, err) = run_args(&project_args(&dir, &project, &["--check"]));
     assert_eq!(code, 1, "stderr was: {err}");
     assert!(err.contains("Syntax error"), "stderr was: {err}");

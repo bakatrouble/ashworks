@@ -17,10 +17,10 @@ pub use args::{LeafArgs, ParseFailure, ParsedCommand, parse_args};
 
 /// Usage text (stdout for `--help`, stderr for usage errors).
 pub const USAGE: &str = "\
-swf-inspect — read-only SWF inspection/diff tool
+ashworks inspect — read-only SWF inspection/diff tool
 
 Usage:
-  swf-inspect dump <file.swf> [--tags] [--abc] [--abc-symbolic] [--json]
+  ashworks inspect dump <file.swf> [--tags] [--abc] [--abc-symbolic] [--json]
       List the tag stream (code, length, key payload fields) and,
       for DoABC/DoAbc2, an ABC header summary plus per-method body
       sizes keyed by unit/method/body. With no section flag both
@@ -29,7 +29,7 @@ Usage:
       (pool indices resolved, methods keyed by owner/content)
       instead of the summary. --json prints the full structured dump.
 
-  swf-inspect diff <a.swf> <b.swf> [--json]
+  ashworks inspect diff <a.swf> <b.swf> [--json]
       Semantic comparison. Volatile fields are canonicalized
       (ProductInfo build/date, Metadata <dc:date>, DebugId,
       EnableDebugger, file length/compression). Reports the first
@@ -37,8 +37,8 @@ Usage:
       body with byte offsets plus a per-method size table.
       Exit 0 = equal, 1 = different, 2 = error.
 
-  swf-inspect linked <report.xml> [--root <def>]...
-  swf-inspect linked <before.xml> <after.xml> [--root <def>]...
+  ashworks inspect linked <report.xml> [--root <def>]...
+  ashworks inspect linked <before.xml> <after.xml> [--root <def>]...
       Why-linked size/dependency analysis of a saved link-report
       XML (the `-link-report` output): per-script pulling roots
       and shortest chains, per-root and per-package size rollups.
@@ -47,19 +47,18 @@ Usage:
       files, prints the size delta (before -> after) instead;
       exit 0 = no delta, 1 = delta, 2 = error.
 
-  swf-inspect swc dump <file.swc> [--json]
-  swc-inspect dump <file.swc> [--json]
+  ashworks inspect swc dump <file.swc> [--json]
       List a SWC archive: entries (sizes/compression), catalog
       (versions, features, components, libraries/scripts, digests),
       and a tag/ABC summary per library.swf.
 
-  swf-inspect swc diff <a.swc> <b.swc> [--json]
-  swf-inspect diff <a.swc> <b.swc> [--json]   (auto-detected)
+  ashworks inspect swc diff <a.swc> <b.swc> [--json]
+  ashworks inspect diff <a.swc> <b.swc> [--json]   (auto-detected by magic bytes)
       Compare two SWCs: catalog first divergence (mod times
       ignored), other-entry sizes, then each library.swf with the
       semantic SWF diff above.
 
-  swf-inspect --help
+  ashworks inspect --help
 ";
 
 fn write_out(out: &mut dyn std::fmt::Write, text: &str) {
@@ -83,9 +82,9 @@ pub fn run(args: &[String], out: &mut dyn std::fmt::Write, err: &mut dyn std::fm
         }
         Err(ParseFailure::UnknownCommand { name, swc }) => {
             if swc {
-                let _ = writeln!(err, "swf-inspect swc: unknown command: {name}");
+                let _ = writeln!(err, "ashworks inspect swc: unknown command: {name}");
             } else {
-                let _ = writeln!(err, "swf-inspect: unknown command: {name}");
+                let _ = writeln!(err, "ashworks inspect: unknown command: {name}");
             }
             write_err(err, USAGE);
             2
@@ -109,7 +108,10 @@ fn run_dump(flags: &LeafArgs, out: &mut dyn std::fmt::Write, err: &mut dyn std::
         return 0;
     }
     if flags.files.len() != 1 {
-        let _ = writeln!(err, "swf-inspect dump: expected exactly one <file.swf>");
+        let _ = writeln!(
+            err,
+            "ashworks inspect dump: expected exactly one <file.swf>"
+        );
         write_err(err, USAGE);
         return 2;
     }
@@ -117,18 +119,18 @@ fn run_dump(flags: &LeafArgs, out: &mut dyn std::fmt::Write, err: &mut dyn std::
     let bytes = match std::fs::read(path) {
         Ok(bytes) => bytes,
         Err(e) => {
-            let _ = writeln!(err, "swf-inspect dump: {path}: I/O error: {e}");
+            let _ = writeln!(err, "ashworks inspect dump: {path}: I/O error: {e}");
             return 2;
         }
     };
-    if looks_like_swc(&bytes, path) {
+    if looks_like_swc(&bytes) {
         return match parse_swc_bytes(&bytes, path) {
             Ok(swc) => {
                 write_out(out, &swc_dump_text(&swc, flags.options.json));
                 0
             }
             Err(e) => {
-                let _ = writeln!(err, "swf-inspect dump: {path}: {e}");
+                let _ = writeln!(err, "ashworks inspect dump: {path}: {e}");
                 2
             }
         };
@@ -139,16 +141,19 @@ fn run_dump(flags: &LeafArgs, out: &mut dyn std::fmt::Write, err: &mut dyn std::
             0
         }
         Err(e) => {
-            let _ = writeln!(err, "swf-inspect dump: {path}: {e}");
+            let _ = writeln!(err, "ashworks inspect dump: {path}: {e}");
             2
         }
     }
 }
 
-fn looks_like_swc(bytes: &[u8], path: &str) -> bool {
+/// SWC magic: a `PK` zip header. SWF inputs carry the `FWS`/`CWS`/`ZWS`
+/// signatures instead and fall through to the SWF parser; detection is
+/// by magic bytes only (never the file name).
+fn looks_like_swc(bytes: &[u8]) -> bool {
     bytes.starts_with(b"PK\x03\x04")
         || bytes.starts_with(b"PK\x05\x06")
-        || path.to_ascii_lowercase().ends_with(".swc")
+        || bytes.starts_with(b"PK\x07\x08")
 }
 
 fn swc_dump_text(swc: &crate::swc::ParsedSwc, json: bool) -> String {
@@ -165,7 +170,7 @@ fn run_diff(flags: &LeafArgs, out: &mut dyn std::fmt::Write, err: &mut dyn std::
         return 0;
     }
     if flags.files.len() != 2 {
-        let _ = writeln!(err, "swf-inspect diff: expected <a.swf> <b.swf>");
+        let _ = writeln!(err, "ashworks inspect diff: expected <a.swf> <b.swf>");
         write_err(err, USAGE);
         return 2;
     }
@@ -183,7 +188,7 @@ fn run_diff(flags: &LeafArgs, out: &mut dyn std::fmt::Write, err: &mut dyn std::
             u8::from(!report.equal)
         }
         Err(e) => {
-            let _ = writeln!(err, "swf-inspect diff: {e}");
+            let _ = writeln!(err, "ashworks inspect diff: {e}");
             2
         }
     }
@@ -201,31 +206,28 @@ fn run_diff_auto(
 ) -> Option<u8> {
     let bytes_a = std::fs::read(path_a).ok()?;
     let bytes_b = std::fs::read(path_b).ok()?;
-    let (a_is_swc, b_is_swc) = (
-        looks_like_swc(&bytes_a, path_a),
-        looks_like_swc(&bytes_b, path_b),
-    );
+    let (a_is_swc, b_is_swc) = (looks_like_swc(&bytes_a), looks_like_swc(&bytes_b));
     if !a_is_swc && !b_is_swc {
         return None;
     }
     if a_is_swc != b_is_swc {
         let _ = writeln!(
             err,
-            "swf-inspect diff: cannot diff SWF against SWC: {path_a} vs {path_b}"
+            "ashworks inspect diff: cannot diff SWF against SWC: {path_a} vs {path_b}"
         );
         return Some(2);
     }
     let parsed_a = match parse_swc_bytes(&bytes_a, path_a) {
         Ok(swc) => swc,
         Err(e) => {
-            let _ = writeln!(err, "swf-inspect diff: {path_a}: {e}");
+            let _ = writeln!(err, "ashworks inspect diff: {path_a}: {e}");
             return Some(2);
         }
     };
     let parsed_b = match parse_swc_bytes(&bytes_b, path_b) {
         Ok(swc) => swc,
         Err(e) => {
-            let _ = writeln!(err, "swf-inspect diff: {path_b}: {e}");
+            let _ = writeln!(err, "ashworks inspect diff: {path_b}: {e}");
             return Some(2);
         }
     };
@@ -239,19 +241,19 @@ fn run_diff_auto(
 }
 
 /// Read + parse one saved link-report for `linked`, writing the
-/// `swf-inspect linked: <path>: …` error line on failure.
+/// `ashworks inspect linked: <path>: …` error line on failure.
 fn read_link_report(path: &str, err: &mut dyn std::fmt::Write) -> Option<flex_linker::LinkReport> {
     let text = match std::fs::read_to_string(path) {
         Ok(text) => text,
         Err(e) => {
-            let _ = writeln!(err, "swf-inspect linked: {path}: I/O error: {e}");
+            let _ = writeln!(err, "ashworks inspect linked: {path}: I/O error: {e}");
             return None;
         }
     };
     match flex_linker::parse_link_report(&text) {
         Ok(report) => Some(report),
         Err(e) => {
-            let _ = writeln!(err, "swf-inspect linked: {path}: {e}");
+            let _ = writeln!(err, "ashworks inspect linked: {path}: {e}");
             None
         }
     }
@@ -274,7 +276,7 @@ fn run_linked(
     if flags.files.len() != 1 && flags.files.len() != 2 {
         let _ = writeln!(
             err,
-            "swf-inspect linked: expected <report.xml> or <before.xml> <after.xml>"
+            "ashworks inspect linked: expected <report.xml> or <before.xml> <after.xml>"
         );
         write_err(err, USAGE);
         return 2;
@@ -307,7 +309,10 @@ fn run_swc_dump(
         return 0;
     }
     if flags.files.len() != 1 {
-        let _ = writeln!(err, "swf-inspect swc dump: expected exactly one <file.swc>");
+        let _ = writeln!(
+            err,
+            "ashworks inspect swc dump: expected exactly one <file.swc>"
+        );
         write_err(err, USAGE);
         return 2;
     }
@@ -318,7 +323,7 @@ fn run_swc_dump(
             0
         }
         Err(e) => {
-            let _ = writeln!(err, "swf-inspect swc dump: {path}: {e}");
+            let _ = writeln!(err, "ashworks inspect swc dump: {path}: {e}");
             2
         }
     }
@@ -334,7 +339,7 @@ fn run_swc_diff(
         return 0;
     }
     if flags.files.len() != 2 {
-        let _ = writeln!(err, "swf-inspect swc diff: expected <a.swc> <b.swc>");
+        let _ = writeln!(err, "ashworks inspect swc diff: expected <a.swc> <b.swc>");
         write_err(err, USAGE);
         return 2;
     }
@@ -349,7 +354,7 @@ fn run_swc_diff(
             u8::from(!report.equal)
         }
         Err(e) => {
-            let _ = writeln!(err, "swf-inspect swc diff: {e}");
+            let _ = writeln!(err, "ashworks inspect swc diff: {e}");
             2
         }
     }

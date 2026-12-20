@@ -1,12 +1,12 @@
-//! Canonical-variable -> `flex.toml` destination/shape table for the
-//! flat-TOML <-> `flex.toml` conversion (see `super`).
+//! Canonical-variable -> `ashworks.toml` destination/shape table for the
+//! flat-TOML <-> `ashworks.toml` conversion (see `super`).
 //!
 //! This is *not* a second field-definition table: which flat
 //! spellings exist, which spellings alias one canonical variable,
 //! which variables are infinite lists, and the generated-key order
 //! all come from the single `#[flex(...)]` definitions via
 //! [`FieldMeta`] slices the caller passes in. The table here names
-//! only what the definitions cannot know: the `flex.toml` section/
+//! only what the definitions cannot know: the `ashworks.toml` section/
 //! key each canonical variable lands on and the value shape that
 //! key takes in the project schema (`mxmlc`'s `COMPILER_KEYS`
 //! in `cli/project/schema.rs`, mirrored by `CompilerOptions` in
@@ -66,7 +66,7 @@ impl Shape {
     }
 }
 
-/// One covered canonical variable and its `flex.toml` destination.
+/// One covered canonical variable and its `ashworks.toml` destination.
 pub(super) struct Row {
     /// Java configuration-variable name (the `FieldMeta.canonical`
     /// values the row covers).

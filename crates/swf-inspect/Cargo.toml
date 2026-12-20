@@ -1,5 +1,5 @@
 [package]
-name = "swf-inspect"
+name = "ash-inspect"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,11 +10,11 @@ name = "swf_inspect"
 path = "src/lib.rs"
 
 [dependencies]
-abc = { workspace = true }
+ash-abc = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
-flex-linker = { workspace = true }
-flex-swc = { workspace = true }
-flex-swf = { workspace = true }
+ash-linker = { workspace = true }
+ash-swc = { workspace = true }
+ash-swf = { workspace = true }
 swf = { workspace = true }
 zip = { workspace = true }
 thiserror = { workspace = true }

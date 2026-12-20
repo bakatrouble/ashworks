@@ -33,11 +33,11 @@ CARGO_INCREMENTAL = "0"
 # matches the plain cargo command documented there.
 [tasks.build]
 description = "Build the release package set (debug)"
-run = "cargo build -p flex-sdk-cli -p flex-cli -p ffdec-cli -p swf-inspect-cli -p abc-verify -p abc-transplant-cli -p flex-lsp-cli"
+run = "cargo build -p ashworks-compat -p ashworks -p ash-decompiler -p ash-verify -p ash-transplant -p ashworks-lsp"
 
 [tasks."build:release"]
 description = "Build the release package set (optimized)"
-run = "cargo build --release -p flex-sdk-cli -p flex-cli -p ffdec-cli -p swf-inspect-cli -p abc-verify -p abc-transplant-cli -p flex-lsp-cli"
+run = "cargo build --release -p ashworks-compat -p ashworks -p ash-decompiler -p ash-verify -p ash-transplant -p ashworks-lsp"
 
 [tasks.test]
 description = "Run the workspace tests (cargo nextest, no fail-fast)"

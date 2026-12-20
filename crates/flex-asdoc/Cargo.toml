@@ -1,5 +1,5 @@
 [package]
-name = "flex-asdoc"
+name = "ash-asdoc"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,13 +10,13 @@ name = "flex_asdoc"
 path = "src/lib.rs"
 
 [dependencies]
-asc-frontend = { workspace = true }
-flex-cli-kit = { workspace = true }
-flex-config = { workspace = true }
-flex-ids = { workspace = true }
-flex-mxml = { workspace = true }
-flex-swc = { workspace = true }
-genco-xml = { workspace = true }
+ash-asc-frontend = { workspace = true }
+ash-cli-kit = { workspace = true }
+ash-config = { workspace = true }
+ash-ids = { workspace = true }
+ash-mxml = { workspace = true }
+ash-swc = { workspace = true }
+genco-lang-xml = { workspace = true }
 quick-xml = { workspace = true }
 rayon = { workspace = true }
 

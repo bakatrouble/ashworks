@@ -2,7 +2,7 @@
 //! front ends.
 //!
 //! `asformat` and `aslint` are not Apache Flex SDK tools, so
-//! they do not live in the legacy-compat `flex-sdk-cli`
+//! they do not live in the legacy-compat `ashworks-compat`
 //! crate. This crate owns only their clap argv surface
 //! (spellings, help text, exit-code rendering — byte-
 //! identical to the pre-extraction binaries) and delegates
@@ -19,7 +19,7 @@ pub mod lint_cli;
 /// Interner-stats hook: with
 /// `FLEX_IDS_STATS` set in the environment, print the
 /// process-wide `flex-ids` interner footprint to `err`.
-/// This mirrors the hook `flex-sdk-cli`'s dispatch applied
+/// This mirrors the hook `ashworks-compat`'s dispatch applied
 /// to every tool (these binaries included) before the
 ///  extraction; unset (the norm), it prints
 /// nothing and compiled behavior is unchanged.

@@ -1,12 +1,12 @@
-//! `flex doc`: the modern front end for the legacy `asdoc`
+//! `ashworks doc`: the modern front end for the legacy `asdoc`
 //! tool (and `aasdoc`, the AIR launcher variant).
 //!
 //! The legacy variable table is `flex_asdoc::args::AsdocArgs`
 //! as surfaced by the legacy adapter's clap mirror
-//! (`flex-sdk-cli` `asdoc/clap_args.rs`): the modern spellings
+//! (`ashworks-compat` `asdoc/clap_args.rs`): the modern spellings
 //! below are the same variable names in GNU form (prefix-less
 //! primaries with the dotted canonicals as aliases, the
-//! `--library-path` precedent from `flex build`). The parsed
+//! `--library-path` precedent from `ashworks build`). The parsed
 //! args become the library's typed config directly — comma /
 //! path-list expansion mirrors the legacy adapter's
 //! conversion — and run `flex_asdoc::generate`, so selection,
@@ -148,7 +148,7 @@ fn render(
     }
 }
 
-/// Run `flex doc` through the `flex-asdoc` library.
+/// Run `ashworks doc` through the `flex-asdoc` library.
 pub(crate) fn run(
     args: &DocArgs,
     stdout: &mut dyn std::fmt::Write,

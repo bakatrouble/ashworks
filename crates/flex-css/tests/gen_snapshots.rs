@@ -4,7 +4,7 @@
 //! fixture), runs one emitter in both Flex 4 (`advanced`) and Flex 3
 //! (`legacy`) modes where applicable, and diffs the output byte-for-byte
 //! against `tests/snapshots/*.expected.as`. Regenerate snapshots only by
-//! reviewing `cargo run -p flex-css --example dump_gen` output into
+//! reviewing `cargo run -p ash-css --example dump_gen` output into
 //! a scratch directory and copying the reviewed files over.
 
 use flex_css::r#gen::{

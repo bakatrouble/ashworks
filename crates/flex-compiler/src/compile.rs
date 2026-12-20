@@ -126,7 +126,7 @@ pub fn compile(project: &Project) -> Result<CompileOutput, Diagnostics> {
 }
 
 /// Compile via raw pipeline argv (the seam for existing argv
-/// consumers such as `flex-cli`). Ordinary invocations parse to
+/// consumers such as `ashworks`). Ordinary invocations parse to
 /// groups and run the typed core; the front-end modes
 /// (`--project` project resolution, `--convert-config`, watch,
 /// targetless invocations) delegate to the legacy argv entry

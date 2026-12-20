@@ -1,5 +1,5 @@
 [package]
-name = "flex-asc"
+name = "ash-asc"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -14,11 +14,11 @@ name = "unit-asc"
 path = "tests/unit/main.rs"
 
 [dependencies]
-abc = { workspace = true }
-asc-frontend = { workspace = true }
-flex-cli-kit = { workspace = true }
-flex-driver = { workspace = true }
-genco-xml = { workspace = true }
+ash-abc = { workspace = true }
+ash-asc-frontend = { workspace = true }
+ash-cli-kit = { workspace = true }
+ash-driver = { workspace = true }
+genco-lang-xml = { workspace = true }
 
 [lints]
 workspace = true

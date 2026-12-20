@@ -1,5 +1,5 @@
 [package]
-name = "genco-as3"
+name = "genco-lang-as3"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -7,10 +7,13 @@ license.workspace = true
 
 [dependencies]
 genco = { workspace = true }
-genco-xml = { workspace = true }
+genco-lang-xml = { workspace = true }
 
 [dev-dependencies]
-asc-frontend = { workspace = true }
+ash-asc-frontend = { workspace = true }
 
 [lints]
 workspace = true
+
+[lib]
+name = "genco_as3"

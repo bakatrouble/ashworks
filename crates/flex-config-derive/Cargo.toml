@@ -1,5 +1,5 @@
 [package]
-name = "flex-config-derive"
+name = "ash-config-derive"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,6 +8,7 @@ license.workspace = true
 [lib]
 proc-macro = true
 path = "src/lib.rs"
+name = "flex_config_derive"
 
 [[test]]
 name = "unit"
@@ -24,7 +25,7 @@ syn = { version = "2", features = ["derive"] }
 # Consumer-shape smoke tests: generated code names these crates.
 [dev-dependencies]
 clap = { workspace = true, features = ["derive"] }
-flex-config = { workspace = true }
+ash-config = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 toml = { workspace = true }
 

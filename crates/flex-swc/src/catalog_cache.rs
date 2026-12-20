@@ -23,8 +23,8 @@ const CATALOG_CACHE_SUBDIR: &str = "catalogs";
 ///    (the CLI cache surface shares its directory with the
 ///    per-unit cache, entries side by side).
 /// 4. `XDG_CACHE_HOME` non-empty and absolute →
-///    `$XDG_CACHE_HOME/flex-sdk-rs/catalogs`.
-/// 5. `HOME` non-empty → `$HOME/.cache/flex-sdk-rs/catalogs`.
+///    `$XDG_CACHE_HOME/ashworks/catalogs`.
+/// 5. `HOME` non-empty → `$HOME/.cache/ashworks/catalogs`.
 /// 6. Otherwise `None`.
 ///
 /// A `None` result (or any later I/O failure in
@@ -57,7 +57,7 @@ pub fn resolve_catalog_cache_dir(
     {
         let xdg = std::path::PathBuf::from(xdg);
         if xdg.is_absolute() {
-            return Some(xdg.join("flex-sdk-rs").join(CATALOG_CACHE_SUBDIR));
+            return Some(xdg.join("ashworks").join(CATALOG_CACHE_SUBDIR));
         }
     }
     let home = home?;
@@ -67,7 +67,7 @@ pub fn resolve_catalog_cache_dir(
     Some(
         std::path::PathBuf::from(home)
             .join(".cache")
-            .join("flex-sdk-rs")
+            .join("ashworks")
             .join(CATALOG_CACHE_SUBDIR),
     )
 }

@@ -393,5 +393,5 @@ fn completions_embed_shared_help_text_with_unchanged_flag_sets() {
     );
     let (code, bash, err) = run_flex_strs(&["completions", "bash"]);
     assert_eq!(exit_n(code), 0, "stderr: {err}");
-    assert!(bash.contains("_flex"), "bash stdout: {bash}");
+    assert!(bash.contains("_ashworks"), "bash stdout: {bash}");
 }

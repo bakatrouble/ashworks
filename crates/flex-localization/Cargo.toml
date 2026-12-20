@@ -1,5 +1,5 @@
 [package]
-name = "flex-localization"
+name = "ash-localization"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

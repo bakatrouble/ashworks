@@ -220,7 +220,7 @@ if [ "$REFSKIP_FAIL" != 0 ]; then
 fi
 stage doc cargo test --workspace --doc
 if [ "$MODE" != "skip-fab" ] && [ -z "$SKIP_FAB" ]; then
-    stage build cargo build --release -p flex-sdk-cli
+    stage build cargo build --release -p ashworks-compat
     if [ -n "$EFFECTIVE_FILTER" ]; then
         stage run env ASH_CLASSIC="$2/release/ashworks-compat" tests/fabricated/run.sh --jobs "$FAB_JOBS" --filter "$EFFECTIVE_FILTER" --report "$L/report.jsonl"
     else

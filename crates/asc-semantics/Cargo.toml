@@ -1,5 +1,5 @@
 [package]
-name = "asc-semantics"
+name = "ash-asc-semantics"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,9 +10,9 @@ name = "asc_semantics"
 path = "src/lib.rs"
 
 [dependencies]
-asc-parser = { workspace = true, features = ["serde"] }
-flex-ids = { workspace = true, features = ["serde"] }
-flex-source = { workspace = true }
+ash-asc-parser = { workspace = true, features = ["serde"] }
+ash-ids = { workspace = true, features = ["serde"] }
+ash-source = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 
 [[test]]

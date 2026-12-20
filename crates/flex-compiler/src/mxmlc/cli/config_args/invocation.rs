@@ -34,12 +34,12 @@ pub struct Invocation {
     #[flex(skip)]
     pub load_config_append: bool,
 
-    /// Project file (`flex.toml`); CLI flags beat it, it beats
+    /// Project file (`ashworks.toml`); CLI flags beat it, it beats
     /// `flex-config.xml` defaults (no Java counterpart).
     #[flex(compat = "project", value_name = "filename")]
     pub project: Option<String>,
 
-    /// Convert `flex-config.xml` file(s) to `flex.toml` and exit
+    /// Convert `flex-config.xml` file(s) to `ashworks.toml` and exit
     /// (port-only; repeatable, layered in order like `-load-config`
     /// files). `--output` names the TOML destination (stdout when
     /// absent); see `cli::project::convert`.

@@ -29,6 +29,7 @@ mod gnu_equivalence;
 mod gnu_errors;
 mod help_and_translate;
 mod help_parity;
+mod inspect_verify;
 mod library_equivalence;
 mod paths_equivalence;
 mod pretty_diag;

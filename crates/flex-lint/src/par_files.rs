@@ -44,9 +44,9 @@ use std::path::{Path, PathBuf};
 /// worker, tiny/empty inputs included; there is no sequential
 /// fallback path). Build failure panics immediately with a
 /// clear message — no retry, no fallback, no inline. This is
-/// the same seam contract `flex-sdk-cli::build_pool` had for
+/// the same seam contract `ashworks-compat::build_pool` had for
 /// these runners before the extraction; it is local
-/// here because this crate must not depend on `flex-sdk-cli`.
+/// here because this crate must not depend on `ashworks-compat`.
 #[expect(
     clippy::expect_used,
     reason = "pool build failure is a hard internal error, never a retry or inline fallback"
@@ -60,7 +60,7 @@ fn build_pool(threads: usize) -> rayon::ThreadPool {
 
 /// Resolve pool threads for a seam at `len` items (`threads
 /// == 0` = rayon default; otherwise capped at the item
-/// count, minimum 1). Same rule `flex-sdk-cli` applied.
+/// count, minimum 1). Same rule `ashworks-compat` applied.
 fn pool_threads(threads: usize, len: usize) -> usize {
     if threads == 0 {
         0

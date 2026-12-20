@@ -1,5 +1,5 @@
 [package]
-name = "flex-driver"
+name = "ash-driver"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -20,7 +20,7 @@ serde = { workspace = true, features = ["derive"] }
 postcard = { workspace = true, default-features = false, features = ["use-std"] }
 rayon = { workspace = true }
 genco = { workspace = true }
-genco-as3 = { workspace = true }
+genco-lang-as3 = { workspace = true }
 # Watch-mode signal flags only (shared by mxmlc/compc `--watch`):
 # std has no signal API and the workspace forbids unsafe_code, so
 # hand-rolled FFI handlers are unavailable; minimal safe surface.
@@ -30,22 +30,22 @@ signal-hook = { workspace = true }
 # measured justification). Non-unix builds keep the polling waiter.
 [target.'cfg(unix)'.dependencies]
 notify = { workspace = true }
-abc = { workspace = true }
-asc-frontend = { workspace = true }
-flex-as3 = { workspace = true }
-flex-mxml = { workspace = true }
-flex-media = { workspace = true }
-flex-xfl-compile = { workspace = true }
-flex-ids = { workspace = true, features = ["serde"] }
-flex-prelink = { workspace = true }
-flex-resolve = { workspace = true }
-flex-xfl = { workspace = true }
+ash-abc = { workspace = true }
+ash-asc-frontend = { workspace = true }
+ash-as3 = { workspace = true }
+ash-mxml = { workspace = true }
+ash-media = { workspace = true }
+ash-xfl-compile = { workspace = true }
+ash-ids = { workspace = true, features = ["serde"] }
+ash-prelink = { workspace = true }
+ash-resolve = { workspace = true }
+ash-xfl = { workspace = true }
 swf = { workspace = true }
 
 [dev-dependencies]
-flex-swc = { workspace = true }
+ash-swc = { workspace = true }
 golden-harness = { workspace = true }
-abc = { workspace = true }
+ash-abc = { workspace = true }
 zip = { workspace = true }
 
 [lints]

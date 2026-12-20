@@ -207,7 +207,7 @@ fn dump_config_requires_output_and_help_lists_it() {
     let (code, out, err) = run_flex_strs(&["dump-config", "--help"]);
     assert_eq!(exit_n(code), 0, "stderr: {err}");
     assert!(err.is_empty(), "stderr: {err}");
-    assert!(out.contains("Usage: flex dump-config"), "stdout: {out}");
+    assert!(out.contains("Usage: ashworks dump-config"), "stdout: {out}");
     for flag in ["--output", "--flexlib", "--load-config", "--target"] {
         assert!(out.contains(flag), "dump-config help missing {flag}: {out}");
     }

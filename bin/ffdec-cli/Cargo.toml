@@ -1,5 +1,5 @@
 [package]
-name = "ffdec-cli"
+name = "ash-decompiler"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,7 +10,7 @@ rust-version.workspace = true
 license = "LGPL-3.0-or-later"
 
 [[bin]]
-name = "ffdec"
+name = "ash-decompiler"
 path = "src/main.rs"
 
 [lib]
@@ -22,7 +22,7 @@ name = "unit"
 path = "tests/unit/main.rs"
 
 [dependencies]
-abc = { workspace = true }
+ash-abc = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
 ffdec-lib = { workspace = true }
 indicatif = { workspace = true }
@@ -30,8 +30,8 @@ serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 
 [dev-dependencies]
-abc = { workspace = true }
-flex-xfl = { workspace = true }
+ash-abc = { workspace = true }
+ash-xfl = { workspace = true }
 serde_json = { workspace = true }
 
 [lints]

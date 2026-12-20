@@ -1,4 +1,4 @@
-//! Flat-TOML -> `flex.toml` value pins: typed
+//! Flat-TOML -> `ashworks.toml` value pins: typed
 //! conversions, alias-resolution warnings, uncovered warn-and-omit,
 //! target attachment, and malformed-value hard errors.
 
@@ -115,7 +115,7 @@ fn uncovered_warns_once_per_canonical_defaults_noise_silent() {
         "'mystery-key'",
     ] {
         assert!(joined.contains(var), "missing {var} in:\n{joined}");
-        assert!(joined.contains("is not representable in flex.toml and was omitted"));
+        assert!(joined.contains("is not representable in ashworks.toml and was omitted"));
     }
     // One warning per canonical, however many spellings set it.
     assert_eq!(converted.warnings.len(), 6, "warnings:\n{joined}");

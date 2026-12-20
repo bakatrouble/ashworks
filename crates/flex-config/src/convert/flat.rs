@@ -1,4 +1,4 @@
-//! Flat TOML -> `flex.toml` (see `super`): group flat entries by
+//! Flat TOML -> `ashworks.toml` (see `super`): group flat entries by
 //! canonical variable (metadata aliases), resolve alias spellings
 //! as the groups' accessors do, and emit `[project]`/`[compiler]`/
 //! one `[[target]]`.
@@ -197,7 +197,7 @@ fn scan<'a>(
         }
         let Some((index, entry)) = by_toml.get(key.as_str()) else {
             if is_set(value) {
-                warnings.push(unsupported(key, "flex.toml"));
+                warnings.push(unsupported(key, "ashworks.toml"));
             }
             continue;
         };
@@ -267,7 +267,7 @@ fn emit(
             }
             None => {
                 if candidates.iter().any(|c| is_set(c.value)) {
-                    warnings.push(unsupported(canonical, "flex.toml"));
+                    warnings.push(unsupported(canonical, "ashworks.toml"));
                 }
             }
         }

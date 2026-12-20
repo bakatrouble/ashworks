@@ -1,5 +1,5 @@
 [package]
-name = "abc-verify"
+name = "ash-verify"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,14 +9,9 @@ license.workspace = true
 name = "abc_verify"
 path = "src/lib.rs"
 
-[[bin]]
-name = "abc-verify"
-path = "src/main.rs"
-
 [dependencies]
-abc = { workspace = true }
-clap = { workspace = true, features = ["derive"] }
-swf-inspect = { workspace = true }
+ash-abc = { workspace = true }
+ash-inspect = { workspace = true }
 
 [[test]]
 name = "unit"

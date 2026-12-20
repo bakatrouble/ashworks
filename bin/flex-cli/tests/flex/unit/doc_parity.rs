@@ -285,7 +285,7 @@ fn doc_air_sets_air_configname() {
 fn doc_help_and_translate() {
     let (code, out, err) = run_flex(&["doc".into(), "--help".into()]);
     assert_eq!(exit_n(code), 0, "stderr: {err}");
-    assert!(out.contains("Usage: flex doc"), "stdout: {out}");
+    assert!(out.contains("Usage: ashworks doc"), "stdout: {out}");
     for flag in [
         "--doc-sources",
         "--doc-classes",

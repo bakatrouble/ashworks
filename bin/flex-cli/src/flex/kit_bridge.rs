@@ -7,7 +7,7 @@
 //! `flex-asc`'s whole-job runner).
 //!
 //! [`FmtWriter`] is the adapter the pre-extraction
-//! `flex-sdk-cli` dispatch used for the `io::Write` tools:
+//! `ashworks-compat` dispatch used for the `io::Write` tools:
 //! bytes buffer until `flush`, UTF-8 sequences are never split
 //! across writes, any remainder flushes on drop. [`IoFmt`] is
 //! the reverse bridge (a kit `io::Write` stream seen as
@@ -81,7 +81,7 @@ pub(crate) type KitTool = fn(&mut flex_cli_kit::Invocation<'_>) -> flex_cli_kit:
 /// Run a kit tool over `argv` (without argv[0]) directly onto
 /// the caller's streams; the kit exit code maps to the process
 /// code verbatim. `diag` sets the invocation's diagnostics
-/// format (the modern `flex` resolution; legacy standalone
+/// format (the modern `ashworks` resolution; legacy standalone
 /// binaries never route here and keep `JavaText`).
 pub(crate) fn run_kit(
     tool: KitTool,

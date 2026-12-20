@@ -318,17 +318,17 @@ fn catalog_cache_dir_resolution_precedence() {
     // XDG (absolute only) beats HOME.
     assert_eq!(
         resolve_catalog_cache_dir(None, None, None, os("/xdg"), os("/home")),
-        Some(PathBuf::from("/xdg/flex-sdk-rs/catalogs"))
+        Some(PathBuf::from("/xdg/ashworks/catalogs"))
     );
     assert_eq!(
         resolve_catalog_cache_dir(None, None, None, os("relative-xdg"), os("/home")),
-        Some(PathBuf::from("/home/.cache/flex-sdk-rs/catalogs")),
+        Some(PathBuf::from("/home/.cache/ashworks/catalogs")),
         "relative XDG_CACHE_HOME is ignored per the XDG spec"
     );
     // HOME fallback; nothing anywhere disables silently.
     assert_eq!(
         resolve_catalog_cache_dir(None, None, None, None, os("/home")),
-        Some(PathBuf::from("/home/.cache/flex-sdk-rs/catalogs"))
+        Some(PathBuf::from("/home/.cache/ashworks/catalogs"))
     );
     assert_eq!(
         resolve_catalog_cache_dir(None, None, None, None, None),
@@ -341,6 +341,6 @@ fn catalog_cache_dir_resolution_precedence() {
     // Non-off values fall through.
     assert_eq!(
         resolve_catalog_cache_dir(os("on"), None, None, None, os("/home")),
-        Some(PathBuf::from("/home/.cache/flex-sdk-rs/catalogs"))
+        Some(PathBuf::from("/home/.cache/ashworks/catalogs"))
     );
 }

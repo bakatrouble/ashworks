@@ -145,7 +145,7 @@ fn top_level_help_version_and_bare_invocation() {
     let (code, out, err) = run_flex_strs(&["--help"]);
     assert_eq!(exit_n(code), 0, "stderr: {err}");
     assert!(err.is_empty(), "stderr: {err}");
-    assert!(out.contains("Usage: flex"), "stdout: {out}");
+    assert!(out.contains("Usage: ashworks"), "stdout: {out}");
     assert!(out.contains("build"), "stdout: {out}");
     assert!(out.contains("check"), "stdout: {out}");
     assert!(out.contains("dump-config"), "stdout: {out}");
@@ -155,12 +155,12 @@ fn top_level_help_version_and_bare_invocation() {
     let (code, out, err) = run_flex_strs(&["--version"]);
     assert_eq!(exit_n(code), 0, "stderr: {err}");
     assert!(err.is_empty(), "stderr: {err}");
-    assert_eq!(out, format!("flex {}\n", env!("CARGO_PKG_VERSION")));
+    assert_eq!(out, format!("ashworks {}\n", env!("CARGO_PKG_VERSION")));
 
     let (code, out, err) = run_flex_strs(&[]);
     assert_eq!(exit_n(code), 2, "stdout: {out}");
     assert!(out.is_empty(), "stdout: {out}");
-    assert!(err.contains("Usage: flex"), "stderr: {err}");
+    assert!(err.contains("Usage: ashworks"), "stderr: {err}");
 }
 
 #[test]
@@ -168,7 +168,7 @@ fn subcommand_help_lists_subset_flags() {
     let (code, out, err) = run_flex_strs(&["build", "--help"]);
     assert_eq!(exit_n(code), 0, "stderr: {err}");
     assert!(err.is_empty(), "stderr: {err}");
-    assert!(out.contains("Usage: flex build"), "stdout: {out}");
+    assert!(out.contains("Usage: ashworks build"), "stdout: {out}");
     for flag in [
         "--output",
         "--source-path",
@@ -230,7 +230,7 @@ fn subcommand_help_lists_subset_flags() {
     let (code, out, err) = run_flex_strs(&["check", "--help"]);
     assert_eq!(exit_n(code), 0, "stderr: {err}");
     assert!(err.is_empty(), "stderr: {err}");
-    assert!(out.contains("Usage: flex check"), "stdout: {out}");
+    assert!(out.contains("Usage: ashworks check"), "stdout: {out}");
     assert!(out.contains("--diagnostics-format"), "stdout: {out}");
     assert!(
         !out.contains("--output <"),

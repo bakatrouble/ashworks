@@ -1,5 +1,5 @@
 [package]
-name = "flex-css"
+name = "ash-css"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -11,7 +11,7 @@ path = "src/lib.rs"
 
 [dependencies]
 genco = { workspace = true }
-genco-as3 = { workspace = true }
+genco-lang-as3 = { workspace = true }
 thiserror = { workspace = true }
 cssparser = { workspace = true }
 selectors = "0.43"

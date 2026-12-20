@@ -1,11 +1,11 @@
-//! `flex doc` argument surface (see [`super`] for the run
+//! `ashworks doc` argument surface (see [`super`] for the run
 //! path): the clap mirror of the legacy `asdoc` variable set
 //! (`flex_asdoc::args::AsdocArgs`).
 
 use clap::Args as ClapArgs;
 use flex_asdoc::args::AsdocArgs;
 
-/// `flex doc` arguments (the `AsdocArgs` variable set).
+/// `ashworks doc` arguments (the `AsdocArgs` variable set).
 #[derive(Debug, ClapArgs)]
 pub struct DocArgs {
     /// Source directories/files of `.as`/`.mxml` to document

@@ -39,7 +39,7 @@
 //!   [`group`] is the runtime that generated code names (field
 //!   metadata, merge/env glue), [`normalize`] applies Java argv
 //!   normalization, [`convert`] converts between the flat-TOML and
-//!   grouped `flex.toml` project forms, and [`compat`] owns the
+//!   grouped `ashworks.toml` project forms, and [`compat`] owns the
 //!   compat-flag models (namespaces, frames, RSL paths, resource
 //!   bundles) the drivers consult.
 

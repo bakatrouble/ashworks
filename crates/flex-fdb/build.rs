@@ -7,7 +7,7 @@
 // The published spec is checked in at `asyncapi.json` next to
 // this file; `tests/unit/ws_asyncapi.rs` fails on drift
 // between the two (regenerate with
-// `FLEX_UPDATE_ASYNCAPI=1 cargo nextest run -p flex-fdb
+// `FLEX_UPDATE_ASYNCAPI=1 cargo nextest run -p ash-fdb
 // ws_asyncapi`). Generation errors fail the build.
 
 use std::path::PathBuf;

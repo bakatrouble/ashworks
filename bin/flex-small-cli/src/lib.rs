@@ -10,7 +10,7 @@
 //! `FLEX_IDS_STATS` measurement hook the legacy dispatch
 //! applied to every tool. `copylocale` is not here: its
 //! in-process bundle compile still runs the legacy `compc`
-//! pipeline, so its binary stays in `flex-sdk-cli` as a thin
+//! pipeline, so its binary stays in `ashworks-compat` as a thin
 //! adapter over the `flex-copylocale` library until the
 //! `compc` kit port.
 
@@ -40,7 +40,7 @@ pub fn run_swcdepends(inv: &mut Invocation<'_>) -> ExitCode {
 /// Interner-stats hook: with
 /// `FLEX_IDS_STATS` set in the environment, print the
 /// process-wide `flex-ids` interner footprint to `err`.
-/// This mirrors the hook `flex-sdk-cli`'s dispatch applied
+/// This mirrors the hook `ashworks-compat`'s dispatch applied
 /// to every tool before the extraction; unset
 /// (the norm), it prints nothing and compiled behavior is
 /// unchanged.

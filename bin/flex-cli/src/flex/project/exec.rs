@@ -1,4 +1,4 @@
-//! Project-mode execution for `flex build|check|dump-config`:
+//! Project-mode execution for `ashworks build|check|dump-config`:
 //! determine the effective targets (CLI file-spec match, named
 //! `--target` selection, or every `[[target]]`), layer the
 //! project options under the explicit CLI segment, and compile
@@ -127,7 +127,7 @@ fn cli_scalars(parts: &Parts<'_>) -> HashSet<&'static str> {
     set
 }
 
-/// Run one `flex build|check|dump-config` invocation under the
+/// Run one `ashworks build|check|dump-config` invocation under the
 /// project file at `project_path` (explicit or discovered —
 /// [`super::resolve_project_path`] already applied).
 pub(crate) fn run_project(
@@ -168,7 +168,7 @@ pub(crate) fn run_project(
         .parent()
         .map_or_else(|| cwd.clone(), Path::to_path_buf);
     let scalars = cli_scalars(&parts);
-    let cli_segment = super::super::translate::segment_argv(command);
+    let cli_segment = super::super::groups::segment_argv(command);
     let segment = super::super::groups::segment_groups(command);
     let specs = &parts.common.remainder.target;
     let positionals = parts.positionals;

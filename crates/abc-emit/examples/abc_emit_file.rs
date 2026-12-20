@@ -2,8 +2,8 @@
 //! files sharing one index with `--multi`).
 //!
 //! Run with:
-//! `cargo run -q -p abc-emit --example abc_emit_file -- <src.as> <out.abc>`
-//! `cargo run -q -p abc-emit --example abc_emit_file -- --multi <outdir> <a.as> [<b.as> ...]`
+//! `cargo run -q -p ash-abc-emit --example abc_emit_file -- <src.as> <out.abc>`
+//! `cargo run -q -p ash-abc-emit --example abc_emit_file -- --multi <outdir> <a.as> [<b.as> ...]`
 //!
 //! Prints `methods classes scripts bodies pool_entries bytes` to stdout
 //! (one line per emitted ABC).

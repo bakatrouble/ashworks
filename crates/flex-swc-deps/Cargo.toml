@@ -1,5 +1,5 @@
 [package]
-name = "flex-swc-deps"
+name = "ash-swc-deps"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,10 +10,10 @@ name = "flex_swc_deps"
 path = "src/lib.rs"
 
 [dependencies]
-flex-cli-kit = { workspace = true }
-flex-config = { workspace = true }
-flex-ids = { workspace = true }
-flex-swc = { workspace = true }
+ash-cli-kit = { workspace = true }
+ash-config = { workspace = true }
+ash-ids = { workspace = true }
+ash-swc = { workspace = true }
 quick-xml = { workspace = true }
 
 [lints]

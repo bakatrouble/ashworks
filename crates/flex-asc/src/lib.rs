@@ -1,6 +1,6 @@
 //! `flex-asc`: the `bin/asc` ActionScript-to-ABC compiler
 //! library — port of `macromedia.asc.embedding.Main`,
-//! extracted from `flex-sdk-cli`'s `asc` module.
+//! extracted from `ashworks-compat`'s `asc` module.
 //!
 //! The library is argv-free. Callers hand it a typed
 //! [`Options`] snapshot per filespec:
@@ -14,7 +14,7 @@
 //! options snapshot taken for it, and the first
 //! `Flow::Stop` ends the run with that code.
 //!
-//! The legacy `asc` binary stays in `flex-sdk-cli` as a thin
+//! The legacy `asc` binary stays in `ashworks-compat` as a thin
 //! adapter owning the single-pass argv grammar, the
 //! reference help text, the Java crash traces for missing
 //! flag values / empty tokens, and exit-code rendering.

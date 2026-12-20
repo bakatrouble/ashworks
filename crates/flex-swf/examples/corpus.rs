@@ -6,7 +6,7 @@
 //! SWC entries are read from the zip in memory — nothing is written to disk.
 //!
 //! Parse/write only — no player. Run with:
-//! `cargo run -p flex-swf --example corpus [--recompress=zlib|none|lzma] [<root>...]`
+//! `cargo run -p ash-swf --example corpus [--recompress=zlib|none|lzma] [<root>...]`
 //!
 //! With no roots, the real binary SDK (shared locator: `$FLEX_HOME`,
 //! else `$HOME/Applications/apache-flex-sdk-4.16.1-bin`) is used when

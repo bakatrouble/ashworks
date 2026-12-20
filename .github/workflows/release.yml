@@ -15,8 +15,7 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   PACKAGES: >-
-    -p flex-sdk-cli -p flex-cli -p ffdec-cli -p swf-inspect-cli
-    -p abc-verify -p abc-transplant-cli -p flex-lsp-cli
+    -p ashworks-compat -p ashworks -p ash-decompiler -p ash-verify -p ash-transplant -p ashworks-lsp
 
 jobs:
   build:

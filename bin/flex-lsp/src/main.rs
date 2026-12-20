@@ -1,4 +1,4 @@
-//! `flex-lsp` binary: wires real stdio into
+//! `ashworks-lsp` binary: wires real stdio into
 //! [`flex_lsp::server::run`] and maps its exit code (`0` after a
 //! `shutdown` request, `1` otherwise) onto the process.
 

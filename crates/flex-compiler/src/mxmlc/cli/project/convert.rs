@@ -1,5 +1,5 @@
 //! `--convert-config` entry point (port-only): layered
-//! `flex-config.xml` documents -> one `flex.toml` document, written
+//! `flex-config.xml` documents -> one `ashworks.toml` document, written
 //! to `--output` (stdout when absent). See
 //! , "Converter".
 //!

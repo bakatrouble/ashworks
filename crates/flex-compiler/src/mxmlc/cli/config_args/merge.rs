@@ -2,7 +2,7 @@
 //! defaults < `flex-config.xml` < TOML < env < CLI. defaults <
 //! file < CLI is the existing `flex-config` order
 //! (`FlexConfig::resolve`); file < TOML < CLI is the existing
-//! `flex.toml` project order; env
+//! `ashworks.toml` project order; env
 //! sits between TOML and CLI (today only `FLEX_HOME` for `flexlib`).
 //! Per-group merge/env methods are derive-generated; this module
 //! composes them over the concrete `MxmlcArgs` groups (which is why
