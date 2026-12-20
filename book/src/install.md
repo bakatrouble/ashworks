@@ -11,6 +11,13 @@ cargo build -p flex-sdk-cli -p flex-cli -p ffdec-cli \
             -p swf-inspect-cli -p abc-verify -p abc-transplant-cli -p flex-lsp-cli
 ```
 
+With [mise](https://mise.jdx.dev/) installed, `mise install`
+provisions the pinned toolchain (Rust 1.100 with rustfmt/clippy,
+cargo-nextest, mdBook, Python, uv, prek) from the repo-root
+`mise.toml`, and `mise run build` (or `mise run build:release`)
+builds the same package set. The plain cargo commands keep working
+without mise.
+
 That command succeeds on the tree this book was written against and
 produces, under `target/debug/`:
 
@@ -77,6 +84,9 @@ installed (this book was built with mdBook 0.5.4):
 ```sh
 scripts/book.sh          # mdbook build book && mdbook test book
 ```
+
+or, with mise (which pins mdBook 0.5.4 in `mise.toml`):
+`mise run book`, `mise run book:serve`, `mise run book:test`.
 
 `scripts/book.sh serve` runs the mdBook dev server and
 `scripts/book.sh clean` removes the output. Build output goes to

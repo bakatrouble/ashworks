@@ -49,7 +49,18 @@ included.
 
 ## Build
 
-You need Rust 1.100 or newer.
+You need Rust 1.100 or newer. With [mise](https://mise.jdx.dev/) the
+pinned toolchain (Rust with rustfmt/clippy, cargo-nextest, mdBook,
+Python, uv, prek) and the tasks below come from `mise.toml`:
+
+```sh
+mise install          # provision the pinned tools
+mise run build:release
+mise run check        # fmt:check + layout + lint
+mise run test         # cargo nextest run --workspace --no-fail-fast
+```
+
+Without mise, the plain cargo command builds the same package set:
 
 ```sh
 cargo build --release -p flex-sdk-cli -p flex-cli -p ffdec-cli \
@@ -97,6 +108,7 @@ User documentation is an mdBook in [`book/`](book/). Start with the
 ```sh
 scripts/book.sh          # builds to book/book/ (git-ignored)
 scripts/book.sh serve    # local mdBook dev server
+# or, with mise: `mise run book` / `mise run book:serve`
 ```
 
 Contributor notes live under `docs/workflow/`; start with

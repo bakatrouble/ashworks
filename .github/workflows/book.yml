@@ -9,11 +9,13 @@ on:
     paths:
       - "book/**"
       - "scripts/book.sh"
+      - "mise.toml"
       - ".github/workflows/book.yml"
   pull_request:
     paths:
       - "book/**"
       - "scripts/book.sh"
+      - "mise.toml"
       - ".github/workflows/book.yml"
   workflow_dispatch:
 
@@ -24,9 +26,6 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
-env:
-  MDBOOK_VERSION: "0.5.4"
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -34,12 +33,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Install mdBook
-        uses: taiki-e/install-action@v2
-        with:
-          tool: mdbook@${{ env.MDBOOK_VERSION }}
+      # jdx/mise-action@v5: tag verified to exist (v5.6.2 is the latest
+      # v5 release, 2026-12-20). Installs the tools pinned in mise.toml
+      # (mdbook 0.5.4 there now replaces the old MDBOOK_VERSION env).
+      - name: Install tools with mise
+        uses: jdx/mise-action@v5
+      - name: Trust mise config
+        run: mise trust
       - name: Build and test the book
-        run: scripts/book.sh
+        run: mise run book
       - name: Configure Pages
         if: github.event_name != 'pull_request'
         uses: actions/configure-pages@v5

@@ -1,0 +1,92 @@
+# Project toolchain and developer tasks (FLEX-348).
+#
+# `mise install` provisions the pinned tools; `mise run <task>` runs the
+# public workflows below. Every cargo command here also works without
+# mise — the tasks are thin wrappers over the same commands and the
+# existing scripts in scripts/, never reimplementations.
+#
+# Development-process scripts (scripts/gate.sh, gates.sh, merge-stack.sh,
+# filter-areas.sh, classify_*.py, java_coverage.py) are deliberately NOT
+# here: they are leaving the repo (FLEX-346). Their tasks live in the
+# git-excluded mise.local.toml (see .git/info/exclude).
+
+[tools]
+# Workspace rust-version is 1.100 (Cargo.toml). Backend names verified
+# with `mise registry` / `mise ls-remote` (2026-12-20).
+rust = { version = "1.100", components = ["rustfmt", "clippy"] }
+"aqua:nextest-rs/nextest/cargo-nextest" = "0.9.152"
+mdbook = "0.5.4"
+python = "3.14.10"
+uv = "0.14.0"
+prek = "0.5.5"
+
+[env]
+# No incremental caches: lane target dirs otherwise grow to 100+ GB and
+# have filled /home (see AGENTS.md "Disk"). Stable for every user of
+# this repo; override per-invocation with CARGO_INCREMENTAL=1 if wanted.
+CARGO_INCREMENTAL = "0"
+
+# The shipped release package set (same list as README "Build" and
+# release.yml). Kept in each build task so `mise run build` output
+# matches the plain cargo command documented there.
+[tasks.build]
+description = "Build the release package set (debug)"
+run = "cargo build -p flex-sdk-cli -p flex-cli -p ffdec-cli -p swf-inspect-cli -p abc-verify -p abc-transplant-cli -p flex-lsp-cli"
+
+[tasks."build:release"]
+description = "Build the release package set (optimized)"
+run = "cargo build --release -p flex-sdk-cli -p flex-cli -p ffdec-cli -p swf-inspect-cli -p abc-verify -p abc-transplant-cli -p flex-lsp-cli"
+
+[tasks.test]
+description = "Run the workspace tests (cargo nextest, no fail-fast)"
+run = "cargo nextest run --workspace --no-fail-fast"
+
+[tasks."test:doc"]
+description = "Run workspace doctests"
+run = "cargo test --workspace --doc"
+
+[tasks.fmt]
+description = "Format the workspace (cargo fmt)"
+run = "cargo fmt --all"
+
+[tasks."fmt:check"]
+description = "Check formatting without writing (cargo fmt --check)"
+run = "cargo fmt --all -- --check"
+
+[tasks.lint]
+description = "Clippy over the workspace, warnings as errors"
+run = "cargo clippy --workspace --all-targets -- -D warnings"
+
+[tasks.layout]
+description = "Run scripts/check-layout.py"
+run = "python3 scripts/check-layout.py"
+
+[tasks.check]
+description = "fmt:check + layout + lint"
+depends = ["fmt:check", "layout", "lint"]
+
+[tasks.book]
+description = "Build and test the mdBook (scripts/book.sh)"
+run = "scripts/book.sh"
+sources = ["book/book.toml", "book/src/**", "scripts/book.sh"]
+outputs = ["book/book/index.html"]
+
+[tasks."book:serve"]
+description = "Serve the mdBook locally (scripts/book.sh serve)"
+run = "scripts/book.sh serve"
+
+[tasks."book:test"]
+description = "Test the mdBook's code blocks (scripts/book.sh test)"
+run = "scripts/book.sh test"
+
+[tasks."release:package"]
+description = "Package release binaries for a target (scripts/package-release.sh)"
+usage = '''
+arg "<target>" help="Target triple, e.g. x86_64-unknown-linux-gnu"
+arg "<version>" help="Release version, e.g. 0.1.0"
+'''
+run = 'scripts/package-release.sh {{ usage.target }} {{ usage.version }}'
+
+[tasks."hooks:install"]
+description = "Install prek pre-commit/pre-push hooks in this clone"
+run = "prek install --hook-type pre-commit --hook-type pre-push"
