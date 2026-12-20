@@ -77,13 +77,18 @@ pub(super) fn interface_member_decls(members: &[A::InterfaceMember]) -> Vec<Memb
     let mut out = Vec::new();
     for m in members {
         if let A::InterfaceMember::Method {
-            attrs, name, sig, ..
+            attrs,
+            name,
+            sig,
+            is_getter,
+            is_setter,
+            ..
         } = m
             && let Some(name) = *name
         {
-            let kind = if attrs.has_modifier(A::Modifiers::GET) {
+            let kind = if *is_getter {
                 TRAIT_GETTER
-            } else if attrs.has_modifier(A::Modifiers::SET) {
+            } else if *is_setter {
                 TRAIT_SETTER
             } else {
                 TRAIT_METHOD

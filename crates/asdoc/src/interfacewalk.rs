@@ -21,12 +21,14 @@ impl SurfaceWalker<'_> {
                 name,
                 name_span,
                 sig,
+                is_getter,
+                is_setter,
                 ..
             } => {
                 if let Some(name) = name {
-                    let kind = if attrs.has_modifier(ash_asc_parser::ast::Modifiers::GET) {
+                    let kind = if *is_getter {
                         crate::conflict::MemberFnKind::Getter
-                    } else if attrs.has_modifier(ash_asc_parser::ast::Modifiers::SET) {
+                    } else if *is_setter {
                         crate::conflict::MemberFnKind::Setter
                     } else {
                         crate::conflict::MemberFnKind::Method

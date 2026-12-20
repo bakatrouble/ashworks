@@ -270,16 +270,14 @@ fn add_interface_member(
         attrs,
         name: Some(name),
         sig,
+        is_getter,
+        is_setter,
         ..
     } = member
     else {
         return;
     };
-    let kind = if has_attr(attrs, "get") || has_attr(attrs, "set") {
-        10
-    } else {
-        2
-    };
+    let kind = if *is_getter || *is_setter { 10 } else { 2 };
     out.push(Member {
         name: name.to_string(),
         kind,

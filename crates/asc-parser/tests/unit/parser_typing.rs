@@ -191,6 +191,39 @@ fn interface_init_block_parses() {
 }
 
 #[test]
+fn interface_accessors_live_on_the_method_not_attrs() {
+    // `function get/set` on an interface method sets the method's
+    // accessor flags; the attribute words never carry `get`/`set`.
+    let p = parse(
+        "interface I { function get size():int; function set size(v:int):void; function run():void; }",
+    )
+    .expect("interface accessors parse");
+    let StmtKind::Interface(i) = &p.statements[0].kind else {
+        panic!("expected interface");
+    };
+    let flags: Vec<(bool, bool)> = i
+        .members
+        .iter()
+        .map(|m| match m {
+            InterfaceMember::Method {
+                attrs,
+                is_getter,
+                is_setter,
+                ..
+            } => {
+                assert!(
+                    !attrs.has_word("get") && !attrs.has_word("set"),
+                    "attrs: {attrs}"
+                );
+                (*is_getter, *is_setter)
+            }
+            InterfaceMember::Init(_) => panic!("expected method member"),
+        })
+        .collect();
+    assert_eq!(flags, [(true, false), (false, true), (false, false)]);
+}
+
+#[test]
 fn namespace_qualified_definitions_parse() {
     let p = parse(
         r#"

@@ -297,11 +297,14 @@ fn collect_interface(
             name: Some(name),
             name_span,
             sig,
+            is_getter,
+            is_setter,
+            ..
         } = member
         {
-            let suffix = if attrs.has_modifier(ash_asc_parser::ast::Modifiers::GET) {
+            let suffix = if *is_getter {
                 "/get"
-            } else if attrs.has_modifier(ash_asc_parser::ast::Modifiers::SET) {
+            } else if *is_setter {
                 "/set"
             } else {
                 ""

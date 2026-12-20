@@ -194,6 +194,7 @@ fn interface_type(
             name,
             name_span,
             sig,
+            ..
         } = member
         else {
             continue;

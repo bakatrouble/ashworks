@@ -52,7 +52,12 @@ impl CollectVisitor<'_> {
         };
         for m in &i.members {
             if let InterfaceMember::Method {
-                name, sig, attrs, ..
+                name,
+                sig,
+                attrs,
+                is_getter,
+                is_setter,
+                ..
             } = m
             {
                 self.resolver
@@ -68,10 +73,9 @@ impl CollectVisitor<'_> {
                             kind: crate::typed::NsKind::Custom,
                             uri: iface_colon.clone(),
                         }],
-                        has_get: !attrs.has_modifier(ash_asc_parser::ast::Modifiers::SET),
-                        has_set: attrs.has_modifier(ash_asc_parser::ast::Modifiers::SET),
-                        has_method: !attrs.has_modifier(ash_asc_parser::ast::Modifiers::GET)
-                            && !attrs.has_modifier(ash_asc_parser::ast::Modifiers::SET),
+                        has_get: !*is_setter,
+                        has_set: *is_setter,
+                        has_method: !*is_getter && !*is_setter,
                         is_static: false,
                         is_const: false,
                         is_final: false,

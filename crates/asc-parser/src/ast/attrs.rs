@@ -12,8 +12,10 @@
 use ash_ids::Symbol;
 
 /// Known attribute keywords as bitflags (`public`, `static`, …,
-/// plus the `get`/`set`/`prototype`/`static_protected` words
-/// synthesized or consumed by later passes).
+/// plus the `prototype`/`static_protected` words synthesized or
+/// consumed by later passes). Accessor `get`/`set` is not an
+/// attribute: it lives on the function node
+/// (`FunctionDef::is_getter`, `InterfaceMember::Method::is_getter`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Modifiers(u32);
 
@@ -27,8 +29,6 @@ impl Modifiers {
     pub const OVERRIDE: Self = Self(1 << 6);
     pub const DYNAMIC: Self = Self(1 << 7);
     pub const NATIVE: Self = Self(1 << 8);
-    pub const GET: Self = Self(1 << 9);
-    pub const SET: Self = Self(1 << 10);
     pub const PROTOTYPE: Self = Self(1 << 11);
     pub const STATIC_PROTECTED: Self = Self(1 << 12);
 
@@ -79,8 +79,6 @@ impl Modifiers {
             "override" => Self::OVERRIDE,
             "dynamic" => Self::DYNAMIC,
             "native" => Self::NATIVE,
-            "get" => Self::GET,
-            "set" => Self::SET,
             "prototype" => Self::PROTOTYPE,
             "static_protected" => Self::STATIC_PROTECTED,
             _ => return None,
@@ -129,10 +127,6 @@ impl Modifiers {
             Some("dynamic")
         } else if self.0 == Self::NATIVE.0 {
             Some("native")
-        } else if self.0 == Self::GET.0 {
-            Some("get")
-        } else if self.0 == Self::SET.0 {
-            Some("set")
         } else if self.0 == Self::PROTOTYPE.0 {
             Some("prototype")
         } else if self.0 == Self::STATIC_PROTECTED.0 {

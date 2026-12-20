@@ -166,6 +166,12 @@ impl std::fmt::Debug for InterfaceDef {
 #[derive(Clone, Debug, PartialEq)]
 pub enum InterfaceMember {
     /// `function m(…): T;` (+ any attributes). Mirrors `FunctionSignatureNode`.
+    ///
+    /// Accessor kind lives here (`is_getter`/`is_setter`, as on
+    /// [`FunctionDef`]) — never in [`Attrs`]: the attribute list
+    /// carries modifiers and namespace qualifiers only, so a
+    /// hand-built interface method cannot disagree with itself
+    /// about whether it is a getter.
     Method {
         attrs: Attrs,
         /// `[...]` annotations in source order (mirrors `metaData`).
@@ -177,6 +183,10 @@ pub enum InterfaceMember {
         /// return-type span; boxing keeps the variant size in line
         /// with `Init`.
         sig: Box<FunctionSig>,
+        /// `function get name(…)` accessor.
+        is_getter: bool,
+        /// `function set name(…)` accessor.
+        is_setter: bool,
     },
     /// Instance-initializer block (`{ … }`), accepted like any block.
     Init(Vec<Stmt>),

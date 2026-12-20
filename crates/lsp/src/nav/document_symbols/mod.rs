@@ -278,10 +278,12 @@ fn interface_symbol(
     let mut children = Vec::new();
     for member in &interface.members {
         let InterfaceMember::Method {
-            attrs,
+            attrs: _,
             name: Some(name),
             name_span,
             sig,
+            is_getter,
+            is_setter,
             ..
         } = member
         else {
@@ -290,15 +292,7 @@ fn interface_symbol(
         let selection = name_span.unwrap_or(interface.span);
         let start = ranges::keyword_before(tokens, &TokenKind::KwFunction, selection.offset)
             .unwrap_or(selection.offset);
-        // The parser records interface accessors as `get`/`set`
-        // entries in the method attrs (see `parse_interface`).
-        let kind = if attrs.has_modifier(ash_asc_parser::ast::Modifiers::GET)
-            || attrs.has_modifier(ash_asc_parser::ast::Modifiers::SET)
-        {
-            7
-        } else {
-            6
-        };
+        let kind = if *is_getter || *is_setter { 7 } else { 6 };
         children.push(symbol(
             text,
             name,

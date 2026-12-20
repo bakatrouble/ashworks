@@ -175,17 +175,14 @@ pub(crate) fn interface_stmt<'a>(
             let ((((attrs, metadata), quals), _fn_tok), head) = parts;
             let mut combined = attrs;
             combined.extend_words(quals);
-            if head.getter {
-                combined.push_word(ash_ids::Symbol::intern("get"));
-            } else if head.setter {
-                combined.push_word(ash_ids::Symbol::intern("set"));
-            }
             InterfaceMember::Method {
                 attrs: combined,
                 metadata,
                 name: head.name,
                 name_span: head.name_span,
                 sig: Box::new(head.sig),
+                is_getter: head.getter,
+                is_setter: head.setter,
             }
         });
     // Java interface bodies are general `parseBlock` directives
