@@ -1,4 +1,4 @@
-//! FLEX-270 tests: plain progress lines are
+//!  tests: plain progress lines are
 //! throttled phase/symbol lines, the timing
 //! table aggregates marks, and `--progress`
 //! leaves stdout + exit code unchanged.
@@ -112,7 +112,7 @@ fn decompile_progress_flag_keeps_stdout_line() {
 
 #[test]
 fn plain_ticker_does_not_deadlock_stderr_writers() {
-    // Regression (htpc hang, FLEX-271): the plain
+    // Regression (a hang seen on a loaded host): the plain
     // ticker must not hold the stderr lock across
     // polls — the work thread writes warnings to
     // the same stderr. Writes here go to the real

@@ -30,7 +30,7 @@ fn main() -> ExitCode {
         &mut StringWriter(std::io::stdout()),
         &mut StringWriter(std::io::stderr()),
     );
-    // FLEX-275 S3 perf evidence hook: print IR/deobfuscator
+    //  perf evidence hook: print IR/deobfuscator
     // counters when FFDEC_IR_COUNTERS is set.
     if std::env::var_os("FFDEC_IR_COUNTERS").is_some() {
         let c = ffdec_lib::ir::counters::snapshot();

@@ -131,7 +131,7 @@ pub fn fixture_abc(broken_body: bool) -> Abc {
         // conversion failure under Java semantics — unlike
         // an out-of-range jump target, which Java's
         // fixJumps prelude legitimately drops and the body
-        // then converts (FLEX-340).
+        // then converts.
         vec![0x55, 0x8F, 0x4E, 0x47]
     } else {
         vec![0x24, 5, 0x47]
@@ -176,7 +176,7 @@ pub fn swf_with_abc(broken_body: bool) -> Vec<u8> {
     swf_with_tags(&[file_attributes_as3(), doabc_tag(&abc)])
 }
 
-/// Sloppy ABC (FLEX-228): namespace set 1
+/// Sloppy ABC: namespace set 1
 /// repeats entry 1, the script carries an
 /// auto-id slot trait, and method 1's body has
 /// an auto-id activation slot targeted by a

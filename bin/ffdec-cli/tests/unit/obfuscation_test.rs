@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-255: read-only obfuscation counters in
+//! read-only obfuscation counters in
 //! `ffdec check` — body-level pattern flags over
 //! synthetic instruction streams plus JSON presence
 //! on the check fixtures.

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Progress display for `ffdec decompile`
-//! (FLEX-270): `ffdec-lib` reports through
+//! Progress display for `ffdec decompile`:
+//! `ffdec-lib` reports through
 //! [`XflProgressSink`] (atomic increments on
 //! pool workers — no locks on the hot path);
 //! this module polls that state from a ticker

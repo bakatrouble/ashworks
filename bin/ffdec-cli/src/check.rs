@@ -60,7 +60,7 @@ pub struct CheckReport {
     pub warning_kinds: BTreeMap<String, usize>,
     /// Per-body failures.
     pub failures: Vec<CheckFailure>,
-    /// Bodies with a >= 3 dup+binop run (FLEX-255
+    /// Bodies with a >= 3 dup+binop run (
     /// read-only obfuscation counter; additive,
     /// never affects status).
     pub obf_dupbinop: usize,
@@ -285,7 +285,7 @@ fn strip_doabc2_prefix(payload: &[u8]) -> Vec<u8> {
 /// check outcome).
 /// Read-only obfuscation-pattern counts for raw SWF
 /// bytes (empty on parse failure; never affects the
-/// check outcome; FLEX-255).
+/// check outcome;).
 fn scan_obfuscation(data: &[u8], threads: usize) -> crate::obfuscation::ObfuscationCounts {
     match catch_unwind(AssertUnwindSafe(|| {
         Swf::from_bytes_with_threads(data, threads)

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Read-only obfuscation-pattern counters for
-//! `ffdec check` (FLEX-255 corpus measurement; feeds
-//! the FLEX-256 backlog decision).
+//! `ffdec check` (corpus measurement; feeds
+//! the backlog decision).
 //!
 //! The deobfuscators are not ported yet, so this is a
 //! signature measurement over the decoded AVM2
@@ -10,7 +10,7 @@
 //!
 //! - `obf_dupbinop`: a run of >= 3 consecutive
 //!   `dup` + binary-op pairs (the dup-chain shape
-//!   behind the FLEX-250 slowdowns).
+//!   behind the slowdowns).
 //! - `obf_junkjump`: a jump/branch onto the next
 //!   instruction (target == fall-through address),
 //!   or an unreachable run after an unconditional
@@ -60,7 +60,7 @@ pub struct ObfuscationCounts {
 }
 
 /// Minimum consecutive dup+binop pairs that flag a
-/// body (measurement threshold, FLEX-255).
+/// body (measurement threshold).
 pub const DUP_BINOP_RUN: usize = 3;
 
 fn is_const_push(code: i32) -> bool {

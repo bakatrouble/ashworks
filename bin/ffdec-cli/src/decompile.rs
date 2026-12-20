@@ -161,7 +161,7 @@ pub fn run_decompile(
 }
 
 /// `run_decompile` body under the progress ticker
-/// (FLEX-270): load phase, conversion with the
+///: load phase, conversion with the
 /// sink, package writing inside the export entry.
 #[expect(
     clippy::too_many_arguments,

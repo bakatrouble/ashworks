@@ -1,4 +1,4 @@
-//! FLEX-256 `--deobfuscate` CLI flag tests
+//!  `--deobfuscate` CLI flag tests
 //! (split from `main` for the layout gate).
 
 use std::process::ExitCode;

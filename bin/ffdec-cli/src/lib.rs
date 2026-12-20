@@ -28,7 +28,7 @@
 //! failure panics immediately — no sequential
 //! fallback paths.
 //!
-//! Progress (`decompile` only, FLEX-270): indicatif
+//! Progress (`decompile` only): indicatif
 //! bars on a TTY, throttled plain stderr lines with
 //! `--progress` when piped, silent otherwise. The
 //! final stdout line is unchanged. `FFDEC_PROFILE`

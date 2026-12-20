@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Sloppy-ABC warning reporting for the CLI
-//! verbs (FLEX-228): the scan itself lives in
+//! verbs: the scan itself lives in
 //! `ffdec_lib::flash::abc::sloppy_warnings`;
 //! this module derives aggregate counts and
 //! emits either the one-line stderr summary

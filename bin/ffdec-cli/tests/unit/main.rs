@@ -136,7 +136,7 @@ fn check_clean_fixture_has_zero_warnings() {
     let json = json_line(&stdout);
     assert_eq!(json["warnings"], 0, "{json:?}");
     assert_eq!(json["warning_kinds"], serde_json::json!({}), "{json:?}");
-    // FLEX-255 obfuscation counters are additive
+    //  obfuscation counters are additive
     // body counts, present on every report.
     for field in [
         "obf_dupbinop",
