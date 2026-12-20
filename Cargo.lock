@@ -1585,6 +1585,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "genco-lang-avmasm"
+version = "0.1.0"
+dependencies = [
+ "genco",
+]
+
+[[package]]
 name = "genco-lang-xml"
 version = "0.1.0"
 dependencies = [
