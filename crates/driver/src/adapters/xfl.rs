@@ -97,6 +97,67 @@ pub fn open_package_with_jobs(
     Ok((package, document, symbols))
 }
 
+/// Full document lowering hand-off: tags, generated timeline
+/// classes, recorded linkage bindings, and the authored
+/// `DocumentClass` override (when it differs from the derived
+/// `<pkg>_fla.MainTimeline` the driver must compile instead).
+pub struct LoweredDocument<'a> {
+    pub tags: Vec<swf::Tag<'a>>,
+    pub classes: TimelineClasses,
+    pub bindings: Vec<(String, u16)>,
+    pub authored_document_class: Option<String>,
+}
+
+/// Lower a document (with its package resolver) through a
+/// `Lowerer` carrying the payload timeline generator (spec §4
+/// steps 1–3), the package publish settings (so `publish_gate`
+/// runs on this path too), and the authored-`DocumentClass`
+/// override when present. `document_package` overrides the
+/// package-derived `<pkg>_fla` name when the extracted path's
+/// case differs from the authored stem (§8.3). Scripted
+/// documents gate (`None`, generator declined) exactly as the
+/// resolver-only path.
+#[must_use]
+pub fn lower_document_full<'a>(
+    document: &'a DomDocument,
+    symbols: &'a [SymbolItem],
+    package: &'a XflPackage,
+    opts: &EmitOptions,
+    document_package: Option<&str>,
+) -> Option<LoweredDocument<'a>> {
+    let resolver: FileResolver<'a> = Box::new(move |name: &str| package.read(name).ok());
+    let package_name = document_package
+        .unwrap_or_else(|| package.document_package_name())
+        .to_string();
+    let settings = match package.parse_publish_settings() {
+        Ok(settings) => settings,
+        Err(_) => return None,
+    };
+    let authored = settings
+        .as_ref()
+        .and_then(|s| s.active())
+        .and_then(|p| p.flash.as_ref())
+        .and_then(|f| f.document_class.clone());
+    let derived = format!("{package_name}.MainTimeline");
+    let authored_override = authored.filter(|qname| qname != &derived);
+    let mut lowerer = Lowerer::new_with_resolver(symbols, Some(resolver))
+        .with_timeline_generator(timeline_generator(opts.clone()))
+        .with_document_package(package_name);
+    if let Some(override_qname) = authored_override.clone() {
+        lowerer = lowerer.with_authored_document_class(override_qname);
+    }
+    if let Some(settings) = settings {
+        lowerer = lowerer.with_publish_settings(settings);
+    }
+    let tags = lowerer.document_tags(document)?;
+    Some(LoweredDocument {
+        tags,
+        classes: lowerer.timeline_classes().to_vec(),
+        bindings: lowerer.linkage_bindings().to_vec(),
+        authored_document_class: authored_override,
+    })
+}
+
 /// Lower a document (with its package resolver) through a
 /// `Lowerer` carrying the payload timeline generator (spec §4
 /// steps 1–3). `document_package` overrides the package-derived
@@ -112,13 +173,6 @@ pub fn lower_document<'a>(
     opts: &EmitOptions,
     document_package: Option<&str>,
 ) -> Option<(Vec<swf::Tag<'a>>, TimelineClasses)> {
-    let resolver: FileResolver<'a> = Box::new(move |name: &str| package.read(name).ok());
-    let package_name = document_package
-        .unwrap_or_else(|| package.document_package_name())
-        .to_string();
-    let mut lowerer = Lowerer::new_with_resolver(symbols, Some(resolver))
-        .with_timeline_generator(timeline_generator(opts.clone()))
-        .with_document_package(package_name);
-    let tags = lowerer.document_tags(document)?;
-    Some((tags, lowerer.timeline_classes().to_vec()))
+    lower_document_full(document, symbols, package, opts, document_package)
+        .map(|lowered| (lowered.tags, lowered.classes))
 }
