@@ -199,17 +199,25 @@ fn asc_sibling_removal_must_not_hit_analyze() {
     let restored = run(Some(&cache), dirs, &[], 1, roots()).expect("restored compiles");
     assert_eq!(restored.units, cold.units, "restored sibling == cold");
     // Content edit of the consulted sibling: the recorded
-    // content hash drifts, so analyze misses (conservatively,
-    // even where the output happens to stay identical) and
-    // the result equals the clean edited compile.
+    // content hash drifts, so analyze misses and the result
+    // equals the clean edited compile. The edited sibling no
+    // longer declares `extra`, so both compiles error exactly
+    // like reference `mxmlc` ("Call to a possibly undefined
+    // method extra through a reference with static type
+    // Helper."): a stale analyze hit would replay the old
+    // success instead.
     write(&helper, "package {\npublic class Helper {\n}\n}\n");
-    let clean_edited = run(None, dirs, &[], 1, roots()).expect("clean edited compiles");
-    let cached_edited = run(Some(&cache), dirs, &[], 1, roots()).expect("cached edited compiles");
+    let clean_edited = run(None, dirs, &[], 1, roots()).expect_err("clean edited errors");
+    let cached_edited =
+        run(Some(&cache), dirs, &[], 1, roots()).expect_err("cached edited must not stale-hit");
     assert_eq!(
-        cached_edited.analyze_hits, 0,
-        "consulted content drift misses analyze"
+        cached_edited, clean_edited,
+        "cached error == clean edited error"
     );
-    assert_eq!(cached_edited.units, clean_edited.units);
+    assert!(
+        cached_edited.contains("possibly undefined method extra"),
+        "{cached_edited}"
+    );
 }
 
 fn wrap_abc_in_swf(abc: &[u8]) -> Vec<u8> {
