@@ -169,11 +169,18 @@ pub fn append_nl_tokens(
     target: &dyn GraphTargetItem,
     local_data: &LocalData,
 ) -> crate::graph::item_tokens::ItemTokens {
-    let mut tokens = target.tokens_try_with(local_data, "", false);
-    if target.needs_new_line() {
-        tokens.push();
+    let tokens = target.tokens_try_with(local_data, "", false);
+    if !target.needs_new_line() {
+        return tokens;
     }
-    tokens
+    match tokens {
+        crate::graph::item_tokens::ItemTokens::As3(tokens) => {
+            crate::graph::item_tokens::ItemTokens::As3(quote!($tokens $['\r']))
+        }
+        crate::graph::item_tokens::ItemTokens::As2(tokens) => {
+            crate::graph::item_tokens::ItemTokens::As2(quote!($tokens $['\r']))
+        }
+    }
 }
 
 /// Pairwise list equality (Java `List.equals` over

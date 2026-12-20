@@ -177,56 +177,6 @@ impl ItemTokens {
         }
     }
 
-    /// Splices `other` after `self`, converting it into this
-    /// tree's dialect (see [`Self::into_as3`]).
-    #[must_use]
-    pub fn concat(mut self, other: Self) -> Self {
-        match &mut self {
-            Self::As3(tokens) => tokens.append(other.into_as3()),
-            Self::As2(tokens) => tokens.append(other.into_as2()),
-        }
-        self
-    }
-
-    /// Appends a raw literal fragment in this tree's dialect.
-    pub fn push_literal(&mut self, text: &str) {
-        if text.is_empty() {
-            return;
-        }
-        match self {
-            Self::As3(tokens) => {
-                tokens.append(ItemStr::from(text));
-            }
-            Self::As2(tokens) => {
-                tokens.append(ItemStr::from(text));
-            }
-        }
-    }
-
-    /// Appends a genco newline (push) in this tree's dialect.
-    pub fn push(&mut self) {
-        match self {
-            Self::As3(tokens) => tokens.push(),
-            Self::As2(tokens) => tokens.push(),
-        }
-    }
-
-    /// Appends a genco indent token in this tree's dialect.
-    pub fn indent(&mut self) {
-        match self {
-            Self::As3(tokens) => tokens.indent(),
-            Self::As2(tokens) => tokens.indent(),
-        }
-    }
-
-    /// Appends a genco unindent token in this tree's dialect.
-    pub fn unindent(&mut self) {
-        match self {
-            Self::As3(tokens) => tokens.unindent(),
-            Self::As2(tokens) => tokens.unindent(),
-        }
-    }
-
     /// Whether the rendered text is empty (a tree holding
     /// only layout tokens renders to nothing).
     #[must_use]

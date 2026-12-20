@@ -218,13 +218,13 @@ pub(super) fn wrapped_actions_to_script(
     deobfuscation_mode: i32,
 ) -> Option<String> {
     let body = append_actions(bytes, version, false, false, "-", deobfuscation_mode)?;
-    let mut out = Tokens::new();
-    out.append(quote!($header));
-    out.append("{");
-    out.indent();
-    out.append(body);
-    out.unindent();
-    out.append("}");
-    out.push();
+    let out: Tokens = quote! {
+        $header {
+            $(ref toks { toks.indent(); })
+            $body
+            $(ref toks { toks.unindent(); })
+        }
+        $['\r']
+    };
     Some(as2_tokens_to_string(&out))
 }

@@ -261,6 +261,16 @@ pub fn print_type_text(
     }
 }
 
+/// Appends one raw literal fragment to an erased tree
+/// in its own dialect (whole-fragment template).
+fn append_literal(out: &mut crate::graph::item_tokens::ItemTokens, text: &str) {
+    use crate::graph::item_tokens::ItemTokens;
+    match out {
+        ItemTokens::As3(tokens) => genco::quote_in!(*tokens => $text),
+        ItemTokens::As2(tokens) => genco::quote_in!(*tokens => $text),
+    }
+}
+
 /// Appends an obfuscated identifier (Java static
 /// `appendObfuscatedIdentifier`, :642).
 #[expect(
@@ -280,7 +290,7 @@ pub fn append_obfuscated_identifier(
     {
         used.insert(text.to_string());
         if let Some(existing) = swf_ref.obfuscated_identifier(text) {
-            out.push_literal(&existing);
+            append_literal(out, &existing);
         } else {
             let replacement = assign_deobfuscated_identifier(
                 text,
@@ -288,7 +298,7 @@ pub fn append_obfuscated_identifier(
                 SAFE_STRING_PREFIX,
             );
             swf_ref.put_obfuscated_identifier(text.to_string(), replacement.clone());
-            out.push_literal(&replacement);
+            append_literal(out, &replacement);
         }
         return;
     }
@@ -297,7 +307,7 @@ pub fn append_obfuscated_identifier(
     {
         used.insert(text.to_string());
         if let Some(existing) = swf_ref.obfuscated_identifier(text) {
-            out.push_literal(&existing);
+            append_literal(out, &existing);
         } else {
             let replacement = assign_deobfuscated_identifier(
                 text,
@@ -305,13 +315,12 @@ pub fn append_obfuscated_identifier(
                 SAFE_STRING_PREFIX,
             );
             swf_ref.put_obfuscated_identifier(text.to_string(), replacement.clone());
-            out.push_literal(&replacement);
+            append_literal(out, &replacement);
         }
         return;
     }
-    out.push_literal("\u{00A7}");
-    out.push_literal(&escape_o_identifier(text));
-    out.push_literal("\u{00A7}");
+    let escaped = format!("\u{00A7}{}\u{00A7}", escape_o_identifier(text));
+    append_literal(out, &escaped);
 }
 
 /// Writes the current-script replacement comment
@@ -335,7 +344,14 @@ pub fn write_current_script_replacements(
         return;
     }
     {
-        out.push();
+        match out {
+            crate::graph::item_tokens::ItemTokens::As3(tokens) => {
+                genco::quote_in!(*tokens => $['\r']);
+            }
+            crate::graph::item_tokens::ItemTokens::As2(tokens) => {
+                genco::quote_in!(*tokens => $['\r']);
+            }
+        }
         let mut comment_lines: Vec<String> = Vec::new();
         for obfuscated in used_deobfuscations {
             let Some(deobfuscated) = swf.obfuscated_identifier(obfuscated) else {
@@ -363,6 +379,15 @@ pub fn write_current_script_replacements(
         );
         let lines: Vec<Option<String>> = comment_lines.into_iter().map(Some).collect();
         let doc = DocCommentItem::from_lines(lines).tokens(&LocalData::empty());
-        *out = std::mem::take(out).concat(doc);
+        match out {
+            crate::graph::item_tokens::ItemTokens::As3(tokens) => {
+                let doc_toks = doc.into_as3();
+                genco::quote_in!(*tokens => $doc_toks);
+            }
+            crate::graph::item_tokens::ItemTokens::As2(tokens) => {
+                let doc_toks = doc.into_as2();
+                genco::quote_in!(*tokens => $doc_toks);
+            }
+        }
     }
 }
