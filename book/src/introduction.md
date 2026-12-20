@@ -59,6 +59,5 @@ an MXML application, and a library end to end.
   binaries built from this source tree, and its output checked.
   Byte counts and absolute paths in sample output are from the
   machine where it was run; yours will differ in those details.
-- Internal contributor documentation lives in `docs/workflow/` in
-  the repository, not in this book. See
-  [Contributing](contributing.md).
+- See [Contributing](contributing.md) for build and test
+  instructions.

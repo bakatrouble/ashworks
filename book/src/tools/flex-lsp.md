@@ -26,9 +26,8 @@ exit 0, with an `initialize` result whose capabilities include
 
 `shutdown` answers `null` and arms exit 0; `exit`/EOF ends the loop
 (0 after `shutdown`, else 1). Requests before `initialize` are
-answered with `-32002` (server not initialized) — see
-`docs/workflow/lsp.md` in the repository for the full protocol
-table.
+answered with `-32002` (server not initialized); the crate's
+tests cover the full protocol surface.
 
 ## Features (documented surface)
 
@@ -38,11 +37,10 @@ table.
   completion; signature help; rename; whole-document and range
   formatting via the shared `asformat` formatter.
 - `initializationOptions` may carry `swcPaths` (SWC-backed
-  completion/hover) and `sourcePaths` (on-disk project context),
-  per `docs/workflow/lsp.md`.
+  completion/hover) and `sourcePaths` (on-disk project context).
 
 **Planned / unverified in this book's pass:** beyond the
 `initialize`/`shutdown`/`exit` round-trip above, request-level
 behaviour (hover/completion/etc. over a live editor session) was
-not exercised for this book; rely on `docs/workflow/lsp.md` and the
-crate's tests (`cargo nextest run -p flex-lsp`) for that surface.
+not exercised for this book; rely on the crate's tests
+(`cargo nextest run -p flex-lsp`) for that surface.

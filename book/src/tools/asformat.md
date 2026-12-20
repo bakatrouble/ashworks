@@ -68,5 +68,3 @@ would change (verified on an unformatted one-line file).
 - Exit codes: 0 ok; 1 parse/format error, or `--check` with a dirty
   file; 2 CLI misuse.
 
-Internal design notes live in `docs/workflow/formatter-linter.md`
-in the repository.

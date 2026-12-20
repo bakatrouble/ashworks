@@ -140,8 +140,6 @@ command fails with exit 2 and
 `Error: cannot write '…/out/Hello.swf': No such file or directory`
 (verified) — create output directories first.
 
-Full schema rationale: `docs/workflow/toml-project.md` in the
-repository.
 
 ## XFL projects
 
@@ -194,7 +192,7 @@ unresolved faces still error.
 Verified: a small timeline fixture (scripted symbol + shape)
 built with `flex build` runs under the vendored headless
 Ruffle (`ruffle --headless`): the frame-script `trace("hi")`
-prints and the movie goes quiescent (exit 0). The SDT sample
+prints and the movie goes quiescent (exit 0). The sample
 round-trip (`ffdec decompile` output -> `flex build`) is
 covered by a sample-gated equivalence test in `flex-cli`
 (header vs the original SWF, character-kind counts vs the

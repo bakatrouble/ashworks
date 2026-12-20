@@ -23,11 +23,11 @@ binary.
 for heuristic ones (`count`, `event`, `result`, loop counters);
 it only affects readability of unnamed locals.
 
-## Corpus-measured results (from repo measurement doc)
+## Corpus-measured results
 
-`docs/workflow/decompiler-corpus-gaps.md` records a 2026-12-18
-measurement over the Flashpoint Ultimate corpus (22,689 `.swf`
-files) using `ffdec check` (container parse + every ABC method
+A measurement over a large public Flash game archive corpus
+(22,689 `.swf` files) using `ffdec check` (container parse +
+every ABC method
 body, `--threads 4`, 60s per-file cap). Final tallies:
 
 | status | files |

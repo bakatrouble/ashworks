@@ -37,9 +37,8 @@ phase timing lines on stderr. Verify the result with
 0 = output written; 2 = usage/I/O/parse/structural error;
 **3 = valve**: the transplant cannot be done safely, so nothing is
 written to `-o` (the run is atomic) — fall back to another method
-for that build. The repository document
-`docs/workflow/abc-transplant.md` lists the valve cases (dangling
-references, ABC version mismatch, newly broken method bodies, …).
+for that build. The valve cases are dangling references, ABC
+version mismatch, and newly broken method bodies.
 
 Development loop details and the crate README in
 `crates/abc-transplant/README.md` go beyond this page.

@@ -41,5 +41,3 @@ and `valid-typeof`. Everything else is opt-in via `--enable` or an
 
 - Diagnostics are replayed in argument order for every `--threads`
   value, so results do not depend on parallelism.
-- Rule semantics and the config file format are documented in
-  `docs/workflow/formatter-linter.md` in the repository.

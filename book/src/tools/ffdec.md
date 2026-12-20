@@ -83,8 +83,8 @@ All exit 0. `check --json` emits exactly one JSON object line.
 - Recompiling the emitted XFL back to SWF works with the modern
   `flex` bin: `flex build <project.xfl>` (see [flex](flex.md),
   "XFL projects"). Verified on a small timeline fixture (runs
-  under headless Ruffle, frame-script trace observed) and on
-  the SDT sample decompile (equivalence test in `flex-cli`:
+  under headless Ruffle, frame-script trace observed) and on a
+  large sample decompile (equivalence test in `flex-cli`:
   header vs the original SWF, character-kind counts vs the
   reachable model, ABC decode). Limits remain: static text in
   library fonts the compile host cannot resolve is dropped

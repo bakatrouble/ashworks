@@ -61,5 +61,3 @@ player oracle. The interactive banner/help/prompt behaviour above
 is verified; treat live-session transcripts in other docs as
 reference material, not as checked examples from this book.
 
-Design notes for the port live in `docs/workflow/fdb.md` in the
-repository.

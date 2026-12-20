@@ -19,8 +19,7 @@ rules that are visible from the tools' own help output.
 - An optional `<main>-config.xml` next to the main source file is
   layered after those files.
 
-Precedence, lowest to highest (from the `flex.toml` project layer
-documentation in `docs/workflow/toml-project.md`): baked-in
+Precedence, lowest to highest: baked-in
 defaults → config-file layers → `flex.toml` (`[compiler]`, then the
 target's compiler table) → explicit CLI flags. List-valued options
 concatenate across layers; scalar options are overridden by the
