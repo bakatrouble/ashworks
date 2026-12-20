@@ -12,9 +12,8 @@
 //!   e.g. `cfgLibraryPath` at `:1198-1201`).
 //! - `-locale=` (empty `=` value) never reaches `setVar`:
 //!   `CommandLineConfigurator` calls `clearVar` instead
-//!   (`CommandLineConfigurator.java:177` in the SDK tree; verified by
-//!   `-dump-config` probes, see
-//!    entry). A bare `-locale`
+//!   (`CommandLineConfigurator.java:177` in the SDK tree; verified
+//!   by `-dump-config` probes). A bare `-locale`
 //!   commits one empty value list, with the same net effect.
 //!
 //! Net rule per layer (probed against reference `mxmlc`/`compc`
