@@ -11,6 +11,7 @@ members = [
     "crates/asc-semantics",
     "crates/ids",
     "crates/source",
+    "crates/doc-ir",
     "crates/format",
     "crates/lint",
     "crates/as3",
@@ -125,6 +126,7 @@ ash-format = { path = "crates/format" }
 ash-lint = { path = "crates/lint" }
 ash-ids = { path = "crates/ids" }
 ash-source = { path = "crates/source" }
+ash-doc-ir = { path = "crates/doc-ir" }
 ash-compiler = { path = "crates/compiler" }
 ash-driver = { path = "crates/driver" }
 ash-prelink = { path = "crates/prelink" }

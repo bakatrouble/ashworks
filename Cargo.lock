@@ -373,6 +373,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "ash-doc-ir"
+version = "0.1.0"
+
+[[package]]
 name = "ash-driver"
 version = "0.1.0"
 dependencies = [
