@@ -1,7 +1,6 @@
 //! Corpus-scale genco-only expectations over every committed
-//! `.as` input in the repo (FLEX-74 follow-up 12 corpus proof,
-//! converted to a recorded-expectation oracle in follow-up 5
-//! when the legacy writer retired). Every file must either
+//! `.as` input in the repo (corpus proof,
+//! converted to a recorded-expectation oracle in //! when the legacy writer retired). Every file must either
 //! format successfully and idempotently, or refuse with the
 //! exact pinned error string in `REFUSED` (recorded from the
 //! pre-retirement run: 1,243 files, 2,330 ok runs, 150 refused
@@ -20,7 +19,7 @@ use flex_format::{FormatOptions, format_source};
 
 /// Repo-relative path -> exact refusal error string, recorded
 /// pre-retirement (identical under both option sets). Four entries
-/// re-pinned under FLEX-237 (chumsky sole parser): As3ie4xbad00 and
+/// re-pinned (chumsky sole parser): As3ie4xbad00 and
 /// MuAsE4xUnbal now refuse with their XML snippet diagnostics
 /// instead of the var-init backtrack artifact, MuAsInjectRparen
 /// with the reference stray-closer wording, and ConfigContainers

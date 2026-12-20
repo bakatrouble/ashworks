@@ -60,7 +60,7 @@ pub struct FormatRunParams {
     pub paths: Vec<PathBuf>,
 }
 
-/// Build the effective formatter options (FU15, mirroring
+/// Build the effective formatter options (mirroring
 /// Royale's `Configurator` load order): defaults, explicit
 /// `--load-config` files in order, local
 /// `asformat-config.xml` unless skipped, then the command
@@ -193,9 +193,9 @@ fn run_cli(
     } else {
         // Serial: capture+replay interleaved per file, so a
         // --write-files rewrite is re-read by a later
-        // duplicate occurrence exactly as before (FLEX-236;
-        // see `par_files`). On the resolved pool with
-        // buffered writers (FLEX-253, `serial_buffered`).
+        // duplicate occurrence exactly as before (see
+        // `par_files`). On the resolved pool with
+        // buffered writers (`serial_buffered`).
         let (out_buf, err_buf, had_error2, changed2) =
             serial_buffered(&files, threads, |path, out, err| {
                 let outcome = replay_file(

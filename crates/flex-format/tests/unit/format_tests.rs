@@ -71,7 +71,7 @@ fn same_line_spacing_collapses_without_merging_tokens() {
 
 #[test]
 fn asi_newlines_gain_semicolons_by_default() {
-    // FU16: the default semicolons mode is Royale's INSERT —
+    //: the default semicolons mode is Royale's INSERT —
     // missing terminators gain `;` at the grammar sites, but
     // lines are never joined (`return<newline>x` stays a bare
     // return plus a statement). IGNORE preserves verbatim.

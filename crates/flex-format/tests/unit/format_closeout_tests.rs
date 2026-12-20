@@ -1,4 +1,4 @@
-//! FU19 closeout: `FormatOptions` defaults pin (Royale
+//! closeout: `FormatOptions` defaults pin (Royale
 //! `FormatterSettings` transcription, with the documented
 //! `insert-final-newline` port divergence) and whole-corpus
 //! stability — format twice ⇒ byte-identical, output still
@@ -18,10 +18,9 @@ fn format_options_defaults_pin() {
     // Transcribed from Royale develop `FormatterSettings`
     // (tabSize=4, insertSpaces=false, insertFinalNewLine=
     // false, maxPreserveNewLines=2, semicolons=INSERT) and
-    // the FU18 spacing defaults. ONE deliberate divergence:
-    // `insert_final_newline` defaults true in the port
-    // (slice-1 behavior, documented in formatter-linter.md
-    // §6 FU15) where Royale defaults false. Pinned, not
+    // the spacing defaults. ONE deliberate divergence:
+    // `insert_final_newline` defaults true in the port where
+    // Royale defaults false. Pinned, not
     // changed, in this closeout.
     let o = FormatOptions::default();
     assert!(!o.use_spaces);
@@ -129,7 +128,7 @@ fn whole_corpus_as_formatting_is_stable() {
         }
     }
     eprintln!(
-        "FU19 AS corpus: {} files, {} formatted ({} changed), {} refused, {} problems",
+        "AS corpus: {} files, {} formatted ({} changed), {} refused, {} problems",
         files.len(),
         formatted,
         changed,
@@ -185,7 +184,7 @@ fn whole_corpus_mxml_formatting_is_stable() {
         }
     }
     eprintln!(
-        "FU19 MXML corpus: {} files, {} formatted ({} changed), {} refused, {} problems",
+        "MXML corpus: {} files, {} formatted ({} changed), {} refused, {} problems",
         files.len(),
         formatted,
         changed,

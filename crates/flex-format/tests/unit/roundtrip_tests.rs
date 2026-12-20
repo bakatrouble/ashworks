@@ -4,7 +4,7 @@
 //! must be refused with exactly `parse()`'s first diagnostic.
 //!
 //! Corpus: the committed fabricated AS3 cases under
-//! `tests/fabricated/as3` (122 `.as` files at slice-1 time).
+//! `tests/fabricated/as3` (122 `.as` files).
 
 use asc_parser::lexer::tokenize;
 use asc_parser::parser::{parse, parse_all};

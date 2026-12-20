@@ -1,4 +1,4 @@
-//! `format_mxml` pins (FLEX-74 follow-up 13): element layout,
+//! `format_mxml` pins: element layout,
 //! verbatim fragments (comments/CDATA/PIs/prolog/Script), and
 //! adopted-style normalizations (attr quotes, entity spelling).
 
@@ -77,7 +77,7 @@ fn comments_pis_cdata_and_prolog_are_verbatim() {
 
 #[test]
 fn script_cdata_content_is_formatted() {
-    // FU17: gated CDATA Script content formats as AS
+    //: gated CDATA Script content formats as AS
     // (member-shaped, via the class wrap); wrapper bytes
     // outside the content region are preserved and the
     // result is idempotent.
@@ -115,7 +115,7 @@ fn script_plain_text_gains_cdata_like_royale() {
 
 #[test]
 fn script_gated_out_classes_stay_verbatim() {
-    // FU17 gates: entities, markup gaps, attributes,
+    // gates: entities, markup gaps, attributes,
     // malformed AS, non-mx/fx prefixes — element bytes are
     // preserved exactly while siblings still format.
     let cases = [
@@ -153,7 +153,7 @@ fn metadata_cdata_formats_plain_stays_plain() {
 
 #[test]
 fn script_formatting_honors_format_options() {
-    // FU16 semicolons mode and indentation options apply
+    // semicolons mode and indentation options apply
     // inside Scripts (IGNORE preserves missing semis).
     let src = "<fx:Application xmlns:fx=\"urn:fx\"><fx:Script><![CDATA[private function go():void{\nx=1\n}]]></fx:Script></fx:Application>\n";
     let ignore = FormatOptions {

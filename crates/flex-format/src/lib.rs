@@ -1,13 +1,11 @@
 //! `flex-format`: the AS3/MXML formatter library
-//! (extracted from `flex-sdk-cli`'s `asformat` module in
-//! FLEX-301; see `docs/workflow/arch-review-cli.md`
-//! section 3.7).
+//! (extracted from `flex-sdk-cli`'s `asformat` module).
 //!
 //! The formatter handles `.as` (token-stream rewriting over
 //! the lossless trivia layer, rendered through the
 //! `genco-as3` lowering) and `.mxml` (`genco-xml` lowering,
 //! script blocks formatted as AS3 — see
-//! `docs/workflow/formatter-linter.md`). It depends on
+//!). It depends on
 //! `asc-parser` (lexer/parser gate) and `genco-as3`/
 //! `genco-xml` (rendering) only, plus `flex-lint` for the
 //! shared token layer ([`flex_lint::trivia`],

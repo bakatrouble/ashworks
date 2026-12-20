@@ -1,5 +1,5 @@
 //! Unit tests for `flex-format` (public API only; moved with
-//! the formatter code from `flex-sdk-cli` in FLEX-301).
+//! the formatter code from `flex-sdk-cli`).
 
 #![expect(
     clippy::unwrap_used,

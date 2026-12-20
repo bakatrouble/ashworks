@@ -2,10 +2,10 @@
 //! lossless trivia layer (`trivia` module), gated on a successful
 //! parse by `asc-parser`. Rendering is the genco lowering
 //! (`format_genco`); the pre-genco string writer was retired
-//! in follow-up 5 (see `docs/workflow/formatter-linter.md` §8).
+//! in.
 //!
 //! What it normalizes (and only this — see
-//! `docs/workflow/formatter-linter.md` for the gap list):
+//!  for the gap list):
 //!
 //! - indentation of every line from `{`/`[`/`(` nesting depth
 //!   (a line whose first token is a closer dedents one level);
@@ -95,19 +95,19 @@ pub struct FormatOptions {
     pub insert_final_newline: bool,
     /// Statement-terminator mode (Royale `semicolons`).
     pub semicolons: Semicolons,
-    /// FU18 spacing option (Royale default `true`): space
+    /// spacing option (Royale default `true`): space
     /// after `;` in for-headers (`for (i = 0; i < 3; …)`).
     pub insert_space_after_for_semicolon: bool,
-    /// FU18 (Royale default `true`): space between a
+    /// (Royale default `true`): space between a
     /// control-flow keyword and `(` (`if (x)`, `while (x)`).
     pub insert_space_after_control_flow_keywords: bool,
-    /// FU18 (Royale default `false`): space between the
+    /// (Royale default `false`): space between the
     /// `function` keyword and `(` for anonymous functions
     /// (`function ()` vs Royale-default `function()`).
     pub insert_space_after_anonymous_function_keyword: bool,
-    /// FU18 (Royale default `true`): space after commas.
+    /// (Royale default `true`): space after commas.
     pub insert_space_after_comma: bool,
-    /// FU18 (Royale default `true`): in `<fx:Script>`
+    /// (Royale default `true`): in `<fx:Script>`
     /// CDATA, markers indent one level past the tag and
     /// content one more; `false` puts markers at tag level
     /// and content one past that.
@@ -136,11 +136,10 @@ impl Default for FormatOptions {
 /// or guessed formatting.
 ///
 /// Rendering goes through the genco lowering (`format_genco`),
-/// the sole renderer since follow-up 5 retired the legacy string
-/// writer. A genco render failure surfaces as
+/// the sole renderer now that the legacy string writer is
+/// retired. A genco render failure surfaces as
 /// [`FormatError::Unsupported`] instead of falling back (the
-/// corpus proof in `formatter-linter.md` §8 shows it unreachable
-/// on parseable inputs).
+/// corpus proof shows it unreachable on parseable inputs).
 pub fn format_source(src: &str, opts: &FormatOptions) -> Result<String, FormatError> {
     // Gate on the driver's single-error pipeline first: `parse`
     // maps lex diagnostics to `ParseError` (see
@@ -150,7 +149,7 @@ pub fn format_source(src: &str, opts: &FormatOptions) -> Result<String, FormatEr
     let program = parse(src)?;
     let toks = tokenize(src)?;
     // Semicolon modes reuse the linter's grammar-site
-    // reconstruction (FU8/FU16): insertion offsets are
+    // reconstruction: insertion offsets are
     // statement-end positions lacking an explicit `;`,
     // removal offsets are explicit `;` token starts at
     // those sites. IGNORE computes neither.

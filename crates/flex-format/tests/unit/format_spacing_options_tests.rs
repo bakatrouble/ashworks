@@ -1,4 +1,4 @@
-//! FU18 spacing options (Royale `FormatterSettings`
+//! spacing options (Royale `FormatterSettings`
 //! defaults): anonymous-function keyword (default false —
 //! the one default-visible change), control-flow keywords,
 //! comma delimiter, for-header semicolon, and

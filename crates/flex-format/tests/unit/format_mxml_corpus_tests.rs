@@ -1,5 +1,5 @@
 //! Committed-corpus differential for `format_mxml`
-//! (FLEX-74 follow-up 13; FU17 Script formatting): every
+//! (Script formatting): every
 //! committed `.mxml` either formats idempotently (Script
 //! count preserved; gated Script/Metadata content formatted
 //! stably), or is refused at the XML parse gate (proven by

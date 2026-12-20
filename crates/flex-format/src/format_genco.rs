@@ -102,7 +102,7 @@ struct Lowerer<'a> {
     prev: Option<PieceInfo<'a>>,
     emitted_any: bool,
     spacing: SpacingOptions,
-    /// Per-paren "is a for-header" stack (FU18 for-semi gate).
+    /// Per-paren "is a for-header" stack (for-semi gate).
     paren_for: Vec<bool>,
     for_pending: bool,
 }

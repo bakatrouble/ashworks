@@ -1,4 +1,4 @@
-//! `asformat-config.xml` loading (FLEX-21 follow-up 15):
+//! `asformat-config.xml` loading:
 //! the bounded subset of Royale's formatter configuration
 //! (`formatter/.../config/Configuration.java`, `develop`).
 //! Applied options are exactly the ones `FormatOptions`
@@ -8,7 +8,7 @@
 //! Royale formatter options are validated but inert by
 //! design (brace/spacing placement is the author's, per
 //! the §8 genco model; `semicolons` modes are not
-//! implemented — see the FU15 census in the doc). Unknown
+//! implemented — see the census in the doc). Unknown
 //! elements, malformed values, and duplicates are fatal,
 //! mirroring Royale's `FileConfigurator` with
 //! `ignoreUnknownItems=false` (formatter `Configurator`
@@ -46,9 +46,8 @@ use crate::format_config_apply::ParsedFormatConfig;
 pub(crate) use crate::format_config_apply::apply_format_config;
 
 /// Royale formatter boolean options this port validates
-/// but does not apply (FU18 census, `formatter-linter.md`
-/// §6: brace-placement class diverges by the §8
-/// never-join/split design; binary/meta spacing needs AST
+/// but does not apply (brace-placement class diverges by
+/// the never-join/split design; binary/meta spacing needs AST
 /// roles; line-comment spacing would rewrite comment
 /// interiors; package/switch indent needs a keyword-frame
 /// depth model; MXML attribute layout has no genco-xml

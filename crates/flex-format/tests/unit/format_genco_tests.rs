@@ -1,8 +1,8 @@
-//! Genco-only pins (follow-up 5 retired the legacy writer):
+//! Genco-only pins (retired the legacy writer):
 //! every corpus input formats successfully and idempotently
 //! across the option matrix, and parse-gate refusals carry the
 //! exact pre-retirement error strings (see
-//! `docs/workflow/formatter-linter.md` §8).
+//!).
 
 use flex_format::{FormatOptions, format_source};
 

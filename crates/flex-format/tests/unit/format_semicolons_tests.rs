@@ -1,6 +1,6 @@
-//! FU16: formatter `semicolons` modes (Royale `Semicolons`
+//!: formatter `semicolons` modes (Royale `Semicolons`
 //! enum: INSERT default, IGNORE, REMOVE). INSERT/REMOVE act
-//! at the FU8 grammar sites via the recording sinks; lines
+//! at the grammar sites via the recording sinks; lines
 //! are never joined or split beyond brace-driven layout.
 
 use flex_format::{FormatOptions, Semicolons, format_source};
@@ -33,7 +33,7 @@ fn insert_gains_at_var_and_eof_sites_without_touching_explicit() {
 
 #[test]
 fn insert_gains_at_restricted_return_break_throw_sites() {
-    // FU8 restricted splits: `return<nl>5` is a bare return
+    // restricted splits: `return<nl>5` is a bare return
     // plus expression statement; INSERT terminates both
     // without joining the lines.
     assert_eq!(
@@ -78,7 +78,7 @@ fn insert_gains_at_do_while_import_and_block_final_sites() {
 
 #[test]
 fn ignore_preserves_byte_for_byte() {
-    // IGNORE is the pre-FU16 behavior: missing terminators
+    // IGNORE is the pre-behavior: missing terminators
     // stay missing, explicit ones stay.
     assert_eq!(
         fmt("var x = 5\nvar y = 6", Semicolons::Ignore),
@@ -94,7 +94,7 @@ fn remove_strips_statement_end_sites_only() {
         fmt("var x = 5;\nvar y = 6;\n", Semicolons::Remove),
         "var x = 5\nvar y = 6\n"
     );
-    // FU16 adaptation (documented): for-header separators
+    // adaptation (documented): for-header separators
     // are retained — stripping them would emit invalid
     // for-loops (Royale's literal token-text strip does
     // emit them; the port keeps loops parseable).

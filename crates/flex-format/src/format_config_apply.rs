@@ -1,5 +1,5 @@
 //! Applying a parsed formatter config file onto
-//! `FormatOptions` (FU18 extraction from `format_config`).
+//! `FormatOptions` (extraction from `format_config`).
 
 use crate::format::FormatOptions;
 

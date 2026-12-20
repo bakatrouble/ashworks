@@ -1,4 +1,4 @@
-//! MXML formatting via genco-xml lowering (FLEX-74 follow-up 13).
+//! MXML formatting via genco-xml lowering.
 //!
 //! Parse gate: `roxmltree::Document::parse` — malformed XML is
 //! refused with that diagnostic, never partially formatted.
@@ -15,11 +15,11 @@
 //!   the prolog/epilog are raw fragments (`Node` items over
 //!   verbatim source slices);
 //! - `<mx|fx:Script>`/`<mx|fx:Metadata>` content is formatted
-//!   as AS under the FU17 gates (`format_script_element`):
+//!   as AS under the gates (`format_script_element`):
 //!   single text/CDATA segment, no gaps/entities/attributes,
 //!   element-only parent body. Gated-out elements stay
 //!   verbatim slices (Script) or normal lowering (Metadata);
-//! - FU17 re-emission decision: open/close tag *bytes* are
+//! - re-emission decision: open/close tag *bytes* are
 //!   preserved verbatim (Royale rebuilds the element and
 //!   drops anything its regexes miss); only the content
 //!   region between them is re-emitted, Royale-shaped
@@ -107,7 +107,7 @@ fn is_script(node: &XmlNode<'_, '_>) -> bool {
     node.is_element() && node.tag_name().name() == "Script"
 }
 
-/// Format member-shaped Script content via the FU11 class
+/// Format member-shaped Script content via the class
 /// wrap (`package { public class C { … } }`): the port
 /// parser refuses bare members at top level, Royale's
 /// token formatter tolerates them. Unwrap strips the two
@@ -146,8 +146,7 @@ fn is_metadata(node: &XmlNode<'_, '_>) -> bool {
 }
 
 /// True when the parent body lowers element-only (the path
-/// that put this element at `depth` indent), so the FU17
-/// content base matches the emitted indent. Root = true.
+/// that put this element at `depth` indent), so the /// content base matches the emitted indent. Root = true.
 fn parent_element_only(node: &XmlNode<'_, '_>) -> bool {
     let Some(parent) = node.parent() else {
         return true;
@@ -163,13 +162,13 @@ fn parent_element_only(node: &XmlNode<'_, '_>) -> bool {
     has_markup
 }
 
-/// FU17: format one Script/Metadata element's AS content,
+///: format one Script/Metadata element's AS content,
 /// returning the rebuilt element slice, or `None` to keep
 /// the verbatim/normal treatment. Gates mirror Royale's
 /// `MXMLTokenFormatter` (attribute-less `<mx|fx:…>` tags,
 /// problems ⇒ original text) plus byte-safety gates Royale
 /// does not need (it rebuilds; the port re-emits): single
-/// text/CDATA child (no FU13 gaps, no mixed segments), no
+/// text/CDATA child (no gaps, no mixed segments), no
 /// entity references in plain text, no `]]>` in output,
 /// no `<`/`&` in output emitted as plain text.
 fn format_script_element(
@@ -193,7 +192,7 @@ fn format_script_element(
         return None;
     }
     if !node.children().all(|c| c.is_text()) {
-        return None; // FU13 gaps (comment/PI/element): verbatim
+        return None; // gaps (comment/PI/element): verbatim
     }
     // Interior analysis on authored bytes (roxmltree merges
     // adjacent text/CDATA into one node with a partial
@@ -228,7 +227,7 @@ fn format_script_element(
     }
     let unit = indent(opts, 1);
     let base = indent(opts, depth);
-    // FU18 `mxml-indent-cdata` (Royale default true):
+    // `mxml-indent-cdata` (Royale default true):
     // markers one unit past the tag, content one past the
     // markers; false puts markers at tag level, content
     // one past that. Plain emission: content one past tag.
