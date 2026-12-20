@@ -12,7 +12,7 @@ use crate::filters::{
 };
 use crate::model::RawAttrs;
 use crate::write::fmt_num;
-use crate::write_tokens::{attrs_of, concat, container, element, empty};
+use crate::write_tokens::{attrs_of, container, empty};
 
 fn bool_attr(attrs: &mut RawAttrs, name: &str, value: bool) {
     if value && !attrs.contains_key(name) {
@@ -155,7 +155,7 @@ fn gradient_filter_xml(tag: &str, entry: &FilterEntry, data: &GradientFilterData
             empty("GradientEntry", &attrs_of(&stop_attrs))
         })
         .collect();
-    element(tag, &attrs_of(&attrs), &concat(&stops))
+    container(tag, &attrs_of(&attrs), &stops)
 }
 
 fn filter_entry_xml(entry: &FilterEntry) -> Tokens {

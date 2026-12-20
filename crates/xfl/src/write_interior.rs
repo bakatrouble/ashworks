@@ -16,7 +16,7 @@ use crate::model::{
     EdgeSegment, FillKind, GradientEntry, RawAttrs, ShapeInterior, TextData, TextRun,
 };
 use crate::write::{fmt_num, matrix_xml};
-use crate::write_tokens::{attrs_of, concat, container, element, empty, pair, push_opt, text};
+use crate::write_tokens::{attrs_of, container, element, empty, pair, push_opt, text};
 
 fn merged(raw: &RawAttrs, typed: &[(&str, Option<String>)]) -> RawAttrs {
     let mut out = raw.clone();
@@ -101,11 +101,10 @@ pub(crate) fn paint_xml(fill: &FillKind) -> Tokens {
             if *bitmap_is_clipped {
                 attrs.push(pair("bitmapIsClipped", "true"));
             }
-            let body = match matrix {
-                Some(matrix) => matrix_xml(matrix),
-                None => Tokens::new(),
-            };
-            element("BitmapFill", &attrs, &body)
+            match matrix {
+                Some(matrix) => container("BitmapFill", &attrs, &[matrix_xml(matrix)]),
+                None => element("BitmapFill", &attrs, &Tokens::new()),
+            }
         }
         FillKind::Unknown(name) if !name.is_empty() => empty(name, &[]),
         FillKind::Unknown(_) => {
@@ -137,7 +136,7 @@ fn gradient_xml(
         parts.push(matrix_xml(matrix));
     }
     parts.extend(gradient_entries_xml(entries));
-    element(tag, &attrs, &concat(&parts))
+    container(tag, &attrs, &parts)
 }
 
 /// Encode decoded segments to the compact
@@ -169,7 +168,7 @@ pub(crate) fn encode_edges(segments: &[EdgeSegment]) -> String {
 /// (the shape `<matrix>` is emitted by the
 /// element writer from `TimelineElement.matrix`,
 /// which the converter keeps equal).
-pub(crate) fn shape_interior_xml(shape: &ShapeInterior) -> Tokens {
+pub(crate) fn shape_interior_parts(shape: &ShapeInterior) -> Vec<Tokens> {
     let mut parts: Vec<Tokens> = Vec::new();
     if !shape.fills.is_empty() {
         let fills: Vec<Tokens> = shape
@@ -177,7 +176,7 @@ pub(crate) fn shape_interior_xml(shape: &ShapeInterior) -> Tokens {
             .iter()
             .map(|fill| {
                 let attrs = merged(&fill.raw_attrs, &[("index", Some(fill.index.to_string()))]);
-                element("FillStyle", &attrs_of(&attrs), &paint_xml(&fill.fill))
+                container("FillStyle", &attrs_of(&attrs), &[paint_xml(&fill.fill)])
             })
             .collect();
         parts.push(container("fills", &[], &fills));
@@ -195,12 +194,12 @@ pub(crate) fn shape_interior_xml(shape: &ShapeInterior) -> Tokens {
                     &stroke.stroke_raw_attrs,
                     &[("weight", opt_num(stroke.weight))],
                 );
-                let solid = element(
+                let solid = container(
                     "SolidStroke",
                     &attrs_of(&stroke_attrs),
-                    &container("fill", &[], &[paint_xml(&stroke.paint)]),
+                    &[container("fill", &[], &[paint_xml(&stroke.paint)])],
                 );
-                element("StrokeStyle", &attrs_of(&attrs), &solid)
+                container("StrokeStyle", &attrs_of(&attrs), &[solid])
             })
             .collect();
         parts.push(container("strokes", &[], &strokes));
@@ -230,7 +229,7 @@ pub(crate) fn shape_interior_xml(shape: &ShapeInterior) -> Tokens {
             .collect();
         parts.push(container("edges", &[], &edges));
     }
-    concat(&parts)
+    parts
 }
 
 fn text_run_xml(run: &TextRun) -> Tokens {
@@ -239,7 +238,9 @@ fn text_run_xml(run: &TextRun) -> Tokens {
         "DOMTextRun",
         &[],
         &[
-            container("characters", &[], &[text(&run.characters)]),
+            // Text-only body: stays inline (the
+            // characters are whitespace-significant).
+            element("characters", &[], &text(&run.characters)),
             container(
                 "textAttrs",
                 &[],

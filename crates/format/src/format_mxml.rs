@@ -52,6 +52,7 @@ pub fn genco_xml_options(opts: &FormatOptions) -> genco_lang_xml::FormatOptions 
         attribute_quote: genco_lang_xml::AttributeQuote::Double,
         empty_element_space: false,
         insert_final_new_line: opts.insert_final_newline,
+        ..genco_lang_xml::FormatOptions::default()
     }
 }
 

@@ -13,8 +13,8 @@ use crate::model::{
     ElementKind, Frame, InstanceColor, Layer, LayerType, Matrix2d, Timeline, TimelineElement,
 };
 use crate::write_tokens::{
-    Attr, attrs_excluding, attrs_of, cdata_element, concat, container, element, empty, pair,
-    push_opt, text,
+    Attr, attrs_excluding, attrs_of, cdata_element, concat, container, element, empty,
+    indented_body, pair, push_opt, text,
 };
 
 pub(crate) fn fmt_num(value: f64) -> String {
@@ -164,7 +164,7 @@ fn element_children_xml(element: &TimelineElement) -> Tokens {
         ));
     }
     if let Some(shape) = &element.shape {
-        parts.push(crate::write_interior::shape_interior_xml(shape));
+        parts.extend(crate::write_interior::shape_interior_parts(shape));
     }
     if let Some(text) = &element.text {
         parts.push(crate::write_interior::text_data_xml(text));
@@ -176,10 +176,15 @@ fn element_children_xml(element: &TimelineElement) -> Tokens {
             &element.members.iter().map(element_xml).collect::<Vec<_>>(),
         ));
     }
+    let mut has_bare_text = false;
     if element.text.is_none()
         && let Some(content) = &element.text_content
         && !content.is_empty()
     {
+        // Bare text among element parts is mixed
+        // content: the whole body stays inline so
+        // no layout whitespace joins the text.
+        has_bare_text = true;
         parts.push(text(content));
     }
     if element
@@ -190,7 +195,11 @@ fn element_children_xml(element: &TimelineElement) -> Tokens {
     {
         parts.push(cdata_element("parametersAsXML", parameters));
     }
-    concat(&parts)
+    if has_bare_text {
+        concat(&parts)
+    } else {
+        indented_body(&parts)
+    }
 }
 
 fn element_xml(el: &TimelineElement) -> Tokens {
@@ -275,7 +284,7 @@ fn frame_xml(frame: &Frame) -> Tokens {
             &frame.elements.iter().map(element_xml).collect::<Vec<_>>(),
         ));
     }
-    element("DOMFrame", &attrs, &concat(&parts))
+    container("DOMFrame", &attrs, &parts)
 }
 
 fn layer_xml(layer: &Layer) -> Tokens {
@@ -308,7 +317,7 @@ fn layer_xml(layer: &Layer) -> Tokens {
             &layer.children.iter().map(layer_xml).collect::<Vec<_>>(),
         ));
     }
-    element("DOMLayer", &attrs, &concat(&parts))
+    container("DOMLayer", &attrs, &parts)
 }
 
 pub(crate) fn timeline_xml(timeline: &Timeline) -> Tokens {
@@ -322,7 +331,7 @@ pub(crate) fn timeline_xml(timeline: &Timeline) -> Tokens {
             &timeline.layers.iter().map(layer_xml).collect::<Vec<_>>(),
         ));
     }
-    element("DOMTimeline", &attrs, &concat(&parts))
+    container("DOMTimeline", &attrs, &parts)
 }
 
 pub use crate::write_document::{

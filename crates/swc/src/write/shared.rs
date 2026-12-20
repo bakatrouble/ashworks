@@ -87,6 +87,7 @@ pub(super) fn document(sections: &[Tokens]) -> String {
         attribute_quote: genco_lang_xml::AttributeQuote::Double,
         empty_element_space: true,
         insert_final_new_line: true,
+        ..FormatOptions::default()
     };
     // The writer is an in-memory `String`, so formatting
     // cannot fail on IO; the byte-shape pins fail loudly if

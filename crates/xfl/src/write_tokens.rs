@@ -4,9 +4,14 @@
 //! `publish`): every element is a genco-xml
 //! `Element`/`EmptyElement` formatted with the
 //! default style (double-quoted attributes, no
-//! space before `/>`), so the compact authored
-//! shape (`<tag a="1"/>`, no layout whitespace)
-//! is preserved byte-for-byte except where
+//! space before `/>`). Element-only bodies
+//! ([`container`], [`indented_body`]) are
+//! pretty-printed through genco's indent/push
+//! tokens at a 2-space indent (see [`render`]);
+//! text, mixed and CDATA bodies ([`element`],
+//! [`text`], [`cdata_element`]) stay inline so
+//! whitespace-significant content is preserved
+//! byte-for-byte, except where
 //! genco-xml's escaping differs benignly from
 //! the old hand-rolled escapers: `'` in an
 //! attribute value now emits raw instead of
@@ -106,15 +111,39 @@ pub(crate) fn element(name: &str, attrs: &[Attr], body: &Tokens) -> Tokens {
     tokens
 }
 
-/// Paired element whose body is the
-/// concatenation of `children` (no layout
-/// whitespace, matching the authored shape).
-pub(crate) fn container(name: &str, attrs: &[Attr], children: &[Tokens]) -> Tokens {
-    let mut body = Tokens::new();
-    for child in children {
-        body.append(child.clone());
+/// Element-only body with one child per line
+/// (genco indent/push tokens): each part sits
+/// on its own indented line and the closing
+/// tag returns to the parent level. An
+/// all-empty parts list yields an empty body
+/// (paired `<name></name>`), matching the
+/// previous compact shape; empty parts among
+/// real ones emit nothing (a push with no
+/// following token is suppressed by genco).
+/// Callers must only pass element tokens:
+/// text/CDATA parts belong in [`element`]
+/// bodies, which stay inline.
+pub(crate) fn indented_body(parts: &[Tokens]) -> Tokens {
+    if parts.iter().all(Tokens::is_empty) {
+        return Tokens::new();
     }
-    element(name, attrs, &body)
+    let mut body = Tokens::new();
+    body.indent();
+    for part in parts {
+        body.push();
+        body.append(part.clone());
+    }
+    body.push();
+    body.unindent();
+    body
+}
+
+/// Paired element whose body is the
+/// concatenation of `children`, one element
+/// per indented line (see [`indented_body`]).
+/// `children` must be element tokens only.
+pub(crate) fn container(name: &str, attrs: &[Attr], children: &[Tokens]) -> Tokens {
+    element(name, attrs, &indented_body(children))
 }
 
 /// Concatenate token streams.
@@ -148,9 +177,19 @@ pub(crate) fn cdata_element(name: &str, content: &str) -> Tokens {
 }
 
 /// Format tokens with the default genco-xml
-/// style (no trailing newline added).
+/// style (no trailing newline added) at a
+/// 2-space indent for the stream's indent
+/// tokens, matching the other generated XML
+/// (SWC catalog, link report). The genco
+/// default width (4) is unchanged; this
+/// render opts into 2 for XFL files only.
 pub(crate) fn render(tokens: &Tokens) -> String {
     // In-memory `String` writer: formatting
     // cannot fail on IO.
-    FormatOptions::default().format(tokens).unwrap_or_default()
+    FormatOptions {
+        indent_size: 2,
+        ..FormatOptions::default()
+    }
+    .format(tokens)
+    .unwrap_or_default()
 }

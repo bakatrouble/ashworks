@@ -46,6 +46,14 @@ pub struct FormatOptions {
     /// `to_file_string` always emits a trailing newline; use
     /// [`FormatOptions::format_file`] to honor this option.
     pub insert_final_new_line: bool,
+    /// Spaces per indentation level for the token stream's genco
+    /// indent/push tokens (default 4, the genco language default, so
+    /// output is unchanged unless a caller opts into a width). The
+    /// XML items themselves insert no layout whitespace; callers
+    /// that want pretty output place indent/push tokens in the
+    /// stream and set this width (0 keeps the line breaks with no
+    /// leading spaces).
+    pub indent_size: usize,
 }
 
 impl Default for FormatOptions {
@@ -54,6 +62,7 @@ impl Default for FormatOptions {
             attribute_quote: AttributeQuote::Double,
             empty_element_space: false,
             insert_final_new_line: true,
+            indent_size: 4,
         }
     }
 }
@@ -63,6 +72,7 @@ impl FormatOptions {
     #[must_use]
     pub fn genco_fmt_config(&self) -> fmt::Config {
         fmt::Config::from_lang::<crate::Xml>()
+            .with_indentation(fmt::Indentation::Space(self.indent_size))
     }
 
     /// Format tokens with these options, without a trailing line.

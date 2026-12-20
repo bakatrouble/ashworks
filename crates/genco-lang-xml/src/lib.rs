@@ -8,8 +8,9 @@
 //! [`Text`], [`Element`], [`EmptyElement`], [`Interpolated`] and [`Node`] are
 //! custom language items for standalone XML. Their `new` constructors build
 //! items and `tokens` constructors wrap them in token streams. [`FormatOptions`]
-//! configures attribute quoting, self-closing element spacing and file-newline
-//! output.
+//! configures attribute quoting, self-closing element spacing, file-newline
+//! output and the indentation width for genco indent/push tokens in the
+//! stream.
 //!
 //! ```
 //! use genco_lang_xml::{Attribute, Element, Text, Tokens};

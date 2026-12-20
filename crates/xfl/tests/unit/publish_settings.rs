@@ -128,6 +128,42 @@ fn publish_settings_as3_strict_flag_values() {
 }
 
 #[test]
+fn publish_settings_write_is_pretty_and_reparses_equal() {
+    // Sections and profiles indent one per line; leaf values
+    // stay inline text, and the output re-parses to the same
+    // typed/raw values.
+    let package = package_with("publish-settings-pretty", Some(SETTINGS_XML));
+    let settings = package
+        .parse_publish_settings()
+        .unwrap()
+        .expect("settings present");
+    let xml = ash_xfl::publish_settings_to_xml(&settings);
+    assert!(xml.contains("\n  <flash_profile"), "xml: {xml}");
+    assert!(xml.contains("<Quality>65</Quality>"), "xml: {xml}");
+    let package = package_with("publish-settings-pretty-reparse", Some(&xml));
+    let reparsed = package
+        .parse_publish_settings()
+        .unwrap()
+        .expect("settings present");
+    let active = reparsed.active().expect("current profile");
+    assert_eq!(active.name.as_deref(), Some("Default"));
+    assert_eq!(
+        active.flash.as_ref().expect("flash section").quality,
+        Some(65)
+    );
+    assert_eq!(
+        active
+            .format
+            .as_ref()
+            .expect("format section")
+            .raw
+            .get("flashFileName")
+            .map(String::as_str),
+        Some("scene.swf")
+    );
+}
+
+#[test]
 fn publish_settings_absent_is_none_and_malformed_errors() {
     let absent = package_with("publish-settings-absent", None);
     assert!(absent.parse_publish_settings().unwrap().is_none());

@@ -14,7 +14,7 @@ use crate::error::XflError;
 use crate::model::{DomDocument, MediaKind, SymbolItem, SymbolType};
 use crate::write::{fmt_num, timeline_xml};
 use crate::write_tokens::{
-    attrs_excluding, attrs_of, concat, container, element, empty, pair, push_opt, raw, render,
+    attrs_excluding, attrs_of, container, empty, pair, push_opt, raw, render,
 };
 
 const XML_DECL: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
@@ -26,7 +26,7 @@ fn folder_xml(folder: &crate::model::LibraryFolder) -> Tokens {
         return empty("DOMFolderItem", &attrs);
     }
     let children: Vec<Tokens> = folder.children.iter().map(folder_xml).collect();
-    element("DOMFolderItem", &attrs, &concat(&children))
+    container("DOMFolderItem", &attrs, &children)
 }
 
 fn media_xml(document: &DomDocument) -> Tokens {
@@ -110,7 +110,7 @@ pub fn document_to_xml(document: &DomDocument) -> String {
     parts.push(media_xml(document));
     parts.push(fonts_xml(document));
     let mut tokens = raw(XML_DECL.to_string());
-    tokens.append(element("DOMDocument", &attrs, &concat(&parts)));
+    tokens.append(container("DOMDocument", &attrs, &parts));
     let mut out = render(&tokens);
     out.push('\n');
     out
@@ -184,7 +184,7 @@ pub fn symbol_to_xml(symbol: &SymbolItem) -> String {
                 &[empty("CustomIcon", &attrs_of(custom_icon))],
             ));
         }
-        element("DOMSymbolItem", &attrs, &concat(&parts))
+        container("DOMSymbolItem", &attrs, &parts)
     };
     let mut tokens = raw(XML_DECL.to_string());
     tokens.append(body_tokens);

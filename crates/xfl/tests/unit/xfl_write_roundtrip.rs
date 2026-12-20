@@ -328,3 +328,35 @@ fn document_and_symbol_round_trip_through_writer() {
         )
     );
 }
+
+#[test]
+fn pretty_output_indents_elements_and_keeps_text_and_cdata_inline() {
+    // Element-only bodies get one child per indented line;
+    // whitespace-significant bodies (text runs, CDATA script
+    // and component payloads) stay inline, and the pretty
+    // text re-parses to the same model values.
+    let mut document = roundtrip_document();
+    document.timelines[0].layers[0].frames[0].script = Some("trace(1);".to_string());
+    let xml = document_to_xml(&document);
+    assert!(
+        xml.contains("\n  <timelines>\n    <DOMTimeline"),
+        "xml: {xml}"
+    );
+    assert!(xml.contains("<characters>Hello</characters>"), "xml: {xml}");
+    assert!(
+        xml.contains("<script><![CDATA[trace(1);]]></script>"),
+        "xml: {xml}"
+    );
+    let parsed = ash_xfl::parse_document(&xml, "DOMDocument.xml").expect("document parses");
+    assert_parsed_frame(&parsed);
+    assert_eq!(
+        parsed.timelines[0].layers[0].frames[0].script.as_deref(),
+        Some("trace(1);")
+    );
+
+    let symbol_xml = symbol_to_xml(&roundtrip_symbol());
+    assert!(
+        symbol_xml.contains("<parametersAsXML><![CDATA[<property"),
+        "xml: {symbol_xml}"
+    );
+}

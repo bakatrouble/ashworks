@@ -14,7 +14,7 @@
 use crate::error::XflError;
 use crate::model::RawAttrs;
 use crate::timeline::{attr, child, children_named, local, raw_attrs};
-use crate::write_tokens::{attrs_of, concat, container, element, pair, raw, render, text};
+use crate::write_tokens::{attrs_of, container, element, pair, raw, render, text};
 use roxmltree::Node;
 use std::collections::BTreeMap;
 
@@ -260,7 +260,7 @@ pub fn publish_settings_to_xml(settings: &PublishSettings) -> String {
             if let Some(html) = &profile.html {
                 parts.push(section_xml("PublishHtmlProperties", &html.raw));
             }
-            element("flash_profile", &attrs, &concat(&parts))
+            container("flash_profile", &attrs, &parts)
         })
         .collect();
     let mut tokens = raw("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n".to_string());

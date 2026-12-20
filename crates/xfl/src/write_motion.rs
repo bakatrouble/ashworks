@@ -12,7 +12,7 @@ use genco_lang_xml::Tokens;
 
 use crate::model::RawAttrs;
 use crate::motion_object::{MotionObject, MotionProperty};
-use crate::write_tokens::{Attr, attrs_of, concat, container, element, empty, pair};
+use crate::write_tokens::{Attr, attrs_of, container, empty, pair};
 
 #[expect(
     clippy::float_cmp,
@@ -84,7 +84,7 @@ fn property_xml(prop: &MotionProperty) -> Tokens {
             empty("Keyframe", &key_attrs)
         })
         .collect();
-    element("Property", &open_attrs, &concat(&keyframes))
+    container("Property", &open_attrs, &keyframes)
 }
 
 fn container_of(id: &str, props: &[&MotionProperty]) -> Tokens {
@@ -260,14 +260,14 @@ pub(crate) fn motion_object_xml(mo: &MotionObject) -> Tokens {
     container(
         "motionObjectXML",
         &[],
-        &[element(
+        &[container(
             "AnimationCore",
             &[
                 pair("TimeScale", &fmt_num(mo.time_scale)),
                 pair("Version", "1"),
                 pair("duration", &fmt_num(mo.duration)),
             ],
-            &concat(&core_parts),
+            &core_parts,
         )],
     )
 }
