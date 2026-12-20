@@ -233,7 +233,7 @@ fn style_mask_span(
 /// errors, in Java's order (tree-build reference resolution before
 /// paint-time rendering): unresolved paint/clip/mask/filter
 /// `url(#id)` references first (Batik `Cannot find the referenced
-/// element`, probed for fill and filter this lane), then WebP
+/// element`, probed for fill and filter here), then WebP
 /// images (bridge image load, `imgDocument is null`), then rendered
 /// masks (`Invalid image layout`), then the fe* filter loud gate
 /// ([`FILTER_RASTER_UNSUPPORTED`]).

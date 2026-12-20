@@ -1,7 +1,7 @@
 //! Byte-scan of same-document `url(#id)` paint/clip/mask/filter
 //! references and `id` definitions in SVG source (no XML parser).
-//! `<style>` element content is not scanned (same residual as the
-//! clip/mask scan since the clip/mask lane).
+//! `<style>` element content is not scanned (same residual as
+//! the clip/mask scan).
 
 /// Which referencing attribute a `url(#id)` came from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

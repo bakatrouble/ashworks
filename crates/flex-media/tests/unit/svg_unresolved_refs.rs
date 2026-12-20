@@ -7,7 +7,7 @@
 //! element <tag>`, wrapped as `exception during transcoding: null`
 //! with the enclosed-exception block. Generalizes the Dec-14
 //! clip/mask scan to fill/stroke/filter (probes
-//! `/tmp/opencode/fxgprobe/{fillref,filterref}`).
+//! scratch probe files).
 use flex_media::svg::*;
 use flex_media::{EmbedMeta, check_embed};
 use std::path::PathBuf;

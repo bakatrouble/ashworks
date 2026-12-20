@@ -2,7 +2,7 @@
 //! (`flex_media::svg`).
 //!
 //! Java rasterizes a filtered subtree to a bitmap-fill shape
-//! (probed exit 0, `/tmp/opencode/fxgprobe/filter-ref`). The port
+//! (probed exit 0 in a scratch probe dir). The port
 //! has no subtree rasterizer, so emission fails loudly naming the
 //! missing rule instead of silently emitting unfiltered vectors
 //! (the pre-gate behavior).
