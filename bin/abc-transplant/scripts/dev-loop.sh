@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Dev-loop validation for abc-transplant (see docs/workflow/abc-transplant.md).
+# Dev-loop validation for abc-transplant.
 #
 # Two-step flow, end to end with real artifacts:
 #   1. Compile a small AS3 app with this workspace's release ashworks-compat (`mxmlc` tool).
@@ -35,7 +35,7 @@ mkdir -p "$WORK/src"
 
 # Greeter is an internal class in the entry file so the compiled SWF
 # always defines it (external user classes are reference-only in our
-# compiler's current output; see docs/workflow/abc-transplant.md).
+# compiler's current output).
 printf '%s\n' \
     'package {' \
     '  import flash.display.Sprite;' \
