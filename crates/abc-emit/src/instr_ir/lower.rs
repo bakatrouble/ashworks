@@ -20,13 +20,14 @@ pub fn lower_leaf(expr: &A::Expr) -> Result<Vec<Instr>> {
     let instr = match &expr.kind {
         A::ExprKind::Null => Instr::PushNull,
         A::ExprKind::Bool(b) => Instr::PushBool(*b),
-        A::ExprKind::Number(raw) => return lower_number(raw, expr.span),
+        A::ExprKind::Number(raw) | A::ExprKind::Decimal(raw) => {
+            return lower_number(raw, expr.span);
+        }
         A::ExprKind::Str(s) => Instr::PushString(s.clone()),
         A::ExprKind::Error(_) | A::ExprKind::RawText(_) | A::ExprKind::Undefined => {
             Instr::PushUndefined
         }
         A::ExprKind::NaN | A::ExprKind::DecimalNaN => Instr::PushNan,
-        A::ExprKind::Decimal(raw) => return lower_number(raw, expr.span),
         // `this`/`super` both load register 0 in the direct path
         // (`ExprKind::This | Super => fr.getlocal(0)`).
         A::ExprKind::This | A::ExprKind::Super => Instr::GetLocal(0),

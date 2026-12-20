@@ -14,6 +14,10 @@ impl Stmt {
     /// trivia side table): diagnostics keep using the precise
     /// child spans. Spanless kinds (`Empty`, `Include`, …) and
     /// hand-built trees yield the zero span.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one arm per statement kind; exhaustive derived-span table"
+    )]
     #[must_use]
     pub fn span(&self) -> Span {
         match &self.kind {
@@ -113,10 +117,11 @@ impl Stmt {
             StmtKind::Return { expr, span } => {
                 span_union(std::iter::once(*span).chain(expr.iter().map(|e| e.span)))
             }
-            StmtKind::Break { span, .. } | StmtKind::Continue { span, .. } => *span,
+            StmtKind::Break { span, .. }
+            | StmtKind::Continue { span, .. }
+            | StmtKind::UseNamespace { span, .. } => *span,
             StmtKind::Labeled { body, .. } => body.span(),
             StmtKind::Import(import) => import.span,
-            StmtKind::UseNamespace { span, .. } => *span,
             StmtKind::SuperCall { args, span } => {
                 span_union(std::iter::once(*span).chain(args.iter().map(|a| a.span)))
             }

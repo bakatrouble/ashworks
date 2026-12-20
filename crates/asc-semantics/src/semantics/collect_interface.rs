@@ -13,6 +13,10 @@ use std::collections::HashMap;
 impl CollectVisitor<'_> {
     /// Interface declarations and member signatures.
     /// Interface declarations and member signatures.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one collection pass over the interface declaration and its members"
+    )]
     pub(crate) fn collect_interface(&mut self, i: &InterfaceDef) {
         let file = self.file;
         let scope = self.scope;

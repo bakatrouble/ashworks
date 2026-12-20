@@ -14,6 +14,7 @@ struct BranchProbe {
 impl<'ast> Visit<'ast> for BranchProbe {
     #[expect(
         clippy::match_same_arms,
+        clippy::cognitive_complexity,
         reason = "per-kind child iteration; arms differ in destructure only"
     )]
     fn visit_expr(&mut self, e: &'ast A::Expr) {

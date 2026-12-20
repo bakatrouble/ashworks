@@ -166,7 +166,7 @@ fn raw_type_text_prints_verbatim_and_parser_never_emits_it() {
     // A hand-built raw-typed binding numbers and visits cleanly.
     let def = VarDef {
         id: UNNUMBERED_NODE,
-        attrs: Default::default(),
+        attrs: ash_asc_parser::ast::Attrs::default(),
         metadata: Vec::new(),
         is_const: false,
         bindings: vec![VarBinding {

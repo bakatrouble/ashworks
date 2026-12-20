@@ -188,12 +188,12 @@ fn recorded_gaps_classify_and_reconstruct() {
     assert!(matches!(gaps[0].segments.first(), Some(Segment::Other(t)) if t == "\u{FEFF}"));
     assert!(
         gaps.iter()
-            .flat_map(|g| g.comment_texts())
+            .flat_map(ash_asc_parser::lexer::Gap::comment_texts)
             .any(|(line, text)| line && text == "// head")
     );
     assert!(
         gaps.iter()
-            .flat_map(|g| g.comment_texts())
+            .flat_map(ash_asc_parser::lexer::Gap::comment_texts)
             .any(|(line, text)| !line && text.contains("multi"))
     );
 }

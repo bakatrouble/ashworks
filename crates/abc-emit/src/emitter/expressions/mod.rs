@@ -44,7 +44,9 @@ impl super::Emitter<'_> {
             A::ExprKind::Null => fr.op0(OP_PUSHNULL, 1),
             A::ExprKind::Bool(true) => fr.op0(OP_PUSHTRUE, 1),
             A::ExprKind::Bool(false) => fr.op0(OP_PUSHFALSE, 1),
-            A::ExprKind::Number(raw) => self.gen_number(fr, raw, e.span)?,
+            A::ExprKind::Number(raw) | A::ExprKind::Decimal(raw) => {
+                self.gen_number(fr, raw, e.span)?;
+            }
             A::ExprKind::Str(s) => {
                 let i = self.pool.string(s);
                 fr.op1(OP_PUSHSTRING, i, 1);
@@ -88,10 +90,9 @@ impl super::Emitter<'_> {
             // rides the number ladder; pseudo-call args evaluate for
             // side effects, then the `§§` result reads as undefined.
             A::ExprKind::Error(_) | A::ExprKind::RawText(_) | A::ExprKind::Undefined => {
-                fr.op0(OP_PUSHUNDEFINED, 1)
+                fr.op0(OP_PUSHUNDEFINED, 1);
             }
             A::ExprKind::NaN | A::ExprKind::DecimalNaN => fr.op0(OP_PUSHNAN, 1),
-            A::ExprKind::Decimal(raw) => self.gen_number(fr, raw, e.span)?,
             A::ExprKind::PseudoCall { args, .. } => {
                 for arg in args {
                     self.gen_value(fr, arg)?;

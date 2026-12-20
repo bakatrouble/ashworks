@@ -11,6 +11,10 @@ use ash_asc_parser::ast::{Expr, ExprKind};
 use ash_asc_parser::visit::Visit;
 
 impl AstLinter<'_> {
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one arm per expression kind mirroring the hand walker"
+    )]
     pub(crate) fn expr_entry(&mut self, expr: &Expr) {
         match &expr.kind {
             ExprKind::Null

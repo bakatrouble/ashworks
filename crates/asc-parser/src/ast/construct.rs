@@ -315,7 +315,7 @@ impl InterfaceMember {
         Self::accessor(Some(name), sig, false, true)
     }
 
-    fn accessor(name: Option<Symbol>, sig: FunctionSig, is_getter: bool, is_setter: bool) -> Self {
+    fn accessor(name: Option<Symbol>, sig: FunctionSig, getter: bool, setter: bool) -> Self {
         Self::Method {
             id: UNNUMBERED_NODE,
             attrs: Attrs::default(),
@@ -323,8 +323,8 @@ impl InterfaceMember {
             name,
             name_span: None,
             sig: Box::new(sig),
-            is_getter,
-            is_setter,
+            is_getter: getter,
+            is_setter: setter,
         }
     }
 }
