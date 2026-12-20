@@ -97,9 +97,9 @@ in the report's `link_divergence` field (verdicts unchanged):
 jq -r 'select(.kind=="link-report" and .link_divergence!="") | "\(.id)\t\(.link_divergence)"' fabricated-report.jsonl   # path printed by run.sh's report line; pass --report to choose it
 ```
 
-One report per multi-slice lane chunk carries: base and final commits,
+One report per run chunk carries: base and final commits,
 the run-specific report path, `check-parity` gains/losses/kind changes,
-and precise pins for blockers owned by other lanes.
+and precise pins for blockers recorded elsewhere.
 
 ## Adding cases
 

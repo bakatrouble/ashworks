@@ -154,7 +154,7 @@ if [ "$MODE" = "confirm" ]; then
         fi
     done
     # fmt/layout were just rerun above (recorded at the top of rc.txt);
-    # the remaining stages are covered by the lane's rc on this HEAD.
+    # the remaining stages are covered by the worker's rc on this HEAD.
     for s in clippy nextest doc build run; do
         echo "$s=skipped-lane elapsed=0s" >> "$L/rc.txt"
     done
