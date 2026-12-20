@@ -4,8 +4,8 @@
 //! `-generated.as` (compared as N/A for the rejecting cases only).
 //! This port covers the skeleton: package, imports, class declaration,
 //! `[Bindable]` members, binding-management variables, and the trailing
-//! `include`. Two deliberate deviations, both documented in
-//! `spike-mxml-gen.md`: import order is deterministic (traversal order;
+//! `include`. Two deliberate deviations: import order is
+//! deterministic (traversal order;
 //! the reference iterates a hash set, so its order is arbitrary), and
 //! the `include` line uses a stable placeholder (the reference stamps
 //! the source path plus script offsets, which never match across

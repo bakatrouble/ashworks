@@ -77,7 +77,7 @@ fn eof_structures_at(source: &str) -> ParseError {
 
 /// Normalize a quick-xml scanner failure to the Xerces wording the
 /// reference reports (`Grammar.jj` parity map in
-/// `docs/workflow/spike-mxml-gen.md` §10.3), in document order over the
+///), in document order over the
 /// failed region: start-tag faults rescan the tag, mismatched end tags
 /// become `MismatchedEnd`, EOF inside a construct is the structures
 /// fatal, a stray end tag is misc markup, and character-data faults

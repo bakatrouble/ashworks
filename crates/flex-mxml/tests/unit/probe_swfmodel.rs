@@ -114,7 +114,7 @@ fn unicode_escapes_decode_in_string_values() {
 /// `equalsIgnoreCase("false")` arm. The isolated asymmetry
 /// (whitespace-padded `false` rejected by `parseBoolean` alone)
 /// is masked at the attribute pipeline by the trimmed
-/// `parseObject` fallback — see the gap ledger.
+/// `parseObject` fallback.
 #[test]
 fn boolean_text_collapses_whitespace_for_true_only() {
     let code = gen_code("<s:Button flag=\"  TRUE  \"/>");

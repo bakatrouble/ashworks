@@ -1,10 +1,10 @@
 //! Line-structure pins for Halo descriptor rendering
-//! (FLEX-74 follow-up 3): descriptor lines feed the shared
+//! Descriptor lines feed the shared
 //! `Emitter` line counter, so the comma-separator/brace line
 //! shapes are load-bearing (debug line maps). These pins lock
 //! the exact manual line structure; genco item rendering
 //! (inline object/array forms) cannot reproduce it without
-//! changing line counts — see docs/workflow/mxml-gencode.md.
+//! changing line counts — see
 
 use flex_mxml::{GenOptions, generate, parse};
 

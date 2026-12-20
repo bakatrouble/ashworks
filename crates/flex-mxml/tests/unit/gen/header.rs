@@ -88,7 +88,7 @@ fn header_does_not_change_generated_diagnostics() {
 
 #[test]
 fn header_shift_leaves_line_maps_empty() {
-    // The spike DOM carries no line numbers, so no mapping is
+    // The DOM carries no line numbers, so no mapping is
     // recorded with or without the header. The header only offsets
     // `gen_line` for future numbered mappings (first body line is
     // now `HEADER_LINES + 1`), which this locks via the `package` line.
@@ -101,7 +101,7 @@ fn header_shift_leaves_line_maps_empty() {
             .all(|mapping: &LineMapping| mapping.mxml_line > 0),
         "no mapping may claim line 0"
     );
-    assert!(generated.line_map.is_empty(), "spike DOM maps nothing");
+    assert!(generated.line_map.is_empty(), "DOM maps nothing");
     let package_at = generated
         .code
         .lines()
@@ -138,7 +138,7 @@ fn header_lines_carry_no_executable_code() {
 
 #[test]
 fn line_maps_only_when_numbered() {
-    // The spike DOM carries no line numbers, so `generate` records no
+    // The DOM carries no line numbers, so `generate` records no
     // mappings — the public surface of the `embed_text(mxml_line > 0)`
     // rule (was: direct `Emitter` + `LineMapping` assertions).
     let doc = parse("<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\"/>").unwrap();
@@ -149,6 +149,6 @@ fn line_maps_only_when_numbered() {
             .line_map
             .iter()
             .all(|mapping: &LineMapping| mapping.mxml_line > 0),
-        "spike DOM carries no lines, so no mapping may claim one"
+        "DOM carries no lines, so no mapping may claim one"
     );
 }

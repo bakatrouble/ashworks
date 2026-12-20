@@ -10,7 +10,7 @@
 //!   pipeline too — except `list-with-mxml-binding`, which parses (its
 //!   reference failure is single-file isolation, a link-phase gap).
 //! * `PROBE=1`: print per-case parse/gen status instead of asserting
-//!   (survey tool for writing `docs/workflow/spike-mxml-gen.md`).
+//!   (survey tool for writing).
 
 #![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
@@ -26,7 +26,7 @@ mod gen_support;
 use self::gen_support::GoldenModel;
 
 /// Package dir at run time (`CARGO_MANIFEST_DIR` is set by cargo
-/// test/nextest; never bake it at compile time — FLEX-262).
+/// test/nextest; never bake it at compile time —).
 /// Fallback for direct binary execution: nearest cwd ancestor
 /// holding a `Cargo.toml`.
 fn manifest_dir() -> PathBuf {
@@ -321,7 +321,7 @@ fn blessed_corpus_goldens() {
                         assert!(
                             exit == 0,
                             "{name} generates but the reference rejects it (exit {exit}); \
-                             fix gen or document the gap in spike-mxml-gen.md"
+                             fix gen or document the gap"
                         );
                         let blessed = fs::read_to_string(&snap).unwrap_or_else(|_| {
                             panic!("missing snapshot for {name}; run with BLESS=1")

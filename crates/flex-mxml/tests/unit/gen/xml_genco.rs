@@ -1,5 +1,5 @@
 //! DOM-equivalence pins for the genco-xml `fx:XML` serializer
-//! (FLEX-30 genco adoption): generated literals parse to the
+//! (genco adoption): generated literals parse to the
 //! same trees as the authored content (element/attr structure,
 //! text exact), across e4x/XMLList/XMLNode declaration forms.
 
@@ -76,7 +76,7 @@ fn generate_doc(xml_decl: &str) -> String {
         .code
 }
 
-/// Extract the `var temp : XML = <expr>;` expression text
+/// Extract the `var temp: XML = <expr>;` expression text
 /// (indentation-tolerant: the assignment line that follows
 /// carries the statement terminator's `;`).
 fn temp_expr(code: &str, ty: &str, id: &str) -> String {

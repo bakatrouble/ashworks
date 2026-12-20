@@ -1,4 +1,4 @@
-//! Remaining watcher shapes (FLEX-147): static-class member-call
+//! Remaining watcher shapes: static-class member-call
 //! bases, wildcard-imported statics, cast/call inners with
 //! unresolvable receivers, XML qualified selectors and predicate
 //! calls, and sibling-class receivers — all against the synthetic

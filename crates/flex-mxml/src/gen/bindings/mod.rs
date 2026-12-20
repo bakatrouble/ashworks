@@ -5,8 +5,8 @@
 //! sources, and the function form (source- and destination-type-directed
 //! like `getDestinationTypeName`) otherwise. Watcher trees live in the
 //! companion `_WatcherSetupUtil` file the reference also emits; the main
-//! file only wires `_watcherSetupUtil` (that companion is not emitted
-//! yet — tracked in `spike-mxml-gen.md`).
+//! file only wires `_watcherSetupUtil` (that companion is not
+//! emitted yet).
 
 use super::names::binding_dest_type;
 use super::{Codegen, Emitter};

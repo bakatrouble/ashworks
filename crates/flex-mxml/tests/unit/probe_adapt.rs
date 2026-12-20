@@ -101,7 +101,7 @@ fn document_language_namespace_matches_analyzer_accessor() {
     // `WebServiceAnalyzer.getLanguageNamespace` delegates to the
     // document; the Rust `Document` carries the first declared
     // language namespace. (The numeric `getDocumentVersion` arm has
-    // no Rust equivalent — see probe-adaptation.md.)
+    // no Rust equivalent.)
     let doc2009 = parse(&format!("<s:Application {SPARK} {FX}/>")).unwrap();
     assert_eq!(
         doc2009.language_namespace.as_deref(),
@@ -167,7 +167,7 @@ fn named_event_handler_uses_id_chain_arm() {
     // `EventHandler.getDocumentFunctionName` id arm:
     // `"__" + model.id + "_" + event`. The halo descriptor path
     // wires a named child's handler exactly that way. (Anonymous
-    // parent-chain/index naming diverges — probe-adaptation.md.)
+    // parent-chain/index naming diverges.)
     let doc = parse(&format!(
         "<mx:VBox {MX}><mx:Button id=\"outer\" label=\"x\" click=\"handler()\"/></mx:VBox>"
     ))

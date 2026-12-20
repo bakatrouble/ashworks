@@ -18,7 +18,7 @@ pub(crate) const MX_NS: &str = MX;
 
 /// `fx:Object` / `mx:Object` (`parseObject` in full `Grammar.jj`) is
 /// not a component: `<fx:Object a="1"/>` is an anonymous object
-/// literal. The spike parser types it as a generic `Component` (no
+/// literal. The parser types it as a generic `Component` (no
 /// `Lang::Object` yet); the emitter re-discovers it here so both
 /// spellings still generate correctly (the 2006 spelling resolves
 /// through the same `parseAnonymousObject` path in the reference).

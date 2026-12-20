@@ -193,7 +193,7 @@ impl Codegen<'_> {
     }
 
     /// Class-level `[Bindable]` events of the document class chain
-    /// (the root base class view Java inherits metadata from).
+    /// (the root base class view Java inherits metadata).
     pub(super) fn doc_class_events(&self) -> Vec<(String, bool)> {
         self.component_info_for(&self.root_class)
             .map_or_else(Vec::new, |info| class_events(&info))

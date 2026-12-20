@@ -6,8 +6,8 @@
 //! snapshot under `tests/snapshots/gen/interface/blessed/<name>.as`.
 //! The `include` line uses a stable placeholder (the reference stamps
 //! the source path plus script offsets), and import order is traversal
-//! order (the reference iterates a hash set); both are documented in
-//! `spike-mxml-gen.md` and pinned by these goldens.
+//! order (the reference iterates a hash set); both are pinned
+//! by these goldens.
 
 #![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
@@ -19,7 +19,7 @@ use flex_mxml::r#gen::PackageClassCheck;
 use flex_mxml::{GenOptions, generate_interface, parse};
 
 /// Package dir at run time (`CARGO_MANIFEST_DIR` is set by cargo
-/// test/nextest; never bake it at compile time — FLEX-262).
+/// test/nextest; never bake it at compile time —).
 /// Fallback for direct binary execution: nearest cwd ancestor
 /// holding a `Cargo.toml`.
 fn manifest_dir() -> PathBuf {

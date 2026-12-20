@@ -3,7 +3,7 @@
 //! parent (`ArrayElementWatcher.java:40-52`, `XMLWatcher.java`).
 //! The probe's `InvalidStateAttributeUsage` arm (includeIn on a
 //! language tag) diverges in the port — recorded in
-//! `docs/workflow/probe-adaptation.md`.
+//! .
 
 use flex_mxml::{GenOptions, generate, parse};
 

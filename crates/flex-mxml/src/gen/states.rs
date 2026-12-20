@@ -265,7 +265,7 @@ impl Codegen<'_> {
     }
 
     /// `___Class_TagN_event` for the document root (the same shape
-    /// `root_attr` names base root handlers with).
+    /// `root_attr` names base root handlers).
     fn root_event_name(&self, event: &str) -> String {
         format!(
             "___{}_{}{}_{}",

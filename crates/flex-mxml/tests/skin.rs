@@ -12,7 +12,7 @@ use std::path::PathBuf;
 use flex_mxml::skin::{SkinFlags, generate_skin};
 
 /// Package dir at run time (`CARGO_MANIFEST_DIR` is set by cargo
-/// test/nextest; never bake it at compile time — FLEX-262).
+/// test/nextest; never bake it at compile time —).
 /// Fallback for direct binary execution: nearest cwd ancestor
 /// holding a `Cargo.toml`.
 fn manifest_dir() -> PathBuf {

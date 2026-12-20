@@ -1,4 +1,4 @@
-//! FLEX-30 residue (items 5 and 8): `<s:states>` initializer typing
+//!  residue (items 5 and 8): `<s:states>` initializer typing
 //! (`AbstractBuilder.processPropertyText`/`processRValueNodes`,
 //! AbstractBuilder.java:754-787,917-968) and qualified-attribute
 //! resolution (`AttributeHandler.invoke` AttributeHandler.java:38-69 +
@@ -35,7 +35,7 @@ fn node_ns_id_alone_assigns_id_property() {
 
 #[test]
 fn node_ns_id_alongside_plain_id_accepted() {
-    // The exact FLEX-30 probe shape: distinct expanded names
+    // The exact probe shape: distinct expanded names
     // (`{spark}id` property vs `{ }id` special registration).
     let generated = code(&doc("<s:Button s:id=\"a\" id=\"b\"/>"));
     assert!(generated.contains("temp.id = \"a\";"), "{generated}");
@@ -105,7 +105,7 @@ fn node_ns_include_in_is_not_a_state_filter() {
 
 #[test]
 fn states_text_alongside_state_is_object_rvalue() {
-    // The exact FLEX-30 probe shape: text counts as an `Object`
+    // The exact probe shape: text counts as an `Object`
     // rvalue in the multiple-rvalue Array-coercion dispatch.
     let errs = errors(&doc("<s:states>hello<s:State name=\"x\"/></s:states>"));
     assert_eq!(errs.len(), 1, "{errs:?}");

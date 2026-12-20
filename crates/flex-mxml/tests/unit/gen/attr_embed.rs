@@ -65,7 +65,7 @@ fn embed_mangled_name_hashes_args_only() {
     // Java `AtEmbed.createMangledName` (`AtEmbed.java:353-398`) XORs
     // `attrs.hashCode()` with the resolved file's canonical-path hash
     // (`AtEmbed.java:362-370`). The port drops the resolved-file term
-    // (FLEX-167): it adds no within-document discrimination beyond the
+    //: it adds no within-document discrimination beyond the
     // source string already in the carrier base, and its suffix is
     // downstream-masked (golden-harness `EMBED-MANGLED-HASH`) precisely
     // because the Java term is bless-machine-specific. The suffix is

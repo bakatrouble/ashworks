@@ -5,7 +5,7 @@
 //! blocks on them. This module is the same shape as an emitter: the
 //! [`SkinFlags`] struct is the template context, [`generate_skin`] the
 //! template body, owning every byte — no template engine (see
-//! `docs/workflow/spike-templates.md`).
+//!).
 //!
 //! The flags come from the `SkinExtension`/`HostComponent` analysis phase
 //! in the full port; here they are supplied directly, exactly as the
@@ -75,7 +75,7 @@ pub fn skin_options(flags: &SkinFlags) -> GenOptions {
 }
 
 /// Render the skin class (`SkinClass.vm` body) to AS3 text,
-/// composed from genco-as3 items (FLEX-284 round 3): `PackageItem`
+/// composed from genco-as3 items (round 3): `PackageItem`
 /// plus `ClassItem` plus member items, rendered once. The deltas
 /// vs the manual line emitter are formatting-only (verified by
 /// whitespace-stripped snapshot equality): `implements` shares the

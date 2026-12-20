@@ -47,7 +47,7 @@ pub(super) fn split_pred_sides(content: &str) -> Option<Vec<String>> {
             '(' | '[' => depth += 1,
             ')' | ']' => depth -= 1,
             _ if depth == 0 => {
-                // Conditional (`cond ? a : b`): Java evaluates the
+                // Conditional (`cond ? a: b`): Java evaluates the
                 // condition and both branches under the same resets;
                 // `::` qualified names never split.
                 let ternary = (c == '?')

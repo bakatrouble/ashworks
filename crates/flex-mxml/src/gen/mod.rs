@@ -4,8 +4,8 @@
 //! (`flex2/compiler/mxml/gen/ClassDef.vm` + the `ClassDefLib.vm`
 //! `emit*` macros it calls, fed by `ImplementationCompiler.parse1` →
 //! `DocumentBuilder` → `MxmlDocument`) for the parser subset in
-//! [`crate::parser`], following the locked verdict in
-//! `docs/workflow/spike-templates.md`: one shared [`Emitter`] (buffer +
+//! [`crate::parser`], following the locked verdict:
+//! one shared [`Emitter`] (buffer +
 //! line counter + line-map log) plus `emit_*` functions over the typed
 //! [`crate::dom`] — no Askama, no Tera.
 //!
@@ -28,14 +28,14 @@
 //! (see [`GenError`]).
 //!
 //! Deliberate simplifications vs `mxmlc` (full list in
-//! `docs/workflow/spike-mxml-gen.md`):
+//!):
 //!
 //! * no `InterfaceDef.vm` skeleton pass; states beyond `name` use a
 //!   shorthand `AddItems` approximation; no companion `WatcherSetupUtil`
 //!   / `_binding-generated` files (main-file watcher setup only);
-//! * no real line mappings — the DOM carries no line numbers yet (see
-//!   `spike-mxml.md` open question 3), so every `embed_text` call site
-//!   passes `0` and records nothing.
+//! * no real line mappings — the DOM carries no line numbers
+//!   yet, so every `embed_text` call site passes `0` and records
+//!   nothing.
 
 use crate::dom::Document;
 use crate::parser::ParseError;
@@ -128,7 +128,7 @@ pub enum GenError {
     },
     /// No ActionScript class is known for this tag. The real compiler
     /// resolves these through manifests + the builder/type-table phase;
-    /// the spike only knows the built-in table in [`component_class`].
+    /// only the built-in table in [`component_class`] is known.
     #[error("cannot resolve component type for <{qualified}>")]
     UnresolvedType { qualified: String },
     /// Root in an MXML 1/2 macromedia namespace (`checkMxmlNamespace`,
@@ -212,7 +212,7 @@ impl From<ParseError> for GenError {
 
 /// What class to generate. Package/class normally derive from the source
 /// path (`DocumentInfo`: package from relative path, class from short
-/// name); the spike takes them explicitly since there is no compiler
+/// name); they are taken explicitly since there is no compiler
 /// context yet.
 ///
 /// `source_path` feeds the `Source:` header line in the generated
@@ -311,7 +311,8 @@ pub fn parse_and_generate(source: &str, opts: &GenOptions) -> Result<Generated, 
     generate(&doc, opts)
 }
 
-/// `ImplementationCompiler.generateImplementation` for the spike subset:
+/// `ImplementationCompiler.generateImplementation` for the
+/// supported subset:
 /// DOM → AS3 class text.
 pub fn generate(doc: &Document, opts: &GenOptions) -> Result<Generated, GenError> {
     let mut r#gen = Codegen::new(opts);

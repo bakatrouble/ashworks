@@ -2,7 +2,7 @@
 //! `Grammar.jj` subset parser, typed `dom`, hand-rolled `gen` emitters,
 //! and the `SkinClass.vm` skin emitter.
 //!
-//! Template verdict (locked in `docs/workflow/spike-templates.md`): no
+//! Template verdict (locked): no
 //! template engine — emitters own every byte via `Emitter::push_line`.
 //!
 //! Status: `dom` + subset parser + DOM→AS3 emitters for the core subset
@@ -10,8 +10,7 @@
 //! 5-argument bindings, component instantiation, Script blocks, states
 //! with `includeIn`/`excludeFrom`, `fx:Style` → `_StylesInit`,
 //! `_document`/`moduleFactory`/`initialize()` wiring). Skin classes via
-//! [`skin`]. No builders, no analyzers yet. Grammar coverage:
-//! `docs/workflow/spike-mxml.md`; codegen coverage: `spike-mxml-gen.md`.
+//! [`skin`]. No builders, no analyzers yet.
 
 pub mod dom;
 pub mod r#gen;

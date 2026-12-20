@@ -1,14 +1,14 @@
 //! Genco-as3 rendering for generated signature/leaf surfaces
-//! (FLEX-30 follow-ups 2/4; FLEX-284 fallback removal): items and
+//! (follow-ups 2/4; fallback removal): items and
 //! `genco::quote!` templates render one logical line (or one
 //! supporting-function definition) and callers push the rendered
 //! lines through the shared `Emitter` (line counting and mappings
 //! unchanged). The manual `format!` fallbacks are deleted: render
 //! failure yields an empty string, which the suite surfaces loudly
-//! (FLEX-231 `compiler-core/codegen/genco_render` precedent).
+//! (`compiler-core/codegen/genco_render` precedent).
 //!
 //! Enumerated delta vs the pre-genco manual shapes: type-colon
-//! spacing (`name : Ty` / `() : Ret` becomes `name: Ty` / `(): Ret`,
+//! spacing (`name: Ty` / `(): Ret` becomes `name: Ty` / `(): Ret`,
 //! the genco author's spaced-after-colon default) on item-rendered
 //! declarations. Line structure is preserved: brace on its own line
 //! (`open_brace_new_line`), tab indentation where the templates
@@ -34,7 +34,7 @@ fn options() -> genco_as3::FormatOptions {
     }
 }
 
-/// Render a whole token stream (the `Emitter` buffer, FLEX-284):
+/// Render a whole token stream (the `Emitter` buffer):
 /// lines are raw-newline terminated inside the stream, so the
 /// output ends with a newline when any line was pushed.
 /// Formatting failure yields an empty string.
@@ -137,7 +137,7 @@ pub(crate) fn indented(indent: &str, item: Tokens) -> Tokens {
 }
 
 /// Render one supporting-function definition (`private function
-/// {name}() : {ret}` + braced raw body lines). Empty on failure.
+/// {name}(): {ret}` + braced raw body lines). Empty on failure.
 pub(super) fn support_def_lines(def: &SupportDef) -> Vec<String> {
     let mut body = Tokens::new();
     for line in &def.body {

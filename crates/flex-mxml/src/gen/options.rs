@@ -11,7 +11,7 @@ pub struct GenOptions {
     /// keeps the reference's single-document rejection.
     pub package_classes: Option<PackageClassCheck>,
     /// Component type table for attribute validation (`None` keeps the
-    /// unchecked spike behavior: every attribute lowers blindly).
+    /// unchecked behavior: every attribute lowers blindly).
     pub component_model: Option<std::sync::Arc<dyn super::model::ComponentModel>>,
     /// Absolute path of the MXML document for `@font-face` embed
     /// params (`_file`/`_resolvedSource` + the mangled-name hash).

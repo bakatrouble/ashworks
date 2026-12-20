@@ -244,7 +244,7 @@ fn finish_inline_unit(
 /// (`createInlineComponentUnit`, `InterfaceCompiler.java:
 /// 1418-1473`) and, when it carries an `id`, the `_i` ClassFactory
 /// declaration assigning the typed member (the reference emits
-/// `public var <id> : mx.core.ClassFactory` initialized by
+/// `public var <id>: mx.core.ClassFactory` initialized by
 /// `_Host_ClassFactoryN_i()`).
 pub(crate) fn declaration_inline_unit(
     codegen: &mut Codegen<'_>,

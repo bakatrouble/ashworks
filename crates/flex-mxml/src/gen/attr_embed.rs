@@ -17,7 +17,7 @@
 //!
 //! Java additionally XORs the resolved file's canonical-path hash into
 //! the hash (`AtEmbed.java:362-370`; `LocalFile.java:184-187`). The port
-//! drops that term entirely (FLEX-167): within one document the
+//! drops that term entirely: within one document the
 //! resolved path adds no discrimination beyond the source string
 //! already in the carrier base, and the suffix is masked downstream
 //! (golden-harness `EMBED-MANGLED-HASH`) precisely because the Java

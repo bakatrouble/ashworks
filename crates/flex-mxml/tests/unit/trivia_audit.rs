@@ -1,11 +1,11 @@
-//! Trivia-retention audit for FLEX-21 slice 1 (see
-//! `docs/workflow/formatter-linter.md`).
+//! Trivia-retention audit for  (see
+//!).
 //!
 //! These tests pin the *current* MXML DOM behaviour as evidence: the
 //! DOM is not lossless (comments and PIs are dropped or reduced to
 //! payload strings, whitespace-only text vanishes, entities are
 //! decoded, quote style and self-closing form are not recorded), so
-//! slice 1 does not format MXML. Text that survives (notably CDATA
+//! does not format MXML. Text that survives (notably CDATA
 //! script bodies) is kept verbatim.
 
 use flex_mxml::{Attribute, Node, parse};

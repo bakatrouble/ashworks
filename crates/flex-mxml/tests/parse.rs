@@ -126,7 +126,7 @@ fn trailing_content_errors() {
 
 #[test]
 fn vector_element_parses() {
-    // The spike subset used to reject `<fx:Vector>`; the MXML parity
+    // The supported subset used to reject `<fx:Vector>`; the MXML parity
     // work implements `parseVector`, so it now parses to a `Vector`
     // node (valid documents like `v08-primitives` depend on it).
     // `type` stays required (`VectorTypeRequired`), like the reference.

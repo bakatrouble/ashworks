@@ -1,5 +1,5 @@
 //! Normalized-equivalence pins for the genco-as3 signature
-//! surfaces (FLEX-30 follow-up 2): migrated member-var and
+//! surfaces: migrated member-var and
 //! support-def signature lines differ from the pre-migration
 //! manual shapes ONLY by type-colon spacing (space before `:`
 //! removed; genco author default keeps space after), with line

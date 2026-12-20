@@ -1,5 +1,5 @@
 //! Ancestry/metadata resolution replacing exact class/function-name
-//! tables (FLEX-68): synthetic census rows drive emission, never the
+//! tables: synthetic census rows drive emission, never the
 //! class or event name. Each test pairs a renamed synthetic class with
 //! census metadata that the old name-keyed branches would miss (or
 //! wrongly match).

@@ -325,8 +325,8 @@ impl Codegen<'_> {
             }
             match entry {
                 super::SupportEntry::Def(def) => {
-                    // Genco-as3 signature surface (FLEX-30 follow-up
-                    // 2, FLEX-284 fallback removal). Every line
+                    // Genco-as3 signature surface (follow-up
+                    // 2, fallback removal). Every line
                     // maps to the built element's line: in the
                     // reference AST mode (default) the factory AST
                     // nodes all carry the element position, so the

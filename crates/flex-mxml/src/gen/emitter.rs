@@ -1,4 +1,4 @@
-//! Shared output buffer (FLEX-284: genco `Tokens`, was `String`):
+//! Shared output buffer (genco `Tokens`, was `String`):
 //! owns every token via [`Emitter::raw_line`]/[`Emitter::push_tokens`],
 //! counts lines, and logs line mappings. Every emitter takes
 //! `&mut Emitter`.
@@ -51,7 +51,7 @@ impl Emitter {
         self.raw_line("");
     }
 
-    /// Emit genco tokens as one or more lines (FLEX-284): the
+    /// Emit genco tokens as one or more lines: the
     /// rendered line count advances the counter (multi-line items
     /// such as doc blocks count every rendered line), so mappings
     /// stay exact.

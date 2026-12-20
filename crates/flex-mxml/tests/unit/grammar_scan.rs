@@ -222,7 +222,7 @@ fn stray_service_tag_is_generic_component() {
     // Flex2 lex state, operation/request/method/arguments tokens are
     // downgraded to START_ELEMENT (the builder then cannot resolve
     // `<mx:operation>`), so the parser sees a generic component.
-    // FLEX-170: merged pair — both tag/placement shapes preserved
+    // merged pair — both tag/placement shapes preserved
     // (stray `<mx:operation>` under the root, stray `<mx:request>`
     // inside a component).
     for (source, tag) in [

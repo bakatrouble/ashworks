@@ -124,8 +124,8 @@ pub(super) fn parse_definition(cursor: &mut Cursor, open: Open) -> Result<Node, 
     })
 }
 
-/// `parsePrivate` (`Grammar.jj:932-942`): `( <SKIP_ELEMENT> |
-/// <CDATA> )*` between the Private tags. The scanner already dropped
+/// `parsePrivate` (`Grammar.jj:932-942`): `(<SKIP_ELEMENT> |
+/// <CDATA>)*` between the Private tags. The scanner already dropped
 /// every element token inside the subtree (`LEX_FLEX2_PRIVATE`,
 /// `MxmlScanner.java:300-313`), so only character-data tokens can
 /// appear here; the production discards them and the DOM keeps an

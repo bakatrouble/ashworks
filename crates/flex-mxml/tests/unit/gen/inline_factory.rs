@@ -9,7 +9,7 @@
 //! (`mx:Tree` itemRenderer) and non-`itemRenderer` factory properties
 //! (`mx:itemEditor`) previously degraded to `null`, dropping the
 //! inline units and their whole dependency closure
-//! (`MXItemRendererTests.mxml` payload divergence, FLEX-35).
+//! (`MXItemRendererTests.mxml` payload divergence).
 
 use std::collections::HashSet;
 use std::sync::Arc;

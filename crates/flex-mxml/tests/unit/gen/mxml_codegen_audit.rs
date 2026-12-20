@@ -1,4 +1,4 @@
-//! FLEX-30 MXML codegen audit fixes (2026-12-15): manifest rows,
+//!  MXML codegen audit fixes (2026-12-15): manifest rows,
 //! state-name validation, nested `fx:Declarations`/Library
 //! restrictions, primitive `key` attributes, text-run initializers,
 //! typed named-property emission, and anonymous-object primitives.

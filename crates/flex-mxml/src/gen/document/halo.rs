@@ -155,7 +155,7 @@ impl Codegen<'_> {
 
     /// One root attribute onto `target` (shared by both paths):
     /// `parseRootAttributes` specials (DocumentBuilder.java:944-1180),
-    /// state overrides (FLEX-79), bindings, events, styles, properties.
+    /// state overrides, bindings, events, styles, properties.
     pub(crate) fn root_attr(&mut self, target: &str, attr: &Attribute, line: u32) {
         let info = self.component_info_for(&self.root_class);
         let info = info.as_ref();

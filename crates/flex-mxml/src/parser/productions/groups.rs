@@ -74,7 +74,8 @@ pub(super) fn parse_declarations(cursor: &mut Cursor, open: &Open) -> Result<Nod
     })
 }
 
-/// `parseState`: design-layer / faceless / UI children (spike subset).
+/// `parseState`: design-layer / faceless / UI children (supported
+/// subset).
 pub(super) fn parse_state(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
     let expected_lang = open.lang;

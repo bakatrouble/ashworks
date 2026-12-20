@@ -8,7 +8,7 @@
 //! `manifest.rs` (`mx.controls.*`) would mis-resolve these locals
 //! to nonexistent classes.
 //!
-//! Generated from the SDK XML (2026-12-15 audit, FLEX-30): each const
+//! Generated from the SDK XML (2026-12-15 audit): each const
 //! groups the ids whose manifest class is `<package>.<id>`; ids whose
 //! class suffix differs (`HTTPOperation`, `*Operation`) are explicit
 //! arms. The duplicate `UIComponent` row maps to the same class both

@@ -3,7 +3,7 @@
 //!
 //! Each case mirrors a fabricated exit-code case: with a model present,
 //! the lowering collects positioned `ValidationError`s instead of
-//! emitting blindly; without one the unchecked spike behavior stays.
+//! emitting blindly; without one the unchecked behavior stays.
 
 use flex_mxml::r#gen::{ComponentInfo, ComponentModel, GenError, PropertyInfo, ValidationError};
 use flex_mxml::{GenOptions, generate, parse};
@@ -257,7 +257,8 @@ fn excluded_style_rejected() {
 
 #[test]
 fn no_model_keeps_unchecked_lowering() {
-    // Without a component model the spike behavior stays: everything
+    // Without a component model the unchecked behavior stays:
+    // everything
     // lowers blindly, no validation errors.
     let code = generate(
         &doc("<s:Button id=\"b1\" noSuchProp=\"1\"/>").unwrap(),

@@ -5,7 +5,8 @@
 //! generic components), and the `productions` module holds the
 //! `Grammar.jj` productions of the same name. Tokens are fused straight
 //! into [`crate::dom`] nodes — the Java `MxmlVisitor` / `SyntaxTreeBuilder`
-//! split comes back with the builder layer, which is out of spike scope.
+//! split comes back with the builder layer, which is out of
+//! scope for this subset parser.
 
 mod checks;
 mod cursor;

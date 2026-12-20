@@ -10,11 +10,11 @@ use crate::dom::Node;
 /// node kinds, prefixed (namespaced) elements/attributes, or any
 /// binding-expression braces.
 ///
-/// Rendered through genco-xml `Element`/`Text` items (FLEX-30
+/// Rendered through genco-xml `Element`/`Text` items (
 /// genco adoption): attribute values and text are XML-escaped
 /// on emit where the manual writer interpolated them raw, so
 /// values containing `&`/`<`/`"` now serialize to parseable
-/// XML with identical DOM meaning (see docs/workflow/
+/// XML with identical DOM meaning (see
 /// mxml-gencode.md). Gates and paired-element form unchanged.
 pub(super) fn ser_xml_node(node: &Node) -> Option<String> {
     fn tokens(node: &Node) -> Option<genco_xml::Tokens> {
