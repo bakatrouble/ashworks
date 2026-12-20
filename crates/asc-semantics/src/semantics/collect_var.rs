@@ -45,7 +45,7 @@ impl CollectVisitor<'_> {
                 let at_package = self.resolver.scopes[target.0].kind == ScopeKind::Package;
                 if at_package {
                     self.resolver
-                        .check_conflict_var(file, target, b.name, b.span);
+                        .check_conflict_var(file, target, b.name, b.span, false);
                 } else if seen_here.insert(b.name.to_string()) {
                     self.resolver
                         .check_dup_var(file, target, b.name, b.span, b.id);

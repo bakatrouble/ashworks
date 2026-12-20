@@ -2,14 +2,12 @@
 
 use super::core::{Resolver, Use, UseKind};
 use super::deps::DefinitionCatalog;
-use super::symbols::{Binding, BindingKind, Diagnostic, Scope, ScopeId, ScopeKind, Severity};
+use super::symbols::{BindingKind, Diagnostic, Scope, ScopeId, ScopeKind, Severity};
 use super::util::{after_dot, package_has};
 use crate::type_lattice::short_name;
 use crate::typed::{ClassCatalog, ClassView};
-use ash_asc_parser::ast::{
-    AssignOp, Expr, ExprKind, Selector, SelectorKind, TypeRef, UNNUMBERED_NODE,
-};
-use ash_asc_parser::{NodeId, diag::AscCode, lexer::Span};
+use ash_asc_parser::ast::{AssignOp, Expr, ExprKind, Selector, SelectorKind, TypeRef};
+use ash_asc_parser::{diag::AscCode, lexer::Span};
 use std::collections::HashMap;
 
 impl Resolver {
@@ -30,6 +28,7 @@ impl Resolver {
             file: Some(file),
             package,
             names: HashMap::new(),
+            static_names: HashMap::new(),
             wildcards: Vec::new(),
             class_name: None,
         });
@@ -62,24 +61,6 @@ impl Resolver {
             }
         }
         scope
-    }
-
-    pub(crate) fn bind(&mut self, scope: ScopeId, name: &str, kind: BindingKind, span: Span) {
-        self.bind_node(scope, name, kind, span, UNNUMBERED_NODE);
-    }
-
-    /// [`Self::bind`] with the declaring node's identity.
-    pub(crate) fn bind_node(
-        &mut self,
-        scope: ScopeId,
-        name: &str,
-        kind: BindingKind,
-        span: Span,
-        node: NodeId,
-    ) {
-        self.scopes[scope.0]
-            .names
-            .insert(name.to_string(), Binding { kind, span, node });
     }
 
     /// Record a declared type for a `var`/`const`/`param`/`catch` binding.
@@ -140,7 +121,7 @@ impl Resolver {
     ) -> Option<(ScopeId, BindingKind)> {
         loop {
             let s = &self.scopes[scope.0];
-            if let Some(binding) = s.names.get(name) {
+            if let Some(binding) = s.lookup_any(name) {
                 return Some((scope, binding.kind.clone()));
             }
             scope = s.parent?;
@@ -212,7 +193,7 @@ impl Resolver {
             if s.kind == ScopeKind::With {
                 return true;
             }
-            if let Some(binding) = s.names.get(name) {
+            if let Some(binding) = s.lookup_any(name) {
                 match &binding.kind {
                     BindingKind::Import { path, .. } => {
                         if self.import_ok(ash_asc_parser::ast::ImportPath::parse(path), catalog) {
@@ -352,7 +333,7 @@ impl Resolver {
     pub(crate) fn binds_name(&self, mut scope: ScopeId, name: &str) -> bool {
         loop {
             let s = &self.scopes[scope.0];
-            if s.names.contains_key(name) {
+            if s.lookup_any(name).is_some() {
                 return true;
             }
             match s.parent {

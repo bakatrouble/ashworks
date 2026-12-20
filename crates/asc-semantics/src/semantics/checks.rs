@@ -89,6 +89,7 @@ impl Resolver {
             member_namespace(&f.attrs).to_string(),
             f.is_getter,
             f.is_setter,
+            f.attrs.has_modifier(ash_asc_parser::ast::Modifiers::STATIC),
         );
         // Node identity, not span: a revisit of this same
         // `FunctionDef` node (pre-bind + collect) has the same

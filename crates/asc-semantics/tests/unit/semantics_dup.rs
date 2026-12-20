@@ -169,6 +169,47 @@ fn member_plain_fn_over_var_reports_override_then_dup() {
 }
 
 #[test]
+fn static_and_instance_var_same_name_no_conflict() {
+    // Static and instance members live in separate trait
+    // sets (Java ASC class/instance builders): same-name
+    // static+instance vars coexist without a conflict.
+    let resolution = resolve_one(
+        "package {\npublic class C1 { public static var v:int = 0; public var v:int = 1; public function C1() {} }\n}\n",
+    );
+    let all = messages(&resolution);
+    assert!(
+        !all.iter().any(|(m, _, _)| m.contains("conflict exists")),
+        "{all:?}"
+    );
+}
+
+#[test]
+fn static_var_duplicate_still_conflicts() {
+    let resolution = resolve_one(
+        "package {\npublic class C2 { public static var v:int = 0; public static var v:int = 1; public function C2() {} }\n}\n",
+    );
+    let all = messages(&resolution);
+    assert!(
+        all.iter()
+            .any(|(m, _, _)| m.contains("conflict exists with definition v")),
+        "{all:?}"
+    );
+}
+
+#[test]
+fn static_and_instance_function_same_name_no_dup() {
+    let resolution = resolve_one(
+        "package {\npublic class C3 { public static function f():int { return 1; } public function f():int { return 2; } public function C3() {} }\n}\n",
+    );
+    let all = messages(&resolution);
+    assert!(
+        !all.iter()
+            .any(|(m, _, _)| m.contains("Duplicate function definition")),
+        "{all:?}"
+    );
+}
+
+#[test]
 fn member_fn_before_var_reports_only_conflict() {
     // Sequential order: the later var conflicts; the earlier function
     // does not retroactively duplicate against the not-yet-bound var.

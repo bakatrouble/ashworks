@@ -165,7 +165,7 @@ pub(crate) struct ClassCtx {
 
 /// Duplicate-function lookup key: `(scope, name, namespace,
 /// getter, setter)` — a name lookup within a scope.
-pub(crate) type FuncDeclKey = (ScopeId, Symbol, String, bool, bool);
+pub(crate) type FuncDeclKey = (ScopeId, Symbol, String, bool, bool, bool);
 
 /// Builds scopes and symbol tables over any number of sources, then
 /// resolves. Mirrors `FlowAnalyzer` fa_part1 + `resolveInheritance`.
@@ -313,6 +313,7 @@ impl Resolver {
             file: None,
             package: None,
             names: HashMap::new(),
+            static_names: HashMap::new(),
             wildcards: Vec::new(),
             class_name: None,
         };
@@ -323,6 +324,7 @@ impl Resolver {
                     kind: BindingKind::Builtin,
                     span: Span::default(),
                     node: ash_asc_parser::ast::UNNUMBERED_NODE,
+                    is_static: false,
                 },
             );
         }

@@ -123,7 +123,7 @@ impl Resolver {
         };
         loop {
             let s = &self.scopes[scope.0];
-            if let Some(binding) = s.names.get(qname.local().as_str())
+            if let Some(binding) = s.lookup_any(qname.local().as_str())
                 && matches!(&binding.kind, BindingKind::Import { path, .. } if normalize_qname(path) == prefix)
             {
                 return true;

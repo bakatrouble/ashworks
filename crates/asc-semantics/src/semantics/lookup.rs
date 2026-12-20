@@ -179,12 +179,16 @@ impl Resolver {
             let scope = &self.scopes[id.0];
             let binding_file = scope.file.unwrap_or(file);
             let mut names: Vec<&String> = scope.names.keys().collect();
+            names.extend(scope.static_names.keys());
             names.sort();
+            names.dedup();
             for name in names {
                 if offered.contains(name) {
                     continue;
                 }
-                let binding = &scope.names[name];
+                let Some(binding) = scope.lookup_any(name) else {
+                    continue;
+                };
                 if matches!(binding.kind, BindingKind::Builtin) {
                     continue;
                 }
@@ -310,7 +314,7 @@ impl Resolver {
     /// the scope table; `file` is the use's/declaration's file,
     /// which is the binding's own file for every non-global scope).
     pub(super) fn binding_hit(&self, name: &str, scope: ScopeId, file: usize) -> SymbolHit {
-        let binding = self.scopes[scope.0].names.get(name);
+        let binding = self.scopes[scope.0].lookup_any(name);
         let (kind, span) = binding.map_or_else(
             || (BindingKind::Builtin, Span::default()),
             |b| (b.kind.clone(), b.span),

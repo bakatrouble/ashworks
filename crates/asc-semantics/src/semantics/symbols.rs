@@ -1,9 +1,12 @@
 //! Semantics: Symbol tables and diagnostics.
 
 use ash_asc_parser::NodeId;
+use ash_asc_parser::ast::UNNUMBERED_NODE;
 use ash_asc_parser::diag::AscCode;
 use ash_asc_parser::lexer::Span;
 use std::collections::HashMap;
+
+use super::core::Resolver;
 
 /// Diagnostic severity.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -71,6 +74,11 @@ pub struct Binding {
     /// from a declaration; `UNNUMBERED_NODE` for builtins and
     /// other synthetic bindings without a unique node.
     pub node: NodeId,
+    /// Static class member: lives in the class-object trait
+    /// set, separate from instance traits (Java ASC uses
+    /// distinct class/instance builders, so a static and an
+    /// instance member may share a name without conflict).
+    pub is_static: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -99,12 +107,33 @@ pub(crate) struct Scope {
     /// Nearest enclosing package name (inherited at creation).
     pub(crate) package: Option<String>,
     pub(crate) names: HashMap<String, Binding>,
+    /// Static class members by name (class scopes only;
+    /// separate from instance members in `names`).
+    pub(crate) static_names: HashMap<String, Binding>,
     /// `import a.b.*` visible in this scope.
     pub(crate) wildcards: Vec<WildcardImport>,
     /// Class name when this is a [`ScopeKind::Class`] scope (set by
     /// collection): lets check-time bare member access walk the enclosing
     /// class chain exactly like a `this.` receiver.
     pub(crate) class_name: Option<String>,
+}
+
+impl Scope {
+    /// Binding for `name` in the map matching `is_static`
+    /// (instance/package bindings when false).
+    pub(crate) fn lookup(&self, name: &str, is_static: bool) -> Option<&Binding> {
+        if is_static {
+            self.static_names.get(name)
+        } else {
+            self.names.get(name)
+        }
+    }
+
+    /// Either-kind binding for `name`, instance first
+    /// (bare-name resolution preference).
+    pub(crate) fn lookup_any(&self, name: &str) -> Option<&Binding> {
+        self.names.get(name).or_else(|| self.static_names.get(name))
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -197,5 +226,49 @@ impl Resolution {
         self.diagnostics
             .iter()
             .filter(|d| d.severity == Severity::Warning)
+    }
+}
+
+impl Resolver {
+    pub(crate) fn bind(&mut self, scope: ScopeId, name: &str, kind: BindingKind, span: Span) {
+        self.bind_node(scope, name, kind, span, UNNUMBERED_NODE);
+    }
+
+    /// [`Self::bind`] with the declaring node's identity.
+    pub(crate) fn bind_node(
+        &mut self,
+        scope: ScopeId,
+        name: &str,
+        kind: BindingKind,
+        span: Span,
+        node: NodeId,
+    ) {
+        self.bind_node_kind(scope, name, kind, span, node, false);
+    }
+
+    /// [`Self::bind_node`] with member kind: static class
+    /// members bind in the scope's static map, separate
+    /// from instance members.
+    pub(crate) fn bind_node_kind(
+        &mut self,
+        scope: ScopeId,
+        name: &str,
+        kind: BindingKind,
+        span: Span,
+        node: NodeId,
+        is_static: bool,
+    ) {
+        let binding = Binding {
+            kind,
+            span,
+            node,
+            is_static,
+        };
+        let s = &mut self.scopes[scope.0];
+        if is_static {
+            s.static_names.insert(name.to_string(), binding);
+        } else {
+            s.names.insert(name.to_string(), binding);
+        }
     }
 }

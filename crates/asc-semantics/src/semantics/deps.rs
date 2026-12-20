@@ -199,7 +199,7 @@ impl Resolver {
             if scoped.kind == ScopeKind::With {
                 return None;
             }
-            if let Some(binding) = scoped.names.get(name) {
+            if let Some(binding) = scoped.lookup_any(name) {
                 match &binding.kind {
                     BindingKind::Import { path, .. } => {
                         let candidate = normalize_qname(path);

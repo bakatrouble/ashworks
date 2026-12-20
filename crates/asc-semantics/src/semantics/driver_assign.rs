@@ -146,7 +146,7 @@ impl Resolver {
             if s.kind == ScopeKind::With {
                 return true;
             }
-            if let Some(binding) = s.names.get(name) {
+            if let Some(binding) = s.lookup_any(name) {
                 let implicit = self.implicit_globals.contains(&(scope, name_sym));
                 match &binding.kind {
                     super::symbols::BindingKind::Import { path, .. } if !implicit => {

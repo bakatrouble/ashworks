@@ -13,8 +13,13 @@ use ash_asc_parser::visit::Visit as _;
 impl Resolver {
     /// The existing definition binding for `name` in `scope`, when it is
     /// a definition kind (class/interface/function/var/const/namespace).
-    fn existing_def(&self, scope: ScopeId, name: &str) -> Option<&super::symbols::Binding> {
-        self.scopes[scope.0].names.get(name).filter(|b| {
+    fn existing_def(
+        &self,
+        scope: ScopeId,
+        name: &str,
+        is_static: bool,
+    ) -> Option<&super::symbols::Binding> {
+        self.scopes[scope.0].lookup(name, is_static).filter(|b| {
             matches!(
                 b.kind,
                 BindingKind::Class
@@ -40,7 +45,7 @@ impl Resolver {
         name_span: Span,
     ) {
         let dup = self
-            .existing_def(scope, name)
+            .existing_def(scope, name, false)
             .is_some_and(|b| b.span.offset < name_span.offset);
         if dup {
             self.diagnostics.push(Diagnostic {
@@ -68,7 +73,7 @@ impl Resolver {
         name: &str,
         name_span: Span,
     ) {
-        let Some(existing) = self.existing_def(scope, name) else {
+        let Some(existing) = self.existing_def(scope, name, false) else {
             return;
         };
         if existing.span.offset >= name_span.offset {
@@ -104,19 +109,22 @@ impl Resolver {
     /// Error when a `var`/`const` name duplicates a definition already
     /// bound in the same scope at package/class level (`A conflict
     /// exists with definition X in namespace internal.` at the repeated
-    /// name, mirroring the reference).
+    /// name, mirroring the reference). Static and instance class
+    /// members live in separate trait sets (Java ASC class/instance
+    /// builders), so only a same-kind duplicate conflicts.
     pub(crate) fn check_conflict_var(
         &mut self,
         file: usize,
         scope: ScopeId,
         name: ash_ids::Symbol,
         span: Span,
+        is_static: bool,
     ) {
         if self.implicit_globals.contains(&(scope, name)) {
             return;
         }
         let dup = self
-            .existing_def(scope, name.as_str())
+            .existing_def(scope, name.as_str(), is_static)
             .is_some_and(|b| b.span.offset < span.offset);
         if dup {
             self.diagnostics.push(Diagnostic {
@@ -141,7 +149,8 @@ impl Resolver {
             return;
         };
         let name_span = f.name_span.unwrap_or(f.span);
-        let existing = self.existing_def(scope, name).filter(|b| {
+        let is_static = f.attrs.has_modifier(ash_asc_parser::ast::Modifiers::STATIC);
+        let existing = self.existing_def(scope, name, is_static).filter(|b| {
             b.span.offset < name_span.offset && !matches!(b.kind, BindingKind::Function)
         });
         let Some(existing) = existing else {
@@ -185,7 +194,7 @@ impl Resolver {
         name: &str,
         name_span: Span,
     ) {
-        let Some(existing) = self.existing_def(scope, name).cloned() else {
+        let Some(existing) = self.existing_def(scope, name, false).cloned() else {
             return;
         };
         if existing.span.offset >= name_span.offset {
