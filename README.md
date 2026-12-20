@@ -1,18 +1,109 @@
-# flex-sdk-rs
+# ashworks
 
-A Rust port of the Apache Flex SDK 4.16.1 compiler and tools:
-`mxmlc`, `compc`, `asc`, `asdoc`, the modern `flex` CLI, the `ffdec`
-SWF decompiler, SWF/SWC inspection utilities, and more.
+> once there was a flash. now all that's left is ash.
+
+ashworks is a Rust toolchain for Adobe Flash and Apache Flex projects.
+It compiles ActionScript 3 and MXML to SWF and SWC, takes SWF files
+back apart into readable sources, and ships the editor and debugging
+tools around them, as a set of native command-line programs with no
+JVM.
+
+It started as a port of the Apache Flex SDK 4.16.1 compiler and tools
+and still speaks the same command-line language, so existing build
+scripts keep working.
+
+## What you get
+
+- **Compilers.** `mxmlc` and `compc` for applications and libraries,
+  plus the AIR variants `amxmlc` and `acompc`. Also `asc`, `asdoc`,
+  `digest`, `swcdepends`, `copylocale`, `fontswf`, `fdb`, `asformat`
+  and `aslint`.
+- **A modern CLI.** `flex` wraps the classic pipelines with
+  `flex.toml` projects, shell completions and rustc-style diagnostics
+  (source line, underlined span, notes), with `--json` and
+  `--diagnostics-format` for tooling. Every legacy tool is also
+  reachable as a `flex` subcommand.
+- **A decompiler.** `ffdec` turns a SWF into a loose XFL project or
+  plain AS3 sources. It is a port of the JPEXS FFDec library.
+- **An ActionScript 2 compiler.** The `flex-as2` crate compiles AS2
+  to AVM1 SWFs. It is derived from the Rascal compiler.
+- **Editor and debugger support.** `flex-lsp` is a language server
+  for AS3 and MXML. `flex debug --ws` exposes the debugger over a
+  local WebSocket.
+- **Inspection utilities.** `swf-inspect`, `swc-inspect`,
+  `abc-verify` and `abc-transplant`.
+
+## Compatibility
+
+The reference behaviour is Apache Flex SDK **4.16.1**. The aim is the
+same command-line options, diagnostics, exit codes and SWF/SWC output
+that other tools can consume. It is **not** byte-identical output:
+semantic equivalence is the bar, so volatile stamps and other
+non-behavioural byte differences can occur. See
+[Differences from the Java tools](book/src/differences-from-java.md).
+
+Compiling real applications needs a Flex framework directory
+(`frameworks/` from an Apache Flex SDK 4.16.1 installation), passed
+with `--flexlib` or found through `FLEX_HOME`. The SDK itself is not
+included.
+
+## Build
+
+You need Rust 1.100 or newer.
+
+```sh
+cargo build --release -p flex-sdk-cli -p flex-cli -p ffdec-cli \
+            -p swf-inspect-cli -p abc-verify -p abc-transplant-cli -p flex-lsp-cli
+```
+
+The binaries land in `target/release/`. The classic compilers are
+built under `-cli` names (`mxmlc-cli`, `compc-cli`, `amxmlc-cli`,
+`acompc-cli`); rename or symlink them if your scripts expect the
+classic names. See [Install and build](book/src/install.md).
+
+## Quick start
+
+```sh
+export FLEX_HOME=/path/to/apache-flex-sdk-4.16.1-bin
+
+cat > Hello.as <<'EOF'
+package {
+    import flash.display.Sprite;
+    public class Hello extends Sprite {
+        public function Hello() { trace("hello"); }
+    }
+}
+EOF
+
+mxmlc-cli --flexlib "$FLEX_HOME/frameworks" -output Hello.swf Hello.as
+```
+
+Or with the modern CLI:
+
+```sh
+flex build --flexlib "$FLEX_HOME/frameworks" -o Hello.swf Hello.as
+```
+
+The [Quickstart](book/src/quickstart.md) also covers an MXML
+application and a library.
 
 ## Documentation
 
-User documentation is an mdBook in [`book/`](book/) — start with
-[`book/src/introduction.md`](book/src/introduction.md), or build it:
+User documentation is an mdBook in [`book/`](book/). Start with the
+[introduction](book/src/introduction.md), or build it:
 
 ```sh
 scripts/book.sh          # builds to book/book/ (git-ignored)
 scripts/book.sh serve    # local mdBook dev server
 ```
 
-Internal contributor notes live under `docs/workflow/`; start with
+Contributor notes live under `docs/workflow/`; start with
 `AGENTS.md` and `docs/workflow/current-state.md`.
+
+## License
+
+Apache-2.0, except the decompiler stack (`ffdec-lib`, the `ffdec`
+CLI and `abc-transplant`), which is LGPL-3.0-or-later because it
+ports JPEXS FFDec code. The `flex-as2` crate carries Apache-2.0
+headers and a notice for the Rascal code it derives from. See
+`LICENSE` and `NOTICE`.
