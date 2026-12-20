@@ -4,11 +4,11 @@
 //! mapped field; reject cases compare the structured error
 //! kind and variable name extracted from the oracle's line.
 
+use flex_compiler::compc::args::CompcArgs;
 use flex_config_table_spike::buffer::ParseError;
 use flex_config_table_spike::legacy::parse_legacy;
 use flex_config_table_spike::table::PROTOTYPE_TABLE;
 use flex_config_table_spike::view::PrototypeView;
-use flex_compiler::compc::args::CompcArgs;
 
 fn argv(raw: &[&str]) -> Vec<String> {
     raw.iter().map(std::string::ToString::to_string).collect()

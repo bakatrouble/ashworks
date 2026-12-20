@@ -1,7 +1,7 @@
 //! The option-table row type. Every field here exists because at
 //! least one production `#[flex(...)]` attribute (or one behaviour
 //! the derive+runtime pair exhibits today) needs it; see the
-//! inventory in `docs/workflow/config-option-table.md` for the
+//! inventory in for the
 //! per-key counts and example fields.
 
 /// The Rust field shape a row accepts, mirroring the derive's
@@ -61,7 +61,7 @@ pub enum Merge {
     /// Lists extend with deduplication (`compiler.keep-as3-metadata`).
     UnionList,
     /// Lists replace when the upper layer is non-empty
-    /// (`compiler.locale`, FLEX-163).
+    /// (`compiler.locale`).
     ReplaceListWhenNonEmpty,
 }
 

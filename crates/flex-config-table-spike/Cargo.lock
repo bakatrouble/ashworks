@@ -41,6 +41,7 @@ version = "0.1.0"
 dependencies = [
  "abc-core",
  "asc-parser",
+ "asc-semantics",
  "flex-ids",
  "serde",
  "thiserror",
@@ -78,6 +79,17 @@ name = "allocator-api2"
 version = "0.2.22"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "57b212daf2e827b1ccdd778b7eb48ba433e58cb0e4f27b43cd6b7a608425a014"
+
+[[package]]
+name = "annotate-snippets"
+version = "0.12.18"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0258346f92c78dbc5b336b9a5b27c64447aa10643bc64e651db2edb145361564"
+dependencies = [
+ "anstyle",
+ "memchr",
+ "unicode-width",
+]
 
 [[package]]
 name = "anstream"
@@ -165,6 +177,7 @@ dependencies = [
  "chumsky",
  "flex-ids",
  "logos",
+ "serde",
  "thiserror",
 ]
 
@@ -174,6 +187,8 @@ version = "0.1.0"
 dependencies = [
  "asc-parser",
  "flex-ids",
+ "flex-source",
+ "serde",
 ]
 
 [[package]]
@@ -682,19 +697,41 @@ dependencies = [
 ]
 
 [[package]]
+name = "flex-as2"
+version = "0.1.0"
+dependencies = [
+ "chumsky",
+ "flex-source",
+ "indexmap",
+ "logos",
+ "serde",
+ "swf",
+ "thiserror",
+]
+
+[[package]]
 name = "flex-as3"
 version = "0.1.0"
 dependencies = [
+ "abc",
  "asc-frontend",
  "flex-css",
  "flex-ids",
+ "flex-media",
  "flex-mxml",
+ "flex-prelink",
+ "flex-resolve",
+ "flex-swc",
+ "genco-as3",
+ "rayon",
+ "swf",
 ]
 
 [[package]]
 name = "flex-cli-kit"
 version = "0.1.0"
 dependencies = [
+ "annotate-snippets",
  "rayon",
  "serde_json",
 ]
@@ -706,11 +743,12 @@ dependencies = [
  "abc",
  "asc-frontend",
  "clap",
+ "flex-as2",
  "flex-as3",
  "flex-cli-kit",
- "flex-compiler-core",
  "flex-config",
  "flex-config-derive",
+ "flex-driver",
  "flex-ids",
  "flex-linker",
  "flex-media",
@@ -721,31 +759,6 @@ dependencies = [
  "serde",
  "swf",
  "toml",
-]
-
-[[package]]
-name = "flex-compiler-core"
-version = "0.1.0"
-dependencies = [
- "abc",
- "asc-frontend",
- "flex-as3",
- "flex-css",
- "flex-ids",
- "flex-media",
- "flex-mxml",
- "flex-swc",
- "flex-xfl",
- "flex-xfl-compile",
- "genco",
- "genco-as3",
- "genco-xml",
- "notify",
- "postcard",
- "rayon",
- "serde",
- "signal-hook",
- "swf",
 ]
 
 [[package]]
@@ -790,6 +803,30 @@ dependencies = [
  "precomputed-hash",
  "selectors",
  "thiserror",
+]
+
+[[package]]
+name = "flex-driver"
+version = "0.1.0"
+dependencies = [
+ "abc",
+ "asc-frontend",
+ "flex-as3",
+ "flex-ids",
+ "flex-media",
+ "flex-mxml",
+ "flex-prelink",
+ "flex-resolve",
+ "flex-xfl",
+ "flex-xfl-compile",
+ "genco",
+ "genco-as3",
+ "notify",
+ "postcard",
+ "rayon",
+ "serde",
+ "signal-hook",
+ "swf",
 ]
 
 [[package]]
@@ -850,6 +887,40 @@ dependencies = [
  "serde",
  "thiserror",
 ]
+
+[[package]]
+name = "flex-prelink"
+version = "0.1.0"
+dependencies = [
+ "asc-frontend",
+ "flex-css",
+ "flex-ids",
+ "flex-media",
+ "flex-mxml",
+ "flex-resolve",
+ "flex-swc",
+ "genco",
+ "genco-as3",
+ "genco-xml",
+ "rayon",
+]
+
+[[package]]
+name = "flex-resolve"
+version = "0.1.0"
+dependencies = [
+ "abc",
+ "asc-frontend",
+ "flex-ids",
+ "flex-mxml",
+ "flex-swc",
+ "rayon",
+ "serde",
+]
+
+[[package]]
+name = "flex-source"
+version = "0.1.0"
 
 [[package]]
 name = "flex-swc"
@@ -1131,6 +1202,8 @@ checksum = "79f7d9f3c5adb32b20c91a75e49ba642d67cf8a0c3df7432e685f2bfefa14b78"
 dependencies = [
  "equivalent",
  "hashbrown 0.17.2",
+ "serde",
+ "serde_core",
 ]
 
 [[package]]
@@ -2299,6 +2372,12 @@ name = "unicode-vo"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b1d386ff53b415b7fe27b50bb44679e2cc4660272694b7b6f3326d8480823a94"
+
+[[package]]
+name = "unicode-width"
+version = "0.2.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ca718471876992059f251e33aafc334346ada08042b7661dd1fe313a9bced557"
 
 [[package]]
 name = "usvg"

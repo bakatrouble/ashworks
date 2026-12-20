@@ -1,8 +1,8 @@
-//! FLEX-307 spike: a data-driven option table driving four front
+//!  spike: a data-driven option table driving four front
 //! ends (legacy Java argv, modern clap, flat TOML, env) into one
 //! [`ConfigBuffer`], plus a typed read view. Spike code only: not
 //! wired into any CLI, not a workspace member (see Cargo.toml and
-//! `docs/workflow/config-option-table.md`).
+//!).
 //!
 //! The table rows in [`table`] are transcribed from the current
 //! `#[derive(FlexConfig)]` definitions for compc `Toggles` +

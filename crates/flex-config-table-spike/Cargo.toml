@@ -5,7 +5,7 @@ edition = "2024"
 rust-version = "1.100"
 license = "Apache-2.0"
 publish = false
-description = "FLEX-307 spike: data-driven option table prototype (not production code)"
+description = "Data-driven option table prototype (not production code)"
 
 [workspace] # standalone: never part of the parent virtual workspace (see test/fuzz/Cargo.toml)
 

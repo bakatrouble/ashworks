@@ -10,7 +10,7 @@ use crate::def::OptionDef;
 
 /// Which layer set a value. Precedence order is declaration
 /// order: `Default < File < Toml < Env < Cli`
-/// (`docs/workflow/config-crate.md`, "Precedence").
+/// ("Precedence").
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Source {
     Default,
