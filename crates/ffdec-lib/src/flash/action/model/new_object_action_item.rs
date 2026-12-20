@@ -7,6 +7,7 @@
 //! landed (6e-110); identifier printing uses the identity
 //! stand-in.
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -116,21 +117,16 @@ impl GraphTargetItem for NewObjectActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
-        out.append("new ");
-        out.append(print_identifier(&to_string_no_quotes_text(
+        let name = print_identifier(&to_string_no_quotes_text(
             self.object_name.as_ref(),
             local_data,
-        )));
-        out.append("(");
-        for (index, arg) in self.arguments.iter().enumerate() {
-            if index > 0 {
-                out.append(",");
-            }
-            out.append(arg.tokens(local_data).into_as2());
-        }
-        out.append(")");
-        ItemTokens::As2(out)
+        ));
+        let args_toks: Vec<genco_lang_as2::Tokens> = self
+            .arguments
+            .iter()
+            .map(|arg| arg.tokens(local_data).into_as2())
+            .collect();
+        ItemTokens::As2(quote!(new $name($(for arg in args_toks join (,) => $arg))))
     }
 
     fn has_side_effect(&self) -> bool {

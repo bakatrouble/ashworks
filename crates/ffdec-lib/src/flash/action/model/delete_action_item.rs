@@ -8,6 +8,7 @@
 //! prints the bare-property branch (Java would NPE in
 //! `visit`/`getNeededSources` on a null object).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -132,8 +133,6 @@ impl GraphTargetItem for DeleteActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
-        out.append("delete ");
         if let Some(object) = &self.object
             && As2ClassMemberScope::can_shorten(
                 object.as_ref(),
@@ -141,49 +140,46 @@ impl GraphTargetItem for DeleteActionItem {
                 local_data,
             )
         {
-            out.append(append_no_quotes_tokens(self.property_name.as_ref(), local_data).into_as2());
-            return ItemTokens::As2(out);
+            let name_toks =
+                append_no_quotes_tokens(self.property_name.as_ref(), local_data).into_as2();
+            return ItemTokens::As2(quote!(delete $name_toks));
         }
         if let Some(object) = &self.object {
-            out.append(append_no_quotes_tokens(object.as_ref(), local_data).into_as2());
+            let object_toks = append_no_quotes_tokens(object.as_ref(), local_data).into_as2();
             let direct_string = self
                 .property_name
                 .as_any()
                 .downcast_ref::<DirectValueActionItem>()
                 .is_some_and(super::direct_value_action_item::DirectValueActionItem::is_string);
-            if direct_string
+            let tail: genco_lang_as2::Tokens = if direct_string
                 && is_valid_name(
                     &to_string_no_quotes_text(self.property_name.as_ref(), local_data),
                     &[],
-                )
-            {
-                out.append(".");
-                out.append(
-                    append_no_quotes_tokens(self.property_name.as_ref(), local_data).into_as2(),
-                );
+                ) {
+                let name_toks =
+                    append_no_quotes_tokens(self.property_name.as_ref(), local_data).into_as2();
+                quote!(.$name_toks)
             } else {
-                out.append("[");
-                out.append(self.property_name.tokens(local_data).into_as2());
-                out.append("]");
-            }
-            return ItemTokens::As2(out);
+                let name_toks = self.property_name.tokens(local_data).into_as2();
+                quote!([$name_toks])
+            };
+            return ItemTokens::As2(quote!(delete $object_toks$tail));
         }
-        let wrap = self.property_name.get_precedence() > self.get_precedence();
-        if wrap {
-            out.append("(");
-        }
-        if is_valid_name(
+        let inner: genco_lang_as2::Tokens = if is_valid_name(
             &to_string_no_quotes_text(self.property_name.as_ref(), local_data),
             &[],
         ) {
-            out.append(append_no_quotes_tokens(self.property_name.as_ref(), local_data).into_as2());
+            append_no_quotes_tokens(self.property_name.as_ref(), local_data).into_as2()
         } else {
-            out.append(self.property_name.tokens(local_data).into_as2());
-        }
-        if wrap {
-            out.append(")");
-        }
-        ItemTokens::As2(out)
+            self.property_name.tokens(local_data).into_as2()
+        };
+        let inner: genco_lang_as2::Tokens =
+            if self.property_name.get_precedence() > self.get_precedence() {
+                quote!(($inner))
+            } else {
+                inner
+            };
+        ItemTokens::As2(quote!(delete $inner))
     }
 
     fn has_side_effect(&self) -> bool {

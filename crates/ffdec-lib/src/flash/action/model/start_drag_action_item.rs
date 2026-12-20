@@ -8,6 +8,7 @@
 //! constraints (Java `Double.compare` on a null result
 //! would NPE).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -191,7 +192,6 @@ impl GraphTargetItem for StartDragActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
         let literal_constrain = self
             .constrain
             .as_any()
@@ -210,11 +210,10 @@ impl GraphTargetItem for StartDragActionItem {
                 .constrain
                 .get_result()
                 .is_some_and(|result| to_number_as2(&result).to_bits() == 0.0f64.to_bits());
-        out.append("startDrag");
-        out.append("(");
-        out.append(self.target.tokens(local_data).into_as2());
-        out.append(",");
-        out.append(self.lock_center.tokens(local_data).into_as2());
+        let mut args_toks: Vec<genco_lang_as2::Tokens> = vec![
+            self.target.tokens(local_data).into_as2(),
+            self.lock_center.tokens(local_data).into_as2(),
+        ];
         if !constrain_zero {
             for item in [
                 self.x1.as_ref(),
@@ -225,12 +224,10 @@ impl GraphTargetItem for StartDragActionItem {
             .into_iter()
             .flatten()
             {
-                out.append(",");
-                out.append(item.tokens(local_data).into_as2());
+                args_toks.push(item.tokens(local_data).into_as2());
             }
         }
-        out.append(")");
-        ItemTokens::As2(out)
+        ItemTokens::As2(quote!(startDrag($(for arg in args_toks join (,) => $arg))))
     }
 
     fn has_side_effect(&self) -> bool {

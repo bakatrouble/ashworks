@@ -8,6 +8,7 @@
 //! dropped (no plain-core writer equivalent); `Return`
 //! accepts an optional value (Java null value slot).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -124,17 +125,13 @@ impl GraphTargetItem for ReturnActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
         match self.value() {
-            None => {
-                out.append("return");
-            }
+            None => ItemTokens::As2(quote!(return)),
             Some(value) => {
-                out.append("return ");
-                out.append(value.tokens(local_data).into_as2());
+                let value_toks = value.tokens(local_data).into_as2();
+                ItemTokens::As2(quote!(return $value_toks))
             }
         }
-        ItemTokens::As2(out)
     }
 
     fn is_compile_time(&self) -> bool {
@@ -268,10 +265,8 @@ impl GraphTargetItem for ThrowActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
-        out.append("throw ");
-        out.append(self.value().tokens(local_data).into_as2());
-        ItemTokens::As2(out)
+        let value_toks = self.value().tokens(local_data).into_as2();
+        ItemTokens::As2(quote!(throw $value_toks))
     }
 
     fn has_side_effect(&self) -> bool {

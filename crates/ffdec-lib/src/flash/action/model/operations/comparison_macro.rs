@@ -93,9 +93,7 @@ macro_rules! comparison_item {
             }
 
             fn tokens(&self, local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens {
-                let mut out = genco_lang_as2::Tokens::new();
-                out.append(self.bin.tokens_binary(local_data).into_as2());
-                crate::graph::item_tokens::ItemTokens::As2(out)
+                self.bin.tokens_binary(local_data)
             }
 
             fn is_compile_time(&self) -> bool {
@@ -270,9 +268,7 @@ macro_rules! comparison_item {
             }
 
             fn tokens(&self, local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens {
-                let mut out = genco_lang_as2::Tokens::new();
-                out.append(self.bin.tokens_binary(local_data).into_as2());
-                crate::graph::item_tokens::ItemTokens::As2(out)
+                self.bin.tokens_binary(local_data)
             }
 
             fn is_compile_time(&self) -> bool {

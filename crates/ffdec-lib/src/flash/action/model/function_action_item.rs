@@ -6,6 +6,7 @@
 //! empty (Java fallback); highlight/function hooks
 //! dropped; scope swap runs on a cloned `LocalData`.
 
+use genco::quote;
 use std::any::Any;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -223,14 +224,12 @@ impl FunctionActionItem {
         if self.is_setter && fname.starts_with("__set__") {
             fname = fname[7..].to_string();
         }
-        let mut out = genco_lang_as2::Tokens::new();
-        out.append(" ");
-        if is_valid_name(&fname, &[]) {
-            out.append(&fname);
+        let text = if is_valid_name(&fname, &[]) {
+            fname
         } else {
-            out.append(print_identifier(&fname));
-        }
-        crate::graph::item_tokens::ItemTokens::As2(out)
+            print_identifier(&fname)
+        };
+        crate::graph::item_tokens::ItemTokens::As2(quote!($[' ']$text))
     }
 }
 
@@ -281,46 +280,44 @@ impl GraphTargetItem for FunctionActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
         let _name = self.printed_name(local_data);
-        out.append("function");
-        if self.is_getter {
-            out.append(" get");
-        }
-        if self.is_setter {
-            out.append(" set");
-        }
-        if self.calculated_function_name.is_some() || !self.function_name.is_empty() {
-            out.append(self.function_name_tokens(local_data).into_as2());
-        }
-        out.append("(");
-        for (index, pname) in self.param_names.iter().enumerate() {
-            if index > 0 {
-                out.append(", ");
-            }
-            let resolved = if pname.is_empty() {
-                match &self.param_registers {
-                    Some(registers) => registers
-                        .get(index)
-                        .map_or_else(String::new, |reg| RegisterNumber::new(*reg).translate()),
-                    None => RegisterNumber::new(
-                        self.reg_start + i32::try_from(index).unwrap_or(i32::MAX),
-                    )
-                    .translate(),
-                }
+        let kind_toks: Option<genco_lang_as2::Tokens> = match (self.is_getter, self.is_setter) {
+            (true, true) => Some(quote!($[' ']get$[' ']set)),
+            (true, false) => Some(quote!($[' ']get)),
+            (false, true) => Some(quote!($[' ']set)),
+            (false, false) => None,
+        };
+        let name_toks: Option<genco_lang_as2::Tokens> =
+            if self.calculated_function_name.is_some() || !self.function_name.is_empty() {
+                Some(self.function_name_tokens(local_data).into_as2())
             } else {
-                pname.clone()
+                None
             };
-            if is_valid_name(&resolved, &[]) {
-                out.append(&resolved);
-            } else {
-                out.append(print_identifier(&resolved));
-            }
-        }
-        out.append(")");
-        out.append("{");
-        out.indent();
-        out.push();
+        let params: Vec<String> = self
+            .param_names
+            .iter()
+            .enumerate()
+            .map(|(index, pname)| {
+                let resolved = if pname.is_empty() {
+                    match &self.param_registers {
+                        Some(registers) => registers
+                            .get(index)
+                            .map_or_else(String::new, |reg| RegisterNumber::new(*reg).translate()),
+                        None => RegisterNumber::new(
+                            self.reg_start + i32::try_from(index).unwrap_or(i32::MAX),
+                        )
+                        .translate(),
+                    }
+                } else {
+                    pname.clone()
+                };
+                if is_valid_name(&resolved, &[]) {
+                    resolved
+                } else {
+                    print_identifier(&resolved)
+                }
+            })
+            .collect();
         // Java scope swap (forFunction) around the body.
         let mut owned = local_data.clone();
         let scoped = owned
@@ -328,11 +325,14 @@ impl GraphTargetItem for FunctionActionItem {
             .as_ref()
             .map(|s| s.for_function(self));
         owned.as2_class_member_scope = scoped;
-        out.append(Graph::graph_to_tokens(&self.actions, &owned).into_as2());
-        out.unindent();
-        out.push();
-        out.append("}");
-        ItemTokens::As2(out)
+        let body_toks = Graph::graph_to_tokens(&self.actions, &owned).into_as2();
+        ItemTokens::As2(quote! {
+            function$kind_toks$name_toks($(for p in &params join (, ) => $p)) {
+                $(ref toks { toks.indent(); }) $['\r']
+                $body_toks
+                $(ref toks { toks.unindent(); }) $['\r']
+            }
+        })
     }
 
     fn get_result(&self) -> Option<EcmaValue> {

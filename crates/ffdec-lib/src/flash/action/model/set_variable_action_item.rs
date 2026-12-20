@@ -9,6 +9,7 @@
 //! dependency-set cycle guard is dropped (port box
 //! trees cannot cycle).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -173,34 +174,28 @@ impl GraphTargetItem for SetVariableActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
         if self.is_valid_name(local_data) || self.result_needed() {
             let name_text = self
                 .name
                 .as_any()
                 .downcast_ref::<DirectValueActionItem>()
                 .map_or_default(|item| item.to_string_no_quotes(local_data));
-            out.append(print_identifier(&name_text));
-            if let Some(operator) = &self.compound_operator {
-                out.append(" ");
-                out.append(operator);
-                out.append("= ");
-                if let Some(compound) = &self.compound_value {
-                    out.append(compound.tokens(local_data).into_as2());
-                }
-                return ItemTokens::As2(out);
-            }
-            out.append(" = ");
-            out.append(self.value().tokens(local_data).into_as2());
-        } else {
-            out.append("set");
-            out.append("(");
-            out.append(self.name.tokens(local_data).into_as2());
-            out.append(",");
-            out.append(self.value().tokens(local_data).into_as2());
-            out.append(")");
+            let printed = print_identifier(&name_text);
+            let tail: genco_lang_as2::Tokens = if let Some(operator) = &self.compound_operator {
+                let value_toks: Option<genco_lang_as2::Tokens> = self
+                    .compound_value
+                    .as_ref()
+                    .map(|compound| compound.tokens(local_data).into_as2());
+                quote!($[' ']$operator= $value_toks)
+            } else {
+                let value_toks = self.value().tokens(local_data).into_as2();
+                quote!($[' ']= $value_toks)
+            };
+            return ItemTokens::As2(quote!($printed$tail));
         }
-        ItemTokens::As2(out)
+        let name_toks = self.name.tokens(local_data).into_as2();
+        let value_toks = self.value().tokens(local_data).into_as2();
+        ItemTokens::As2(quote!(set($name_toks,$value_toks)))
     }
 
     fn is_compile_time(&self) -> bool {

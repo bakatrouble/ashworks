@@ -6,11 +6,11 @@
 //! Documented deviations: `spaceBeforeCallParenthesis`
 //! dropped (no plain-core writer equivalent).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
 use crate::graph::block::{Block, collect_breaks, collect_continues};
-use crate::graph::graph::Graph;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
@@ -97,19 +97,16 @@ impl GraphTargetItem for IfFrameLoadedActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
-        out.append("ifFrameLoaded");
-        out.append("(");
-        out.append(self.frame.tokens(local_data).into_as2());
-        out.append(")");
-        out.append("{");
-        out.indent();
-        out.push();
-        out.append(Graph::graph_to_tokens(&self.actions, local_data).into_as2());
-        out.unindent();
-        out.push();
-        out.append("}");
-        ItemTokens::As2(out)
+        let frame_toks = self.frame.tokens(local_data).into_as2();
+        let actions_toks =
+            crate::graph::graph::Graph::graph_to_tokens(&self.actions, local_data).into_as2();
+        ItemTokens::As2(quote! {
+            ifFrameLoaded($frame_toks) {
+                $(ref toks { toks.indent(); }) $['\r']
+                $actions_toks
+                $(ref toks { toks.unindent(); }) $['\r']
+            }
+        })
     }
 
     fn needs_semicolon(&self) -> bool {

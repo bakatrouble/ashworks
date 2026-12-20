@@ -15,6 +15,7 @@
 //! - `makePrintObfuscated` mutates owned clones of the
 //!   implements items (Java mutates in place).
 
+use genco::quote;
 use std::any::Any;
 use std::collections::HashSet;
 
@@ -173,28 +174,29 @@ impl ClassActionItem {
     }
 
     fn class_tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
-        out.append("class ");
-        out.append(append_no_quotes_tokens(self.class_name.as_ref(), local_data).into_as2());
-        if let Some(extends_op) = &self.extends_op {
-            out.append(" extends ");
-            out.append(append_no_quotes_tokens(extends_op.as_ref(), local_data).into_as2());
-        }
-        if !self.implements_op.is_empty() {
-            out.append(" implements ");
-            for (index, item) in self.implements_op.iter().enumerate() {
-                if index > 0 {
-                    out.append(", ");
-                }
-                let mut owned = item.clone_box();
-                make_print_obfuscated(owned.as_mut());
-                let stripped = without_global(owned.as_ref());
-                out.append(stripped.tokens(local_data).into_as2());
-            }
-        }
-        out.append("{");
-        out.indent();
-        out.push();
+        let name_toks = append_no_quotes_tokens(self.class_name.as_ref(), local_data).into_as2();
+        let extends_toks: Option<genco_lang_as2::Tokens> =
+            self.extends_op.as_ref().map(|extends_op| {
+                let extends_toks_inner =
+                    append_no_quotes_tokens(extends_op.as_ref(), local_data).into_as2();
+                quote!($[' ']extends $extends_toks_inner)
+            });
+        let implements_toks: Option<genco_lang_as2::Tokens> = if self.implements_op.is_empty() {
+            None
+        } else {
+            let items_toks: Vec<genco_lang_as2::Tokens> = self
+                .implements_op
+                .iter()
+                .map(|item| {
+                    let mut owned = item.clone_box();
+                    make_print_obfuscated(owned.as_mut());
+                    let stripped = without_global(owned.as_ref());
+                    stripped.tokens(local_data).into_as2()
+                })
+                .collect();
+            Some(quote!($[' ']implements $(for item in &items_toks join (, ) => $item)))
+        };
+        let mut member_toks: Vec<genco_lang_as2::Tokens> = Vec::new();
         for pass in 1..=2 {
             for (index, (key, value)) in self.traits.iter().enumerate() {
                 let is_function = value.as_ref().is_some_and(|item| {
@@ -204,33 +206,34 @@ impl ClassActionItem {
                 if (pass == 1 && is_function) || (pass == 2 && !is_function) {
                     continue;
                 }
-                if self.traits_static.get(index).copied().unwrap_or(false) {
-                    out.append("static ");
-                }
-                if let Some(function_value) = value {
-                    out.append(function_value.tokens(local_data).into_as2());
-                    out.push();
+                let is_static = self.traits_static.get(index).copied().unwrap_or(false);
+                let member_toks_inner: genco_lang_as2::Tokens = if let Some(function_value) = value
+                {
+                    let value_toks = function_value.tokens(local_data).into_as2();
+                    quote!($value_toks $['\r'])
                 } else {
-                    out.append("var ");
-                    out.append(print_identifier(&to_string_no_quotes_text(
-                        key.as_ref(),
-                        local_data,
-                    )));
-                    out.append(";");
-                    out.push();
-                }
+                    let printed =
+                        print_identifier(&to_string_no_quotes_text(key.as_ref(), local_data));
+                    quote!(var $printed; $['\r'])
+                };
+                let member_toks_inner: genco_lang_as2::Tokens = if is_static {
+                    quote!(static $member_toks_inner)
+                } else {
+                    member_toks_inner
+                };
+                member_toks.push(member_toks_inner);
             }
         }
         for name in &self.uninitialized_vars {
-            out.append("var ");
-            out.append(name);
-            out.append(";");
-            out.push();
+            member_toks.push(quote!(var $name; $['\r']));
         }
-        out.unindent();
-        out.push();
-        out.append("}");
-        ItemTokens::As2(out)
+        ItemTokens::As2(quote! {
+            class $name_toks$extends_toks$implements_toks {
+                $(ref toks { toks.indent(); }) $['\r']
+                $(for member in &member_toks => $member)
+                $(ref toks { toks.unindent(); }) $['\r']
+            }
+        })
     }
 }
 
@@ -270,7 +273,6 @@ impl GraphTargetItem for ClassActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
         let mut static_members: HashSet<String> = HashSet::new();
         for (index, (key, value)) in self.traits.iter().enumerate() {
             if self.traits_static.get(index).copied().unwrap_or(false) {
@@ -291,8 +293,7 @@ impl GraphTargetItem for ClassActionItem {
             self.class_name.as_ref(),
             static_members,
         ));
-        out.append(self.class_tokens(&owned).into_as2());
-        ItemTokens::As2(out)
+        ItemTokens::As2(quote!($(self.class_tokens(&owned).into_as2())))
     }
 
     fn needs_semicolon(&self) -> bool {

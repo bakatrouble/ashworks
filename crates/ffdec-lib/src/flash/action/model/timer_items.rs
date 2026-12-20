@@ -9,6 +9,7 @@
 //! `RandomNumberActionItem`. `spaceBeforeCallParenthesis`
 //! dropped.
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -68,10 +69,7 @@ impl GraphTargetItem for GetTimeActionItem {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
-        out.append("getTimer");
-        out.append("()");
-        ItemTokens::As2(out)
+        ItemTokens::As2(quote!(getTimer()))
     }
 
     fn get_result(&self) -> Option<EcmaValue> {
@@ -164,10 +162,7 @@ impl GraphTargetItem for GetVersionActionItem {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
-        out.append("getVersion");
-        out.append("()");
-        ItemTokens::As2(out)
+        ItemTokens::As2(quote!(getVersion()))
     }
 
     fn has_return_value(&self) -> bool {

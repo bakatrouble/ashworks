@@ -9,6 +9,7 @@
 //! set-type `getObject` dispatch covers the ported
 //! set-type items.
 
+use genco::quote;
 use std::any::Any;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -152,57 +153,50 @@ impl GraphTargetItem for ForInActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
-        let loop_id = self.loop_base.loop_ref.borrow().id;
-        if self.label_used.get() {
-            out.append("loop");
-            out.append(i32::try_from(loop_id).unwrap_or(i32::MAX).to_string());
-            out.append(":");
-            out.push();
-        }
-        out.append("for");
-        out.append("(");
-        if let Some(mut object_item) = set_type_object(self.variable_name.as_ref()) {
-            let is_define_register = self
-                .variable_name
-                .as_any()
-                .downcast_ref::<StoreRegisterActionItem>()
-                .is_some_and(|item| item.define);
-            if is_define_register {
-                out.append("var ");
-            }
-            if let Some(variable) = object_item
-                .as_any_mut()
-                .downcast_mut::<GetVariableActionItem>()
-            {
-                variable.print_obfuscated_name = true;
-            }
-            out.append(strip_quotes_tokens(object_item.as_ref(), local_data).into_as2());
-        }
-        out.append(" in ");
-        let wrap = self.enum_variable.get_precedence() > PRECEDENCE_PRIMARY;
-        if wrap {
-            out.append("(");
-        }
-        out.append(self.enum_variable.tokens(local_data).into_as2());
-        if wrap {
-            out.append(")");
-        }
-        out.append(")");
-        out.append("{");
-        out.indent();
-        out.push();
-        for command in &self.commands {
-            out.append(
+        let label_toks: Option<genco_lang_as2::Tokens> = if self.label_used.get() {
+            let loop_id = self.loop_base.loop_ref.borrow().id;
+            let loop_id = i32::try_from(loop_id).unwrap_or(i32::MAX).to_string();
+            Some(quote!($loop_id: $['\r']))
+        } else {
+            None
+        };
+        let var_toks: Option<genco_lang_as2::Tokens> = set_type_object(self.variable_name.as_ref())
+            .map(|mut object_item| {
+                let is_define_register = self
+                    .variable_name
+                    .as_any()
+                    .downcast_ref::<StoreRegisterActionItem>()
+                    .is_some_and(|item| item.define);
+                if let Some(variable) = object_item
+                    .as_any_mut()
+                    .downcast_mut::<GetVariableActionItem>()
+                {
+                    variable.print_obfuscated_name = true;
+                }
+                let object_toks = strip_quotes_tokens(object_item.as_ref(), local_data).into_as2();
+                if is_define_register {
+                    quote!(var $object_toks)
+                } else {
+                    object_toks
+                }
+            });
+        let enum_toks = self.enum_variable.tokens(local_data).into_as2();
+        let enum_toks: genco_lang_as2::Tokens =
+            if self.enum_variable.get_precedence() > PRECEDENCE_PRIMARY {
+                quote!(($enum_toks))
+            } else {
+                enum_toks
+            };
+        let commands_toks: Vec<genco_lang_as2::Tokens> = self
+            .commands
+            .iter()
+            .map(|command| {
                 crate::graph::graph_target_item::semicoloned_tokens(command.as_ref(), local_data)
-                    .into_as2(),
-            );
-            out.push();
-        }
-        out.unindent();
-        out.push();
-        out.append("}");
-        ItemTokens::As2(out)
+                    .into_as2()
+            })
+            .collect();
+        let for_toks: genco_lang_as2::Tokens = quote!(for($var_toks in $enum_toks) { $(ref toks { toks.indent(); }) $['\r'] $(for command in &commands_toks => $command $['\r']) $(ref toks { toks.unindent(); }) $['\r'] });
+        ItemTokens::As2(quote!($label_toks$for_toks))
     }
 
     fn needs_semicolon(&self) -> bool {

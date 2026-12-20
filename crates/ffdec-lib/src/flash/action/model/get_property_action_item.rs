@@ -10,6 +10,7 @@
 //! property index renders empty where Java would throw
 //! `ArrayIndexOutOfBoundsException`.
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -123,19 +124,12 @@ impl GraphTargetItem for GetPropertyActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
         let name = property_name(self.property_index);
         if is_empty_string(self.target.as_ref()) {
-            out.append(name);
-            return ItemTokens::As2(out);
+            return ItemTokens::As2(quote!($name));
         }
-        out.append("getProperty");
-        out.append("(");
-        out.append(self.target.tokens(local_data).into_as2());
-        out.append(", ");
-        out.append(name);
-        out.append(")");
-        ItemTokens::As2(out)
+        let target_toks = self.target.tokens(local_data).into_as2();
+        ItemTokens::As2(quote!(getProperty($target_toks, $name)))
     }
 
     fn has_return_value(&self) -> bool {

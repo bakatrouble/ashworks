@@ -156,16 +156,17 @@ macro_rules! string_extract_item {
             }
 
             fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-                let mut out = genco_lang_as2::Tokens::new();
-                out.append($printed);
-                out.append("(");
-                out.append(self.value().tokens(local_data).into_as2());
-                out.append(",");
-                out.append(self.index.tokens(local_data).into_as2());
-                out.append(",");
-                out.append(self.count.tokens(local_data).into_as2());
-                out.append(")");
-                ItemTokens::As2(out)
+                // Whole-template build lives in the shared
+                // helper (quote! interpolation is unavailable
+                // inside macro_rules on stable).
+                let args = [
+                    self.value().tokens(local_data).into_as2(),
+                    self.index.tokens(local_data).into_as2(),
+                    self.count.tokens(local_data).into_as2(),
+                ];
+                ItemTokens::As2(crate::flash::action::model::action_item::call_tokens(
+                    $printed, &args,
+                ))
             }
 
             fn get_result(&self) -> Option<EcmaValue> {

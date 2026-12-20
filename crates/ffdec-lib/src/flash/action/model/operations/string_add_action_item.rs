@@ -6,6 +6,7 @@
 //! `toSource` and missing-result stance as in
 //! `comparisons`).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -93,9 +94,7 @@ impl GraphTargetItem for StringAddActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
-        out.append(self.bin.tokens_binary(local_data).into_as2());
-        ItemTokens::As2(out)
+        ItemTokens::As2(quote!($(self.bin.tokens_binary(local_data).into_as2())))
     }
 
     fn is_compile_time(&self) -> bool {

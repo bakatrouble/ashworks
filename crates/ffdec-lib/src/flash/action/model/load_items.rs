@@ -130,15 +130,20 @@ macro_rules! load_like {
             }
 
             fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-                let mut out = genco_lang_as2::Tokens::new();
-                out.append($printed);
-                out.append("(");
-                out.append(self.url_string.tokens(local_data).into_as2());
-                out.append(",");
-                out.append(self.$second.tokens(local_data).into_as2());
-                out.append(method_suffix(self.method));
-                out.append(")");
-                ItemTokens::As2(out)
+                // Whole-template build lives in the shared
+                // helper (quote! interpolation is unavailable
+                // inside macro_rules on stable).
+                let args = [
+                    self.url_string.tokens(local_data).into_as2(),
+                    self.$second.tokens(local_data).into_as2(),
+                ];
+                ItemTokens::As2(
+                    crate::flash::action::model::action_item::call_suffix_tokens(
+                        $printed,
+                        &args,
+                        method_suffix(self.method),
+                    ),
+                )
             }
 
             fn has_side_effect(&self) -> bool {

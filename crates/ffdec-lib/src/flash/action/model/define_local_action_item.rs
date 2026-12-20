@@ -9,6 +9,7 @@
 //! `print_identifier`, as Java's obfuscated form does
 //! without deobfuscation data).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -142,8 +143,6 @@ impl GraphTargetItem for DefineLocalActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
-        out.append("var ");
         let invalid_direct_string = self
             .name
             .as_any()
@@ -152,16 +151,17 @@ impl GraphTargetItem for DefineLocalActionItem {
                 item.is_string()
                     && !is_valid_name(&item.to_string_no_quotes(local_data), NAME_EXCEPTIONS)
             });
-        if invalid_direct_string {
+        let name_toks: genco_lang_as2::Tokens = if invalid_direct_string {
             let text = self
                 .name
                 .as_any()
                 .downcast_ref::<DirectValueActionItem>()
                 .map_or_default(|item| item.to_string_no_quotes(local_data));
-            out.append(print_identifier(&text));
+            let printed = print_identifier(&text);
+            quote!($printed)
         } else {
-            out.append(strip_quotes_tokens(self.name.as_ref(), local_data).into_as2());
-        }
+            strip_quotes_tokens(self.name.as_ref(), local_data).into_as2()
+        };
         let undefined_direct = self.value().is_some_and(|value| {
             value
                 .as_any()
@@ -169,13 +169,12 @@ impl GraphTargetItem for DefineLocalActionItem {
                 .is_some_and(|item| matches!(item.value, PushValue::Undefined))
         });
         if self.value().is_none() || undefined_direct {
-            return ItemTokens::As2(out);
+            return ItemTokens::As2(quote!(var $name_toks));
         }
-        out.append(" = ");
-        if let Some(value) = self.value() {
-            out.append(value.tokens(local_data).into_as2());
-        }
-        ItemTokens::As2(out)
+        let value_toks = self
+            .value()
+            .map(|value| value.tokens(local_data).into_as2());
+        ItemTokens::As2(quote!(var $name_toks = $value_toks))
     }
 
     fn has_side_effect(&self) -> bool {

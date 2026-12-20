@@ -8,6 +8,7 @@
 //! `escape_action_script_string` (Java
 //! `Helper.escapeActionScriptString`).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -72,14 +73,18 @@ macro_rules! string_command {
             }
 
             fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-                let mut out = genco_lang_as2::Tokens::new();
-                out.append($printed);
-                // Java spaceBeforeCallParenthesis(1); shared with SetTarget
-                // (no upstream site; inert at shipped defaults).
-                out.append("(\"");
-                out.append(&escape_action_script_string(&self.$field));
-                out.append("\")");
-                ItemTokens::As2(out)
+                // Whole-template build lives in the shared
+                // helper (quote! interpolation is unavailable
+                // inside macro_rules on stable). Java
+                // spaceBeforeCallParenthesis(1); shared with
+                // SetTarget (no upstream site; inert at
+                // shipped defaults).
+                ItemTokens::As2(
+                    crate::flash::action::model::action_item::quoted_call_tokens(
+                        $printed,
+                        &escape_action_script_string(&self.$field),
+                    ),
+                )
             }
 
             fn has_side_effect(&self) -> bool {
@@ -190,12 +195,8 @@ impl GraphTargetItem for GotoFrameActionItem {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
-        out.append("gotoAndStop");
-        out.append("(");
-        out.append((self.frame + 1).to_string());
-        out.append(")");
-        ItemTokens::As2(out)
+        let frame = (self.frame + 1).to_string();
+        ItemTokens::As2(quote!(gotoAndStop($frame)))
     }
 
     fn has_side_effect(&self) -> bool {
@@ -296,18 +297,14 @@ impl GraphTargetItem for GetURLActionItem {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
-        out.append("getURL");
-        out.append("(\"");
-        out.append(escape_action_script_string(&self.url_string));
-        out.append("\"");
-        if !self.target_string.is_empty() {
-            out.append(", \"");
-            out.append(escape_action_script_string(&self.target_string));
-            out.append("\"");
-        }
-        out.append(")");
-        ItemTokens::As2(out)
+        let url_text = format!("\"{}\"", escape_action_script_string(&self.url_string));
+        let target_toks: Option<genco_lang_as2::Tokens> = if self.target_string.is_empty() {
+            None
+        } else {
+            let text = format!(", \"{}\"", escape_action_script_string(&self.target_string));
+            Some(quote!($text))
+        };
+        ItemTokens::As2(quote!(getURL($url_text$target_toks)))
     }
 
     fn has_side_effect(&self) -> bool {

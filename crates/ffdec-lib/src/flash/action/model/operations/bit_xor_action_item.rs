@@ -6,6 +6,7 @@
 //! `toSource` and missing-result stance as in
 //! `arithmetic`).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -103,7 +104,6 @@ impl GraphTargetItem for BitXorActionItem {
         reason = "Java Double.equals(4.294967295E9) exact-value check for the NOT pattern"
     )]
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
         let right_is_mask = self
             .binary_base()
             .right_side
@@ -113,24 +113,20 @@ impl GraphTargetItem for BitXorActionItem {
                 |item| matches!(&item.value, PushValue::Double(value) if *value == 4_294_967_295.0),
             );
         if right_is_mask {
-            out.append("~");
             let left_side_precedence = self.binary_base().left_side.get_precedence();
-            if left_side_precedence > PRECEDENCE_UNARY {
-                out.append("(");
-            }
-            out.append(
-                self.binary_base()
-                    .left_side
-                    .tokens_try_with(local_data, "", false)
-                    .into_as2(),
-            );
-            if left_side_precedence > PRECEDENCE_UNARY {
-                out.append(")");
-            }
-            return ItemTokens::As2(out);
+            let left_toks = self
+                .binary_base()
+                .left_side
+                .tokens_try_with(local_data, "", false)
+                .into_as2();
+            let left_toks: genco_lang_as2::Tokens = if left_side_precedence > PRECEDENCE_UNARY {
+                quote!(($left_toks))
+            } else {
+                left_toks
+            };
+            return ItemTokens::As2(quote!(~$left_toks));
         }
-        out.append(binary_bitwise_tokens(self.binary_base(), local_data).into_as2());
-        ItemTokens::As2(out)
+        ItemTokens::As2(quote!($(binary_bitwise_tokens(self.binary_base(), local_data).into_as2())))
     }
 
     fn is_compile_time(&self) -> bool {

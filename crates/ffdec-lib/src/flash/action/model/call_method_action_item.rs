@@ -8,6 +8,7 @@
 //! stand-in; Java `value instanceof Long` maps to
 //! `PushValue::Int`.
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -127,79 +128,69 @@ impl GraphTargetItem for CallMethodActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
-        if let Some(direct) = self
-            .method_name
-            .as_any()
-            .downcast_ref::<DirectValueActionItem>()
+        let head: genco_lang_as2::Tokens = if let Some(direct) =
+            self.method_name
+                .as_any()
+                .downcast_ref::<DirectValueActionItem>()
         {
             let blank_method = matches!(direct.value, PushValue::Undefined)
                 || matches!(&direct.value, PushValue::Str(text) if text.is_empty());
             if blank_method {
-                out.append(self.script_object.tokens(local_data).into_as2());
+                self.script_object.tokens(local_data).into_as2()
             } else if As2ClassMemberScope::can_shorten(
                 self.script_object.as_ref(),
                 self.method_name.as_ref(),
                 local_data,
             ) {
-                out.append(
-                    append_no_quotes_tokens(self.method_name.as_ref(), local_data).into_as2(),
-                );
+                append_no_quotes_tokens(self.method_name.as_ref(), local_data).into_as2()
             } else {
                 let long_object = self
                     .script_object
                     .as_any()
                     .downcast_ref::<DirectValueActionItem>()
                     .is_some_and(|item| matches!(item.value, PushValue::Int(_)));
-                if self.script_object.get_precedence() > self.get_precedence() || long_object {
-                    out.append("(");
-                    out.append(self.script_object.tokens(local_data).into_as2());
-                    out.append(")");
-                } else {
-                    out.append(self.script_object.tokens(local_data).into_as2());
-                }
+                let object_toks = self.script_object.tokens(local_data).into_as2();
+                let object_toks: genco_lang_as2::Tokens =
+                    if self.script_object.get_precedence() > self.get_precedence() || long_object {
+                        quote!(($object_toks))
+                    } else {
+                        object_toks
+                    };
                 let register_method = matches!(direct.value, PushValue::Register(_));
-                if !register_method
+                let member_toks: genco_lang_as2::Tokens = if !register_method
                     && is_valid_name(
                         &to_string_no_quotes_text(self.method_name.as_ref(), local_data),
                         &[],
-                    )
-                {
-                    out.append(".");
-                    out.append(
-                        append_no_quotes_tokens(self.method_name.as_ref(), local_data).into_as2(),
-                    );
+                    ) {
+                    let name_toks =
+                        append_no_quotes_tokens(self.method_name.as_ref(), local_data).into_as2();
+                    quote!(.$name_toks)
                 } else {
-                    out.append("[");
-                    out.append(self.method_name.tokens(local_data).into_as2());
-                    out.append("]");
-                }
+                    let name_toks = self.method_name.tokens(local_data).into_as2();
+                    quote!([$name_toks])
+                };
+                quote!($object_toks$member_toks)
             }
         } else {
-            if self.script_object.get_precedence() > self.get_precedence() {
-                out.append("(");
-                out.append(self.script_object.tokens(local_data).into_as2());
-                out.append(")");
-            } else {
-                out.append(self.script_object.tokens(local_data).into_as2());
-            }
-            out.append("[");
-            out.append(
-                self.method_name
-                    .tokens_try_with(local_data, "", false)
-                    .into_as2(),
-            );
-            out.append("]");
-        }
-        out.append("(");
-        for (index, arg) in self.arguments.iter().enumerate() {
-            if index > 0 {
-                out.append(",");
-            }
-            out.append(append_nl_tokens(arg.as_ref(), local_data).into_as2());
-        }
-        out.append(")");
-        ItemTokens::As2(out)
+            let object_toks = self.script_object.tokens(local_data).into_as2();
+            let object_toks: genco_lang_as2::Tokens =
+                if self.script_object.get_precedence() > self.get_precedence() {
+                    quote!(($object_toks))
+                } else {
+                    object_toks
+                };
+            let name_toks = self
+                .method_name
+                .tokens_try_with(local_data, "", false)
+                .into_as2();
+            quote!($object_toks[$name_toks])
+        };
+        let args_toks: Vec<genco_lang_as2::Tokens> = self
+            .arguments
+            .iter()
+            .map(|arg| append_nl_tokens(arg.as_ref(), local_data).into_as2())
+            .collect();
+        ItemTokens::As2(quote!($head($(for arg in args_toks join (,) => $arg))))
     }
 
     fn has_side_effect(&self) -> bool {

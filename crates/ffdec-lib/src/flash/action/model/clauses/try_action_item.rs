@@ -8,6 +8,7 @@
 //! `LocalData`; absent command lists print no block
 //! (Java passes them to `appendBlock`).
 
+use genco::quote;
 use std::any::Any;
 
 use crate::graph::block::{Block, collect_breaks, collect_continues};
@@ -131,62 +132,72 @@ impl GraphTargetItem for TryActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
-        out.append("try");
-        if let Some(try_commands) = &self.try_commands {
-            out.append(
+        let try_toks: Option<genco_lang_as2::Tokens> =
+            self.try_commands.as_ref().map(|try_commands| {
                 crate::graph::graph_target_item::block_tokens(local_data, try_commands, None)
-                    .into_as2(),
-            );
-        }
-        for index in 0..self.catch_exception_names.len() {
-            out.push();
-            out.append("catch");
-            out.append("(");
-            let name_item = &self.catch_exception_names[index];
-            let name_text = to_string_no_quotes_text(name_item.as_ref(), local_data);
-            if name_text.is_empty() {
-                out.append(Self::DEFAULT_EXCEPTION_NAME);
-            } else if !is_valid_name(&name_text, &[]) {
-                out.append(print_identifier(&name_text));
-            } else {
-                out.append(strip_quotes_tokens(name_item.as_ref(), local_data).into_as2());
-            }
-            if let Some(Some(exception_type)) = self.catch_exception_types.get(index) {
-                out.append(":");
-                out.append(append_no_quotes_tokens(exception_type.as_ref(), local_data).into_as2());
-            }
-            out.append(")");
-            let mut owned = local_data.clone();
-            if let Some(scope) = &owned.as2_class_member_scope {
-                owned.as2_class_member_scope = Some(scope.with_shadowed_name(&name_text));
-            }
-            if let Some(commands) = self.catch_commands.get(index) {
-                out.append(
-                    crate::graph::graph_target_item::block_tokens(&owned, commands, None)
-                        .into_as2(),
-                );
-            }
-        }
+                    .into_as2()
+            });
+        let catch_toks: Vec<genco_lang_as2::Tokens> = (0..self.catch_exception_names.len())
+            .map(|index| {
+                let name_item = &self.catch_exception_names[index];
+                let name_text = to_string_no_quotes_text(name_item.as_ref(), local_data);
+                let name_toks: genco_lang_as2::Tokens = if name_text.is_empty() {
+                    let text = Self::DEFAULT_EXCEPTION_NAME;
+                    quote!($text)
+                } else if !is_valid_name(&name_text, &[]) {
+                    let text = print_identifier(&name_text);
+                    quote!($text)
+                } else {
+                    strip_quotes_tokens(name_item.as_ref(), local_data).into_as2()
+                };
+                let type_toks: Option<genco_lang_as2::Tokens> =
+                    match self.catch_exception_types.get(index) {
+                        Some(Some(exception_type)) => {
+                            let type_toks_inner =
+                                append_no_quotes_tokens(exception_type.as_ref(), local_data)
+                                    .into_as2();
+                            Some(quote!(:$type_toks_inner))
+                        }
+                        _ => None,
+                    };
+                let mut owned = local_data.clone();
+                if let Some(scope) = &owned.as2_class_member_scope {
+                    owned.as2_class_member_scope = Some(scope.with_shadowed_name(&name_text));
+                }
+                let body_toks: genco_lang_as2::Tokens = if let Some(commands) =
+                    self.catch_commands.get(index)
+                {
+                    crate::graph::graph_target_item::block_tokens(&owned, commands, None).into_as2()
+                } else {
+                    genco_lang_as2::Tokens::new()
+                };
+                quote!(catch($name_toks$type_toks) $body_toks)
+            })
+            .collect();
         let finally_non_empty = self
             .finally_commands
             .as_ref()
             .is_some_and(|commands| !commands.is_empty());
-        if self.catch_exception_names.is_empty() || finally_non_empty {
-            out.push();
-            out.append("finally");
-            if let Some(finally_commands) = &self.finally_commands {
-                out.append(
-                    crate::graph::graph_target_item::block_tokens(
-                        local_data,
-                        finally_commands,
-                        None,
-                    )
-                    .into_as2(),
-                );
-            }
-        }
-        ItemTokens::As2(out)
+        let finally_toks: Option<genco_lang_as2::Tokens> =
+            if self.catch_exception_names.is_empty() || finally_non_empty {
+                let body_toks: Option<genco_lang_as2::Tokens> =
+                    self.finally_commands.as_ref().map(|finally_commands| {
+                        crate::graph::graph_target_item::block_tokens(
+                            local_data,
+                            finally_commands,
+                            None,
+                        )
+                        .into_as2()
+                    });
+                Some(quote!(finally $body_toks))
+            } else {
+                None
+            };
+        ItemTokens::As2(quote! {
+            try$try_toks
+            $(for catch in &catch_toks => $catch)
+            $finally_toks
+        })
     }
 
     fn needs_semicolon(&self) -> bool {

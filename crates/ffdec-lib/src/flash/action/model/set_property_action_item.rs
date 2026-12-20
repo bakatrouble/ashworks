@@ -8,6 +8,7 @@
 //! out-of-range property index renders empty where
 //! Java would throw.
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -148,23 +149,14 @@ impl GraphTargetItem for SetPropertyActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
         let name = property_name(self.property_index);
         if is_empty_string(self.target.as_ref()) {
-            out.append(name);
-            out.append(" = ");
-            out.append(self.value().tokens(local_data).into_as2());
-            return ItemTokens::As2(out);
+            let value_toks = self.value().tokens(local_data).into_as2();
+            return ItemTokens::As2(quote!($name = $value_toks));
         }
-        out.append("setProperty");
-        out.append("(");
-        out.append(self.target.tokens(local_data).into_as2());
-        out.append(", ");
-        out.append(name);
-        out.append(", ");
-        out.append(self.value().tokens(local_data).into_as2());
-        out.append(")");
-        ItemTokens::As2(out)
+        let target_toks = self.target.tokens(local_data).into_as2();
+        let value_toks = self.value().tokens(local_data).into_as2();
+        ItemTokens::As2(quote!(setProperty($target_toks, $name, $value_toks)))
     }
 
     fn has_side_effect(&self) -> bool {

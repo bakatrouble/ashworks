@@ -8,6 +8,7 @@
 //! (no plain-core writer equivalent, as in the other
 //! AS2 unary items).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -115,12 +116,7 @@ impl GraphTargetItem for ToBooleanActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
-        out.append("Boolean");
-        out.append("(");
-        out.append(self.value().tokens(local_data).into_as2());
-        out.append(")");
-        ItemTokens::As2(out)
+        ItemTokens::As2(quote!(Boolean($(self.value().tokens(local_data).into_as2()))))
     }
 
     fn get_result(&self) -> Option<EcmaValue> {

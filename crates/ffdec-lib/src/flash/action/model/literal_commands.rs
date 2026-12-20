@@ -68,13 +68,16 @@ macro_rules! literal_command {
             }
 
             fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-                let mut out = genco_lang_as2::Tokens::new();
-                out.append($printed);
-                // Java spaceBeforeCallParenthesis(0); the shared macro also
-                // covers EnumerationAssignmentValue (no upstream site; inert
-                // at shipped formatting defaults).
-                out.append("()");
-                ItemTokens::As2(out)
+                // Whole-template build lives in the shared
+                // helper (quote! interpolation is unavailable
+                // inside macro_rules on stable). Java
+                // spaceBeforeCallParenthesis(0); the shared
+                // macro also covers EnumerationAssignmentValue
+                // (no upstream site; inert at shipped defaults).
+                ItemTokens::As2(crate::flash::action::model::action_item::call_tokens(
+                    $printed,
+                    &[],
+                ))
             }
 
             fn has_side_effect(&self) -> bool {

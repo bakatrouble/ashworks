@@ -4,6 +4,7 @@
 //! (`toSource` deferred with `ActionSourceGenerator`;
 //! missing-result stance, see `arithmetic` module doc).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -113,40 +114,36 @@ impl GraphTargetItem for SubtractActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
         // Java SubtractActionItem.appendTo (coerce
         // arguments of nested toString dropped, as in
         // the BinaryOpItemBase port).
         let precedence = self.bin.base().precedence;
-        if left_is_zero(self.bin.left_side.as_ref()) {
-            out.append(&self.bin.operator);
-            out.append(" ");
+        let body: genco_lang_as2::Tokens = if left_is_zero(self.bin.left_side.as_ref()) {
+            let operator = &self.bin.operator;
+            let right_toks = self.bin.right_side.tokens(local_data).into_as2();
             let right_precedence = self.bin.right_side.get_precedence();
-            if right_precedence >= precedence && right_precedence != NOPRECEDENCE {
-                out.append("(");
-                out.append(self.bin.right_side.tokens(local_data).into_as2());
-                out.append(")");
-            } else {
-                out.append(self.bin.right_side.tokens(local_data).into_as2());
-            }
+            let right_toks: genco_lang_as2::Tokens =
+                if right_precedence >= precedence && right_precedence != NOPRECEDENCE {
+                    quote!(($right_toks))
+                } else {
+                    right_toks
+                };
+            quote!($operator $right_toks)
         } else if self.bin.right_side.get_precedence() >= precedence {
-            if self.bin.left_side.get_precedence() > precedence {
-                out.append("(");
-                out.append(self.bin.left_side.tokens(local_data).into_as2());
-                out.append(")");
-            } else {
-                out.append(self.bin.left_side.tokens(local_data).into_as2());
-            }
-            out.append(" ");
-            out.append(&self.bin.operator);
-            out.append(" ");
-            out.append("(");
-            out.append(self.bin.right_side.tokens(local_data).into_as2());
-            out.append(")");
+            let left_toks = self.bin.left_side.tokens(local_data).into_as2();
+            let left_toks: genco_lang_as2::Tokens =
+                if self.bin.left_side.get_precedence() > precedence {
+                    quote!(($left_toks))
+                } else {
+                    left_toks
+                };
+            let right_toks = self.bin.right_side.tokens(local_data).into_as2();
+            let operator = &self.bin.operator;
+            quote!($left_toks $operator ($right_toks))
         } else {
-            out.append(self.bin.tokens_binary(local_data).into_as2());
-        }
-        ItemTokens::As2(out)
+            self.bin.tokens_binary(local_data).into_as2()
+        };
+        ItemTokens::As2(body)
     }
 
     fn is_compile_time(&self) -> bool {

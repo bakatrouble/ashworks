@@ -3,6 +3,7 @@
 //! `com.jpexs.decompiler.flash.action.model.EnumerateActionItem`
 //! (`toSource` deferred with `ActionSourceGenerator`).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -96,11 +97,8 @@ impl GraphTargetItem for EnumerateActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
-        out.append("§§enumerate(");
-        out.append(self.object.tokens(local_data).into_as2());
-        out.append(")");
-        ItemTokens::As2(out)
+        let object_toks = self.object.tokens(local_data).into_as2();
+        ItemTokens::As2(quote!($(genco::tokens::static_literal("§§enumerate"))($object_toks)))
     }
 
     fn has_side_effect(&self) -> bool {

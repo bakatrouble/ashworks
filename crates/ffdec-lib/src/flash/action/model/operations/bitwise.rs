@@ -112,9 +112,7 @@ macro_rules! bitwise_op_item {
             }
 
             fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-                let mut out = genco_lang_as2::Tokens::new();
-                out.append(binary_bitwise_tokens(self.binary_base(), local_data).into_as2());
-                ItemTokens::As2(out)
+                binary_bitwise_tokens(self.binary_base(), local_data)
             }
 
             fn is_compile_time(&self) -> bool {

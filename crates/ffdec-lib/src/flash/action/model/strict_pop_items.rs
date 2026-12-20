@@ -5,6 +5,7 @@
 //! Documented deviation: `spaceBeforeCallParenthesis`
 //! dropped (no plain-core writer equivalent).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -68,16 +69,13 @@ impl GraphTargetItem for StrictModeActionItem {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
         if self.mode == 1 {
-            out.append("#strict");
+            let text = "#strict";
+            ItemTokens::As2(quote!($text))
         } else {
-            out.append("§§strict");
-            out.append("(");
-            out.append(self.mode.to_string());
-            out.append(")");
+            let mode = self.mode.to_string();
+            ItemTokens::As2(quote!($(genco::tokens::static_literal("§§strict"))($mode)))
         }
-        ItemTokens::As2(out)
     }
 
     fn needs_semicolon(&self) -> bool {

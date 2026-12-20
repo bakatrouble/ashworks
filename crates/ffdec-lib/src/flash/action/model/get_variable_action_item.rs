@@ -18,6 +18,7 @@
 //! through the shared value — readers use the cached
 //! flags or `computed_value()` read-only.
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -187,12 +188,11 @@ impl GraphTargetItem for GetVariableActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
         let direct = self.name.as_any().downcast_ref::<DirectValueActionItem>();
         if direct.is_some() && self.print_obfuscated_name {
             let text = direct.map_or_default(|item| item.to_string_no_quotes(local_data));
-            out.append(print_identifier(&text));
-            return ItemTokens::As2(out);
+            let printed = print_identifier(&text);
+            return ItemTokens::As2(quote!($printed));
         }
         let valid_string_name = direct.is_some_and(|item| {
             item.is_string()
@@ -200,13 +200,13 @@ impl GraphTargetItem for GetVariableActionItem {
                     || is_valid_name(&item.to_string_no_quotes(local_data), &["this", "super"]))
         });
         if valid_string_name {
-            out.append(strip_quotes_tokens(self.name.as_ref(), local_data).into_as2());
+            ItemTokens::As2(
+                quote!($(strip_quotes_tokens(self.name.as_ref(), local_data).into_as2())),
+            )
         } else {
-            out.append("eval(");
-            out.append(self.name.tokens_try_with(local_data, "", false).into_as2());
-            out.append(")");
+            let name_toks = self.name.tokens_try_with(local_data, "", false).into_as2();
+            ItemTokens::As2(quote!(eval($name_toks)))
         }
-        ItemTokens::As2(out)
     }
 
     fn is_variable_computed(&self) -> bool {

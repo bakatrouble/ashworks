@@ -5,6 +5,7 @@
 //! Documented deviations: the Java `toString()` debug
 //! form renders the wrapped value through the writer.
 
+use genco::quote;
 use std::any::Any;
 
 use crate::flash::EcmaValue;
@@ -115,9 +116,7 @@ impl GraphTargetItem for TemporaryRegister {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
-        out.append(self.value().tokens(local_data).into_as2());
-        ItemTokens::As2(out)
+        ItemTokens::As2(quote!($(self.value().tokens(local_data).into_as2())))
     }
 
     fn get_result(&self) -> Option<EcmaValue> {

@@ -3,6 +3,7 @@
 //! `com.jpexs.decompiler.flash.action.model.UnresolvedConstantActionItem`
 //! (`toSource` deferred with `ActionSourceGenerator`).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -103,9 +104,8 @@ impl GraphTargetItem for UnresolvedConstantActionItem {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
-        out.append(self.placeholder());
-        ItemTokens::As2(out)
+        let text = self.placeholder();
+        ItemTokens::As2(quote!($text))
     }
 
     fn is_compile_time(&self) -> bool {

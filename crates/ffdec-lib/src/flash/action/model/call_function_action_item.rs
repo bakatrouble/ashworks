@@ -7,6 +7,7 @@
 //! `spaceBeforeCallParenthesis` landed (6e-110); name validation uses the
 //! documented `is_valid_name` stand-in.
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -120,8 +121,7 @@ impl GraphTargetItem for CallFunctionActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
-        if self
+        let callee: genco_lang_as2::Tokens = if self
             .function_name
             .as_any()
             .downcast_ref::<DirectValueActionItem>()
@@ -131,35 +131,27 @@ impl GraphTargetItem for CallFunctionActionItem {
                 &to_string_no_quotes_text(self.function_name.as_ref(), local_data),
                 &[],
             ) {
-                out.append(
-                    append_no_quotes_tokens(self.function_name.as_ref(), local_data).into_as2(),
-                );
+                append_no_quotes_tokens(self.function_name.as_ref(), local_data).into_as2()
             } else {
-                out.append(self.function_name.tokens(local_data).into_as2());
+                self.function_name.tokens(local_data).into_as2()
             }
         } else {
-            let wrap = self.function_name.get_precedence() > self.get_precedence();
-            if wrap {
-                out.append("(");
+            let name_toks = self
+                .function_name
+                .tokens_try_with(local_data, "", false)
+                .into_as2();
+            if self.function_name.get_precedence() > self.get_precedence() {
+                quote!(($name_toks))
+            } else {
+                name_toks
             }
-            out.append(
-                self.function_name
-                    .tokens_try_with(local_data, "", false)
-                    .into_as2(),
-            );
-            if wrap {
-                out.append(")");
-            }
-        }
-        out.append("(");
-        for (index, arg) in self.arguments.iter().enumerate() {
-            if index > 0 {
-                out.append(",");
-            }
-            out.append(append_nl_tokens(arg.as_ref(), local_data).into_as2());
-        }
-        out.append(")");
-        ItemTokens::As2(out)
+        };
+        let args_toks: Vec<genco_lang_as2::Tokens> = self
+            .arguments
+            .iter()
+            .map(|arg| append_nl_tokens(arg.as_ref(), local_data).into_as2())
+            .collect();
+        ItemTokens::As2(quote!($callee($(for arg in args_toks join (,) => $arg))))
     }
 
     fn is_compile_time(&self) -> bool {

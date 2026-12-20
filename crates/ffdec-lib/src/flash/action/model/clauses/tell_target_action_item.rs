@@ -6,6 +6,7 @@
 //! Documented deviations: `spaceBeforeCallParenthesis`
 //! dropped (no plain-core writer equivalent).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -94,25 +95,24 @@ impl GraphTargetItem for TellTargetActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
-        out.append("tellTarget");
-        out.append("(");
-        out.append(self.target.tokens(local_data).into_as2());
-        out.append(")");
-        out.push();
-        out.append("{");
-        out.push();
-        out.indent();
-        for command in &self.commands {
-            out.append(
+        let target_toks = self.target.tokens(local_data).into_as2();
+        let commands_toks: Vec<genco_lang_as2::Tokens> = self
+            .commands
+            .iter()
+            .map(|command| {
                 crate::graph::graph_target_item::semicoloned_tokens(command.as_ref(), local_data)
-                    .into_as2(),
-            );
-            out.push();
-        }
-        out.unindent();
-        out.append("}");
-        ItemTokens::As2(out)
+                    .into_as2()
+            })
+            .collect();
+        ItemTokens::As2(quote! {
+            tellTarget($target_toks) $['\r']
+            {
+                $['\r']
+                $(ref toks { toks.indent(); })
+                $(for command in &commands_toks => $command $['\r'])
+                $(ref toks { toks.unindent(); })
+            }
+        })
     }
 
     fn needs_semicolon(&self) -> bool {

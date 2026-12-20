@@ -4,6 +4,7 @@
 //! The two Java files are kept as separate items here
 //! (one module; mapping recorded in the port map).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -114,11 +115,9 @@ impl GraphTargetItem for ExtendsActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
-        out.append(self.subclass.tokens(local_data).into_as2());
-        out.append(" extends ");
-        out.append(strip_quotes_tokens(self.superclass.as_ref(), local_data).into_as2());
-        ItemTokens::As2(out)
+        let subclass_toks = self.subclass.tokens(local_data).into_as2();
+        let superclass_toks = strip_quotes_tokens(self.superclass.as_ref(), local_data).into_as2();
+        ItemTokens::As2(quote!($subclass_toks extends $superclass_toks))
     }
 
     fn has_return_value(&self) -> bool {
@@ -255,16 +254,15 @@ impl GraphTargetItem for ImplementsOpActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
-        out.append(self.subclass.tokens(local_data).into_as2());
-        out.append(" implements ");
-        for (index, superclass) in self.superclasses.iter().enumerate() {
-            if index > 0 {
-                out.append(",");
-            }
-            out.append(superclass.tokens(local_data).into_as2());
-        }
-        ItemTokens::As2(out)
+        let subclass_toks = self.subclass.tokens(local_data).into_as2();
+        let supers_toks: Vec<genco_lang_as2::Tokens> = self
+            .superclasses
+            .iter()
+            .map(|superclass| superclass.tokens(local_data).into_as2())
+            .collect();
+        ItemTokens::As2(
+            quote!($subclass_toks implements $(for superclass in supers_toks join (,) => $superclass)),
+        )
     }
 
     fn has_return_value(&self) -> bool {

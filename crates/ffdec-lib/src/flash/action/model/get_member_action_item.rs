@@ -8,6 +8,7 @@
 //! identifier printing/validation use the documented
 //! stand-ins in `action_item`.
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -122,25 +123,23 @@ impl GraphTargetItem for GetMemberActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
         if As2ClassMemberScope::can_shorten(
             self.object.as_ref(),
             self.member_name.as_ref(),
             local_data,
         ) {
-            out.append(strip_quotes_tokens(self.member_name.as_ref(), local_data).into_as2());
-            return ItemTokens::As2(out);
+            let name_toks = strip_quotes_tokens(self.member_name.as_ref(), local_data).into_as2();
+            return ItemTokens::As2(quote!($name_toks));
         }
-        out.append(self.object.tokens(local_data).into_as2());
+        let object_toks = self.object.tokens(local_data).into_as2();
         let direct = self
             .member_name
             .as_any()
             .downcast_ref::<DirectValueActionItem>();
         if direct.is_some() && self.print_obfuscated_member_name {
-            out.append(".");
             let inner = strip_quotes_tokens(self.member_name.as_ref(), local_data).render_as2();
-            out.append(print_identifier(&inner));
-            return ItemTokens::As2(out);
+            let printed = print_identifier(&inner);
+            return ItemTokens::As2(quote!($object_toks.$printed));
         }
         let bracket = match direct {
             None => true,
@@ -151,14 +150,11 @@ impl GraphTargetItem for GetMemberActionItem {
             }
         };
         if bracket {
-            out.append("[");
-            out.append(self.member_name.tokens(local_data).into_as2());
-            out.append("]");
-            return ItemTokens::As2(out);
+            let name_toks = self.member_name.tokens(local_data).into_as2();
+            return ItemTokens::As2(quote!($object_toks[$name_toks]));
         }
-        out.append(".");
-        out.append(strip_quotes_tokens(self.member_name.as_ref(), local_data).into_as2());
-        ItemTokens::As2(out)
+        let name_toks = strip_quotes_tokens(self.member_name.as_ref(), local_data).into_as2();
+        ItemTokens::As2(quote!($object_toks.$name_toks))
     }
 
     fn has_return_value(&self) -> bool {

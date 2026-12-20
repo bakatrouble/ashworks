@@ -3,6 +3,7 @@
 //! `com.jpexs.decompiler.flash.action.model.InitArrayActionItem`
 //! (`toSource` deferred with `ActionSourceGenerator`).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -96,16 +97,12 @@ impl GraphTargetItem for InitArrayActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
-        out.append("[");
-        for (index, value) in self.values.iter().enumerate() {
-            if index > 0 {
-                out.append(",");
-            }
-            out.append(value.tokens(local_data).into_as2());
-        }
-        out.append("]");
-        ItemTokens::As2(out)
+        let values_toks: Vec<genco_lang_as2::Tokens> = self
+            .values
+            .iter()
+            .map(|value| value.tokens(local_data).into_as2())
+            .collect();
+        ItemTokens::As2(quote!([$(for value in values_toks join (,) => $value)]))
     }
 
     fn has_side_effect(&self) -> bool {

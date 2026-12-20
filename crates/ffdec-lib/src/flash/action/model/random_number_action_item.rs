@@ -11,6 +11,7 @@
 //! `nanoTime`; the values are nondeterministic either
 //! way, only the range contract is observable).
 
+use genco::quote;
 use std::any::Any;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -159,12 +160,7 @@ impl GraphTargetItem for RandomNumberActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
-        out.append("random");
-        out.append("(");
-        out.append(self.value().tokens(local_data).into_as2());
-        out.append(")");
-        ItemTokens::As2(out)
+        ItemTokens::As2(quote!(random($(self.value().tokens(local_data).into_as2()))))
     }
 
     fn get_result(&self) -> Option<EcmaValue> {

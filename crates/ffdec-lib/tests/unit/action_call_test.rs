@@ -154,9 +154,9 @@ fn as2_function_item() {
         None,
     );
     // Formatting-only diff accepted with the token migration:
-    // genco push tokens collapse the blank indented line the
-    // old writer emitted inside the empty block.
-    assert_eq!(render(&function), "function foo(a, reg2){\n}");
+    // the multiline quote template collapses the empty body
+    // block to `{}` (the old writer emitted a newline inside).
+    assert_eq!(render(&function), "function foo(a, reg2) {}");
     assert!(!function.has_return_value());
     assert!(function.has_side_effect());
     assert_eq!(function.get_result(), Some(EcmaValue::Number(0.0)));

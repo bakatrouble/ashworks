@@ -9,6 +9,7 @@
 //! Long` maps to `PushValue::Int` (the port's integer
 //! variant).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -162,26 +163,24 @@ impl GraphTargetItem for SetMemberActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
-        if As2ClassMemberScope::can_shorten(
+        let head: genco_lang_as2::Tokens = if As2ClassMemberScope::can_shorten(
             self.object.as_ref(),
             self.object_name.as_ref(),
             local_data,
         ) {
-            out.append(strip_quotes_tokens(self.object_name.as_ref(), local_data).into_as2());
+            strip_quotes_tokens(self.object_name.as_ref(), local_data).into_as2()
         } else {
             let long_object = self
                 .object
                 .as_any()
                 .downcast_ref::<DirectValueActionItem>()
                 .is_some_and(|item| matches!(item.value, PushValue::Int(_)));
-            if long_object {
-                out.append("(");
-                out.append(self.object.tokens(local_data).into_as2());
-                out.append(")");
+            let object_toks = self.object.tokens(local_data).into_as2();
+            let object_toks: genco_lang_as2::Tokens = if long_object {
+                quote!(($object_toks))
             } else {
-                out.append(self.object.tokens(local_data).into_as2());
-            }
+                object_toks
+            };
             let bracket = match self
                 .object_name
                 .as_any()
@@ -193,26 +192,25 @@ impl GraphTargetItem for SetMemberActionItem {
                 }
             };
             if bracket {
-                out.append("[");
-                out.append(self.object_name.tokens(local_data).into_as2());
-                out.append("]");
+                let name_toks = self.object_name.tokens(local_data).into_as2();
+                quote!($object_toks[$name_toks])
             } else {
-                out.append(".");
-                out.append(strip_quotes_tokens(self.object_name.as_ref(), local_data).into_as2());
+                let name_toks =
+                    strip_quotes_tokens(self.object_name.as_ref(), local_data).into_as2();
+                quote!($object_toks.$name_toks)
             }
-        }
-        if let Some(operator) = &self.compound_operator {
-            out.append(" ");
-            out.append(operator);
-            out.append("= ");
-            if let Some(compound) = &self.compound_value {
-                out.append(compound.tokens(local_data).into_as2());
-            }
-            return ItemTokens::As2(out);
-        }
-        out.append(" = ");
-        out.append(self.value().tokens(local_data).into_as2());
-        ItemTokens::As2(out)
+        };
+        let tail: genco_lang_as2::Tokens = if let Some(operator) = &self.compound_operator {
+            let value_toks: Option<genco_lang_as2::Tokens> = self
+                .compound_value
+                .as_ref()
+                .map(|compound| compound.tokens(local_data).into_as2());
+            quote!($[' ']$operator= $value_toks)
+        } else {
+            let value_toks = self.value().tokens(local_data).into_as2();
+            quote!($[' ']= $value_toks)
+        };
+        ItemTokens::As2(quote!($head$tail))
     }
 
     fn has_side_effect(&self) -> bool {

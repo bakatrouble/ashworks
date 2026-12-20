@@ -153,9 +153,7 @@ macro_rules! binary_op_item {
             }
 
             fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-                let mut out = genco_lang_as2::Tokens::new();
-                out.append(self.bin.tokens_binary(local_data).into_as2());
-                ItemTokens::As2(out)
+                self.bin.tokens_binary(local_data)
             }
 
             fn is_compile_time(&self) -> bool {

@@ -6,6 +6,7 @@
 //! Documented deviations: identifier printing uses
 //! the identity stand-in.
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -113,40 +114,35 @@ impl GraphTargetItem for InitObjectActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
-        out.append("{");
         // Java iterates values in reverse (stack order).
-        for index in (0..self.values.len()).rev() {
-            if index < self.values.len() - 1 {
-                out.append(",");
-            }
-            let name = &self.names[index];
-            let simple_direct = name
-                .as_any()
-                .downcast_ref::<DirectValueActionItem>()
-                .is_some_and(crate::graph::simple_value::SimpleValue::is_simple_value);
-            if simple_direct {
-                out.append(print_identifier(&to_string_no_quotes_text(
-                    name.as_ref(),
-                    local_data,
-                )));
-            } else {
-                out.append("(");
-                out.append(name.tokens(local_data).into_as2());
-                out.append(")");
-            }
-            out.append(":");
-            let value = &self.values[index];
-            if value.as_any().downcast_ref::<TernarOpItem>().is_some() {
-                out.append("(");
-                out.append(value.tokens(local_data).into_as2());
-                out.append(")");
-            } else {
-                out.append(value.tokens(local_data).into_as2());
-            }
-        }
-        out.append("}");
-        ItemTokens::As2(out)
+        let pairs_toks: Vec<genco_lang_as2::Tokens> = (0..self.values.len())
+            .rev()
+            .map(|index| {
+                let name = &self.names[index];
+                let simple_direct = name
+                    .as_any()
+                    .downcast_ref::<DirectValueActionItem>()
+                    .is_some_and(crate::graph::simple_value::SimpleValue::is_simple_value);
+                let name_toks: genco_lang_as2::Tokens = if simple_direct {
+                    let printed =
+                        print_identifier(&to_string_no_quotes_text(name.as_ref(), local_data));
+                    quote!($printed)
+                } else {
+                    let name_toks = name.tokens(local_data).into_as2();
+                    quote!(($name_toks))
+                };
+                let value = &self.values[index];
+                let value_toks: genco_lang_as2::Tokens =
+                    if value.as_any().downcast_ref::<TernarOpItem>().is_some() {
+                        let value_toks = value.tokens(local_data).into_as2();
+                        quote!(($value_toks))
+                    } else {
+                        value.tokens(local_data).into_as2()
+                    };
+                quote!($name_toks:$value_toks)
+            })
+            .collect();
+        ItemTokens::As2(quote!({$(for pair in pairs_toks join (,) => $pair)}))
     }
 
     fn has_side_effect(&self) -> bool {

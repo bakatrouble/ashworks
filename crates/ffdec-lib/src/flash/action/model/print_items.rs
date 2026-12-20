@@ -6,6 +6,7 @@
 //! Documented deviations: `spaceBeforeCallParenthesis`
 //! dropped (no plain-core writer equivalent).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -116,14 +117,16 @@ macro_rules! two_operand {
             }
 
             fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-                let mut out = genco_lang_as2::Tokens::new();
-                out.append($printed);
-                out.append("(");
-                out.append(self.$first.tokens(local_data).into_as2());
-                out.append(",");
-                out.append(self.$second.tokens(local_data).into_as2());
-                out.append(")");
-                ItemTokens::As2(out)
+                // Whole-template build lives in the shared
+                // helper (quote! interpolation is unavailable
+                // inside macro_rules on stable).
+                let args = [
+                    self.$first.tokens(local_data).into_as2(),
+                    self.$second.tokens(local_data).into_as2(),
+                ];
+                ItemTokens::As2(crate::flash::action::model::action_item::call_tokens(
+                    $printed, &args,
+                ))
             }
 
             fn has_side_effect(&self) -> bool {
@@ -299,16 +302,10 @@ impl GraphTargetItem for CloneSpriteActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
-        out.append("duplicateMovieClip");
-        out.append("(");
-        out.append(self.target.tokens(local_data).into_as2());
-        out.append(",");
-        out.append(self.source.tokens(local_data).into_as2());
-        out.append(",");
-        out.append(self.depth.tokens(local_data).into_as2());
-        out.append(")");
-        ItemTokens::As2(out)
+        let target_toks = self.target.tokens(local_data).into_as2();
+        let source_toks = self.source.tokens(local_data).into_as2();
+        let depth_toks = self.depth.tokens(local_data).into_as2();
+        ItemTokens::As2(quote!(duplicateMovieClip($target_toks,$source_toks,$depth_toks)))
     }
 
     fn has_side_effect(&self) -> bool {

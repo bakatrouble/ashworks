@@ -9,6 +9,7 @@
 //! override is commented out upstream, so the trait
 //! default (false) applies.
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -158,34 +159,36 @@ impl GraphTargetItem for StoreRegisterActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
         if self.temporary {
-            out.append(self.value().tokens(local_data).into_as2());
-            return ItemTokens::As2(out);
+            let value_toks = self.value().tokens(local_data).into_as2();
+            return ItemTokens::As2(quote!($value_toks));
         }
-        if self.define {
-            out.append("var ");
-        }
-        out.append(print_identifier(&self.register.translate()));
-        if let Some(operator) = &self.compound_operator {
-            out.append(" ");
-            out.append(operator);
-            out.append("= ");
-            if let Some(compound) = &self.compound_value {
-                out.append(compound.tokens(local_data).into_as2());
+        let printed = print_identifier(&self.register.translate());
+        let head: genco_lang_as2::Tokens = if self.define {
+            quote!(var $printed)
+        } else {
+            quote!($printed)
+        };
+        let tail: genco_lang_as2::Tokens = if let Some(operator) = &self.compound_operator {
+            let value_toks: Option<genco_lang_as2::Tokens> = self
+                .compound_value
+                .as_ref()
+                .map(|compound| compound.tokens(local_data).into_as2());
+            quote!($[' ']$operator= $value_toks)
+        } else {
+            let value_is_undefined_direct = self
+                .value()
+                .as_any()
+                .downcast_ref::<DirectValueActionItem>()
+                .is_some_and(|item| matches!(item.value, PushValue::Undefined));
+            if value_is_undefined_direct {
+                genco_lang_as2::Tokens::new()
+            } else {
+                let value_toks = self.value().tokens(local_data).into_as2();
+                quote!($[' ']= $value_toks)
             }
-            return ItemTokens::As2(out);
-        }
-        let value_is_undefined_direct = self
-            .value()
-            .as_any()
-            .downcast_ref::<DirectValueActionItem>()
-            .is_some_and(|item| matches!(item.value, PushValue::Undefined));
-        if !value_is_undefined_direct {
-            out.append(" = ");
-            out.append(self.value().tokens(local_data).into_as2());
-        }
-        ItemTokens::As2(out)
+        };
+        ItemTokens::As2(quote!($head$tail))
     }
 
     fn get_result(&self) -> Option<EcmaValue> {

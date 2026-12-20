@@ -5,6 +5,7 @@
 //! Documented deviations: `spaceBeforeCallParenthesis`
 //! landed (6e-110).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -118,20 +119,17 @@ impl GraphTargetItem for FSCommandActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
-        out.append("fscommand");
-        out.append("(");
-        out.append(
-            self.command
-                .tokens_try_with(local_data, "", false)
-                .into_as2(),
-        );
-        if let Some(parameter) = &self.parameter {
-            out.append(",");
-            out.append(parameter.tokens_try_with(local_data, "", false).into_as2());
-        }
-        out.append(")");
-        ItemTokens::As2(out)
+        let command_toks = self
+            .command
+            .tokens_try_with(local_data, "", false)
+            .into_as2();
+        let parameter_toks: Option<genco_lang_as2::Tokens> =
+            self.parameter.as_ref().map(|parameter| {
+                let parameter_toks_inner =
+                    parameter.tokens_try_with(local_data, "", false).into_as2();
+                quote!(,$parameter_toks_inner)
+            });
+        ItemTokens::As2(quote!(fscommand($command_toks$parameter_toks)))
     }
 
     fn has_side_effect(&self) -> bool {
@@ -267,17 +265,12 @@ impl GraphTargetItem for FSCommand2ActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
-        out.append("fscommand2");
-        out.append("(");
-        for (index, arg) in self.arguments.iter().enumerate() {
-            if index > 0 {
-                out.append(",");
-            }
-            out.append(arg.tokens(local_data).into_as2());
-        }
-        out.append(")");
-        ItemTokens::As2(out)
+        let args_toks: Vec<genco_lang_as2::Tokens> = self
+            .arguments
+            .iter()
+            .map(|arg| arg.tokens(local_data).into_as2())
+            .collect();
+        ItemTokens::As2(quote!(fscommand2($(for arg in args_toks join (,) => $arg))))
     }
 
     fn has_side_effect(&self) -> bool {

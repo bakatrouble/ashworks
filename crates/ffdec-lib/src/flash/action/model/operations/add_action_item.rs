@@ -9,6 +9,7 @@
 //! requires both operand results (missing-result
 //! stance, see `arithmetic` module doc).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -120,29 +121,25 @@ impl GraphTargetItem for AddActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
         // Java AddActionItem.appendTo: when the right
         // precedence reaches this precedence, parenthesize
         // both sides asymmetrically (string + vs number +).
         let precedence = self.bin.base().precedence;
-        if self.bin.right_side.get_precedence() >= precedence {
-            if self.bin.left_side.get_precedence() > precedence {
-                out.append("(");
-                out.append(self.bin.left_side.tokens(local_data).into_as2());
-                out.append(")");
-            } else {
-                out.append(self.bin.left_side.tokens(local_data).into_as2());
-            }
-            out.append(" ");
-            out.append(&self.bin.operator);
-            out.append(" ");
-            out.append("(");
-            out.append(self.bin.right_side.tokens(local_data).into_as2());
-            out.append(")");
+        let body: genco_lang_as2::Tokens = if self.bin.right_side.get_precedence() >= precedence {
+            let left_toks = self.bin.left_side.tokens(local_data).into_as2();
+            let left_toks: genco_lang_as2::Tokens =
+                if self.bin.left_side.get_precedence() > precedence {
+                    quote!(($left_toks))
+                } else {
+                    left_toks
+                };
+            let right_toks = self.bin.right_side.tokens(local_data).into_as2();
+            let operator = &self.bin.operator;
+            quote!($left_toks $operator ($right_toks))
         } else {
-            out.append(self.bin.tokens_binary(local_data).into_as2());
-        }
-        ItemTokens::As2(out)
+            self.bin.tokens_binary(local_data).into_as2()
+        };
+        ItemTokens::As2(body)
     }
 
     fn is_compile_time(&self) -> bool {

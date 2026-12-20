@@ -15,6 +15,7 @@
 //!   the documented `IdentifiersDeobfuscation` identity
 //!   stand-in via `RegisterNumber::translate`.
 
+use genco::quote;
 use std::rc::Rc;
 
 use crate::graph::graph_source_item::GraphSourceItem;
@@ -210,4 +211,52 @@ pub fn strip_quotes_tokens(
         );
     }
     target.tokens(local_data)
+}
+
+/// `name(arg, ...)` call template shared by the
+/// macro-generated AS2 call items (macro bodies cannot
+/// interpolate genco templates on stable, so the macro
+/// delegates here with precomputed sub-token-trees).
+#[must_use]
+pub fn call_tokens(name: &str, args: &[genco_lang_as2::Tokens]) -> genco_lang_as2::Tokens {
+    quote!($name($(for arg in args join (,) => $arg)))
+}
+
+/// `name(arg, ...)` with a raw suffix appended after
+/// the last argument (load-items method suffix).
+#[must_use]
+pub fn call_suffix_tokens(
+    name: &str,
+    args: &[genco_lang_as2::Tokens],
+    suffix: &str,
+) -> genco_lang_as2::Tokens {
+    quote!($name($(for arg in args join (,) => $arg)$suffix))
+}
+
+/// `name("escaped")` call template (string items).
+#[must_use]
+pub fn quoted_call_tokens(name: &str, escaped: &str) -> genco_lang_as2::Tokens {
+    let text = format!("\"{escaped}\"");
+    quote!($name($text))
+}
+
+/// Pre-increment/decrement template: the object
+/// parenthesized when `wrap`, then the suffix.
+#[must_use]
+pub fn pre_op_tokens(
+    object: genco_lang_as2::Tokens,
+    wrap: bool,
+    suffix: &str,
+) -> genco_lang_as2::Tokens {
+    if wrap {
+        quote!(($object)$suffix)
+    } else {
+        quote!($object$suffix)
+    }
+}
+
+/// Post-increment/decrement template: object then suffix.
+#[must_use]
+pub fn post_op_tokens(object: genco_lang_as2::Tokens, suffix: &str) -> genco_lang_as2::Tokens {
+    quote!($object$suffix)
 }

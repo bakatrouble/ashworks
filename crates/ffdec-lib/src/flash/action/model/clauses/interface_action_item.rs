@@ -6,6 +6,7 @@
 //! Documented deviations: `startClass`/`endClass` writer
 //! hooks dropped (no plain-core equivalents).
 
+use genco::quote;
 use std::any::Any;
 
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
@@ -84,26 +85,26 @@ impl GraphTargetItem for InterfaceActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
-        out.append("interface ");
-        out.append(append_no_quotes_tokens(self.name.as_ref(), local_data).into_as2());
-        if !self.super_interfaces.is_empty() {
-            out.append(" extends ");
-        }
-        for (index, item) in self.super_interfaces.iter().enumerate() {
-            if index > 0 {
-                out.append(", ");
+        let name_toks = append_no_quotes_tokens(self.name.as_ref(), local_data).into_as2();
+        let extends_toks: Option<genco_lang_as2::Tokens> = if self.super_interfaces.is_empty() {
+            None
+        } else {
+            let items_toks: Vec<genco_lang_as2::Tokens> = self
+                .super_interfaces
+                .iter()
+                .map(|item| {
+                    let stripped = without_global(item.as_ref());
+                    append_no_quotes_tokens(stripped.as_ref(), local_data).into_as2()
+                })
+                .collect();
+            Some(quote!($[' ']extends $(for item in &items_toks join (, ) => $item)))
+        };
+        ItemTokens::As2(quote! {
+            interface $name_toks$extends_toks {
+                $(ref toks { toks.indent(); }) $['\r']
+                $(ref toks { toks.unindent(); }) $['\r']
             }
-            let stripped = without_global(item.as_ref());
-            out.append(append_no_quotes_tokens(stripped.as_ref(), local_data).into_as2());
-        }
-        out.append("{");
-        out.indent();
-        out.push();
-        out.unindent();
-        out.push();
-        out.append("}");
-        ItemTokens::As2(out)
+        })
     }
 
     fn needs_semicolon(&self) -> bool {

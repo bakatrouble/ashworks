@@ -107,16 +107,16 @@ macro_rules! inc_dec_item {
             }
 
             fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-                let mut out = genco_lang_as2::Tokens::new();
-                if self.object.get_precedence() > PRECEDENCE_ADDITIVE {
-                    out.append("(");
-                    out.append(self.object.tokens(local_data).into_as2());
-                    out.append(")");
-                } else {
-                    out.append(self.object.tokens(local_data).into_as2());
-                }
-                out.append($suffix);
-                ItemTokens::As2(out)
+                // Whole-template build lives in the shared
+                // helper (quote! interpolation is unavailable
+                // inside macro_rules on stable).
+                let object_toks = self.object.tokens(local_data).into_as2();
+                let wrap = self.object.get_precedence() > PRECEDENCE_ADDITIVE;
+                ItemTokens::As2(crate::flash::action::model::action_item::pre_op_tokens(
+                    object_toks,
+                    wrap,
+                    $suffix,
+                ))
             }
 
             fn is_compile_time(&self) -> bool {

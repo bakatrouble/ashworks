@@ -5,6 +5,7 @@
 //! `ActionEnumerate`; `toSource` deferred with
 //! `ActionSourceGenerator`).
 
+use genco::quote;
 use std::any::Any;
 
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
@@ -61,9 +62,7 @@ impl GraphTargetItem for EnumeratedValueActionItem {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as2::Tokens::new();
-        out.append("§§enumeration()");
-        ItemTokens::As2(out)
+        ItemTokens::As2(quote!($(genco::tokens::static_literal("§§enumeration"))()))
     }
 
     fn has_return_value(&self) -> bool {
