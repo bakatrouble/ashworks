@@ -1,6 +1,6 @@
 # ashworks
 
-> once there was a flash. now all that's left is ash.
+> Once there was a flash. Now all that's left is ash.
 
 ashworks is a Rust toolchain for Adobe Flash and Apache Flex projects.
 It compiles ActionScript 3 and MXML to SWF and SWC, takes SWF files
