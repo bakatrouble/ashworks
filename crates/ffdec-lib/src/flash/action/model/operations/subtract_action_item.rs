@@ -120,8 +120,8 @@ impl GraphTargetItem for SubtractActionItem {
         let precedence = self.bin.base().precedence;
         let body: genco_lang_as2::Tokens = if left_is_zero(self.bin.left_side.as_ref()) {
             let operator = &self.bin.operator;
-            let right_toks = self.bin.right_side.tokens(local_data).into_as2();
             let right_precedence = self.bin.right_side.get_precedence();
+            let right_toks = self.bin.right_side.tokens(local_data).into_as2();
             let right_toks: genco_lang_as2::Tokens =
                 if right_precedence >= precedence && right_precedence != NOPRECEDENCE {
                     quote!(($right_toks))
@@ -137,9 +137,8 @@ impl GraphTargetItem for SubtractActionItem {
                 } else {
                     left_toks
                 };
-            let right_toks = self.bin.right_side.tokens(local_data).into_as2();
             let operator = &self.bin.operator;
-            quote!($left_toks $operator ($right_toks))
+            quote!($left_toks $operator ($(self.bin.right_side.tokens(local_data).into_as2())))
         } else {
             // into_as2 extracts the dialect tokens: the body
             // is assembled as dialect Tokens in this branch.

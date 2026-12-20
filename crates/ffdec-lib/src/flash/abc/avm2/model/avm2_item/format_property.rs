@@ -323,7 +323,6 @@ pub fn format_property_tokens(
             // this.xmlNamespace. A QName keeps the runtime
             // namespace and also works for attribute
             // assignment and deletion.
-            let namespace_toks = namespace.tokens(local_data).into_as3();
             let name_toks: genco_lang_as3::Tokens = if let Some(name_item) = &full.name {
                 name_item.tokens(local_data).into_as3()
             } else {
@@ -341,7 +340,9 @@ pub fn format_property_tokens(
                     .into_as3()
             };
             let head: genco_lang_as3::Tokens = head.unwrap_or_default();
-            return ItemTokens::As3(quote!($head$operator@[new QName($namespace_toks,$name_toks)]));
+            return ItemTokens::As3(
+                quote!($head$operator@[new QName($(namespace.tokens(local_data).into_as3()),$name_toks)]),
+            );
         }
 
         // x[name] needs no dot, but x.ns::[name] and
@@ -359,7 +360,7 @@ pub fn format_property_tokens(
         return ItemTokens::As3(quote!($head$operator_toks$full_toks));
     }
 
-    let name_toks = effective_name.tokens(local_data).into_as3();
-    let head: genco_lang_as3::Tokens = head.unwrap_or_default();
-    ItemTokens::As3(quote!($head[$name_toks]))
+    ItemTokens::As3(
+        quote!($(head.unwrap_or_default())[$(effective_name.tokens(local_data).into_as3())]),
+    )
 }

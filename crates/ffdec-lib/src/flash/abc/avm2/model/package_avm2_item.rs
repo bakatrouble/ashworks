@@ -103,8 +103,7 @@ impl GraphTargetItem for PackageAvm2Item {
                 &self.package_name,
             ));
             let mut used = local_data.used_deobfuscations.clone();
-            let printed = chain.to_printable_string(&mut used, None, true);
-            Some(quote!($[' ']$printed))
+            Some(quote!($[' ']$(chain.to_printable_string(&mut used, None, true))))
         };
         let items_toks =
             crate::graph::graph::Graph::graph_to_tokens(&self.items, local_data).into_as3();

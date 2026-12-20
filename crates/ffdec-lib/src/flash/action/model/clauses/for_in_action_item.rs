@@ -155,8 +155,7 @@ impl GraphTargetItem for ForInActionItem {
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let label_toks: Option<genco_lang_as2::Tokens> = if self.label_used.get() {
             let loop_id = self.loop_base.loop_ref.borrow().id;
-            let loop_id = i32::try_from(loop_id).unwrap_or(i32::MAX).to_string();
-            Some(quote!($loop_id: $['\r']))
+            Some(quote!($(i32::try_from(loop_id).unwrap_or(i32::MAX).to_string()): $['\r']))
         } else {
             None
         };

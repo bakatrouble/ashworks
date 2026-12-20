@@ -207,8 +207,7 @@ impl GraphTargetItem for SetMemberActionItem {
                 .map(|compound| compound.tokens(local_data).into_as2());
             quote!($[' ']$operator= $value_toks)
         } else {
-            let value_toks = self.value().tokens(local_data).into_as2();
-            quote!($[' ']= $value_toks)
+            quote!($[' ']= $(self.value().tokens(local_data).into_as2()))
         };
         ItemTokens::As2(quote!($head$tail))
     }

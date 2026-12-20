@@ -124,8 +124,7 @@ impl GraphTargetItem for GetSuperAvm2Item {
                 .downcast_ref::<FindPropertyAvm2Item>()
                 .is_none()
         {
-            let object_toks = self.object.tokens(local_data).into_as3();
-            quote!($object_toks.super.$property_toks)
+            quote!($(self.object.tokens(local_data).into_as3()).super.$property_toks)
         } else {
             quote!(super.$property_toks)
         };

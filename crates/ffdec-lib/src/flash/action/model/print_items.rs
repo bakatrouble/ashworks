@@ -302,10 +302,9 @@ impl GraphTargetItem for CloneSpriteActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let target_toks = self.target.tokens(local_data).into_as2();
-        let source_toks = self.source.tokens(local_data).into_as2();
-        let depth_toks = self.depth.tokens(local_data).into_as2();
-        ItemTokens::As2(quote!(duplicateMovieClip($target_toks,$source_toks,$depth_toks)))
+        ItemTokens::As2(
+            quote!(duplicateMovieClip($(self.target.tokens(local_data).into_as2()),$(self.source.tokens(local_data).into_as2()),$(self.depth.tokens(local_data).into_as2()))),
+        )
     }
 
     fn has_side_effect(&self) -> bool {

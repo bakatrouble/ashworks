@@ -154,9 +154,9 @@ impl GraphTargetItem for SetPropertyActionItem {
             let value_toks = self.value().tokens(local_data).into_as2();
             return ItemTokens::As2(quote!($name = $value_toks));
         }
-        let target_toks = self.target.tokens(local_data).into_as2();
-        let value_toks = self.value().tokens(local_data).into_as2();
-        ItemTokens::As2(quote!(setProperty($target_toks, $name, $value_toks)))
+        ItemTokens::As2(
+            quote!(setProperty($(self.target.tokens(local_data).into_as2()), $name, $(self.value().tokens(local_data).into_as2()))),
+        )
     }
 
     fn has_side_effect(&self) -> bool {

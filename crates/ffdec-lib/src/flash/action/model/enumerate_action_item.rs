@@ -97,8 +97,9 @@ impl GraphTargetItem for EnumerateActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let object_toks = self.object.tokens(local_data).into_as2();
-        ItemTokens::As2(quote!($(genco::tokens::static_literal("§§enumerate"))($object_toks)))
+        ItemTokens::As2(
+            quote!($(genco::tokens::static_literal("§§enumerate"))($(self.object.tokens(local_data).into_as2()))),
+        )
     }
 
     fn has_side_effect(&self) -> bool {

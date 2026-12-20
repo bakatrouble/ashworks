@@ -128,8 +128,7 @@ impl GraphTargetItem for GetPropertyActionItem {
         if is_empty_string(self.target.as_ref()) {
             return ItemTokens::literal_as2(name);
         }
-        let target_toks = self.target.tokens(local_data).into_as2();
-        ItemTokens::As2(quote!(getProperty($target_toks, $name)))
+        ItemTokens::As2(quote!(getProperty($(self.target.tokens(local_data).into_as2()), $name)))
     }
 
     fn has_return_value(&self) -> bool {

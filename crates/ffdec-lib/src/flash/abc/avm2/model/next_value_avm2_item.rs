@@ -111,10 +111,8 @@ impl GraphTargetItem for NextValueAvm2Item {
             let local_reg_toks = local_reg.tokens(local_data).into_as3();
             return ItemTokens::As3(local_reg_toks);
         }
-        let index_toks = self.index.tokens(local_data).into_as3();
-        let obj_toks = self.obj.tokens(local_data).into_as3();
         ItemTokens::As3(
-            quote!($(genco::tokens::static_literal("§§nextvalue"))($index_toks,$obj_toks)),
+            quote!($(genco::tokens::static_literal("§§nextvalue"))($(self.index.tokens(local_data).into_as3()),$(self.obj.tokens(local_data).into_as3()))),
         )
     }
 

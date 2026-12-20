@@ -104,7 +104,6 @@ impl GraphTargetItem for ApplyTypeAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let object_toks = self.object.tokens(local_data).into_as3();
         let params_toks: Vec<genco_lang_as3::Tokens> = self
             .params
             .iter()
@@ -126,7 +125,7 @@ impl GraphTargetItem for ApplyTypeAvm2Item {
         } else {
             Some(quote!(.<$(for param in params_toks join (,) => $param)>))
         };
-        ItemTokens::As3(quote!($object_toks$suffix))
+        ItemTokens::As3(quote!($(self.object.tokens(local_data).into_as3())$suffix))
     }
 
     fn has_return_value(&self) -> bool {

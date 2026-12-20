@@ -173,8 +173,7 @@ impl GraphTargetItem for DeclarationAvm2Item {
             {
                 self.base().src_data_mut().declared_type =
                     Some(declared_type_of(Some(type_item.as_ref())));
-                let type_toks_inner = type_item.tokens_try_with(local_data, "", false).into_as3();
-                Some(quote!(:$type_toks_inner))
+                Some(quote!(:$(type_item.tokens_try_with(local_data, "", false).into_as3())))
             } else {
                 self.base().src_data_mut().declared_type = Some(DottedChain::all());
                 None
@@ -188,19 +187,19 @@ impl GraphTargetItem for DeclarationAvm2Item {
                 src_data.local_name = Some(get_slot.get_name_as_str(local_data));
                 src_data.declaration = true;
             }
-            let name_toks = get_slot.name_tokens(local_data).into_as3();
             let type_toks: Option<genco_lang_as3::Tokens> = if let Some(type_item) = &self.type_item
                 && type_is_bounded(type_item.as_ref())
             {
                 self.base().src_data_mut().declared_type =
                     Some(declared_type_of(Some(type_item.as_ref())));
-                let type_toks_inner = type_item.tokens_try_with(local_data, "", false).into_as3();
-                Some(quote!(:$type_toks_inner))
+                Some(quote!(:$(type_item.tokens_try_with(local_data, "", false).into_as3())))
             } else {
                 self.base().src_data_mut().declared_type = Some(DottedChain::all());
                 None
             };
-            return ItemTokens::As3(quote!(var $name_toks$type_toks));
+            return ItemTokens::As3(
+                quote!(var $(get_slot.name_tokens(local_data).into_as3())$type_toks),
+            );
         }
         if let Some(set_local) = assignment_any.downcast_ref::<SetLocalAvm2Item>() {
             let local_name = local_reg_name(
@@ -245,7 +244,6 @@ impl GraphTargetItem for DeclarationAvm2Item {
                 src_data.declaration = true;
                 src_data.declared_type = Some(declared_type_of(self.type_item.as_deref()));
             }
-            let name_toks = set_slot.name_tokens(local_data).into_as3();
             let set_item = set_slot;
             let type_toks: Option<genco_lang_as3::Tokens> = self
                 .type_item
@@ -265,7 +263,9 @@ impl GraphTargetItem for DeclarationAvm2Item {
             } else {
                 None
             };
-            return ItemTokens::As3(quote!(var $name_toks:$type_toks$value_toks));
+            return ItemTokens::As3(
+                quote!(var $(set_slot.name_tokens(local_data).into_as3()):$type_toks$value_toks),
+            );
         }
         if let Some(set_property) = assignment_any.downcast_ref::<SetPropertyAvm2Item>() {
             let resolved_name = set_property

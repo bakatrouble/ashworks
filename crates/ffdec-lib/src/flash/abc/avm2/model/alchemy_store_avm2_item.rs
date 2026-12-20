@@ -119,8 +119,7 @@ impl GraphTargetItem for AlchemyStoreAvm2Item {
             .get_value()
             .map(|value| value.tokens(local_data).into_as3());
         let name = format!("s{type_size}");
-        let ofs_toks = self.ofs.tokens(local_data).into_as3();
-        ItemTokens::As3(quote!($name($value_toks,$ofs_toks)))
+        ItemTokens::As3(quote!($name($value_toks,$(self.ofs.tokens(local_data).into_as3()))))
     }
 
     fn has_return_value(&self) -> bool {

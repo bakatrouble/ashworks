@@ -109,8 +109,7 @@ impl GraphTargetItem for ConstructSuperAvm2Item {
         let head: genco_lang_as3::Tokens = if render_item_empty(self.object.as_ref()) == "this" {
             quote!(super)
         } else {
-            let object_toks = self.object.tokens(local_data).into_as3();
-            quote!($object_toks.super)
+            quote!($(self.object.tokens(local_data).into_as3()).super)
         };
         ItemTokens::As3(quote!($head($(for arg in args_toks join (,) => $arg))))
     }

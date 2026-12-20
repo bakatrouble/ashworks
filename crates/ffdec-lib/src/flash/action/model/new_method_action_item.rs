@@ -163,8 +163,7 @@ impl GraphTargetItem for NewMethodActionItem {
                         quote!(.$name_toks)
                     }
                     _ => {
-                        let name_toks = self.method_name.tokens(local_data).into_as2();
-                        quote!([$name_toks])
+                        quote!([$(self.method_name.tokens(local_data).into_as2())])
                     }
                 }
             };

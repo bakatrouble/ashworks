@@ -124,8 +124,7 @@ impl GraphTargetItem for GotoFrame2ActionItem {
         };
         let frame_toks = self.frame.tokens(local_data).into_as2();
         let body: genco_lang_as2::Tokens = if self.scene_bias_flag {
-            let bias = self.scene_bias.to_string();
-            quote!($bias, $frame_toks)
+            quote!($(self.scene_bias.to_string()), $frame_toks)
         } else {
             frame_toks
         };

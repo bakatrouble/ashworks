@@ -106,8 +106,7 @@ impl GraphTargetItem for IncrementAvm2Item {
                 quote!(int($value_toks))
             }
             Some(value) if value.get_precedence() > PRECEDENCE_ADDITIVE => {
-                let value_toks = value.tokens(local_data).into_as3();
-                quote!(($value_toks))
+                quote!(($(value.tokens(local_data).into_as3())))
             }
             Some(value) => value.tokens(local_data).into_as3(),
             None => genco_lang_as3::Tokens::new(),

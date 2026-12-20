@@ -107,17 +107,14 @@ impl GotoItem {
         local_data: &LocalData,
     ) -> genco::Tokens<L> {
         if let Some(commands) = &self.target_commands {
-            let label_toks: Option<genco::Tokens<L>> = self
-                .label_name
-                .as_ref()
-                .map(|label| quote!($(label):$['\r']));
+            let label_toks: Option<genco::Tokens<L>> =
+                self.label_name.as_ref().map(|label| quote!($label:$['\r']));
             let cmds =
                 crate::graph::graph_target_item::commands_tokens(local_data, commands, false)
                     .into_lang::<L>();
             quote!($label_toks $cmds)
         } else {
-            let label = self.label_name.as_deref().unwrap_or("");
-            quote!($(genco::tokens::static_literal("§§goto("))$(label)$(genco::tokens::static_literal(")")))
+            quote!($(genco::tokens::static_literal("§§goto("))$(self.label_name.as_deref().unwrap_or(""))$(genco::tokens::static_literal(")")))
         }
     }
 }

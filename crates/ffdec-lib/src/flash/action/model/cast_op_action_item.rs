@@ -106,8 +106,7 @@ impl GraphTargetItem for CastOpActionItem {
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let constructor_toks =
             strip_quotes_tokens(self.constructor.as_ref(), local_data).into_as2();
-        let object_toks = self.object.tokens(local_data).into_as2();
-        ItemTokens::As2(quote!($constructor_toks($object_toks)))
+        ItemTokens::As2(quote!($constructor_toks($(self.object.tokens(local_data).into_as2()))))
     }
 
     fn has_return_value(&self) -> bool {

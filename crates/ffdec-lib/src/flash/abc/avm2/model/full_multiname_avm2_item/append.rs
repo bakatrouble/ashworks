@@ -46,15 +46,16 @@ impl FullMultinameAvm2Item {
         } else {
             None
         };
-        let ns_toks: Option<genco_lang_as3::Tokens> = self.namespace.as_ref().map(|namespace| {
-            let namespace_toks = namespace.tokens(local_data).into_as3();
-            quote!($namespace_toks::)
-        });
+        let ns_toks: Option<genco_lang_as3::Tokens> = self
+            .namespace
+            .as_ref()
+            .map(|namespace| quote!($(namespace.tokens(local_data).into_as3())::));
         if let Some(name) = &self.name {
             // Java has separate IntegerValueAVM2Item /
             // other branches with identical bodies.
-            let name_toks = name.tokens(local_data).into_as3();
-            return ItemTokens::As3(quote!($at_toks$ns_toks[$name_toks]));
+            return ItemTokens::As3(
+                quote!($at_toks$ns_toks[$(name.tokens(local_data).into_as3())]),
+            );
         }
         let Some(constants) = constants else {
             // Java dereferences constantsAvm2 here (NPE);

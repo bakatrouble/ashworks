@@ -184,8 +184,7 @@ impl GraphTargetItem for XmlAvm2Item {
             {
                 parts_toks.push(part.tokens(local_data).into_as3());
             } else {
-                let elem_toks = part.tokens(local_data).into_as3();
-                parts_toks.push(quote!({$elem_toks}));
+                parts_toks.push(quote!({$(part.tokens(local_data).into_as3())}));
             }
         }
         ItemTokens::As3(quote!($(for part in parts_toks => $part)))

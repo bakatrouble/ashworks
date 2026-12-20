@@ -387,8 +387,9 @@ pub fn slot_const_to_string(
             );
             Some(quote!($[' ']= $value_toks_inner))
         } else {
-            let rendered = value_kind_as_string(&pool, abc, trait_.value, trait_.value_kind);
-            Some(quote!($[' ']= $rendered))
+            Some(
+                quote!($[' ']= $(value_kind_as_string(&pool, abc, trait_.value, trait_.value_kind))),
+            )
         }
     } else {
         None

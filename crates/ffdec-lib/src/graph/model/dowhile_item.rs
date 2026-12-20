@@ -154,9 +154,10 @@ impl DoWhileItem {
         &self,
         local_data: &LocalData,
     ) -> genco::Tokens<L> {
-        let loop_id = self.loop_base.loop_id();
         let label_toks: Option<genco::Tokens<L>> = if self.label_used.get() {
-            Some(quote!($(genco::tokens::static_literal("loop"))$(loop_id.to_string()):$['\r']))
+            Some(
+                quote!($(genco::tokens::static_literal("loop"))$(self.loop_base.loop_id().to_string()):$['\r']),
+            )
         } else {
             None
         };

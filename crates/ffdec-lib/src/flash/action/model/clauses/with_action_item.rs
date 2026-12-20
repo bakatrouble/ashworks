@@ -97,12 +97,11 @@ impl GraphTargetItem for WithActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let scope_toks = self.scope.tokens(local_data).into_as2();
         let mut owned = local_data.clone();
         owned.as2_class_member_scope = None;
         let body_toks =
             crate::graph::graph_target_item::block_tokens(&owned, &self.items, None).into_as2();
-        ItemTokens::As2(quote!(with($scope_toks) $body_toks))
+        ItemTokens::As2(quote!(with($(self.scope.tokens(local_data).into_as2())) $body_toks))
     }
 
     fn needs_semicolon(&self) -> bool {

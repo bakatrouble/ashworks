@@ -209,8 +209,7 @@ impl ClassActionItem {
                 let is_static = self.traits_static.get(index).copied().unwrap_or(false);
                 let member_toks_inner: genco_lang_as2::Tokens = if let Some(function_value) = value
                 {
-                    let value_toks = function_value.tokens(local_data).into_as2();
-                    quote!($value_toks $['\r'])
+                    quote!($(function_value.tokens(local_data).into_as2()) $['\r'])
                 } else {
                     let printed =
                         print_identifier(&to_string_no_quotes_text(key.as_ref(), local_data));

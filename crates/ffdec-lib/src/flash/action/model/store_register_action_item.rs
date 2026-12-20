@@ -184,8 +184,7 @@ impl GraphTargetItem for StoreRegisterActionItem {
             if value_is_undefined_direct {
                 genco_lang_as2::Tokens::new()
             } else {
-                let value_toks = self.value().tokens(local_data).into_as2();
-                quote!($[' ']= $value_toks)
+                quote!($[' ']= $(self.value().tokens(local_data).into_as2()))
             }
         };
         ItemTokens::As2(quote!($head$tail))

@@ -115,9 +115,9 @@ impl GraphTargetItem for ExtendsActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let subclass_toks = self.subclass.tokens(local_data).into_as2();
-        let superclass_toks = strip_quotes_tokens(self.superclass.as_ref(), local_data).into_as2();
-        ItemTokens::As2(quote!($subclass_toks extends $superclass_toks))
+        ItemTokens::As2(
+            quote!($(self.subclass.tokens(local_data).into_as2()) extends $(strip_quotes_tokens(self.superclass.as_ref(), local_data).into_as2())),
+        )
     }
 
     fn has_return_value(&self) -> bool {
@@ -254,14 +254,13 @@ impl GraphTargetItem for ImplementsOpActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let subclass_toks = self.subclass.tokens(local_data).into_as2();
         let supers_toks: Vec<genco_lang_as2::Tokens> = self
             .superclasses
             .iter()
             .map(|superclass| superclass.tokens(local_data).into_as2())
             .collect();
         ItemTokens::As2(
-            quote!($subclass_toks implements $(for superclass in supers_toks join (,) => $superclass)),
+            quote!($(self.subclass.tokens(local_data).into_as2()) implements $(for superclass in supers_toks join (,) => $superclass)),
         )
     }
 

@@ -61,8 +61,7 @@ impl CommaExpressionItem {
         if self.commands.is_empty() {
             return genco::Tokens::<L>::new();
         }
-        let inner = self.tokens_no_parenthesis_in::<L>(local_data);
-        quote!(($inner))
+        quote!(($(self.tokens_no_parenthesis_in::<L>(local_data))))
     }
 
     fn tokens_no_parenthesis_in<L: crate::graph::item_tokens::LangTokens>(

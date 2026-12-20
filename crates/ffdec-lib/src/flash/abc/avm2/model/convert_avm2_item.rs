@@ -168,8 +168,7 @@ impl GraphTargetItem for ConvertAvm2Item {
         }
         let value_toks = value.tokens(local_data).into_as3();
         let body: genco_lang_as3::Tokens = if display_convert {
-            let type_toks = self.type_item.tokens(local_data).into_as3();
-            quote!($type_toks($value_toks))
+            quote!($(self.type_item.tokens(local_data).into_as3())($value_toks))
         } else {
             value_toks
         };

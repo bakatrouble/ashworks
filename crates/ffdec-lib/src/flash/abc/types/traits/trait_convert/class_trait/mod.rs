@@ -103,7 +103,6 @@ pub fn write_class_header(
             None
         };
     let kind = if is_interface { "interface" } else { "class" };
-    let class_name = pool.multiname_get_name(name_index, &HashSet::new(), &[], false, true);
     // Non-nullable marker (Java InstanceInfo.java:324-326 +
     // isNullable at :396-398): printed only when
     // CLASS_NON_NULLABLE (16, :109) is SET.
@@ -112,7 +111,7 @@ pub fn write_class_header(
     } else {
         None
     };
-    let class_toks: genco_lang_as3::Tokens = quote!($class_name$nullable_toks);
+    let class_toks: genco_lang_as3::Tokens = quote!($(pool.multiname_get_name(name_index, &HashSet::new(), &[], false, true))$nullable_toks);
     let extends_toks: Option<genco_lang_as3::Tokens> = if instance.super_name > 0 {
         let super_index = i32::try_from(instance.super_name).unwrap_or(0);
         let parent_name = pool.multiname_get_name(

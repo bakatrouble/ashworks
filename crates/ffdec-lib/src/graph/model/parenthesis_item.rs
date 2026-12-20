@@ -60,8 +60,7 @@ impl ParenthesisItem {
         &self,
         local_data: &LocalData,
     ) -> genco::Tokens<L> {
-        let inner = self.tokens_no_parenthesis_in::<L>(local_data);
-        quote!(($inner))
+        quote!(($(self.tokens_no_parenthesis_in::<L>(local_data))))
     }
 
     fn tokens_no_parenthesis_in<L: crate::graph::item_tokens::LangTokens>(

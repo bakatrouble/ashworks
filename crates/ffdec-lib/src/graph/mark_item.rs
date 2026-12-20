@@ -44,8 +44,7 @@ impl MarkItem {
         &self,
         _local_data: &LocalData,
     ) -> genco::Tokens<L> {
-        let translated = app_resources::translate("decompilerMark");
-        quote!($(genco::tokens::static_literal("//")) $translated:$(&self.mark))
+        quote!($(genco::tokens::static_literal("//")) $(app_resources::translate("decompilerMark")):$(&self.mark))
     }
 }
 

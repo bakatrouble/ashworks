@@ -278,8 +278,7 @@ pub fn new_function_tokens(
     abc_index: Option<&AbcIndexing>,
 ) -> Tokens {
     if local_data.seen_methods.contains(&item.method_index) {
-        let id = item.method_index.to_string();
-        return quote!("undefined /* recursive function reference (id=" $(&id) ") */");
+        return quote!("undefined /* recursive function reference (id=" $(item.method_index.to_string()) ") */");
     }
     let body_index = item
         .abc

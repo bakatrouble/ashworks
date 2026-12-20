@@ -138,8 +138,7 @@ impl GraphTargetItem for GetMemberActionItem {
             .downcast_ref::<DirectValueActionItem>();
         if direct.is_some() && self.print_obfuscated_member_name {
             let inner = strip_quotes_tokens(self.member_name.as_ref(), local_data).render_as2();
-            let printed = print_identifier(&inner);
-            return ItemTokens::As2(quote!($object_toks.$printed));
+            return ItemTokens::As2(quote!($object_toks.$(print_identifier(&inner))));
         }
         let bracket = match direct {
             None => true,
@@ -153,8 +152,9 @@ impl GraphTargetItem for GetMemberActionItem {
             let name_toks = self.member_name.tokens(local_data).into_as2();
             return ItemTokens::As2(quote!($object_toks[$name_toks]));
         }
-        let name_toks = strip_quotes_tokens(self.member_name.as_ref(), local_data).into_as2();
-        ItemTokens::As2(quote!($object_toks.$name_toks))
+        ItemTokens::As2(
+            quote!($object_toks.$(strip_quotes_tokens(self.member_name.as_ref(), local_data).into_as2())),
+        )
     }
 
     fn has_return_value(&self) -> bool {

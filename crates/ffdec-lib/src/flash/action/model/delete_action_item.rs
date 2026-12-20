@@ -145,7 +145,6 @@ impl GraphTargetItem for DeleteActionItem {
             return ItemTokens::As2(quote!(delete $name_toks));
         }
         if let Some(object) = &self.object {
-            let object_toks = append_no_quotes_tokens(object.as_ref(), local_data).into_as2();
             let direct_string = self
                 .property_name
                 .as_any()
@@ -160,10 +159,11 @@ impl GraphTargetItem for DeleteActionItem {
                     append_no_quotes_tokens(self.property_name.as_ref(), local_data).into_as2();
                 quote!(.$name_toks)
             } else {
-                let name_toks = self.property_name.tokens(local_data).into_as2();
-                quote!([$name_toks])
+                quote!([$(self.property_name.tokens(local_data).into_as2())])
             };
-            return ItemTokens::As2(quote!(delete $object_toks$tail));
+            return ItemTokens::As2(
+                quote!(delete $(append_no_quotes_tokens(object.as_ref(), local_data).into_as2())$tail),
+            );
         }
         let inner: genco_lang_as2::Tokens = if is_valid_name(
             &to_string_no_quotes_text(self.property_name.as_ref(), local_data),

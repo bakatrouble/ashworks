@@ -243,13 +243,12 @@ impl GraphTargetItem for TryAvm2Item {
                 // Java TryAVM2Item (:162-164): hilightSpecial
                 // TRY_NAME (with HighlightData) + TRY_TYPE;
                 // spans dropped port-wide, text kept (6e-103).
-                let type_name = exception_type_name(exception, local_data);
                 let empty: &[Box<dyn GraphTargetItem>] = &[];
                 let commands = self.catch_commands.get(index).map_or(empty, Vec::as_slice);
                 let body_toks =
                     crate::graph::graph_target_item::block_tokens(local_data, commands, None)
                         .into_as3();
-                quote!($['\r'] catch($local_name:$type_name) $body_toks)
+                quote!($['\r'] catch($local_name:$(exception_type_name(exception, local_data))) $body_toks)
             })
             .collect();
         let finally_empty: &[Box<dyn GraphTargetItem>] = &[];

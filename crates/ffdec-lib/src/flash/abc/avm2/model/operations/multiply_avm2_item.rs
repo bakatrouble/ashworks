@@ -95,7 +95,6 @@ impl GraphTargetItem for MultiplyAvm2Item {
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let bin = self.binary_base();
         let left_toks = bin.left_side.tokens(local_data).into_as3();
-        let right_toks = bin.right_side.tokens(local_data).into_as3();
         let operator = &bin.operator;
         let body: genco_lang_as3::Tokens = if bin
             .right_side
@@ -110,7 +109,7 @@ impl GraphTargetItem for MultiplyAvm2Item {
                 } else {
                     left_toks
                 };
-            quote!($left_toks $operator ($right_toks))
+            quote!($left_toks $operator ($(bin.right_side.tokens(local_data).into_as3())))
         } else {
             // into_as3 extracts the dialect tokens: the body
             // is assembled as dialect Tokens in this branch.
