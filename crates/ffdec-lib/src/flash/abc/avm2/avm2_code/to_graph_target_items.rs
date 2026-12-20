@@ -234,6 +234,7 @@ impl Avm2Code {
         final_passes::remove_unread_set_temporaries(&mut stmts);
         let temp_declarations =
             final_passes::handle_set_temporary_declarations(&mut stmts, Dialect::As3);
+        crate::ir::final_process_avm2_comma::lift_and_simplify_all(&mut stmts);
         final_passes::drop_trailing_void_returns(&mut stmts);
         let mut script_local_initializers: Vec<crate::ir::Stmt> = Vec::new();
         if let Some(init_traits_vec) = &init_traits {

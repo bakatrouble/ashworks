@@ -118,6 +118,7 @@ mod identifier_escaping_parity_test;
 mod identifiers_deobfuscation_test;
 mod initializer_analysis_e2e_test;
 mod initializer_analysis_test;
+mod ir_comma_headers_test;
 mod ir_dual_render_test;
 mod ir_invert_test;
 mod ir_tokens_sample_test;

@@ -228,6 +228,7 @@ fn walk(list: &mut Vec<Stmt>, level: i32, ctx: &mut Avm2FinalCtx<'_>) {
     super::final_process_avm2_cleanup::final_process_cleanup(list, ctx);
     super::final_process_avm2_bottom::final_process_bottom_setlocals(list, ctx);
     base_final_process(list);
+    super::final_process_avm2_comma::lift_comma_headers(list);
     super::final_process_avm2_invert::simplify_negated_comparisons(list);
     let mut block_indices: Vec<usize> = Vec::new();
     for (i, item) in list.iter().enumerate() {

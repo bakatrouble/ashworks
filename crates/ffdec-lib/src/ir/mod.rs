@@ -51,6 +51,7 @@ pub(crate) mod final_process_as2_tell;
 pub mod final_process_avm2;
 pub(crate) mod final_process_avm2_bottom;
 pub mod final_process_avm2_cleanup;
+pub mod final_process_avm2_comma;
 pub(crate) mod final_process_avm2_enum;
 pub(crate) mod final_process_avm2_equal;
 pub(crate) mod final_process_avm2_filter;
