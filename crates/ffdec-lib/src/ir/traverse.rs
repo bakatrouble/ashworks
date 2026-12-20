@@ -32,8 +32,8 @@ impl Stmt {
             | Self::As3Class { members: body, .. }
             | Self::As3Interface { members: body, .. }
             | Self::Block(body) => vec![body],
-            Self::As3InlineBody(method_body) => vec![&method_body.body.stmts],
-            Self::As3Method {
+            Self::As3InlineBody(method_body)
+            | Self::As3Method {
                 body: Some(method_body),
                 ..
             } => vec![&method_body.body.stmts],
@@ -73,8 +73,8 @@ impl Stmt {
             | Self::As3Class { members: body, .. }
             | Self::As3Interface { members: body, .. }
             | Self::Block(body) => vec![body],
-            Self::As3InlineBody(method_body) => vec![&mut method_body.body.stmts],
-            Self::As3Method {
+            Self::As3InlineBody(method_body)
+            | Self::As3Method {
                 body: Some(method_body),
                 ..
             } => vec![&mut method_body.body.stmts],
@@ -116,6 +116,10 @@ impl Stmt {
     #[expect(
         clippy::match_same_arms,
         reason = "symmetric optional-child arms (exhaustive table)"
+    )]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "exhaustive per-variant table (one arm per Stmt kind)"
     )]
     pub fn direct_exprs(&self) -> Vec<ExprRef> {
         let mut out: Vec<ExprRef> = Vec::new();

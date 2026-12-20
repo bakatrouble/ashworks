@@ -56,6 +56,12 @@ pub struct As3MethodBody {
     pub rendered: Option<Rc<genco_as3::Tokens>>,
 }
 
+impl Default for As3MethodBody {
+    fn default() -> Self {
+        Self::empty()
+    }
+}
+
 impl As3MethodBody {
     /// Empty body (no statements, no naming context).
     #[must_use]

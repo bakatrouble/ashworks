@@ -320,13 +320,13 @@ pub enum Stmt {
         /// Return type text.
         return_type: Option<Rc<str>>,
         /// Body (`None` prints the signature-only form).
-        body: Option<As3MethodBody>,
+        body: Option<Box<As3MethodBody>>,
         /// Metadata entries wrapping the declaration.
         metadata: Vec<As3Metadata>,
     },
     /// Inline converted body spliced among declarations
     /// (class/script initializer bodies).
-    As3InlineBody(As3MethodBody),
+    As3InlineBody(Box<As3MethodBody>),
     /// Trait slot/const declaration (finish-pass form of
     /// legacy `TraitSlotConstAvm2Item`; prints through the
     /// slot/const token builder from the IR value).

@@ -164,6 +164,91 @@ pub fn modifiers_string(
     out
 }
 
+/// Resolved metadata entries for a trait declaration
+/// (definition helpers excluded; Java `getMetaData`).
+#[must_use]
+pub fn metadata_entries(
+    abc: &Abc,
+    pool: &Avm2ConstantPool,
+    trait_: &Trait,
+) -> Vec<crate::ir::As3Metadata> {
+    let mut out = Vec::new();
+    for (name, data) in get_metadata_table(abc, pool, trait_) {
+        if name == METADATA_DEFINITION || name == METADATA_CTOR_DEFINITION {
+            continue;
+        }
+        let args: Vec<std::rc::Rc<str>> = data
+            .iter()
+            .map(|(key, value)| {
+                let escaped = escape_action_script_string(value);
+                let text = if key.is_empty() {
+                    format!("\"{escaped}\"")
+                } else {
+                    let printed_key =
+                        crate::flash::identifiers_deobfuscation::print::print_identifier_detached(
+                            true, key,
+                        );
+                    format!("{printed_key}=\"{escaped}\"")
+                };
+                std::rc::Rc::from(text.as_str())
+            })
+            .collect();
+        let printed_name =
+            crate::flash::identifiers_deobfuscation::print::print_identifier_detached(true, &name);
+        out.push(crate::ir::As3Metadata {
+            name: std::rc::Rc::from(printed_name.as_str()),
+            args,
+        });
+    }
+    out
+}
+
+/// Converts owned parameters to IR declaration parameters.
+#[must_use]
+pub fn as3_params(parameters: Vec<OwnedParameter>) -> Vec<crate::ir::As3Param> {
+    parameters
+        .into_iter()
+        .map(|param| crate::ir::As3Param {
+            name: std::rc::Rc::from(param.name.as_str()),
+            ty: param.ty.as_ref().map(|ty| std::rc::Rc::from(ty.as_str())),
+            default: param
+                .default
+                .as_ref()
+                .map(|default| std::rc::Rc::from(default.as_str())),
+        })
+        .collect()
+}
+
+/// Fully-qualified names adjusted for one body (Java
+/// `toString` adjustment: the body's own trait names are
+/// removed; mirrors `method_body_tokens_with_names`).
+#[must_use]
+#[expect(
+    clippy::implicit_hasher,
+    reason = "callers pass the conversion used-set (Java HashSet<String>)"
+)]
+pub fn adjusted_fqn(
+    abc: &Rc<Abc>,
+    base: &[crate::graph::dotted_chain::DottedChain],
+    body_traits: &[Trait],
+    used_deobfuscations: &std::collections::HashSet<String>,
+) -> Vec<crate::graph::dotted_chain::DottedChain> {
+    let pool = Avm2ConstantPool::new(abc.clone());
+    let mut out = base.to_vec();
+    for trait_ in body_traits {
+        let name = pool.multiname_get_name(
+            i32::try_from(trait_.name).unwrap_or(0),
+            used_deobfuscations,
+            &[],
+            false,
+            true,
+        );
+        let chain = crate::graph::dotted_chain::DottedChain::parse_with_suffix(Some(&name));
+        out.retain(|existing| *existing != chain);
+    }
+    out
+}
+
 /// Parenthesized/param signature pieces for a function declaration.
 #[must_use]
 pub fn owned_parameters(

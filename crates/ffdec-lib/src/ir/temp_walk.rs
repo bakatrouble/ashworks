@@ -79,13 +79,8 @@ fn collect_nested_temps_stmt(
         // Script-level declaration bodies nest converted
         // statements; walk them (rendered prefetch bodies
         // carry no IR statements to collect).
-        Stmt::As3InlineBody(method_body) => {
-            for child in &method_body.body.stmts {
-                collect_nested_temps_stmt(child, dialect, out, visited);
-            }
-            return;
-        }
-        Stmt::As3Method {
+        Stmt::As3InlineBody(method_body)
+        | Stmt::As3Method {
             body: Some(method_body),
             ..
         } => {

@@ -8,7 +8,7 @@ use std::collections::HashSet;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
-use crate::flash::abc::types::traits::trait_convert::decl_tokens::class::trait_decl_tokens;
+use crate::flash::abc::types::traits::trait_convert::decl_tokens::class::trait_decl_stmt;
 use crate::flash::abc::types::traits::trait_convert::decl_tokens::pack::script_pack_tokens;
 use crate::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces;
 use crate::flash::abc::types::traits::trait_convert::write_imports::build_imports;
@@ -115,7 +115,7 @@ impl ScriptPack {
                     &mut fresh_fqn,
                     &mut generated,
                 );
-                let _ = trait_decl_tokens(
+                let _ = trait_decl_stmt(
                     &self.abc,
                     abc_index,
                     &trait_,
@@ -129,7 +129,7 @@ impl ScriptPack {
                     &mut generated,
                 );
             } else {
-                let _ = trait_decl_tokens(
+                let _ = trait_decl_stmt(
                     &self.abc,
                     abc_index,
                     &trait_,

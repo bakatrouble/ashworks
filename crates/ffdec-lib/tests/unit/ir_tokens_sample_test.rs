@@ -169,8 +169,9 @@ fn stmts_supported(stmts: &[Stmt]) -> bool {
         } => {
             variable.as_ref().is_none_or(|v| supports(v)) && supports(obj) && stmts_supported(body)
         }
-        Stmt::Block(body) | Stmt::Package { body, .. } => stmts_supported(body),
-        Stmt::As3Package { body, .. }
+        Stmt::Block(body)
+        | Stmt::Package { body, .. }
+        | Stmt::As3Package { body, .. }
         | Stmt::As3Class { members: body, .. }
         | Stmt::As3Interface { members: body, .. } => stmts_supported(body),
         Stmt::As3Method { body, .. } => {

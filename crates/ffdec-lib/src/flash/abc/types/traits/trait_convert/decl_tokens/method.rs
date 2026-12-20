@@ -1,22 +1,23 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Method/function trait declaration tokens (Java
-//! `TraitMethodGetterSetter` / `TraitFunction`).
+//! Method/function trait declaration conversion to IR
+//! (Java `TraitMethodGetterSetter` / `TraitFunction`).
 
 use std::collections::HashSet;
 use std::rc::Rc;
 
 use abc::structured::{Abc, MethodBody, Trait};
-use genco_as3::Tokens;
-use genco_as3::helpers::{FunctionItem, FunctionKind, SignatureItem};
 
 use crate::flash::abc::avm2::avm2_code::method_asm::return_type_raw;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::graph::dotted_chain::DottedChain;
+use crate::ir::{As3MethodBody, As3MethodKind, Stmt};
 
 use super::super::namespaces::GeneratedNamespaces;
-use super::common::{modifiers_string, owned_parameters, wrap_metadata};
+use super::common::{
+    adjusted_fqn, as3_params, metadata_entries, modifiers_string, owned_parameters,
+};
 
 const CLASS_INTERFACE: u8 = 0x04;
 const FLAG_NATIVE: u8 = 0x20;
@@ -47,14 +48,17 @@ fn plain_name(pool: &Avm2ConstantPool, trait_: &Trait) -> String {
     )
 }
 
-/// Method body tokens with cache reuse and prepass conversion
-/// (Java `TraitMethodGetterSetter` body part). `None` when the
-/// method has no body.
-#[expect(
+/// Converted method body with its naming context (Java
+/// `TraitMethodGetterSetter` body part, with cache reuse
+/// and prepass conversion). `None` when the method has no
+/// body. During the prepass the returned body is empty
+/// (conversion side effects only; the statement is
+/// discarded by the prepass caller).
+#[allow(
     clippy::too_many_arguments,
     reason = "Java toString arity mirrors the upstream signature"
 )]
-pub fn method_trait_body_tokens(
+pub fn method_trait_body(
     abc: &Rc<Abc>,
     abc_index: &AbcIndexing,
     trait_: &Trait,
@@ -64,7 +68,7 @@ pub fn method_trait_body_tokens(
     class_index: i32,
     script_index: i32,
     fully_qualified_names: &[DottedChain],
-) -> Option<Tokens> {
+) -> Option<As3MethodBody> {
     let key = crate::flash::abc::types::method_cache::MethodCacheKey {
         method: trait_.method_info(),
         class_index,
@@ -74,9 +78,11 @@ pub fn method_trait_body_tokens(
     };
     if let Some(rendered) = convert_data.rendered_method(&key) {
         if convert_data.prepass {
-            return Some(Tokens::new());
+            return Some(As3MethodBody::empty());
         }
-        return Some(rendered.as_ref().clone());
+        let mut body = As3MethodBody::empty();
+        body.rendered = Some(rendered);
+        return Some(body);
     }
     let body_rc = find_body(abc, trait_.method_info())?;
     let cached = if let Some(cached) = convert_data.cached_method(&key) {
@@ -114,29 +120,24 @@ pub fn method_trait_body_tokens(
         )
     };
     if convert_data.prepass {
-        return Some(Tokens::new());
+        return Some(As3MethodBody::empty());
     }
     let body = (*body_rc).clone();
-    Some(
-        crate::flash::abc::types::method_body::to_source::method_body_tokens_full_with_names(
+    Some(As3MethodBody {
+        fully_qualified_names: adjusted_fqn(
             abc,
-            &body,
-            &cached.body,
-            swf_version,
-            script_index,
-            class_index,
-            vec![body_rc],
             fully_qualified_names,
-            &cached.seen_methods,
+            &body.traits,
             &cached.used_deobfuscations,
-            convert_data.heuristic_local_names,
-            convert_data.deobfuscation_mode,
-            cached.local_reg_names.clone(),
         ),
-    )
+        reg_names: cached.local_reg_names.clone(),
+        used_deobfuscations: cached.used_deobfuscations.clone(),
+        body: cached.body.clone(),
+        rendered: None,
+    })
 }
 
-#[expect(
+#[allow(
     clippy::too_many_arguments,
     reason = "Java toStringHeader arity mirrors the upstream signature"
 )]
@@ -213,13 +214,13 @@ fn signature_parts(
     )
 }
 
-/// Method/getter/setter trait declaration tokens.
-#[expect(
+/// Method/getter/setter trait declaration statement.
+#[allow(
     clippy::too_many_arguments,
     reason = "Java toString arity mirrors the upstream signature"
 )]
 #[must_use]
-pub fn method_trait_tokens(
+pub fn method_trait_stmt(
     abc: &Rc<Abc>,
     abc_index: &AbcIndexing,
     trait_: &Trait,
@@ -231,13 +232,13 @@ pub fn method_trait_tokens(
     inside_interface: bool,
     fully_qualified_names: &[DottedChain],
     generated: &mut GeneratedNamespaces,
-) -> Tokens {
+) -> Stmt {
     let _ = generated;
     let pool = Avm2ConstantPool::new(abc.clone());
-    let add_kind = match trait_.tag() {
-        2 => "get ",
-        3 => "set ",
-        _ => "",
+    let (kind, add_kind) = match trait_.tag() {
+        2 => (As3MethodKind::Getter, "get "),
+        3 => (As3MethodKind::Setter, "set "),
+        _ => (As3MethodKind::Function, ""),
     };
     let (modifiers, name, parameters, return_type, has_body) = signature_parts(
         abc,
@@ -255,7 +256,7 @@ pub fn method_trait_tokens(
         None
     } else {
         Some(
-            method_trait_body_tokens(
+            method_trait_body(
                 abc,
                 abc_index,
                 trait_,
@@ -269,53 +270,32 @@ pub fn method_trait_tokens(
             .unwrap_or_default(),
         )
     };
-    let decl = match body {
-        None => {
-            let sig = SignatureItem {
-                modifiers,
-                name,
-                parameters,
-                return_type,
-            };
-            let mut t = Tokens::new();
-            t.append(sig);
-            t
-        }
-        Some(body) => {
-            let kind = match trait_.tag() {
-                2 => FunctionKind::Getter,
-                3 => FunctionKind::Setter,
-                _ => FunctionKind::Function,
-            };
-            let func_name = match kind {
-                FunctionKind::Getter => name.strip_prefix("get ").unwrap_or(&name),
-                FunctionKind::Setter => name.strip_prefix("set ").unwrap_or(&name),
-                FunctionKind::Function => &name,
-            };
-            let mut item = FunctionItem::new(
-                modifiers.as_str(),
-                func_name,
-                &[],
-                return_type.as_deref(),
-                &body,
-            );
-            item.parameters = parameters;
-            item.kind = kind;
-            let mut t = Tokens::new();
-            t.append(item);
-            t
-        }
+    // The token form stripped the `get `/`set ` prefix for
+    // the function item and re-added it for signatures; the
+    // IR node stores the bare name and the printer re-adds.
+    let name = match kind {
+        As3MethodKind::Getter => name.strip_prefix("get ").unwrap_or(&name).to_string(),
+        As3MethodKind::Setter => name.strip_prefix("set ").unwrap_or(&name).to_string(),
+        As3MethodKind::Function => name,
     };
-    wrap_metadata(abc, &pool, trait_, decl)
+    Stmt::As3Method {
+        modifiers: Rc::from(modifiers.as_str()),
+        name: Rc::from(name.as_str()),
+        kind,
+        parameters: as3_params(parameters),
+        return_type: return_type.as_ref().map(|ty| Rc::from(ty.as_str())),
+        body: body.map(Box::new),
+        metadata: metadata_entries(abc, &pool, trait_),
+    }
 }
 
-/// Function trait declaration tokens.
-#[expect(
+/// Function trait declaration statement.
+#[allow(
     clippy::too_many_arguments,
     reason = "Java toString arity mirrors the upstream signature"
 )]
 #[must_use]
-pub fn function_trait_tokens(
+pub fn function_trait_stmt(
     abc: &Rc<Abc>,
     abc_index: &AbcIndexing,
     trait_: &Trait,
@@ -327,7 +307,7 @@ pub fn function_trait_tokens(
     inside_interface: bool,
     fully_qualified_names: &[DottedChain],
     generated: &mut GeneratedNamespaces,
-) -> Tokens {
+) -> Stmt {
     let _ = generated;
     let pool = Avm2ConstantPool::new(abc.clone());
     let (modifiers, name, parameters, return_type, _) = signature_parts(
@@ -342,7 +322,7 @@ pub fn function_trait_tokens(
         "",
         true,
     );
-    let body = method_trait_body_tokens(
+    let body = method_trait_body(
         abc,
         abc_index,
         trait_,
@@ -354,15 +334,13 @@ pub fn function_trait_tokens(
         fully_qualified_names,
     )
     .unwrap_or_default();
-    let mut item = FunctionItem::new(
-        modifiers.as_str(),
-        &name,
-        &[],
-        return_type.as_deref(),
-        &body,
-    );
-    item.parameters = parameters;
-    let mut decl = Tokens::new();
-    decl.append(item);
-    wrap_metadata(abc, &pool, trait_, decl)
+    Stmt::As3Method {
+        modifiers: Rc::from(modifiers.as_str()),
+        name: Rc::from(name.as_str()),
+        kind: As3MethodKind::Function,
+        parameters: as3_params(parameters),
+        return_type: return_type.as_ref().map(|ty| Rc::from(ty.as_str())),
+        body: Some(Box::new(body)),
+        metadata: metadata_entries(abc, &pool, trait_),
+    }
 }

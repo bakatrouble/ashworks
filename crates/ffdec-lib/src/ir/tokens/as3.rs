@@ -86,6 +86,7 @@ impl Printer<'_, As3> {
     }
 
     /// Method/getter/setter/function declaration tokens.
+    #[expect(clippy::too_many_arguments, reason = "mirrors the As3Method IR fields")]
     fn as3_method(
         &self,
         modifiers: &str,
@@ -100,8 +101,8 @@ impl Printer<'_, As3> {
             .iter()
             .map(|param| OwnedParameter {
                 name: param.name.to_string(),
-                ty: param.ty.as_ref().map(|ty| ty.to_string()),
-                default: param.default.as_ref().map(|default| default.to_string()),
+                ty: param.ty.as_deref().map(str::to_owned),
+                default: param.default.as_deref().map(str::to_owned),
             })
             .collect();
         let decl = match body {
@@ -138,6 +139,93 @@ impl Printer<'_, As3> {
         Self::wrap_metadata(metadata, decl)
     }
 
+    /// AS3 script package with import directives.
+    fn as3_package(
+        &self,
+        name: &str,
+        imports: &[Rc<str>],
+        use_names: &[Rc<str>],
+        pragma: Option<&str>,
+        body: &[Stmt],
+    ) -> Tokens {
+        let directives: Vec<ImportDirectiveItem> = imports
+            .iter()
+            .map(|n| ImportDirectiveItem::new(n))
+            .collect();
+        let mut body_tokens = Tokens::new();
+        for use_name in use_names {
+            body_tokens.append(UseNamespaceItem::new(use_name));
+            body_tokens.push();
+        }
+        if let Some(pragma) = pragma {
+            let items: Tokens = quote!($pragma);
+            body_tokens.append(UsePragmaItem::new(&items));
+            body_tokens.push();
+        }
+        body_tokens.append(self.commands(body));
+        PackageItem::tokens_with_directives(name, &directives, &body_tokens)
+    }
+
+    /// AS3 interface declaration.
+    fn as3_interface(
+        &self,
+        modifiers: &str,
+        name: &str,
+        supers: &[Rc<str>],
+        members: &[Stmt],
+        metadata: &[As3Metadata],
+        prefix_lines: &[Rc<str>],
+    ) -> Tokens {
+        let supers: Vec<&str> = supers.iter().map(|s| &**s).collect();
+        let decl = InterfaceItem::tokens(modifiers, name, &supers, &self.commands(members));
+        let decl = Self::wrap_metadata(metadata, decl);
+        Self::prefix_lines(prefix_lines, decl)
+    }
+
+    /// Trait slot/const declaration (finish/script-pack
+    /// form): resolved against the context ABC.
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "mirrors the TraitSlotConst IR fields"
+    )]
+    fn trait_slot_const(
+        &self,
+        trait_: &abc::structured::Trait,
+        value: Option<&ExprRef>,
+        is_static: bool,
+        script_index: i32,
+        class_index: i32,
+        initializer: i32,
+        method_index: i32,
+        fqn_snapshot: Option<&[crate::graph::dotted_chain::DottedChain]>,
+    ) -> Tokens {
+        let Some(abc) = &self.ctx.abc else {
+            return Tokens::new();
+        };
+        let empty_index;
+        let indexing = if let Some(index) = &self.ctx.abc_index {
+            index.as_ref()
+        } else {
+            empty_index = crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing::new();
+            &empty_index
+        };
+        let fqn: &[crate::graph::dotted_chain::DottedChain] =
+            fqn_snapshot.map_or(self.ctx.fully_qualified_names.as_slice(), |s| s);
+        crate::flash::abc::types::traits::trait_convert::decl_tokens::items::slot_const_stmt_tokens(
+            abc,
+            indexing,
+            trait_,
+            value,
+            is_static,
+            class_index,
+            script_index,
+            initializer,
+            method_index,
+            self.ctx.swf_version,
+            fqn,
+        )
+    }
+
     pub(super) fn dialect_stmt(&self, stmt: &Stmt) -> Tokens {
         match stmt {
             Stmt::As3Import(name) => {
@@ -163,24 +251,7 @@ impl Printer<'_, As3> {
                 use_names,
                 pragma,
                 body,
-            } => {
-                let directives: Vec<ImportDirectiveItem> = imports
-                    .iter()
-                    .map(|n| ImportDirectiveItem::new(n))
-                    .collect();
-                let mut body_tokens = Tokens::new();
-                for use_name in use_names {
-                    body_tokens.append(UseNamespaceItem::new(use_name));
-                    body_tokens.push();
-                }
-                if let Some(pragma) = pragma {
-                    let items: Tokens = quote!($(&**pragma));
-                    body_tokens.append(UsePragmaItem::new(&items));
-                    body_tokens.push();
-                }
-                body_tokens.append(self.commands(body));
-                PackageItem::tokens_with_directives(name, &directives, &body_tokens)
-            }
+            } => self.as3_package(name, imports, use_names, pragma.as_deref(), body),
             Stmt::As3Class {
                 modifiers,
                 name,
@@ -190,7 +261,7 @@ impl Printer<'_, As3> {
                 metadata,
                 prefix_lines,
             } => {
-                let interfaces: Vec<&str> = interfaces.iter().map(|s| s.as_ref()).collect();
+                let interfaces: Vec<&str> = interfaces.iter().map(|s| &**s).collect();
                 let decl = ClassItem::tokens(
                     modifiers,
                     name,
@@ -208,12 +279,7 @@ impl Printer<'_, As3> {
                 members,
                 metadata,
                 prefix_lines,
-            } => {
-                let supers: Vec<&str> = supers.iter().map(|s| s.as_ref()).collect();
-                let decl = InterfaceItem::tokens(modifiers, name, &supers, &self.commands(members));
-                let decl = Self::wrap_metadata(metadata, decl);
-                Self::prefix_lines(prefix_lines, decl)
-            }
+            } => self.as3_interface(modifiers, name, supers, members, metadata, prefix_lines),
             Stmt::As3Method {
                 modifiers,
                 name,
@@ -228,7 +294,7 @@ impl Printer<'_, As3> {
                 *kind,
                 parameters,
                 return_type.as_deref(),
-                body.as_ref(),
+                body.as_deref(),
                 metadata,
             ),
             Stmt::As3InlineBody(body) => self.method_body(body),
@@ -242,35 +308,16 @@ impl Printer<'_, As3> {
                 method_index,
                 fqn_snapshot,
                 ..
-            } => {
-                let Some(abc) = &self.ctx.abc else {
-                    return Tokens::new();
-                };
-                let empty_index;
-                let indexing = if let Some(index) = &self.ctx.abc_index {
-                    index.as_ref()
-                } else {
-                    empty_index =
-                        crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing::new();
-                    &empty_index
-                };
-                let fqn: &[crate::graph::dotted_chain::DottedChain] = fqn_snapshot
-                    .as_deref()
-                    .map_or(self.ctx.fully_qualified_names.as_slice(), Vec::as_slice);
-                crate::flash::abc::types::traits::trait_convert::decl_tokens::items::slot_const_stmt_tokens(
-                    abc,
-                    indexing,
-                    trait_,
-                    value.as_ref(),
-                    *is_static,
-                    *class_index,
-                    *script_index,
-                    *initializer,
-                    *method_index,
-                    self.ctx.swf_version,
-                    fqn,
-                )
-            }
+            } => self.trait_slot_const(
+                trait_,
+                value.as_ref(),
+                *is_static,
+                *script_index,
+                *class_index,
+                *initializer,
+                *method_index,
+                fqn_snapshot.as_ref().map(|v| v.as_slice()),
+            ),
             Stmt::Package { name, body } => {
                 let body_tokens = self.commands(body);
                 PackageItem::tokens(name, &[], &body_tokens)
