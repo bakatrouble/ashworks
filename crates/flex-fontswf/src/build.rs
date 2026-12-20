@@ -1,7 +1,6 @@
 //! Font-file → font-SWF assembly on the `flex-media` transcoder
 //! (`FontTranscoder.java:95-193` → `CachedFontManager.createDefineFont`
-//! → `FontBuilder.build`), shaped for the two consumer lookups in
-//! `docs/workflow/fontswf.md` §3.
+//! → `FontBuilder.build`), shaped for the two consumer lookups.
 //!
 //! Tag order: font tag (id 1) → `DefineFontName` license (DF3
 //! only, `FontBuilder.java:342-349`) → `ExportAssets[(1, alias)]`
@@ -18,8 +17,7 @@ use crate::args::{Args, FontMode};
 /// Character id the single embedded font always takes.
 const FONT_ID: u16 = 1;
 
-/// A built font SWF plus the gate warnings to surface on stderr
-/// (see `docs/workflow/fontswf.md` §6).
+/// A built font SWF plus the warnings to surface on stderr.
 #[derive(Debug)]
 pub struct BuiltFontSwf {
     pub bytes: Vec<u8>,

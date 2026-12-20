@@ -8,10 +8,9 @@
 //! shaped for the compiler's `@font-face src:url(…)` and
 //! `[Embed(symbol=…)]` lookups (`Dictionary.getFontFace` /
 //! `getTag`). The reference CLI surface, the interop contract,
-//! and the named gates (`fontswf-cff-synthesis`,
+//! and the named checks (`fontswf-cff-synthesis`,
 //! `fontswf-cff-subset`, `fontswf-aaa-zones`,
-//! `fontswf-face-index`) are documented in
-//! `docs/workflow/fontswf.md`.
+//! `fontswf-face-index`) apply here.
 
 pub mod args;
 pub mod build;
@@ -91,8 +90,7 @@ pub fn run(inv: &mut Invocation<'_>) -> ExitCode {
 }
 
 /// `-o` value, or the input path with its extension replaced by
-/// `.swf` (the reference default output naming is not recorded;
-/// see `docs/workflow/fontswf.md` §5).
+/// `.swf` (the reference default output naming is not recorded).
 fn output_path(input: &str, args: &Args) -> PathBuf {
     match &args.output {
         Some(path) => PathBuf::from(path),

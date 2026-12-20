@@ -1,10 +1,9 @@
 //! Banner + usage text. Option lines mirror the reference tool's
-//! help (see `docs/workflow/fontswf.md` §2); the banner identifies
+//! help; the banner identifies
 //! this open replacement instead of reproducing the proprietary
 //! Adobe version/copyright lines. The usage body is rendered
-//! from the option table below by the kit's row renderer
-//! (FLEX-302) — output is byte-identical to the former
-//! hand-written text block.
+//! from the option table below by the kit's row renderer;
+//! output is byte-identical to the former hand-written text block.
 
 use flex_cli_kit::help::{OptionRow, render_option_rows};
 

@@ -1,5 +1,4 @@
-//! Argument parsing for the `fontswf` command surface (see
-//! `docs/workflow/fontswf.md` §2 for the reference options table).
+//! Argument parsing for the `fontswf` command surface.
 //!
 //! Hand-rolled (the proprietary tool is a simple getopt-style
 //! parser, not a `CommandLineConfigurator` tool): single-dash
