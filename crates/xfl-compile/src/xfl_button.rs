@@ -65,6 +65,10 @@ impl<'a> Lowerer<'a> {
         Some(id)
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "button state-span walk kept sequential (FFDec button lowering)"
+    )]
     fn button_records(
         &mut self,
         timeline: &'a Timeline,

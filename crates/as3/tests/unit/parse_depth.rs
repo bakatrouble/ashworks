@@ -13,6 +13,7 @@ fn unit(body: &str) -> String {
 fn deep_nesting_clean_on_compile_worker() {
     let pool = ash_resolve::pool::resolve_pool(1, 1);
     pool.install(|| {
+        use std::fmt::Write as _;
         // Past the 1024 parse-depth cap: clean typed error, no crash.
         let parens = unit(&format!(
             "var x:int = {}1{};",
@@ -24,7 +25,7 @@ fn deep_nesting_clean_on_compile_worker() {
         // Deep accepted program (nested ifs under the AST cap).
         let mut body = String::new();
         for i in 0..100 {
-            body.push_str(&format!("if (a == {i}) {{ "));
+            let _ = write!(body, "if (a == {i}) {{ ");
         }
         body.push_str("trace(a);");
         for _ in 0..100 {

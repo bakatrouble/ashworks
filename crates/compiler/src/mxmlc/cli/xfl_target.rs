@@ -148,6 +148,10 @@ fn timeline_emit_options(
 /// the normal driver, and link one movie: script units merge
 /// into the primary ABC, generated timeline classes ride as
 /// registration extras, linkage chars bind by `SymbolClass`.
+#[expect(
+    clippy::too_many_lines,
+    reason = "xfl target lowering kept sequential: package, document, scripts closure, link"
+)]
 pub(crate) fn compile_xfl_target(
     request: &CompileRequest<'_>,
     stdout: &mut dyn std::fmt::Write,

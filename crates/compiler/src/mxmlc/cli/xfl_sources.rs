@@ -41,6 +41,14 @@ pub(crate) struct XflScripts {
     clippy::too_many_arguments,
     reason = "driver wiring threads the compile request pieces verbatim"
 )]
+#[expect(
+    clippy::too_many_lines,
+    reason = "scripts-closure compile kept sequential through driver wiring, prelink, and link"
+)]
+#[expect(
+    clippy::cognitive_complexity,
+    reason = "branch structure mirrors the mxmlc drive sequence verbatim"
+)]
 pub(crate) fn compile_scripts(
     request: &CompileRequest<'_>,
     package: &ash_xfl::XflPackage,
@@ -77,8 +85,8 @@ pub(crate) fn compile_scripts(
         request,
         package,
         root_qnames,
-        authored_dirs,
-        args.paths.source_path_values(),
+        &authored_dirs,
+        &args.paths.source_path_values(),
         &extra.source_path,
         &locales,
         stderr,
@@ -206,8 +214,7 @@ pub(crate) fn compile_scripts(
         sources
             .roots
             .first()
-            .map(|s| s.name.clone())
-            .unwrap_or_else(|| sources.root_target.clone())
+            .map_or_else(|| sources.root_target.clone(), |s| s.name.clone())
     };
     let link_input = match driver.compile(sources.roots, &mut symbols, &mut pre_link) {
         Ok(input) => input,
@@ -231,7 +238,7 @@ pub(crate) fn compile_scripts(
             let _ = writeln!(stderr, "{diag}");
         }
     }
-    let driven = Driven {
+    let link_driven = Driven {
         link_input,
         symbols,
         extra,
@@ -246,7 +253,7 @@ pub(crate) fn compile_scripts(
         source_path_dirs,
     };
     let units = match movie_emit::link_units(
-        &driven,
+        &link_driven,
         &root_target,
         ash_resolve::mime::AS,
         args.effective_jobs(),
@@ -259,7 +266,9 @@ pub(crate) fn compile_scripts(
     };
     let local_defs = movie_emit::local_definitions(&units);
     let mut extra_roots: Vec<String> = root_qnames.to_vec();
-    extra_roots.extend(closure::forced_generated_roots(&driven.link_input.units));
+    extra_roots.extend(closure::forced_generated_roots(
+        &link_driven.link_input.units,
+    ));
     let reachable = crate::mxmlc::movie::reach::reachable_unit_names(&units, &extra_roots);
     let forced_externs = HashSet::new();
     let resolution = closure::resolve_framework_closure(
@@ -267,11 +276,11 @@ pub(crate) fn compile_scripts(
             units: &units,
             reachable: &reachable,
             local_defs: &local_defs,
-            framework_inputs: driven.framework_inputs.as_deref(),
+            framework_inputs: link_driven.framework_inputs.as_deref(),
             extra_roots: &extra_roots,
             inheritance_only: args.swc_rsl.include_inheritance_dependencies_only == Some(true),
             target,
-            locales: &driven.locales,
+            locales: &link_driven.locales,
             forced_externs: &forced_externs,
         },
         stderr,
@@ -282,7 +291,7 @@ pub(crate) fn compile_scripts(
         .flat_map(|script| script.defs.iter().cloned())
         .collect();
     let externs = movie_emit::collect_externs(
-        &driven,
+        &link_driven,
         &framework_linked,
         &resolution.framework_externs,
         &forced_externs,

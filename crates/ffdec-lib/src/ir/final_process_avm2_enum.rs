@@ -142,15 +142,14 @@ fn check_enumeration_loop_ir(
                 second.and_then(|stmt| stmt_assign_value(stmt).map(|v| strip_not_coerced(&v)));
             let mut var_name: Option<ExprRef> = None;
             let mut drop_second = false;
-            if let Some(second_value) = &second_next {
-                if let ExprKind::Next { obj, index, .. } = &second_value.kind
-                    && expr_value_equals(obj, &hn_obj)
-                    && expr_value_equals(index, &hn_index)
-                    && let Some(second_stmt) = second
-                {
-                    var_name = Some(stmt_assign_object_full(second_stmt));
-                    drop_second = true;
-                }
+            if let Some(second_value) = &second_next
+                && let ExprKind::Next { obj, index, .. } = &second_value.kind
+                && expr_value_equals(obj, hn_obj)
+                && expr_value_equals(index, hn_index)
+                && let Some(second_stmt) = second
+            {
+                var_name = Some(stmt_assign_object_full(second_stmt));
+                drop_second = true;
             }
             if var_name.is_none()
                 && let Some(second_value) = &second_next

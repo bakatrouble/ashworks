@@ -77,7 +77,7 @@ impl<'a> Lowerer<'a> {
     }
 }
 
-impl<'a> Lowerer<'a> {
+impl Lowerer<'_> {
     /// Force-allocate chars for exported linkage media (sounds,
     /// bitmaps) in authored order and record their bindings.
     /// `None` gates like placement (missing/unsupported bytes).

@@ -122,6 +122,7 @@ fn deep_nesting_clean_on_default_stack_thread() {
     let handle = std::thread::Builder::new()
         .name("deep-parse-default-stack".to_string())
         .spawn(|| {
+            use std::fmt::Write as _;
             let parens = unit(&format!(
                 "var x:int = {}1{};",
                 "(".repeat(1100),
@@ -135,7 +136,7 @@ fn deep_nesting_clean_on_default_stack_thread() {
             // 100 nested ifs stay under the AST depth cap and parse.
             let mut body = String::new();
             for i in 0..100 {
-                body.push_str(&format!("if (a == {i}) {{ "));
+                let _ = write!(body, "if (a == {i}) {{ ");
             }
             body.push_str("trace(a);");
             for _ in 0..100 {

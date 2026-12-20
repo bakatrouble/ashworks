@@ -176,8 +176,10 @@ fn linkage_owned_symbol_lowers_without_generator_and_binds() {
 }
 
 fn settings_with_document_class(class: &str) -> ash_xfl::PublishSettings {
-    let mut flash = ash_xfl::PublishFlashProps::default();
-    flash.document_class = Some(class.to_string());
+    let flash = ash_xfl::PublishFlashProps {
+        document_class: Some(class.to_string()),
+        ..Default::default()
+    };
     ash_xfl::PublishSettings {
         profiles: vec![ash_xfl::PublishProfile {
             name: Some("Default".to_string()),

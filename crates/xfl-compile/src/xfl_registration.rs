@@ -295,7 +295,7 @@ pub fn linkage_records(bindings: &[(String, u16)]) -> Vec<RegistrationRecord> {
         .collect()
 }
 
-impl<'a> Lowerer<'a> {
+impl Lowerer<'_> {
     /// Record one linkage binding (first wins per class name).
     pub(crate) fn record_linkage_binding(&mut self, class_name: String, char_id: u16) {
         if !self

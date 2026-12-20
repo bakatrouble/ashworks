@@ -32,12 +32,16 @@ pub(crate) struct ScriptSources {
     pub(crate) source_dirs: Vec<String>,
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "driver wiring threads the script-source pieces verbatim"
+)]
 pub(crate) fn script_sources(
     request: &CompileRequest<'_>,
     package: &ash_xfl::XflPackage,
     root_qnames: &[String],
-    authored_dirs: Vec<String>,
-    cli_dirs: Vec<String>,
+    authored_dirs: &[String],
+    cli_dirs: &[String],
     config_dirs: &[String],
     locales: &[String],
     stderr: &mut dyn std::fmt::Write,
@@ -93,7 +97,7 @@ pub(crate) fn script_sources(
             };
             let display = format!("{}/{name}", target.trim_end_matches('/'));
             if root_target.is_empty() && root_rels.contains(name) {
-                root_target = display.clone();
+                root_target.clone_from(&display);
             }
             let mut source = Source::inline(display, ash_resolve::mime::AS, text);
             source.is_root = root_rels.contains(name);
@@ -109,18 +113,18 @@ pub(crate) fn script_sources(
             }
         }
         if root_target.is_empty() {
-            root_target = scripts_display.clone();
+            root_target.clone_from(&scripts_display);
         }
     }
     // Editor unsaved-buffer overlays pass through unchanged.
     if let Some(user) = &request.overlays {
-        for (path, text) in user.iter() {
+        for (path, text) in *user {
             overlays.insert(path.clone(), text.clone());
         }
     }
     let mut dirs = staging::paths::source_path_dirs(
         &scripts_display,
-        &cli_dirs,
+        cli_dirs,
         config_dirs,
         &tokens.flexlib,
         locales,

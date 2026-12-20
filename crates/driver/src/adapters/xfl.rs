@@ -129,9 +129,8 @@ pub fn lower_document_full<'a>(
     let package_name = document_package
         .unwrap_or_else(|| package.document_package_name())
         .to_string();
-    let settings = match package.parse_publish_settings() {
-        Ok(settings) => settings,
-        Err(_) => return None,
+    let Ok(settings) = package.parse_publish_settings() else {
+        return None;
     };
     let authored = settings
         .as_ref()
