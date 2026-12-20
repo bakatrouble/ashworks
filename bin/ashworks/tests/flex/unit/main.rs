@@ -9,7 +9,11 @@
 //! `mxmlc`'s multi-target tests use, because raw SWF bytes are
 //! never run-to-run stable.
 
-#![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
+#![expect(
+    clippy::expect_used,
+    clippy::unwrap_used,
+    reason = "integration test: fail loudly on bugs"
+)]
 
 mod air_and_json_parity;
 mod asc_parity;

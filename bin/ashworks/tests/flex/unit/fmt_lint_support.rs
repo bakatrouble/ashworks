@@ -15,11 +15,11 @@ use flex_cli::flex::args::{Cli, Command};
 use flex_cli::flex::fmt_lint::{FmtArgs, LintArgs};
 
 fn parse_fmt(args: &[String]) -> Result<FmtArgs, ExitCode> {
-    let argv: Vec<String> = std::iter::once("ashworks".to_string())
+    let invocation: Vec<String> = std::iter::once("ashworks".to_string())
         .chain(["fmt".to_string()])
         .chain(args.iter().cloned())
         .collect();
-    match Cli::try_parse_from(argv) {
+    match Cli::try_parse_from(invocation) {
         Ok(cli) => match cli.command {
             Command::Fmt(args) => Ok(args),
             _ => unreachable!("first token is fmt"),
@@ -29,11 +29,11 @@ fn parse_fmt(args: &[String]) -> Result<FmtArgs, ExitCode> {
 }
 
 fn parse_lint(args: &[String]) -> Result<LintArgs, ExitCode> {
-    let argv: Vec<String> = std::iter::once("ashworks".to_string())
+    let invocation: Vec<String> = std::iter::once("ashworks".to_string())
         .chain(["lint".to_string()])
         .chain(args.iter().cloned())
         .collect();
-    match Cli::try_parse_from(argv) {
+    match Cli::try_parse_from(invocation) {
         Ok(cli) => match cli.command {
             Command::Lint(args) => Ok(args),
             _ => unreachable!("first token is lint"),
