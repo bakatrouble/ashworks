@@ -1,13 +1,12 @@
-# Project toolchain and developer tasks (FLEX-348).
+# Project toolchain and developer tasks.
 #
 # `mise install` provisions the pinned tools; `mise run <task>` runs the
 # public workflows below. Every cargo command here also works without
 # mise — the tasks are thin wrappers over the same commands and the
 # existing scripts in scripts/, never reimplementations.
 #
-# Development-process scripts (scripts/gate.sh, gates.sh, merge-stack.sh,
-# filter-areas.sh, classify_*.py, java_coverage.py) are deliberately NOT
-# here: they are leaving the repo (FLEX-346). Their tasks live in the
+# Release-maintenance scripts (scripts/gate.sh, gates.sh, merge-stack.sh,
+# filter-areas.sh) are deliberately NOT here. Their tasks live in the
 # git-excluded mise.local.toml (see .git/info/exclude).
 
 [tools]

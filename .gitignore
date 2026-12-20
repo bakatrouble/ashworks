@@ -3,7 +3,6 @@ target
 __pycache__/
 *.py[cod]
 /apache-flex-sdk-4.16.1-src
-/spike-templates/target/
 /docs/workflow/spike-libs-proto/target/
 /vendor/ruffle
 # Local debris: extracted flexlib config trees + generated classifier rules
