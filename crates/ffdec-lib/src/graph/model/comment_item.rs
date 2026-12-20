@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `com.jpexs.decompiler.graph.model.CommentItem`: comment item.
 
+use genco::quote;
 use std::any::Any;
 
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
@@ -45,6 +46,31 @@ impl SimpleValue for CommentItem {
     }
 }
 
+impl CommentItem {
+    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
+        &self,
+        _local_data: &LocalData,
+    ) -> genco::Tokens<L> {
+        let lines: Vec<&String> = self
+            .comment_lines
+            .iter()
+            .filter_map(|line| line.as_ref())
+            .collect();
+        if lines.len() == 1 {
+            let line = lines[0];
+            quote!($(genco::tokens::static_literal("//")) $line)
+        } else if lines.is_empty() {
+            quote!($(genco::tokens::static_literal("/*")))
+        } else {
+            quote! {
+                $(genco::tokens::static_literal("/*"))
+                $(for line in lines => $(line) $['\r'])
+                $(genco::tokens::static_literal("*/"))
+            }
+        }
+    }
+}
+
 impl GraphTargetItem for CommentItem {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
         self
@@ -64,29 +90,11 @@ impl GraphTargetItem for CommentItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
-            self.base().dialect.as_deref(),
-            local_data,
-        ));
-        let present = self.comment_lines.iter().filter(|l| l.is_some()).count();
-        if present == 1 {
-            acc.push_literal("// ");
-        } else {
-            acc.push_literal("/* ");
-        }
-        let last = self.comment_lines.len().saturating_sub(1);
-        for (i, line) in self.comment_lines.iter().enumerate() {
-            if let Some(line) = line {
-                acc.push_literal(line);
-                if i != last {
-                    acc.push();
-                }
-            }
-        }
-        if present > 1 {
-            acc.push_literal(" */");
-        }
-        acc
+        crate::graph::item_tokens::shared_dispatch(
+            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
+            || self.tokens_in::<genco_lang_as3::As3>(local_data),
+            || self.tokens_in::<genco_lang_as2::As2>(local_data),
+        )
     }
 
     fn is_empty(&self) -> bool {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `com.jpexs.decompiler.graph.model.CommaExpressionItem`.
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -52,6 +53,40 @@ impl SimpleValue for CommaExpressionItem {
     }
 }
 
+impl CommaExpressionItem {
+    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
+        &self,
+        local_data: &LocalData,
+    ) -> genco::Tokens<L> {
+        if self.commands.is_empty() {
+            return genco::Tokens::<L>::new();
+        }
+        let inner = self.tokens_no_parenthesis_in::<L>(local_data);
+        quote!(($inner))
+    }
+
+    fn tokens_no_parenthesis_in<L: crate::graph::item_tokens::LangTokens>(
+        &self,
+        local_data: &LocalData,
+    ) -> genco::Tokens<L> {
+        let parts: Vec<genco::Tokens<L>> = self
+            .commands
+            .iter()
+            .filter(|command| !command.is_empty())
+            .map(|command| {
+                let base = command.tokens(local_data).into_lang::<L>();
+                let comment = command.base().comment.clone();
+                if comment.is_empty() {
+                    base
+                } else {
+                    quote!($base$(genco::tokens::static_literal("/*"))$(comment)$(genco::tokens::static_literal("*/")))
+                }
+            })
+            .collect();
+        quote!($(for part in parts join (,) => $part))
+    }
+}
+
 impl GraphTargetItem for CommaExpressionItem {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
         self
@@ -78,42 +113,19 @@ impl GraphTargetItem for CommaExpressionItem {
     }
 
     fn tokens_no_parenthesis(&self, local_data: &LocalData) -> ItemTokens {
-        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
-            self.base().dialect.as_deref(),
-            local_data,
-        ));
-        let mut first = true;
-        for command in &self.commands {
-            if command.is_empty() {
-                continue;
-            }
-            if !first {
-                acc.push_literal(",");
-            }
-            acc = acc.concat(command.tokens(local_data));
-            let comment = command.base().comment.clone();
-            if !comment.is_empty() {
-                acc.push_literal("/*");
-                acc.push_literal(&comment);
-                acc.push_literal("*/");
-            }
-            first = false;
-        }
-        acc
+        crate::graph::item_tokens::shared_dispatch(
+            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
+            || self.tokens_no_parenthesis_in::<genco_lang_as3::As3>(local_data),
+            || self.tokens_no_parenthesis_in::<genco_lang_as2::As2>(local_data),
+        )
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
-            self.base().dialect.as_deref(),
-            local_data,
-        ));
-        if self.commands.is_empty() {
-            return acc;
-        }
-        acc.push_literal("(");
-        acc = acc.concat(self.tokens_no_parenthesis(local_data));
-        acc.push_literal(")");
-        acc
+        crate::graph::item_tokens::shared_dispatch(
+            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
+            || self.tokens_in::<genco_lang_as3::As3>(local_data),
+            || self.tokens_in::<genco_lang_as2::As2>(local_data),
+        )
     }
 
     fn has_return_value(&self) -> bool {

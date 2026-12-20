@@ -2,6 +2,7 @@
 //! Port of `com.jpexs.decompiler.graph.NotCompileTimeItem`: wraps
 //! an item that cannot be statically computed.
 
+use genco::quote;
 use std::rc::Rc;
 
 use crate::graph::graph_source_item::GraphSourceItem;
@@ -67,6 +68,20 @@ impl SimpleValue for NotCompileTimeItem {
     }
 }
 
+impl NotCompileTimeItem {
+    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
+        &self,
+        local_data: &LocalData,
+    ) -> genco::Tokens<L> {
+        // Java: object.toString(localData) (NPEs on null).
+        let inner: Option<genco::Tokens<L>> = self
+            .object
+            .as_ref()
+            .map(|object| object.tokens(local_data).into_lang::<L>());
+        quote!($inner)
+    }
+}
+
 impl GraphTargetItem for NotCompileTimeItem {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
         self
@@ -85,15 +100,11 @@ impl GraphTargetItem for NotCompileTimeItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
-            self.base().dialect.as_deref(),
-            local_data,
-        ));
-        // Java: object.toString(writer, localData) (NPEs on null).
-        if let Some(object) = &self.object {
-            acc = acc.concat(object.tokens(local_data));
-        }
-        acc
+        crate::graph::item_tokens::shared_dispatch(
+            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
+            || self.tokens_in::<genco_lang_as3::As3>(local_data),
+            || self.tokens_in::<genco_lang_as2::As2>(local_data),
+        )
     }
 
     fn is_compile_time(&self) -> bool {

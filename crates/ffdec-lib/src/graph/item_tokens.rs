@@ -110,6 +110,14 @@ impl ItemTokens {
         }
     }
 
+    /// Converts the tree to tokens of language `L` for
+    /// splicing into a generic `quote!` template (see
+    /// [`LangTokens`]).
+    #[must_use]
+    pub fn into_lang<L: LangTokens>(self) -> genco::Tokens<L> {
+        L::from_item_tokens(self)
+    }
+
     /// Converts the tree to AS2 tokens for splicing into an
     /// AS2 parent (mirror of [`Self::into_as3`]).
     #[must_use]
@@ -227,5 +235,43 @@ impl ItemTokens {
             Self::As3(_) => self.render_as3().is_empty(),
             Self::As2(_) => self.render_as2().is_empty(),
         }
+    }
+}
+
+/// Runs the matching dialect builder for a shared item
+/// (see [`shared_is_as3`]).
+#[must_use]
+pub fn shared_dispatch(
+    as3: bool,
+    build_as3: impl FnOnce() -> As3Tokens,
+    build_as2: impl FnOnce() -> As2Tokens,
+) -> ItemTokens {
+    if as3 {
+        ItemTokens::As3(build_as3())
+    } else {
+        ItemTokens::As2(build_as2())
+    }
+}
+
+/// A genco language that item token trees convert into
+/// (implemented for the AS3 and AS2 languages so shared
+/// items can build one generic `quote!` template and run
+/// it in either dialect).
+pub trait LangTokens: genco::lang::Lang<Item: Clone> {
+    /// Converts an erased item tree into this language
+    /// (foreign trees render to text and re-enter as one
+    /// literal, as in [`ItemTokens::into_as3`]).
+    fn from_item_tokens(tokens: ItemTokens) -> genco::Tokens<Self>;
+}
+
+impl LangTokens for genco_lang_as3::As3 {
+    fn from_item_tokens(tokens: ItemTokens) -> genco::Tokens<Self> {
+        tokens.into_as3()
+    }
+}
+
+impl LangTokens for genco_lang_as2::As2 {
+    fn from_item_tokens(tokens: ItemTokens) -> genco::Tokens<Self> {
+        tokens.into_as2()
     }
 }

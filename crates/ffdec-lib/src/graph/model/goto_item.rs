@@ -3,6 +3,7 @@
 //! (implements `Block` with direct-children collectors, as in
 //! Java).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -100,6 +101,27 @@ impl Block for GotoItem {
     }
 }
 
+impl GotoItem {
+    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
+        &self,
+        local_data: &LocalData,
+    ) -> genco::Tokens<L> {
+        if let Some(commands) = &self.target_commands {
+            let label_toks: Option<genco::Tokens<L>> = self
+                .label_name
+                .as_ref()
+                .map(|label| quote!($(label):$['\r']));
+            let cmds =
+                crate::graph::graph_target_item::commands_tokens(local_data, commands, false)
+                    .into_lang::<L>();
+            quote!($label_toks $cmds)
+        } else {
+            let label = self.label_name.as_deref().unwrap_or("");
+            quote!($(genco::tokens::static_literal("§§goto("))$(label)$(genco::tokens::static_literal(")")))
+        }
+    }
+}
+
 impl GraphTargetItem for GotoItem {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
         self
@@ -132,25 +154,11 @@ impl GraphTargetItem for GotoItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
-            self.base().dialect.as_deref(),
-            local_data,
-        ));
-        if let Some(commands) = &self.target_commands {
-            if let Some(label) = &self.label_name {
-                acc.push_literal(label);
-                acc.push_literal(":");
-                acc.push();
-            }
-            acc = acc.concat(crate::graph::graph_target_item::commands_tokens(
-                local_data, commands, false,
-            ));
-        } else {
-            acc.push_literal("\u{00a7}\u{00a7}goto(");
-            acc.push_literal(self.label_name.as_deref().unwrap_or(""));
-            acc.push_literal(")");
-        }
-        acc
+        crate::graph::item_tokens::shared_dispatch(
+            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
+            || self.tokens_in::<genco_lang_as3::As3>(local_data),
+            || self.tokens_in::<genco_lang_as2::As2>(local_data),
+        )
     }
 
     fn needs_semicolon(&self) -> bool {

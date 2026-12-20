@@ -11,6 +11,7 @@
 //! the simplification slice (see `binary_op_item.rs`
 //! note).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -79,22 +80,30 @@ impl UnaryOpItemBase {
     /// Unary-operation tokens.
     #[must_use]
     pub fn tokens_unary(&self, local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens {
-        use crate::graph::item_tokens::ItemTokens;
-        let mut acc = ItemTokens::empty(local_data.is_as3());
-        acc.push_literal(&self.operator);
-        match &self.base.value {
-            Some(value) => {
-                if value.get_precedence() > self.base.precedence {
-                    acc.push_literal("(");
-                    acc = acc.concat(value.tokens(local_data));
-                    acc.push_literal(")");
-                } else {
-                    acc = acc.concat(value.tokens(local_data));
-                }
+        crate::graph::item_tokens::shared_dispatch(
+            local_data.is_as3(),
+            || self.tokens_unary_in::<genco_lang_as3::As3>(local_data),
+            || self.tokens_unary_in::<genco_lang_as2::As2>(local_data),
+        )
+    }
+
+    /// Generic-dialect unary tokens.
+    #[must_use]
+    pub fn tokens_unary_in<L: crate::graph::item_tokens::LangTokens>(
+        &self,
+        local_data: &LocalData,
+    ) -> genco::Tokens<L> {
+        let value_toks = if let Some(value) = &self.base.value {
+            let inner = value.tokens(local_data).into_lang::<L>();
+            if value.get_precedence() > self.base.precedence {
+                quote!(($inner))
+            } else {
+                inner
             }
-            None => acc.push_literal("null"),
-        }
-        acc
+        } else {
+            quote!(null)
+        };
+        quote!($(&self.operator)$value_toks)
     }
 
     /// Java `equals` for the base shape (value equality under

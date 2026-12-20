@@ -57,7 +57,9 @@ fn while_and_do_while_printing() {
         Some(vec![int(42)]),
     );
     let text = render(&while_item);
-    assert!(text.starts_with("while(true)"), "got: {text}");
+    // Formatting-only diff (quote! templates): genco
+    // spacing puts a space after the keyword.
+    assert!(text.starts_with("while (true)"), "got: {text}");
     assert!(text.contains("42;"), "got: {text}");
     assert!(while_item.has_base_body());
     assert_eq!(while_item.get_breaks().len(), 0);
@@ -72,7 +74,7 @@ fn while_and_do_while_printing() {
     );
     let text = render(&do_while);
     assert!(text.starts_with("do"), "got: {text}");
-    assert!(text.contains("while(true)"), "got: {text}");
+    assert!(text.contains("while (true)"), "got: {text}");
 }
 
 #[test]
@@ -88,12 +90,12 @@ fn for_and_universal_printing() {
         Some(vec![int(9)]),
     );
     let text = render(&for_item);
-    assert!(text.starts_with("for(0; true; )"), "got: {text}");
+    assert!(text.starts_with("for (0; true; )"), "got: {text}");
     assert!(text.contains("9;"), "got: {text}");
 
     let universal = UniversalLoopItem::new(None, None, None, loop_ref(4), Some(vec![int(5)]));
     let text = render(&universal);
-    assert!(text.starts_with("while(true)"), "got: {text}");
+    assert!(text.starts_with("while (true)"), "got: {text}");
 }
 
 #[test]
@@ -109,7 +111,7 @@ fn if_item_inverts_when_true_empty() {
         vec![int(42)],
     );
     let text = render(&if_item);
-    assert!(text.starts_with("if(true)"), "got: {text}");
+    assert!(text.starts_with("if (true)"), "got: {text}");
     assert!(text.contains("42;"), "got: {text}");
     assert!(!text.contains("else"), "got: {text}");
 
@@ -123,7 +125,7 @@ fn if_item_inverts_when_true_empty() {
         vec![int(2)],
     );
     let text = render(&if_else);
-    assert!(text.starts_with("if(true)"), "got: {text}");
+    assert!(text.starts_with("if (true)"), "got: {text}");
     assert!(text.contains("else"), "got: {text}");
     assert!(text.contains("2;"), "got: {text}");
 }
@@ -144,7 +146,7 @@ fn switch_printing_and_remove_value() {
         vec![0, 1],
     );
     let text = render(&switch);
-    assert!(text.contains("switch(1)"), "got: {text}");
+    assert!(text.contains("switch (1)"), "got: {text}");
     assert!(text.contains("case 7:"), "got: {text}");
     assert!(text.contains("default:"), "got: {text}");
     assert!(text.contains("break;"), "got: {text}");

@@ -2,6 +2,8 @@
 //! Port of `com.jpexs.decompiler.graph.model.TemporaryItem`: temporary item.
 
 use std::any::Any;
+
+use genco::quote;
 use std::rc::Rc;
 
 use crate::graph::graph_source_item::GraphSourceItem;
@@ -64,6 +66,16 @@ impl SimpleValue for TemporaryItem {
     }
 }
 
+impl TemporaryItem {
+    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
+        &self,
+        local_data: &LocalData,
+    ) -> genco::Tokens<L> {
+        let _ = local_data;
+        quote!(_temp_$(self.temp_index))
+    }
+}
+
 impl GraphTargetItem for TemporaryItem {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
         self
@@ -93,13 +105,11 @@ impl GraphTargetItem for TemporaryItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
-            self.base().dialect.as_deref(),
-            local_data,
-        ));
-        acc.push_literal("_temp_");
-        acc.push_literal(&(self.temp_index).to_string());
-        acc
+        crate::graph::item_tokens::shared_dispatch(
+            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
+            || self.tokens_in::<genco_lang_as3::As3>(local_data),
+            || self.tokens_in::<genco_lang_as2::As2>(local_data),
+        )
     }
 
     fn is_compile_time(&self) -> bool {

@@ -145,12 +145,7 @@ impl GraphTargetItem for UniversalLoopItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
-            self.base().dialect.as_deref(),
-            local_data,
-        ));
-        acc = acc.concat(self.while_item.tokens(local_data));
-        acc
+        self.while_item.tokens(local_data)
     }
 
     fn needs_semicolon(&self) -> bool {

@@ -107,13 +107,8 @@ macro_rules! logical_item {
             }
 
             fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
-            self.base().dialect.as_deref(),
-            local_data,
-        ));
-                acc = acc.concat(self.bin.tokens_binary(local_data));
-            acc
-    }
+                self.bin.tokens_binary(local_data)
+            }
 
             fn is_compile_time(&self) -> bool {
                 self.bin.is_compile_time()

@@ -2,6 +2,7 @@
 //! Port of `com.jpexs.decompiler.graph.model.ForItem`.
 //! Formatting-space check deferred with `CodeFormatting`.
 
+use genco::quote;
 use std::any::Any;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -173,6 +174,49 @@ impl Block for ForItem {
     }
 }
 
+impl ForItem {
+    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
+        &self,
+        local_data: &LocalData,
+    ) -> genco::Tokens<L> {
+        let loop_id = self.loop_base.loop_id();
+        let label_toks: Option<genco::Tokens<L>> = if self.label_used.get() {
+            Some(quote!($(genco::tokens::static_literal("loop"))$(loop_id.to_string()):$['\r']))
+        } else {
+            None
+        };
+        let firsts: Vec<genco::Tokens<L>> = match &self.first_commands {
+            Some(first) => first
+                .iter()
+                .filter(|item| !item.is_empty())
+                .map(|item| item.tokens(local_data).into_lang::<L>())
+                .collect(),
+            None => Vec::new(),
+        };
+        // Java ForItem: expression.toStringBoolean.
+        let cond = self.expression.tokens_bool(local_data).into_lang::<L>();
+        let finals: Vec<genco::Tokens<L>> = match &self.final_commands {
+            Some(final_commands) => final_commands
+                .iter()
+                .filter(|item| !item.is_empty())
+                .map(|item| item.tokens(local_data).into_lang::<L>())
+                .collect(),
+            None => Vec::new(),
+        };
+        let commands: &[Box<dyn GraphTargetItem>] = self.commands.as_deref().unwrap_or(&[]);
+        let body = crate::graph::graph_target_item::block_tokens(
+            local_data,
+            commands,
+            Some(self.expression.as_ref()),
+        )
+        .into_lang::<L>();
+        quote! {
+            $label_toks
+            for ($(for f in firsts join (,) => $f); $cond; $(for f in finals join (,) => $f)) $body
+        }
+    }
+}
+
 impl GraphTargetItem for ForItem {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
         self
@@ -212,59 +256,11 @@ impl GraphTargetItem for ForItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
-            self.base().dialect.as_deref(),
-            local_data,
-        ));
-        let loop_id = self.loop_base.loop_id();
-        if self.label_used.get() {
-            acc.push_literal("loop");
-            acc.push_literal(&(loop_id).to_string());
-            acc.push_literal(":");
-            acc.push();
-        }
-        acc.push_literal("for");
-        acc.push_literal("(");
-        let mut printed = 0;
-        if let Some(first) = &self.first_commands {
-            for item in first {
-                if item.is_empty() {
-                    continue;
-                }
-                if printed > 0 {
-                    acc.push_literal(",");
-                }
-                acc = acc.concat(item.tokens(local_data));
-                printed += 1;
-            }
-        }
-        acc.push_literal("; ");
-        // Java ForItem: expression.toStringBoolean.
-        acc = acc.concat(self.expression.tokens_bool(local_data));
-        acc.push_literal("; ");
-        printed = 0;
-        if let Some(final_commands) = &self.final_commands {
-            for item in final_commands {
-                if item.is_empty() {
-                    continue;
-                }
-                if printed > 0 {
-                    acc.push_literal(",");
-                }
-                acc = acc.concat(item.tokens(local_data));
-                printed += 1;
-            }
-        }
-        acc.push_literal(")");
-        // No cloning: Java shares item objects, and nul-pass label
-        // state recorded on items must persist to the real pass.
-        let commands: &[Box<dyn GraphTargetItem>] = self.commands.as_deref().unwrap_or(&[]);
-        acc = acc.concat(crate::graph::graph_target_item::block_tokens(
-            local_data,
-            commands,
-            Some(self.expression.as_ref()),
-        ));
-        acc
+        crate::graph::item_tokens::shared_dispatch(
+            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
+            || self.tokens_in::<genco_lang_as3::As3>(local_data),
+            || self.tokens_in::<genco_lang_as2::As2>(local_data),
+        )
     }
 
     fn needs_semicolon(&self) -> bool {

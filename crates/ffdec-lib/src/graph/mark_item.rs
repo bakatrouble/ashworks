@@ -8,6 +8,7 @@ use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
+use genco::quote;
 
 /// Special item for marking a position (Java `MarkItem`).
 #[derive(Debug, Clone)]
@@ -38,6 +39,16 @@ impl SimpleValue for MarkItem {
     }
 }
 
+impl MarkItem {
+    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
+        &self,
+        _local_data: &LocalData,
+    ) -> genco::Tokens<L> {
+        let translated = app_resources::translate("decompilerMark");
+        quote!($(genco::tokens::static_literal("//")) $translated:$(&self.mark))
+    }
+}
+
 impl GraphTargetItem for MarkItem {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
         self
@@ -60,15 +71,11 @@ impl GraphTargetItem for MarkItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
-            self.base().dialect.as_deref(),
-            local_data,
-        ));
-        acc.push_literal("// ");
-        acc.push_literal(&app_resources::translate("decompilerMark"));
-        acc.push_literal(":");
-        acc.push_literal(&self.mark);
-        acc
+        crate::graph::item_tokens::shared_dispatch(
+            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
+            || self.tokens_in::<genco_lang_as3::As3>(local_data),
+            || self.tokens_in::<genco_lang_as2::As2>(local_data),
+        )
     }
 
     fn is_empty(&self) -> bool {

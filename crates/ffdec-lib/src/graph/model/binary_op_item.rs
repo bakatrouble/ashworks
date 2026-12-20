@@ -15,6 +15,7 @@
 //! implicit-coerce parameter has no effect without
 //! the simplification pass).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -112,29 +113,39 @@ impl BinaryOpItemBase {
     /// `BinaryOpItem.appendTo` parenthesis rules.
     #[must_use]
     pub fn tokens_binary(&self, local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens {
-        use crate::graph::item_tokens::ItemTokens;
+        crate::graph::item_tokens::shared_dispatch(
+            local_data.is_as3(),
+            || self.tokens_binary_in::<genco_lang_as3::As3>(local_data),
+            || self.tokens_binary_in::<genco_lang_as2::As2>(local_data),
+        )
+    }
+
+    /// Generic-dialect binary tokens (Java `BinaryOpItem.appendTo`
+    /// parenthesis rules).
+    #[must_use]
+    pub fn tokens_binary_in<L: crate::graph::item_tokens::LangTokens>(
+        &self,
+        local_data: &LocalData,
+    ) -> genco::Tokens<L> {
         let precedence = self.base.precedence;
-        let mut acc = ItemTokens::empty(local_data.is_as3());
-        let left_precedence = self.left_side.get_precedence();
-        if left_precedence > precedence && left_precedence != NOPRECEDENCE {
-            acc.push_literal("(");
-            acc = acc.concat(self.left_side.tokens(local_data));
-            acc.push_literal(")");
+        let left = self.left_side.tokens(local_data).into_lang::<L>();
+        let left_wrapped = if self.left_side.get_precedence() > precedence
+            && self.left_side.get_precedence() != NOPRECEDENCE
+        {
+            quote!(($left))
         } else {
-            acc = acc.concat(self.left_side.tokens(local_data));
-        }
-        acc.push_literal(" ");
-        acc.push_literal(&self.operator);
-        acc.push_literal(" ");
-        let right_precedence = self.right_side.get_precedence();
-        if right_precedence >= precedence && right_precedence != NOPRECEDENCE {
-            acc.push_literal("(");
-            acc = acc.concat(self.right_side.tokens(local_data));
-            acc.push_literal(")");
+            left
+        };
+        let right = self.right_side.tokens(local_data).into_lang::<L>();
+        let right_wrapped = if self.right_side.get_precedence() >= precedence
+            && self.right_side.get_precedence() != NOPRECEDENCE
+        {
+            quote!(($right))
         } else {
-            acc = acc.concat(self.right_side.tokens(local_data));
-        }
-        acc
+            right
+        };
+        let operator = &self.operator;
+        quote!($left_wrapped $operator $right_wrapped)
     }
 
     /// Left-most item (Java `getLeftMostItem()`): descends through

@@ -2,6 +2,8 @@
 //! Port of `com.jpexs.decompiler.graph.model.FalseItem`.
 
 use std::any::Any;
+
+use genco::quote;
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
@@ -53,6 +55,20 @@ impl LogicalOpItem for FalseItem {
     }
 }
 
+impl FalseItem {
+    #[expect(
+        clippy::unused_self,
+        reason = "constant token tree; shared dispatch shape"
+    )]
+    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
+        &self,
+        local_data: &LocalData,
+    ) -> genco::Tokens<L> {
+        let _ = local_data;
+        quote!(false)
+    }
+}
+
 impl GraphTargetItem for FalseItem {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
         self
@@ -71,13 +87,13 @@ impl GraphTargetItem for FalseItem {
         &mut self.base
     }
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
-            self.base().dialect.as_deref(),
-            local_data,
-        ));
-        acc.push_literal("false");
-        acc
+        crate::graph::item_tokens::shared_dispatch(
+            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
+            || self.tokens_in::<genco_lang_as3::As3>(local_data),
+            || self.tokens_in::<genco_lang_as2::As2>(local_data),
+        )
     }
+
     fn is_compile_time(&self) -> bool {
         true
     }

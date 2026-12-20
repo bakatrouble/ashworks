@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `com.jpexs.decompiler.graph.model.DuplicateItem`: duplicate item (stack dup).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -64,6 +65,24 @@ impl SimpleValue for DuplicateItem {
     }
 }
 
+impl DuplicateItem {
+    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
+        &self,
+        local_data: &LocalData,
+    ) -> genco::Tokens<L> {
+        if self.temp_index == 0 {
+            let value_toks: Option<genco::Tokens<L>> = self.value().map(|value| {
+                value
+                    .tokens_try_with(local_data, "", false)
+                    .into_lang::<L>()
+            });
+            quote!($(genco::tokens::static_literal("§§dup("))$value_toks$(genco::tokens::static_literal(")")))
+        } else {
+            quote!(_temp_$(self.temp_index.to_string()))
+        }
+    }
+}
+
 impl GraphTargetItem for DuplicateItem {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
         self
@@ -93,21 +112,11 @@ impl GraphTargetItem for DuplicateItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
-            self.base().dialect.as_deref(),
-            local_data,
-        ));
-        if self.temp_index == 0 {
-            acc.push_literal("\u{00a7}\u{00a7}dup(");
-            if let Some(value) = self.value() {
-                acc = acc.concat(value.tokens_try_with(local_data, "", false));
-            }
-            acc.push_literal(")");
-            return acc;
-        }
-        acc.push_literal("_temp_");
-        acc.push_literal(&(self.temp_index).to_string());
-        acc
+        crate::graph::item_tokens::shared_dispatch(
+            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
+            || self.tokens_in::<genco_lang_as3::As3>(local_data),
+            || self.tokens_in::<genco_lang_as2::As2>(local_data),
+        )
     }
 
     fn is_compile_time(&self) -> bool {

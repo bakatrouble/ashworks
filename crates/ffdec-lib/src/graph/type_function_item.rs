@@ -10,6 +10,7 @@ use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
+use genco::quote;
 
 /// Function type item (Java `TypeFunctionItem`).
 #[derive(Debug, Clone)]
@@ -65,6 +66,15 @@ impl SimpleValue for TypeFunctionItem {
     }
 }
 
+impl TypeFunctionItem {
+    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
+        &self,
+        _local_data: &LocalData,
+    ) -> genco::Tokens<L> {
+        quote!($(&self.full_type_name))
+    }
+}
+
 impl GraphTargetItem for TypeFunctionItem {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
         self
@@ -87,12 +97,11 @@ impl GraphTargetItem for TypeFunctionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
-            self.base().dialect.as_deref(),
-            local_data,
-        ));
-        acc.push_literal(&self.full_type_name);
-        acc
+        crate::graph::item_tokens::shared_dispatch(
+            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
+            || self.tokens_in::<genco_lang_as3::As3>(local_data),
+            || self.tokens_in::<genco_lang_as2::As2>(local_data),
+        )
     }
 
     fn has_return_value(&self) -> bool {

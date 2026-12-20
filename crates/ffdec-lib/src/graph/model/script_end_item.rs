@@ -2,6 +2,8 @@
 //! Port of `com.jpexs.decompiler.graph.model.ScriptEndItem`.
 
 use std::any::Any;
+
+use genco::quote;
 use std::rc::Rc;
 
 use crate::graph::graph_target_dialect::GraphTargetDialect;
@@ -36,6 +38,20 @@ impl SimpleValue for ScriptEndItem {
 
 impl ExitItem for ScriptEndItem {}
 
+impl ScriptEndItem {
+    #[expect(
+        clippy::unused_self,
+        reason = "constant token tree; shared dispatch shape"
+    )]
+    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
+        &self,
+        local_data: &LocalData,
+    ) -> genco::Tokens<L> {
+        let _ = local_data;
+        quote!(return;)
+    }
+}
+
 impl GraphTargetItem for ScriptEndItem {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
         self
@@ -58,12 +74,11 @@ impl GraphTargetItem for ScriptEndItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
-            self.base().dialect.as_deref(),
-            local_data,
-        ));
-        acc.push_literal("return;");
-        acc
+        crate::graph::item_tokens::shared_dispatch(
+            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
+            || self.tokens_in::<genco_lang_as3::As3>(local_data),
+            || self.tokens_in::<genco_lang_as2::As2>(local_data),
+        )
     }
 
     fn needs_semicolon(&self) -> bool {

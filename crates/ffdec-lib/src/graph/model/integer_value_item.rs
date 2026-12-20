@@ -2,6 +2,8 @@
 //! Port of `com.jpexs.decompiler.graph.model.IntegerValueItem`.
 
 use std::any::Any;
+
+use genco::quote;
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
@@ -56,6 +58,16 @@ impl SimpleValue for IntegerValueItem {
     }
 }
 
+impl IntegerValueItem {
+    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
+        &self,
+        local_data: &LocalData,
+    ) -> genco::Tokens<L> {
+        let _ = local_data;
+        quote!($(self.int_value.to_string()))
+    }
+}
+
 impl GraphTargetItem for IntegerValueItem {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
         self
@@ -74,13 +86,13 @@ impl GraphTargetItem for IntegerValueItem {
         &mut self.base
     }
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
-            self.base().dialect.as_deref(),
-            local_data,
-        ));
-        acc.push_literal(&(self.int_value).to_string());
-        acc
+        crate::graph::item_tokens::shared_dispatch(
+            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
+            || self.tokens_in::<genco_lang_as3::As3>(local_data),
+            || self.tokens_in::<genco_lang_as2::As2>(local_data),
+        )
     }
+
     fn is_compile_time(&self) -> bool {
         true
     }

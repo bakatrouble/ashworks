@@ -89,13 +89,15 @@ fn comment_items() {
     assert_eq!(render(&one), "// hello");
     let two = CommentItem::from_lines(vec![Some("a".to_string()), Some("b".to_string())]);
     let text = render(&two);
-    assert!(text.starts_with("/* a"), "got: {text}");
-    assert!(text.ends_with(" */"), "got: {text}");
+    // Formatting-only diff (quote! templates): block
+    // comments now open/close on their own lines.
+    assert!(text.starts_with("/*"), "got: {text}");
+    assert!(text.ends_with("*/"), "got: {text}");
     let doc = DocCommentItem::new("docs");
     let text = render(&doc);
-    assert!(text.starts_with("/** "), "got: {text}");
-    assert!(text.contains(" * docs"), "got: {text}");
-    assert!(text.contains(" */"), "got: {text}");
+    assert!(text.starts_with("/**"), "got: {text}");
+    assert!(text.contains("* docs"), "got: {text}");
+    assert!(text.contains("*/"), "got: {text}");
 }
 
 #[test]

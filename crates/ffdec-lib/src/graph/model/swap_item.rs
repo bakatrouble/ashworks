@@ -2,6 +2,8 @@
 //! Port of `com.jpexs.decompiler.graph.model.SwapItem`.
 
 use std::any::Any;
+
+use genco::quote;
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
@@ -39,6 +41,20 @@ impl SimpleValue for SwapItem {
     }
 }
 
+impl SwapItem {
+    #[expect(
+        clippy::unused_self,
+        reason = "constant token tree; shared dispatch shape"
+    )]
+    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
+        &self,
+        local_data: &LocalData,
+    ) -> genco::Tokens<L> {
+        let _ = local_data;
+        quote!($(genco::tokens::static_literal("§§swap()")))
+    }
+}
+
 impl GraphTargetItem for SwapItem {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
         self
@@ -61,12 +77,11 @@ impl GraphTargetItem for SwapItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
-            self.base().dialect.as_deref(),
-            local_data,
-        ));
-        acc.push_literal("\u{00a7}\u{00a7}swap()");
-        acc
+        crate::graph::item_tokens::shared_dispatch(
+            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
+            || self.tokens_in::<genco_lang_as3::As3>(local_data),
+            || self.tokens_in::<genco_lang_as2::As2>(local_data),
+        )
     }
 
     fn has_return_value(&self) -> bool {

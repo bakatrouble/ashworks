@@ -5,6 +5,7 @@
 //! else-branch separator below follows the Java else path
 //! (single space) until formatting lands.
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -112,6 +113,70 @@ impl Block for IfItem {
     }
 }
 
+impl IfItem {
+    #[expect(
+        clippy::type_complexity,
+        reason = "branch-selection tuple mirrors Java expr/ifBranch/elseBranch locals"
+    )]
+    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
+        &self,
+        local_data: &LocalData,
+    ) -> genco::Tokens<L> {
+        // Java branch selection (ported as written).
+        let inverted = if self.on_true.is_empty() && !self.on_false.is_empty() {
+            Some(self.expression.invert(None))
+        } else {
+            None
+        };
+        let original = if self.on_true.is_empty() && self.on_false.is_empty() {
+            self.expression
+                .as_any()
+                .downcast_ref::<NotItem>()
+                .and_then(NotItem::get_original)
+                .map(super::super::graph_target_item::GraphTargetItem::clone_box)
+        } else {
+            None
+        };
+        let (expr_ref, if_branch, else_branch): (
+            &dyn GraphTargetItem,
+            &[Box<dyn GraphTargetItem>],
+            &[Box<dyn GraphTargetItem>],
+        ) = if let Some(inverted) = &inverted {
+            (inverted.as_ref(), &self.on_false, &self.on_true)
+        } else if let Some(original) = &original {
+            (original.as_ref(), &self.on_true, &self.on_false)
+        } else {
+            (self.expression.as_ref(), &self.on_true, &self.on_false)
+        };
+        // Java IfItem: expr.toStringBoolean.
+        let cond = expr_ref.tokens_bool(local_data).into_lang::<L>();
+        let if_block =
+            crate::graph::graph_target_item::block_tokens(local_data, if_branch, Some(expr_ref))
+                .into_lang::<L>();
+        let else_toks: Option<genco::Tokens<L>> = if else_branch.is_empty() {
+            None
+        } else if else_branch.len() == 1
+            && else_branch[0].as_any().downcast_ref::<IfItem>().is_some()
+        {
+            let nested = crate::graph::graph_target_item::semicoloned_tokens(
+                else_branch[0].as_ref(),
+                local_data,
+            )
+            .into_lang::<L>();
+            Some(quote!(else $nested))
+        } else {
+            let else_block = crate::graph::graph_target_item::block_tokens(
+                local_data,
+                else_branch,
+                Some(expr_ref),
+            )
+            .into_lang::<L>();
+            Some(quote!(else $else_block))
+        };
+        quote!(if ($cond) $if_block $else_toks)
+    }
+}
+
 impl GraphTargetItem for IfItem {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
         self
@@ -147,71 +212,12 @@ impl GraphTargetItem for IfItem {
         visitor.visit(self.expression.as_ref());
     }
 
-    #[expect(
-        clippy::type_complexity,
-        reason = "branch-selection tuple mirrors Java expr/ifBranch/elseBranch locals"
-    )]
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
-            self.base().dialect.as_deref(),
-            local_data,
-        ));
-        // Java branch selection (ported as written).
-        let inverted = if self.on_true.is_empty() && !self.on_false.is_empty() {
-            Some(self.expression.invert(None))
-        } else {
-            None
-        };
-        let original = if self.on_true.is_empty() && self.on_false.is_empty() {
-            self.expression
-                .as_any()
-                .downcast_ref::<NotItem>()
-                .and_then(NotItem::get_original)
-                .map(super::super::graph_target_item::GraphTargetItem::clone_box)
-        } else {
-            None
-        };
-        let (expr_ref, if_branch, else_branch): (
-            &dyn GraphTargetItem,
-            &[Box<dyn GraphTargetItem>],
-            &[Box<dyn GraphTargetItem>],
-        ) = if let Some(inverted) = &inverted {
-            (inverted.as_ref(), &self.on_false, &self.on_true)
-        } else if let Some(original) = &original {
-            (original.as_ref(), &self.on_true, &self.on_false)
-        } else {
-            (self.expression.as_ref(), &self.on_true, &self.on_false)
-        };
-        acc.push_literal("if");
-        acc.push_literal("(");
-        // Java IfItem: expr.toStringBoolean.
-        acc = acc.concat(expr_ref.tokens_bool(local_data));
-        acc.push_literal(")");
-        acc = acc.concat(crate::graph::graph_target_item::block_tokens(
-            local_data,
-            if_branch,
-            Some(expr_ref),
-        ));
-        if !else_branch.is_empty() {
-            let else_if = else_branch.len() == 1
-                && else_branch[0].as_any().downcast_ref::<IfItem>().is_some();
-            acc.push_literal(" ");
-            acc.push_literal("else");
-            if else_if {
-                acc.push_literal(" ");
-                acc = acc.concat(crate::graph::graph_target_item::semicoloned_tokens(
-                    else_branch[0].as_ref(),
-                    local_data,
-                ));
-            } else {
-                acc = acc.concat(crate::graph::graph_target_item::block_tokens(
-                    local_data,
-                    else_branch,
-                    Some(expr_ref),
-                ));
-            }
-        }
-        acc
+        crate::graph::item_tokens::shared_dispatch(
+            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
+            || self.tokens_in::<genco_lang_as3::As3>(local_data),
+            || self.tokens_in::<genco_lang_as2::As2>(local_data),
+        )
     }
 
     fn needs_semicolon(&self) -> bool {

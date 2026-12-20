@@ -7,6 +7,7 @@
 //! there — verified against `CodeFormatting` defaults in its
 //! slice).
 
+use genco::quote;
 use std::any::Any;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -151,6 +152,51 @@ impl Block for WhileItem {
     }
 }
 
+impl WhileItem {
+    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
+        &self,
+        local_data: &LocalData,
+    ) -> genco::Tokens<L> {
+        let loop_id = self.loop_base.loop_id();
+        let label_toks: Option<genco::Tokens<L>> = if self.label_used.get() {
+            Some(quote!($(genco::tokens::static_literal("loop"))$(loop_id.to_string()):$['\r']))
+        } else {
+            None
+        };
+        let exprs: Vec<genco::Tokens<L>> = match &self.expression {
+            Some(expression) => {
+                let last = expression.len().saturating_sub(1);
+                expression
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, item)| !item.is_empty())
+                    .map(|(index, item)| {
+                        // Java WhileItem: last.toStringBoolean.
+                        if index == last {
+                            item.tokens_bool(local_data).into_lang::<L>()
+                        } else {
+                            item.tokens(local_data).into_lang::<L>()
+                        }
+                    })
+                    .collect()
+            }
+            None => Vec::new(),
+        };
+        let commands: &[Box<dyn GraphTargetItem>] = self.commands.as_deref().unwrap_or(&[]);
+        let last_expr = self
+            .expression
+            .as_ref()
+            .and_then(|items| items.last())
+            .map(std::convert::AsRef::as_ref);
+        let body = crate::graph::graph_target_item::block_tokens(local_data, commands, last_expr)
+            .into_lang::<L>();
+        quote! {
+            $label_toks
+            while ($(for e in exprs join (, ) => $e)) $body
+        }
+    }
+}
+
 impl GraphTargetItem for WhileItem {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
         self
@@ -188,51 +234,11 @@ impl GraphTargetItem for WhileItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
-            self.base().dialect.as_deref(),
-            local_data,
-        ));
-        let loop_id = self.loop_base.loop_id();
-        if self.label_used.get() {
-            acc.push_literal("loop");
-            acc.push_literal(&(loop_id).to_string());
-            acc.push_literal(":");
-            acc.push();
-        }
-        acc.push_literal("while");
-        acc.push_literal("(");
-        let mut first = true;
-        if let Some(expression) = &self.expression {
-            let last = expression.len().saturating_sub(1);
-            for (i, item) in expression.iter().enumerate() {
-                if item.is_empty() {
-                    continue;
-                }
-                if !first {
-                    acc.push_literal(", ");
-                }
-                first = false;
-                if i == last {
-                    // Java WhileItem: last.toStringBoolean.
-                    acc = acc.concat(item.tokens_bool(local_data));
-                } else {
-                    acc = acc.concat(item.tokens(local_data));
-                }
-            }
-        }
-        acc.push_literal(")");
-        // No cloning: Java shares item objects, and nul-pass label
-        // state recorded on items must persist to the real pass.
-        let commands: &[Box<dyn GraphTargetItem>] = self.commands.as_deref().unwrap_or(&[]);
-        let last_expr = self
-            .expression
-            .as_ref()
-            .and_then(|e| e.last())
-            .map(std::convert::AsRef::as_ref);
-        acc = acc.concat(crate::graph::graph_target_item::block_tokens(
-            local_data, commands, last_expr,
-        ));
-        acc
+        crate::graph::item_tokens::shared_dispatch(
+            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
+            || self.tokens_in::<genco_lang_as3::As3>(local_data),
+            || self.tokens_in::<genco_lang_as2::As2>(local_data),
+        )
     }
 
     fn needs_semicolon(&self) -> bool {

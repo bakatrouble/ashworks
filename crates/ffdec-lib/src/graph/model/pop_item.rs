@@ -3,6 +3,7 @@
 //! from the stack, with the Java static creation-order counter
 //! (`AtomicLong NEXT_ORDER`) as a process-wide atomic.
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicI64, Ordering};
@@ -78,6 +79,24 @@ impl SimpleValue for PopItem {
     }
 }
 
+impl PopItem {
+    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
+        &self,
+        local_data: &LocalData,
+    ) -> genco::Tokens<L> {
+        if let Some(resolved) = &self.resolved_value {
+            let inner = resolved.tokens(local_data).into_lang::<L>();
+            if resolved.get_precedence() > PRECEDENCE_PRIMARY {
+                quote!(($inner))
+            } else {
+                quote!($inner)
+            }
+        } else {
+            quote!($(genco::tokens::static_literal("§§pop()")))
+        }
+    }
+}
+
 impl GraphTargetItem for PopItem {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
         self
@@ -106,22 +125,11 @@ impl GraphTargetItem for PopItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
-            self.base().dialect.as_deref(),
-            local_data,
-        ));
-        if let Some(resolved) = &self.resolved_value {
-            if resolved.get_precedence() > PRECEDENCE_PRIMARY {
-                acc.push_literal("(");
-                acc = acc.concat(resolved.tokens(local_data));
-                acc.push_literal(")");
-            } else {
-                acc = acc.concat(resolved.tokens(local_data));
-            }
-            return acc;
-        }
-        acc.push_literal("\u{00a7}\u{00a7}pop()");
-        acc
+        crate::graph::item_tokens::shared_dispatch(
+            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
+            || self.tokens_in::<genco_lang_as3::As3>(local_data),
+            || self.tokens_in::<genco_lang_as2::As2>(local_data),
+        )
     }
 
     fn has_return_value(&self) -> bool {

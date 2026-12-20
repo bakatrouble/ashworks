@@ -4,6 +4,7 @@
 //! (Java `super(..., value)`), with dialect/src/precedence copied
 //! from it (Java constructor).
 
+use genco::quote;
 use std::any::Any;
 
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
@@ -48,6 +49,25 @@ impl SimpleValue for PushItem {
     }
 }
 
+impl PushItem {
+    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
+        &self,
+        local_data: &LocalData,
+    ) -> genco::Tokens<L> {
+        // Java: value.appendTry(localData) in both branches.
+        let value_toks: Option<genco::Tokens<L>> = self.value().map(|value| {
+            value
+                .tokens_try_with(local_data, "", false)
+                .into_lang::<L>()
+        });
+        if self.as_comment {
+            quote!($value_toks)
+        } else {
+            quote!($(genco::tokens::static_literal("§§push("))$value_toks$(genco::tokens::static_literal(")")))
+        }
+    }
+}
+
 impl GraphTargetItem for PushItem {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
         self
@@ -70,24 +90,11 @@ impl GraphTargetItem for PushItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
-            self.base().dialect.as_deref(),
-            local_data,
-        ));
-        // Java: value.appendTry(writer, localData) in both branches.
-        let value = self.value();
-        if self.as_comment {
-            if let Some(value) = value {
-                acc = acc.concat(value.tokens_try_with(local_data, "", false));
-            }
-            return acc;
-        }
-        acc.push_literal("\u{00a7}\u{00a7}push(");
-        if let Some(value) = value {
-            acc = acc.concat(value.tokens_try_with(local_data, "", false));
-        }
-        acc.push_literal(")");
-        acc
+        crate::graph::item_tokens::shared_dispatch(
+            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
+            || self.tokens_in::<genco_lang_as3::As3>(local_data),
+            || self.tokens_in::<genco_lang_as2::As2>(local_data),
+        )
     }
 
     fn has_return_value(&self) -> bool {

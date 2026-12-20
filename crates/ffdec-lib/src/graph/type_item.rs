@@ -16,6 +16,7 @@
 //! discards it; preserved here as a documented
 //! parameter-shaped absence.
 
+use genco::quote;
 use std::collections::HashSet;
 use std::hash::{Hash, Hasher};
 
@@ -156,32 +157,11 @@ impl SimpleValue for TypeItem {
     }
 }
 
-impl GraphTargetItem for TypeItem {
-    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn std::any::Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
-    }
-
-    fn base(&self) -> &TargetBase {
-        &self.base
-    }
-
-    fn base_mut(&mut self) -> &mut TargetBase {
-        &mut self.base
-    }
-
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
-            self.base().dialect.as_deref(),
-            local_data,
-        ));
+impl TypeItem {
+    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
+        &self,
+        local_data: &LocalData,
+    ) -> genco::Tokens<L> {
         // Java TypeItem.appendTo (TypeItem.java:168): fully
         // qualified -> printable chain, else printable last
         // identifier. `as3` is `constantsAvm2 != null` upstream.
@@ -204,8 +184,37 @@ impl GraphTargetItem for TypeItem {
                 &[],
             )
         };
-        acc.push_literal(&text);
-        acc
+        quote!($(text))
+    }
+}
+
+impl GraphTargetItem for TypeItem {
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.base
+    }
+
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        crate::graph::item_tokens::shared_dispatch(
+            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
+            || self.tokens_in::<genco_lang_as3::As3>(local_data),
+            || self.tokens_in::<genco_lang_as2::As2>(local_data),
+        )
     }
 
     fn has_return_value(&self) -> bool {

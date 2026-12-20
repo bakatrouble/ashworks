@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `com.jpexs.decompiler.graph.model.SetTemporaryItem`: set temporary item.
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -83,6 +84,38 @@ impl SimpleValue for SetTemporaryItem {
     }
 }
 
+impl SetTemporaryItem {
+    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
+        &self,
+        local_data: &LocalData,
+    ) -> genco::Tokens<L> {
+        if let Some(value) = self.value() {
+            let val =
+                crate::graph::model::has_temp_index::unwrap_temp_chain(value, self.temp_index);
+            if self.declaration {
+                if let Some(dialect) = &self.base.dialect {
+                    let suffix = if SHOW_SUFFIX { self.suffix() } else { "" };
+                    return dialect
+                        .temporary_declaration_tokens(local_data, suffix, self.temp_index, val)
+                        .into_lang::<L>();
+                }
+                return genco::Tokens::<L>::new();
+            }
+        }
+        let suffix_toks: Option<genco::Tokens<L>> = if SHOW_SUFFIX {
+            Some(quote!($(self.suffix())))
+        } else {
+            None
+        };
+        let value_toks: Option<genco::Tokens<L>> = self.value().map(|value| {
+            value
+                .tokens_try_with(local_data, "", false)
+                .into_lang::<L>()
+        });
+        quote!(_temp$(suffix_toks)_$(self.temp_index.to_string()) = $value_toks)
+    }
+}
+
 impl GraphTargetItem for SetTemporaryItem {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
         self
@@ -105,37 +138,11 @@ impl GraphTargetItem for SetTemporaryItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
-            self.base().dialect.as_deref(),
-            local_data,
-        ));
-        if let Some(value) = self.value() {
-            let val =
-                crate::graph::model::has_temp_index::unwrap_temp_chain(value, self.temp_index);
-            if self.declaration {
-                if let Some(dialect) = &self.base.dialect {
-                    let suffix = if SHOW_SUFFIX { self.suffix() } else { "" };
-                    acc = acc.concat(dialect.temporary_declaration_tokens(
-                        local_data,
-                        suffix,
-                        self.temp_index,
-                        val,
-                    ));
-                }
-                return acc;
-            }
-        }
-        acc.push_literal("_temp");
-        if SHOW_SUFFIX {
-            acc.push_literal(self.suffix());
-        }
-        acc.push_literal("_");
-        acc.push_literal(&(self.temp_index).to_string());
-        acc.push_literal(" = ");
-        if let Some(value) = self.value() {
-            acc = acc.concat(value.tokens_try_with(local_data, "", false));
-        }
-        acc
+        crate::graph::item_tokens::shared_dispatch(
+            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
+            || self.tokens_in::<genco_lang_as3::As3>(local_data),
+            || self.tokens_in::<genco_lang_as2::As2>(local_data),
+        )
     }
 
     fn is_compile_time(&self) -> bool {

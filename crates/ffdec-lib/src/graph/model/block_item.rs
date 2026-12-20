@@ -6,6 +6,7 @@
 //! `prev_line_item = None`, `as_block = false` (the same call
 //! `graphToString` makes) is used between `startBlock`/`endBlock`.
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -57,6 +58,22 @@ impl SimpleValue for BlockItem {
     }
 }
 
+impl BlockItem {
+    fn tokens_in<L: crate::graph::item_tokens::LangTokens>(
+        &self,
+        local_data: &LocalData,
+    ) -> genco::Tokens<L> {
+        let cmds =
+            crate::graph::graph_target_item::commands_tokens(local_data, &self.commands, false)
+                .into_lang::<L>();
+        quote! {
+            {
+                $cmds
+            }
+        }
+    }
+}
+
 impl GraphTargetItem for BlockItem {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
         self
@@ -83,22 +100,11 @@ impl GraphTargetItem for BlockItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
-            self.base().dialect.as_deref(),
-            local_data,
-        ));
-        acc.push_literal("{");
-        acc.indent();
-        acc.push();
-        acc = acc.concat(crate::graph::graph_target_item::commands_tokens(
-            local_data,
-            &self.commands,
-            false,
-        ));
-        acc.unindent();
-        acc.push();
-        acc.push_literal("}");
-        acc
+        crate::graph::item_tokens::shared_dispatch(
+            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
+            || self.tokens_in::<genco_lang_as3::As3>(local_data),
+            || self.tokens_in::<genco_lang_as2::As2>(local_data),
+        )
     }
 
     fn has_return_value(&self) -> bool {
