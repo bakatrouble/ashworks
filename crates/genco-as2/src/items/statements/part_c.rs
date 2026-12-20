@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped item modules (break_item, continue_item, labeled_item, with_item, tell_target_item, if_frame_loaded_item, conditional_block_item) — FLEX-264 S4 shard of
+//! Grouped item modules (break_item, continue_item, labeled_item, with_item, tell_target_item, if_frame_loaded_item, conditional_block_item) —  shard of
 //! `items::statements`; each inline module is one former per-item file.
 
 pub mod break_item {

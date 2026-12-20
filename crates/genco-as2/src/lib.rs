@@ -5,7 +5,7 @@
 //! fragments are caller-provided source, not validated or escaped identifiers.
 //! AS1 timeline
 //! scripts are the restricted subset of this surface without class/prototype
-//! syntax; see `docs/workflow/genco-as2.md`.
+//! syntax; .
 //!
 //! ```
 //! use genco::quote;
@@ -54,7 +54,7 @@ pub type Config = FormatOptions;
 /// Genco token stream formatted as ActionScript 2.
 pub type Tokens = genco::Tokens<As2>;
 
-// Registration table (FLEX-264 S4): one macro entry per item type;
+// Registration table: one macro entry per item type;
 // each delegates to the type's ItemFormat::format_item.
 macro_rules! lang_items {
     ($($name:ident),+ $(,)?) => {

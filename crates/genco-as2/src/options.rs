@@ -3,7 +3,7 @@
 //! The options of `genco-as3`'s `FormatOptions` that have an AS2-relevant
 //! effect, with the same names and defaults; AS3-only options are omitted
 //! rather than carried inert (user decision 2026-12-17). See
-//! `docs/workflow/genco-as2.md` for the final field list and the reason
+//!  for the final field list and the reason
 //! each omitted field was dropped. Code generation defaults to four-space
 //! indentation and braces on the header line; other defaults follow Royale.
 //! CLI-only options (input selection and config-file loading) are not part

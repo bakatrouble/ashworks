@@ -8,8 +8,8 @@ fragments supplied by callers must be valid in their context. Use Genco's
 
 The public modules mirror `genco-as3` (`root`, `declarations`,
 `expressions`, `statements`) and cover the surface FFDec emits for
-AVM1/AS1/AS2 actions; see `docs/workflow/genco-as2.md` for the full census,
-the formatting-option adaptations, and the AS1 subset decision:
+AVM1/AS1/AS2 actions; the formatting-option adaptations and the
+AS1 subset decision:
 
 - AS2 classes (`class`, `interface`, intrinsic classes) and dynamic
   prototype-style classes (`_global.Foo = function() {}`,

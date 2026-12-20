@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped item modules (super_call_item, throw_item, while_item, for_item, for_in_item, do_while_item) — FLEX-264 S4 shard of
+//! Grouped item modules (super_call_item, throw_item, while_item, for_item, for_in_item, do_while_item) — shard of
 //! `items::statements`; each inline module is one former per-item file.
 
 pub mod super_call_item {

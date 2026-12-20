@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped item modules (statement_item, if_item, return_item, sequence_item, expression_statement_item, empty_item, standalone_block_item) — FLEX-264 S4 shard of
+//! Grouped item modules (statement_item, if_item, return_item, sequence_item, expression_statement_item, empty_item, standalone_block_item) — shard of
 //! `items::statements`; each inline module is one former per-item file.
 
 pub mod statement_item {

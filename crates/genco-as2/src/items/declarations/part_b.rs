@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped item modules (signature_item, bindings_item, variables_item, intrinsic_class_item) — FLEX-264 S4 shard of
+//! Grouped item modules (signature_item, bindings_item, variables_item, intrinsic_class_item) — shard of
 //! `items::declarations`; each inline module is one former per-item file.
 
 pub mod signature_item {
