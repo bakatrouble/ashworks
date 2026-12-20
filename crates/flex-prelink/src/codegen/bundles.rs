@@ -1,7 +1,7 @@
 //! `_CompiledResourceBundleInfo` / `GeneratedResourceModule`
 //! emission (`I18nUtils.codegenCompiledResourceBundleInfo` /
 //! `codegenResourceModule` ports), built as genco-as3 tokens
-//! (FLEX-231; Java file:line citations at the reference arms).
+//! (Java file:line citations at the reference arms).
 
 use std::path::PathBuf;
 

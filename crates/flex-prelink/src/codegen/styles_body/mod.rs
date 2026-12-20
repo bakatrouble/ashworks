@@ -340,7 +340,7 @@ fn embed_value(
 
 /// Source of one generated embed class: an unbound `SpriteAsset` subclass
 /// carrying the resolved `[Embed(…)]` metadata (the SWC symbol binds at
-/// link time), built as genco-as3 tokens (FLEX-231). The reference
+/// link time), built as genco-as3 tokens. The reference
 /// `EmbedClass.vm` header (license comment) is not reproduced; the
 /// class/metadata token sequence is.
 fn embed_class_source(class: &str, embed_pairs: &[(&str, &str)]) -> String {

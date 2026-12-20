@@ -1,6 +1,6 @@
 //! Explicit-id and legacy chain emission for WatcherSetupUtil
 //! (`WatcherSetupUtil.vm` `writeWatcher`/`writeWatcherBottom`),
-//! built as genco-as3 tokens (FLEX-231).
+//! built as genco-as3 tokens.
 
 use std::collections::HashMap;
 

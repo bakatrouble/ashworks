@@ -1,6 +1,6 @@
 //! Services-block codegen for the FlexInit mixin (`ServicesDependencies`
 //! port): AS3 fragments are genco-as3 tokens, the generated
-//! `<services>` document is genco-xml tokens (FLEX-231).
+//! `<services>` document is genco-xml tokens.
 
 use genco::quote;
 use genco_as3::helpers::{ImportDirectiveItem, VariableItem, XmlItem, XmlPart};

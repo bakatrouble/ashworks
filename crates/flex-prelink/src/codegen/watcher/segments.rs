@@ -1,6 +1,6 @@
 //! Segment parsing/formatting helpers for WatcherSetupUtil watchers.
 //!
-//! Construction lines are genco-as3 tokens (FLEX-231); segment
+//! Construction lines are genco-as3 tokens; segment
 //! decoding (ids, events, class names) is unchanged parsing.
 
 use genco::quote;

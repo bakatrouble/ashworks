@@ -129,7 +129,7 @@ pub fn record_watcher_dependency(unit: &mut flex_resolve::CompilationUnit, text:
 }
 
 /// The watcher-setup class names `record_watcher_dependency`
-/// records for `definitions` against `text` (slice-6 record
+/// records for `definitions` against `text` (record
 /// phase: same names, collected without mutating a unit).
 #[must_use]
 pub fn watcher_dependency_names(definitions: &[flex_ids::QName], text: &str) -> Vec<String> {

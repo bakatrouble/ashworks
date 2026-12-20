@@ -24,8 +24,8 @@
 //! Unit order is deterministic compilation-unit order followed by
 //! SWC catalog order ([`closure_groups`]), restricted to the
 //! reachable-with-skins closure [`super::harvest::harvested_metadata`]
-//! uses. This replaced the Java batch2 wave append-order simulation
-//! (FLEX-283): the order-sensitive consumers below bind by name
+//! uses. This replaced the Java batch2 wave append-order
+//! simulation: the order-sensitive consumers below bind by name
 //! (styles by string, accessibility impls deduped by first
 //! occurrence, effect triggers in a name-sorted map), so Java's
 //! append order has no behavioral content. Without an SWC libpath
@@ -133,7 +133,7 @@ fn catalog_script_defs(swc: &flex_resolve::resolve::SwcLibpath) -> Vec<Vec<Strin
 /// in definition order), then remaining closure scripts in catalog
 /// order. Each def appears in exactly one group (first occurrence
 /// wins), mirroring the former inventory walk without simulating
-/// Java's batch2 wave append order (FLEX-283).
+/// Java's batch2 wave append order.
 pub(super) fn closure_groups(
     swc: &flex_resolve::resolve::SwcLibpath,
     units: &[CompilationUnit],

@@ -1,6 +1,6 @@
 //! The `allowDomain` / `preloadedRSLs` security wrappers
 //! (`codegenModuleFactorySecurityWrapper` port), built as
-//! genco-as3 tokens (FLEX-231).
+//! genco-as3 tokens.
 
 use genco::quote;
 use genco_as3::helpers::{

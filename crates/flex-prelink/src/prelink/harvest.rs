@@ -85,7 +85,7 @@ pub(super) fn harvested_metadata(
     // Slice 30: one library.swf walk per SWC yields all four maps;
     // per-file reads always fan out on the resolved pool indexed
     // by location order (fold stays serial: first-wins, mixin
-    // extend). (FLEX-253: always pool, never inline.)
+    // extend). (always pool, never inline.)
     let locations = swc.locations();
     let pool = flex_resolve::pool::resolve_pool(jobs, locations.len());
     let per_file: Vec<Option<flex_swc::SwcClassMetadata>> = {

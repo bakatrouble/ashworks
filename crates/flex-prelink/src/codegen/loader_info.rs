@@ -1,5 +1,5 @@
 //! `info()` emission for the generated loader (`codegenInfo` port),
-//! built as genco-as3 tokens (FLEX-231).
+//! built as genco-as3 tokens.
 //!
 //! The reference template emits a comma after most entries
 //! unconditionally (only the tail entries — `mixins` through

@@ -1,5 +1,5 @@
-//! Shared genco-as3 rendering for the generated compilation units
-//! (FLEX-231): every loader/factory/FlexInit/styles/watcher/bundle
+//! Shared genco-as3 rendering for the generated compilation units:
+//! every loader/factory/FlexInit/styles/watcher/bundle
 //! emitter builds [`Tokens`] and renders once through here.
 //!
 //! Options reproduce the reference templates' broad shape (brace on

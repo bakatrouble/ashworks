@@ -1,6 +1,6 @@
 //! The Sprite-factory loader shape (`CompcPreLink.codegenRootClass`
 //! port) and the shared loader import block, built as genco-as3
-//! tokens (FLEX-231). Security wrappers live in `loader_security`.
+//! tokens. Security wrappers live in `loader_security`.
 
 use genco::quote;
 use genco_as3::helpers::{

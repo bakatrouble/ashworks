@@ -20,7 +20,7 @@ fn excerpt_line<'a>(lines: &[&'a str], line: i32) -> &'a str {
         .unwrap_or("")
 }
 
-/// `Logger.logError(path, line, msg)`: `{path}({line}):  Error: {msg}` plus
+/// `Logger.logError(path, line, msg)`: `{path}({line}): Error: {msg}` plus
 /// the source line (SAC parse errors, e.g. CSS `{ expected.`).
 #[must_use]
 pub fn error_line(path: &str, line: i32, message: &str, lines: &[&str]) -> String {

@@ -1,6 +1,6 @@
 //! The SystemManager / FlexModuleFactory loader subclass
 //! (`codegenModuleFactory` port), built as genco-as3 tokens
-//! (FLEX-231).
+//!.
 
 use genco::quote;
 use genco_as3::helpers::{

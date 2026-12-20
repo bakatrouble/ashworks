@@ -1,7 +1,6 @@
 //! `flex-prelink`: the `DependencyPreLink` pass and the generated
 //! AS3-class codegen it injects (extracted from
-//! `flex-compiler-core` in FLEX-289; see
-//! `docs/workflow/arch-review-project.md` section 4a).
+//! `flex-compiler-core`).
 //!
 //! Java counterparts: `flex2.tools.PreLink` (dependency closure,
 //! FlexInit/Styles/resource-module generation) over the

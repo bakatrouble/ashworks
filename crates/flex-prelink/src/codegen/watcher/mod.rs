@@ -1,5 +1,5 @@
 //! The `_<Main>WatcherSetupUtil` class (`WatcherSetupUtil.vm` port),
-//! built as genco-as3 tokens (FLEX-231).
+//! built as genco-as3 tokens.
 
 use genco::quote;
 use genco_as3::helpers::{
