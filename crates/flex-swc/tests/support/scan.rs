@@ -17,7 +17,12 @@ use flex_swc::{
 };
 
 pub(crate) fn samples_root() -> PathBuf {
-    PathBuf::from("/home/user/tmp/flex-samples/swc")
+    PathBuf::from(std::env::var("FLEX_SAMPLES_SWC").unwrap_or_else(|_| {
+        format!(
+            "{}/tmp/flex-samples/swc",
+            std::env::var("HOME").unwrap_or_default()
+        )
+    }))
 }
 
 pub(crate) fn sdk_frameworks_root() -> PathBuf {
