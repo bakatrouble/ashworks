@@ -22,7 +22,8 @@
 //! jobs are divided by that count, so total pool threads stay
 //! within ~`jobs` instead of outer x inner.
 //!
-//! TOML hand-off seam: the `fix/toml-proj` lane builds per-target project
+//! TOML hand-off seam: the project writer builds per-target
+//! project
 //! configs behind this same [`TargetSpec`]/`run_targets` surface, so a
 //! project file can feed the invocation-level mechanism unchanged.
 

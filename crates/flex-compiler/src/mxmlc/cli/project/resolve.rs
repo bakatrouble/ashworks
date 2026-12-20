@@ -8,7 +8,7 @@ use super::types::{CompilerOptions, ProjectFile, TargetKind};
 
 /// One resolved target: `[compiler]` merged under the target's own
 /// `compiler`, with path fields resolved against the project directory.
-/// This is the type the multi-output lane consumes: pass it to
+/// This is the type the multi-output path consumes: pass it to
 /// [`super::argv::compile_one_argv`] (or read `compiler` directly for a
 /// shared-load compile) instead of re-parsing the file.
 #[derive(Debug, Clone, PartialEq, Eq)]

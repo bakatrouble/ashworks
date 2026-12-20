@@ -133,7 +133,7 @@ pub(super) fn render(
             "# {warning_count} unsupported element(s) omitted; see the warnings printed during conversion."
         );
     }
-    out.push_str("# Edit freely; see docs/workflow/toml-project.md for the flex.toml schema.\n");
+    out.push_str("# Edit freely.\n");
     if let Some(flexlib) = flexlib {
         let _ = write!(out, "\n[project]\nflexlib = {}\n", toml_str(flexlib));
     }

@@ -1,5 +1,6 @@
-//! Translating a resolved target into `mxmlc` argv: the conversion the
-//! multi-output lane builds on. Every project option becomes the exact
+//! Translating a resolved target into `mxmlc` argv: the
+//! conversion the multi-output path builds on. Every project
+//! option becomes the exact
 //! CLI flag an equivalent flag invocation would pass (`--flag=value`
 //! form, so list flags never trip the reference `AmbiguousParse` rule),
 //! and compilation then goes through the ordinary driver (`cli::run`).
@@ -326,7 +327,8 @@ pub(crate) fn compiler_argv(opts: &CompilerOptions, explicit: &HashSet<String>) 
 
 /// Full argv for compiling `target` on its own (no CLI base): project
 /// flags, `--output` when set, and the main source last. This is the
-/// conversion the multi-output lane consumes per target; the project
+/// conversion the multi-output path consumes per target; the
+/// project
 /// runner interleaves the user's own flags via [`argv_for_target`].
 #[must_use]
 pub fn compile_one_argv(target: &TargetConfig) -> Vec<String> {
