@@ -207,7 +207,7 @@ pub fn children(expr: &Expr) -> Vec<ExprRef> {
         ExprKind::CheckFilter { object } => push(object),
         ExprKind::Filter { object, predicate } => {
             push(object);
-            push(predicate)
+            push(predicate);
         }
         ExprKind::Temp { value, .. } => {
             if let Some(v) = value {

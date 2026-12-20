@@ -120,39 +120,9 @@ fn target_reg_of(then_: &[Stmt]) -> Option<i32> {
     }
 }
 
-/// Try the filtered-loop conversion at `loop_index`
-/// (Java `checkLoop` filtered branch). On success the
-/// loop and the dead collection/index setlocals are
-/// removed, the target setlocal's value becomes the
-/// filter, and the index to continue scanning from is
-/// returned. On any shape mismatch the list is left
-/// untouched (`None`).
-pub(super) fn try_convert_filtered(
-    list: &mut Vec<Stmt>,
-    loop_index: usize,
-    hn_obj: &ExprRef,
-    hn_index: &ExprRef,
-) -> Option<usize> {
-    let coll_reg = match &strip_not_coerced(hn_obj).kind {
-        ExprKind::Local { reg, .. } => *reg,
-        _ => return None,
-    };
-    let idx_reg = match &strip_not_coerced(hn_index).kind {
-        ExprKind::Local { reg, .. } => Some(*reg),
-        _ => None,
-    };
-    let mut body = {
-        let Stmt::While { body, .. } = &mut list[loop_index] else {
-            return None;
-        };
-        std::mem::take(body)
-    };
-    let restore = |list: &mut Vec<Stmt>, body: Vec<Stmt>| {
-        if let Stmt::While { body: slot, .. } = &mut list[loop_index] {
-            *slot = body;
-        }
-    };
-    // Leading nextvalue assignments (temp-first aware).
+/// Count of leading nextvalue assignments (temp-first
+/// aware: temp decl/assign or assign-local forms).
+fn leading_next_count(body: &[Stmt], hn_obj: &ExprRef, hn_index: &ExprRef) -> usize {
     let next_value = |stmt: &Stmt| -> Option<ExprRef> {
         let raw = stmt_assign_value(stmt).or_else(|| match stmt {
             Stmt::TempDecl { value, .. } => Some(value.clone()),
@@ -172,14 +142,15 @@ pub(super) fn try_convert_filtered(
         }
         pos += 1;
     }
-    if pos == 0 {
-        restore(list, body);
-        return None;
-    }
-    // Predicate statements: everything up to the
-    // predicate if, flattening with-bodies (temp
-    // assigns may sit before the `With` statement or
-    // inside it depending on printGraph's shaping).
+    pos
+}
+
+/// Predicate expression and target register from the
+/// loop body after the leading nextvalue assignments:
+/// everything up to the predicate if (flattening
+/// with-bodies), then the if condition folded as a
+/// comma over the preceding predicate statements.
+fn predicate_and_target(body: &[Stmt], pos: usize) -> Option<(ExprRef, i32)> {
     let mut pred_stmts: Vec<Stmt> = Vec::new();
     let mut j = pos;
     let mut if_stmt: Option<Stmt> = None;
@@ -210,47 +181,45 @@ pub(super) fn try_convert_filtered(
         if_stmt = pred_stmts.pop();
     }
     if j < body.len() {
-        restore(list, body);
         return None;
     }
-    let Some(if_stmt) = if_stmt else {
-        restore(list, body);
-        return None;
-    };
     let Stmt::If {
         cond, then_, els, ..
-    } = if_stmt
+    } = if_stmt?
     else {
-        restore(list, body);
         return None;
     };
     if !els.is_empty() {
-        restore(list, body);
         return None;
     }
-    let Some(target_reg) = target_reg_of(&then_) else {
-        restore(list, body);
-        return None;
-    };
+    let target_reg = target_reg_of(&then_)?;
     let mut pred_exprs: Vec<ExprRef> = Vec::new();
     for s in &pred_stmts {
         if is_empty_temp_decl(s) {
             continue;
         }
-        let Some(e) = predicate_expr(s) else {
-            restore(list, body);
-            return None;
-        };
-        pred_exprs.push(e);
+        pred_exprs.push(predicate_expr(s)?);
     }
-    pred_exprs.push(cond);
-    let predicate = if pred_exprs.len() == 1 {
-        pred_exprs.pop().expect("one")
+    let predicate = if pred_exprs.is_empty() {
+        cond
     } else {
+        pred_exprs.push(cond);
         Expr::new(ExprKind::Comma(pred_exprs))
     };
-    // Backward scan: collection checkfilter assignment,
-    // target assignment, dead index assignment.
+    Some((predicate, target_reg))
+}
+
+/// Backward scan over the contiguous assign-local run
+/// before the loop: collection `checkfilter` object,
+/// target assignment index, dead collection/index
+/// assignment indices.
+fn scan_backward(
+    list: &[Stmt],
+    loop_index: usize,
+    coll_reg: i32,
+    idx_reg: Option<i32>,
+    target_reg: i32,
+) -> Option<(ExprRef, usize, Vec<usize>)> {
     let mut object: Option<ExprRef> = None;
     let mut target_idx: Option<usize> = None;
     let mut kill: Vec<usize> = Vec::new();
@@ -267,14 +236,14 @@ pub(super) fn try_convert_filtered(
             }
             break;
         };
-        if reg == coll_reg && object.is_none() {
-            if let Some(v) = stmt_assign_value(stmt)
-                && let ExprKind::CheckFilter { object: o } = &strip_not_coerced(&v).kind
-            {
-                object = Some(o.clone());
-                kill.push(k);
-                continue;
-            }
+        if reg == coll_reg
+            && object.is_none()
+            && let Some(v) = stmt_assign_value(stmt)
+            && let ExprKind::CheckFilter { object: o } = &strip_not_coerced(&v).kind
+        {
+            object = Some(o.clone());
+            kill.push(k);
+            continue;
         }
         if Some(reg) == idx_reg {
             kill.push(k);
@@ -284,11 +253,59 @@ pub(super) fn try_convert_filtered(
             target_idx = Some(k);
         }
     }
-    if object.is_none() || target_idx.is_none() {
+    let (Some(object), Some(target_idx)) = (object, target_idx) else {
+        return None;
+    };
+    Some((object, target_idx, kill))
+}
+
+/// Try the filtered-loop conversion at `loop_index`
+/// (Java `checkLoop` filtered branch). On success the
+/// loop and the dead collection/index setlocals are
+/// removed, the target setlocal's value becomes the
+/// filter, and the index to continue scanning from is
+/// returned. On any shape mismatch the list is left
+/// untouched (`None`).
+pub(super) fn try_convert_filtered(
+    list: &mut Vec<Stmt>,
+    loop_index: usize,
+    hn_obj: &ExprRef,
+    hn_index: &ExprRef,
+) -> Option<usize> {
+    let coll_reg = match &strip_not_coerced(hn_obj).kind {
+        ExprKind::Local { reg, .. } => *reg,
+        _ => return None,
+    };
+    let idx_reg = match &strip_not_coerced(hn_index).kind {
+        ExprKind::Local { reg, .. } => Some(*reg),
+        _ => None,
+    };
+    let body = {
+        let Stmt::While { body, .. } = &mut list[loop_index] else {
+            return None;
+        };
+        std::mem::take(body)
+    };
+    let restore = |list: &mut Vec<Stmt>, body: Vec<Stmt>| {
+        if let Stmt::While { body: slot, .. } = &mut list[loop_index] {
+            *slot = body;
+        }
+    };
+    let pos = leading_next_count(&body, hn_obj, hn_index);
+    if pos == 0 {
         restore(list, body);
         return None;
     }
-    let (object, target_idx) = (object.expect("checked"), target_idx.expect("checked"));
+    let Some((predicate, target_reg)) = predicate_and_target(&body, pos) else {
+        restore(list, body);
+        return None;
+    };
+    let Some((object, target_idx, kill)) =
+        scan_backward(list, loop_index, coll_reg, idx_reg, target_reg)
+    else {
+        restore(list, body);
+        return None;
+    };
     let filter = Expr::new(ExprKind::Filter { object, predicate });
     if let Some(slot) = assign_local_value_mut(&mut list[target_idx]) {
         *slot = Some(filter);
@@ -305,6 +322,5 @@ pub(super) fn try_convert_filtered(
     for r in removals.iter().rev() {
         list.remove(*r);
     }
-    let _ = &body;
     Some(target_idx - shift + 1)
 }

@@ -15,7 +15,7 @@
 use std::collections::HashSet;
 
 use super::resolve_pops::{collect_pop_ptrs_expr, movable_se_free, temp_index_of_expr};
-use super::{ExprKind, ExprRef, Stmt};
+use super::{ExprRef, Stmt};
 
 #[derive(Clone)]
 struct Cand {
@@ -151,7 +151,7 @@ impl CandConflict for Cand {
     }
 }
 
-fn apply(list: &mut Vec<Stmt>, assigns: &[(usize, ExprRef)], order_assigns: &[(i64, ExprRef)]) {
+fn apply(list: &mut [Stmt], assigns: &[(usize, ExprRef)], order_assigns: &[(i64, ExprRef)]) {
     for stmt in list.iter_mut() {
         if let Stmt::Pop(None, order) = stmt
             && let Some((_, value)) = order_assigns.iter().find(|(o, _)| o == order)

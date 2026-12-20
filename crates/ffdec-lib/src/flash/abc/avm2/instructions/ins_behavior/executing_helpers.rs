@@ -231,17 +231,15 @@ pub fn slot_type_of(
         .is_some()
         && let Some(body) = ctx.method_body.as_deref()
         && let Some(constants) = &ctx.local_data.constants_avm2
+        && let Some(trait_) = resolved_slot_trait(&body.traits, slot_index)
+        && is_slot_const_trait(trait_)
+        && let Some(ty) = super::multiname_to_type::multiname_to_type(
+            constants,
+            &ctx.local_data.used_deobfuscations,
+            i32::try_from(trait_.type_or_target).unwrap_or(i32::MAX),
+        )
     {
-        if let Some(trait_) = resolved_slot_trait(&body.traits, slot_index)
-            && is_slot_const_trait(trait_)
-            && let Some(ty) = super::multiname_to_type::multiname_to_type(
-                constants,
-                &ctx.local_data.used_deobfuscations,
-                i32::try_from(trait_.type_or_target).unwrap_or(i32::MAX),
-            )
-        {
-            return ty;
-        }
+        return ty;
     }
     TypeItem::unbounded_boxed()
 }
