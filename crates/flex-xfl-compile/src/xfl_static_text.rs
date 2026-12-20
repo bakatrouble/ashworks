@@ -298,7 +298,7 @@ impl<'a> Lowerer<'a> {
     /// document. Animate embeds such faces from the authoring
     /// machine's font cache; the XFL package alone carries no
     /// outlines to embed from, and library faces are commonly
-    /// commercial fonts no compile host may install (the SDT
+    /// commercial fonts no compile host may install (the sample
     /// round-trip faces). Resolvable library faces embed as
     /// usual; non-library failures still gate.
     pub(crate) fn static_text_char(&mut self, data: &'a flex_xfl::TextData) -> Option<TextChar> {

@@ -10,7 +10,7 @@ fn static_unresolvable_library_face_drops_element_not_document() {
     // XFL DOMFontItem carries a font name + embed ranges only,
     // no glyph outlines: when the named system face is absent,
     // the static element drops instead of gating the document
-    // (the SDT round-trip boundary). The same face without a
+    // (the sample round-trip boundary). The same face without a
     // library font item still gates. Item name differs from
     // the family runs carry (FFDec: `Fonts/Font 39` /
     // `Raleway Thin`), so matching must cover the family.

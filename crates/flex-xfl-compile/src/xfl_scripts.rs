@@ -10,7 +10,7 @@
 //! before; with one, a scripted-but-otherwise-lowerable symbol
 //! lowers and the generated ABC is recorded for the downstream
 //! SymbolClass/DoAbc2 registration step (linker boundary — see
-//! `/tmp/opencode/timeline-integration-spec.md`). Document main
+//! the timeline integration notes). Document main
 //! timelines follow the same seam when a document package name
 //! is supplied (`prepare_document_class`); the record carries
 //! the qualified `<pkg>_fla.MainTimeline` name with id 0.
