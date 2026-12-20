@@ -1,4 +1,4 @@
-//! Per-site recovery closure (FLEX-7 slice 3): object keys, `include`
+//! Per-site recovery closure: object keys, `include`
 //! filespecs, `default xml` heads, switch heads. Expected vecs were
 //! probed against the reference `mxmlc`; Java productions cited per test.
 

@@ -1,4 +1,4 @@
-//! `CONFIG::` define splicing parity (FLEX-38): the Chumsky grammar
+//! `CONFIG::` define splicing parity: the Chumsky grammar
 //! (via `parse_with_defines` / `parse_all_with_defines`) must match the
 //! handwritten oracle (`parse_*_handwritten_with_defines`) on ASTs
 //! (spans included) and full diagnostic lists for define shapes.
@@ -24,41 +24,44 @@ fn defs(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
 fn assert_both_ok(src: &str, defines: &[(String, String)]) {
     let hand = parse_all_with_defines(src, defines)
         .unwrap_or_else(|e| panic!("handwritten rejected {src:?}: {e:?}"));
-    let spike = parse_all_with_defines(src, defines)
+    let chumsky = parse_all_with_defines(src, defines)
         .unwrap_or_else(|e| panic!("chumsky rejected {src:?}: {e:?}"));
-    assert_eq!(spike, hand, "parse_all_with_defines mismatch for {src:?}");
+    assert_eq!(chumsky, hand, "parse_all_with_defines mismatch for {src:?}");
     let hand_ff = parse_with_defines(src, defines)
         .unwrap_or_else(|e| panic!("handwritten ff rejected {src:?}: {e:?}"));
-    let spike_ff = parse_with_defines(src, defines)
+    let chumsky_ff = parse_with_defines(src, defines)
         .unwrap_or_else(|e| panic!("chumsky ff rejected {src:?}: {e:?}"));
-    assert_eq!(spike_ff, hand_ff, "parse_with_defines mismatch for {src:?}");
+    assert_eq!(
+        chumsky_ff, hand_ff,
+        "parse_with_defines mismatch for {src:?}"
+    );
 }
 
 /// Like [`assert_both_ok`] but compares shapes with spans stripped:
 /// for member-selector cases whose qualifier span differs between the
 /// parsers for pre-existing, define-unrelated reasons (`obj.ns::name`
 /// spans the qualifier from the dot in the hand parser, from the name
-/// in the spike).
+/// in the chumsky).
 fn assert_both_ok_shape(src: &str, defines: &[(String, String)]) {
     let hand = parse_all_with_defines(src, defines)
         .unwrap_or_else(|e| panic!("handwritten rejected {src:?}: {e:?}"));
-    let spike = parse_all_with_defines(src, defines)
+    let chumsky = parse_all_with_defines(src, defines)
         .unwrap_or_else(|e| panic!("chumsky rejected {src:?}: {e:?}"));
-    assert_eq!(shape(&spike), shape(&hand), "shape mismatch for {src:?}");
+    assert_eq!(shape(&chumsky), shape(&hand), "shape mismatch for {src:?}");
 }
 
 /// Both parsers reject with identical full diagnostic lists.
 /// Fail-fast compares the single first error.
 fn assert_both_err(src: &str, defines: &[(String, String)]) {
     let hand = parse_all_with_defines(src, defines).expect_err("handwritten must reject");
-    let spike = parse_all_with_defines(src, defines).expect_err("chumsky must reject");
+    let chumsky = parse_all_with_defines(src, defines).expect_err("chumsky must reject");
     assert_eq!(
-        spike, hand,
+        chumsky, hand,
         "parse_all_with_defines diagnostics for {src:?}"
     );
     let hand_ff = parse_with_defines(src, defines).expect_err("handwritten ff must reject");
-    let spike_ff = parse_with_defines(src, defines).expect_err("chumsky ff must reject");
-    assert_eq!(spike_ff, hand_ff, "parse_with_defines error for {src:?}");
+    let chumsky_ff = parse_with_defines(src, defines).expect_err("chumsky ff must reject");
+    assert_eq!(chumsky_ff, hand_ff, "parse_with_defines error for {src:?}");
 }
 
 const CORE: &[(&str, &str)] = &[

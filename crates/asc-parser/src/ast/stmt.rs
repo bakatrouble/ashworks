@@ -189,7 +189,7 @@ pub enum StmtKind {
     /// nodes (`BinaryProgramNode`, `BinaryClassDefNode`,
     /// `BinaryFunctionDefinitionNode`, `BinaryInterfaceDefinitionNode`).
     BinaryDef(BinaryDef),
-    /// Error-recovery placeholder (the spike parser reports a positioned
+    /// Error-recovery placeholder (the chumsky parser reports a positioned
     /// `ParseError` instead of recovering). Mirrors `ErrorNode` /
     /// `ListErrorNode` as statements.
     Error(String),

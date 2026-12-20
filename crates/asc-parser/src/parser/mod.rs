@@ -1,10 +1,10 @@
-//! ASC parser: the Chumsky grammar is the sole parser (FLEX-237
+//! ASC parser: the Chumsky grammar is the sole parser (
 //! retired the handwritten recursive-descent parser and the
-//! `ASC_PARSER`/`chumsky-spike` switches). The grammar in
+//! `ASC_PARSER`/`chumsky-chumsky` switches). The grammar in
 //! [`chumsky`] runs over the Logos token stream from
 //! [`crate::lexer`] and produces the shared [`crate::ast`] nodes.
 //!
-//! Grammar covered (see `docs/workflow/spike-asc.md` for the full
+//! Grammar covered (see for the full
 //! table): program, package, import/include, class/interface,
 //! function, var/const, blocks, `if/while/do/for/switch/try/
 //! return/break/continue/throw/with`, full expressions

@@ -1,4 +1,4 @@
-//! Written qualified-name paths ([`QNameRef`], FLEX-294 S4):
+//! Written qualified-name paths ([`QNameRef`]):
 //! the identifier path exactly as written in type position.
 
 use flex_ids::Symbol;

@@ -11,7 +11,7 @@ path = "src/lib.rs"
 
 [features]
 # Serialize impls for Span/TypeRef/QNameRef (snapshot consumers such as
-# the asc-semantics Lowering facts dump, FLEX-326). Off by default so
+# the asc-semantics Lowering facts dump). Off by default so
 # the front-end leaf stays serde-free unless a consumer opts in,
 # mirroring the flex-ids `serde` feature.
 serde = ["dep:serde", "flex-ids/serde"]

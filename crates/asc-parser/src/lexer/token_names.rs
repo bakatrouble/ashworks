@@ -133,8 +133,7 @@ impl TokenKind {
     /// Found side of `kError_Parser_ExpectedToken`: the token text when
     /// the reference reports text (identifiers, numbers, string contents),
     /// else the [`TokenKind::reference_name`] class name. Literal text
-    /// resolves against the lexed source (span-carried payloads,
-    /// FLEX-331).
+    /// resolves against the lexed source (span-carried payloads).
     #[must_use]
     pub(crate) fn reference_found(&self, src: &str) -> String {
         match self {

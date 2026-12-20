@@ -2,12 +2,12 @@
 //! forms and member-level recovery first-diagnostic parity
 //! against the production parser.
 
-use super::chumsky_grammar_more::{prod_unit_shape, spike_unit_shape};
+use super::chumsky_grammar_more::{chumsky_unit_shape, prod_unit_shape};
 use asc_parser::ast::StmtKind;
 use asc_parser::parser::parse_all;
 
 #[test]
-fn spike_member_decls_match_production() {
+fn chumsky_member_decls_match_production() {
     // Valid member forms: class/interface members with every
     // attribute combination, getters/setters, metadata, qualifier
     // attrs, native/semicolon bodies, interface init blocks.
@@ -34,7 +34,7 @@ fn spike_member_decls_match_production() {
     ];
     for src in cases {
         assert_eq!(
-            spike_unit_shape(src),
+            chumsky_unit_shape(src),
             prod_unit_shape(src),
             "member shape mismatch for {src:?}"
         );
@@ -42,9 +42,9 @@ fn spike_member_decls_match_production() {
 }
 
 #[test]
-fn spike_member_recovery_first_diag_matches_production() {
+fn chumsky_member_recovery_first_diag_matches_production() {
     // Broken members: production's committed first diagnostic (in
-    // `parse_all` recovery mode) must be the spike's first
+    // `parse_all` recovery mode) must be the chumsky's first
     // diagnostic — param names, committed types/operands, the
     // definition-keyword check, and interface member recovery.
     let cases = [
@@ -64,19 +64,19 @@ fn spike_member_recovery_first_diag_matches_production() {
     ];
     for src in cases {
         let prod_errors = parse_all(src).expect_err("production must reject");
-        let spike_errors = asc_parser::parser::chumsky::parse_unit(src).1;
+        let chumsky_errors = asc_parser::parser::chumsky::parse_unit(src).1;
         assert_eq!(
             (
-                spike_errors[0].line,
-                spike_errors[0].column,
-                spike_errors[0].message.as_str()
+                chumsky_errors[0].line,
+                chumsky_errors[0].column,
+                chumsky_errors[0].message.as_str()
             ),
             (
                 prod_errors[0].line,
                 prod_errors[0].column,
                 prod_errors[0].message.as_str()
             ),
-            "member recovery first diag mismatch for {src:?}: spike {spike_errors:?} prod {prod_errors:?}"
+            "member recovery first diag mismatch for {src:?}: chumsky {chumsky_errors:?} prod {prod_errors:?}"
         );
     }
     // Recovery still reaches the good member after a broken one.
@@ -118,7 +118,7 @@ fn spike_member_recovery_first_diag_matches_production() {
 }
 
 #[test]
-fn spike_bad_parameter_type_recovers_at_closing_paren() {
+fn chumsky_bad_parameter_type_recovers_at_closing_paren() {
     let src = "package { public class C { function add(a:int, b:in[t = 2):int { return 1; } } }";
     let expected = parse_all(src).expect_err("handwritten parser rejects input");
     let (_, errors) = asc_parser::parser::chumsky::parse_unit(src);

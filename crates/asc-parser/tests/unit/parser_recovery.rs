@@ -163,7 +163,7 @@ fn catch_clause_reports_all_three_missing_tokens() {
 
 #[test]
 fn call_at_end_of_input_reports_operand_then_paren() {
-    // The `mu-pos-eof` shape (`void f( ` at EOF): the missing argument, the
+    // The `mu-pos-eof` shape (`void f(` at EOF): the missing argument, the
     // `)`, and the two unclosed blocks.
     let src = "package {\npublic class X {\nvoid f( ";
     let errors = parse_all(src).expect_err("must fail");
@@ -287,7 +287,7 @@ fn unterminated_cdata_consumes_to_eof_then_brace_cascades() {
 
 #[test]
 fn nameless_function_reports_head_trio() {
-    // `function ( {}`: the missing name, then the missing `(`, name and
+    // `function ({}`: the missing name, then the missing `(`, name and
     // `)` at the `{` (the `mu-burst-toplevel` line-6 shape).
     let src = "package {\nfunction ( {}\n}\n";
     let errors = parse_all(src).expect_err("must fail");

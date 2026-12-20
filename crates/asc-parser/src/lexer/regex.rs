@@ -123,7 +123,7 @@ pub(crate) fn scan_regex(
         }
         j += 1;
     }
-    // Span-carried payloads (FLEX-331): pattern is the raw range
+    // Span-carried payloads: pattern is the raw range
     // between the slashes, flags the validated subset after it.
     let pattern = LitSpan {
         offset: start + 1,

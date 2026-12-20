@@ -1,4 +1,4 @@
-//! AST traversal (`syn`-style visitor, design section 3.4).
+//! AST traversal (`syn`-style visitor).
 //!
 //! [`Visit`] walks an immutable tree; [`VisitMut`] (in [`visit_mut`])
 //! walks a mutable one. Each `walk_*` free function matches every

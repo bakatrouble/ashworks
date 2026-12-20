@@ -26,7 +26,7 @@
 //!   `HAS_NONIDENTFIELDNAMES`, `HAS_REGULAREXPRESSIONS`,
 //!   `HAS_LABELEDSTATEMENTS` and XML literals — the Rust parser
 //!   accepts that syntax unconditionally (the feature-gated-off
-//!   shapes have no switch here; see probe-adaptation.md gaps).
+//!   shapes have no switch here).
 //!
 //! The Rust AST mirrors these nodes (`ExprKind::Paren`,
 //! `SelectorKind::*`, `TypeExpression`, `Param`, `PragmaItem`,

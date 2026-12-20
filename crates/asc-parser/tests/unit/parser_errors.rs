@@ -49,7 +49,7 @@ fn stray_token_reports_expected_identifier() {
 
 #[test]
 fn anonymous_function_declaration_needs_a_name() {
-    // `public function( …`: the `(` is reported, like the reference.
+    // `public function(…`: the `(` is reported, like the reference.
     let (line, col, msg) = message(
         "package { public class T { public function( add:int):void {} public function T() {} } }",
     );

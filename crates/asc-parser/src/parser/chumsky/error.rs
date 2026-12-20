@@ -27,7 +27,7 @@ pub enum SpikeMessage {
     },
     /// Chumsky expected/found list, resolved against the source at
     /// conversion time (span-carried literal payloads carry no text
-    /// until then, FLEX-331).
+    /// until then).
     ExpectedFound {
         names: Vec<String>,
         found: FoundText,
@@ -150,7 +150,7 @@ impl SpikeError {
             line: tok.span.line,
             column: tok.span.column,
             message,
-            // Codes are stamped at the emitting production; most spike
+            // Codes are stamped at the emitting production; most chumsky
             // diagnostics stay `Uncoded`, lexical errors keep the lexer's
             // code, and coded rules (e.g. 1071) carry theirs here.
             code: self.code,
@@ -214,7 +214,7 @@ impl<'a> LabelError<'a, &'a [Token], DefaultExpected<'a, Token>> for SpikeError 
                 _ => "nothing else".to_string(),
             })
             .collect();
-        // Lazy (FLEX-331): span-carried literal payloads have no
+        // Lazy: span-carried literal payloads have no
         // text until the diagnostic converts against the source.
         let found = match found {
             Some(Maybe::Ref(r)) => FoundText::from_kind(&r.kind),

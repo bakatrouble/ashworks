@@ -1,5 +1,4 @@
-//! Structured attribute lists ([`Attrs`], FLEX-294 S4; design
-//! `docs/workflow/design-ids-visitor-facts.md` section 3.1).
+//! Structured attribute lists ([`Attrs`]).
 //!
 //! The historical `Vec<String>` form made every consumer re-scan
 //! spellings (`attrs.iter().any(|a| a == "static")`) and lose the

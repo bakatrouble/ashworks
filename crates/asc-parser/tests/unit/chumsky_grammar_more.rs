@@ -1,14 +1,14 @@
-//! More Chumsky-spike comparisons (split from `chumsky_grammar.rs` for the
+//! More Chumsky-chumsky comparisons (split from `chumsky_grammar.rs` for the
 //! layout cap): recovery, type arguments, packages, metadata and E4X.
 
 use super::chumsky_grammar::{
-    prod_expr_shape, prod_stmts_shape, shape, spike_expr_shape, spike_stmts_shape,
+    chumsky_expr_shape, chumsky_stmts_shape, prod_expr_shape, prod_stmts_shape, shape,
 };
 use asc_parser::ast::{ExprKind, StmtKind};
 use asc_parser::parser::{parse, parse_all};
 
 #[test]
-fn spike_insert_recovery_missing_paren() {
+fn chumsky_insert_recovery_missing_paren() {
     let src = "var x = (1 + 2;";
     let (stmts, errors) = asc_parser::parser::chumsky::parse_program(src);
     assert!(stmts.is_some(), "insert recovery keeps the statement");
@@ -20,12 +20,12 @@ fn spike_insert_recovery_missing_paren() {
             prod_errors[0].column,
             prod_errors[0].message.as_str()
         ),
-        "first diagnostic differs: spike {errors:?} prod {prod_errors:?}"
+        "first diagnostic differs: chumsky {errors:?} prod {prod_errors:?}"
     );
 }
 
 #[test]
-fn spike_delete_recovery_skips_junk_and_continues() {
+fn chumsky_delete_recovery_skips_junk_and_continues() {
     let src = "var x@ = 1; var y = 2;";
     let (stmts, errors) = asc_parser::parser::chumsky::parse_program(src);
     let prod_errors = parse_all(src).expect_err("production fails");
@@ -47,7 +47,7 @@ fn spike_delete_recovery_skips_junk_and_continues() {
 }
 
 #[test]
-fn spike_recovers_after_missing_operand() {
+fn chumsky_recovers_after_missing_operand() {
     let (stmts, errors) = asc_parser::parser::chumsky::parse_program("var x = 1 + ; var y = 2;");
     assert!(!errors.is_empty());
     let stmts = stmts.expect("recovered stmts");
@@ -60,7 +60,7 @@ fn spike_recovers_after_missing_operand() {
 }
 
 #[test]
-fn spike_gt_split_nested_type_args() {
+fn chumsky_gt_split_nested_type_args() {
     // `>>` splits into two `>` closes; `a >> b` outside type
     // arguments still parses as one shift.
     for src in [
@@ -71,18 +71,18 @@ fn spike_gt_split_nested_type_args() {
         "var v:Vector.<int>=x;",
     ] {
         assert_eq!(
-            spike_stmts_shape(src),
+            chumsky_stmts_shape(src),
             prod_stmts_shape(src),
             "gt-split shape mismatch for {src:?}"
         );
     }
     assert_eq!(
-        spike_expr_shape("a >> b"),
+        chumsky_expr_shape("a >> b"),
         prod_expr_shape("a >> b"),
         "shift must not split outside type arguments"
     );
     assert_eq!(
-        spike_expr_shape("a >>> b"),
+        chumsky_expr_shape("a >>> b"),
         prod_expr_shape("a >>> b"),
         "unsigned shift must not split outside type arguments"
     );
@@ -93,14 +93,14 @@ pub(crate) fn prod_unit_shape(src: &str) -> String {
     shape(&prog)
 }
 
-pub(crate) fn spike_unit_shape(src: &str) -> String {
+pub(crate) fn chumsky_unit_shape(src: &str) -> String {
     let (prog, errors) = asc_parser::parser::chumsky::parse_unit(src);
-    assert!(errors.is_empty(), "spike errors for {src:?}: {errors:?}");
-    shape(&prog.expect("spike unit"))
+    assert!(errors.is_empty(), "chumsky errors for {src:?}: {errors:?}");
+    shape(&prog.expect("chumsky unit"))
 }
 
 #[test]
-fn spike_package_units_match_production() {
+fn chumsky_package_units_match_production() {
     let cases = [
         "package { public class C { private var _x:int; } }",
         "package com.example { import flash.display.Sprite; public class W extends Sprite implements I { public function get width():Number { return 0; } } }",
@@ -111,7 +111,7 @@ fn spike_package_units_match_production() {
     ];
     for src in cases {
         assert_eq!(
-            spike_unit_shape(src),
+            chumsky_unit_shape(src),
             prod_unit_shape(src),
             "unit shape mismatch for {src:?}"
         );
@@ -119,13 +119,13 @@ fn spike_package_units_match_production() {
 }
 
 #[test]
-fn spike_interface_matches_production() {
+fn chumsky_interface_matches_production() {
     let src = "package { public interface I extends J { function m(x:int):int; public function get v():int; } }";
-    assert_eq!(spike_unit_shape(src), prod_unit_shape(src));
+    assert_eq!(chumsky_unit_shape(src), prod_unit_shape(src));
 }
 
 #[test]
-fn spike_check_attr_first_diag_matches_production() {
+fn chumsky_check_attr_first_diag_matches_production() {
     // (fragment via parse_program, unit via parse_unit)
     let cases: &[(&str, bool)] = &[
         ("public var x:int;", false),
@@ -138,29 +138,29 @@ fn spike_check_attr_first_diag_matches_production() {
     ];
     for (src, is_unit) in cases {
         let prod_errors = parse_all(src).expect_err("production must reject");
-        let spike_errors = if *is_unit {
+        let chumsky_errors = if *is_unit {
             asc_parser::parser::chumsky::parse_unit(src).1
         } else {
             asc_parser::parser::chumsky::parse_program(src).1
         };
         assert_eq!(
             (
-                spike_errors[0].line,
-                spike_errors[0].column,
-                spike_errors[0].message.as_str()
+                chumsky_errors[0].line,
+                chumsky_errors[0].column,
+                chumsky_errors[0].message.as_str()
             ),
             (
                 prod_errors[0].line,
                 prod_errors[0].column,
                 prod_errors[0].message.as_str()
             ),
-            "check_attr first diag mismatch for {src:?}: spike {spike_errors:?} prod {prod_errors:?}"
+            "check_attr first diag mismatch for {src:?}: chumsky {chumsky_errors:?} prod {prod_errors:?}"
         );
     }
 }
 
 #[test]
-fn spike_deep_inputs_error_cleanly() {
+fn chumsky_deep_inputs_error_cleanly() {
     // Deep nesting: guarded recursion must produce a clean error,
     // never a stack overflow (policy: untrusted input).
     let deep_parens = format!("var x = {}1{};", "(".repeat(100), ")".repeat(100));
@@ -185,7 +185,7 @@ fn spike_deep_inputs_error_cleanly() {
 }
 
 #[test]
-fn spike_expr_kinds_cover_literals() {
+fn chumsky_expr_kinds_cover_literals() {
     let (expr, errors) = asc_parser::parser::chumsky::parse_expr("/ab+c/gi");
     assert!(errors.is_empty());
     assert!(matches!(
@@ -195,7 +195,7 @@ fn spike_expr_kinds_cover_literals() {
 }
 
 #[test]
-fn spike_empty_and_metadata_and_eof_args() {
+fn chumsky_empty_and_metadata_and_eof_args() {
     // Whitespace-only script body: clean empty output.
     let (stmts, errors) = asc_parser::parser::chumsky::parse_program("\n    \n  ");
     assert!(errors.is_empty(), "errors: {errors:?}");
@@ -204,41 +204,41 @@ fn spike_empty_and_metadata_and_eof_args() {
     // parses metadata as an array literal).
     let src = "package { [Bindable( public class C {} }";
     let prod_errors = parse_all(src).expect_err("production must reject");
-    let spike_errors = asc_parser::parser::chumsky::parse_unit(src).1;
+    let chumsky_errors = asc_parser::parser::chumsky::parse_unit(src).1;
     assert_eq!(
         (
-            spike_errors[0].line,
-            spike_errors[0].column,
-            spike_errors[0].message.as_str()
+            chumsky_errors[0].line,
+            chumsky_errors[0].column,
+            chumsky_errors[0].message.as_str()
         ),
         (
             prod_errors[0].line,
             prod_errors[0].column,
             prod_errors[0].message.as_str()
         ),
-        "metadata first diag: spike {spike_errors:?} prod {prod_errors:?}"
+        "metadata first diag: chumsky {chumsky_errors:?} prod {prod_errors:?}"
     );
     // Missing argument at EOF: operand error precedes `)` error.
     let src = "f(";
     let prod_errors = parse_all(src).expect_err("production must reject");
-    let spike_errors = asc_parser::parser::chumsky::parse_program(src).1;
+    let chumsky_errors = asc_parser::parser::chumsky::parse_program(src).1;
     assert_eq!(
         (
-            spike_errors[0].line,
-            spike_errors[0].column,
-            spike_errors[0].message.as_str()
+            chumsky_errors[0].line,
+            chumsky_errors[0].column,
+            chumsky_errors[0].message.as_str()
         ),
         (
             prod_errors[0].line,
             prod_errors[0].column,
             prod_errors[0].message.as_str()
         ),
-        "eof-args first diag: spike {spike_errors:?} prod {prod_errors:?}"
+        "eof-args first diag: chumsky {chumsky_errors:?} prod {prod_errors:?}"
     );
 }
 
 #[test]
-fn spike_invalid_xml_recovers_following_declaration() {
+fn chumsky_invalid_xml_recovers_following_declaration() {
     // The reference matches XML token shapes, not tag names, so a single
     // mismatched close is accepted; keep the case that has a real earlier
     // error and still needs recovery to reach the following declaration.
@@ -253,7 +253,7 @@ fn spike_invalid_xml_recovers_following_declaration() {
         "recovery must reach the following declaration: {errors:?}"
     );
     // The reference matches XML token shapes, not tag names: a mismatched
-    // close is accepted (master's lexer/XML semantics), so the spike must
+    // close is accepted (master's lexer/XML semantics), so the chumsky must
     // accept it too rather than emit a no-matching-tag diagnostic.
     let (program, errors) =
         asc_parser::parser::chumsky::parse_unit("var x:XML = <a></b>; var after = 1;");

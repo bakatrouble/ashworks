@@ -1,7 +1,7 @@
 //! AST node types mirroring the `macromedia.asc.parser.*Node` family.
 //!
 //! The Java frontend has ~107 concrete node files; this crate covers the
-//! compilable subset plus the E4X/member-form nodes (see `docs/workflow/spike-asc.md`
+//! compilable subset plus the E4X/member-form nodes (see
 //! §7 for the coverage table). Each type names the Java node(s) it ports in
 //! its doc comment so later passes can split them back out without renaming.
 //!

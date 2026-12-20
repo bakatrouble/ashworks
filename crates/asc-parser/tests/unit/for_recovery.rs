@@ -1,4 +1,4 @@
-//! Classic-`for` header recovery (FLEX-7 slice 4): Java
+//! Classic-`for` header recovery: Java
 //! `parseVariableDefinition` does not match the header semicolon —
 //! `parseForStatement`'s `match(SEMICOLON)` owns it
 //! (`Parser.java:3826`, `:3871-3877`), including the `{`-retract that
@@ -28,7 +28,7 @@ fn wrap_fn(body: &str) -> String {
 
 #[test]
 fn for_var_gt_missing_in_brace_body_cascades_like_java() {
-    // The slice-2/3 shape: gt error in the init type, then the header
+    // The /3 shape: gt error in the init type, then the header
     // semicolon match retracts at the body `{`, the condition parses
     // it as an object literal, and the rest cascades Java-style (9).
     let src = wrap_fn("for (var x:Vector.<int in y) { var z@ = ; }\nvar w@ = ;");
@@ -113,7 +113,7 @@ fn for_var_gt_then_single_stmt_body_cascades_like_java() {
 
 #[test]
 fn for_var_gt_missing_close_control_unchanged() {
-    // Already reference-exact before slice 4 (gt skip eats `= y;`):
+    // Already reference-exact before (gt skip eats `= y;`):
     // pinned as a control for the terminator move.
     let src = wrap_fn("for (var x:Vector.<int = y; x; x++) {}\nvar w@ = ;");
     assert_eq!(

@@ -1,4 +1,4 @@
-//! Missing-`>` recovery (`parse_all`, FLEX-7 slice 2): the gt-close was
+//! Missing-`>` recovery (`parse_all`): the gt-close was
 //! the one expect-production that still aborted the parse in recovery
 //! mode, dropping follow-on diagnostics and, in class headers, the
 //! enclosing package context. Every expected vec below was probed

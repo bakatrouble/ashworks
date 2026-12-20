@@ -1,6 +1,6 @@
 //! Regression tests for the sole production parser: `parse`/`parse_all`
 //! and the compiler-driver entry points run the Chumsky grammar
-//! unconditionally (FLEX-237 retired the handwritten oracle).
+//! unconditionally (retired the handwritten oracle).
 
 use asc_parser::parser::{parse, parse_all, parse_script_body, parse_script_body_all};
 

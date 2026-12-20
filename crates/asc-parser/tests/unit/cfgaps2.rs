@@ -1,4 +1,4 @@
-//! FLEX-38 cfgaps follow-up items 3-5 (see `cfgaps.rs` for items
+//!  cfgaps follow-up items 3-5 (see `cfgaps.rs` for items
 //! 1-2): non-CONFIG namespaces, type-position diagnostics, and
 //! script-body define threading, with exact expected outcomes
 //! asserted identically through both parsers.
@@ -36,8 +36,8 @@ fn err(offset: usize, line: u32, column: u32, message: &str) -> ParseError {
 fn assert_both_err_exact(src: &str, defines: &[(String, String)], expected: Vec<ParseError>) {
     let hand = parse_all_with_defines(src, defines).expect_err("handwritten must reject");
     assert_eq!(hand, expected, "handwritten diagnostics for {src:?}");
-    let spike = parse_all_with_defines(src, defines).expect_err("chumsky must reject");
-    assert_eq!(spike, expected, "chumsky diagnostics for {src:?}");
+    let chumsky = parse_all_with_defines(src, defines).expect_err("chumsky must reject");
+    assert_eq!(chumsky, expected, "chumsky diagnostics for {src:?}");
     let first = expected.first().expect("non-empty expected").clone();
     assert_eq!(
         parse_with_defines(src, defines),
@@ -51,9 +51,9 @@ fn assert_both_err_exact(src: &str, defines: &[(String, String)], expected: Vec<
 fn assert_both_ok(src: &str, defines: &[(String, String)]) -> Program {
     let hand = parse_all_with_defines(src, defines)
         .unwrap_or_else(|e| panic!("handwritten rejected {src:?}: {e:?}"));
-    let spike = parse_all_with_defines(src, defines)
+    let chumsky = parse_all_with_defines(src, defines)
         .unwrap_or_else(|e| panic!("chumsky rejected {src:?}: {e:?}"));
-    assert_eq!(spike, hand, "AST mismatch for {src:?}");
+    assert_eq!(chumsky, hand, "AST mismatch for {src:?}");
     hand
 }
 
@@ -151,7 +151,7 @@ fn cfgap3_undefined_rules_by_namespace() {
 #[test]
 fn cfgap4_type_position_unknown_type() {
     // Reference: `Type was not found or was not a compile-time
-    // constant: .` at the name token, defined or not.
+    // constant.` at the name token, defined or not.
     assert_both_err_exact(
         "var x:CONFIG::N;",
         &defs(&[("N", "42")]),
@@ -202,9 +202,9 @@ fn cfgap4_type_position_unknown_type() {
     ] {
         let hand = parse_all_with_defines(src, &defs(&[("N", "42")]))
             .expect_err("type position must reject");
-        let spike = parse_all_with_defines(src, &defs(&[("N", "42")]))
+        let chumsky = parse_all_with_defines(src, &defs(&[("N", "42")]))
             .expect_err("type position must reject");
-        assert_eq!(spike, hand, "type diagnostics for {src:?}");
+        assert_eq!(chumsky, hand, "type diagnostics for {src:?}");
         assert_eq!(hand.len(), 1, "single diagnostic for {src:?}: {hand:?}");
         assert!(
             hand[0]
@@ -226,14 +226,15 @@ fn cfgap5_script_body_defines_splice_and_error() {
     let body = "var y:* = CONFIG::DEBUG;";
     let d = defs(&[("DEBUG", "true")]);
     let hand = parse_script_body_with_defines(body, &d).expect("handwritten script body");
-    let spike = parse_script_body_with_defines(body, &d).expect("chumsky script body");
-    assert_eq!(spike, hand);
+    let chumsky = parse_script_body_with_defines(body, &d).expect("chumsky script body");
+    assert_eq!(chumsky, hand);
     assert_eq!(first_init_kind(&hand), ExprKind::Bool(true));
     // Fully-recovered entry points agree too.
     let hand_all =
         parse_script_body_all_with_defines(body, &d).expect("handwritten script body_all");
-    let spike_all = parse_script_body_all_with_defines(body, &d).expect("chumsky script body_all");
-    assert_eq!(spike_all, hand_all);
+    let chumsky_all =
+        parse_script_body_all_with_defines(body, &d).expect("chumsky script body_all");
+    assert_eq!(chumsky_all, hand_all);
     // Hex/non-literal values fold in script bodies as well.
     let hex = parse_script_body_with_defines("var y:* = CONFIG::HEX;", &defs(&[("HEX", "0x10")]))
         .expect("hex script body");

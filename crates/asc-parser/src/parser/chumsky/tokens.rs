@@ -1,4 +1,4 @@
-//! Token-stream plumbing for the chumsky spike: kind matchers over the
+//! Token-stream plumbing for the chumsky: kind matchers over the
 //! hand-rolled lexer's tokens, insert-token recovery (`expect_insert`,
 //! statement terminators), lookahead, and index-to-span mapping.
 //!
@@ -183,7 +183,7 @@ pub(crate) type SpikeExtra = extra::Full<SpikeError, SpikeState, ()>;
 
 /// Boxed parser over the token slice with [`SpikeError`] diagnostics.
 /// Boxing every builder boundary keeps grammar helper signatures
-/// expressible; performance is irrelevant for a feasibility spike.
+/// expressible; performance is irrelevant for a feasibility work.
 pub(crate) type BP<'a, O> = Boxed<'a, 'a, &'a [Token], O, SpikeExtra>;
 
 /// Java-style `expecting X before Y.` message (mirrors

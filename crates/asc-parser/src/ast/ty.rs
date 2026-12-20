@@ -1,5 +1,5 @@
-//! Structured type references (`TypeRef`, FLEX-294 S4; design
-//! `docs/workflow/design-ids-visitor-facts.md` sections 2, 3.1).
+//! Structured type references (`TypeRef`; design
+//!  sections 2, 3.1).
 //!
 //! A written type is no longer a printed string: [`TypeKind::Named`]
 //! carries the identifier path exactly as written (dotted segments

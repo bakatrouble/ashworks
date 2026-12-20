@@ -2,8 +2,7 @@
 //! (`macromedia/asc/parser/InputBuffer.java`) behavior as exposed
 //! through the Rust scanner (`lexer/`).
 //!
-//! Matching arms asserted here (divergences recorded in
-//! `docs/workflow/probe-adaptation.md`, util slice):
+//! Matching arms asserted here (divergences recorded as gaps):
 //!
 //! * `escapeString` (`:549-680`, `PASS_ESCAPES_TO_BACKEND=false` in
 //!   `Features.java:97`): `\'`/`\"` unescape to the quote, `\\` to a

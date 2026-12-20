@@ -1,4 +1,4 @@
-//! Span-carried literal payloads (FLEX-331): `LitSpan` ranges and
+//! Span-carried literal payloads: `LitSpan` ranges and
 //! the `Token` resolution helpers companion to `token::TokenKind`.
 //!
 //! Literal tokens record byte ranges into the lexed source instead
@@ -10,9 +10,7 @@ use super::token::{Token, TokenKind};
 /// Byte range of one literal payload inside the tokenized source
 /// (offset + length, no owned text).
 ///
-/// Literal tokens are span-carried (FLEX-331, item R6 of
-/// `docs/workflow/rascal-vs-flex-architecture.md` section 10): the
-/// lexer records where a `Number`/`Str`/regex payload lives in the
+/// Literal tokens are span-carried: the lexer records where a `Number`/`Str`/regex payload lives in the
 /// source instead of allocating a fresh `String` per literal, and
 /// the text is materialized on demand against that source (the
 /// parser's per-file context owns the source text; see

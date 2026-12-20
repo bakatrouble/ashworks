@@ -1,5 +1,5 @@
 //! Default-route dispatch: every entry point runs the Chumsky
-//! grammar unconditionally (the sole parser since FLEX-237).
+//! grammar unconditionally (the sole parser since).
 
 use super::driver::{on_worker, parse_unit_inner, setup};
 use super::tokens::Ctx;

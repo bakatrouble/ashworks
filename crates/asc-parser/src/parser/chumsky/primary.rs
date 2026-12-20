@@ -25,7 +25,7 @@ fn xml_kind(
 
 /// Leaf kind for one token (mirrors `parse_primary`'s match arms).
 /// Span-carried literal payloads materialize against `src` here —
-/// the one owned-String allocation per AST literal (FLEX-331).
+/// the one owned-String allocation per AST literal.
 fn leaf_kind(tok: &Token, span: SimpleSpan<usize>, src: &str) -> Result<ExprKind, SpikeError> {
     match &tok.kind {
         TokenKind::KwNull => Ok(ExprKind::Null),

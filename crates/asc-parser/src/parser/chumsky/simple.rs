@@ -157,8 +157,8 @@ pub(crate) fn namespace_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt> 
 }
 
 /// Namespace definition body after the keyword (`name[= value];`;
-/// `config namespace` takes no value in production — the spike
-/// accepts the same optional value shape for both spellings).
+/// `config namespace` takes no value in production — the
+/// chumsky parser accepts the same optional value shape for both spellings).
 pub(crate) fn namespace_body<'a>(ctx: &Ctx, expr: BP<'a, Expr>, is_config: bool) -> BP<'a, Stmt> {
     let value = kind_is(&TokenKind::Assign).ignore_then(expr).or_not();
     ident_tok()

@@ -1,6 +1,6 @@
 //! Per-file parse context for the Chumsky grammar: token stream
 //! plus the owned source span-carried literal payloads resolve
-//! against (FLEX-331).
+//! against.
 
 use crate::lexer::Token;
 use std::ops::Deref;
@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 /// Per-file parse context: the token stream (including the trailing
 /// `Eof` token) plus the owned source text the span-carried literal
-/// payloads resolve against (FLEX-331). Derefs to the token slice so
+/// payloads resolve against. Derefs to the token slice so
 /// grammar helpers keep indexing/iterating it as before.
 #[derive(Clone)]
 pub(crate) struct Ctx {

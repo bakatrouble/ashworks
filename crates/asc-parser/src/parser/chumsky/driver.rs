@@ -157,7 +157,7 @@ thread_local! {
 /// thread. Boxed parsers wrap `Rc` and are built inside the job.
 #[expect(
     clippy::expect_used,
-    reason = "spike parse worker: spawn/channel failure is a hard internal error"
+    reason = "chumsky parse worker: spawn/channel failure is a hard internal error"
 )]
 #[doc(hidden)]
 pub fn on_worker<T: Send + 'static>(job: impl FnOnce() -> T + Send + 'static) -> T {
@@ -175,18 +175,18 @@ pub fn on_worker<T: Send + 'static>(job: impl FnOnce() -> T + Send + 'static) ->
                         job();
                     }
                 })
-                .expect("spike parser thread spawns");
+                .expect("chumsky parser thread spawns");
             *slot = Some(Worker { jobs: jobs_tx });
         }
-        let worker = slot.as_ref().expect("spike worker");
+        let worker = slot.as_ref().expect("chumsky worker");
         let jobs = worker.jobs.clone();
         let (results_tx, results_rx) = mpsc::sync_channel(1);
         jobs.send(Box::new(move || {
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(job));
             let _ = results_tx.send(result);
         }))
-        .expect("spike worker alive");
-        match results_rx.recv().expect("spike worker alive") {
+        .expect("chumsky worker alive");
+        match results_rx.recv().expect("chumsky worker alive") {
             Ok(value) => value,
             Err(panic) => std::panic::resume_unwind(panic),
         }
@@ -252,7 +252,7 @@ fn depth_check(prog: crate::ast::Program) -> (Option<crate::ast::Program>, Optio
     }
 }
 
-/// Parse one expression from `src` with the spike grammar.
+/// Parse one expression from `src` with the chumsky grammar.
 /// Returns the recovered expression (when the parser produced one)
 /// and every diagnostic, lexical first by position.
 fn parse_expr_inner(ctx: Ctx, lex: Vec<ParseError>) -> (Option<Expr>, Vec<ParseError>) {
@@ -336,7 +336,7 @@ fn parse_program_inner(ctx: Ctx, lex: Vec<ParseError>) -> (Option<Vec<Stmt>>, Ve
     (output, merge(lex, errors))
 }
 
-/// Parse one expression from `src` with the spike grammar.
+/// Parse one expression from `src` with the chumsky grammar.
 /// Returns the recovered expression (when the parser produced one)
 /// and every diagnostic, lexical first by position.
 #[must_use]
@@ -345,14 +345,14 @@ pub fn parse_expr(src: &str) -> (Option<Expr>, Vec<ParseError>) {
     on_worker(move || parse_expr_inner(ctx, lex))
 }
 
-/// Parse a whole compilation unit with the spike grammar.
+/// Parse a whole compilation unit with the chumsky grammar.
 #[must_use]
 pub fn parse_unit(src: &str) -> (Option<crate::ast::Program>, Vec<ParseError>) {
     let (ctx, lex) = setup(src);
     on_worker(move || parse_unit_inner(ctx, lex, false, &[]))
 }
 
-/// Parse a script-level statement sequence with the spike grammar.
+/// Parse a script-level statement sequence with the chumsky grammar.
 #[must_use]
 pub fn parse_program(src: &str) -> (Option<Vec<Stmt>>, Vec<ParseError>) {
     let (ctx, lex) = setup(src);

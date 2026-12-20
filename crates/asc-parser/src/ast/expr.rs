@@ -178,7 +178,7 @@ pub enum ExprKind {
         op: UnOp,
         operand: Box<Expr>,
     },
-    /// `a ? b : c`. Mirrors `ConditionalExpressionNode`.
+    /// `a ? b: c`. Mirrors `ConditionalExpressionNode`.
     Conditional {
         cond: Box<Expr>,
         then_branch: Box<Expr>,

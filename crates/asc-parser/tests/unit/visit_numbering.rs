@@ -1,5 +1,5 @@
 //! `visit` + `number_nodes`: per-file ids assigned in parse order by
-//! the post-parse numbering pass (FLEX-291 S1).
+//! the post-parse numbering pass.
 
 use asc_parser::ast::{ClassDef, Expr, FunctionDef, NodeId, Param, Stmt, VarBinding, VarDef};
 use asc_parser::visit::Visit;

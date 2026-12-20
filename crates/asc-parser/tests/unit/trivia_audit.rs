@@ -1,5 +1,5 @@
-//! Trivia-retention audit for FLEX-21 slice 1 (see
-//! `docs/workflow/formatter-linter.md`).
+//! Trivia-retention audit for  (see
+//!).
 //!
 //! These tests pin the *current* (lossy) behaviour as evidence: the
 //! lexer drops comments/whitespace from the token stream, keeping only
@@ -13,7 +13,7 @@ use asc_parser::parser::parse;
 
 /// Kinds plus the one retained trivia bit, spans excluded.
 /// Literal payloads render resolved against `src` (span-carried
-/// payloads would otherwise compare by offset, FLEX-331).
+/// payloads would otherwise compare by offset).
 fn kinds_and_newlines(src: &str) -> Vec<(String, bool)> {
     tokenize(src)
         .unwrap()

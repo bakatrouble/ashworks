@@ -7,7 +7,7 @@
 //! `Scanner.java:1276-1312` (`xmltext_state` never calls `mark()`).
 
 // Expectations are the Chumsky grammar's cascades (the sole parser
-// since FLEX-237): the inputs are still rejected with the
+// since): the inputs are still rejected with the
 // NoMatchingTag diagnostic in the same cascade shape, but
 // snippet-internal positions anchor at the `Xml` token and the
 // `{ super(); }` snippet is parsed by the general expression

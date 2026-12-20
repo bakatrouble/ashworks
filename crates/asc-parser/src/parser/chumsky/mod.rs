@@ -1,4 +1,4 @@
-//! Production ASC parser (the sole parser since FLEX-237): the
+//! Production ASC parser (the sole parser since): the
 //! `asc-frontend` grammar rebuilt with
 //! [chumsky](https://crates.io/crates/chumsky) combinators over the
 //! Logos lexer's token stream (Kaneo #38).
@@ -8,7 +8,7 @@
 //! produces the shared [`Expr`]/[`Stmt`] AST nodes and mirrors
 //! `parse_all` recovery (lex errors collected, parser diagnostics
 //! converted from token indices to lexer spans, merged by
-//! position). See `docs/workflow/chumsky-migration.md` for the
+//! position). See for the
 //! assessment.
 //!
 //! Entry points mirror the production recovery mode
@@ -21,7 +21,7 @@
 
 #![expect(
     clippy::needless_pass_by_value,
-    reason = "spike builders take owned Rc-backed parser handles and clone them into combinators"
+    reason = "chumsky builders take owned Rc-backed parser handles and clone them into combinators"
 )]
 pub(crate) mod attrs;
 pub(crate) mod composite;

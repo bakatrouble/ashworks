@@ -23,7 +23,7 @@ impl Span {
     }
 }
 
-/// All token shapes the spike parser accepts.
+/// All token shapes the chumsky parser accepts.
 #[derive(Clone, Debug, PartialEq)]
 pub enum TokenKind {
     Eof,

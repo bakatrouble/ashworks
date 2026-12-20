@@ -38,7 +38,7 @@ pub enum ImportPath {
     /// `import a.b.C;` (package `a.b`, name `C`; unnamed package for
     /// `import C;`).
     Named(QName),
-    /// `import a.b.*;` (package `a.b`; unnamed for `import .*;`).
+    /// `import a.b.*;` (package `a.b`; unnamed for `import.*;`).
     Wildcard(PackageName),
 }
 

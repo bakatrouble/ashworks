@@ -1,9 +1,9 @@
-//! FLEX-38 cfgaps follow-up (items 1-5): durable pins for every
+//!  cfgaps follow-up (items 1-5): durable pins for every
 //! probed gap shape — inline source + expected diagnostics
 //! (message/line/column/offset) and AST outcomes, asserted
 //! identically through the handwritten oracle and the default
 //! Chumsky route. Reference outcomes are from mxmlc 4.16.1
-//! probes (2026-12-16, `docs/workflow/chumsky-migration.md`
+//! probes (2026-12-16,
 //! Round 8 follow-up): generated-const evaluation
 //! (`Context.java:1677`, `Parser.java:6332`,
 //! `ConfigurationEvaluator.java:1240-1285`), config-attribute
@@ -48,8 +48,8 @@ fn init_err() -> ParseError {
 fn assert_both_err_exact(src: &str, defines: &[(String, String)], expected: Vec<ParseError>) {
     let hand = parse_all_with_defines(src, defines).expect_err("handwritten must reject");
     assert_eq!(hand, expected, "handwritten diagnostics for {src:?}");
-    let spike = parse_all_with_defines(src, defines).expect_err("chumsky must reject");
-    assert_eq!(spike, expected, "chumsky diagnostics for {src:?}");
+    let chumsky = parse_all_with_defines(src, defines).expect_err("chumsky must reject");
+    assert_eq!(chumsky, expected, "chumsky diagnostics for {src:?}");
     let first = expected.first().expect("non-empty expected").clone();
     assert_eq!(
         parse_with_defines(src, defines),
@@ -63,9 +63,9 @@ fn assert_both_err_exact(src: &str, defines: &[(String, String)], expected: Vec<
 fn assert_both_ok(src: &str, defines: &[(String, String)]) -> Program {
     let hand = parse_all_with_defines(src, defines)
         .unwrap_or_else(|e| panic!("handwritten rejected {src:?}: {e:?}"));
-    let spike = parse_all_with_defines(src, defines)
+    let chumsky = parse_all_with_defines(src, defines)
         .unwrap_or_else(|e| panic!("chumsky rejected {src:?}: {e:?}"));
-    assert_eq!(spike, hand, "AST mismatch for {src:?}");
+    assert_eq!(chumsky, hand, "AST mismatch for {src:?}");
     hand
 }
 

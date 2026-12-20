@@ -6,7 +6,7 @@ use asc_parser::ast::{Expr, StmtKind};
 use asc_parser::parser::{parse, parse_all};
 
 #[test]
-fn spike_depth_errors_preserve_prior_errors_and_resume() {
+fn chumsky_depth_errors_preserve_prior_errors_and_resume() {
     let src = format!(
         "var bad = ; var deep = {}1; var after = 2;",
         "!".repeat(100)
@@ -32,7 +32,7 @@ fn spike_depth_errors_preserve_prior_errors_and_resume() {
 }
 
 #[test]
-fn spike_direct_deep_expression_reports_depth() {
+fn chumsky_direct_deep_expression_reports_depth() {
     let src = format!("{}1", "!".repeat(100));
     let (_, errors) = asc_parser::parser::chumsky::parse_expr(&src);
     assert!(
@@ -44,7 +44,7 @@ fn spike_direct_deep_expression_reports_depth() {
 }
 
 #[test]
-fn spike_depth_first_diagnostics_match_handwritten() {
+fn chumsky_depth_first_diagnostics_match_handwritten() {
     let inputs = [
         format!("var x = {}1;", "!".repeat(100)),
         format!("var x; x = {}1;", "x=".repeat(100)),
@@ -64,7 +64,7 @@ fn spike_depth_first_diagnostics_match_handwritten() {
 }
 
 #[test]
-fn spike_depth_boundaries_match_handwritten_acceptance() {
+fn chumsky_depth_boundaries_match_handwritten_acceptance() {
     let mut cases = Vec::new();
     for n in 24..=34 {
         cases.push(format!("var x = {}1;", "!".repeat(n)));
@@ -99,7 +99,7 @@ fn spike_depth_boundaries_match_handwritten_acceptance() {
 }
 
 #[test]
-fn spike_recovery_cascades_match_handwritten() {
+fn chumsky_recovery_cascades_match_handwritten() {
     let cases = [
         "package { class C { function f():int ]{ return 1; } } }",
         "package { class C { function f():void { for eachx (var i in [1]) {} return; } } }",
@@ -149,14 +149,14 @@ pub(crate) fn prod_expr_shape(src: &str) -> String {
     shape(init)
 }
 
-pub(crate) fn spike_expr_shape(src: &str) -> String {
+pub(crate) fn chumsky_expr_shape(src: &str) -> String {
     let (expr, errors) = asc_parser::parser::chumsky::parse_expr(src);
-    assert!(errors.is_empty(), "spike errors for {src:?}: {errors:?}");
-    shape(&expr.expect("spike expr"))
+    assert!(errors.is_empty(), "chumsky errors for {src:?}: {errors:?}");
+    shape(&expr.expect("chumsky expr"))
 }
 
 #[test]
-fn spike_expr_shapes_match_production() {
+fn chumsky_expr_shapes_match_production() {
     let cases = [
         "1 + 2 * 3",
         "a && b || !c",
@@ -185,7 +185,7 @@ fn spike_expr_shapes_match_production() {
             continue; // production has no `?.` either; covered by compare tool
         }
         assert_eq!(
-            spike_expr_shape(src),
+            chumsky_expr_shape(src),
             prod_expr_shape(src),
             "shape mismatch for {src:?}"
         );
@@ -197,14 +197,14 @@ pub(crate) fn prod_stmts_shape(src: &str) -> String {
     shape(&prog.statements)
 }
 
-pub(crate) fn spike_stmts_shape(src: &str) -> String {
+pub(crate) fn chumsky_stmts_shape(src: &str) -> String {
     let (stmts, errors) = asc_parser::parser::chumsky::parse_program(src);
-    assert!(errors.is_empty(), "spike errors for {src:?}: {errors:?}");
-    shape(&stmts.expect("spike stmts"))
+    assert!(errors.is_empty(), "chumsky errors for {src:?}: {errors:?}");
+    shape(&stmts.expect("chumsky stmts"))
 }
 
 #[test]
-fn spike_stmt_shapes_match_production() {
+fn chumsky_stmt_shapes_match_production() {
     let cases = [
         "var a:int = 1, b = 2; const C:Number = 3;",
         "if (x) y(); else { z(); }",
@@ -224,7 +224,7 @@ fn spike_stmt_shapes_match_production() {
     ];
     for src in cases {
         assert_eq!(
-            spike_stmts_shape(src),
+            chumsky_stmts_shape(src),
             prod_stmts_shape(src),
             "shape mismatch for {src:?}"
         );

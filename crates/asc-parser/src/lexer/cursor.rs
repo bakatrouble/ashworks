@@ -126,7 +126,7 @@ impl<'a> Cursor<'a> {
                 let kind = match other {
                     RawToken::Identifier => keyword(text)
                         .unwrap_or_else(|| TokenKind::Ident(flex_ids::Symbol::intern(text))),
-                    // Span-carried (FLEX-331): the payload range is
+                    // Span-carried: the payload range is
                     // the token's own range in the source.
                     RawToken::Number => TokenKind::Number(LitSpan { offset: start, len }),
                     punct => punct

@@ -1,5 +1,5 @@
-//! Extended lexer shape pins for the Logos-based ordinary scanner
-//! (FLEX-159): XML/comment/string context scanners, Unicode identifier
+//! Extended lexer shape pins for the Logos-based ordinary scanner:
+//! XML/comment/string context scanners, Unicode identifier
 //! boundaries, recovery streams, and EOF spans. Sibling of `lexer.rs`,
 //! which pins the Logos number/punctuation shapes.
 

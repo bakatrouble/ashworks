@@ -1,4 +1,4 @@
-//! Interface-body directive fallback (FLEX-7 slice 5): Java parses
+//! Interface-body directive fallback: Java parses
 //! interface bodies as general `parseBlock` directives
 //! (`Parser.java:3519`, `:4193`, `:3476-3493`); non-signature starts
 //! route through the class-body directive machinery. Vecs probed vs `mxmlc`.
@@ -147,7 +147,7 @@ fn iface_var_members_accepted_at_parse_layer() {
 #[test]
 fn iface_fallback_then_bad_sig_resyncs() {
     // Fallback members parse clean; the following bad signature
-    // cascades exactly as in slice 2 (recorded inline, sig loop
+    // cascades exactly as in (recorded inline, sig loop
     // resyncs at the interface close).
     for src in [
         wrap_iface("trace(1);\nfunction b(y:Vector.<):void;"),
@@ -213,7 +213,7 @@ fn valid_interface_signatures_unchanged() {
             .iter()
             .all(|m| matches!(m, InterfaceMember::Method { .. }))
     );
-    // Bad signature followed by good one: slice-2 cascade unchanged.
+    // Bad signature followed by good one: cascade unchanged.
     let src = wrap_iface("function a(x:Vector.<):void;\nfunction ok():void;");
     assert_eq!(
         errs(&src),

@@ -7,7 +7,7 @@
 //! the parser sees the same shape as the reference (e.g.
 //! `var s:String = <STRING>` then EOS) instead of an approximate stream.
 //!
-//! Payloads are span-carried (FLEX-331): the scanner records the raw
+//! Payloads are span-carried: the scanner records the raw
 //! contents range between the quotes and decodes escapes only when a
 //! consumer materializes the text ([`super::token::Token::string_text`],
 //! via [`decode_string_escapes`]). Recovery-mode tokens carry the raw
