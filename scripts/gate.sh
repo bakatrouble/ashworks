@@ -7,9 +7,10 @@
 # Writes per-stage logs, rc.txt ("stage=exit elapsed=Ns" lines, a
 # head=<sha> line for the exact tree gated, DONE) in logdir.
 #
-# --skip-fabricated: skip release build + fabricated run (use when the lane
-# already ran fabricated on this exact tree after self-rebasing; the lead
-# then only confirms fmt/clippy/tests and compares the lane's report).
+# --skip-fabricated: skip release build + fabricated run (use when
+# the run already ran fabricated on this exact tree after
+# self-rebasing; the lead then only confirms fmt/clippy/tests and
+# compares that report).
 #
 # Relevance skip (automatic, user direction 2026-12-17): when the
 # committed diff vs merge-base(master) touches no compiler-output-
@@ -17,15 +18,16 @@
 # recorded as skipped-no-compiler-touch instead of running the
 # synthetic suite. Dirty trees and empty diffs always run full.
 #
-# --confirm-only <lane-gate-dir>: the lane ran the FULL gate on its final
-# rebased tree into <lane-gate-dir>. The lead re-verifies cheaply against
-# that exact tree: fmt + layout rerun here (~seconds), lane rc.txt must
-# show every stage 0 with head=<this worktree's HEAD>, and check-parity
-# must pass on the lane's own report.jsonl vs $PARITY_BASELINE
-# (default ~/tmp/gates/v08t/report.jsonl). Merge trains (stack tree !=
-# any lane tree) still take the full gate, once, on the stack.
+# --confirm-only <lane-gate-dir>: the worker ran the FULL gate on
+# its final rebased tree into <lane-gate-dir>. The lead re-verifies
+# cheaply against that exact tree: fmt + layout rerun here
+# (~seconds), the worker's rc.txt must show every stage 0 with
+# head=<this worktree's HEAD>, and check-parity must pass on the
+# worker's own report.jsonl vs $PARITY_BASELINE (default
+# ~/tmp/gates/v08t/report.jsonl). Merge trains (stack tree != any
+# worker tree) still take the full gate, once, on the stack.
 #
-# Reference-skip enforcement (FLEX-268): the gate does NOT export
+# Reference-skip enforcement: the gate does NOT export
 # FLEX_HOME (ambient FLEX_HOME contaminates port behavior in
 # several tests). Tests locate the reference SDK via the shared
 # helper ($FLEX_HOME if the user set it, else
@@ -39,16 +41,17 @@
 # FABRICATED_JOBS caps the fabricated run's parallel compile workers.
 # Default (a caller-set FABRICATED_JOBS still wins) is adaptive:
 # clamp(nproc-4, 8, 24) — a solo gate on this 32-thread box therefore
-# runs 24 workers. With several lanes running at once, still cap each
-# lane explicitly (e.g. FABRICATED_JOBS=8 for 4 lanes on 32 threads) —
-# uncapped lanes oversubscribe the box ~4x and every gate gets slower,
+# runs 24 workers. With several runs running at once, still cap
+# each run explicitly (e.g. FABRICATED_JOBS=8 for 4 runs on 32
+# threads) — uncapped runs oversubscribe the box ~4x and every
+# gate gets slower,
 # not faster.
 #
 # Tiered fabricated runs: scripts/filter-areas.sh derives an area
 # filter from the diff vs master (leaf crates -> their areas; any core
 # crate -> FULL). The effective filter is recorded as filter=<areas>
 # or filter=full in rc.txt. --confirm-only recomputes the derivation
-# on the worktree HEAD and rejects a lane that ran filtered when the
+# on the worktree HEAD and rejects a run that ran filtered when the
 # diff touches core; subset reports are parity-checked with
 # check-parity.py --subset. FABRICATED_FILTER set explicitly in the
 # environment overrides derivation for the run stage (dev loops);
@@ -130,7 +133,7 @@ finish() {
     echo DONE >> "$L/rc.txt"
 }
 # No touch step for reflink-copied targets: test code looks paths up
-# at run time (FLEX-262), so copied binaries stay valid in a new
+# at run time, so copied binaries stay valid in a new
 # worktree path and are reused without recompiling.
 stage fmt cargo fmt --all -- --check || { finish; exit 1; }
 stage layout python3 -I scripts/check-layout.py || { finish; exit 1; }
@@ -180,8 +183,8 @@ if [ "$MODE" = "confirm" ]; then
             echo "parity=1 elapsed=0s" >> "$L/rc.txt"; FAIL=1
         fi
     fi
-    # Reference-skip enforcement carries over from the lane gate
-    # (FLEX-268): a lane skip log with the SDK present at the
+    # Reference-skip enforcement carries over from the worker gate:
+    # a worker skip log with the SDK present at the
     # standard path ($HOME-resolved) fails confirmation too.
     if [ -n "${HOME:-}" ] && [ -d "$HOME/Applications/apache-flex-sdk-4.16.1-bin" ] && [ -s "$LANE_GATE/reference-skips.log" ]; then
         echo "confirm: lane logged reference-absent skips (see $LANE_GATE/reference-skips.log)" >> "$L/rc.txt"; FAIL=1
@@ -200,10 +203,10 @@ stage clippy cargo clippy --workspace --all-targets --keep-going -- -D warnings
 export GOLDEN_SKIP_LOG="$L/reference-skips.log"
 : > "$GOLDEN_SKIP_LOG"
 # Default nextest profile from .config/nextest.toml applies (120s
-# slow-timeout cap, per-test overrides for known long tests; FLEX-261 E).
+# slow-timeout cap, per-test overrides for known long tests).
 stage nextest cargo nextest run --workspace --no-fail-fast -E 'not test(=fabricated_parity)'
 # Fail on silent reference skips when the SDK is installed at the
-# standard path (located via $HOME, never FLEX_HOME; FLEX-268).
+# standard path (located via $HOME, never FLEX_HOME).
 REFSKIP_FAIL=0
 if [ -n "${HOME:-}" ] && [ -d "$HOME/Applications/apache-flex-sdk-4.16.1-bin" ] && [ -s "$GOLDEN_SKIP_LOG" ]; then
     echo "refskip: reference SDK present at $HOME/Applications/apache-flex-sdk-4.16.1-bin but tests logged reference-absent skips:" >> "$L/rc.txt"

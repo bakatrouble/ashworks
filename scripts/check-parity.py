@@ -24,7 +24,8 @@ Deliberate mismatches count as passes in the printed parity headline
 match total regardless of its raw status. Raw report statuses are
 unchanged and loss/gain detection still runs on raw statuses after
 subtraction, so the flip can never mask a real regression; only
-lead/user-authorized tsv entries flip counts (lanes never edit the tsv).
+lead/user-authorized tsv entries flip counts (workers never
+edit the tsv).
 """
 
 import json

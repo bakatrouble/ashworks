@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Drift check for the generated flex-config schema (FLEX-309).
+"""Drift check for the generated flex-config schema.
 
 Regenerates crates/flex-config/src/strict/schema.generated.rs from
 the Apache Flex 4.16.1 Java config classes (tools/scrape_schema.py)

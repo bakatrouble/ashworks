@@ -8,7 +8,7 @@
 3. No `foo.rs` beside a `foo/` folder: a folder with submodules is `foo/mod.rs`.
 4. Soft cap of 400 lines per non-generated .rs file (generated files are
    named `*.generated.rs` or live under a `generated/` folder).
-5. No compile-time-baked checkout paths (FLEX-262): no
+5. No compile-time-baked checkout paths: no
    `env!("CARGO_MANIFEST_DIR")` and no `env!`/`option_env!` of
    `CARGO_BIN_EXE_<name>` in any .rs file. Cargo test/nextest set
    both variables at run time for test binaries; use the runtime
@@ -19,14 +19,12 @@
    helper with either name must not call itself (a mechanical
    env!-to-call replacement once turned pre-existing helpers into
    infinite recursion; test binaries then spin forever).
-7. Dependency direction (FLEX-306, arch-review-cli §3.7): no manifest
+7. Dependency direction: no manifest
    under `crates/` or `bin/` (other than `bin/flex-sdk-cli` itself)
    may depend on `flex-sdk-cli` in any dependency section. Legacy
    binaries stay in `flex-sdk-cli` as thin argv/help/exit-code
-   adapters; modern tooling consumes libraries instead. The last
-   ratcheted edges (`crates/flex-compiler`, `bin/flex-cli`,
-   `crates/flex-config-table-spike`) landed with FLEX-289/FLEX-304
-   and were removed in FLEX-305, when the set emptied.
+   adapters; modern tooling consumes libraries instead. The
+   ratcheted edges have since been removed; the set is empty.
 
 Paths in .layout-ignore are omitted from all checks. Entries are repo-relative
 files or directories, one per line; blank lines and # comments are ignored.
@@ -44,15 +42,13 @@ except ModuleNotFoundError:  # Python < 3.11: regex fallback below.
     tomllib = None
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-# "spike-libs-proto": throwaway non-workspace prototype under docs/ (it has its
-# own [workspace] and is slated for deletion once the spike verdict lands), so
-# the project layout caps do not apply to it.
+# "spike-libs-proto": throwaway non-workspace prototype (it has its
+# own [workspace]), so the project layout caps do not apply to it.
 SKIP_DIRS = {
     "target",
     "node_modules",
     ".git",
     "apache-flex-sdk-4.16.1-src",
-    "spike-templates",
     "fuzz",
     "spike-libs-proto",
     # git-ignored local clone of vendored ruffle (main checkout only); not our code
@@ -181,11 +177,11 @@ def over_cap() -> list[str]:
     return sorted(found)
 
 
-# FLEX-306 ratchet: manifests still allowed to depend on flex-sdk-cli
-# (repo-relative directory). Emptied in FLEX-305: FLEX-289 moved the
-# mxmlc/compc pipelines into `flex-compiler`, FLEX-304 put the typed
-# compile API on top, and no manifest depends on `flex-sdk-cli`
-# anymore. Keep the mechanism for future edges.
+# Dependency-direction ratchet: manifests allowed to depend on
+# flex-sdk-cli (repo-relative directory). The set is currently
+# empty (the mxmlc/compc pipelines live in `flex-compiler` and
+# the typed compile API sits on top); keep the mechanism for
+# future edges.
 KNOWN_FLEX_SDK_CLI_CONSUMERS: set[str] = set()
 
 LEGACY_CRATE_MANIFEST = pathlib.Path("bin/flex-sdk-cli/Cargo.toml")
@@ -226,7 +222,7 @@ def _manifest_depends_on_flex_sdk_cli(path: pathlib.Path) -> bool:
 
 
 def flex_sdk_cli_dependents() -> list[str]:
-    """Rule 7: dependency-direction assertion (FLEX-306)."""
+    """Rule 7: dependency-direction assertion."""
     hits = []
     paths = ignored_paths()
     seen_allowlisted = set()
@@ -262,7 +258,7 @@ def main() -> int:
         (f"non-generated .rs over {LINE_CAP} lines", over_cap()),
         (
             "compile-time-baked CARGO_MANIFEST_DIR/CARGO_BIN_EXE paths "
-            "(use the runtime lookup, FLEX-262)",
+            "(use the runtime lookup)",
             baked_paths(),
         ),
         (
@@ -271,7 +267,7 @@ def main() -> int:
         ),
         (
             "dependency direction: no crates/** or modern bin depends "
-            "on flex-sdk-cli (FLEX-306)",
+            "on flex-sdk-cli",
             flex_sdk_cli_dependents(),
         ),
     ]
