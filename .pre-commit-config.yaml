@@ -1,6 +1,6 @@
 # Run with prek (https://github.com/j178/prek): `prek install` once per clone.
 # Install once per clone (hooks are shared by all worktrees):
-#   prek install --hook-type pre-commit --hook-type pre-push
+#   prek install --hook-type pre-commit --hook-type pre-push --hook-type commit-msg
 # pre-commit: fmt + layout (fast). pre-push: workspace clippy (slow).
 repos:
   - repo: local
@@ -24,3 +24,8 @@ repos:
         entry: python3 -I scripts/check-layout.py
         pass_filenames: false
         files: \.rs$
+      - id: commit-msg
+        name: commit message format
+        language: system
+        entry: python3 -I scripts/check-commit-msg.py
+        stages: [commit-msg]

@@ -90,5 +90,5 @@ arg "<version>" help="Release version, e.g. 0.1.0"
 run = 'scripts/package-release.sh {{ usage.target }} {{ usage.version }}'
 
 [tasks."hooks:install"]
-description = "Install prek pre-commit/pre-push hooks in this clone"
-run = "prek install --hook-type pre-commit --hook-type pre-push"
+description = "Install prek pre-commit/pre-push/commit-msg hooks in this clone"
+run = "prek install --hook-type pre-commit --hook-type pre-push --hook-type commit-msg"
