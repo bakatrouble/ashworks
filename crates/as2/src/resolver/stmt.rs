@@ -16,7 +16,6 @@ use crate::lexer::Lexer;
 use crate::parser;
 use crate::resolver::error::ParsingError;
 use crate::span::{Span, Spanned};
-use std::borrow::Cow;
 
 fn resolve_statement_box(
     context: &mut ModuleContext,
@@ -30,7 +29,7 @@ pub(super) fn resolve_statement(
     input: &ast::Statement,
 ) -> hir::StatementKind {
     match &input.value {
-        ast::StatementKind::Include(path) => resolve_include(context, input, path.as_ref()),
+        ast::StatementKind::Include(path) => resolve_include(context, input, path.as_str()),
         ast::StatementKind::Declare(declarations) => resolve_declare_stmt(context, declarations),
         ast::StatementKind::Return(values) => {
             hir::StatementKind::Return(resolve_expr_vec(context, values))
@@ -57,8 +56,18 @@ pub(super) fn resolve_statement(
                 .as_ref()
                 .map(|statement| resolve_statement_box(context, statement)),
         },
-        ast::StatementKind::Break => hir::StatementKind::Break,
-        ast::StatementKind::Continue => hir::StatementKind::Continue,
+        // HIR has no labeled break/continue yet: labels lower to
+        // the plain innermost form (printer fidelity only).
+        ast::StatementKind::Break(_) => hir::StatementKind::Break,
+        ast::StatementKind::Continue(_) => hir::StatementKind::Continue,
+        ast::StatementKind::Labeled { body, .. } => resolve_statement(context, body),
+        ast::StatementKind::RawText(_) => {
+            context.error(
+                "Raw text statements cannot be compiled (printer-only form).",
+                input.span,
+            );
+            hir::StatementKind::Block(vec![])
+        }
         ast::StatementKind::Try(try_catch) => resolve_try(context, try_catch),
         ast::StatementKind::WaitForFrame {
             frame,
@@ -73,9 +82,7 @@ pub(super) fn resolve_statement(
             target: resolve_expr(context, target),
             body: resolve_statement_box(context, body),
         },
-        ast::StatementKind::InlinePCode(pcode) => {
-            hir::StatementKind::InlinePCode((*pcode).to_owned())
-        }
+        ast::StatementKind::InlinePCode(pcode) => hir::StatementKind::InlinePCode((*pcode).clone()),
         ast::StatementKind::With { target, body } => hir::StatementKind::With {
             target: resolve_expr(context, target),
             body: resolve_statement_box(context, body),
@@ -86,7 +93,7 @@ pub(super) fn resolve_statement(
         ast::StatementKind::Import(import) => {
             context.import(
                 input.span,
-                import.path.iter().map(|s| (*s).to_owned()).collect(),
+                import.path.iter().map(|s| (*s).clone()).collect(),
                 (*import.name).to_owned(),
             );
             hir::StatementKind::Block(vec![]) // todo, resolving statements shouldn't be a 1:1, we should be able to do nothing here
@@ -132,7 +139,7 @@ fn resolve_for_condition(
             object,
         } => hir::ForCondition::Enumerate {
             target: EnumeratorTarget::Variable {
-                name: (*variable).to_owned(),
+                name: (*variable).clone(),
                 declare: *declare,
             },
             object: resolve_expr(context, object),
@@ -153,7 +160,7 @@ fn resolve_for_condition(
 
 fn resolve_declaration(context: &mut ModuleContext, input: &ast::Declaration) -> hir::Declaration {
     hir::Declaration {
-        name: Spanned::new(input.name.span, input.name.value.to_owned()),
+        name: Spanned::new(input.name.span, input.name.value.clone()),
         type_name: resolve_opt_type_name(context, input.type_name.as_ref()),
         value: input.value.as_ref().map(|expr| resolve_expr(context, expr)),
     }
@@ -161,7 +168,7 @@ fn resolve_declaration(context: &mut ModuleContext, input: &ast::Declaration) ->
 
 fn resolve_catch(context: &mut ModuleContext, input: &ast::Catch) -> hir::Catch {
     hir::Catch {
-        name: Spanned::new(input.name.span, input.name.value.to_owned()),
+        name: Spanned::new(input.name.span, input.name.value.clone()),
         body: resolve_statement_vec(context, &input.body),
     }
 }
@@ -214,10 +221,10 @@ fn resolve_timeline_handler(
     context: &mut ModuleContext,
     span: Span,
     clip_event: bool,
-    event: &Spanned<&str>,
+    event: &Spanned<String>,
     body: &ast::Statement,
 ) -> hir::StatementKind {
-    let Some(handler) = timeline_handler_name(clip_event, event.value) else {
+    let Some(handler) = timeline_handler_name(clip_event, &event.value) else {
         context.error(
             format!("Unknown timeline handler event `{}`.", event.value),
             span,
@@ -238,7 +245,7 @@ fn resolve_timeline_handler(
     );
     let this_expr = ast::Expr::new(
         span,
-        ast::ExprKind::Constant(ast::ConstantKind::Identifier("this")),
+        ast::ExprKind::Constant(ast::ConstantKind::Identifier("this".to_owned())),
     );
     let field = ast::Expr::new(
         span,
@@ -246,7 +253,7 @@ fn resolve_timeline_handler(
             Box::new(this_expr),
             Box::new(ast::Expr::new(
                 span,
-                ast::ExprKind::Constant(ast::ConstantKind::String(Cow::Borrowed(handler))),
+                ast::ExprKind::Constant(ast::ConstantKind::String(handler.to_owned())),
             )),
         ),
     );

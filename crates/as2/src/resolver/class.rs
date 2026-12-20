@@ -30,7 +30,7 @@ pub(super) fn resolve_interface(
     };
     let mut functions = IndexMap::new();
     for function in body {
-        let Some(function_name) = function.name else {
+        let Some(function_name) = function.name.as_ref() else {
             context.error("All member functions need to have names.", function.span);
             continue;
         };
@@ -43,17 +43,17 @@ pub(super) fn resolve_interface(
         }
         if functions
             .insert(
-                function_name.value.to_owned(),
+                function_name.value.clone(),
                 hir::FunctionSignature {
                     name: Some(Spanned::new(
                         function_name.span,
-                        function_name.value.to_owned(),
+                        function_name.value.clone(),
                     )),
                     args: function
                         .args
                         .iter()
                         .map(|arg| hir::FunctionArgument {
-                            name: arg.name.to_owned(),
+                            name: arg.name.clone(),
                             type_name: resolve_opt_type_name(context, arg.type_name.as_ref()),
                             register: None,
                         })
@@ -85,8 +85,8 @@ pub(super) fn resolve_interface(
 )]
 fn resolve_function_member<'m>(
     context: &mut ModuleContext,
-    function: &'m ast::Function<'m>,
-    member: &Spanned<ast::ClassMember<'m>>,
+    function: &'m ast::Function,
+    member: &Spanned<ast::ClassMember>,
     attributes: &'m std::collections::HashMap<ast::ClassMemberAttribute, Span>,
     class_name_value: &str,
     seen_names: &mut HashSet<String>,
@@ -94,20 +94,20 @@ fn resolve_function_member<'m>(
     functions: &mut IndexMap<
         String,
         (
-            &'m ast::Function<'m>,
+            &'m ast::Function,
             &'m std::collections::HashMap<ast::ClassMemberAttribute, Span>,
         ),
     >,
-    constructor: &mut Option<&'m ast::Function<'m>>,
+    constructor: &mut Option<&'m ast::Function>,
 ) {
-    let Some(function_name) = function.signature.name else {
+    let Some(function_name) = function.signature.name.clone() else {
         context.error("All member functions need to have names.", member.span);
         return;
     };
     let internal_name = match function.signature.function_type {
         ast::FunctionType::Getter => format!("__get__{}", function_name.value),
         ast::FunctionType::Setter => format!("__set__{}", function_name.value),
-        ast::FunctionType::Regular => function_name.value.to_owned(),
+        ast::FunctionType::Regular => function_name.value.clone(),
     };
     if !seen_names.insert(internal_name.clone()) {
         context.error(
@@ -118,9 +118,9 @@ fn resolve_function_member<'m>(
     }
     if function.signature.function_type != ast::FunctionType::Regular {
         let property = virtual_properties
-            .entry(function_name.value.to_owned())
+            .entry(function_name.value.clone())
             .or_insert_with(|| hir::VirtualProperty {
-                name: function_name.value.to_owned(),
+                name: function_name.value.clone(),
                 getter: None,
                 setter: None,
                 // See a bug here? The first definition classes the staticness for the whole property. This matches Flash.
@@ -154,7 +154,7 @@ fn resolve_function_member<'m>(
         *constructor = Some(function);
     } else {
         context.add_class_member(
-            function_name.value,
+            &function_name.value,
             attributes.contains_key(&ast::ClassMemberAttribute::Static),
         );
         functions.insert(internal_name, (function, attributes));
@@ -171,7 +171,7 @@ fn resolve_field_member(
     seen_names: &mut HashSet<String>,
     fields: &mut IndexMap<String, hir::Field>,
 ) {
-    if !seen_names.insert(declaration.name.value.to_owned()) {
+    if !seen_names.insert(declaration.name.value.clone()) {
         context.error(
             "The same member name may not be repeated more than once.",
             declaration.name.span,
@@ -179,7 +179,7 @@ fn resolve_field_member(
         return;
     }
     context.add_class_member(
-        declaration.name.value,
+        &declaration.name.value,
         attributes.contains_key(&ast::ClassMemberAttribute::Static),
     );
     // If the value is anything other than a constant (not identifier), throw an error
@@ -199,7 +199,7 @@ fn resolve_field_member(
         }
     }
     fields.insert(
-        declaration.name.value.to_owned(),
+        declaration.name.value.clone(),
         hir::Field {
             type_name: resolve_opt_type_name(context, declaration.type_name.as_ref()),
             value: declaration

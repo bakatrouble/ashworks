@@ -22,18 +22,17 @@ use super::decl::function_parser;
 use super::operator::{expr_for_unary_operator, rewrite_leftmost_expr};
 use super::steps::with_steps;
 use super::{BP, comma_sep, ident_tok, kw, skip_nl, tok};
-use crate::ast::{Affix, ConstantKind, Expr, ExprKind, Statement, UnaryOperator};
+use crate::ast::{Affix, ConstantKind, Expr, ExprKind, FloatLit, IntLit, Statement, UnaryOperator};
 use crate::span::{Span, Spanned};
 use crate::tokens::{Keyword, Operator, Token, TokenKind};
 use chumsky::prelude::*;
-use std::borrow::Cow;
 
 /// The recursive expression parser (asc-parser `expr_parser`
 /// shape): the body closes over its own handle plus a statement
 /// parser for function-literal bodies.
-pub(crate) fn expr_parser<'a>() -> BP<'a, Expr<'a>> {
-    recursive::<'a, 'a, &'a [Token<'a>], Expr<'a>, crate::parser::Extra<'_>, _, _>(|expr| {
-        let expr_b: BP<'a, Expr<'a>> = expr.boxed();
+pub(crate) fn expr_parser<'a>() -> BP<'a, Expr> {
+    recursive::<'a, 'a, &'a [Token<'a>], Expr, crate::parser::Extra<'_>, _, _>(|expr| {
+        let expr_b: BP<'a, Expr> = expr.boxed();
         let stmt_b = super::stmt::stmt_parser(expr_b.clone());
         expr_body(expr_b, stmt_b).boxed()
     })
@@ -44,7 +43,7 @@ pub(crate) fn expr_parser<'a>() -> BP<'a, Expr<'a>> {
 /// `separated(0.., expression, Comma)`; a trailing comma is an
 /// error upstream and here — the separator is rewound and the
 /// caller's closing-token match reports it).
-pub(crate) fn expr_list<'a>(expr: BP<'a, Expr<'a>>) -> BP<'a, Vec<Expr<'a>>> {
+pub(crate) fn expr_list(expr: BP<'_, Expr>) -> BP<'_, Vec<Expr>> {
     separated0(expr, comma_sep())
 }
 
@@ -83,9 +82,9 @@ pub(crate) fn separated1<'a, O: Clone + Send + Sync + 'a>(
 /// String literal unescaping (upstream `parser::string`): only
 /// `\n \r \t \\ \" \'` are escapes; any other escaped char keeps
 /// both characters.
-pub(crate) fn unescape_string(raw: &str) -> Cow<'_, str> {
+pub(crate) fn unescape_string(raw: &str) -> String {
     if !raw.contains('\\') {
-        return Cow::Borrowed(raw);
+        return raw.to_owned();
     }
     let mut out = String::with_capacity(raw.len());
     let mut iter = raw.chars();
@@ -107,22 +106,22 @@ pub(crate) fn unescape_string(raw: &str) -> Cow<'_, str> {
             out.push(ch);
         }
     }
-    Cow::Owned(out)
+    out
 }
 
 /// Constant token → `ConstantKind` (upstream `constant`/`integer`/
 /// `float`): integers try `i32` (hex-aware) then `f64`.
-fn constant_of(tok: Token<'_>, span: SimpleSpan) -> Result<ConstantKind<'_>, Rich<'_, Token<'_>>> {
+fn constant_of(tok: Token<'_>, span: SimpleSpan) -> Result<ConstantKind, Rich<'_, Token<'_>>> {
     match tok.kind {
         TokenKind::String(_) => Ok(ConstantKind::String(unescape_string(tok.raw))),
-        TokenKind::Identifier => Ok(ConstantKind::Identifier(tok.raw)),
-        TokenKind::Float => float_of(tok.raw)
+        TokenKind::Identifier => Ok(ConstantKind::Identifier(tok.raw.to_owned())),
+        TokenKind::Float => FloatLit::parse(tok.raw)
             .map(ConstantKind::Float)
             .ok_or_else(|| Rich::custom(span, format!("invalid float `{}`", tok.raw))),
         TokenKind::Integer => {
-            if let Some(v) = integer_of(tok.raw) {
+            if let Some(v) = IntLit::parse(tok.raw) {
                 Ok(ConstantKind::Integer(v))
-            } else if let Some(v) = float_of(tok.raw) {
+            } else if let Some(v) = FloatLit::parse(tok.raw) {
                 Ok(ConstantKind::Float(v))
             } else {
                 Err(Rich::custom(span, format!("invalid integer `{}`", tok.raw)))
@@ -132,23 +131,7 @@ fn constant_of(tok: Token<'_>, span: SimpleSpan) -> Result<ConstantKind<'_>, Ric
     }
 }
 
-fn float_of(raw: &str) -> Option<f64> {
-    if let Some(hex) = raw.strip_prefix("0x") {
-        u32::from_str_radix(hex, 16).ok().map(f64::from)
-    } else {
-        raw.parse::<f64>().ok()
-    }
-}
-
-fn integer_of(raw: &str) -> Option<i32> {
-    if let Some(hex) = raw.strip_prefix("0x") {
-        i32::from_str_radix(hex, 16).ok()
-    } else {
-        raw.parse::<i32>().ok()
-    }
-}
-
-fn prefix_parser<'a>(expr: BP<'a, Expr<'a>>) -> BP<'a, Expr<'a>> {
+fn prefix_parser(expr: BP<'_, Expr>) -> BP<'_, Expr> {
     // Prefix unary operators (upstream arms 1-6): parse a full
     // recursive expression and push the unary onto its leftmost
     // leaf via the rotation; no suffix steps after.
@@ -184,7 +167,7 @@ fn prefix_parser<'a>(expr: BP<'a, Expr<'a>>) -> BP<'a, Expr<'a>> {
         .boxed()
 }
 
-fn primary_parser<'a>(expr: BP<'a, Expr<'a>>) -> BP<'a, Expr<'a>> {
+fn primary_parser(expr: BP<'_, Expr>) -> BP<'_, Expr> {
     // `(expr)` → Parenthesis, then suffixes.
     let paren = tok(TokenKind::OpenParen)
         .then(expr.clone())
@@ -223,7 +206,7 @@ fn primary_parser<'a>(expr: BP<'a, Expr<'a>>) -> BP<'a, Expr<'a>> {
 
     // `typeof`/`delete`/`void`: rewrite the leftmost leaf, then
     // suffixes.
-    let wrap_leftmost = |keyword: Keyword, wrap: fn(Box<Expr<'a>>) -> ExprKind<'a>| {
+    let wrap_leftmost = |keyword: Keyword, wrap: fn(Box<Expr>) -> ExprKind| {
         kw(keyword)
             .then(expr.clone())
             .map(move |(kw_tok, mut value)| {
@@ -256,7 +239,7 @@ fn primary_parser<'a>(expr: BP<'a, Expr<'a>>) -> BP<'a, Expr<'a>> {
 
 /// The expression body (upstream `expression` dispatch). Each
 /// alternative mirrors one upstream arm, spans included.
-fn expr_body<'a>(expr: BP<'a, Expr<'a>>, stmt_b: BP<'a, Statement<'a>>) -> BP<'a, Expr<'a>> {
+fn expr_body<'a>(expr: BP<'a, Expr>, stmt_b: BP<'a, Statement>) -> BP<'a, Expr> {
     // Constants, then suffixes.
     let constant_tok = skip_nl()
         .ignore_then(
@@ -288,7 +271,7 @@ fn expr_body<'a>(expr: BP<'a, Expr<'a>>, stmt_b: BP<'a, Statement<'a>>) -> BP<'a
         ident_tok()
             .then_ignore(tok(TokenKind::Colon))
             .then(expr.clone())
-            .map(|(name, value)| (name.raw, value))
+            .map(|(name, value)| (name.raw.to_owned(), value))
             .boxed(),
         comma_sep(),
     );
@@ -318,7 +301,7 @@ fn expr_body<'a>(expr: BP<'a, Expr<'a>>, stmt_b: BP<'a, Statement<'a>>) -> BP<'a
     let array = with_steps(array, expr.clone());
 
     // Function literal.
-    let func: BP<'a, Expr<'a>> = function_parser(stmt_b)
+    let func: BP<'a, Expr> = function_parser(stmt_b)
         .map(|f| Expr::new(f.span, ExprKind::Function(f.value)))
         .boxed();
     let func = with_steps(func, expr.clone());
@@ -368,12 +351,12 @@ fn expr_body<'a>(expr: BP<'a, Expr<'a>>, stmt_b: BP<'a, Statement<'a>>) -> BP<'a
 
 /// Re-export for `decl` (function signature types share the
 /// expression-level type-name parser, upstream `type_name`).
-pub(crate) fn type_name<'a>() -> BP<'a, Spanned<&'a str>> {
+pub(crate) fn type_name<'a>() -> BP<'a, Spanned<String>> {
     tok(TokenKind::Colon)
         .ignore_then(
             ident_tok()
-                .map(|t| Spanned::new(t.span, t.raw))
-                .or(kw(Keyword::Void).map(|t| Spanned::new(t.span, "Void"))),
+                .map(|t| Spanned::new(t.span, t.raw.to_owned()))
+                .or(kw(Keyword::Void).map(|t| Spanned::new(t.span, "Void".to_owned()))),
         )
         .boxed()
 }

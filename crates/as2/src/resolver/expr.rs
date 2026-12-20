@@ -13,7 +13,6 @@ use crate::hir;
 use crate::hir::scope::Scope;
 use crate::resolver::special_functions::resolve_special_call;
 use crate::span::{Span, Spanned};
-use std::borrow::Cow;
 
 fn resolve_expr_box(context: &mut ModuleContext, input: &ast::Expr) -> Box<hir::Expr> {
     Box::new(resolve_expr(context, input))
@@ -28,14 +27,14 @@ pub(super) fn resolve_expr_vec(context: &mut ModuleContext, input: &[ast::Expr])
 
 fn resolve_constant(constant: &ast::ConstantKind) -> hir::ConstantKind {
     match constant {
-        ast::ConstantKind::String(v) => hir::ConstantKind::String(v.to_string()),
-        ast::ConstantKind::Identifier(v) => match *v {
+        ast::ConstantKind::String(v) => hir::ConstantKind::String(v.clone()),
+        ast::ConstantKind::Identifier(v) => match v.as_str() {
             "true" => hir::ConstantKind::Boolean(true),
             "false" => hir::ConstantKind::Boolean(false),
             other => hir::ConstantKind::Identifier(other.to_owned()),
         },
-        ast::ConstantKind::Float(v) => hir::ConstantKind::Float(*v),
-        ast::ConstantKind::Integer(v) => hir::ConstantKind::Integer(*v),
+        ast::ConstantKind::Float(v) => hir::ConstantKind::Float(v.value),
+        ast::ConstantKind::Integer(v) => hir::ConstantKind::Integer(v.value),
     }
 }
 
@@ -43,10 +42,12 @@ pub(super) fn resolve_expr(context: &mut ModuleContext, input: &ast::Expr) -> hi
     let span = input.span;
     let result = match &input.value {
         ast::ExprKind::Constant(ast::ConstantKind::Identifier(identifier)) => {
-            if let Some(path) = context.expand_identifier((*identifier).to_owned(), input.span) {
+            if let Some(path) = context.expand_identifier((*identifier).clone(), input.span) {
                 return path;
             }
-            hir::ExprKind::Constant(resolve_constant(&ast::ConstantKind::Identifier(identifier)))
+            hir::ExprKind::Constant(resolve_constant(&ast::ConstantKind::Identifier(
+                identifier.clone(),
+            )))
         }
         ast::ExprKind::Constant(value) => hir::ExprKind::Constant(resolve_constant(value)),
         ast::ExprKind::Call { name, args } => resolve_call(context, span, name, args),
@@ -69,6 +70,21 @@ pub(super) fn resolve_expr(context: &mut ModuleContext, input: &ast::Expr) -> hi
             hir::ExprKind::UnaryOperator(*op, resolve_expr_box(context, value))
         }
         ast::ExprKind::Parenthesis(expr) => return resolve_expr(context, expr),
+        ast::ExprKind::PseudoCall { name, args } => {
+            context.error(
+                format!("Pseudo-call `{name}` cannot be compiled (printer-only form)."),
+                span,
+            );
+            let _ = args;
+            hir::ExprKind::Constant(hir::ConstantKind::Integer(0))
+        }
+        ast::ExprKind::RawText(_) => {
+            context.error(
+                "Raw text expressions cannot be compiled (printer-only form).",
+                span,
+            );
+            hir::ExprKind::Constant(hir::ConstantKind::Integer(0))
+        }
         ast::ExprKind::Ternary { condition, yes, no } => hir::ExprKind::Ternary {
             condition: resolve_expr_box(context, condition),
             yes: resolve_expr_box(context, yes),
@@ -77,7 +93,7 @@ pub(super) fn resolve_expr(context: &mut ModuleContext, input: &ast::Expr) -> hi
         ast::ExprKind::InitObject(values) => hir::ExprKind::InitObject(
             values
                 .iter()
-                .map(|(name, value)| ((*name).to_owned(), resolve_expr(context, value)))
+                .map(|(name, value)| ((*name).clone(), resolve_expr(context, value)))
                 .collect(),
         ),
         ast::ExprKind::InitArray(values) => hir::ExprKind::InitArray(
@@ -127,7 +143,7 @@ fn try_field_to_path(obj: &ast::ExprKind, key: &ast::ExprKind) -> Option<String>
     let mut path = vec![];
 
     if let ast::ExprKind::Constant(ast::ConstantKind::String(identifier)) = key {
-        path.push(identifier.as_ref());
+        path.push(identifier.as_str());
     } else {
         return None;
     }
@@ -142,7 +158,7 @@ fn try_field_to_path(obj: &ast::ExprKind, key: &ast::ExprKind) -> Option<String>
             ast::ExprKind::Field(obj, key) => {
                 parent = obj;
                 if let ast::ExprKind::Constant(ast::ConstantKind::String(key)) = &key.value {
-                    path.push(key);
+                    path.push(key.as_str());
                 } else {
                     return None;
                 }
@@ -169,8 +185,8 @@ fn resolve_call(
     if let ast::Expr {
         value: ast::ExprKind::Constant(ast::ConstantKind::Identifier(name)),
         ..
-    } = *name
-        && let Some(special) = resolve_special_call(context, span, name, args)
+    } = name
+        && let Some(special) = resolve_special_call(context, span, name.as_str(), args)
     {
         return special;
     }
@@ -196,16 +212,13 @@ pub(super) fn resolve_function(
     is_static: bool,
 ) -> hir::Function {
     let mut body = resolve_statement_vec(context, &input.body);
-    if let Some(name) = input.signature.name
+    if let Some(name) = input.signature.name.clone()
         && input.signature.function_type == ast::FunctionType::Setter
     {
         // No idea why Flash does this, but every `set function foo(value)` gets a `return __get_foo();` at the end.
         let mut getter = Box::new(ast::Expr::new(
             name.span,
-            ast::ExprKind::Constant(ast::ConstantKind::String(Cow::Owned(format!(
-                "__get__{}",
-                name.value
-            )))),
+            ast::ExprKind::Constant(ast::ConstantKind::String(format!("__get__{}", name.value))),
         ));
         if !is_static {
             getter = Box::new(ast::Expr::new(
@@ -213,7 +226,7 @@ pub(super) fn resolve_function(
                 ast::ExprKind::Field(
                     Box::new(ast::Expr::new(
                         name.span,
-                        ast::ExprKind::Constant(ast::ConstantKind::Identifier("this")),
+                        ast::ExprKind::Constant(ast::ConstantKind::Identifier("this".to_owned())),
                     )),
                     getter,
                 ),
@@ -235,7 +248,7 @@ pub(super) fn resolve_function(
         .args
         .iter()
         .map(|arg| hir::FunctionArgument {
-            name: arg.name.to_owned(),
+            name: arg.name.clone(),
             type_name: resolve_opt_type_name(context, arg.type_name.as_ref()),
             register: None,
         })
@@ -251,7 +264,8 @@ pub(super) fn resolve_function(
             name: input
                 .signature
                 .name
-                .map(|name| Spanned::new(name.span, name.value.to_owned())),
+                .as_ref()
+                .map(|name| Spanned::new(name.span, name.value.clone())),
             args,
             return_type: resolve_opt_type_name(context, input.signature.return_type.as_ref()),
         },
@@ -263,16 +277,16 @@ pub(super) fn resolve_function(
 
 pub(super) fn resolve_type_name(
     context: &mut ModuleContext,
-    type_name: &Spanned<&str>,
+    type_name: &Spanned<String>,
 ) -> Spanned<String> {
-    let expanded = context.expand_typename(type_name.value);
+    let expanded = context.expand_typename(&type_name.value);
     context.add_dependency(type_name.span, &expanded, true);
     Spanned::new(type_name.span, expanded)
 }
 
 pub(super) fn resolve_opt_type_name(
     context: &mut ModuleContext,
-    type_name: Option<&Spanned<&str>>,
+    type_name: Option<&Spanned<String>>,
 ) -> Option<Spanned<String>> {
     type_name.map(|type_name| resolve_type_name(context, type_name))
 }

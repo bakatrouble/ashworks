@@ -90,11 +90,7 @@ impl BinaryOperator {
     }
 }
 
-pub(crate) fn expr_for_binary_operator<'i>(
-    op: BinaryOperator,
-    a: Box<Expr<'i>>,
-    b: Box<Expr<'i>>,
-) -> Expr<'i> {
+pub(crate) fn expr_for_binary_operator(op: BinaryOperator, a: Box<Expr>, b: Box<Expr>) -> Expr {
     match *b {
         Expr {
             value: ExprKind::Ternary { condition, yes, no },
@@ -124,11 +120,7 @@ pub(crate) fn expr_for_binary_operator<'i>(
     }
 }
 
-pub(crate) fn expr_for_unary_operator(
-    op: UnaryOperator,
-    expr: Box<Expr<'_>>,
-    op_span: Span,
-) -> Expr<'_> {
+pub(crate) fn expr_for_unary_operator(op: UnaryOperator, expr: Box<Expr>, op_span: Span) -> Expr {
     match *expr {
         Expr {
             value: ExprKind::BinaryOperator(binary_op, a, b),
@@ -207,9 +199,9 @@ pub fn from_operator_token(operator: Operator) -> Option<BinaryOperator> {
 /// Rewrite the leftmost leaf of a binary/ternary spine with
 /// `rewriter` (upstream `rewrite_leftmost_expr`, used by the
 /// `typeof`/`delete`/`void` prefix productions).
-pub(crate) fn rewrite_leftmost_expr<'i, R>(target: &mut Expr<'i>, rewriter: R)
+pub(crate) fn rewrite_leftmost_expr<R>(target: &mut Expr, rewriter: R)
 where
-    R: FnOnce(Expr<'i>) -> Expr<'i>,
+    R: FnOnce(Expr) -> Expr,
 {
     let mut expr: &mut Expr = target;
 
@@ -230,10 +222,12 @@ where
     // Temporarily replaces it with something else, to appease the borrow checker
     *expr = rewriter(std::mem::replace(
         expr,
-        Expr {
-            span: Span::default(),
-            value: ExprKind::Constant(crate::ast::ConstantKind::Integer(0)),
-        },
+        Expr::new(
+            Span::default(),
+            ExprKind::Constant(crate::ast::ConstantKind::Integer(crate::ast::IntLit::new(
+                0,
+            ))),
+        ),
     ));
     let new_expr_span = expr.span;
     target.span = Span::encompassing(target.span, new_expr_span);

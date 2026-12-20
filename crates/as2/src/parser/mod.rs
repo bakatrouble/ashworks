@@ -53,7 +53,7 @@ use chumsky::prelude::*;
 struct GrammarMaker;
 
 impl Cached for GrammarMaker {
-    type Parser<'src> = BP<'src, Document<'src>>;
+    type Parser<'src> = BP<'src, Document>;
 
     fn make_parser<'src>(self) -> Self::Parser<'src> {
         stmt::document_parser()
@@ -89,7 +89,7 @@ pub fn parse_document<'a>(
     source: &'a str,
     file_id: FileId,
     file_name: Option<String>,
-) -> Result<Document<'a>, Vec<Diagnostic>> {
+) -> Result<Document, Vec<Diagnostic>> {
     let tokens = Lexer::new(source, file_id).into_vec();
     // The grammar's input lifetime is the token slice's; the AST
     // itself borrows only `source`. Leak the (small) token vector
@@ -110,7 +110,7 @@ pub fn parse_tokens<'a>(
     tokens: &'a [Token<'a>],
     file_id: FileId,
     file_name: Option<String>,
-) -> Result<Document<'a>, Vec<Diagnostic>> {
+) -> Result<Document, Vec<Diagnostic>> {
     let stripped = crate::lexer::strip_bom(source);
     let grammar = GRAMMAR.with(|g| g.get().clone());
     let result = grammar.parse(tokens);
@@ -119,9 +119,11 @@ pub fn parse_tokens<'a>(
         .map(|err| rich_to_diagnostic(err, tokens, stripped, file_name.as_deref(), file_id))
         .collect();
     if errors.is_empty() {
-        Ok(result
+        let mut document = result
             .into_output()
-            .unwrap_or_else(|| Document { statements: vec![] }))
+            .unwrap_or_else(|| Document { statements: vec![] });
+        crate::ast::number_nodes(&mut document);
+        Ok(document)
     } else {
         Err(errors)
     }

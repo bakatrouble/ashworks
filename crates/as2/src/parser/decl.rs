@@ -30,7 +30,7 @@ use chumsky::prelude::*;
 /// `declaration` (upstream): `name [: Type] [= expr]`.
 /// The with-initializer alternative is tried first (it requires
 /// the `=`), mirroring upstream's `cut_err(opt(Assign))` commit.
-pub(crate) fn declaration<'a>(expr: BP<'a, Expr<'a>>) -> BP<'a, Spanned<Declaration<'a>>> {
+pub(crate) fn declaration(expr: BP<'_, Expr>) -> BP<'_, Spanned<Declaration>> {
     let with_value = ident_tok()
         .then(type_name().or_not())
         .then_ignore(tok(TokenKind::Operator(Operator::Assign)))
@@ -40,7 +40,7 @@ pub(crate) fn declaration<'a>(expr: BP<'a, Expr<'a>>) -> BP<'a, Spanned<Declarat
             Spanned::new(
                 Span::encompassing(name.span, end),
                 Declaration {
-                    name: Spanned::new(name.span, name.raw),
+                    name: Spanned::new(name.span, name.raw.to_owned()),
                     value: Some(value),
                     type_name,
                 },
@@ -54,7 +54,7 @@ pub(crate) fn declaration<'a>(expr: BP<'a, Expr<'a>>) -> BP<'a, Spanned<Declarat
             Spanned::new(
                 Span::encompassing(name.span, end),
                 Declaration {
-                    name: Spanned::new(name.span, name.raw),
+                    name: Spanned::new(name.span, name.raw.to_owned()),
                     value: None,
                     type_name,
                 },
@@ -65,27 +65,27 @@ pub(crate) fn declaration<'a>(expr: BP<'a, Expr<'a>>) -> BP<'a, Spanned<Declarat
 }
 
 /// `declaration_list` (upstream `separated(0.., declaration, Comma)`).
-pub(crate) fn declaration_list<'a>(
-    expr: BP<'a, Expr<'a>>,
-) -> BP<'a, Vec<Spanned<Declaration<'a>>>> {
+pub(crate) fn declaration_list(expr: BP<'_, Expr>) -> BP<'_, Vec<Spanned<Declaration>>> {
     separated0(declaration(expr), comma_sep())
 }
 
 /// `function_signature` (upstream): `function [get|set] [name]
 /// (args) [: Type]`.
-pub(crate) fn function_signature<'a>() -> BP<'a, Spanned<FunctionSignature<'a>>> {
+pub(crate) fn function_signature<'a>() -> BP<'a, Spanned<FunctionSignature>> {
     let start = kw(Keyword::Function);
     let function_type = kw(Keyword::Get)
         .map(|_| FunctionType::Getter)
         .or(kw(Keyword::Set).map(|_| FunctionType::Setter))
         .or_not()
         .map(|o| o.unwrap_or(FunctionType::Regular));
-    let name = ident_tok().map(|t| Spanned::new(t.span, t.raw)).or_not();
+    let name = ident_tok()
+        .map(|t| Spanned::new(t.span, t.raw.to_owned()))
+        .or_not();
     let args = separated0(
         ident_tok()
             .then(type_name().or_not())
             .map(|(name, type_name)| FunctionArgument {
-                name: name.raw,
+                name: name.raw.to_owned(),
                 type_name,
             })
             .boxed(),
@@ -117,7 +117,7 @@ pub(crate) fn function_signature<'a>() -> BP<'a, Spanned<FunctionSignature<'a>>>
 
 /// `function` with a required body (upstream `function`): used
 /// for expression literals.
-pub(crate) fn function_parser<'a>(stmt: BP<'a, Statement<'a>>) -> BP<'a, Spanned<Function<'a>>> {
+pub(crate) fn function_parser(stmt: BP<'_, Statement>) -> BP<'_, Spanned<Function>> {
     function_signature()
         .then(tok(TokenKind::OpenBrace))
         .then(stmt_list(stmt, true))
@@ -137,7 +137,9 @@ pub(crate) fn function_parser<'a>(stmt: BP<'a, Statement<'a>>) -> BP<'a, Spanned
 /// `dot_separated_identifiers` (upstream): `a.b.C` → joined name.
 pub(crate) fn dot_separated_identifiers<'a>() -> BP<'a, Spanned<String>> {
     separated1(
-        ident_tok().map(|t| Spanned::new(t.span, t.raw)).boxed(),
+        ident_tok()
+            .map(|t| Spanned::new(t.span, t.raw.to_owned()))
+            .boxed(),
         tok(TokenKind::Period)
             .ignore_then(empty::<_, crate::parser::Extra<'_>>())
             .boxed(),
@@ -147,7 +149,11 @@ pub(crate) fn dot_separated_identifiers<'a>() -> BP<'a, Spanned<String>> {
             path.first().map_or(Span::default(), |s| s.span),
             path.last().map_or(Span::default(), |s| s.span),
         );
-        let name = path.iter().map(|s| s.value).collect::<Vec<_>>().join(".");
+        let name = path
+            .iter()
+            .map(|s| s.value.as_str())
+            .collect::<Vec<_>>()
+            .join(".");
         Spanned::new(span, name)
     })
     .boxed()
@@ -155,9 +161,11 @@ pub(crate) fn dot_separated_identifiers<'a>() -> BP<'a, Spanned<String>> {
 
 /// `import` production (upstream): dotted path, last segment is
 /// the imported name.
-pub(crate) fn import_parser<'a>() -> BP<'a, Spanned<Import<'a>>> {
+pub(crate) fn import_parser<'a>() -> BP<'a, Spanned<Import>> {
     separated1(
-        ident_tok().map(|t| Spanned::new(t.span, t.raw)).boxed(),
+        ident_tok()
+            .map(|t| Spanned::new(t.span, t.raw.to_owned()))
+            .boxed(),
         tok(TokenKind::Period)
             .ignore_then(empty::<_, crate::parser::Extra<'_>>())
             .boxed(),
@@ -165,8 +173,8 @@ pub(crate) fn import_parser<'a>() -> BP<'a, Spanned<Import<'a>>> {
     .map(|path| {
         let start = path.first().map_or(Span::default(), |s| s.span);
         let end = path.last().map_or(Span::default(), |s| s.span);
-        let mut segments: Vec<&'a str> = path.into_iter().map(|p| p.value).collect();
-        let name = segments.pop().unwrap_or("");
+        let mut segments: Vec<String> = path.into_iter().map(|p| p.value).collect();
+        let name = segments.pop().unwrap_or_default();
         Spanned::new(
             Span::encompassing(start, end),
             Import {
@@ -179,16 +187,16 @@ pub(crate) fn import_parser<'a>() -> BP<'a, Spanned<Import<'a>>> {
 }
 
 /// Interface-body pieces: (name, extends, signatures, inner span).
-pub(crate) type InterfacePieces<'a> = (
+pub(crate) type InterfacePieces = (
     Spanned<String>,
     Option<Spanned<String>>,
-    Vec<Spanned<FunctionSignature<'a>>>,
+    Vec<Spanned<FunctionSignature>>,
     Span,
 );
 
 /// Interface body after the `interface` keyword (upstream
 /// `interface`): name, optional single extends, `{ signatures }`.
-pub(crate) fn interface_body<'a>() -> BP<'a, InterfacePieces<'a>> {
+pub(crate) fn interface_body<'a>() -> BP<'a, InterfacePieces> {
     let extends = kw(Keyword::Extends)
         .ignore_then(dot_separated_identifiers())
         .or_not();

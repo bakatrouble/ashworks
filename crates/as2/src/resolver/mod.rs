@@ -262,7 +262,7 @@ fn resolve_class_or_interface(
             ast::StatementKind::Import(import) => {
                 context.import(
                     statement.span,
-                    import.path.iter().map(|s| (*s).to_owned()).collect(),
+                    import.path.iter().map(|s| (*s).clone()).collect(),
                     (*import.name).to_owned(),
                 );
             }

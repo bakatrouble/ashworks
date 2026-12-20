@@ -28,7 +28,7 @@ use std::collections::HashMap;
 /// Class-member function: signature plus optional body
 /// (extension for intrinsic stubs; upstream requires
 /// the body).
-pub(crate) fn class_function<'a>(stmt: BP<'a, Statement<'a>>) -> BP<'a, Spanned<Function<'a>>> {
+pub(crate) fn class_function(stmt: BP<'_, Statement>) -> BP<'_, Spanned<Function>> {
     let body = tok(TokenKind::OpenBrace)
         .ignore_then(stmt_list(stmt, true))
         .then(tok(TokenKind::CloseBrace))
@@ -53,31 +53,25 @@ pub(crate) fn class_function<'a>(stmt: BP<'a, Statement<'a>>) -> BP<'a, Spanned<
 
 /// Class-body pieces: (name, extends, implements, members,
 /// inner span) — factored alias for clippy `type_complexity`.
-pub(crate) type ClassPieces<'a> = (
+pub(crate) type ClassPieces = (
     Spanned<String>,
     Option<Spanned<String>>,
     Vec<Spanned<String>>,
-    Vec<(
-        Spanned<ClassMember<'a>>,
-        HashMap<ClassMemberAttribute, Span>,
-    )>,
+    Vec<(Spanned<ClassMember>, HashMap<ClassMemberAttribute, Span>)>,
     Span,
 );
 
 /// One class-body step (upstream loop arms).
-enum ClassStep<'a> {
+enum ClassStep {
     Attr(ClassMemberAttribute, Span),
-    Member(Box<Spanned<ClassMember<'a>>>),
+    Member(Box<Spanned<ClassMember>>),
 }
 
 /// Class body after the `class` keyword: name, extends,
 /// implements, `{ members }`. Returns the pieces plus the inner
 /// span (`name..close-brace`), mirroring upstream `class`
 /// (the statement wrapper adds the keyword span).
-pub(crate) fn class_body<'a>(
-    stmt: BP<'a, Statement<'a>>,
-    expr: BP<'a, Expr<'a>>,
-) -> BP<'a, ClassPieces<'a>> {
+pub(crate) fn class_body<'a>(stmt: BP<'a, Statement>, expr: BP<'a, Expr>) -> BP<'a, ClassPieces> {
     let extends = kw(Keyword::Extends)
         .ignore_then(dot_separated_identifiers())
         .or_not();
@@ -131,14 +125,14 @@ pub(crate) fn class_body<'a>(
         .boxed()
 }
 
-fn fold_class_steps(
+fn fold_class_steps<'t>(
     name: Spanned<String>,
     extends: Option<Spanned<String>>,
     implements: Vec<Spanned<String>>,
-    steps: Vec<ClassStep<'_>>,
+    steps: Vec<ClassStep>,
     close_span: Span,
     err_span: SimpleSpan,
-) -> Result<ClassPieces<'_>, Rich<'_, Token<'_>, SimpleSpan>> {
+) -> Result<ClassPieces, Rich<'t, Token<'t>, SimpleSpan>> {
     let inner_span = Span::encompassing(name.span, close_span);
     let mut members = vec![];
     let mut attributes: HashMap<ClassMemberAttribute, Span> = HashMap::new();
@@ -179,11 +173,7 @@ fn fold_class_steps(
 /// Wrap class-body pieces into a `Class`/`IntrinsicClass`
 /// statement with the keyword span applied (upstream statement
 /// dispatch: `Span::encompassing(start, result.span)`).
-pub(crate) fn class_statement(
-    kind_span: Span,
-    intrinsic: bool,
-    pieces: ClassPieces<'_>,
-) -> Statement<'_> {
+pub(crate) fn class_statement(kind_span: Span, intrinsic: bool, pieces: ClassPieces) -> Statement {
     let (name, extends, implements, members, inner_span) = pieces;
     let kind = if intrinsic {
         StatementKind::IntrinsicClass {

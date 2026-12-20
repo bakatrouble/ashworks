@@ -21,13 +21,12 @@ use crate::ast::{Affix, BinaryOperator, ConstantKind, Expr, ExprKind, UnaryOpera
 use crate::span::{Span, Spanned};
 use crate::tokens::{Operator, Token, TokenKind};
 use chumsky::prelude::*;
-use std::borrow::Cow;
 
 /// One suffix step after a primary (upstream `expr_next` arms), as
 /// data: parsed by `step_parser`, folded by `fold_steps`.
 enum Step<'a> {
     Call {
-        args: Vec<Expr<'a>>,
+        args: Vec<Expr>,
         close_span: Span,
     },
     Postfix {
@@ -36,30 +35,30 @@ enum Step<'a> {
     },
     Binary {
         op: BinaryOperator,
-        rhs: Expr<'a>,
+        rhs: Expr,
     },
     KeywordBinary {
         op: BinaryOperator,
-        rhs: Expr<'a>,
+        rhs: Expr,
     },
     FieldDot {
         name: Spanned<&'a str>,
         dot_span: Span,
     },
     Index {
-        name: Expr<'a>,
+        name: Expr,
         open_span: Span,
         close_span: Span,
     },
     Ternary {
-        yes: Expr<'a>,
-        no: Expr<'a>,
+        yes: Expr,
+        no: Expr,
     },
 }
 
 /// Upstream `ExprKind::can_postfix`: postfix `++`/`--` only after
 /// a constant primary.
-fn can_postfix(kind: &ExprKind<'_>) -> bool {
+fn can_postfix(kind: &ExprKind) -> bool {
     matches!(kind, ExprKind::Constant(_))
 }
 
@@ -68,11 +67,11 @@ fn can_postfix(kind: &ExprKind<'_>) -> bool {
 /// returns after rotating; anything parsed after them belongs to
 /// the already-consumed right-hand expression, so trailing steps
 /// here are an internal inconsistency — surfaced loudly).
-fn fold_steps<'a>(
-    mut prior: Expr<'a>,
-    steps: Vec<Step<'a>>,
+fn fold_steps(
+    mut prior: Expr,
+    steps: Vec<Step<'_>>,
     span: SimpleSpan,
-) -> Result<Expr<'a>, Rich<'a, Token<'a>, SimpleSpan>> {
+) -> Result<Expr, Rich<'_, Token<'_>, SimpleSpan>> {
     let mut steps = steps.into_iter();
     loop {
         let Some(step) = steps.next() else {
@@ -104,7 +103,7 @@ fn fold_steps<'a>(
                         Box::new(prior),
                         Box::new(Expr::new(
                             name.span,
-                            ExprKind::Constant(ConstantKind::String(Cow::Borrowed(name.value))),
+                            ExprKind::Constant(ConstantKind::String(name.value.to_owned())),
                         )),
                     ),
                 );
@@ -147,7 +146,7 @@ fn fold_steps<'a>(
 /// One suffix step (upstream `expr_next` arms, minus the
 /// binary-operator arm's failure case which becomes step failure
 /// and stops the repetition — the enclosing context reports).
-fn step_parser<'a>(expr: BP<'a, Expr<'a>>) -> BP<'a, Step<'a>> {
+fn step_parser<'a>(expr: BP<'a, Expr>) -> BP<'a, Step<'a>> {
     let call = tok(TokenKind::OpenParen)
         .ignore_then(expr_list(expr.clone()))
         .then(tok(TokenKind::CloseParen))
@@ -229,10 +228,7 @@ fn step_parser<'a>(expr: BP<'a, Expr<'a>>) -> BP<'a, Step<'a>> {
 
 /// Parse suffix steps and fold them over `primary` (upstream
 /// `expr_next(primary)` tail): `primary.then(steps)` + try-fold.
-pub(crate) fn with_steps<'a>(
-    primary: BP<'a, Expr<'a>>,
-    expr: BP<'a, Expr<'a>>,
-) -> BP<'a, Expr<'a>> {
+pub(crate) fn with_steps<'a>(primary: BP<'a, Expr>, expr: BP<'a, Expr>) -> BP<'a, Expr> {
     primary
         .then(step_parser(expr).repeated().collect::<Vec<_>>())
         .try_map(|(prior, steps), span| fold_steps(prior, steps, span))

@@ -21,8 +21,8 @@ use super::expr::expr_parser;
 use super::recover::stmt_list;
 use super::simple::{
     block_stmt, break_stmt, class_stmt, continue_stmt, do_stmt, dynamic_class_stmt,
-    guarded_expr_stmt, import_stmt, include_stmt, interface_stmt, intrinsic_stmt, pcode_stmt,
-    return_stmt, throw_stmt, timeline_stmt, var_stmt,
+    guarded_expr_stmt, import_stmt, include_stmt, interface_stmt, intrinsic_stmt, labeled_stmt,
+    pcode_stmt, return_stmt, throw_stmt, timeline_stmt, var_stmt,
 };
 use crate::ast::{Document, Expr, Statement};
 use crate::tokens::Token;
@@ -30,9 +30,9 @@ use chumsky::prelude::*;
 
 /// The recursive statement parser (asc-parser `stmt_parser`
 /// shape): closes over the expression parser handle for bodies.
-pub(crate) fn stmt_parser<'a>(expr: BP<'a, Expr<'a>>) -> BP<'a, Statement<'a>> {
-    recursive::<'a, 'a, &'a [Token<'a>], Statement<'a>, crate::parser::Extra<'_>, _, _>(|stmt| {
-        let stmt_b: BP<'a, Statement<'a>> = stmt.boxed();
+pub(crate) fn stmt_parser<'a>(expr: BP<'a, Expr>) -> BP<'a, Statement> {
+    recursive::<'a, 'a, &'a [Token<'a>], Statement, crate::parser::Extra<'_>, _, _>(|stmt| {
+        let stmt_b: BP<'a, Statement> = stmt.boxed();
         stmt_body(expr.clone(), stmt_b).boxed()
     })
     .boxed()
@@ -41,7 +41,7 @@ pub(crate) fn stmt_parser<'a>(expr: BP<'a, Expr<'a>>) -> BP<'a, Statement<'a>> {
 /// Statement dispatch (upstream `statement` match).
 /// arms (`do`, timeline handlers, `intrinsic`) are contextual
 /// identifiers tried before the expression fallback.
-fn stmt_body<'a>(expr: BP<'a, Expr<'a>>, stmt: BP<'a, Statement<'a>>) -> BP<'a, Statement<'a>> {
+fn stmt_body<'a>(expr: BP<'a, Expr>, stmt: BP<'a, Statement>) -> BP<'a, Statement> {
     var_stmt(expr.clone())
         .or(return_stmt(expr.clone()))
         .or(throw_stmt(expr.clone()))
@@ -65,13 +65,14 @@ fn stmt_body<'a>(expr: BP<'a, Expr<'a>>, stmt: BP<'a, Statement<'a>>) -> BP<'a, 
         .or(do_stmt(expr.clone(), stmt.clone()))
         .or(timeline_stmt(expr.clone(), stmt.clone()))
         .or(intrinsic_stmt(expr.clone(), stmt.clone()))
+        .or(labeled_stmt(stmt.clone()))
         .or(guarded_expr_stmt(expr))
         .boxed()
 }
 
 /// Whole-document parser (upstream `document`): a top-level
 /// statement list consuming the entire token stream.
-pub(crate) fn document_parser<'a>() -> BP<'a, Document<'a>> {
+pub(crate) fn document_parser<'a>() -> BP<'a, Document> {
     let stmt = stmt_parser(expr_parser());
     stmt_list(stmt, false)
         .then_ignore(end())

@@ -23,7 +23,7 @@ use crate::tokens::{Keyword, TokenKind};
 use chumsky::prelude::*;
 
 /// `(expr)` returning the token pair spans' inner expression.
-fn paren_expr<'a>(expr: BP<'a, Expr<'a>>) -> BP<'a, Expr<'a>> {
+fn paren_expr(expr: BP<'_, Expr>) -> BP<'_, Expr> {
     tok(TokenKind::OpenParen)
         .ignore_then(expr)
         .then_ignore(tok(TokenKind::CloseParen))
@@ -32,10 +32,7 @@ fn paren_expr<'a>(expr: BP<'a, Expr<'a>>) -> BP<'a, Expr<'a>> {
 
 /// `if (c) stmt [else stmt]` (upstream `if_else`; semicolons
 /// after the yes-branch are swallowed before `else`).
-pub(crate) fn if_stmt<'a>(
-    expr: BP<'a, Expr<'a>>,
-    stmt: BP<'a, Statement<'a>>,
-) -> BP<'a, Statement<'a>> {
+pub(crate) fn if_stmt<'a>(expr: BP<'a, Expr>, stmt: BP<'a, Statement>) -> BP<'a, Statement> {
     kw(Keyword::If)
         .then(paren_expr(expr.clone()))
         .then(stmt.clone())
@@ -61,10 +58,7 @@ pub(crate) fn if_stmt<'a>(
 }
 
 /// `while (c) stmt` (upstream `while_loop`).
-pub(crate) fn while_stmt<'a>(
-    expr: BP<'a, Expr<'a>>,
-    stmt: BP<'a, Statement<'a>>,
-) -> BP<'a, Statement<'a>> {
+pub(crate) fn while_stmt<'a>(expr: BP<'a, Expr>, stmt: BP<'a, Statement>) -> BP<'a, Statement> {
     kw(Keyword::While)
         .then(paren_expr(expr))
         .then(stmt)
@@ -82,10 +76,7 @@ pub(crate) fn while_stmt<'a>(
 }
 
 /// `with (target) stmt` (upstream `with`).
-pub(crate) fn with_stmt<'a>(
-    expr: BP<'a, Expr<'a>>,
-    stmt: BP<'a, Statement<'a>>,
-) -> BP<'a, Statement<'a>> {
+pub(crate) fn with_stmt<'a>(expr: BP<'a, Expr>, stmt: BP<'a, Statement>) -> BP<'a, Statement> {
     kw(Keyword::With)
         .then(paren_expr(expr))
         .then(stmt)
@@ -105,17 +96,14 @@ pub(crate) fn with_stmt<'a>(
 /// `for (…) stmt` in both upstream forms (upstream `for_loop`):
 /// enumerate (`for [(var)] name in expr`) tried first, then the
 /// classic `(init; conds; updates)` triple.
-pub(crate) fn for_stmt<'a>(
-    expr: BP<'a, Expr<'a>>,
-    stmt: BP<'a, Statement<'a>>,
-) -> BP<'a, Statement<'a>> {
+pub(crate) fn for_stmt<'a>(expr: BP<'a, Expr>, stmt: BP<'a, Statement>) -> BP<'a, Statement> {
     let enumerate = kw(Keyword::Var)
         .or_not()
         .then(ident_tok())
         .then_ignore(kw(Keyword::In))
         .then(expr.clone())
         .map(|((var_kw, name), object)| ForCondition::Enumerate {
-            variable: name.raw,
+            variable: name.raw.to_owned(),
             declare: var_kw.is_some(),
             object,
         })
@@ -167,9 +155,9 @@ pub(crate) fn for_stmt<'a>(
 /// `ifFrameLoaded [(scene) frame] stmt` (upstream
 /// `if_frame_loaded`): two-expression form is scene-first.
 pub(crate) fn if_frame_loaded_stmt<'a>(
-    expr: BP<'a, Expr<'a>>,
-    stmt: BP<'a, Statement<'a>>,
-) -> BP<'a, Statement<'a>> {
+    expr: BP<'a, Expr>,
+    stmt: BP<'a, Statement>,
+) -> BP<'a, Statement> {
     let two = expr
         .clone()
         .then_ignore(tok(TokenKind::Comma))
@@ -198,9 +186,9 @@ pub(crate) fn if_frame_loaded_stmt<'a>(
 /// `tellTarget (target) [stmt]` (upstream `tell_target`): a
 /// missing body becomes an empty block at the `)` span.
 pub(crate) fn tell_target_stmt<'a>(
-    expr: BP<'a, Expr<'a>>,
-    stmt: BP<'a, Statement<'a>>,
-) -> BP<'a, Statement<'a>> {
+    expr: BP<'a, Expr>,
+    stmt: BP<'a, Statement>,
+) -> BP<'a, Statement> {
     kw(Keyword::TellTarget)
         .then_ignore(tok(TokenKind::OpenParen))
         .then(expr)
@@ -222,16 +210,16 @@ pub(crate) fn tell_target_stmt<'a>(
 }
 
 /// One catch clause step (upstream `try_catch_finally` loop arm).
-enum CatchStep<'a> {
-    Typed(Spanned<&'a str>, Catch<'a>),
-    CatchAll(Catch<'a>),
+enum CatchStep {
+    Typed(Spanned<String>, Catch),
+    CatchAll(Catch),
 }
 
 /// `try { … } catch [(name)] { … }* [finally { … }]`
 /// (upstream `try_catch_finally`): typed catches first, then an
 /// optional catch-all (after which upstream stops parsing
 /// catches), then optional finally.
-pub(crate) fn try_stmt<'a>(stmt: BP<'a, Statement<'a>>) -> BP<'a, Statement<'a>> {
+pub(crate) fn try_stmt(stmt: BP<'_, Statement>) -> BP<'_, Statement> {
     let catch = kw(Keyword::Catch)
         .ignore_then(tok(TokenKind::OpenParen))
         .then(ident_tok())
@@ -242,7 +230,7 @@ pub(crate) fn try_stmt<'a>(stmt: BP<'a, Statement<'a>>) -> BP<'a, Statement<'a>>
         .then(tok(TokenKind::CloseBrace))
         .map(|((((_open, name), type_name), body), close)| {
             let catch = Catch {
-                name: Spanned::new(name.span, name.raw),
+                name: Spanned::new(name.span, name.raw.to_owned()),
                 body,
             };
             let step = match type_name {
@@ -266,8 +254,8 @@ pub(crate) fn try_stmt<'a>(stmt: BP<'a, Statement<'a>>) -> BP<'a, Statement<'a>>
         .then(finally)
         .try_map(
             |((((kw_tok, try_body), try_close), catches), finally), span| {
-                let mut typed_catches: Vec<(Spanned<&'a str>, Catch<'a>)> = vec![];
-                let mut catch_all: Option<Catch<'a>> = None;
+                let mut typed_catches: Vec<(Spanned<String>, Catch)> = vec![];
+                let mut catch_all: Option<Catch> = None;
                 let mut end = try_close.span;
                 for (step, close_span) in catches {
                     end = close_span;
@@ -307,14 +295,11 @@ pub(crate) fn try_stmt<'a>(stmt: BP<'a, Statement<'a>>) -> BP<'a, Statement<'a>>
 /// `switch (target) { case/default/statement* }` (upstream
 /// `switch`): flat element stream; a second `default` is a
 /// parse error upstream (loop guard) and here.
-pub(crate) fn switch_stmt<'a>(
-    expr: BP<'a, Expr<'a>>,
-    stmt: BP<'a, Statement<'a>>,
-) -> BP<'a, Statement<'a>> {
+pub(crate) fn switch_stmt<'a>(expr: BP<'a, Expr>, stmt: BP<'a, Statement>) -> BP<'a, Statement> {
     let case = kw(Keyword::Case)
         .ignore_then(expr.clone())
         .then_ignore(tok(TokenKind::Colon))
-        .map(SwitchElement::Case)
+        .map(|expr| SwitchElement::Case(Box::new(expr)))
         .boxed();
     let default = kw(Keyword::Default)
         .then_ignore(tok(TokenKind::Colon))

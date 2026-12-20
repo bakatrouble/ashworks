@@ -34,11 +34,11 @@ pub(super) fn fn_start_drag(
         Some(ast::Expr {
             value: ast::ExprKind::Constant(ast::ConstantKind::Identifier(value)),
             ..
-        }) if *value == "true" => true,
+        }) if value.as_str() == "true" => true,
         Some(ast::Expr {
             value: ast::ExprKind::Constant(ast::ConstantKind::Identifier(value)),
             ..
-        }) if *value == "false" => false,
+        }) if value.as_str() == "false" => false,
         None => false,
         Some(other) => {
             context.error("Lock center parameter must be true or false", other.span);

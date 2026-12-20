@@ -19,14 +19,14 @@ use super::class::{class_body, class_statement};
 use super::decl::{declaration_list, import_parser, interface_body};
 use super::expr::expr_list;
 use super::recover::stmt_list;
-use super::{BP, ident_is, ident_tok, kw, skip_nl, tok};
+use super::{BP, ident_is, ident_tok, kind_is, kw, skip_nl, tok};
 use crate::ast::{Expr, Statement, StatementKind};
 use crate::span::{Span, Spanned};
 use crate::tokens::{Keyword, Token, TokenKind};
 use chumsky::prelude::*;
 
 /// `var …;` declaration statement (upstream `Declare` arm).
-pub(crate) fn var_stmt<'a>(expr: BP<'a, Expr<'a>>) -> BP<'a, Statement<'a>> {
+pub(crate) fn var_stmt(expr: BP<'_, Expr>) -> BP<'_, Statement> {
     kw(Keyword::Var)
         .then(declaration_list(expr))
         .map(|(kw_tok, decls)| {
@@ -41,7 +41,7 @@ pub(crate) fn var_stmt<'a>(expr: BP<'a, Expr<'a>>) -> BP<'a, Statement<'a>> {
 
 /// `return [values]` (upstream `Return` arm): parenthesized form
 /// is an expression list (no `Parenthesis` node), tried first.
-pub(crate) fn return_stmt<'a>(expr: BP<'a, Expr<'a>>) -> BP<'a, Statement<'a>> {
+pub(crate) fn return_stmt(expr: BP<'_, Expr>) -> BP<'_, Statement> {
     let paren_values = tok(TokenKind::OpenParen)
         .ignore_then(expr_list(expr.clone()))
         .then_ignore(tok(TokenKind::CloseParen));
@@ -64,7 +64,7 @@ pub(crate) fn return_stmt<'a>(expr: BP<'a, Expr<'a>>) -> BP<'a, Statement<'a>> {
 
 /// `throw values` (upstream `Throw` arm): parenthesized form's
 /// span ends at the closing paren.
-pub(crate) fn throw_stmt<'a>(expr: BP<'a, Expr<'a>>) -> BP<'a, Statement<'a>> {
+pub(crate) fn throw_stmt(expr: BP<'_, Expr>) -> BP<'_, Statement> {
     let paren_form = tok(TokenKind::OpenParen)
         .ignore_then(expr_list(expr.clone()))
         .then(tok(TokenKind::CloseParen))
@@ -82,21 +82,60 @@ pub(crate) fn throw_stmt<'a>(expr: BP<'a, Expr<'a>>) -> BP<'a, Statement<'a>> {
         .boxed()
 }
 
-/// `break` / `continue` (upstream arms: keyword span only).
-pub(crate) fn break_stmt<'a>() -> BP<'a, Statement<'a>> {
-    kw(Keyword::Break)
-        .map(|t| Statement::new(t.span, StatementKind::Break))
+/// Optional break/continue label: an identifier token
+/// immediately after the keyword (no newline token between, so
+/// `break` on its own line stays unlabeled).
+fn jump_label<'a>() -> BP<'a, Option<Token<'a>>> {
+    kind_is(TokenKind::Identifier).or_not().boxed()
+}
+
+fn jump_stmt<'a>(keyword: Keyword, make: fn(Option<String>) -> StatementKind) -> BP<'a, Statement> {
+    kw(keyword)
+        .then(jump_label())
+        .map(move |(kw_tok, label)| {
+            let (span, label) = match label {
+                Some(t) => (
+                    Span::encompassing(kw_tok.span, t.span),
+                    Some(t.raw.to_owned()),
+                ),
+                None => (kw_tok.span, None),
+            };
+            Statement::new(span, make(label))
+        })
         .boxed()
 }
 
-pub(crate) fn continue_stmt<'a>() -> BP<'a, Statement<'a>> {
-    kw(Keyword::Continue)
-        .map(|t| Statement::new(t.span, StatementKind::Continue))
+/// `break [label]` (upstream arm: keyword span; label addition).
+pub(crate) fn break_stmt<'a>() -> BP<'a, Statement> {
+    jump_stmt(Keyword::Break, StatementKind::Break)
+}
+
+pub(crate) fn continue_stmt<'a>() -> BP<'a, Statement> {
+    jump_stmt(Keyword::Continue, StatementKind::Continue)
+}
+
+/// `label: stmt` (addition): decompiler loop labels and source
+/// labels. Tried only before the expression fallback, so
+/// identifier-led statements still parse as expressions.
+pub(crate) fn labeled_stmt(stmt: BP<'_, Statement>) -> BP<'_, Statement> {
+    ident_tok()
+        .then_ignore(tok(TokenKind::Colon))
+        .then(stmt)
+        .map(|(label_tok, body)| {
+            let span = Span::encompassing(label_tok.span, body.span);
+            Statement::new(
+                span,
+                StatementKind::Labeled {
+                    label: label_tok.raw.to_owned(),
+                    body: Box::new(body),
+                },
+            )
+        })
         .boxed()
 }
 
 /// `import a.b.C;` (upstream `Import` arm).
-pub(crate) fn import_stmt<'a>() -> BP<'a, Statement<'a>> {
+pub(crate) fn import_stmt<'a>() -> BP<'a, Statement> {
     kw(Keyword::Import)
         .then(import_parser())
         .map(|(kw_tok, import)| {
@@ -110,7 +149,7 @@ pub(crate) fn import_stmt<'a>() -> BP<'a, Statement<'a>> {
 
 /// String literal token → unescaped value + token span (upstream
 /// `parser::string` shape for `#include` paths).
-fn include_string<'a>() -> BP<'a, Spanned<std::borrow::Cow<'a, str>>> {
+fn include_string<'a>() -> BP<'a, Spanned<String>> {
     skip_nl()
         .ignore_then(
             any::<'_, _, crate::parser::Extra<'_>>().try_map(|t: Token<'a>, span| {
@@ -126,7 +165,7 @@ fn include_string<'a>() -> BP<'a, Spanned<std::borrow::Cow<'a, str>>> {
 
 /// `#include "path"` (upstream `Hash` arm): only `include` is a
 /// supported directive; anything else is a parse error.
-pub(crate) fn include_stmt<'a>() -> BP<'a, Statement<'a>> {
+pub(crate) fn include_stmt<'a>() -> BP<'a, Statement> {
     tok(TokenKind::Hash)
         .then(ident_tok().try_map(|t, span| {
             if t.raw == "include" {
@@ -149,7 +188,7 @@ pub(crate) fn include_stmt<'a>() -> BP<'a, Statement<'a>> {
 }
 
 /// `{ statements }` block (upstream `OpenBrace` arm).
-pub(crate) fn block_stmt<'a>(stmt: BP<'a, Statement<'a>>) -> BP<'a, Statement<'a>> {
+pub(crate) fn block_stmt(stmt: BP<'_, Statement>) -> BP<'_, Statement> {
     tok(TokenKind::OpenBrace)
         .then(stmt_list(stmt, true))
         .then(tok(TokenKind::CloseBrace))
@@ -165,17 +204,14 @@ pub(crate) fn block_stmt<'a>(stmt: BP<'a, Statement<'a>>) -> BP<'a, Statement<'a
 /// `@PCode { … }` inline pcode statement (upstream `PCode` arm).
 /// Codegen rejects inline pcode loudly (internal Action IR only,
 ///  decision); the AST node is kept for parity.
-pub(crate) fn pcode_stmt<'a>() -> BP<'a, Statement<'a>> {
+pub(crate) fn pcode_stmt<'a>() -> BP<'a, Statement> {
     tok(TokenKind::PCode)
-        .map(|t| Statement::new(t.span, StatementKind::InlinePCode(t.raw)))
+        .map(|t| Statement::new(t.span, StatementKind::InlinePCode(t.raw.to_owned())))
         .boxed()
 }
 
 /// `do stmt while (expr);` (addition).
-pub(crate) fn do_stmt<'a>(
-    expr: BP<'a, Expr<'a>>,
-    stmt: BP<'a, Statement<'a>>,
-) -> BP<'a, Statement<'a>> {
+pub(crate) fn do_stmt<'a>(expr: BP<'a, Expr>, stmt: BP<'a, Statement>) -> BP<'a, Statement> {
     ident_is("do")
         .then(stmt)
         .then(kw(Keyword::While))
@@ -216,10 +252,7 @@ fn handler_kw<'a>() -> BP<'a, (Token<'a>, bool)> {
 /// addition): the event must be a bare identifier; resolution
 /// lowers the handler to a `this.on<Event>` assignment (or
 /// rejects unknown events loudly — see resolver).
-pub(crate) fn timeline_stmt<'a>(
-    expr: BP<'a, Expr<'a>>,
-    stmt: BP<'a, Statement<'a>>,
-) -> BP<'a, Statement<'a>> {
+pub(crate) fn timeline_stmt<'a>(expr: BP<'a, Expr>, stmt: BP<'a, Statement>) -> BP<'a, Statement> {
     handler_kw()
         .then_ignore(tok(TokenKind::OpenParen))
         .then(expr)
@@ -228,7 +261,7 @@ pub(crate) fn timeline_stmt<'a>(
         .try_map(|(((kw_tok, clip_event), event_expr), body), span| {
             let event = match &event_expr.value {
                 crate::ast::ExprKind::Constant(crate::ast::ConstantKind::Identifier(name)) => {
-                    Spanned::new(event_expr.span, *name)
+                    Spanned::new(event_expr.span, name.clone())
                 }
                 _ => {
                     return Err(Rich::custom(
@@ -250,10 +283,7 @@ pub(crate) fn timeline_stmt<'a>(
 }
 
 /// `class …` (upstream `Class` arm).
-pub(crate) fn class_stmt<'a>(
-    expr: BP<'a, Expr<'a>>,
-    stmt: BP<'a, Statement<'a>>,
-) -> BP<'a, Statement<'a>> {
+pub(crate) fn class_stmt<'a>(expr: BP<'a, Expr>, stmt: BP<'a, Statement>) -> BP<'a, Statement> {
     kw(Keyword::Class)
         .then(class_body(stmt, expr))
         .map(|(kw_tok, pieces)| class_statement(kw_tok.span, false, pieces))
@@ -263,9 +293,9 @@ pub(crate) fn class_stmt<'a>(
 /// `dynamic class …` (upstream `Dynamic` arm: keyword consumed,
 /// class parsed normally).
 pub(crate) fn dynamic_class_stmt<'a>(
-    expr: BP<'a, Expr<'a>>,
-    stmt: BP<'a, Statement<'a>>,
-) -> BP<'a, Statement<'a>> {
+    expr: BP<'a, Expr>,
+    stmt: BP<'a, Statement>,
+) -> BP<'a, Statement> {
     kw(Keyword::Dynamic)
         .then_ignore(kw(Keyword::Class))
         .then(class_body(stmt, expr))
@@ -274,10 +304,7 @@ pub(crate) fn dynamic_class_stmt<'a>(
 }
 
 /// `intrinsic class …` (addition).
-pub(crate) fn intrinsic_stmt<'a>(
-    expr: BP<'a, Expr<'a>>,
-    stmt: BP<'a, Statement<'a>>,
-) -> BP<'a, Statement<'a>> {
+pub(crate) fn intrinsic_stmt<'a>(expr: BP<'a, Expr>, stmt: BP<'a, Statement>) -> BP<'a, Statement> {
     ident_is("intrinsic")
         .then_ignore(kw(Keyword::Class))
         .then(class_body(stmt, expr))
@@ -286,7 +313,7 @@ pub(crate) fn intrinsic_stmt<'a>(
 }
 
 /// `interface …` (upstream `Interface` arm).
-pub(crate) fn interface_stmt<'a>() -> BP<'a, Statement<'a>> {
+pub(crate) fn interface_stmt<'a>() -> BP<'a, Statement> {
     kw(Keyword::Interface)
         .then(interface_body())
         .map(|(kw_tok, (name, extends, body, inner_span))| {
@@ -303,7 +330,7 @@ pub(crate) fn interface_stmt<'a>() -> BP<'a, Statement<'a>> {
 }
 
 /// Expression statement (upstream fallback arm).
-pub(crate) fn expr_stmt<'a>(expr: BP<'a, Expr<'a>>) -> BP<'a, Statement<'a>> {
+pub(crate) fn expr_stmt(expr: BP<'_, Expr>) -> BP<'_, Statement> {
     expr.map(|e| Statement::new(e.span, StatementKind::Expr(e)))
         .boxed()
 }
@@ -348,6 +375,6 @@ fn not_timeline_start<'a>() -> BP<'a, ()> {
 }
 
 /// Expression statement with the timeline-handler guard.
-pub(crate) fn guarded_expr_stmt<'a>(expr: BP<'a, Expr<'a>>) -> BP<'a, Statement<'a>> {
+pub(crate) fn guarded_expr_stmt(expr: BP<'_, Expr>) -> BP<'_, Statement> {
     not_timeline_start().ignore_then(expr_stmt(expr)).boxed()
 }

@@ -6,7 +6,7 @@
 use ash_as2::ast::{ClassMember, ClassMemberAttribute, StatementKind};
 use ash_as2::span::FileId;
 
-fn parse_ok(src: &str) -> Vec<ash_as2::ast::Statement<'_>> {
+fn parse_ok(src: &str) -> Vec<ash_as2::ast::Statement> {
     match ash_as2::parse_document(src, FileId::new(0), None) {
         Ok(doc) => doc.statements,
         Err(diags) => panic!(
@@ -38,7 +38,10 @@ fn parses_intrinsic_class_with_bodyless_function() {
             match &members[0].0.value {
                 ClassMember::Function(f) => {
                     assert!(f.body.is_empty());
-                    assert_eq!(f.signature.name.as_ref().map(|n| n.value), Some("bar"));
+                    assert_eq!(
+                        f.signature.name.as_ref().map(|n| n.value.as_str()),
+                        Some("bar")
+                    );
                 }
                 ClassMember::Variable(other) => {
                     panic!("expected function member, got {other:?}")

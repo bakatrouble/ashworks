@@ -22,8 +22,8 @@ use chumsky::recovery::via_parser;
 /// left for the enclosing block), then yield an `Error`
 /// statement spanning the skipped junk. At EOF with nothing
 /// skipped it fails, so repetitions terminate.
-pub(crate) fn recovery_stmt<'a>() -> BP<'a, Statement<'a>> {
-    custom::<_, &[Token<'a>], Statement<'a>, crate::parser::Extra<'_>>(|inp| {
+pub(crate) fn recovery_stmt<'a>() -> BP<'a, Statement> {
+    custom::<_, &[Token<'a>], Statement, crate::parser::Extra<'_>>(|inp| {
         let mut first_span: Option<Span> = None;
         while let Some(tok) = inp.peek_ref().copied() {
             match tok.kind {
@@ -84,10 +84,7 @@ fn not_close_brace<'a>() -> BP<'a, ()> {
 /// `statement_list` (upstream): separators (newlines/semicolons)
 /// are consumed freely; inside a block the list ends at `}`.
 /// Failed statements recover to the next separator.
-pub(crate) fn stmt_list<'a>(
-    stmt: BP<'a, Statement<'a>>,
-    is_block: bool,
-) -> BP<'a, Vec<Statement<'a>>> {
+pub(crate) fn stmt_list(stmt: BP<'_, Statement>, is_block: bool) -> BP<'_, Vec<Statement>> {
     let recovered = stmt.recover_with(via_parser(recovery_stmt()));
     let guard = if is_block {
         not_close_brace()

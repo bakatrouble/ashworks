@@ -9,6 +9,7 @@
 //! Modified for this repository: moved verbatim; module
 //! docs added.
 
+use ash_ids::NodeId;
 use serde::ser::SerializeStruct;
 use serde::{Serialize, Serializer};
 use std::fmt;
@@ -17,13 +18,28 @@ use std::ops::Deref;
 #[derive(Clone)]
 pub struct Spanned<T> {
     pub span: Span,
+    /// Per-file node id assigned by the post-parse numbering walk
+    /// (`ast::trivia::number_nodes`); `NodeId(0)` (unnumbered) for
+    /// hand-built nodes and for the HIR side, which shares this
+    /// wrapper. Ignored by `Debug`/`Serialize`/`PartialEq` so oracle
+    /// dumps and serialized forms are unchanged by numbering.
+    pub id: NodeId,
     pub value: T,
 }
 
 impl<T> Spanned<T> {
     #[must_use]
     pub fn new(span: Span, value: T) -> Self {
-        Self { span, value }
+        Self {
+            span,
+            id: NodeId::new(0),
+            value,
+        }
+    }
+
+    #[must_use]
+    pub fn with_id(span: Span, id: NodeId, value: T) -> Self {
+        Self { span, id, value }
     }
 }
 
@@ -35,6 +51,10 @@ impl<T> Deref for Spanned<T> {
     }
 }
 
+#[expect(
+    clippy::missing_fields_in_debug,
+    reason = "node id intentionally omitted from dumps (oracle shape)"
+)]
 impl<T> fmt::Debug for Spanned<T>
 where
     T: fmt::Debug,
