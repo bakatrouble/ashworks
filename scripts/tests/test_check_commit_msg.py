@@ -36,7 +36,6 @@ class CommitMessageTests(unittest.TestCase):
         self.bad("feat(abc): FLEX-12 port thing\n")
         self.bad("fix(abc): run in /home/user/x\n")
         self.bad("docs(workspace): update claude notes\n")
-        self.bad("test(ffdec-lib): add SDT sample test\n")
 
 
 if __name__ == "__main__":

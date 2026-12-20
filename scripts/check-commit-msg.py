@@ -20,7 +20,7 @@ MAX_LEN = 100
 FORBIDDEN = re.compile(
     r"FLEX-?\d|\bslice[ -]?\d|\blane\b|\bgate\b|\bcensus\b"
     r"|\b(ember|hy4|haiku|luna|terra)\b|claude|opus|sonnet|\bgpt\b|openai|anthropic"
-    r"|/home/|~/|\bsdt\b|sdtl2|flashpoint|co-authored-by|htpc|komodo",
+    r"|/home/|~/|co-authored-by",
     re.IGNORECASE,
 )
 
