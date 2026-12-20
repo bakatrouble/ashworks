@@ -5,7 +5,7 @@
 //! Copyright (c) 2025 Nathan Adams
 //! Licensed under the Apache License, Version 2.0; see the repository
 //! root `LICENSE` and `NOTICE` ("Rascal" entry).
-//! Modified for this repository (FLEX-324): split for the layout gate; bodies unchanged.
+//! Modified for this repository: split for the layout gate; bodies unchanged.
 
 use super::func::gen_function;
 use super::ops::{gen_binary_op, gen_call, gen_init_array, gen_init_object, gen_new, gen_unary_op};

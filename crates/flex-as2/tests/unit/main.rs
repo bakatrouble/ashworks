@@ -19,7 +19,7 @@ mod parity_tests;
 mod parser_tests;
 mod provider_tests;
 
-/// Runtime manifest-dir lookup (FLEX-262: never bake the
+/// Runtime manifest-dir lookup (never bake the
 /// manifest dir at compile time — reflink-copied targets would
 /// carry the wrong checkout). `cargo test`/nextest
 /// set `CARGO_MANIFEST_DIR` per test binary at run time; fall back

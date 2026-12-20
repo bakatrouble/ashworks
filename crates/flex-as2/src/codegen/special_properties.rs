@@ -5,7 +5,7 @@
 //! Copyright (c) 2025 Nathan Adams
 //! Licensed under the Apache License, Version 2.0; see the repository
 //! root `LICENSE` and `NOTICE` ("Rascal" entry).
-//! Modified for this repository (FLEX-324): moved verbatim except imports.
+//! Modified for this repository: moved verbatim except imports.
 
 const SPECIAL_PROPERTIES: &[&str] = &[
     "_x",

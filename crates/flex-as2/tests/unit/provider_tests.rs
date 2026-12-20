@@ -1,4 +1,4 @@
-//! In-memory provider tests (FLEX-332): `ProgramBuilder` over
+//! In-memory provider tests: `ProgramBuilder` over
 //! the shared `flex-source` seam with no filesystem staging —
 //! the same trait AS3 semantics consumes via
 //! `asc-semantics` — produces the identical program the

@@ -7,7 +7,7 @@
 //! Copyright (c) 2025 Nathan Adams
 //! Licensed under the Apache License, Version 2.0; see the repository
 //! root `LICENSE` and `NOTICE` ("Rascal" entry).
-//! Modified for this repository (FLEX-324): upstream's imperative
+//! Modified for this repository: upstream's imperative
 //! member loop (attribute `HashMap` accumulated across
 //! iterations) becomes a parsed step list folded at the end
 //! (`fold_class_steps`) — duplicate/conflicting attributes and
@@ -26,7 +26,7 @@ use chumsky::prelude::*;
 use std::collections::HashMap;
 
 /// Class-member function: signature plus optional body
-/// (FLEX-324 extension for intrinsic stubs; upstream requires
+/// (extension for intrinsic stubs; upstream requires
 /// the body).
 pub(crate) fn class_function<'a>(stmt: BP<'a, Statement<'a>>) -> BP<'a, Spanned<Function<'a>>> {
     let body = tok(TokenKind::OpenBrace)

@@ -1,6 +1,6 @@
 //! Phase-3 tests: bytecode parity vs the Rascal oracle, SWF
 //! structural parity vs Rascal-emitted SWFs, inline-pcode
-//! rejection, and Ruffle-headless behavior for the FLEX-324 gap
+//! rejection, and Ruffle-headless behavior for the gap
 //! fixes (`do…while`, timeline handlers).
 
 use flex_as2::{FileSystemSourceProvider, ProgramBuilder};
@@ -69,7 +69,7 @@ fn bytecode_matches_rascal_oracle_on_all_samples() {
         *checked += 1;
     };
     for path in collect(&fixtures.join("samples/as2"), true) {
-        // The `.pcode` text format is not ported (FLEX-324
+        // The `.pcode` text format is not ported (
         // decision): inline pcode is rejected at compile time
         // (covered below), so its upstream bytecode is excluded.
         if path.file_name().is_some_and(|n| n == "inline_pcode.as") {

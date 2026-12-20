@@ -5,7 +5,7 @@
 //! Copyright (c) 2025 Nathan Adams
 //! Licensed under the Apache License, Version 2.0; see the repository
 //! root `LICENSE` and `NOTICE` ("Rascal" entry).
-//! Modified for this repository (FLEX-324): split from the single upstream file (types here, stack-delta impl and Display impls in submodules); bodies unchanged.
+//! Modified for this repository: split from the single upstream file (types here, stack-delta impl and Display impls in submodules); bodies unchanged.
 
 mod display;
 mod stack_delta;

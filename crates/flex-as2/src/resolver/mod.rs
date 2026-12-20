@@ -5,7 +5,7 @@
 //! Copyright (c) 2025 Nathan Adams
 //! Licensed under the Apache License, Version 2.0; see the repository
 //! root `LICENSE` and `NOTICE` ("Rascal" entry).
-//! Modified for this repository (FLEX-324): crate-local imports; split into class/stmt/expr submodules; `type_path_to_file_path` home; FLEX-324 gap arms (intrinsic/timeline/do-while) in the submodules' match arms.
+//! Modified for this repository: crate-local imports; split into class/stmt/expr submodules; `type_path_to_file_path` home; gap arms (intrinsic/timeline/do-while) in the submodules' match arms.
 
 pub(crate) mod class;
 pub(crate) mod error;

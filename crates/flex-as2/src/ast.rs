@@ -6,7 +6,7 @@
 //! Copyright (c) 2025 Nathan Adams
 //! Licensed under the Apache License, Version 2.0; see the repository
 //! root `LICENSE` and `NOTICE` ("Rascal" entry).
-//! Modified for this repository (FLEX-324): crate-local imports;
+//! Modified for this repository: crate-local imports;
 //! added `DoWhile`, `TimelineHandler`, `IntrinsicClass` statement
 //! variants, `ClassMemberAttribute::Intrinsic`, and an `Error`
 //! recovery statement (design §7 gap fixes; no upstream sample
@@ -197,14 +197,14 @@ pub enum StatementKind<'a> {
         )>,
     },
     Include(Cow<'a, str>),
-    /// `do body while (condition);` (FLEX-324 addition; upstream
+    /// `do body while (condition);` (addition; upstream
     /// Rascal has no `do` token and rejects this syntax).
     DoWhile {
         condition: Expr<'a>,
         body: Box<Statement<'a>>,
     },
     /// Timeline handler `on(event) { … }` (button) or
-    /// `onClipEvent(event) { … }` (movie clip) (FLEX-324 addition;
+    /// `onClipEvent(event) { … }` (movie clip) (addition;
     /// upstream parses these as a call plus a block and silently
     /// miscompiles them — design §7).
     TimelineHandler {
@@ -212,7 +212,7 @@ pub enum StatementKind<'a> {
         event: Spanned<&'a str>,
         body: Box<Statement<'a>>,
     },
-    /// `intrinsic class …` (FLEX-324 addition; upstream has no
+    /// `intrinsic class …` (addition; upstream has no
     /// `intrinsic` keyword). Carries the same fields as `Class`;
     /// resolution/codegen treat it interface-style.
     IntrinsicClass {
@@ -248,7 +248,7 @@ pub enum ClassMemberAttribute {
     Static,
     Public,
     Private,
-    /// `intrinsic` member prefix (FLEX-324 addition).
+    /// `intrinsic` member prefix (addition).
     Intrinsic,
 }
 

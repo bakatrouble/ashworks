@@ -1,6 +1,6 @@
 //! Statement-list parsing with recovery.
 //!
-//! New glue for this repository (FLEX-324), following
+//! New glue for this repository, following
 //! `asc-parser`'s chumsky conventions: lists are separator-led
 //! repetitions with a close-brace guard inside blocks, and a
 //! failed statement is skipped to the next `;`/newline boundary

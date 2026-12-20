@@ -5,7 +5,7 @@
 //! Copyright (c) 2025 Nathan Adams
 //! Licensed under the Apache License, Version 2.0; see the repository
 //! root `LICENSE` and `NOTICE` ("Rascal" entry).
-//! Modified for this repository (FLEX-324): moved verbatim except imports; `OpCode` table lives here.
+//! Modified for this repository: moved verbatim except imports; `OpCode` table lives here.
 
 use crate::pcode::Actions;
 use indexmap::IndexMap;

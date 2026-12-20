@@ -6,7 +6,7 @@
 //! Copyright (c) 2025 Nathan Adams
 //! Licensed under the Apache License, Version 2.0; see the repository
 //! root `LICENSE` and `NOTICE` ("Rascal" entry).
-//! Modified for this repository (FLEX-324): the winnow
+//! Modified for this repository: the winnow
 //! `binary_operator` token parser is replaced by the pure
 //! `from_operator_token` table; the rotation functions
 //! (`expr_for_binary_operator`, `expr_for_unary_operator`,

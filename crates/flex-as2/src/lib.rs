@@ -7,11 +7,11 @@
 //! License, Version 2.0 (see the repository root `LICENSE` and
 //! `NOTICE`, "Rascal" entry). Per-file derivation headers record
 //! the upstream path and the local modifications; the lexer/parser
-//! are a logos+chumsky translation (lead decision, FLEX-324 —
-//! `docs/workflow/as2-rascal-design.md` §12), the AST/HIR/resolver/
+//! are a logos+chumsky translation (lead decision, —
+//!), the AST/HIR/resolver/
 //! codegen are near-1:1 ports where unchanged.
 //!
-//! Slices land incrementally (FLEX-324): lexer + tokens + AST first,
+//! Slices land incrementally: lexer + tokens + AST first,
 //! then the chumsky parser with Rascal-oracle parity fixtures, the
 //! resolver/HIR, and AVM1 codegen behind the `swf` seam.
 

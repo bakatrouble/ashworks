@@ -1,7 +1,7 @@
-//! HIR parity + resolver gap tests (FLEX-324 phase 2):
+//! HIR parity + resolver gap tests:
 //! `ProgramBuilder::build` output must Debug-match the Rascal
 //! 0.3.6 oracle fixtures; the 46 error samples must produce the
-//! same resolver messages; FLEX-324 additions (`do…while`,
+//! same resolver messages; additions (`do…while`,
 //! `intrinsic`, timeline handlers) build or fail loudly as
 //! designed (upstream rejects the first two and miscompiles the
 //! third).

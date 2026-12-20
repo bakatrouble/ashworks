@@ -7,7 +7,7 @@
 //! Copyright (c) 2025 Nathan Adams
 //! Licensed under the Apache License, Version 2.0; see the repository
 //! root `LICENSE` and `NOTICE` ("Rascal" entry).
-//! Modified for this repository (FLEX-324): winnow combinators
+//! Modified for this repository: winnow combinators
 //! translated to chumsky. Upstream's imperative `expr_next` loop
 //! (which threads a runtime `prior` expression) becomes a parsed
 //! step list folded left-to-right (`fold_steps`); the rotation
@@ -185,7 +185,7 @@ fn prefix_parser<'a>(expr: BP<'a, Expr<'a>>) -> BP<'a, Expr<'a>> {
 }
 
 fn primary_parser<'a>(expr: BP<'a, Expr<'a>>) -> BP<'a, Expr<'a>> {
-    // `( expr )` → Parenthesis, then suffixes.
+    // `(expr)` → Parenthesis, then suffixes.
     let paren = tok(TokenKind::OpenParen)
         .then(expr.clone())
         .then(tok(TokenKind::CloseParen))

@@ -10,8 +10,8 @@ name = "flex_as2"
 path = "src/lib.rs"
 
 [dependencies]
-# Same lexer/parser stack and versions as asc-parser (FLEX-324 lead
-# decision, docs/workflow/as2-rascal-design.md §12): logos token stream
+# Same lexer/parser stack and versions as asc-parser (lead
+# decision, §12): logos token stream
 # feeding a chumsky grammar. Member-level pins per dep-policy.md
 # (single-member externals stay in the member manifest; promoted to
 # the workspace table only when a second member needs them).

@@ -7,7 +7,7 @@
 //! Copyright (c) 2025 Nathan Adams
 //! Licensed under the Apache License, Version 2.0; see the repository
 //! root `LICENSE` and `NOTICE` ("Rascal" entry).
-//! Modified for this repository (FLEX-324): hand scanner rewritten
+//! Modified for this repository: hand scanner rewritten
 //! on logos (same versions/conventions as `asc-parser`'s lexer),
 //! per lead decision (design §12). Token boundaries, keyword table,
 //! operator table, comment/newline treatment and `@PCode` balanced

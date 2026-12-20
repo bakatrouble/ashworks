@@ -5,7 +5,7 @@
 //! Copyright (c) 2025 Nathan Adams
 //! Licensed under the Apache License, Version 2.0; see the repository
 //! root `LICENSE` and `NOTICE` ("Rascal" entry).
-//! Modified for this repository (FLEX-324): crate-local imports; upstream
+//! Modified for this repository: crate-local imports; upstream
 //! `#[cfg(test)]` module dropped (layout rule) — the same cases are
 //! covered by the `special_properties.as` HIR parity sample.
 

@@ -5,10 +5,10 @@
 //! Copyright (c) 2025 Nathan Adams
 //! Licensed under the Apache License, Version 2.0; see the repository
 //! root `LICENSE` and `NOTICE` ("Rascal" entry).
-//! Modified for this repository (FLEX-324): the upstream
+//! Modified for this repository: the upstream
 //! `annotate-snippets` report rendering is replaced by this
 //! crate's structured `Diagnostic` records (repo text grammar,
-//! `docs/workflow/as2-rascal-design.md` §12.2); the grouping
+//!); the grouping
 //! (parsing errors by file, I/O errors, misc errors) and the
 //! `error_unless_empty` conversion point are upstream's.
 

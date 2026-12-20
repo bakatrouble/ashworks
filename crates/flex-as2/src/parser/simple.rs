@@ -1,6 +1,6 @@
 //! Simple statements and declarations not in `control.rs`:
 //! var/return/throw/break/continue, import/include, blocks,
-//! inline pcode, and the FLEX-324 additions (`do…while`,
+//! inline pcode, and the additions (`do…while`,
 //! timeline handlers, intrinsic classes).
 //!
 //! Derived from Rascal 0.3.6
@@ -9,7 +9,7 @@
 //! Copyright (c) 2025 Nathan Adams
 //! Licensed under the Apache License, Version 2.0; see the repository
 //! root `LICENSE` and `NOTICE` ("Rascal" entry).
-//! Modified for this repository (FLEX-324): chumsky translation;
+//! Modified for this repository: chumsky translation;
 //! `do…while`, `intrinsic`, and `on(…)`/`onClipEvent(…)` timeline
 //! handlers added (design §7 gap fixes). Timeline-handler events
 //! must be bare identifiers; anything else is a loud parse error
@@ -164,14 +164,14 @@ pub(crate) fn block_stmt<'a>(stmt: BP<'a, Statement<'a>>) -> BP<'a, Statement<'a
 
 /// `@PCode { … }` inline pcode statement (upstream `PCode` arm).
 /// Codegen rejects inline pcode loudly (internal Action IR only,
-/// FLEX-324 decision); the AST node is kept for parity.
+///  decision); the AST node is kept for parity.
 pub(crate) fn pcode_stmt<'a>() -> BP<'a, Statement<'a>> {
     tok(TokenKind::PCode)
         .map(|t| Statement::new(t.span, StatementKind::InlinePCode(t.raw)))
         .boxed()
 }
 
-/// `do stmt while (expr);` (FLEX-324 addition).
+/// `do stmt while (expr);` (addition).
 pub(crate) fn do_stmt<'a>(
     expr: BP<'a, Expr<'a>>,
     stmt: BP<'a, Statement<'a>>,
@@ -212,7 +212,7 @@ fn handler_kw<'a>() -> BP<'a, (Token<'a>, bool)> {
         .boxed()
 }
 
-/// `on(event) stmt` / `onClipEvent(event) stmt` (FLEX-324
+/// `on(event) stmt` / `onClipEvent(event) stmt` (
 /// addition): the event must be a bare identifier; resolution
 /// lowers the handler to a `this.on<Event>` assignment (or
 /// rejects unknown events loudly — see resolver).
@@ -273,7 +273,7 @@ pub(crate) fn dynamic_class_stmt<'a>(
         .boxed()
 }
 
-/// `intrinsic class …` (FLEX-324 addition).
+/// `intrinsic class …` (addition).
 pub(crate) fn intrinsic_stmt<'a>(
     expr: BP<'a, Expr<'a>>,
     stmt: BP<'a, Statement<'a>>,

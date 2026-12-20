@@ -1,4 +1,4 @@
-//! Parser tests for the FLEX-324 extensions over upstream Rascal
+//! Parser tests for the extensions over upstream Rascal
 //! (which rejects `do…while`/`intrinsic` and silently miscompiles
 //! timeline handlers — design §7). Parity on upstream samples is
 //! covered by `parity_tests`.

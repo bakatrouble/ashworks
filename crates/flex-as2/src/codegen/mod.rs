@@ -5,7 +5,7 @@
 //! Copyright (c) 2025 Nathan Adams
 //! Licensed under the Apache License, Version 2.0; see the repository
 //! root `LICENSE` and `NOTICE` ("Rascal" entry).
-//! Modified for this repository (FLEX-324): crate-local imports; submodule split (stmt/control/expr/ops/func) for the 400-line layout gate.
+//! Modified for this repository: crate-local imports; submodule split (stmt/control/expr/ops/func) for the 400-line layout gate.
 
 use crate::codegen::builder::CodeBuilder;
 use crate::codegen::context::ScriptContext;

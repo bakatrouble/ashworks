@@ -5,7 +5,7 @@
 //! Copyright (c) 2025 Nathan Adams
 //! Licensed under the Apache License, Version 2.0; see the repository
 //! root `LICENSE` and `NOTICE` ("Rascal" entry).
-//! Modified for this repository (FLEX-324): moved verbatim except imports; added arms for `DoWhile`, `TimelineHandler` (lowered to `this.on<Event> = function(){…}`, unknown events are loud errors), `IntrinsicClass` (script-context error), and recovery `Error` (no-op).
+//! Modified for this repository: moved verbatim except imports; added arms for `DoWhile`, `TimelineHandler` (lowered to `this.on<Event> = function(){…}`, unknown events are loud errors), `IntrinsicClass` (script-context error), and recovery `Error` (no-op).
 
 use super::expr::{resolve_expr, resolve_expr_vec, resolve_opt_type_name, resolve_type_name};
 use super::{ModuleContext, resolve_statement_vec};
@@ -180,7 +180,7 @@ fn resolve_switch_element(
 }
 
 /// Map a timeline-handler event to its `this.on<Event>`
-/// property name (FLEX-324). Clip events and button events use
+/// property name. Clip events and button events use
 /// disjoint tables; an unknown event for the handler kind is a
 /// loud resolver error, never a silent pass-through.
 fn timeline_handler_name(clip_event: bool, event: &str) -> Option<&'static str> {
@@ -208,7 +208,7 @@ fn timeline_handler_name(clip_event: bool, event: &str) -> Option<&'static str> 
 
 /// Lower `on(event) stmt` / `onClipEvent(event) stmt` to the
 /// synthetic assignment `this.<handler> = function() { stmt }`
-/// resolved through the normal expression path (FLEX-324;
+/// resolved through the normal expression path (
 /// upstream miscompiled these as call+block — design §7).
 fn resolve_timeline_handler(
     context: &mut ModuleContext,
@@ -262,7 +262,7 @@ fn resolve_timeline_handler(
 }
 
 /// `#include` resolution extracted from `resolve_statement`
-/// (FLEX-324 layout split; body unchanged).
+/// (layout split; body unchanged).
 fn resolve_include(
     context: &mut ModuleContext,
     input: &ast::Statement,
@@ -300,7 +300,7 @@ fn resolve_include(
 }
 
 /// `try` resolution extracted from `resolve_statement`
-/// (FLEX-324 layout split; body unchanged).
+/// (layout split; body unchanged).
 fn resolve_try(context: &mut ModuleContext, try_catch: &ast::TryCatch) -> hir::StatementKind {
     hir::StatementKind::Try(hir::TryCatch {
         try_body: resolve_statement_vec(context, &try_catch.try_body),
@@ -323,7 +323,7 @@ fn resolve_try(context: &mut ModuleContext, try_catch: &ast::TryCatch) -> hir::S
 }
 
 /// `switch` resolution extracted from `resolve_statement`
-/// (FLEX-324 layout split; body unchanged).
+/// (layout split; body unchanged).
 fn resolve_switch(
     context: &mut ModuleContext,
     target: &ast::Expr,
@@ -339,7 +339,7 @@ fn resolve_switch(
 }
 
 /// `var` declaration resolution extracted from
-/// `resolve_statement` (FLEX-324 layout split; body unchanged).
+/// `resolve_statement` (layout split; body unchanged).
 fn resolve_declare_stmt(
     context: &mut ModuleContext,
     declarations: &[Spanned<ast::Declaration>],

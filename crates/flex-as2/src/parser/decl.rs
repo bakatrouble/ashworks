@@ -9,7 +9,7 @@
 //! Copyright (c) 2025 Nathan Adams
 //! Licensed under the Apache License, Version 2.0; see the repository
 //! root `LICENSE` and `NOTICE` ("Rascal" entry).
-//! Modified for this repository (FLEX-324): chumsky translation;
+//! Modified for this repository: chumsky translation;
 //! class-member attribute handling folds a parsed step list
 //! (upstream imperative loop state); extensions: `intrinsic`
 //! member attribute and body-less functions in class/interface

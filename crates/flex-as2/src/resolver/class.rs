@@ -5,7 +5,7 @@
 //! Copyright (c) 2025 Nathan Adams
 //! Licensed under the Apache License, Version 2.0; see the repository
 //! root `LICENSE` and `NOTICE` ("Rascal" entry).
-//! Modified for this repository (FLEX-324): moved from resolver.rs verbatim except imports; `resolve_intrinsic_class` added (FLEX-324).
+//! Modified for this repository: moved from resolver.rs verbatim except imports; `resolve_intrinsic_class` added.
 
 use super::ModuleContext;
 use super::expr::{resolve_expr, resolve_function, resolve_opt_type_name};
@@ -77,7 +77,7 @@ pub(super) fn resolve_interface(
 }
 
 /// Function-member registration extracted from `resolve_class`
-/// (FLEX-324 layout/complexity split; body unchanged apart from
+/// (layout/complexity split; body unchanged apart from
 /// `continue` → `return`).
 #[expect(
     clippy::too_many_arguments,
@@ -162,7 +162,7 @@ fn resolve_function_member<'m>(
 }
 
 /// Variable-member resolution extracted from `resolve_class`
-/// (FLEX-324 layout/complexity split; body unchanged apart from
+/// (layout/complexity split; body unchanged apart from
 /// `continue` → `return`).
 fn resolve_field_member(
     context: &mut ModuleContext,
@@ -326,7 +326,7 @@ pub(super) fn resolve_class(
     }
 }
 
-/// `intrinsic class` resolution (FLEX-324 addition): signatures
+/// `intrinsic class` resolution (addition): signatures
 /// only, emitted interface-style so player builtins are never
 /// shadowed. Bodies and variable members are loud errors.
 pub(super) fn resolve_intrinsic_class(

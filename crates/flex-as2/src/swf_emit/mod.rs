@@ -5,7 +5,7 @@
 //! Copyright (c) 2025 Nathan Adams
 //! Licensed under the Apache License, Version 2.0; see the repository
 //! root `LICENSE` and `NOTICE` ("Rascal" entry).
-//! Modified for this repository (FLEX-324): split into encoder/actions/writers submodules; error type is this crate's `SwfError` over `swf` 0.5 (workspace version) instead of upstream's `swf` 0.3 error; tag/header construction adapted to swf 0.5 types.
+//! Modified for this repository: split into encoder/actions/writers submodules; error type is this crate's `SwfError` over `swf` 0.5 (workspace version) instead of upstream's `swf` 0.3 error; tag/header construction adapted to swf 0.5 types.
 
 mod actions;
 mod encoder;

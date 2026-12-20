@@ -1,8 +1,8 @@
 //! Structured diagnostics for the AS2 frontend.
 //!
-//! New code for this repository (FLEX-324); not derived from Rascal.
+//! New code for this repository; not derived from Rascal.
 //! Rascal 0.3.6 renders errors with the `annotate-snippets` crate;
-//! per the lead decision (`docs/workflow/as2-rascal-design.md` §12.2)
+//! per the lead decision
 //! this crate instead emits structured records mirroring the
 //! workspace-wide `flex_driver::structdiag::DiagnosticRecord` fields
 //! (`file`, `line`, `column`, `severity`, `message`, `code`,

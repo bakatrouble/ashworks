@@ -7,7 +7,7 @@
 //! Copyright (c) 2025 Nathan Adams
 //! Licensed under the Apache License, Version 2.0; see the repository
 //! root `LICENSE` and `NOTICE` ("Rascal" entry).
-//! Modified for this repository (FLEX-324): dropped the
+//! Modified for this repository: dropped the
 //! `annotate-snippets` annotation rendering and the winnow
 //! `ParseError` conversions (the chumsky parser already returns
 //! this crate's `Diagnostic`); added `From<Diagnostic>` for

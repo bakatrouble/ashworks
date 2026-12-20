@@ -7,7 +7,7 @@
 //! Copyright (c) 2025 Nathan Adams
 //! Licensed under the Apache License, Version 2.0; see the repository
 //! root `LICENSE` and `NOTICE` ("Rascal" entry).
-//! Modified for this repository (FLEX-324): chumsky `or`-chain
+//! Modified for this repository: chumsky `or`-chain
 //! dispatch (first tokens are mutually exclusive, so arm order
 //! only matters for the contextual `do`/`on`/`intrinsic`
 //! productions, which precede the expression fallback).
@@ -38,7 +38,7 @@ pub(crate) fn stmt_parser<'a>(expr: BP<'a, Expr<'a>>) -> BP<'a, Statement<'a>> {
     .boxed()
 }
 
-/// Statement dispatch (upstream `statement` match). FLEX-324
+/// Statement dispatch (upstream `statement` match).
 /// arms (`do`, timeline handlers, `intrinsic`) are contextual
 /// identifiers tried before the expression fallback.
 fn stmt_body<'a>(expr: BP<'a, Expr<'a>>, stmt: BP<'a, Statement<'a>>) -> BP<'a, Statement<'a>> {

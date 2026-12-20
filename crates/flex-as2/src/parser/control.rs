@@ -7,7 +7,7 @@
 //! Copyright (c) 2025 Nathan Adams
 //! Licensed under the Apache License, Version 2.0; see the repository
 //! root `LICENSE` and `NOTICE` ("Rascal" entry).
-//! Modified for this repository (FLEX-324): chumsky translation;
+//! Modified for this repository: chumsky translation;
 //! span constructions follow upstream (inner productions start at
 //! `(`, the statement wrapper re-encompasses from the keyword).
 //! Switch duplicate-`default` and try_catch_all-then-more-catches
@@ -22,7 +22,7 @@ use crate::span::{Span, Spanned};
 use crate::tokens::{Keyword, TokenKind};
 use chumsky::prelude::*;
 
-/// `( expr )` returning the token pair spans' inner expression.
+/// `(expr)` returning the token pair spans' inner expression.
 fn paren_expr<'a>(expr: BP<'a, Expr<'a>>) -> BP<'a, Expr<'a>> {
     tok(TokenKind::OpenParen)
         .ignore_then(expr)
@@ -164,7 +164,7 @@ pub(crate) fn for_stmt<'a>(
         .boxed()
 }
 
-/// `ifFrameLoaded [(scene,) frame] stmt` (upstream
+/// `ifFrameLoaded [(scene) frame] stmt` (upstream
 /// `if_frame_loaded`): two-expression form is scene-first.
 pub(crate) fn if_frame_loaded_stmt<'a>(
     expr: BP<'a, Expr<'a>>,

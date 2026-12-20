@@ -7,7 +7,7 @@
 //! Copyright (c) 2025 Nathan Adams
 //! Licensed under the Apache License, Version 2.0; see the repository
 //! root `LICENSE` and `NOTICE` ("Rascal" entry).
-//! Modified for this repository (FLEX-324): merged the upstream
+//! Modified for this repository: merged the upstream
 //! operator table into this file; dropped the winnow `Parser` /
 //! `ContainsToken` plumbing (the chumsky grammar matches on
 //! `TokenKind` directly); token fields are public for the parser

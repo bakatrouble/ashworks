@@ -5,7 +5,7 @@
 //! Copyright (c) 2025 Nathan Adams
 //! Licensed under the Apache License, Version 2.0; see the repository
 //! root `LICENSE` and `NOTICE` ("Rascal" entry).
-//! Modified for this repository (FLEX-324): crate-local imports; added `StatementKind::DoWhile` (FLEX-324).
+//! Modified for this repository: crate-local imports; added `StatementKind::DoWhile`.
 
 pub(crate) mod constant_folder;
 pub mod optimize_virtual_properties;
@@ -139,7 +139,7 @@ pub enum StatementKind {
         condition: Expr,
         body: Box<StatementKind>,
     },
-    /// `do body while (condition);` (FLEX-324 addition).
+    /// `do body while (condition);` (addition).
     DoWhile {
         condition: Expr,
         body: Box<StatementKind>,

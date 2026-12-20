@@ -10,7 +10,7 @@
 //! Copyright (c) 2025 Nathan Adams
 //! Licensed under the Apache License, Version 2.0; see the repository
 //! root `LICENSE` and `NOTICE` ("Rascal" entry).
-//! Modified for this repository (FLEX-324): the imperative loop
+//! Modified for this repository: the imperative loop
 //! threading a runtime `prior` becomes a step list folded in
 //! `try_map`; span constructions are upstream's.
 

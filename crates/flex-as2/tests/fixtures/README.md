@@ -5,7 +5,7 @@ Everything under this directory is derived from Rascal 0.3.6
 `3f1a80c85dcc657cf4a67b72754b9c7869a6d9c5`),
 Copyright (c) 2025 Nathan Adams, licensed under the Apache License,
 Version 2.0 (see the repository root `LICENSE` and `NOTICE`,
-"Rascal" entry; FLEX-324).
+"Rascal" entry;).
 
 - `samples/as2/`, `samples/as2_classes/`, `samples/as2_errors/` —
   upstream Rascal sample sources, copied verbatim. Note
@@ -33,4 +33,4 @@ Version 2.0 (see the repository root `LICENSE` and `NOTICE`,
   the `swf` 0.5 parser, which parses both sides).
 - Upstream `samples/as2_pcode/` (`.pcode` text fixtures) is
   deliberately not ported: the port keeps only the internal
-  `Action` IR (FLEX-324 decision, design §10 Q6).
+  `Action` IR (decision, design §10 Q6).

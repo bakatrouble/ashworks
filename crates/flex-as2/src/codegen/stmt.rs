@@ -5,7 +5,7 @@
 //! Copyright (c) 2025 Nathan Adams
 //! Licensed under the Apache License, Version 2.0; see the repository
 //! root `LICENSE` and `NOTICE` ("Rascal" entry).
-//! Modified for this repository (FLEX-324): split by function groups for the 400-line layout gate; `DoWhile` arm added (FLEX-324).
+//! Modified for this repository: split by function groups for the 400-line layout gate; `DoWhile` arm added.
 
 use crate::codegen::access::VariableAccess;
 use crate::codegen::builder::CodeBuilder;
@@ -119,7 +119,7 @@ pub(crate) fn gen_statement(
             gen_do_while_loop(context, builder, condition, body);
         }
         StatementKind::InlinePCode(_) => {
-            // FLEX-324: the `.pcode` text format is not ported
+            // the `.pcode` text format is not ported
             // (internal Action IR only). `Program::compile`
             // rejects programs containing inline pcode with a
             // diagnostic before codegen runs, so this arm is
@@ -155,7 +155,7 @@ fn gen_while_loop(
     context.set_continue_label(old_continue);
 }
 
-/// `do body while (condition);` (FLEX-324 addition): body
+/// `do body while (condition);` (addition): body
 /// first, condition at the bottom; `continue` targets the
 /// condition, `break` jumps past the loop.
 fn gen_do_while_loop(

@@ -5,7 +5,7 @@
 //! Copyright (c) 2025 Nathan Adams
 //! Licensed under the Apache License, Version 2.0; see the repository
 //! root `LICENSE` and `NOTICE` ("Rascal" entry).
-//! Modified for this repository (FLEX-324): crate-local imports;
+//! Modified for this repository: crate-local imports;
 //! parsing goes through `parser::parse_tokens` (structured
 //! diagnostics reach `ErrorSet` as `ParsingError`s); the `.pcode`
 //! text loader and `Program::compile`/`CompiledProgram::to_swf`
@@ -52,7 +52,7 @@ impl Program {
     }
     /// Lower HIR to pcode actions (upstream `Program::compile`).
     ///
-    /// Deviation (FLEX-324): returns `Err` when the program
+    /// Deviation: returns `Err` when the program
     /// contains an inline `@PCode` statement — the `.pcode` text
     /// format is not ported (internal Action IR only), so such
     /// programs are rejected loudly instead of being assembled.

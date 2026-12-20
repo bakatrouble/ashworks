@@ -7,7 +7,7 @@
 //! Copyright (c) 2025 Nathan Adams
 //! Licensed under the Apache License, Version 2.0; see the repository
 //! root `LICENSE` and `NOTICE` ("Rascal" entry).
-//! Modified for this repository (FLEX-324): the winnow grammar is
+//! Modified for this repository: the winnow grammar is
 //! translated to chumsky combinators over `&[Token]` following
 //! `asc-parser` conventions (boxed recursive handles, token-kind
 //! matchers that skip newlines exactly where upstream's

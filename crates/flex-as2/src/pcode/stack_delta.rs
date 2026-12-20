@@ -6,7 +6,7 @@
 //! Copyright (c) 2025 Nathan Adams
 //! Licensed under the Apache License, Version 2.0; see the repository
 //! root `LICENSE` and `NOTICE` ("Rascal" entry).
-//! Modified for this repository (FLEX-324): split from
+//! Modified for this repository: split from
 //! `pcode.rs`; identical-value match arms merged (no behavior
 //! change — same delta per action).
 
