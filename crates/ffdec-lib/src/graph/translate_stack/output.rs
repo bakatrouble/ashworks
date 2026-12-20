@@ -68,6 +68,24 @@ impl TranslateStack {
             }
         }
 
+        // Flip seam: Java `pop()` recovers from the one
+        // aliased connected output list, which holds push
+        // items drained by earlier parts' `finishBlock`
+        // calls. In the flip those drained values live as
+        // `Stmt::Push` in the checked-out statement list;
+        // move its trailing push segment back (Java
+        // `moveToStack`) before underflowing to a pop item.
+        if self.items.is_empty() && self.connected_stmt_output.is_some() {
+            let mut stmts = self.connected_stmt_output.take().expect("checked above");
+            self.move_push_stmts_to_stack(&mut stmts);
+            self.connected_stmt_output = Some(stmts);
+            if !self.items.is_empty() {
+                let ir = self.ir_items.pop().flatten();
+                let item = self.items.pop()?;
+                return Some((item, ir));
+            }
+        }
+
         if self.path.is_some() && self.items.is_empty() {
             // Java: oldpop = getPop(); pop = null; log; emptyPopCount++.
             self.pop = None;
