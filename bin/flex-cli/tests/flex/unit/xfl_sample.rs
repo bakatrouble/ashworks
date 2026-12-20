@@ -1,7 +1,7 @@
-//! SDT XFL CLI round-trip equivalence (sample-gated): the
+//! Sample XFL CLI round-trip equivalence (sample-gated): the
 //! same inventory checks as
 //! `crates/ffdec-lib/tests/unit/xfl_roundtrip_test.rs`, over
-//! the sample decompile at `/home/user/tmp/sdt-roundtrip`;
+//! the sample decompile at `$HOME/tmp/sdt-roundtrip`;
 //! skipped when the sample is absent.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -12,7 +12,12 @@ use super::{exit_n, flex_base, run_flex, scratch};
 
 fn sample_dir() -> Option<PathBuf> {
     let path = std::env::var_os("FLEX_SDT_XFL").map_or_else(
-        || PathBuf::from("/home/user/tmp/sdt-roundtrip/SDT.xfl"),
+        || {
+            PathBuf::from(format!(
+                "{}/tmp/sdt-roundtrip/SDT.xfl",
+                std::env::var("HOME").unwrap_or_default()
+            ))
+        },
         PathBuf::from,
     );
     path.join("DOMDocument.xml").is_file().then_some(path)
@@ -216,9 +221,10 @@ fn total_model_frames(document: &flex_xfl::DomDocument) -> usize {
 fn assert_orig_header(header: &swf::Header) {
     let orig_path = std::env::var_os("FFDEC_SDT_SWF").map_or_else(
         || {
-            PathBuf::from(
-                "/home/user/tmp/sdtl2_revival_source/sby_loader_pack_17_545d/Loader5.45/SDT.swf",
-            )
+            PathBuf::from(format!(
+                "{}/tmp/sdtl2_revival_source/sby_loader_pack_17_545d/Loader5.45/SDT.swf",
+                std::env::var("HOME").unwrap_or_default()
+            ))
         },
         PathBuf::from,
     );
@@ -275,7 +281,7 @@ fn assert_kind_counts(movie: &swf::Swf<'_>, reach: &Reach, scripted_left: usize)
 )]
 fn sample_xfl_cli_build_equivalence() {
     let Some(sample) = sample_dir() else {
-        eprintln!("SDT CLI equivalence skipped: sample not readable");
+        eprintln!("Sample CLI equivalence skipped: sample not readable");
         return;
     };
     // Phase timings (profiling), visible with
@@ -291,7 +297,7 @@ fn sample_xfl_cli_build_equivalence() {
     let (code, _out, err) = run_flex(&args);
     let d_build = t_start.elapsed();
     let t_parse = std::time::Instant::now();
-    assert_eq!(exit_n(code), 0, "SDT CLI build stderr: {err}");
+    assert_eq!(exit_n(code), 0, "Sample CLI build stderr: {err}");
 
     let package = flex_xfl::XflPackage::open(&sample).expect("sample opens");
     let document = package.parse_document().expect("sample document parses");

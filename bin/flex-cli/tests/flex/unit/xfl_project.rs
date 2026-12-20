@@ -1,9 +1,9 @@
 //! XFL project support in the modern `flex` bin: positional
 //! XFL packages, `flex.toml` `kind = "xfl"` targets, bare
-//! `build`/`check` inside an XFL directory, and the SDT CLI
+//! `build`/`check` inside an XFL directory, and the sample CLI
 //! round-trip equivalence rows (the same inventory checks as
 //! `crates/ffdec-lib/tests/unit/xfl_roundtrip_test.rs`, over
-//! the sample decompile at `/home/user/tmp/sdt-roundtrip`;
+//! the sample decompile at `$HOME/tmp/sdt-roundtrip`;
 //! skipped when the sample is absent).
 
 use std::path::{Path, PathBuf};
