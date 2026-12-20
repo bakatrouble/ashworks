@@ -264,7 +264,7 @@ fn count_roots(roots: &[Source]) -> usize {
 /// Map a driver failure to reference-shaped stderr (component-type split,
 /// prolog rejection, base-class fold, ASC diagnostics) with the matching
 /// exit code.
-fn map_driver_error(
+pub(crate) fn map_driver_error(
     error: &CompileError,
     target: &str,
     text: &str,

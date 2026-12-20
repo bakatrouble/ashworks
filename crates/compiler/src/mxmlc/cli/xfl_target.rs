@@ -102,74 +102,6 @@ fn renumber_tag_ids(tags: &mut Vec<swf::Tag<'_>>) -> Option<HashMap<u16, u16>> {
     super::xfl_renumber::renumber_tags(tags)
 }
 
-/// Authored AS3Strict override from the publish profile:
-/// outer `None` = already-reported gate; inner `None` =
-/// unauthored (caller keeps its strict setting).
-#[expect(
-    clippy::option_option,
-    reason = "outer None = reported gate; inner None = unauthored"
-)]
-fn publish_strict_override(
-    package: &ash_xfl::XflPackage,
-    target: &str,
-    stderr: &mut dyn std::fmt::Write,
-) -> Option<Option<bool>> {
-    match package.parse_publish_settings() {
-        Ok(Some(settings)) => {
-            if let Some(strict) = ash_xfl_compile::publish_as3_strict(&settings) {
-                Some(strict)
-            } else {
-                let _ = writeln!(
-                    stderr,
-                    "{target}: Error: unsupported publish header settings"
-                );
-                None
-            }
-        }
-        Ok(None) => Some(None),
-        Err(_) => {
-            let _ = writeln!(stderr, "{target}: Error: unsupported XFL document");
-            None
-        }
-    }
-}
-
-/// Authored OmitTraceActions override from the publish
-/// profile: outer `None` = already-reported gate; inner
-/// `None` = unauthored (caller keeps today's omission).
-#[expect(
-    clippy::option_option,
-    reason = "outer None = reported gate; inner None = unauthored"
-)]
-fn publish_omit_trace_override(
-    package: &ash_xfl::XflPackage,
-    target: &str,
-    stderr: &mut dyn std::fmt::Write,
-) -> Option<Option<bool>> {
-    match package.parse_publish_settings() {
-        Ok(Some(settings)) => {
-            if let Some(omit) = ash_xfl_compile::publish_omit_trace(&settings) {
-                Some(omit)
-            } else {
-                let _ = writeln!(
-                    stderr,
-                    "{target}: Error: unsupported publish header settings"
-                );
-                None
-            }
-        }
-        Ok(None) => Some(None),
-        Err(_) => {
-            let _ = writeln!(stderr, "{target}: Error: unsupported XFL document");
-            None
-        }
-    }
-}
-
-/// Open an XFL package, lower its document and hand the symbol/document
-/// registration records plus staged `DefineSprite` defs to the timeline
-/// consumer. The document ABC becomes the single app frame's primary ABC;
-/// symbol timelines stay unmerged `DoAbc2` extras.
 /// Timeline emitter options: config debug/optimize/keep-metadata
 /// plus authored publish overrides. AS3Strict authored wins
 /// over the emitter default; OmitTraceActions authored wins
@@ -211,6 +143,11 @@ fn timeline_emit_options(
     opts
 }
 
+/// Open an XFL package, lower its document, compile the
+/// `scripts/*.as` closure (document/linkage classes) through
+/// the normal driver, and link one movie: script units merge
+/// into the primary ABC, generated timeline classes ride as
+/// registration extras, linkage chars bind by `SymbolClass`.
 pub(crate) fn compile_xfl_target(
     request: &CompileRequest<'_>,
     stdout: &mut dyn std::fmt::Write,
@@ -231,7 +168,9 @@ pub(crate) fn compile_xfl_target(
     // AS3Strict from the publish profile overrides the
     // emitter strict default when authored (malformed
     // authored text gates loudly here as in tag lowering).
-    let Some(strict_override) = publish_strict_override(&package, target, stderr) else {
+    let Some(strict_override) =
+        super::xfl_sources::publish_strict_override(&package, target, stderr)
+    else {
         return ExitCode::from(1);
     };
     // OmitTraceActions from the publish profile: authored
@@ -239,22 +178,22 @@ pub(crate) fn compile_xfl_target(
     // generation, authored false keeps trace calls (below);
     // malformed authored text gates loudly here as in tag
     // lowering. Absent leaves today's emission untouched.
-    let Some(omit_trace_override) = publish_omit_trace_override(&package, target, stderr) else {
+    let Some(omit_trace_override) =
+        super::xfl_sources::publish_omit_trace_override(&package, target, stderr)
+    else {
+        return ExitCode::from(1);
+    };
+    let Some(optimize_override) = publish_optimize_override(&package, target, stderr) else {
         return ExitCode::from(1);
     };
     let opts = timeline_emit_options(request, strict_override, omit_trace_override);
-    let Some((mut tags, classes)) = xfl::lower_document(&document, &symbols, &package, &opts, None)
-    else {
+    let Some(lowered) = xfl::lower_document_full(&document, &symbols, &package, &opts, None) else {
         let _ = writeln!(stderr, "{target}: Error: unsupported XFL document");
         return ExitCode::from(1);
     };
-    let Some((document_class, _, document_abc)) = classes.iter().find(|(_, id, _)| *id == 0) else {
-        let _ = writeln!(
-            stderr,
-            "{target}: Error: XFL document has no timeline class"
-        );
-        return ExitCode::from(1);
-    };
+    let mut tags = lowered.tags;
+    let classes = lowered.classes;
+    let authored_doc = lowered.authored_document_class.clone();
 
     // Java's generated ids are not stable across packages; renumber
     // every character id coherently (sprites dense from the synthetic
@@ -264,21 +203,98 @@ pub(crate) fn compile_xfl_target(
         let _ = writeln!(stderr, "{target}: Error: XFL character id space overflow");
         return ExitCode::from(1);
     };
-    let records = ash_xfl_compile::remap_registration_records(
-        &ash_xfl_compile::registration_records(&tags, &classes),
-        |id| remap.get(&id).copied().unwrap_or(id),
-    );
+    let mut all_records = ash_xfl_compile::registration_records(&tags, &classes);
+    all_records.extend(ash_xfl_compile::linkage_records(&lowered.bindings));
+    let records = ash_xfl_compile::remap_registration_records(&all_records, |id| {
+        remap.get(&id).copied().unwrap_or(id)
+    });
 
-    let units = vec![ash_linker::LinkUnit::new(
-        document_class,
-        &[document_class.as_str()],
-        document_abc.clone(),
-        true,
-    )];
-    let reachable: HashSet<String> = units
-        .iter()
-        .flat_map(|unit| unit.definitions.iter().cloned())
-        .collect();
+    // Scripts closure roots: authored document class first, then
+    // every recorded linkage class (symbols, sounds, bitmaps).
+    let mut script_roots: Vec<String> = Vec::new();
+    if let Some(doc) = &authored_doc {
+        script_roots.push(doc.clone());
+    }
+    for (class_name, _) in &lowered.bindings {
+        if !script_roots.contains(class_name) {
+            script_roots.push(class_name.clone());
+        }
+    }
+    let compiled = if script_roots.is_empty() {
+        None
+    } else {
+        match super::xfl_sources::compile_scripts(
+            request,
+            &package,
+            &script_roots,
+            authored_doc.as_deref(),
+            strict_override,
+            omit_trace_override,
+            optimize_override,
+            stdout,
+            stderr,
+        ) {
+            Ok(compiled) => Some(compiled),
+            Err(code) => return code,
+        }
+    };
+
+    // Root class + timeline unit: authored DocumentClass roots
+    // from the scripts closure; otherwise the generated
+    // document timeline class (bare when scriptless).
+    let mut records = records;
+    let (root_class, timeline_unit) = if let Some(doc) = &authored_doc {
+        (doc.clone(), None)
+    } else if let Some((name, _, abc)) = classes.iter().find(|(_, id, _)| *id == 0) {
+        (
+            name.clone(),
+            Some(ash_linker::LinkUnit::new(
+                name,
+                &[name.as_str()],
+                abc.clone(),
+                true,
+            )),
+        )
+    } else {
+        let pkg = package.document_package_name().to_string();
+        let name = format!("{pkg}.MainTimeline");
+        let request_timeline = ash_xfl_compile::TimelineRequest {
+            identity: ash_xfl_compile::TimelineIdentity::Document(&pkg),
+            frames: &[],
+            instance_slots: &[],
+        };
+        let Some(abc) = xfl::timeline_generator(opts.clone())(&request_timeline) else {
+            let _ = writeln!(
+                stderr,
+                "{target}: Error: XFL document has no timeline class"
+            );
+            return ExitCode::from(1);
+        };
+        // Bare scriptless documents still root on a generated
+        // MainTimeline (Flash publishes the empty timeline class).
+        let unit = ash_linker::LinkUnit::new(&name, &[name.as_str()], abc.clone(), true);
+        records.push(ash_xfl_compile::RegistrationRecord::Document(
+            ash_xfl_compile::DocumentRegistration {
+                class_name: name.clone(),
+                char_id: 0,
+                abc,
+            },
+        ));
+        (name, Some(unit))
+    };
+    let (mut units, framework, externs, mut reachable) = match compiled {
+        Some(scripts) => (
+            scripts.units,
+            scripts.framework,
+            scripts.externs,
+            scripts.reachable,
+        ),
+        None => (Vec::new(), Vec::new(), HashSet::new(), HashSet::new()),
+    };
+    if let Some(timeline) = timeline_unit {
+        reachable.insert(root_class.clone());
+        units.push(timeline);
+    }
     // Header-owned publish settings (compression/version)
     // derive from the package profile onto the movie config;
     // malformed authored values gate loudly here as in
@@ -286,24 +302,24 @@ pub(crate) fn compile_xfl_target(
     let Some(movie_config) = publish_movie_config(&package, &document, target, stderr) else {
         return ExitCode::from(1);
     };
-    // `--check`: package open + document lowering above already
-    // produced this path's diagnostics; skip the movie link, the SWF
-    // write and the progress line.
+    // `--check`: package open + document lowering and the
+    // scripts closure above already produced this path's
+    // diagnostics; skip the movie link, the SWF write and
+    // the progress line.
     if request.args.is_check_mode() {
         return ExitCode::SUCCESS;
     }
-    let externs = HashSet::new();
-    let bootstrap = ash_linker::FlexBootstrap::single_frame(document_class);
+    let bootstrap = ash_linker::FlexBootstrap::single_frame(&root_class);
     let bytes =
         match super::super::movie::link::link_movie(super::super::movie::link::MovieLinkInputs {
             units: &units,
-            framework: &[],
+            framework: &framework,
             externs: &externs,
             bootstrap: &bootstrap,
             extra_frames: &[],
             config: movie_config,
             debug: request.config.compiler.debug.value,
-            optimize: request.config.compiler.optimize.value,
+            optimize: optimize_override.unwrap_or(request.config.compiler.optimize.value),
             optimizer: None,
             jobs: request.args.effective_jobs(),
             reachable: &reachable,
@@ -330,4 +346,36 @@ pub(crate) fn compile_xfl_target(
     }
     let _ = writeln!(stdout, "{output} ({} bytes)", bytes.len());
     ExitCode::SUCCESS
+}
+
+/// Authored AS3Optimize override from the publish profile:
+/// outer `None` = already-reported gate; inner `None` =
+/// unauthored (caller keeps its optimizer selection).
+#[expect(
+    clippy::option_option,
+    reason = "outer None = reported gate; inner None = unauthored"
+)]
+fn publish_optimize_override(
+    package: &ash_xfl::XflPackage,
+    target: &str,
+    stderr: &mut dyn std::fmt::Write,
+) -> Option<Option<bool>> {
+    match package.parse_publish_settings() {
+        Ok(Some(settings)) => {
+            if let Some(opt) = ash_xfl_compile::publish_as3_optimize(&settings) {
+                Some(opt)
+            } else {
+                let _ = writeln!(
+                    stderr,
+                    "{target}: Error: unsupported publish header settings"
+                );
+                None
+            }
+        }
+        Ok(None) => Some(None),
+        Err(_) => {
+            let _ = writeln!(stderr, "{target}: Error: unsupported XFL document");
+            None
+        }
+    }
 }
