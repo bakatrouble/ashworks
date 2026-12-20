@@ -177,10 +177,9 @@ impl<'a> ConvertCtx<'a> {
     /// generated-namespace registrations forward.
     pub fn render_text(&mut self, item: &dyn GraphTargetItem) -> String {
         let mut writer = GraphTextWriter::new();
-        writer.set_generated_namespaces(self.gen_ns.clone());
-        let ld = self.ld_override.as_ref().unwrap_or(self.ld);
-        item.append_to(&mut writer, ld);
-        self.gen_ns.clone_from(writer.generated_namespaces());
+        let mut ld = self.ld().clone();
+        ld.generated_namespaces = Some(self.gen_ns.clone());
+        item.append_to(&mut writer, &ld);
         writer.as_str().to_string()
     }
 
@@ -188,10 +187,9 @@ impl<'a> ConvertCtx<'a> {
     /// frame; used where old code called `to_string_with`).
     pub fn render_try_text(&mut self, item: &dyn GraphTargetItem) -> String {
         let mut writer = GraphTextWriter::new();
-        writer.set_generated_namespaces(self.gen_ns.clone());
-        let ld = self.ld_override.as_ref().unwrap_or(self.ld);
-        item.to_string_with(&mut writer, ld, "", false);
-        self.gen_ns.clone_from(writer.generated_namespaces());
+        let mut ld = self.ld().clone();
+        ld.generated_namespaces = Some(self.gen_ns.clone());
+        item.to_string_with(&mut writer, &ld, "", false);
         writer.as_str().to_string()
     }
 }

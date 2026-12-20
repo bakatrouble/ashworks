@@ -31,9 +31,6 @@ pub fn write_imports(
     fully_qualified_names: &mut Vec<DottedChain>,
 ) -> bool {
     let mut generated = GeneratedNamespaces::new();
-    if writer.generated_namespaces_enabled() {
-        generated.set_all(writer.generated_namespaces().clone());
-    }
     let block = build_imports(
         abc,
         abc_index,
@@ -46,9 +43,6 @@ pub fn write_imports(
         fully_qualified_names,
         &mut generated,
     );
-    if generated.enabled() {
-        writer.set_generated_namespaces(generated.into_map());
-    }
     for imp in &block.import_names {
         writer.append("import ");
         writer.append(imp);

@@ -99,7 +99,7 @@ impl GraphTargetItem for NameSpaceAvm2Item {
             .is_none_or(crate::graph::dotted_chain::DottedChain::is_empty)
             && constants.namespace_kind(self.namespace_index) == KIND_NAMESPACE
         {
-            chain = writer.generated_namespace(&raw_name).cloned();
+            chain = local_data.generated_namespace(&raw_name).cloned();
         }
         if let Some(chain) = &chain {
             let last = chain.get_last().to_string();

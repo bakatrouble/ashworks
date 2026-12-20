@@ -69,6 +69,11 @@ pub struct LocalData {
     /// default null; set by the AS2 class conversion).
     pub as2_class_member_scope:
         Option<crate::flash::action::model::as2_class_member_scope::As2ClassMemberScope>,
+    /// Generated namespace aliases by URI (Java
+    /// `GraphTextWriter.generatedNamespaces`, carried here as
+    /// print context; `None` mirrors the Java null map, i.e.
+    /// generation disabled).
+    pub generated_namespaces: Option<HashMap<String, DottedChain>>,
 }
 
 impl Default for LocalData {
@@ -99,7 +104,17 @@ impl LocalData {
             deobfuscation_mode: 0,
             call_stack: Vec::new(),
             as2_class_member_scope: None,
+            generated_namespaces: None,
         }
+    }
+
+    /// Generated namespace alias for a URI, if any (Java
+    /// `GraphTextWriter.getGeneratedNamespace(String)`).
+    #[must_use]
+    pub fn generated_namespace(&self, uri: &str) -> Option<&DottedChain> {
+        self.generated_namespaces
+            .as_ref()
+            .and_then(|namespaces| namespaces.get(uri))
     }
 
     /// Java `LocalData.empty` equivalent (fresh instance).
@@ -151,6 +166,7 @@ impl LocalData {
             deobfuscation_mode: 0,
             call_stack,
             as2_class_member_scope: None,
+            generated_namespaces: None,
         }
     }
 

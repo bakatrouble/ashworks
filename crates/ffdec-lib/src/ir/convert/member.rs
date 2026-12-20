@@ -188,15 +188,9 @@ pub(super) fn convert_member_like(
     let parent_type = object.return_type();
     let display = {
         let mut writer = crate::flash::helpers::graph_text_writer::GraphTextWriter::new();
-        writer.set_generated_namespaces(ctx.gen_ns.clone());
-        full.append_to_full(
-            &mut writer,
-            ctx.ld(),
-            true,
-            Some(parent_type.as_ref()),
-            false,
-        );
-        ctx.gen_ns.clone_from(writer.generated_namespaces());
+        let mut ld = ctx.ld().clone();
+        ld.generated_namespaces = Some(ctx.gen_ns.clone());
+        full.append_to_full(&mut writer, &ld, true, Some(parent_type.as_ref()), false);
         writer.as_str().to_string()
     };
     ctx.report.name_captured += 1;

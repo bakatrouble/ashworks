@@ -183,9 +183,6 @@ impl ScriptPack {
         used_deobfuscations: &HashSet<String>,
     ) {
         let mut generated = GeneratedNamespaces::new();
-        if writer.generated_namespaces_enabled() {
-            generated.set_all(writer.generated_namespaces().clone());
-        }
         let tokens = self.to_source_pack_tokens(
             abc_index,
             convert_data,
@@ -194,9 +191,6 @@ impl ScriptPack {
             used_deobfuscations,
             &mut generated,
         );
-        if generated.enabled() {
-            writer.set_generated_namespaces(generated.into_map());
-        }
         crate::ir::tokens::write_tokens(writer, &tokens);
     }
 }

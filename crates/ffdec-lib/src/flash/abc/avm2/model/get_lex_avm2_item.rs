@@ -168,7 +168,7 @@ impl GraphTargetItem for GetLexAvm2Item {
                 .is_none_or(crate::graph::dotted_chain::DottedChain::is_empty)
             {
                 resolved =
-                    generated_namespace_for_multiname(writer, constants, self.multiname_index);
+                    generated_namespace_for_multiname(local_data, constants, self.multiname_index);
             }
             if let Some(chain) = resolved.filter(|chain| !chain.is_empty()) {
                 custom_ns = Some(chain);
@@ -273,7 +273,7 @@ impl SimpleValue for GetLexAvm2Item {
 /// `GraphTextWriter.getGeneratedNamespace(Multiname,
 /// constants)`).
 fn generated_namespace_for_multiname(
-    writer: &GraphTextWriter,
+    local_data: &LocalData,
     constants: &Avm2ConstantPool,
     multiname_index: i32,
 ) -> Option<DottedChain> {
@@ -285,5 +285,5 @@ fn generated_namespace_for_multiname(
     let uri = constants
         .multiname_simple_namespace_name(multiname_index)?
         .to_raw_string();
-    writer.generated_namespace(&uri).cloned()
+    local_data.generated_namespace(&uri).cloned()
 }
