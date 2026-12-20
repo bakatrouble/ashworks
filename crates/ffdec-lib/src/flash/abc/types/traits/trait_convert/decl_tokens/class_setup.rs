@@ -19,6 +19,7 @@ use crate::graph::dotted_chain::DottedChain;
 use crate::ir::{As3MethodBody, As3MethodKind, Stmt};
 
 use super::common::{adjusted_fqn, as3_params, owned_parameters};
+use super::shadow::{inherited_shadow_names, shadow_reinsert_stmts};
 
 type InitializerCaches = (
     Option<Rc<ash_abc_core::structured::MethodBody>>,
@@ -179,6 +180,7 @@ pub(super) fn constructor_stmt(
     instance: &ash_abc_core::structured::Instance,
     iinit: Option<&Rc<ash_abc_core::structured::MethodBody>>,
     cached: Option<&CachedMethodRef>,
+    convert_data: &ConvertData,
     fully_qualified_names: &[DottedChain],
 ) -> Stmt {
     let ctor_name = pool.multiname_get_name(
@@ -200,11 +202,21 @@ pub(super) fn constructor_stmt(
             fully_qualified_names,
         ))
     });
-    let body = if let (Some(body_rc), Some(cached)) = (iinit, cached) {
+    let mut body = if let (Some(body_rc), Some(cached)) = (iinit, cached) {
         initializer_body(abc, body_rc, cached, fully_qualified_names)
     } else {
         As3MethodBody::empty()
     };
+    // Shadowed traits (see `inherited_shadow_names`) emit no
+    // declaration, so a promoted subclass initializer would be
+    // lost; reinsert its original assignment statement right
+    // after the `super()` call (the base constructor runs first
+    // and writes the inherited slot, then the subclass
+    // assignment overwrites it, as in the ABC).
+    {
+        let reinserts = shadow_reinsert_stmts(abc, instance, convert_data, pool);
+        super::shadow::insert_after_super_call(&mut body.body.stmts, reinserts);
+    }
     Stmt::As3Method {
         modifiers: Rc::from("public"),
         name: Rc::from(ctor_name.as_str()),
@@ -219,6 +231,8 @@ pub(super) fn constructor_stmt(
 /// Ignored instance variable names (Java
 /// `ignoredInstanceVariableNames` build).
 pub(super) fn ignored_instance_variable_names(
+    abc: &Abc,
+    instance: &ash_abc_core::structured::Instance,
     convert_data: &ConvertData,
     pool: &Avm2ConstantPool,
     traits: &[ash_abc_core::structured::Trait],
@@ -249,6 +263,7 @@ pub(super) fn ignored_instance_variable_names(
             ));
         }
     }
+    names.extend(inherited_shadow_names(abc, instance, pool));
     names
 }
 

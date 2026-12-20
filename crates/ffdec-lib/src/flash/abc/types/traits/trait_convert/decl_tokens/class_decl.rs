@@ -110,7 +110,8 @@ pub fn class_trait_stmt(
         let body = initializer_body(abc, body_rc, cached, fully_qualified_names);
         members.push(Stmt::As3InlineBody(Box::new(body)));
     }
-    let ignored_vars = ignored_instance_variable_names(convert_data, &pool, &instance.traits);
+    let ignored_vars =
+        ignored_instance_variable_names(abc, &instance, convert_data, &pool, &instance.traits);
     members.extend(traits_stmts(
         &instance.traits,
         &[TraitKindFilter::SlotConst],
@@ -133,6 +134,7 @@ pub fn class_trait_stmt(
             &instance,
             iinit_rc.as_ref(),
             iinit_cached.as_ref(),
+            convert_data,
             fully_qualified_names,
         ));
     }

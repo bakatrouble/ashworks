@@ -236,7 +236,8 @@ pub fn class_trait_to_string(
     }
 
     // Instance variables.
-    let ignored_vars = ignored_instance_variable_names(convert_data, &pool, &instance.traits);
+    let ignored_vars =
+        ignored_instance_variable_names(abc, &instance, convert_data, &pool, &instance.traits);
     traits_to_string(
         writer,
         &instance.traits,
@@ -256,13 +257,27 @@ pub fn class_trait_to_string(
 
     // Instance initializer (constructor).
     if !is_interface && !convert_data.prepass {
+        // Shadowed traits emit no declaration, so a promoted
+        // subclass initializer is reinserted right after the
+        // `super()` call (mirrors `decl_tokens::class_setup`).
+        let ctor_items: Option<crate::ir::Body> = iinit_cached.as_ref().map(|cached| {
+            let mut items = cached.body.clone();
+            let reinserts = crate::flash::abc::types::traits::trait_convert::decl_tokens::shadow::shadow_reinsert_stmts(
+                abc, &instance, convert_data, &pool,
+            );
+            crate::flash::abc::types::traits::trait_convert::decl_tokens::shadow::insert_after_super_call(
+                &mut items.stmts,
+                reinserts,
+            );
+            items
+        });
         write_constructor(
             writer,
             abc,
             &pool,
             &instance,
             iinit.as_ref(),
-            iinit_cached.as_ref().map(|cached| &cached.body),
+            ctor_items.as_ref(),
             iinit_cached.as_ref().map(|cached| &cached.local_reg_names),
             swf_version,
             script_index,
@@ -349,6 +364,8 @@ pub fn class_trait_to_string(
 /// Ignored instance variable names (Java
 /// `ignoredInstanceVariableNames` build).
 fn ignored_instance_variable_names(
+    abc: &Abc,
+    instance: &ash_abc_core::structured::Instance,
     convert_data: &ConvertData,
     pool: &Avm2ConstantPool,
     traits: &[Trait],
@@ -372,5 +389,10 @@ fn ignored_instance_variable_names(
             names.push(plain_name(pool, trait_, false));
         }
     }
+    names.extend(
+        crate::flash::abc::types::traits::trait_convert::decl_tokens::shadow::inherited_shadow_names(
+            abc, instance, pool,
+        ),
+    );
     names
 }

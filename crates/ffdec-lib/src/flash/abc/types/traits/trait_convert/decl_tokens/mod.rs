@@ -17,4 +17,6 @@ pub mod pack;
 
 pub mod class_setup;
 
+pub mod shadow;
+
 pub mod items;
