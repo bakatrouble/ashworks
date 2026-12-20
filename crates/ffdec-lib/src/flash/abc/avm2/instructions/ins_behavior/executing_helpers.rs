@@ -185,21 +185,32 @@ fn search_slot_name_inner(
             None
         };
 
-    if let Some(traits) = traits {
-        for trait_ in traits {
-            if is_slot_const_trait(trait_)
-                && (multi_name_index == -1
-                    || i32::try_from(trait_.name).unwrap_or(i32::MAX) == multi_name_index)
-                && i32::try_from(trait_.slot_or_disp).unwrap_or(i32::MIN) == slot_index
-            {
-                return (
-                    Some(i32::try_from(trait_.name).unwrap_or(i32::MAX)),
-                    Some(obj.clone_box()),
-                );
-            }
-        }
+    if let Some(traits) = traits
+        && let Some(trait_) = resolved_slot_trait(traits, slot_index)
+        && is_slot_const_trait(trait_)
+        && (multi_name_index == -1
+            || i32::try_from(trait_.name).unwrap_or(i32::MAX) == multi_name_index)
+    {
+        return (
+            Some(i32::try_from(trait_.name).unwrap_or(i32::MAX)),
+            Some(obj.clone_box()),
+        );
     }
     (None, None)
+}
+
+/// Slot trait at `slot_index` under AVM runtime slot
+/// assignment: explicit ids kept, id 0 takes the
+/// smallest free positive id in trait order (Adobe ASC
+/// emits method-body captured-var traits with id 0;
+/// `sloppy_warnings::trait_scan::resolved_slots`).
+fn resolved_slot_trait(
+    traits: &[ash_abc_core::structured::Trait],
+    slot_index: i32,
+) -> Option<&ash_abc_core::structured::Trait> {
+    let id = u32::try_from(slot_index).ok()?;
+    let resolved = crate::flash::abc::sloppy_warnings::trait_scan::resolved_slots(traits);
+    resolved.get(&id).map(|(pos, _)| &traits[*pos])
 }
 
 /// Java slot type lookup (GetSlotIns/GetGlobalSlotIns):
@@ -221,19 +232,15 @@ pub fn slot_type_of(
         && let Some(body) = ctx.method_body.as_deref()
         && let Some(constants) = &ctx.local_data.constants_avm2
     {
-        for trait_ in &body.traits {
-            if is_slot_const_trait(trait_)
-                && i32::try_from(trait_.slot_or_disp).unwrap_or(i32::MIN) == slot_index
-            {
-                if let Some(ty) = super::multiname_to_type::multiname_to_type(
-                    constants,
-                    &ctx.local_data.used_deobfuscations,
-                    i32::try_from(trait_.type_or_target).unwrap_or(i32::MAX),
-                ) {
-                    return ty;
-                }
-                break;
-            }
+        if let Some(trait_) = resolved_slot_trait(&body.traits, slot_index)
+            && is_slot_const_trait(trait_)
+            && let Some(ty) = super::multiname_to_type::multiname_to_type(
+                constants,
+                &ctx.local_data.used_deobfuscations,
+                i32::try_from(trait_.type_or_target).unwrap_or(i32::MAX),
+            )
+        {
+            return ty;
         }
     }
     TypeItem::unbounded_boxed()
