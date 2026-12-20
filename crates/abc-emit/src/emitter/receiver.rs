@@ -74,6 +74,20 @@ impl super::Emitter<'_> {
         self.active_facts.as_ref()?.ident_uses.as_ref()?.get(&node)
     }
 
+    /// Declared type of a local-site ident fact: outer `Some` =
+    /// fact present at a Local/Param/Activation site, inner value
+    /// the recorded declared type (`None` = untyped binding).
+    /// `None` overall = no usable fact (keep the derivation).
+    pub(super) fn fact_local_type(&self, e: &A::Expr) -> Option<Option<A::TypeRef>> {
+        let fact = self.fact_for(e.id)?;
+        match fact.site {
+            IdentSite::Local | IdentSite::Param | IdentSite::Activation => {
+                Some(fact.declared.clone())
+            }
+            _ => None,
+        }
+    }
+
     /// Drain the receiver-lookup trace recorded so far.
     pub fn take_lookup_log(&mut self) -> Vec<RecvLookup> {
         std::mem::take(&mut *self.lookup_log.borrow_mut())

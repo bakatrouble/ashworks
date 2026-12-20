@@ -129,14 +129,28 @@ impl super::Emitter<'_> {
     }
 
     /// Convert the stack top for a store into a typed local (no-op for
-    /// untyped/dynamic locals and unknown names).
-    pub(super) fn convert_local(&mut self, fr: &mut Frame, name: &str) {
-        if let Some(ty) = fr.local_types.get(name).cloned() {
-            self.convert_to_type(fr, &ty);
-        } else if fr.locals.contains_key(name) || fr.act_slot_map.contains_key(name) {
-            // `*`/untyped declared locals still check the store type:
-            // the reference emits `coerce_a` (verified on assign/incr).
-            fr.op0(OP_COERCE_A, 0);
+    /// untyped/dynamic locals and unknown names). Ident facts first
+    /// for local-site targets (FLEX-341 S3); derivation otherwise.
+    pub(super) fn convert_local(&mut self, fr: &mut Frame, target: &A::Expr) {
+        let A::ExprKind::Ident(name) = &target.kind else {
+            return;
+        };
+        match self.fact_local_type(target) {
+            Some(Some(ty)) => self.convert_to_type(fr, &ty),
+            Some(None) => {
+                if fr.locals.contains_key(name) || fr.act_slot_map.contains_key(name) {
+                    fr.op0(OP_COERCE_A, 0);
+                }
+            }
+            None => {
+                if let Some(ty) = fr.local_types.get(name).cloned() {
+                    self.convert_to_type(fr, &ty);
+                } else if fr.locals.contains_key(name) || fr.act_slot_map.contains_key(name) {
+                    // `*`/untyped declared locals still check the store type:
+                    // the reference emits `coerce_a` (verified on assign/incr).
+                    fr.op0(OP_COERCE_A, 0);
+                }
+            }
         }
     }
 
@@ -145,17 +159,24 @@ impl super::Emitter<'_> {
     /// into a top-level ternary RHS for its branch conversions.
     pub(super) fn assign_expected_ty(&self, fr: &Frame, target: &A::Expr) -> A::TypeRef {
         match &target.kind {
-            A::ExprKind::Ident(name) => fr
-                .local_types
-                .get(name)
-                .cloned()
-                .or_else(|| {
-                    fr.act_slot_list
-                        .iter()
-                        .find(|s| &s.name == name)
-                        .and_then(|s| s.ty.clone())
-                })
-                .unwrap_or_else(|| Self::star_ty(target)),
+            // Ident facts first for local-site targets (S3);
+            // untyped local-site bindings read as `*` like the
+            // derivation's slot fallback.
+            A::ExprKind::Ident(name) => match self.fact_local_type(target) {
+                Some(Some(ty)) => ty,
+                Some(None) => Self::star_ty(target),
+                None => fr
+                    .local_types
+                    .get(name)
+                    .cloned()
+                    .or_else(|| {
+                        fr.act_slot_list
+                            .iter()
+                            .find(|s| &s.name == name)
+                            .and_then(|s| s.ty.clone())
+                    })
+                    .unwrap_or_else(|| Self::star_ty(target)),
+            },
             A::ExprKind::Member { base, selector } if matches!(base.kind, A::ExprKind::This) => {
                 match &selector.kind {
                     A::SelectorKind::Name(n) => {
@@ -196,11 +217,11 @@ impl super::Emitter<'_> {
                 } else if let Some(&slot) = fr.act_slot_map.get(name) {
                     fr.op1(OP_GETSCOPEOBJECT, fr.act_depth, 1);
                     self.gen_rhs(fr, target, value, keep)?;
-                    self.convert_local(fr, name);
+                    self.convert_local(fr, target);
                     fr.op1(OP_SETSLOT, slot, -2);
                 } else if let Some(&r) = fr.locals.get(name) {
                     self.gen_rhs(fr, target, value, keep)?;
-                    self.convert_local(fr, name);
+                    self.convert_local(fr, target);
                     fr.setlocal(r);
                 } else {
                     let shape = self.bare_store_shape(name);

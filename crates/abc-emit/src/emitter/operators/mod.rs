@@ -65,7 +65,7 @@ impl super::Emitter<'_> {
             fr.op0(OP_DUP, 1);
             let t = fr.tmp();
             fr.setlocal(t);
-            self.convert_local(fr, name);
+            self.convert_local(fr, target);
             fr.op1(OP_SETSLOT, slot, -2);
             fr.getlocal(t);
             fr.asm.u8(OP_KILL);
@@ -84,7 +84,7 @@ impl super::Emitter<'_> {
         if let A::ExprKind::Ident(name) = &target.kind
             && fr.locals.contains_key(name)
         {
-            self.convert_local(fr, name);
+            self.convert_local(fr, target);
         }
         let t = fr.tmp();
         fr.setlocal(t);

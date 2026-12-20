@@ -52,14 +52,14 @@ impl super::Emitter<'_> {
                 self.gen_value_expected(fr, value, Some(Self::star_ty(value)))?;
                 Self::emit_assign_op(fr, op);
                 fr.sd(-1);
-                self.convert_local(fr, name);
+                self.convert_local(fr, target);
                 fr.op1(OP_SETSLOT, slot, -2);
             } else if let Some(&r) = fr.locals.get(name) {
                 fr.getlocal(r);
                 self.gen_value_expected(fr, value, Some(Self::star_ty(value)))?;
                 Self::emit_assign_op(fr, op);
                 fr.sd(-1);
-                self.convert_local(fr, name);
+                self.convert_local(fr, target);
                 fr.setlocal(r);
             } else {
                 let shape = self.bare_store_shape(name);

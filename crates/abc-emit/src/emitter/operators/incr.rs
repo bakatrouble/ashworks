@@ -60,7 +60,7 @@ impl super::super::Emitter<'_> {
             fr.op1(OP_GETSLOT, slot, 0);
             fr.op0(Self::incr_op(op, is_int), 0);
             fr.op0(OP_DUP, 1);
-            self.convert_local(fr, name);
+            self.convert_local(fr, operand);
             fr.op1(OP_GETSCOPEOBJECT, fr.act_depth, 1);
             fr.op0(OP_SWAP, 0);
             fr.op1(OP_SETSLOT, slot, -2);
@@ -72,7 +72,7 @@ impl super::super::Emitter<'_> {
             fr.getlocal(r);
             fr.op0(Self::incr_op(op, Self::is_int_local(fr, name)), 0);
             fr.op0(OP_DUP, 1);
-            self.convert_local(fr, name);
+            self.convert_local(fr, operand);
             fr.setlocal(r);
             return Ok(());
         }
@@ -98,7 +98,7 @@ impl super::super::Emitter<'_> {
             }
             fr.op0(OP_DUP, 1);
             fr.op0(Self::incr_op(op, is_int), 0);
-            self.convert_local(fr, name);
+            self.convert_local(fr, operand);
             fr.op1(OP_GETSCOPEOBJECT, fr.act_depth, 1);
             fr.op0(OP_SWAP, 0);
             fr.op1(OP_SETSLOT, slot, -2);
@@ -114,7 +114,7 @@ impl super::super::Emitter<'_> {
             }
             fr.op0(OP_DUP, 1);
             fr.op0(Self::incr_op(op, is_int), 0);
-            self.convert_local(fr, name);
+            self.convert_local(fr, operand);
             fr.setlocal(r);
             return Ok(());
         }
@@ -140,7 +140,7 @@ impl super::super::Emitter<'_> {
             if is_int {
                 fr.op0(OP_CONVERT_I, 0);
             } else {
-                self.convert_local(fr, name);
+                self.convert_local(fr, operand);
             }
             fr.op1(OP_GETSCOPEOBJECT, fr.act_depth, 1);
             fr.op0(OP_SWAP, 0);
@@ -156,7 +156,7 @@ impl super::super::Emitter<'_> {
             if is_int {
                 fr.op0(OP_CONVERT_I, 0);
             } else {
-                self.convert_local(fr, name);
+                self.convert_local(fr, operand);
             }
             fr.setlocal(r);
             return Ok(());
