@@ -385,7 +385,7 @@ fn report_def_name_keeps_relative_source_path_package() {
 #[test]
 fn report_def_name_keeps_declared_package_that_is_not_full_source_path() {
     assert_eq!(
-        report_def_name("/home/user/proj/src/main/App.as", "main.App"),
+        report_def_name("/proj/src/main/App.as", "main.App"),
         "main:App"
     );
     assert_eq!(report_def_name("/src/comps/W.mxml", "comps.W"), "comps:W");
