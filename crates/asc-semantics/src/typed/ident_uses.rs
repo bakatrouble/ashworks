@@ -1,4 +1,4 @@
-//! Per-point declared-type facts for identifier uses (FLEX-341,
+//! Per-point declared-type facts for identifier uses (
 //! receiver facts S1 — evidence only).
 //!
 //! The emitter re-derives the declared type of every identifier
@@ -8,11 +8,10 @@
 //! emitter's table holds at that point, replicating its seeding
 //! rules exactly (frame-entry first-non-null seeds — an untyped
 //! first declaration adopts a later typed redeclaration's typeref,
-//! FLEX-344 — typed declarations overwrite, untyped redeclarations
+//!  — typed declarations overwrite, untyped redeclarations
 //! never clear, catch parameters seeded at the Catch site
-//! (FLEX-342), script vars seeded into the script frame
-//! (FLEX-343, `$init` uses only) — see the design doc §1/§7 for
-//! the ASC comparison). Flow narrowing from
+//! script vars seeded into the script frame
+//! (`$init` uses only). Flow narrowing from
 //! assignments is never applied. Unresolved names fall back to
 //! the enclosing class's member declaration (bare-member shape),
 //! then to no binding.
@@ -68,7 +67,7 @@ pub struct IdentUse {
 
 impl Resolver {
     /// Per-point declared-type facts for every identifier use in
-    /// the collected programs (FLEX-341 S1; additive). Walk order:
+    /// the collected programs (additive). Walk order:
     /// packages then outside-package statements per file (absorbed
     /// into one script frame when a single package carries them,
     /// mirroring the emitter).

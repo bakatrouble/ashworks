@@ -208,7 +208,7 @@ impl Resolver {
                 CallKind::Method => None,
             };
             let resolved = resolved_qname.as_deref().map(flex_ids::QName::parse_any);
-            // FLEX-328: a bare call whose innermost binding is the
+            // a bare call whose innermost binding is the
             // global builtin binding publishes its intrinsic kind;
             // shadowed (local/member/top-level) callees stay `None`.
             let builtin = if kind == CallKind::Bare

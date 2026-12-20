@@ -1,5 +1,5 @@
 //! Per-point ident walker state, class index and activation scan
-//! (FLEX-341 S1; fact shape in `ident_uses`, statement/expression
+//! (fact shape in `ident_uses`, statement/expression
 //! walks in `ident_walk_stmt`/`ident_walk_expr`).
 
 use asc_parser::ast as A;
@@ -255,7 +255,7 @@ impl Walker {
 
     /// Whether the innermost frame is a script frame (script-level
     /// function/namespace names are not recorded; script `var`s are
-    /// seeded into the script frame like any frame's vars, FLEX-343).
+    /// seeded into the script frame like any frame's vars).
     pub(crate) fn in_script_frame(&self) -> bool {
         self.frames
             .last()
@@ -267,7 +267,7 @@ impl Walker {
     }
 
     /// Whether the innermost frame carries a typed entry for
-    /// `name` (FLEX-344: untyped param entries still adopt seeds).
+    /// `name` (untyped param entries still adopt seeds).
     pub(crate) fn frame_has_typed(&self, name: &str) -> bool {
         self.frames
             .last()
@@ -277,7 +277,7 @@ impl Walker {
     /// Declaration-point insert mirroring `gen_var_decl`: only a
     /// non-`*` annotation overwrites the entry; untyped/`*`
     /// redeclarations never clear it. Script frames insert too
-    /// (FLEX-343: `emit_script_var` seeds `$init` receivers).
+    /// (`emit_script_var` seeds `$init` receivers).
     pub(crate) fn insert_var(&mut self, b: &A::VarBinding) {
         if let Some(ty) = declared_ty(b.ty.as_ref()) {
             let site = self.var_site();
@@ -285,7 +285,7 @@ impl Walker {
         }
     }
 
-    /// Script-frame entry seeds (FLEX-343): first non-`*` typeref
+    /// Script-frame entry seeds: first non-`*` typeref
     /// per name over direct `var` items, mirroring `emit_script`.
     /// Nested-function uses keep the member/none fallback.
     pub(crate) fn seed_script_vars(&mut self, stmts: &[&A::Stmt]) {

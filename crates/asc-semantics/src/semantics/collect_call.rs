@@ -1,5 +1,5 @@
 //! Semantics: collection: call/callee and qualified-name walks
-//! (split from `collect_expr.rs` for the line cap; FLEX-291 S1).
+//! (split from `collect_expr.rs` for the line cap;).
 use super::collect_visit::CollectVisitor;
 use super::core::{Use, UseKind};
 use super::super_context::SuperPos;

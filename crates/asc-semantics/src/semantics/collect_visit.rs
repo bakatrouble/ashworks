@@ -1,4 +1,4 @@
-//! Semantics: collection visitor hub (FLEX-291 S1). The hand-written
+//! Semantics: collection visitor hub. The hand-written
 //! `collect_*` recursion across `collect_stmt`/`collect_expr`/
 //! `collect_decl`/`collect_ctrl`/`collect_assign`/`collect_load`/
 //! `collect_interface` is now inherent methods on [`CollectVisitor`]
@@ -24,7 +24,7 @@ pub(crate) struct CollectVisitor<'r> {
     /// Dotted name of the class whose direct import members are being
     /// collected (`None` at every other site); stamped onto the
     /// recorded import uses so the typed facts can tell class-body
-    /// imports from package imports (FLEX-330).
+    /// imports from package imports.
     pub(crate) class_body: Option<String>,
 }
 

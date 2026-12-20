@@ -1,4 +1,4 @@
-//! Semantics: source-provider entry point (FLEX-332).
+//! Semantics: source-provider entry point.
 //!
 //! `Resolver::add_source` takes a parsed tree; embedders and
 //! tests that start from source *text* stage that text behind
@@ -12,7 +12,7 @@ use flex_source::SourceProvider;
 
 impl Resolver {
     /// Load `path` through `provider`, parse it, and add it as one
-    /// compilation unit (the FLEX-332 source seam: tests and
+    /// compilation unit (the source seam: tests and
     /// embedders such as `flex-lsp` stage sources behind a
     /// [`SourceProvider`] instead of reading files by hand).
     ///

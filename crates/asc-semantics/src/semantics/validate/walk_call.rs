@@ -23,7 +23,7 @@ impl Walker<'_, '_> {
                     self.check_arity(&sig, nargs, args, name, callee.span);
                     return;
                 }
-                // Table-driven builtin arity (FLEX-328): no user
+                // Table-driven builtin arity: no user
                 // signature and no local binding — a name imported
                 // into this file also shadows the global builtin
                 // (text scan: the walker tables carry no import list).

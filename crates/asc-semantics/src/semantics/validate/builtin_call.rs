@@ -1,4 +1,4 @@
-//! Validate walker: table-driven builtin arity (FLEX-328).
+//! Validate walker: table-driven builtin arity.
 //!
 //! Split from `walk_call` for the 400-line layout cap; verdicts read
 //! `BUILTIN_CALLS` (`typed::builtin_calls`) with the same texts and
@@ -13,7 +13,7 @@ use crate::typed::builtin_calls::ArityViolation;
 use super::walk::Walker;
 
 impl Walker<'_, '_> {
-    /// Table-driven builtin arity (`BUILTIN_CALLS`, FLEX-328): same
+    /// Table-driven builtin arity (`BUILTIN_CALLS`): same
     /// texts and spans as `check_arity`
     /// (`ConstantEvaluator.java:2182-2197`).
     pub(crate) fn check_builtin_arity(

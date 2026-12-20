@@ -1,4 +1,4 @@
-//! FLEX-164 cfgap4 follow-up: `as`/`is`/`instanceof` over qualified
+//!  cfgap4 follow-up: `as`/`is`/`instanceof` over qualified
 //! config types. Parser-phase Access outcomes (both parsers, exact
 //! diagnostics) and semantics-phase strict-gated coercion
 //! (`ConstantEvaluator.java:1782-1787`, `Context.java:765-788`),
@@ -44,16 +44,16 @@ fn init_err() -> ParseError {
 fn assert_both_err_exact(src: &str, defines: &[(String, String)], expected: Vec<ParseError>) {
     let hand = parse_all_with_defines(src, defines).expect_err("handwritten must reject");
     assert_eq!(hand, expected, "handwritten diagnostics for {src:?}");
-    let spike = parse_all_with_defines(src, defines).expect_err("chumsky must reject");
-    assert_eq!(spike, expected, "chumsky diagnostics for {src:?}");
+    let chumsky = parse_all_with_defines(src, defines).expect_err("chumsky must reject");
+    assert_eq!(chumsky, expected, "chumsky diagnostics for {src:?}");
 }
 
 fn assert_both_ok(src: &str, defines: &[(String, String)]) {
     let hand = parse_all_with_defines(src, defines)
         .unwrap_or_else(|e| panic!("handwritten rejected {src:?}: {e:?}"));
-    let spike = parse_all_with_defines(src, defines)
+    let chumsky = parse_all_with_defines(src, defines)
         .unwrap_or_else(|e| panic!("chumsky rejected {src:?}: {e:?}"));
-    assert_eq!(spike, hand, "AST mismatch for {src:?}");
+    assert_eq!(chumsky, hand, "AST mismatch for {src:?}");
 }
 
 #[test]

@@ -1,4 +1,4 @@
-//! Namespace facts (FLEX-341 S0): top-level `NamespaceFact` rows
+//! Namespace facts: top-level `NamespaceFact` rows
 //! and per-class `ns_defs` defaults, mirroring the emitter's
 //! `index.rs` side tables.
 

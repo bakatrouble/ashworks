@@ -283,7 +283,7 @@ impl Resolver {
 
 /// Whether a typed `return <value>;` exists outside nested function bodies
 /// (a closure's return is not the outer function's). Visitor form of the
-/// former `returns_value` recursion (FLEX-291 S1): descends statement
+/// former `returns_value` recursion: descends statement
 /// structure only — never into expressions, so a nested closure's return
 /// (inside a `var` initializer or condition) does not count, exactly as
 /// the hand walk behaved.

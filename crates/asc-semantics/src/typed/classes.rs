@@ -1,4 +1,4 @@
-//! Class/interface index facts for the lowering (FLEX-330,
+//! Class/interface index facts for the lowering (
 //! Rascal-comparison R5, classes slice).
 //!
 //! The resolver's package tables already index every class and
@@ -75,12 +75,12 @@ pub struct ClassFact {
     pub members: Vec<MemberFact>,
     pub span: Span,
     /// Defined outside any `package` block (a program statement);
-    /// serialized only when true (additive, FLEX-330 census slice:
-    /// the cross-unit census covers packaged definitions only).
+    /// serialized only when true (additive: the cross-unit census
+    /// covers packaged definitions only).
     #[serde(default, skip_serializing_if = "is_false")]
     pub outside_package: bool,
     /// Class-body `namespace` definitions with their resolved
-    /// defaults, in member order (additive, FLEX-341: the rows of
+    /// defaults, in member order (additive, the rows of
     /// the emitter's `class_ns_defs` table for this class; empty
     /// for interfaces and namespace-free classes).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -178,7 +178,7 @@ impl Resolver {
                     .is_some_and(|nodes| nodes.contains(&node))
         };
         // Class-body namespace defaults per top-level definition
-        // (FLEX-341; keyed by the same node ids as the records).
+        // (keyed by the same node ids as the records).
         let ns_defs = self.top_level_class_ns_defs();
         // Project the per-definition collection records (which
         // cover outside-`package` definitions and duplicates the

@@ -218,7 +218,7 @@ pub struct Resolver {
     pub(crate) implicit_globals: HashSet<(ScopeId, Symbol)>,
     /// `compiler.strict` (ASC `-strict`): undefined calls are errors;
     /// off, only the type-table error remains. Off by default so the
-    /// single-file spike resolver keeps its open-world shape.
+    /// single-file resolver keeps its open-world shape.
     pub(crate) strict: bool,
     /// Folded `-define` const types for cast interception.
     pub(crate) config_cast_types: HashMap<(String, String), &'static str>,
@@ -248,7 +248,7 @@ pub struct Resolver {
     /// Class-level `var`/`const` definitions for the inherited-conflict
     /// check (`FlowAnalyzer.java:3324-3448`).
     pub(crate) class_vars: Vec<super::inherit_provider::ClassVarRec>,
-    /// Every class/interface definition as collected (FLEX-330
+    /// Every class/interface definition as collected (
     /// facts source; see `inherit_provider::ClassNodeRec`).
     pub(crate) class_nodes: Vec<super::inherit_provider::ClassNodeRec>,
     /// Class-member `var`/`const` initializers keyed by node

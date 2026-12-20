@@ -1,4 +1,4 @@
-//! Expression walks for the per-point ident walker (FLEX-341 S1).
+//! Expression walks for the per-point ident walker.
 
 use asc_parser::ast as A;
 

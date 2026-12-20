@@ -1,5 +1,5 @@
 //! Unit tests for `asc-semantics` (public API only; moved out of `src/` per the
-//! layout rules; split from `asc-parser`/`asc-semantics` in FLEX-287).
+//! layout rules; split from `asc-parser`/`asc-semantics`).
 //!
 //! Each topic file covers one source module through the public API only.
 

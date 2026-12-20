@@ -208,7 +208,7 @@ impl Resolver {
                 return;
             }
         }
-        // Table-driven builtin arity (FLEX-328): a bare call with no
+        // Table-driven builtin arity: a bare call with no
         // user signature — locals shadow, class/top-level signatures
         // win via `params` above, named imports shadow the global —
         // checks against `BUILTIN_CALLS` when it names an intrinsic.
@@ -298,7 +298,7 @@ impl Resolver {
         }
     }
 
-    /// Table-driven builtin arity (`BUILTIN_CALLS`, FLEX-328): same
+    /// Table-driven builtin arity (`BUILTIN_CALLS`): same
     /// texts, spans, and codes as [`Self::check_arg_count`]
     /// (`ConstantEvaluator.java:2182-2197`), strict-gated the same way.
     fn check_builtin_arity(

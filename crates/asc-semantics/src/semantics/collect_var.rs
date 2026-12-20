@@ -1,5 +1,5 @@
 //! Semantics: collection: var/namespace declarations (split from
-//! `collect_stmt.rs` for the line cap; FLEX-291 S1 visitor port).
+//! `collect_stmt.rs` for the line cap; visitor port).
 use super::collect_visit::CollectVisitor;
 use super::core::UseKind;
 use super::symbols::{BindingKind, ItemInfo, ScopeKind};

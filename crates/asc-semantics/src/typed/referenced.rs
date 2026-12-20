@@ -1,5 +1,4 @@
-//! Referenced-names census fact (FLEX-341, emitter facts
-//! residuals section 4).
+//! Referenced-names census fact (emitter-fact residuals).
 //!
 //! The forward-reference census the driver matches against other
 //! units' definitions is a purely syntactic name census: bare

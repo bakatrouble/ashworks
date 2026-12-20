@@ -1,4 +1,4 @@
-//! Dotted-chain scope diagnosis (FLEX-28 gap 9): a dotted chain
+//! Dotted-chain scope diagnosis (gap 9): a dotted chain
 //! resolves only when its definition is in scope in this file
 //! (exact/wildcard import, same-package rule, same-program
 //! definition) — catalog knowledge alone never puts a package in

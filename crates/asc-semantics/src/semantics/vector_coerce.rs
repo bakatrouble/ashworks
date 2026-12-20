@@ -1,7 +1,7 @@
 //! Semantics: Vector-family type helpers for the coercion walk
 //! (`Context.coerce` Vector arms, `Context.java:765-795`).
 //!
-//! Structured on [`TypeRef`] (FLEX-294 S4): family membership and
+//! Structured on [`TypeRef`]: family membership and
 //! element extraction read the apply shape directly; printed
 //! diagnostic forms render from the structured value. The
 //! `&str` entry points parse the printed form once at the boundary

@@ -27,7 +27,7 @@
 //! delegation, `ContextStatics` AVM1/AVM2 switching, `Names`/
 //! `Multinames` map internals, `ByteList`, number-constant value
 //! objects) has no direct Rust API — recorded in
-//! `docs/workflow/probe-adaptation.md`. Number-literal classification
+//! . Number-literal classification
 //! lives in the `abc` emitter and is tested there.
 
 use asc_parser::ast::StmtKind;
@@ -118,7 +118,7 @@ fn package_class_and_global_scopes_coexist() {
     // GlobalBuilder analog: script-level (no package wrapper) code
     // resolves its own globals without diagnostics. (The finished
     // `Resolution` exposes no global-scope package table to census —
-    // recorded gap in docs/workflow/probe-adaptation.md.)
+    // recorded gap)
     let resolution = resolve_files(&[(
         "G.as",
         r"
@@ -154,7 +154,7 @@ fn inherited_member_resolves_across_files() {
     ";
     // (A bare cross-file inherited *method* call is a recorded gap:
     // method checks trust only the use's own file, so `helper()`
-    // errors "possibly undefined method" — see probe-adaptation.md.
+    // errors "possibly undefined method".
     // The inherited slot read/write below is the base-walk arm.)
     let sub = r"
         package demo {
@@ -226,7 +226,7 @@ fn parameterized_types_keep_apply_form_on_bindings() {
     // `Vector.<Vector.<int>>`) keep their type arguments on the
     // binding's type expression, printed in apply form. (The typed
     // lowering's declared/flow strings currently drop the arguments
-    // — recorded gap in docs/workflow/probe-adaptation.md.)
+    // — recorded gap)
     let program = parse(
         r"
             function f():void {

@@ -1,5 +1,5 @@
-//! Table-driven builtin-call facts (FLEX-328, R3 of
-//! `docs/workflow/rascal-vs-flex-architecture.md` §10).
+//! Table-driven builtin-call facts (R3 of
+//!).
 //!
 //! [`BUILTIN_CALLS`] inventories the compiler-known top-level intrinsics
 //! with fixed signatures: bare-call arity bounds and the lowering

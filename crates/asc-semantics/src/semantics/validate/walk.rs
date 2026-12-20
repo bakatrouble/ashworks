@@ -8,7 +8,7 @@ use super::checks::FileChecks;
 use super::tables::simple_name;
 
 /// Statement/expression walker carrying locals + class context.
-/// Ported onto `asc_parser::visit::Visit` in FLEX-291 S1 (formerly
+/// Ported onto `asc_parser::visit::Visit` in  (formerly
 /// hand-written `stmt`/`expr` recursion); the `package` threaded
 /// through the old signatures is now a field set by the entry point.
 pub(crate) struct Walker<'a, 'b> {

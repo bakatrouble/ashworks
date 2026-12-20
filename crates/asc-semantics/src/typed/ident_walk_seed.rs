@@ -1,5 +1,5 @@
 //! Frame-entry seed collectors for the per-point ident walker
-//! (FLEX-341 S1; mirroring the emitter's hoisted-var and
+//! (mirroring the emitter's hoisted-var and
 //! activation-slot collection orders).
 
 use asc_parser::ast as A;
@@ -22,7 +22,7 @@ fn push_seed(
     }
 }
 
-/// Typed-only var seed (FLEX-344): the slot-global final typeref is
+/// Typed-only var seed: the slot-global final typeref is
 /// the first non-`*` typeref per name, so an untyped/`*` declaration
 /// neither seeds nor occupies the name — a later typed redeclaration
 /// still seeds from frame entry.
@@ -70,7 +70,7 @@ fn seed_bindings_act(
 
 /// First typed (non-`*`) `var` types in encounter order
 /// (register-mode hoisted seeds, mirroring `collect_hoisted_vars`
-/// scope and its first-non-null adoption, FLEX-344: function-scoped
+/// scope and its first-non-null adoption, function-scoped
 /// vars/for/for-in bindings, nested function and class bodies
 /// excluded).
 pub(crate) fn collect_first_var_tys(stmts: &[A::Stmt]) -> Vec<SeedEntry> {
@@ -137,7 +137,7 @@ pub(crate) fn collect_first_var_tys(stmts: &[A::Stmt]) -> Vec<SeedEntry> {
 /// Activation-slot seeds in slot order (params, then top-level
 /// bindings, then nested bindings in encounter order; first typed
 /// declaration wins per name — untyped vars adopt later typed
-/// redeclarations and untyped params adopt typed vars, FLEX-344;
+/// redeclarations and untyped params adopt typed vars;
 /// named function declarations occupy their name with no type),
 /// mirroring `collect_act_slots`.
 #[expect(

@@ -1,5 +1,5 @@
 //! `asc-semantics`: semantic passes over the `asc-parser` AST
-//! (split from `asc-frontend` in FLEX-287).
+//! (split from `asc-frontend`).
 //!
 //! [`semantics::Resolver`] — scopes, import resolution,
 //! class/interface/namespace symbol tables, flow typing, and the
@@ -15,7 +15,7 @@
 //! generation lives in `abc-emit`.
 //!
 //! Source loading goes through the shared [`SourceProvider`]
-//! seam (`flex-source`, FLEX-332): embedders and tests stage
+//! seam (`flex-source`): embedders and tests stage
 //! sources in memory or on disk and feed them with
 //! [`semantics::Resolver::add_source_from_provider`]; the
 //! string/`Program` form ([`semantics::Resolver::add_source`])

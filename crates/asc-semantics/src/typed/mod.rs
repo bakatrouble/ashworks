@@ -66,7 +66,7 @@ pub struct CallSite {
     /// Structured receiver type (written form; full dotted/applied
     /// path where [`Self::receiver_static`] keeps only the short
     /// name). `None` exactly when `receiver_static` is `None`.
-    /// Added in FLEX-294 S4; `receiver_static` is its derived string
+    /// Added in; `receiver_static` is its derived string
     /// view and keeps its v1 meaning.
     pub receiver_ty: Option<TypeRef>,
     /// `None` when the receiver is dynamic (unknown type, `*`, locals
@@ -75,19 +75,19 @@ pub struct CallSite {
     pub receiver_static: Option<String>,
     /// Structured resolved definition name for [`CallKind::Bare`] and
     /// [`CallKind::New`] callees; the typed counterpart of
-    /// `resolved_qname` (added in FLEX-294 S4).
+    /// `resolved_qname` (added).
     pub resolved: Option<QName>,
     /// Resolved definition QName (dotted) for [`CallKind::Bare`] and
     /// [`CallKind::New`] callees, via imports/wildcards/package/catalog.
     /// `None` when unresolvable (the diagnostic side already reported it).
     /// Derived from [`Self::resolved`]; v1 meaning unchanged.
     pub resolved_qname: Option<String>,
-    /// Compiler-known intrinsic this bare call resolves to (FLEX-328):
+    /// Compiler-known intrinsic this bare call resolves to:
     /// [`BuiltinKind::Trace`] for `trace`, the [`BUILTIN_CALLS`] kind
     /// for fixed-arity globals/conversions, `None` for user-defined,
     /// shadowed, member, and `new` callees. Additive-only (v1 fields
     /// above unchanged).
-    // `skip`: the FLEX-326 stage-snapshot goldens stay byte-identical;
+    // `skip`: the stage-snapshot goldens stay byte-identical;
     // the kind is recomputable from `name` via `builtin_calls`.
     #[serde(skip)]
     pub builtin: Option<BuiltinKind>,
@@ -110,7 +110,7 @@ pub struct VarType {
     /// Derived from [`Self::flow_ty`] (its head print form).
     pub flow: String,
     /// Structured declared annotation (the source of truth behind
-    /// [`Self::declared`]; added in FLEX-294 S4).
+    /// [`Self::declared`]; added).
     pub declared_ty: TypeRef,
     /// Structured flow-narrowed type (behind [`Self::flow`]).
     pub flow_ty: TypeRef,
@@ -119,7 +119,7 @@ pub struct VarType {
 /// The typed facts for one unit: everything the lowering needs that is not
 /// already in the AST.
 ///
-/// `Serialize` (FLEX-326) exists for the stage-snapshot harness
+/// `Serialize` exists for the stage-snapshot harness
 /// (`golden-harness`): facts serialize in declaration order with no
 /// maps, so the JSON form is byte-deterministic for a given input.
 /// It is additive only, like the rest of this API.
@@ -130,31 +130,31 @@ pub struct Lowering {
     /// Every variable/parameter/catch binding, in first-declaration order.
     pub vars: Vec<VarType>,
     /// Every `import` statement, in collection (source) order
-    /// (FLEX-330; additive — empty for units without imports).
+    /// (additive — empty for units without imports).
     /// Serialized only when non-empty so import-free units keep
     /// their stage-snapshot shape.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub imports: Vec<ImportFact>,
     /// Every class/interface definition in the unit, in
-    /// emitter-index order (FLEX-330; additive — empty for units
+    /// emitter-index order (additive — empty for units
     /// defining none).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub classes: Vec<ClassFact>,
     /// Every top-level `namespace` definition in the unit, in
-    /// emitter-index order (FLEX-341; additive — empty for units
+    /// emitter-index order (additive — empty for units
     /// defining none). Serialized only when non-empty so
     /// namespace-free units keep their stage-snapshot shape.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub namespaces: Vec<NamespaceFact>,
     /// Every identifier-like name the unit references (bare
     /// identifiers, qualified names, type-expression heads in full
-    /// and short form), sorted and deduped (FLEX-341; additive —
+    /// and short form), sorted and deduped (additive —
     /// empty for reference-free units). The forward-reference
     /// census the driver matches against other units' definitions.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub referenced: Vec<QName>,
     /// Per-point declared-type facts for every identifier use
-    /// (FLEX-341 S1, additive evidence — the emitter does not
+    /// (additive evidence — the emitter does not
     /// consume these yet). Empty for ident-free units.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub ident_uses: Vec<IdentUse>,
@@ -281,11 +281,11 @@ pub struct MemberDetail {
     pub init_null: bool,
     /// Written attribute words in source order, keywords included
     /// (the user-namespace qualifier keeps its written short name;
-    /// additive, FLEX-330 — lets facts consumers reconstruct the
+    /// additive, — lets facts consumers reconstruct the
     /// member's `Attrs` exactly).
     pub attr_words: Vec<String>,
     /// Nested class/interface member (ABC trait kind Class;
-    /// additive, FLEX-330).
+    /// additive).
     pub is_class: bool,
 }
 

@@ -1,4 +1,4 @@
-//! Namespace side-table facts for the lowering (FLEX-341, emitter
+//! Namespace side-table facts for the lowering (emitter
 //! facts residuals S0).
 //!
 //! The emitter's `user_namespaces` / `namespace_values` /

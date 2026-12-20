@@ -148,7 +148,7 @@ fn accessor_type_mismatch_errors_at_both_types() {
 
 #[test]
 fn accessor_mismatch_diagnostics_are_name_sorted() {
-    // FLEX-327 determinism: the getter/setter agreement check
+    //  determinism: the getter/setter agreement check
     // iterates a HashMap internally; diagnostics must come out in
     // accessor-name order (`alpha` before `zeta`, source order is
     // the reverse), getter site before setter site per pair.

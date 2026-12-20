@@ -127,7 +127,7 @@ pub(crate) fn member_details_of(
             }]
         }),
         // Nested class/interface members carry trait kind Class in
-        // the emitter's member index (FLEX-330 facts); the detail
+        // the emitter's member index (facts); the detail
         // shape otherwise stays inert for the inherit checks.
         StmtKind::Class(k) => vec![class_like_detail(
             k.name.to_string(),
@@ -147,7 +147,7 @@ pub(crate) fn member_details_of(
     }
 }
 
-/// Written attribute words in source order (FLEX-330).
+/// Written attribute words in source order.
 fn attr_words_of(attrs: &Attrs) -> Vec<String> {
     attrs.words.iter().map(|w| w.as_str().to_string()).collect()
 }

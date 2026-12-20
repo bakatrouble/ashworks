@@ -1,5 +1,5 @@
 //! Statement/function/class walks for the per-point ident walker
-//! (FLEX-341 S1; state in `ident_walk`).
+//! (state in `ident_walk`).
 
 use asc_parser::ast as A;
 use std::collections::HashMap;
@@ -67,7 +67,7 @@ impl Walker {
         } else {
             for (name, node, ty, _) in collect_first_var_tys(&body) {
                 // First typed seed wins; an untyped entry (e.g. an
-                // untyped parameter, FLEX-344) still adopts it.
+                // untyped parameter) still adopts it.
                 if !self.frame_has_typed(&name)
                     && let Some(ty) = declared_ty(ty.as_ref())
                 {
@@ -286,7 +286,7 @@ impl Walker {
                 self.walk_stmt(body);
                 for catch in catches {
                     // Catch parameters are seeded like parameters
-                    // (FLEX-342; `CatchClauseNode` ->
+                    // (`CatchClauseNode` ->
                     // `ParameterNode` typeref in the reference): the
                     // handler body resolves the parameter at the
                     // Catch site, shadowing any same-name binding,

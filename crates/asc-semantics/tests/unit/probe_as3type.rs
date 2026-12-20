@@ -5,7 +5,7 @@
 //! the set. The Rust analogue is `Resolver::multi_name_uses`
 //! (kind `Inheritance`). The baseless `:Object` synthesis
 //! (`:168-171,289-292`) and colon-qualified source bases have no
-//! Rust equivalent — recorded in `docs/workflow/probe-adaptation.md`.
+//! Rust equivalent — recorded in.
 
 use asc_parser::parser::parse;
 use asc_semantics::semantics::{DepKind, Resolver};

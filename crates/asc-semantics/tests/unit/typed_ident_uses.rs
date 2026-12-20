@@ -1,4 +1,4 @@
-//! Per-point declared-type ident facts (FLEX-341 S1): declared-only
+//! Per-point declared-type ident facts: declared-only
 //! rule — parameters, most-recent preceding declaration, no flow
 //! narrowing from assignments, catch/captured/member sites.
 
@@ -91,7 +91,7 @@ fn use_before_decl_and_catch_sites() {
     assert_eq!(x[0].site, IdentSite::Activation);
     assert!(x[0].binding.is_some());
 
-    // Catch parameters are seeded like parameters (FLEX-342).
+    // Catch parameters are seeded like parameters.
     let e = uses_named(&lowering, "e");
     assert_eq!(e.len(), 1, "{e:?}");
     assert_eq!(declared_head(e[0]).as_deref(), Some("Err"));
@@ -169,7 +169,7 @@ fn hoisted_seed_visible_before_decl() {
 
 #[test]
 fn script_vars_are_seeded() {
-    // FLEX-343: typed script vars seed the script frame, so $init
+    // typed script vars seed the script frame, so $init
     // uses read the declared type at the Local site.
     let lowering = lowering_of("var top:Widget;\ntop.go();");
     let top = uses_named(&lowering, "top");
@@ -192,7 +192,7 @@ fn script_untyped_first_redeclare() {
 
 #[test]
 fn untyped_first_redeclare_adopts_typed_seed() {
-    // FLEX-344 slot-global final typeref: uses before, between and
+    //  slot-global final typeref: uses before, between and
     // after the declarations all read the first non-null typeref.
     let lowering =
         lowering_of("function f():void { w.paint(); var w; w.paint(); var w:Widget; w.paint(); }");

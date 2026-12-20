@@ -31,7 +31,7 @@ pub(crate) struct ClassVarRec {
 }
 
 /// One class/interface definition as collected, for the typed
-/// class facts (FLEX-330): recorded for every definition —
+/// class facts: recorded for every definition —
 /// including outside-`package` ones the package tables skip and
 /// duplicate definitions the tables overwrite — in collection
 /// order, with the written base(s) and member details.

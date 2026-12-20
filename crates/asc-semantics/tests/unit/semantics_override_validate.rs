@@ -1,4 +1,4 @@
-//! Semantics: override-matrix extensions (FLEX-30 gram2) —
+//! Semantics: override-matrix extensions (gram2) —
 //! framework-catalog unmarked overrides, the super-undefined-method
 //! pin, and the validate-path mirrors of the FlowAnalyzer matrix
 //! (`validate/checks.rs`: final messages, const SET slots, return
@@ -113,7 +113,7 @@ fn framework_unmarked_overrides_match_reference_shapes() {
 
 #[test]
 fn super_undefined_method_through_static_type() {
-    // FLEX-30 item 2 pin: `super.f(...)` with no `f` on the static
+    //  item 2 pin: `super.f(...)` with no `f` on the static
     // superclass type is the strict undefined-method error (1061).
     let mut tables = SharedTables::new();
     tables.insert(ClassView {

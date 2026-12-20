@@ -1,7 +1,7 @@
 //! Semantics: coercion-pass visitors driving the checks in
 //! `coerce_walk.rs` (binary operands, assignments, returns,
 //! non-literal local initializers). Ported onto
-//! `asc_parser::visit::Visit` in FLEX-291 S1: the former hand-written
+//! `asc_parser::visit::Visit` in: the former hand-written
 //! `walk_stmt`/`walk_expr` recursion (and the `coerce_ctrl` helpers)
 //! are `CoerceVisitor` overrides; traversal order and diagnostic
 //! emission are unchanged from the hand walks.

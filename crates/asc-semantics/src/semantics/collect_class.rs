@@ -1,5 +1,5 @@
 //! Semantics: collection: class declarations (split from
-//! `collect_decl.rs` for the line cap; FLEX-291 S1 visitor port).
+//! `collect_decl.rs` for the line cap; visitor port).
 use super::collect_visit::CollectVisitor;
 use super::core::{ClassCtx, Use, UseKind};
 use super::inherit_provider::{ClassFuncBinding, ClassNodeRec, ClassVarBinding, ClassVarRec};
@@ -218,7 +218,7 @@ impl CollectVisitor<'_> {
                 _ => scope,
             };
             // Direct `import` members carry the class-body site into
-            // the recorded import uses (FLEX-330 facts); every other
+            // the recorded import uses (facts); every other
             // member collects with `None` (save/restore so a nested
             // class inside a member sees only its own imports marked).
             let saved_class_body = self.class_body.take();

@@ -1,4 +1,4 @@
-//! Source-provider seam tests (FLEX-332, R7): multi-file
+//! Source-provider seam tests (R7): multi-file
 //! resolution through an in-memory `SourceProvider` matches the
 //! direct parse + `add_source` path exactly, missing sources
 //! propagate the provider's error, and unparseable text adds

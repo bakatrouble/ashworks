@@ -1,5 +1,5 @@
 //! Corpus tests over the 42 AS3 samples in `~/tmp/flex-samples/as3`
-//! (see `docs/workflow/collect-as3.md`).
+//! .
 //!
 //! - Every `.as` file must parse (compile-only *and* player/framework ones —
 //!   they are all syntactically plain AS3).
@@ -13,7 +13,7 @@
 //!
 //! Skipped (green) when the samples dir is absent, mirroring `abc`'s
 //! `corpus_emit_ruffle` (the corpus is scratch, not a repo fixture;
-//! recollect per `docs/workflow/collect-as3.md` to re-enable).
+//! recollect per to re-enable).
 
 #![expect(
     clippy::unwrap_used,
@@ -83,8 +83,7 @@ fn assert_no_compile_only_warnings(
     );
 }
 
-/// Compile-only samples (build column of `docs/workflow/collect-as3.md`):
-/// parse *and* resolve cleanly.
+/// Compile-only samples: they parse *and* resolve cleanly.
 const COMPILE_ONLY: &[&str] = &[
     "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16",
     "17", "18", "19", "21", "27", "28", "30", "31", "32", "33", "34", "35", "36",

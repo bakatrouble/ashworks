@@ -1,5 +1,5 @@
 //! Semantics: function/getter/setter override matrix against
-//! inherited traits (FLEX-30 gram2) — access/kind/final/not-marked/
+//! inherited traits (gram2) — access/kind/final/not-marked/
 //! not-found FlowAnalyzer checks (`FlowAnalyzer.java:3742-3916`),
 //! signature + accessor-pair ConstantEvaluator tails
 //! (`ConstantEvaluator.java:2696-2717`, `:2785-2791`, `:2928-2951`),

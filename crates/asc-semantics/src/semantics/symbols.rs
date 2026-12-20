@@ -148,7 +148,7 @@ pub struct ItemInfo {
 }
 
 impl ItemInfo {
-    /// Sorted member names (FLEX-8): the map's iteration order is
+    /// Sorted member names: the map's iteration order is
     /// per-process random and reaches generated-code trait order
     /// through `ClassView.members` consumers.
     #[must_use]

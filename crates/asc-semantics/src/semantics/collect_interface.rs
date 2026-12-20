@@ -119,7 +119,7 @@ impl CollectVisitor<'_> {
     }
 
     /// Record the interface definition for the typed class facts
-    /// (FLEX-330), including outside-`package` definitions the
+    ///, including outside-`package` definitions the
     /// package tables skip.
     fn record_interface_node(
         &mut self,

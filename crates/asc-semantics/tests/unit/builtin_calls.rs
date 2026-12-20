@@ -1,4 +1,4 @@
-//! FLEX-328 (R3): table-driven builtin-call arity.
+//!  (R3): table-driven builtin-call arity.
 //!
 //! One error fixture per [`BUILTIN_CALLS`] row in
 //! `tests/fabricated/builtin_errors/<name>.as`; the fixture set must
@@ -16,7 +16,7 @@ use asc_semantics::typed::{BUILTIN_CALLS, BuiltinKind, CallKind};
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-/// Repo root via runtime env (never compile-time baked, FLEX-262):
+/// Repo root via runtime env (never compile-time baked):
 /// nextest sets `CARGO_MANIFEST_DIR` per test binary; fall back to
 /// walking up from the cwd.
 fn repo_root() -> PathBuf {

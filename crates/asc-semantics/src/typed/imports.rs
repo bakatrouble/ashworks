@@ -1,5 +1,5 @@
-//! Import-resolution facts for the lowering (FLEX-330, Rascal-comparison
-//! R5 slice 1).
+//! Import-resolution facts for the lowering (Rascal-comparison
+//! R5).
 //!
 //! The resolver already records every `import` statement it collects
 //! ([`super::super::semantics`] `ImportUse`); this module publishes
