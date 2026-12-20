@@ -118,6 +118,13 @@ impl super::super::Emitter<'_> {
         span: asc_parser::lexer::Span,
     ) -> Option<A::TypeRef> {
         let simple = |base: &str| Some(A::TypeRef::simple(base.to_string(), span));
+        // Typed-bound callee (a typed local/param value, never a
+        // conversion): ident facts first for local-site facts
+        // (FLEX-341 S3), frame table otherwise.
+        let typed_bound = match self.fact_local_type(callee) {
+            Some(declared) => declared.is_some(),
+            None => matches!(&callee.kind, A::ExprKind::Ident(n) if fr.local_types.contains_key(n)),
+        };
         match &callee.kind {
             A::ExprKind::Ident(name)
                 if matches!(
@@ -134,7 +141,7 @@ impl super::super::Emitter<'_> {
             A::ExprKind::Ident(name)
                 if !fr.locals.contains_key(name)
                     && !fr.act_slot_map.contains_key(name)
-                    && !fr.local_types.contains_key(name)
+                    && !typed_bound
                     && self.is_known_type_name(name) =>
             {
                 simple(name)
@@ -203,7 +210,7 @@ impl super::super::Emitter<'_> {
             A::ExprKind::Ident(name)
                 if !fr.locals.contains_key(name)
                     && !fr.act_slot_map.contains_key(name)
-                    && !fr.local_types.contains_key(name) =>
+                    && !typed_bound =>
             {
                 self.bare_call_result_type(name, span)
             }
