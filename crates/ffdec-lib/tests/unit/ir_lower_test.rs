@@ -5,10 +5,10 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use ffdec_lib::ir::lower::{body_source, expr_source};
+use ffdec_lib::ir::lower::{body_source, expr_source, stmt_source};
 use ffdec_lib::ir::names::PrintCtx;
 use ffdec_lib::ir::tokens::{expr_tokens, tokens_to_string};
-use ffdec_lib::ir::{Body, Expr, ExprKind, Lit, Stmt, TypeExpr};
+use ffdec_lib::ir::{BinOp, Body, Expr, ExprKind, Lit, ObjectPair, Stmt, TypeExpr, UnOp};
 
 fn ctx_with_reg(reg: i32, name: &str) -> PrintCtx {
     let mut ctx = PrintCtx::empty();
@@ -214,4 +214,168 @@ fn lower_opaque_and_temp_read() {
     });
     assert_eq!(expr_source(&ctx, &temp), "_temp_2");
     let _ = TypeExpr::new("*");
+}
+
+fn bin(
+    op: BinOp,
+    left: ffdec_lib::ir::ExprRef,
+    right: ffdec_lib::ir::ExprRef,
+) -> ffdec_lib::ir::ExprRef {
+    Expr::new(ExprKind::Binary {
+        op,
+        left,
+        right,
+        coerce_left: None,
+        coerce_right: None,
+    })
+}
+
+fn int_lit(v: i32) -> ffdec_lib::ir::ExprRef {
+    Expr::new(ExprKind::Lit(Lit::Int(v, Rc::from(v.to_string()), false)))
+}
+
+#[test]
+fn lower_binary_and_unary_wrapping() {
+    let ctx = PrintCtx::empty();
+    // (a + b) * c: left operand above multiplicative wraps.
+    let expr = bin(
+        BinOp::Mul,
+        bin(BinOp::Add, ident("a"), ident("b")),
+        ident("c"),
+    );
+    assert_eq!(expr_source(&ctx, &expr), "(a + b) * c");
+    // a * (b + c): right operand at lower precedence wraps.
+    let expr = bin(
+        BinOp::Mul,
+        ident("a"),
+        bin(BinOp::Add, ident("b"), ident("c")),
+    );
+    assert_eq!(expr_source(&ctx, &expr), "a * (b + c)");
+    // typeof (a + b) wraps its operand.
+    let expr = Expr::new(ExprKind::Unary {
+        op: UnOp::TypeOf,
+        operand: bin(BinOp::Add, ident("a"), ident("b")),
+        ty: None,
+    });
+    assert_eq!(expr_source(&ctx, &expr), "typeof (a + b)");
+    // Postfix does not wrap (matches token printer).
+    let expr = Expr::new(ExprKind::Unary {
+        op: UnOp::PostInc,
+        operand: ident("x"),
+        ty: None,
+    });
+    assert_eq!(expr_source(&ctx, &expr), "x++");
+    // StringAdd has no asc form: token-rendered fallback.
+    let expr = bin(BinOp::StringAdd, ident("a"), ident("b"));
+    assert_eq!(
+        expr_source(&ctx, &expr),
+        tokens_to_string(&expr_tokens(&ctx, &expr)).trim_end_matches('\n')
+    );
+}
+
+#[test]
+fn lower_assign_forms() {
+    let ctx = PrintCtx::empty();
+    // Compound assignment.
+    let expr = Expr::new(ExprKind::Assign {
+        target: ident("x"),
+        value: Some(int_lit(2)),
+        compound: Some(Rc::from("+")),
+        ty: None,
+        declared_ty: None,
+        init_property: false,
+    });
+    assert_eq!(expr_source(&ctx, &expr), "x += 2");
+    // Unknown compound operator falls back to token rendering.
+    let expr = Expr::new(ExprKind::Assign {
+        target: ident("x"),
+        value: Some(int_lit(2)),
+        compound: Some(Rc::from("add")),
+        ty: None,
+        declared_ty: None,
+        init_property: false,
+    });
+    assert_eq!(
+        expr_source(&ctx, &expr),
+        tokens_to_string(&expr_tokens(&ctx, &expr)).trim_end_matches('\n')
+    );
+    // Conditional with double-negation condition elision.
+    let cond = Expr::new(ExprKind::Unary {
+        op: UnOp::Not,
+        operand: Expr::new(ExprKind::Unary {
+            op: UnOp::Not,
+            operand: ident("flag"),
+            ty: None,
+        }),
+        ty: None,
+    });
+    let expr = Expr::new(ExprKind::Conditional {
+        cond,
+        then_: int_lit(1),
+        else_: int_lit(2),
+    });
+    assert_eq!(expr_source(&ctx, &expr), "flag ? 1 : 2");
+}
+
+#[test]
+fn lower_declared_local_stmt() {
+    let mut ctx = PrintCtx::empty();
+    ctx.reg_names.insert(1, "s".to_string());
+    let rhs = bin(BinOp::Add, int_lit(2), int_lit(3));
+    let full = bin(BinOp::Add, ident("s"), rhs.clone());
+    let stmt = Stmt::AssignLocal {
+        reg: 1,
+        value: Some(full),
+        compound_op: Some(Rc::from("+")),
+        compound_value: Some(rhs),
+        ty: Some(TypeExpr::new("String")),
+        hide_value: false,
+        declared: true,
+    };
+    assert_eq!(stmt_source(&ctx, &stmt), "var s: String = s + (2 + 3);");
+    // Plain declared local.
+    let stmt = Stmt::AssignLocal {
+        reg: 1,
+        value: Some(int_lit(9)),
+        compound_op: None,
+        compound_value: None,
+        ty: None,
+        hide_value: false,
+        declared: true,
+    };
+    assert_eq!(stmt_source(&ctx, &stmt), "var s = 9;");
+}
+
+#[test]
+fn lower_coerce_object_and_inc_amt() {
+    let ctx = PrintCtx::empty();
+    // Displayed coerce wraps as a call.
+    let expr = Expr::new(ExprKind::Coerce {
+        value: Expr::new(ExprKind::Lit(Lit::Str(Rc::from("x")))),
+        ty: TypeExpr::new("Number"),
+        display_downcast: false,
+    });
+    assert_eq!(expr_source(&ctx, &expr), "Number(\"x\")");
+    // Object literal with identifier and string keys.
+    let expr = Expr::new(ExprKind::ObjectLit(vec![
+        ObjectPair {
+            name: Expr::new(ExprKind::Lit(Lit::Str(Rc::from("k")))),
+            name_paren: false,
+            value: int_lit(1),
+        },
+        ObjectPair {
+            name: ident("plain"),
+            name_paren: false,
+            value: Expr::new(ExprKind::Lit(Lit::Bool(true))),
+        },
+    ]));
+    assert_eq!(expr_source(&ctx, &expr), "{\"k\": 1, plain: true}");
+    // Integer increment amount wraps int() twice.
+    let expr = Expr::new(ExprKind::IncAmt {
+        value: ident("n"),
+        increment: true,
+        integer: true,
+        value_is_int: false,
+    });
+    assert_eq!(expr_source(&ctx, &expr), "int(int(n) + 1)");
 }

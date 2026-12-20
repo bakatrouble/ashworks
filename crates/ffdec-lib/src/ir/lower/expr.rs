@@ -13,6 +13,10 @@ impl Lower<'_> {
     /// Lower an IR expression to a spanless asc expression.
     /// Constructs without a structural mapping yet render
     /// through the token printer into raw text.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "exhaustive ExprKind dispatch table kept in one match"
+    )]
     pub(crate) fn expr(&self, expr: &ExprRef) -> ast::Expr {
         match &expr.kind {
             ExprKind::Lit(lit) => values::lit_expr(lit),
@@ -70,6 +74,93 @@ impl Lower<'_> {
             ExprKind::Empty => Self::raw_text(""),
             ExprKind::Default => Self::raw_text("default"),
             ExprKind::Opaque { rendered, .. } => Self::raw_text(rendered),
+            ExprKind::Binary {
+                op, left, right, ..
+            } => self.binary(expr, *op, left, right),
+            ExprKind::Unary { op, operand, .. } => self.unary(*op, operand),
+            ExprKind::Assign {
+                target,
+                value,
+                compound,
+                ty,
+                declared_ty,
+                ..
+            } => {
+                if declared_ty.is_some() {
+                    // `var name:ty = …` has no expression form.
+                    self.raw_expr(expr)
+                } else {
+                    self.assign(target, value.as_ref(), compound.as_deref(), ty.as_ref())
+                        .unwrap_or_else(|| self.raw_expr(expr))
+                }
+            }
+            ExprKind::AssignLocal {
+                reg,
+                value,
+                compound_op,
+                compound_value,
+                ty,
+                hide_value,
+                declared_ty,
+            } => {
+                if declared_ty.is_some() {
+                    self.raw_expr(expr)
+                } else {
+                    self.assign_local(
+                        *reg,
+                        value.as_ref(),
+                        compound_op
+                            .as_deref()
+                            .map(|op| (op, compound_value.as_ref())),
+                        ty.as_ref(),
+                        *hide_value,
+                    )
+                    .unwrap_or_else(|| self.raw_expr(expr))
+                }
+            }
+            ExprKind::Conditional { cond, then_, else_ } => self.conditional(cond, then_, else_),
+            ExprKind::Comma(items) => self.comma(items),
+            ExprKind::Coerce {
+                value,
+                ty,
+                display_downcast,
+            } => self.coerced(value, ty, true, *display_downcast),
+            ExprKind::Convert { value, ty } => self.coerced(value, ty, false, false),
+            ExprKind::ArrayLit(values) => {
+                if values.iter().any(|v| matches!(v.kind, ExprKind::Empty)) {
+                    self.raw_expr(expr)
+                } else {
+                    ast::Expr::spanless(ast::ExprKind::Array(
+                        values.iter().map(|v| self.expr(v)).collect(),
+                    ))
+                }
+            }
+            ExprKind::ObjectLit(pairs) => self.object(expr, pairs),
+            ExprKind::Delete { target } => {
+                ast::Expr::spanless(ast::ExprKind::Delete(Box::new(self.expr(target))))
+            }
+            ExprKind::IncAmt {
+                value,
+                increment,
+                integer,
+                value_is_int,
+            } => self.inc_amt(value, *increment, *integer, *value_is_int),
+            ExprKind::Temp {
+                index,
+                value,
+                set: true,
+                declaration: false,
+                ..
+            } => ast::Expr::spanless(ast::ExprKind::Assign {
+                op: ast::AssignOp::Eq,
+                target: Box::new(ast::Expr::spanless(ast::ExprKind::Ident(Symbol::intern(
+                    &format!("_temp_{index}"),
+                )))),
+                value: Box::new(value.as_ref().map_or_else(
+                    || ast::Expr::spanless(ast::ExprKind::RawText(String::new())),
+                    |v| self.expr(v),
+                )),
+            }),
             _ => self.raw_expr(expr),
         }
     }

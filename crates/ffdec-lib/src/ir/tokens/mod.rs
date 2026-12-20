@@ -26,6 +26,7 @@ use genco_lang_as3::{As3, Tokens};
 use super::names::PrintCtx;
 use super::{Body, ExprRef, Stmt};
 
+pub(crate) use coerce::{display_convert, needs_coerce, set_value_inner};
 pub use printer::Printer;
 pub use render::{as2_tokens_to_string, tokens_to_string, tokens_to_string_indented};
 pub use stmt::needs_semicolon;

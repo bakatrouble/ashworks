@@ -5,7 +5,9 @@ use ash_asc_parser::ast::{self as ast};
 use ash_ids::Symbol;
 
 use super::Lower;
-use crate::ir::{ExprKind, Stmt};
+use super::names;
+use crate::ir::temp_walk::temp_decl_header;
+use crate::ir::{ExprKind, ExprRef, Stmt};
 
 /// Pre-assigned loop label name (`loop<id>`).
 fn loop_symbol(id: i64) -> Symbol {
@@ -56,9 +58,84 @@ impl Lower<'_> {
 
     /// Lower one IR statement. Constructs without a structural
     /// mapping yet render through the token printer raw.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "exhaustive Stmt dispatch table kept in one match"
+    )]
     pub(crate) fn stmt(&self, stmt: &Stmt) -> ast::Stmt {
         match stmt {
-            Stmt::Expr(expr) => ast::Stmt::new(ast::StmtKind::Expr(self.expr(expr))),
+            Stmt::Expr(expr) => self.expr_stmt(stmt, expr),
+            Stmt::AssignLocal {
+                reg,
+                value,
+                compound_op,
+                compound_value,
+                ty,
+                hide_value,
+                declared,
+            } => {
+                if *declared {
+                    self.declared_local_stmt(
+                        stmt,
+                        *reg,
+                        value.as_ref(),
+                        compound_op
+                            .as_deref()
+                            .map(|op| (op, compound_value.as_ref())),
+                        ty.as_ref(),
+                    )
+                } else {
+                    match self.assign_local(
+                        *reg,
+                        value.as_ref(),
+                        compound_op
+                            .as_deref()
+                            .map(|op| (op, compound_value.as_ref())),
+                        ty.as_ref(),
+                        *hide_value,
+                    ) {
+                        Some(expr) => ast::Stmt::new(ast::StmtKind::Expr(expr)),
+                        None => self.raw_stmt(stmt),
+                    }
+                }
+            }
+            Stmt::Assign {
+                target,
+                value,
+                compound,
+                ty,
+                declared,
+            } => {
+                if *declared {
+                    self.declared_assign_stmt(
+                        stmt,
+                        target,
+                        value.as_ref(),
+                        compound.as_deref().map(|op| (op, value.as_ref())),
+                        ty.as_ref(),
+                    )
+                } else if self.is_self_slot_assign(target, value.as_ref(), compound.as_deref()) {
+                    ast::Stmt::new(ast::StmtKind::Empty)
+                } else {
+                    match self.assign(target, value.as_ref(), compound.as_deref(), ty.as_ref()) {
+                        Some(expr) => ast::Stmt::new(ast::StmtKind::Expr(expr)),
+                        None => self.raw_stmt(stmt),
+                    }
+                }
+            }
+            Stmt::TempDecl { header, value, .. } => self.temp_decl_stmt(stmt, header, Some(value)),
+            Stmt::TempAssign { index, value } => ast::Stmt::new(ast::StmtKind::Expr(
+                ast::Expr::spanless(ast::ExprKind::Assign {
+                    op: ast::AssignOp::Eq,
+                    target: Box::new(ast::Expr::spanless(ast::ExprKind::Ident(Symbol::intern(
+                        &format!("_temp_{index}"),
+                    )))),
+                    value: Box::new(value.as_ref().map_or_else(
+                        || ast::Expr::spanless(ast::ExprKind::RawText(String::new())),
+                        |v| self.expr(v),
+                    )),
+                }),
+            )),
             Stmt::Block(body) => ast::Stmt::new(ast::StmtKind::Block(self.stmts(body))),
             Stmt::Empty => ast::Stmt::new(ast::StmtKind::Empty),
             Stmt::Comment(text) => {
@@ -120,5 +197,120 @@ impl Lower<'_> {
             },
             _ => self.raw_stmt(stmt),
         }
+    }
+
+    /// Expression statement, lifting declared forms (which the
+    /// token printer renders as `var …`) to `Var` statements.
+    fn expr_stmt(&self, stmt: &Stmt, expr: &ExprRef) -> ast::Stmt {
+        match &expr.kind {
+            ExprKind::Local {
+                reg,
+                declared_ty: Some(dt),
+                ..
+            } => {
+                let name = Symbol::intern(&self.ctx().reg_name(*reg));
+                self.var_stmt(name, Some(dt), None)
+            }
+            ExprKind::Slot {
+                display,
+                declared_ty: Some(dt),
+                ..
+            } => self.var_stmt(Symbol::intern(display), Some(dt), None),
+            ExprKind::AssignLocal {
+                reg,
+                value,
+                compound_op,
+                compound_value,
+                ty,
+                declared_ty: Some(dt),
+                ..
+            } => self.declared_local_stmt(
+                stmt,
+                *reg,
+                value.as_ref(),
+                compound_op
+                    .as_deref()
+                    .map(|op| (op, compound_value.as_ref())),
+                Some(dt).or(ty.as_ref()),
+            ),
+            ExprKind::Assign {
+                target,
+                value,
+                compound,
+                declared_ty: Some(dt),
+                ..
+            } => self.declared_assign_stmt(
+                stmt,
+                target,
+                value.as_ref(),
+                compound.as_deref().map(|op| (op, value.as_ref())),
+                Some(dt),
+            ),
+            ExprKind::Temp {
+                index,
+                value,
+                set: true,
+                declaration: true,
+                ..
+            } => {
+                let header = temp_decl_header(self.ctx().dialect, *index);
+                let mut unwrapped: Option<&ExprRef> = value.as_ref();
+                while let Some(v) = unwrapped {
+                    match &v.kind {
+                        ExprKind::Temp {
+                            index: idx,
+                            value: Some(inner),
+                            ..
+                        } if *idx == *index => unwrapped = Some(inner),
+                        _ => break,
+                    }
+                }
+                self.temp_decl_stmt(stmt, &header, unwrapped)
+            }
+            _ => ast::Stmt::new(ast::StmtKind::Expr(self.expr(expr))),
+        }
+    }
+
+    /// Whether `target = value` re-assigns a slot to its own
+    /// displayed name (rendered empty by the token printer).
+    fn is_self_slot_assign(
+        &self,
+        target: &ExprRef,
+        value: Option<&ExprRef>,
+        compound: Option<&str>,
+    ) -> bool {
+        if compound.is_some() {
+            return false;
+        }
+        let Some(value) = value else {
+            return false;
+        };
+        let ExprKind::Slot { display, .. } = &target.kind else {
+            return false;
+        };
+        self.expr_text(value) == display.as_ref()
+    }
+
+    /// `var _temp_N[:ty] = value` from a temp-declaration header.
+    fn temp_decl_stmt(&self, stmt: &Stmt, header: &str, value: Option<&ExprRef>) -> ast::Stmt {
+        let Some(rest) = header.strip_prefix("var ") else {
+            return self.raw_stmt(stmt);
+        };
+        let rest = rest.strip_suffix(" = ").unwrap_or(rest);
+        let (name_text, ty_text) = match rest.split_once(':') {
+            Some((name, ty)) => (name, Some(ty)),
+            None => (rest, None),
+        };
+        if name_text.is_empty() {
+            return self.raw_stmt(stmt);
+        }
+        let init = match value {
+            Some(v) if !matches!(v.kind, ExprKind::Empty) => Some(self.try_expr(v, "", false)),
+            _ => None,
+        };
+        let binding = ast::VarBinding::new(Symbol::intern(name_text))
+            .with_type(ty_text.map(names::type_ref))
+            .with_init(init);
+        ast::Stmt::new(ast::StmtKind::Var(ast::VarDef::new(false, vec![binding])))
     }
 }

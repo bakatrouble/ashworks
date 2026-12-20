@@ -228,7 +228,7 @@ impl<S: Syntax> Printer<'_, S> {
     }
 
     /// Uncoerced inner expression (coerce/convert layers).
-    pub(super) fn strip_coerce(mut expr: &ExprRef) -> &ExprRef {
+    pub(crate) fn strip_coerce(mut expr: &ExprRef) -> &ExprRef {
         while let ExprKind::Coerce { value, .. } | ExprKind::Convert { value, .. } = &expr.kind {
             expr = value;
         }

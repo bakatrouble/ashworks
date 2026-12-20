@@ -1,0 +1,264 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Assignment and object-literal lowering: plain and declared
+//! (`var`) set forms, replicating the token printer's
+//! full-form compound declarations and set-coerce elision.
+
+use ash_asc_parser::ast::{self as ast, AssignOp, ObjectKey};
+use ash_ids::Symbol;
+use genco_lang_as3::As3;
+
+use super::Lower;
+use super::names;
+use crate::ir::tokens::{Printer, set_value_inner};
+use crate::ir::{BinOp, ExprKind, ExprRef, Lit, ObjectPair, Stmt, TypeExpr};
+
+/// Compound assignment operator text to asc form.
+fn assign_op(text: &str) -> Option<AssignOp> {
+    Some(match text {
+        "+" => AssignOp::Plus,
+        "-" => AssignOp::Minus,
+        "*" => AssignOp::Star,
+        "/" => AssignOp::Slash,
+        "%" => AssignOp::Percent,
+        "&" => AssignOp::Amp,
+        "|" => AssignOp::Pipe,
+        "^" => AssignOp::Caret,
+        "<<" => AssignOp::Shl,
+        ">>" => AssignOp::Shr,
+        ">>>" => AssignOp::ShrU,
+        _ => return None,
+    })
+}
+
+/// Binary operator text (full-form declarations) to asc form.
+fn binop_of(text: &str) -> Option<ast::BinOp> {
+    Some(match text {
+        "+" => ast::BinOp::Add,
+        "-" => ast::BinOp::Sub,
+        "*" => ast::BinOp::Mul,
+        "/" => ast::BinOp::Div,
+        "%" => ast::BinOp::Mod,
+        "<<" => ast::BinOp::Shl,
+        ">>" => ast::BinOp::Shr,
+        ">>>" => ast::BinOp::ShrU,
+        "&" => ast::BinOp::BitAnd,
+        "|" => ast::BinOp::BitOr,
+        "^" => ast::BinOp::BitXor,
+        "==" => ast::BinOp::EqEq,
+        "===" => ast::BinOp::EqEqEq,
+        "!=" => ast::BinOp::BangEq,
+        "!==" => ast::BinOp::BangEqEq,
+        "<" => ast::BinOp::Lt,
+        "<=" => ast::BinOp::LtEq,
+        ">" => ast::BinOp::Gt,
+        ">=" => ast::BinOp::GtEq,
+        "&&" => ast::BinOp::And,
+        "||" => ast::BinOp::Or,
+        "in" => ast::BinOp::In,
+        _ => return None,
+    })
+}
+
+impl Lower<'_> {
+    /// Assignment expression tail value: compound text maps to
+    /// an `AssignOp`; plain values pass set-coerce elision.
+    fn assign_value(
+        &self,
+        value: Option<&ExprRef>,
+        compound: Option<&str>,
+        ty: Option<&TypeExpr>,
+    ) -> Option<(AssignOp, ast::Expr)> {
+        if let Some(op) = compound {
+            let op = assign_op(op)?;
+            let value = value.map_or_else(
+                || ast::Expr::spanless(ast::ExprKind::RawText(String::new())),
+                |v| self.expr(v),
+            );
+            Some((op, value))
+        } else {
+            let value = value.map_or_else(
+                || ast::Expr::spanless(ast::ExprKind::RawText(String::new())),
+                |v| self.expr(set_value_inner(v, ty)),
+            );
+            Some((AssignOp::Eq, value))
+        }
+    }
+
+    /// Plain (non-declared) assignment expression lowering
+    /// (`None` when the compound operator has no asc form).
+    pub(super) fn assign(
+        &self,
+        target: &ExprRef,
+        value: Option<&ExprRef>,
+        compound: Option<&str>,
+        ty: Option<&TypeExpr>,
+    ) -> Option<ast::Expr> {
+        self.assign_value(value, compound, ty).map(|(op, value)| {
+            ast::Expr::spanless(ast::ExprKind::Assign {
+                op,
+                target: Box::new(self.expr(target)),
+                value: Box::new(value),
+            })
+        })
+    }
+
+    /// Set-local expression lowering (non-declared forms;
+    /// `None` when the compound operator has no asc form).
+    pub(super) fn assign_local(
+        &self,
+        reg: i32,
+        value: Option<&ExprRef>,
+        compound: Option<(&str, Option<&ExprRef>)>,
+        ty: Option<&TypeExpr>,
+        hide_value: bool,
+    ) -> Option<ast::Expr> {
+        let name = Symbol::intern(&self.ctx().reg_name(reg));
+        if hide_value {
+            return Some(ast::Expr::spanless(ast::ExprKind::Ident(name)));
+        }
+        let target = ast::Expr::spanless(ast::ExprKind::Ident(name));
+        let (op_text, value) = match compound {
+            Some((op, cv)) => (Some(op), cv),
+            None => (None, value),
+        };
+        self.assign_value(value, op_text, ty).map(|(op, value)| {
+            ast::Expr::spanless(ast::ExprKind::Assign {
+                op,
+                target: Box::new(target),
+                value: Box::new(value),
+            })
+        })
+    }
+
+    /// Declared-form initializer shared by set-local and
+    /// set-property declarations: the compound full form
+    /// (`name op value`) when the stored value is the compound
+    /// result, else the set-coerce-elided value.
+    fn declared_init(
+        &self,
+        name: Symbol,
+        value: Option<&ExprRef>,
+        compound: Option<(&str, Option<&ExprRef>)>,
+        ty: Option<&TypeExpr>,
+    ) -> Option<ast::Expr> {
+        match (value, compound) {
+            (Some(v), Some((op, Some(compound_value))))
+                if Printer::<As3>::strip_coerce(v) == compound_value =>
+            {
+                let rhs = self.expr(compound_value);
+                let additive = matches!(
+                    compound_value.kind,
+                    ExprKind::Binary {
+                        op: BinOp::Add | BinOp::Sub | BinOp::StringAdd,
+                        ..
+                    }
+                );
+                Some(ast::Expr::spanless(ast::ExprKind::Binary {
+                    op: binop_of(op)?,
+                    left: Box::new(ast::Expr::spanless(ast::ExprKind::Ident(name))),
+                    right: Box::new(if additive { Self::paren(rhs) } else { rhs }),
+                }))
+            }
+            (Some(v), _) => Some(self.expr(set_value_inner(v, ty))),
+            (None, _) => None,
+        }
+    }
+
+    /// Declared set-local statement (`var name[:ty] = value`).
+    pub(super) fn declared_local_stmt(
+        &self,
+        whole: &Stmt,
+        reg: i32,
+        value: Option<&ExprRef>,
+        compound: Option<(&str, Option<&ExprRef>)>,
+        ty: Option<&TypeExpr>,
+    ) -> ast::Stmt {
+        let name = Symbol::intern(&self.ctx().reg_name(reg));
+        let init = match self.declared_init(name, value, compound, ty) {
+            Some(init) => Some(init),
+            None if value.is_some() || compound.is_some() => {
+                // Compound text with no asc binary form.
+                return self.raw_stmt(whole);
+            }
+            None => None,
+        };
+        self.var_stmt(name, ty, init)
+    }
+
+    /// Declared set-property statement (`var name[:ty] = value`
+    /// over the slot/member display name).
+    pub(super) fn declared_assign_stmt(
+        &self,
+        whole: &Stmt,
+        target: &ExprRef,
+        value: Option<&ExprRef>,
+        compound: Option<(&str, Option<&ExprRef>)>,
+        ty: Option<&TypeExpr>,
+    ) -> ast::Stmt {
+        let name_text = match &target.kind {
+            ExprKind::Member {
+                eval_name: Some(name),
+                ..
+            } => name.to_string(),
+            ExprKind::Slot { display, .. }
+            | ExprKind::GetLex { display, .. }
+            | ExprKind::Member { display, .. }
+            | ExprKind::NameExpr { text: display, .. } => display.to_string(),
+            ExprKind::Local { reg, .. } => self.ctx().reg_name(*reg),
+            _ => return self.raw_stmt(whole),
+        };
+        let name = Symbol::intern(&name_text);
+        let init = match self.declared_init(name, value, compound, ty) {
+            Some(init) => Some(init),
+            None if value.is_some() || compound.is_some() => return self.raw_stmt(whole),
+            None => None,
+        };
+        self.var_stmt(name, ty, init)
+    }
+
+    /// One-binding `var` statement for declared forms.
+    pub(super) fn var_stmt(
+        &self,
+        name: Symbol,
+        ty: Option<&TypeExpr>,
+        init: Option<ast::Expr>,
+    ) -> ast::Stmt {
+        let binding = ast::VarBinding::new(name)
+            .with_type(ty.map(|t| self.declared_type_ref(t)))
+            .with_init(init);
+        ast::Stmt::new(ast::StmtKind::Var(ast::VarDef::new(false, vec![binding])))
+    }
+
+    /// Object literal (raw fallback for parenthesized keys and
+    /// non-literal non-identifier keys).
+    pub(super) fn object(&self, whole: &ExprRef, pairs: &[ObjectPair]) -> ast::Expr {
+        if pairs.iter().any(|pair| pair.name_paren) {
+            return self.raw_expr(whole);
+        }
+        let mut fields: Vec<(ObjectKey, ast::Expr)> = Vec::with_capacity(pairs.len());
+        for pair in pairs {
+            let key = match &pair.name.kind {
+                ExprKind::Lit(Lit::Str(text)) => ObjectKey::Str(text.to_string()),
+                ExprKind::Lit(Lit::Int(_, display, _)) => ObjectKey::Num(display.to_string()),
+                ExprKind::Lit(Lit::Number(value)) => {
+                    ObjectKey::Num(crate::flash::ecma::number_to_string(*value))
+                }
+                ExprKind::NameExpr { text, .. } if names::is_plain_segment(text) => {
+                    ObjectKey::Ident(Symbol::intern(text))
+                }
+                _ => match self.expr(&pair.name).kind {
+                    ast::ExprKind::Ident(name) => ObjectKey::Ident(name),
+                    _ => return self.raw_expr(whole),
+                },
+            };
+            let value = self.expr(&pair.value);
+            let value = if matches!(pair.value.kind, ExprKind::Conditional { .. }) {
+                Self::paren(value)
+            } else {
+                value
+            };
+            fields.push((key, value));
+        }
+        ast::Expr::spanless(ast::ExprKind::Object(fields))
+    }
+}

@@ -12,8 +12,10 @@
 //! token printer; later slices replace the fallbacks with
 //! structural lowering and the corpus gate counts what remains.
 
+mod assign;
 mod expr;
 mod names;
+mod ops;
 mod stmt;
 mod values;
 
@@ -53,10 +55,6 @@ impl<'a> Lower<'a> {
 
     /// Wrap `lowered` in `Paren` when the IR child wraps at
     /// `parent_prec` on `side` (the token printer's rule).
-    #[expect(
-        dead_code,
-        reason = "wrap helpers are consumed by the operations slice"
-    )]
     fn wrap_lowered(
         child: &ExprRef,
         lowered: ast::Expr,
@@ -71,10 +69,6 @@ impl<'a> Lower<'a> {
     }
 
     /// Lowered child, parenthesized when the printer wraps it.
-    #[expect(
-        dead_code,
-        reason = "wrap helpers are consumed by the operations slice"
-    )]
     fn wrapped(&self, child: &ExprRef, parent_prec: Prec, side: WrapSide) -> ast::Expr {
         let lowered = self.expr(child);
         Self::wrap_lowered(child, lowered, parent_prec, side)
@@ -96,10 +90,6 @@ impl<'a> Lower<'a> {
     /// Declared-type text shortened against the context's
     /// fully-qualified names, as a structured type reference
     /// (raw form when the text does not reparse identically).
-    #[expect(
-        dead_code,
-        reason = "declared forms are consumed by the operations slice"
-    )]
     fn declared_type_ref(&self, ty: &TypeExpr) -> TypeRef {
         let text = Printer::<As3>::new(self.ctx).declared_type_text(ty);
         names::type_ref(&text)
@@ -110,10 +100,6 @@ impl<'a> Lower<'a> {
     /// structural name chains when possible, token-printer
     /// text rendered through the structured/raw type guard
     /// otherwise.
-    #[expect(
-        dead_code,
-        reason = "type-operand conversion is consumed by the operations slice"
-    )]
     fn expr_type_ref(&self, expr: &ExprRef) -> TypeRef {
         if let Some(text) = self.chain_text(expr) {
             return names::type_ref(&text);
@@ -123,10 +109,6 @@ impl<'a> Lower<'a> {
 
     /// Dotted/qualified name-chain text of an IR expression,
     /// when it is a plain name chain.
-    #[expect(
-        dead_code,
-        reason = "type-operand conversion is consumed by the operations slice"
-    )]
     fn chain_text(&self, expr: &ExprRef) -> Option<String> {
         match &expr.kind {
             ExprKind::Lit(Lit::Null) => Some("*".to_string()),
