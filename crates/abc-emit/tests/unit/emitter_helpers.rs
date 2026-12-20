@@ -1,5 +1,5 @@
-//! Shared fixtures for the `abc` emitter unit tests (moved from
-//! `crates/abc/src/emitter.rs`): emit through the public `abc-emit` API and
+//! Shared fixtures for the `abc` emitter unit tests: emit
+//! through the public `abc-emit` API and
 //! assert with both the `AbcFile` and Ruffle readers.
 
 use abc_core::UnifiedAbc;
