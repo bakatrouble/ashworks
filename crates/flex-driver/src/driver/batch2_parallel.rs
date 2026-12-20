@@ -15,17 +15,15 @@
 //!   the catalog, and MultiName promotion outcomes depend on
 //!   which definitions exist at promotion time. A grouped
 //!   snapshot changes both (proven by the schedule test in
-//!   `tests/unit/jobs_batch2_parse1.rs`). Slice 10 proved
-//!   `parse1` itself reads sibling registrations (dependency
-//!   census against the catalog), so deferred promotion
-//!   alone is also unsafe. Slice 11 shipped rung (b)
-//!   (catalog-free FXG/i18n/SWC prepare whole-parse1);
-//!   slice 12 rung (a) admits Asc/MXML/CSS via driver-
-//!   carried payloads (prepare = catalog-free parse,
-//!   payload = Program/Document/sheet, tail = catalog
-//!   reads at replay — section of
-//!). Replay is serial
-//!   for all: tail, bit/mark, prefix-scoped
+//!   `tests/unit/jobs_batch2_parse1.rs`). `parse1` itself
+//!   reads sibling registrations (dependency census against
+//!   the catalog), so deferred promotion alone is also
+//!   unsafe. The catalog-free FXG/i18n/SWC prepare
+//!   (whole-parse1) came first; Asc/MXML/CSS admission via
+//!   driver-carried payloads (prepare = catalog-free parse,
+//!   payload = Program/Document/sheet, tail = catalog reads
+//!   at replay) is the second form. Replay is serial for
+//!   all: tail, bit/mark, prefix-scoped
 //!   `resolveInheritance` (below).
 //! * `Parse2` — pure per unit. `Postprocess` replay carries the
 //!   pending-only `resolveExpression` interleave

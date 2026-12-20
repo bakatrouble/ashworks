@@ -6,7 +6,6 @@
 //! `write_package_dir` -> `XflPackage` parse.
 
 use std::collections::BTreeMap;
-use std::path::PathBuf;
 
 use flex_xfl::write::{document_to_xml, symbol_to_xml, write_package_dir};
 use flex_xfl::{BlurData, FilterEntry, FilterKind};

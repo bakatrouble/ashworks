@@ -129,8 +129,9 @@ impl NativeWaiter {
     /// (outputs/cache trees/`.git` never wake a snapshot).
     /// Access/metadata-only events never wake either: notify's
     /// inotify mask includes OPEN, so our own snapshot reads would
-    /// otherwise self-trigger an unbounded wake loop (measured:
-    /// >150% core). Content changes always also produce
+    /// otherwise self-trigger an unbounded wake loop (measured
+    /// at over 150% of a core). Content changes always also
+    /// produce
     /// Modify/Data, Create, Remove, or Rename events; anything
     /// filtered anyway is caught by the safety snapshot.
     fn relevant(&self, event: &Event) -> bool {
