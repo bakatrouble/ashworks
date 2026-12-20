@@ -58,16 +58,16 @@ impl super::super::Emitter<'_> {
                 // `*` when untyped/`*` (star types are not recorded
                 // in `local_types`). Activation-slot targets store
                 // straight to the slot (scope pushed by the caller).
-                if let A::ExprKind::Ident(name) = &e.kind {
-                    if let Some(ty) = fr.local_types.get(name).cloned() {
-                        self.convert_to_type(fr, &ty);
-                    } else if fr.locals.contains_key(name) || fr.act_slot_map.contains_key(name) {
-                        fr.op0(OP_COERCE_A, 0);
-                    }
-                    if let Some(&slot) = fr.act_slot_map.get(name) {
-                        fr.op1(OP_SETSLOT, slot, -2);
-                        return Ok(());
-                    }
+                // Typed/untyped local conversion (fact-first via
+                // `convert_local`, FLEX-341 S3); activation-slot
+                // targets store straight to the slot (scope pushed
+                // by the caller).
+                self.convert_local(fr, e);
+                if let A::ExprKind::Ident(name) = &e.kind
+                    && let Some(&slot) = fr.act_slot_map.get(name)
+                {
+                    fr.op1(OP_SETSLOT, slot, -2);
+                    return Ok(());
                 }
                 self.gen_store_void(fr, e)?;
             }
