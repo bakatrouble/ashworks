@@ -1438,6 +1438,7 @@ dependencies = [
  "genco",
  "genco-lang-as2",
  "genco-lang-as3",
+ "genco-lang-avmasm",
  "image",
  "indexmap",
  "lzma-rust2",

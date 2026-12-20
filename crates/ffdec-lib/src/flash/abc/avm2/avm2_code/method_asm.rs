@@ -10,10 +10,8 @@ use ash_abc_core::structured::{Abc, Method, MethodBody};
 use super::Avm2Code;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::instructions::asm_render::escape_pcode_string;
-use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
 use crate::flash::abc::types::traits::trait_convert::value_kind_as_string;
 use crate::flash::ecma::number_to_string;
-use crate::flash::helpers::hilight::highlight_special_type::HighlightSpecialType;
 use crate::graph::dotted_chain::DottedChain;
 
 use crate::flash::abc::avm2::instructions::multiname_render::multiname_to_string;
@@ -64,87 +62,78 @@ pub fn value_kind_to_asm_string(
     }
 }
 
-/// Java `MethodInfo.toASMSource`.
-pub fn method_to_asm_source(
+/// Java `MethodInfo.toASMSource` header item.
+#[must_use]
+pub fn method_header_item(
     method: &Method,
     abc: &Abc,
     constants: &Avm2ConstantPool,
-    out: &mut genco_lang_as3::Tokens,
-) {
-    out.append("name ");
-    if method.name == 0 {
-        out.append("null");
+) -> genco_lang_avmasm::MethodHeaderItem {
+    let name = if method.name == 0 {
+        None
     } else {
-        let name = constants.get_string(i32::try_from(method.name).unwrap_or(0));
-        out.append(format!("\"{}\"", escape_action_script_string(&name)));
-    }
-    out.push();
-    let flags: [(u8, &str, HighlightSpecialType); 8] = [
-        (32, "NATIVE", HighlightSpecialType::FlagNative),
-        (8, "HAS_OPTIONAL", HighlightSpecialType::FlagHasOptional),
-        (
-            128,
-            "HAS_PARAM_NAMES",
-            HighlightSpecialType::FlagHasParamNames,
-        ),
-        (16, "IGNORE_REST", HighlightSpecialType::FlagIgnoreRest),
-        (
-            2,
-            "NEED_ACTIVATION",
-            HighlightSpecialType::FlagNeedActivation,
-        ),
-        (1, "NEED_ARGUMENTS", HighlightSpecialType::FlagNeedArguments),
-        (4, "NEED_REST", HighlightSpecialType::FlagNeedRest),
-        (64, "SET_DXNS", HighlightSpecialType::FlagSetDxns),
+        Some(constants.get_string(i32::try_from(method.name).unwrap_or(0)))
+    };
+    let flags: [(u8, &str); 8] = [
+        (32, "NATIVE"),
+        (8, "HAS_OPTIONAL"),
+        (128, "HAS_PARAM_NAMES"),
+        (16, "IGNORE_REST"),
+        (2, "NEED_ACTIVATION"),
+        (1, "NEED_ARGUMENTS"),
+        (4, "NEED_REST"),
+        (64, "SET_DXNS"),
     ];
-    for (bit, label, _kind) in flags {
-        if method.flags & bit == bit {
-            out.append("flag ");
-            out.append(label);
-            out.push();
-        }
-    }
-    for param_type in &method.params {
-        out.append("param ");
-        out.append(multiname_to_string(
+    let flags = flags
+        .into_iter()
+        .filter(|(bit, _label)| method.flags & *bit == *bit)
+        .map(|(_bit, label)| label.to_string())
+        .collect();
+    let params = method
+        .params
+        .iter()
+        .map(|param_type| {
+            multiname_to_string(constants, i32::try_from(*param_type).unwrap_or(0), &[])
+        })
+        .collect();
+    let param_names = if method.flags & 128 != 0 {
+        method
+            .param_names
+            .iter()
+            .map(|param_name| {
+                if *param_name == 0 {
+                    None
+                } else {
+                    Some(constants.get_string(i32::try_from(*param_name).unwrap_or(0)))
+                }
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let optional = if method.flags & 8 != 0 {
+        method
+            .optional
+            .iter()
+            .map(|(value_index, kind)| {
+                value_kind_to_asm_string(constants, abc, *value_index, *kind)
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+    genco_lang_avmasm::MethodHeaderItem {
+        name,
+        flags,
+        params,
+        param_names,
+        optional,
+        returns: multiname_to_string(
             constants,
-            i32::try_from(*param_type).unwrap_or(0),
+            i32::try_from(method.return_type).unwrap_or(0),
             &[],
-        ));
-        out.push();
+        ),
     }
-    if method.flags & 128 != 0 {
-        for param_name in &method.param_names {
-            out.append("paramname ");
-            if *param_name == 0 {
-                out.append("null");
-            } else {
-                out.append("\"");
-                out.append(constants.get_string(i32::try_from(*param_name).unwrap_or(0)));
-                out.append("\"");
-            }
-            out.push();
-        }
-    }
-    if method.flags & 8 != 0 {
-        for (value_index, kind) in &method.optional {
-            out.append("optional ");
-            out.append(value_kind_to_asm_string(
-                constants,
-                abc,
-                *value_index,
-                *kind,
-            ));
-            out.push();
-        }
-    }
-    out.append("returns ");
-    out.append(multiname_to_string(
-        constants,
-        i32::try_from(method.return_type).unwrap_or(0),
-        &[],
-    ));
-    out.push();
 }
 
 /// Printable parameter name (Java `MethodInfo.getParamStr`).

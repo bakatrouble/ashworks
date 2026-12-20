@@ -1,18 +1,12 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of
 //! `com.jpexs.decompiler.flash.abc.avm2.CodeStats`
-//! and `InstructionStats`, including the
-//! `toString(writer, …)` printer (`to_string_into`).
-
-use std::rc::Rc;
-
-use ash_abc_core::structured::Abc;
+//! and `InstructionStats`.
+//! The `toString(writer, …)` printer is not ported
+//! (objdump-style view deferred, FLEX-379).
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
-use crate::flash::abc::avm2::avm2_code::stats::ins_stack_delta;
-use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
-use crate::graph::dotted_chain::DottedChain;
 
 /// Per-instruction statistics (Java
 /// `InstructionStats`).
@@ -107,53 +101,6 @@ impl CodeStats {
                 .map(InstructionStats::new)
                 .collect(),
             ..Self::new()
-        }
-    }
-
-    /// Java `CodeStats.toString(writer, abc,
-    /// fullyQualifiedNames)` (port name follows the
-    /// `to_string_into` precedent; constants are
-    /// taken from `abc` directly instead of a
-    /// `LocalData.create` — documented adaptation).
-    ///
-    /// Java evaluation-order quirk preserved:
-    /// `stats.ins.toString(writer, …)` appends the
-    /// instruction text to the writer during
-    /// argument evaluation and its return value
-    /// (`toString()` == `""`) is
-    /// concatenated after the prefix, so each line
-    /// is `<instruction text><i>:<stackpos><±delta>,<scopepos>    \n`.
-    /// Java's dead `ms` max-stackpos tracking is
-    /// not ported (never read after the loop).
-    pub fn to_string_into(
-        &self,
-        out: &mut genco_lang_as3::Tokens,
-        abc: &Rc<Abc>,
-        fully_qualified_names: &[DottedChain],
-    ) {
-        out.append(format!(
-            "Stats: maxstack={}, maxscope={}, maxlocal={}",
-            self.max_stack, self.max_scope, self.max_local
-        ));
-        out.push();
-        let constants = Avm2ConstantPool::new(abc.clone());
-        for (i, stats) in self.instruction_stats.iter().enumerate() {
-            let delta = ins_stack_delta(&stats.ins, Some(abc));
-            let mut ins_tokens = genco_lang_as3::Tokens::new();
-            stats
-                .ins
-                .to_string_into(&mut ins_tokens, &constants, fully_qualified_names);
-            out.append(ins_tokens);
-            let delta_text = if delta >= 0 {
-                format!("+{delta}")
-            } else {
-                format!("{delta}")
-            };
-            out.append(format!(
-                "{i}:{}{delta_text},{}    ",
-                stats.stack_pos, stats.scope_pos
-            ));
-            out.push();
         }
     }
 }

@@ -37,9 +37,12 @@ fn trait_rec(
 
 fn render(trait_: &Trait, abc: &Abc) -> String {
     let constants = Avm2ConstantPool::new(Rc::new(abc.clone()));
-    let mut tokens = genco_lang_as3::Tokens::new();
-    convert_trait_header(trait_, abc, &constants, &mut tokens);
-    genco_lang_as3::FormatOptions::default()
+    let item = convert_trait_header(trait_, abc, &constants);
+    let mut tokens = genco_lang_avmasm::Tokens::new();
+    if let Some(item) = item {
+        tokens.append(item);
+    }
+    genco_lang_avmasm::FormatOptions::default()
         .format(&tokens)
         .unwrap_or_default()
 }
@@ -175,7 +178,7 @@ fn asm_source_emits_body_trait_headers() {
         exceptions: Vec::new(),
         traits: vec![trait_rec(1, 0, 7, 3, 0, 0, None)],
     };
-    let mut tokens = genco_lang_as3::Tokens::new();
+    let mut tokens = genco_lang_avmasm::Tokens::new();
     code.to_asm_source_into(
         &abc_rc,
         &constants,
@@ -185,7 +188,7 @@ fn asm_source_emits_body_trait_headers() {
         ScriptExportMode::Pcode,
         &mut tokens,
     );
-    let rendered = genco_lang_as3::FormatOptions::default()
+    let rendered = genco_lang_avmasm::FormatOptions::default()
         .format(&tokens)
         .unwrap_or_default();
     assert!(rendered.contains("trait slot QName(PackageNamespace(\"com.example\"),\"myProp\")"));

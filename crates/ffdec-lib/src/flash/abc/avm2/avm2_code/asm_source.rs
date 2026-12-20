@@ -32,10 +32,6 @@ pub enum ScriptExportMode {
     Constants,
 }
 
-/// Shipped `Configuration.indentAs3PCode` default.
-const INDENT_AS3_PCODE: bool = true;
-/// Shipped `Configuration.labelOnSeparateLineAs3PCode` default.
-const LABEL_ON_SEPARATE_LINE: bool = true;
 /// Shipped `Configuration.showAllAddresses` default.
 const SHOW_ALL_ADDRESSES: bool = false;
 /// Shipped `Configuration.limitAs3PCodeOffsetMatching` default.
@@ -54,18 +50,22 @@ fn bytes_to_hex_string(bytes: &[u8]) -> String {
 }
 
 /// Java `Helper.byteArrayToHex(writer, data, 8, 8,
-/// false, false)` (no address prefix, no char column).
-fn byte_array_to_hex(out: &mut genco_lang_as3::Tokens, data: &[u8]) {
-    let bytes_per_row = 8usize;
-    for (row, chunk) in data.chunks(bytes_per_row).enumerate() {
-        if row > 0 {
-            out.push();
-        }
-        for byte in chunk {
-            out.append(format!("{byte:02x} "));
-        }
-    }
-    out.push();
+/// false, false)` rows as listing lines (no address
+/// prefix, no char column).
+fn byte_array_to_hex_lines(data: &[u8]) -> Vec<genco_lang_avmasm::Line> {
+    data.chunks(8)
+        .map(|chunk| {
+            let text: String = chunk.iter().fold(String::new(), |mut acc, byte| {
+                use core::fmt::Write as _;
+                let _ = write!(acc, "{byte:02x} ");
+                acc
+            });
+            genco_lang_avmasm::Line::Keyword(genco_lang_avmasm::KeywordLine::new(
+                text.trim_end(),
+                "",
+            ))
+        })
+        .collect()
 }
 
 impl Avm2Code {
@@ -74,7 +74,7 @@ impl Avm2Code {
     #[must_use]
     pub fn to_asm_source(&self, abc: &Rc<Abc>) -> String {
         let constants = Avm2ConstantPool::new(abc.clone());
-        let mut out = genco_lang_as3::Tokens::new();
+        let mut out = genco_lang_avmasm::Tokens::new();
         self.to_asm_source_into(
             abc,
             &constants,
@@ -84,16 +84,14 @@ impl Avm2Code {
             ScriptExportMode::Pcode,
             &mut out,
         );
-        genco_lang_as3::FormatOptions::default()
-            .format(&out)
+        genco_lang_avmasm::FormatOptions::default()
+            .format_file(&out)
             .unwrap_or_default()
     }
 
     /// Java `toASMSource` writer form.
     #[expect(
         clippy::too_many_arguments,
-        clippy::too_many_lines,
-        clippy::cognitive_complexity,
         reason = "Java signature arity forwarded; export phases kept sequential like upstream"
     )]
     pub fn to_asm_source_into(
@@ -104,124 +102,104 @@ impl Avm2Code {
         body: Option<&MethodBody>,
         output_map: &mut Vec<i32>,
         export_mode: ScriptExportMode,
-        out: &mut genco_lang_as3::Tokens,
+        out: &mut genco_lang_avmasm::Tokens,
     ) {
-        if let Some(method) = info {
-            out.append("method");
-            if INDENT_AS3_PCODE {
-                out.indent();
-            }
-            out.push();
-            super::method_asm::method_to_asm_source(method, abc, constants, out);
-        }
-        out.push();
+        let listing = self.method_listing(abc, constants, info, body, output_map, export_mode);
+        out.append(listing);
+    }
 
+    /// Builds the whole method listing item (labels,
+    /// addresses and hex comment lines are caller-supplied
+    /// text composed here, per the avmasm crate split).
+    fn method_listing(
+        &self,
+        abc: &Rc<Abc>,
+        constants: &Avm2ConstantPool,
+        info: Option<&Method>,
+        body: Option<&MethodBody>,
+        output_map: &mut Vec<i32>,
+        export_mode: ScriptExportMode,
+    ) -> genco_lang_avmasm::MethodListingItem {
+        let header =
+            info.map(|method| super::method_asm::method_header_item(method, abc, constants));
+        let body_header = body.map(|body| genco_lang_avmasm::BodyHeaderItem {
+            max_stack: body.max_stack,
+            local_count: body.max_locals,
+            init_scope_depth: body.init_scope_depth,
+            max_scope_depth: body.max_scope_depth,
+        });
+        let traits = body.map_or_else(Vec::new, |body| {
+            body.traits
+                .iter()
+                .filter_map(|trait_| super::trait_asm::convert_trait_header(trait_, abc, constants))
+                .collect()
+        });
         let important_offsets: HashSet<i64> = self.get_important_offsets(body, true);
-        if let Some(body) = body {
-            out.append("body");
-            if INDENT_AS3_PCODE {
-                out.indent();
-            }
-            out.push();
-            out.append("maxstack ");
-            out.append((i32::try_from(body.max_stack).unwrap_or(i32::MAX)).to_string());
-            out.push();
-            out.append("localcount ");
-            out.append((i32::try_from(body.max_locals).unwrap_or(i32::MAX)).to_string());
-            out.push();
-            out.append("initscopedepth ");
-            out.append((i32::try_from(body.init_scope_depth).unwrap_or(i32::MAX)).to_string());
-            out.push();
-            out.append("maxscopedepth ");
-            out.append((i32::try_from(body.max_scope_depth).unwrap_or(i32::MAX)).to_string());
-            out.push();
-            for trait_ in &body.traits {
-                super::trait_asm::convert_trait_header(trait_, abc, constants, out);
-                if INDENT_AS3_PCODE {
-                    out.unindent();
-                }
-                out.append("end ; trait");
-                out.push();
-            }
-        }
-
-        out.push();
-        out.append("code");
-        if INDENT_AS3_PCODE {
-            out.indent();
-        }
-        out.push();
+        let mut code: Vec<genco_lang_avmasm::Line> = Vec::new();
         let mut ip: i32 = 0;
         let mark_offsets = self.code.len() <= LIMIT_OFFSET_MATCHING;
-
         match export_mode {
             ScriptExportMode::Hex => {
-                out.append("#hexdata");
-                out.push();
-                out.push();
-                byte_array_to_hex(out, &self.get_bytes());
+                code.push(genco_lang_avmasm::Line::Keyword(
+                    genco_lang_avmasm::KeywordLine::new("#hexdata", ""),
+                ));
+                code.extend(byte_array_to_hex_lines(&self.get_bytes()));
             }
             ScriptExportMode::Pcode | ScriptExportMode::PcodeHex => {
                 for instruction in &self.code {
                     let addr = instruction.get_address();
                     if export_mode == ScriptExportMode::PcodeHex {
-                        out.append("; ");
-                        out.append(bytes_to_hex_string(&instruction.get_bytes()));
-                        out.push();
+                        let hex = bytes_to_hex_string(&instruction.get_bytes());
+                        code.push(genco_lang_avmasm::Line::Comment(
+                            genco_lang_avmasm::CommentItem::new(&format!(" {hex}")),
+                        ));
                     }
                     if SHOW_ALL_ADDRESSES || important_offsets.contains(&addr) {
-                        let label = format!("ofs{}:", format_address(addr));
-                        if LABEL_ON_SEPARATE_LINE && INDENT_AS3_PCODE {
-                            out.unindent();
-                            out.unindent();
-                            out.unindent();
-                        }
-                        out.append(&label);
-                        if LABEL_ON_SEPARATE_LINE {
-                            out.push();
-                            if INDENT_AS3_PCODE {
-                                out.indent();
-                                out.indent();
-                                out.indent();
-                            }
-                        }
+                        code.push(genco_lang_avmasm::Line::Label(
+                            genco_lang_avmasm::LabelItem::new(&format!(
+                                "ofs{}:",
+                                format_address(addr)
+                            )),
+                        ));
                     }
                     if !instruction.is_ignored() {
                         let _ = mark_offsets;
-                        out.append(instruction.to_string_no_address(constants, &[]));
-                        out.push();
+                        code.push(genco_lang_avmasm::Line::Instruction(
+                            instruction.instruction_item(constants, &[]),
+                        ));
                         output_map.push(ip);
                     }
                     ip += 1;
                 }
             }
             ScriptExportMode::Constants => {
-                out.append("Constant export mode is not supported.");
-                out.push();
+                code.push(genco_lang_avmasm::Line::Keyword(
+                    genco_lang_avmasm::KeywordLine::new(
+                        "Constant export mode is not supported.",
+                        "",
+                    ),
+                ));
             }
         }
-        if INDENT_AS3_PCODE {
-            out.unindent();
+        let exceptions = body.map_or_else(Vec::new, |body| self.exception_items(constants, body));
+        genco_lang_avmasm::MethodListingItem {
+            header,
+            body: body_header,
+            traits,
+            code,
+            exceptions,
         }
-        out.append("end ; code");
-        out.push();
-        if let Some(body) = body {
-            for exception in &body.exceptions {
-                out.append("try");
-                out.append(" from ");
-                out.append("ofs");
-                out.append(format_address(
-                    self.nearest_address(i64::from(exception.from_offset)),
-                ));
-                out.append(" to ");
-                out.append("ofs");
-                out.append(format_address(
-                    self.nearest_address(i64::from(exception.to_offset)),
-                ));
-                out.append(" target ");
-                out.append("ofs");
-                out.append(format_address(i64::from(exception.target_offset)));
-                out.append(" type ");
+    }
+
+    /// Exception range items (labels are caller text).
+    fn exception_items(
+        &self,
+        constants: &Avm2ConstantPool,
+        body: &MethodBody,
+    ) -> Vec<genco_lang_avmasm::TryItem> {
+        body.exceptions
+            .iter()
+            .map(|exception| {
                 let type_text = if exception.type_name == 0 {
                     "null".to_string()
                 } else {
@@ -231,8 +209,6 @@ impl Avm2Code {
                         &[],
                     )
                 };
-                out.append(&type_text);
-                out.append(" name ");
                 let name_text = if exception.variable_name == 0 {
                     "null".to_string()
                 } else {
@@ -242,23 +218,21 @@ impl Avm2Code {
                         &[],
                     )
                 };
-                out.append(&name_text);
-                out.append(" end");
-                out.push();
-            }
-            if INDENT_AS3_PCODE {
-                out.unindent();
-            }
-            out.append("end ; body");
-            out.push();
-        }
-        if info.is_some() {
-            if INDENT_AS3_PCODE {
-                out.unindent();
-            }
-            out.append("end ; method");
-            out.push();
-        }
+                genco_lang_avmasm::TryItem::new(
+                    &format!(
+                        "ofs{}",
+                        format_address(self.nearest_address(i64::from(exception.from_offset)))
+                    ),
+                    &format!(
+                        "ofs{}",
+                        format_address(self.nearest_address(i64::from(exception.to_offset)))
+                    ),
+                    &format!("ofs{}", format_address(i64::from(exception.target_offset))),
+                    &type_text,
+                    &name_text,
+                )
+            })
+            .collect()
     }
 
     /// Nearest instruction address for an offset
