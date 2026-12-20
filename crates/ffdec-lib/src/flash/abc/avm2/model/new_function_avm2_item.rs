@@ -20,6 +20,9 @@
 //!   header (Java would throw).
 
 use std::any::Any;
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
+use std::hash::Hash;
 use std::rc::Rc;
 
 use ash_abc_core::structured::Abc;
@@ -34,6 +37,40 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::avm2_item::{Avm2Item, Avm2ItemBase};
+
+/// Nested-body conversion key (Java `NewFunctionAVM2Item.
+/// appendTo` re-converts the body at
+/// `NewFunctionAVM2Item.java:114-144` on every call; the
+/// conversion is a pure function of these inputs, so
+/// repeats within a thread share one conversion).
+#[derive(PartialEq, Eq, Hash)]
+struct NestedConvertKey {
+    abc_ptr: usize,
+    method_index: i32,
+    script_index: i32,
+    class_index: i32,
+    is_static: bool,
+    path: String,
+    swf_version: i32,
+    local_class_index: i32,
+    heuristic_local_names: bool,
+    deobfuscation_mode: i32,
+    seen_sorted: Vec<i32>,
+    call_stack_methods: Vec<u32>,
+    fully_qualified_names: Vec<String>,
+    used_deobfuscations_sorted: Vec<String>,
+    abc_index_addr: usize,
+}
+
+thread_local! {
+    /// Converted nested bodies by key (entries keep their
+    /// `Abc` alive so `abc_ptr` cannot be reused while
+    /// cached; cleared wholesale past the cap).
+    static NESTED_CONVERT_CACHE: RefCell<HashMap<NestedConvertKey, (Rc<Abc>, crate::ir::Body)>> =
+        RefCell::new(HashMap::new());
+}
+
+const NESTED_CONVERT_CACHE_CAP: usize = 2048;
 
 /// New-function item (Java `NewFunctionAVM2Item`).
 #[derive(Debug, Clone)]
@@ -94,6 +131,82 @@ impl NewFunctionAvm2Item {
         hash = 37 * hash + java_string_hash(&self.function_name);
         hash = 37 * hash + self.method_index;
         hash
+    }
+
+    /// Converted nested body, cached per distinct input
+    /// set (`NestedConvertKey`); the write pass still
+    /// runs per render, so writer side effects are
+    /// unchanged.
+    fn nested_items(
+        &self,
+        body: &Rc<ash_abc_core::structured::MethodBody>,
+        indexing: &crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing,
+        local_data: &LocalData,
+        seen: &mut HashSet<i32>,
+        call_stack: &[Rc<ash_abc_core::structured::MethodBody>],
+        path: &str,
+    ) -> crate::ir::Body {
+        let mut inner_convert_data = crate::flash::abc::types::convert_data::ConvertData::new();
+        inner_convert_data.heuristic_local_names = local_data.heuristic_local_names;
+        inner_convert_data.deobfuscation_mode = local_data.deobfuscation_mode;
+        let mut seen_sorted: Vec<i32> = seen.iter().copied().collect();
+        seen_sorted.sort_unstable();
+        let mut deobf_sorted: Vec<String> =
+            local_data.used_deobfuscations.iter().cloned().collect();
+        deobf_sorted.sort();
+        let key = NestedConvertKey {
+            abc_ptr: Rc::as_ptr(&self.abc).cast::<u8>() as usize,
+            method_index: self.method_index,
+            script_index: self.script_index,
+            class_index: self.class_index,
+            is_static: self.is_static,
+            path: path.to_string(),
+            swf_version: local_data.swf_version,
+            local_class_index: local_data.class_index,
+            heuristic_local_names: local_data.heuristic_local_names,
+            deobfuscation_mode: local_data.deobfuscation_mode,
+            seen_sorted,
+            call_stack_methods: call_stack.iter().map(|b| b.method).collect(),
+            fully_qualified_names: local_data
+                .fully_qualified_names
+                .iter()
+                .map(std::string::ToString::to_string)
+                .collect(),
+            used_deobfuscations_sorted: deobf_sorted,
+            abc_index_addr: local_data.abc_index.as_ref().map_or(0, |index| {
+                std::ptr::addr_of!(*index.as_ref()).cast::<()>() as usize
+            }),
+        };
+        NESTED_CONVERT_CACHE.with(|cache| {
+            if let Some((_, cached)) = cache.borrow().get(&key) {
+                // Mirror the convert entry's seen insert.
+                seen.insert(i32::try_from(body.method).unwrap_or(i32::MAX));
+                return cached.clone();
+            }
+            let converted = crate::flash::abc::types::method_body::convert_method_body_items(
+                &self.abc,
+                indexing,
+                body,
+                local_data.swf_version,
+                self.script_index,
+                self.class_index,
+                &mut inner_convert_data,
+                call_stack.to_vec(),
+                path,
+                &local_data.fully_qualified_names,
+                self.is_static,
+                0,
+                None,
+                seen,
+                &local_data.used_deobfuscations,
+            );
+            let mut cache = cache.borrow_mut();
+            if cache.len() >= NESTED_CONVERT_CACHE_CAP {
+                cache.clear();
+            }
+            cache.insert(key, (self.abc.clone(), converted.clone()));
+            converted
+        })
     }
 }
 
@@ -177,26 +290,8 @@ impl GraphTargetItem for NewFunctionAvm2Item {
             let mut call_stack = local_data.call_stack.clone();
             call_stack.push(body.clone());
             let path = format!("{}/inner", self.path);
-            let mut inner_convert_data = crate::flash::abc::types::convert_data::ConvertData::new();
-            inner_convert_data.heuristic_local_names = local_data.heuristic_local_names;
-            inner_convert_data.deobfuscation_mode = local_data.deobfuscation_mode;
-            let items = crate::flash::abc::types::method_body::convert_method_body_items(
-                &self.abc,
-                indexing,
-                body,
-                local_data.swf_version,
-                self.script_index,
-                self.class_index,
-                &mut inner_convert_data,
-                call_stack.clone(),
-                &path,
-                &local_data.fully_qualified_names,
-                self.is_static,
-                0,
-                None,
-                &mut seen,
-                &local_data.used_deobfuscations,
-            );
+            let items =
+                self.nested_items(body, indexing, local_data, &mut seen, &call_stack, &path);
             // Java toString classIndex is localData.classIndex
             // (:138), not the item field used by convert above.
             crate::flash::abc::types::method_body::write_method_body_items_full(

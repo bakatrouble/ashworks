@@ -269,3 +269,67 @@ fn construct_init_vector_skips_arguments() {
     // Java early-out: object printed, argument list skipped.
     assert_eq!(render(&construct, &local_data), "new <int>[1,2]");
 }
+
+/// Nested-function render caching separates seen-method
+/// contexts: the same outer item renders its nested
+/// body inline with an empty seen set, and stubs the
+/// nested reference when the nested method is seen.
+#[test]
+fn new_function_render_cache_separates_seen_contexts() {
+    use ash_abc_core::structured::{Method, MethodBody};
+
+    let mut abc = make_abc();
+    abc.methods.resize(
+        9,
+        Method {
+            return_type: 0,
+            params: Vec::new(),
+            name: 0,
+            flags: 0,
+            optional: Vec::new(),
+            param_names: Vec::new(),
+        },
+    );
+    let body = |method: u32, code: Vec<u8>| MethodBody {
+        method,
+        max_stack: 1,
+        max_locals: 1,
+        init_scope_depth: 0,
+        max_scope_depth: 0,
+        code,
+        exceptions: Vec::new(),
+        traits: Vec::new(),
+    };
+    // Method 7: `newfunction 8; returnvoid`. Method 8: `returnvoid`.
+    abc.bodies = vec![body(7, vec![0x40, 8, 0x47]), body(8, vec![0x47])];
+    let abc_rc = Rc::new(abc);
+    let item = NewFunctionAvm2Item::new(
+        None,
+        None,
+        "outer".to_string(),
+        "path".to_string(),
+        false,
+        -1,
+        -1,
+        abc_rc.clone(),
+        7,
+        None,
+    );
+    let plain = make_local_data(&abc_rc);
+    let full = render(&item, &plain);
+    assert!(full.contains("function outer"), "got: {full}");
+    assert!(full.contains("function()"), "nested missing: {full}");
+
+    let mut seen8 = make_local_data(&abc_rc);
+    seen8.seen_methods = HashSet::from([8]);
+    let stubbed = render(&item, &seen8);
+    assert!(
+        stubbed.contains("recursive function reference (id=8)"),
+        "got: {stubbed}"
+    );
+    assert_ne!(full, stubbed);
+
+    // Repeating the plain context renders identically
+    // (converted nested body is shared, keyed by context).
+    assert_eq!(render(&item, &plain), full);
+}

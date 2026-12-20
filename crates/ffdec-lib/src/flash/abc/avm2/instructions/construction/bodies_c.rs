@@ -318,18 +318,22 @@ pub mod new_function_ins {
                 .abc
                 .clone()
                 .expect("newfunction requires abc in local data");
-            ctx.stack.push(Box::new(NewFunctionAvm2Item::new(
-                Some(ctx.ins_rc()),
-                ctx.line_start_instruction.clone(),
-                String::new(),
-                ctx.path.to_string(),
-                false,
-                ctx.local_data.script_index,
-                ctx.local_data.class_index,
-                abc,
-                method_index,
-                Some(Rc::new(new_scope_stack)),
-            )));
+            ctx.stack.push_auto(
+                Box::new(NewFunctionAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    String::new(),
+                    ctx.path.to_string(),
+                    false,
+                    ctx.local_data.script_index,
+                    ctx.local_data.class_index,
+                    abc,
+                    method_index,
+                    Some(Rc::new(new_scope_stack)),
+                )),
+                ctx.local_data,
+                crate::ir::Dialect::As3,
+            );
         }
 
         fn stack_push_count(
