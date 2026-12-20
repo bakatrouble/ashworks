@@ -74,7 +74,7 @@ fn extract_abc_blocks(swf: &[u8]) -> Vec<Vec<u8>> {
 }
 
 #[test]
-fn sdt_swf_decompiles_cleanly() {
+fn sample_swf_decompiles_cleanly() {
     let path = std::env::var("FFDEC_SDT_SWF").unwrap_or_else(|_| {
         "/home/user/tmp/sdtl2_revival_source/sby_loader_pack_17_545d/Loader5.45/SDT.swf".to_string()
     });

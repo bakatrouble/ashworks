@@ -259,7 +259,7 @@ fn decompress_cws_limit_reached_before_corrupt_trailer() {
 // 8 bytes (SWF.java:3158-3160); Java FFDec v26.6.0 `-header`
 // rejects every representative identically.
 #[test]
-fn decompress_rejects_non_swf_corpus_bytes_flex321() {
+fn decompress_rejects_non_swf_corpus_bytes() {
     let cases: [&[u8]; 5] = [
         b"<html><head><title>Loading...</title></head><body>redirect</body></html>",
         b"<!DOCTYPE html>\r\n<html lang=\"en\"><head></head></html>",

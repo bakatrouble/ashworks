@@ -35,7 +35,7 @@ use crate::xfl_roundtrip_support_test::{
 };
 use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
 
-fn sdt_path() -> String {
+fn sample_path() -> String {
     std::env::var("FFDEC_SDT_SWF").unwrap_or_else(|_| {
         "/home/user/tmp/sdtl2_revival_source/sby_loader_pack_17_545d/Loader5.45/SDT.swf".to_string()
     })
@@ -170,8 +170,8 @@ fn assert_equivalence(
 }
 
 #[test]
-fn sdt_xfl_round_trip() {
-    let path = sdt_path();
+fn sample_xfl_round_trip() {
+    let path = sample_path();
     let Ok(bytes) = std::fs::read(&path) else {
         eprintln!("round-trip skipped: {path} not readable");
         return;

@@ -97,7 +97,7 @@ fn norm(text: &str) -> String {
 }
 
 #[test]
-fn decl_tokens_match_old_printer_for_all_sdt_packs() {
+fn decl_tokens_match_old_printer_for_all_sample_packs() {
     let path = std::env::var("FFDEC_SDT_SWF").unwrap_or_else(|_| {
         "/home/user/tmp/sdtl2_revival_source/sby_loader_pack_17_545d/Loader5.45/SDT.swf".to_string()
     });

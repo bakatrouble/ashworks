@@ -201,7 +201,7 @@ fn stmts_supported(stmts: &[Stmt]) -> bool {
     clippy::too_many_lines,
     reason = "SDT token dual-run harness kept whole"
 )]
-fn ir_tokens_match_old_printer_for_all_sdt_bodies() {
+fn ir_tokens_match_old_printer_for_all_sample_bodies() {
     let path = std::env::var("FFDEC_SDT_SWF").unwrap_or_else(|_| {
         "/home/user/tmp/sdtl2_revival_source/sby_loader_pack_17_545d/Loader5.45/SDT.swf".to_string()
     });

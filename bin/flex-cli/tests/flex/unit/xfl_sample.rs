@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use super::xfl_project::parse_swf;
 use super::{exit_n, flex_base, run_flex, scratch};
 
-fn sdt_sample() -> Option<PathBuf> {
+fn sample_dir() -> Option<PathBuf> {
     let path = std::env::var_os("FLEX_SDT_XFL").map_or_else(
         || PathBuf::from("/home/user/tmp/sdt-roundtrip/SDT.xfl"),
         PathBuf::from,
@@ -273,8 +273,8 @@ fn assert_kind_counts(movie: &swf::Swf<'_>, reach: &Reach, scripted_left: usize)
     clippy::cast_possible_truncation,
     reason = "stage width expectation rounds px before casting"
 )]
-fn sdt_xfl_cli_build_equivalence() {
-    let Some(sample) = sdt_sample() else {
+fn sample_xfl_cli_build_equivalence() {
+    let Some(sample) = sample_dir() else {
         eprintln!("SDT CLI equivalence skipped: sample not readable");
         return;
     };
