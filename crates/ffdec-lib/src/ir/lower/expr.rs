@@ -68,6 +68,39 @@ impl Lower<'_> {
             } if !set && !dup && !dup_src => ast::Expr::spanless(ast::ExprKind::Ident(
                 Symbol::intern(&format!("_temp_{index}")),
             )),
+            ExprKind::Call { .. }
+            | ExprKind::CallMethod { .. }
+            | ExprKind::New { .. }
+            | ExprKind::GetDefByName { .. }
+            | ExprKind::SuperMember { .. }
+            | ExprKind::SuperCall { .. }
+            | ExprKind::SuperConstruct { .. }
+            | ExprKind::FindProperty { .. }
+            | ExprKind::ApplyType { .. }
+            | ExprKind::Descendants { .. }
+            | ExprKind::Next { .. }
+            | ExprKind::HasNext { .. }
+            | ExprKind::CheckFilter { .. }
+            | ExprKind::Filter { .. }
+            | ExprKind::Swap
+            | ExprKind::Pop(..) => self.call_family(expr),
+            ExprKind::Temp {
+                index,
+                value,
+                dup,
+                dup_src,
+                set: false,
+                ..
+            } if *index == 0 && (*dup || *dup_src) => {
+                ast::Expr::spanless(ast::ExprKind::PseudoCall {
+                    name: if *dup {
+                        "§§dup".to_string()
+                    } else {
+                        "§§dupsrc".to_string()
+                    },
+                    args: value.iter().map(|v| self.try_expr(v, "", false)).collect(),
+                })
+            }
             ExprKind::Paren(inner) => {
                 ast::Expr::spanless(ast::ExprKind::Paren(vec![self.expr(inner)]))
             }

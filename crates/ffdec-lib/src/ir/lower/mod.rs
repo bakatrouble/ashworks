@@ -13,6 +13,7 @@
 //! structural lowering and the corpus gate counts what remains.
 
 mod assign;
+mod call;
 mod expr;
 mod names;
 mod ops;

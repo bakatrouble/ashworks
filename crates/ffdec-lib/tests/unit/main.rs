@@ -119,6 +119,7 @@ mod initializer_analysis_test;
 mod ir_comma_headers_test;
 mod ir_dual_render_test;
 mod ir_invert_test;
+mod ir_lower_call_test;
 mod ir_lower_test;
 mod ir_tokens_sample_test;
 mod ir_unit_test;

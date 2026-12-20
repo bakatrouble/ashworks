@@ -124,6 +124,21 @@ impl Lower<'_> {
                 }
             }
             Stmt::TempDecl { header, value, .. } => self.temp_decl_stmt(stmt, header, Some(value)),
+            Stmt::Push { value, as_comment } => {
+                if *as_comment {
+                    self.raw_stmt(stmt)
+                } else {
+                    ast::Stmt::new(ast::StmtKind::Expr(ast::Expr::spanless(
+                        ast::ExprKind::PseudoCall {
+                            name: "§§push".to_string(),
+                            args: value.iter().map(|v| self.try_expr(v, "", false)).collect(),
+                        },
+                    )))
+                }
+            }
+            Stmt::Pop(resolved, _) => {
+                ast::Stmt::new(ast::StmtKind::Expr(self.pop_expr(resolved.as_ref())))
+            }
             Stmt::TempAssign { index, value } => ast::Stmt::new(ast::StmtKind::Expr(
                 ast::Expr::spanless(ast::ExprKind::Assign {
                     op: ast::AssignOp::Eq,

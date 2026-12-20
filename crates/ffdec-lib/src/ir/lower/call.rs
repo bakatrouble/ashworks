@@ -1,0 +1,285 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Call-family lowering: calls, constructs, super forms and
+//! the `§§` pseudo-calls, mirroring the token printer's
+//! callee/base wrapping rules.
+
+use ash_asc_parser::ast::{self as ast, SelectorKind};
+use ash_ids::Symbol;
+
+use super::Lower;
+use super::names;
+use crate::ir::shape::{self, Prec, WrapSide};
+use crate::ir::{ExprKind, ExprRef};
+
+impl Lower<'_> {
+    /// Lowered call target: parenthesized when not primary
+    /// (function references included).
+    fn call_callee(&self, callee: &ExprRef) -> ast::Expr {
+        let lowered = self.expr(callee);
+        if shape::precedence(callee) > Prec::Primary
+            || matches!(callee.kind, ExprKind::FunctionRef { .. })
+        {
+            Self::paren(lowered)
+        } else {
+            lowered
+        }
+    }
+
+    /// Arguments lowered in order.
+    fn args(&self, args: &[ExprRef]) -> Vec<ast::Expr> {
+        args.iter().map(|arg| self.expr(arg)).collect()
+    }
+
+    /// `name(args)` pseudo-call expression.
+    fn pseudo(name: &str, args: Vec<ast::Expr>) -> ast::Expr {
+        ast::Expr::spanless(ast::ExprKind::PseudoCall {
+            name: name.to_string(),
+            args,
+        })
+    }
+
+    /// Super member target (`super.name`, optionally behind a
+    /// receiver prefix printed before `super`).
+    fn super_member(&self, prefix: Option<&ExprRef>, name: &ExprRef) -> Option<ast::Expr> {
+        let selector = match self.expr(name).kind {
+            ast::ExprKind::Ident(sym) => SelectorKind::Name(sym),
+            ast::ExprKind::Qualified(q) => SelectorKind::Qualified(q),
+            _ => return None,
+        };
+        let base = match prefix {
+            Some(prefix) => ast::Expr::spanless(ast::ExprKind::Member {
+                base: Box::new(self.expr(prefix)),
+                selector: ast::Selector::spanless(SelectorKind::Name(Symbol::intern("super"))),
+            }),
+            None => ast::Expr::spanless(ast::ExprKind::Super),
+        };
+        Some(ast::Expr::spanless(ast::ExprKind::Member {
+            base: Box::new(base),
+            selector: ast::Selector::spanless(selector),
+        }))
+    }
+
+    /// `§§pop()` or the resolved popped value (wrapped when
+    /// not primary, as the token printer groups it).
+    pub(super) fn pop_expr(&self, resolved: Option<&ExprRef>) -> ast::Expr {
+        match resolved {
+            Some(value) => {
+                let lowered = self.expr(value);
+                Self::wrap_lowered(value, lowered, Prec::Primary, WrapSide::Operand)
+            }
+            None => Self::pseudo("§§pop", Vec::new()),
+        }
+    }
+
+    /// Call/construct/super/pseudo-call family dispatch.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "exhaustive call-family dispatch table kept in one match"
+    )]
+    pub(super) fn call_family(&self, expr: &ExprRef) -> ast::Expr {
+        match &expr.kind {
+            ExprKind::Call { callee, args, .. } => ast::Expr::spanless(ast::ExprKind::Call {
+                callee: Box::new(self.call_callee(callee)),
+                args: self.args(args),
+            }),
+            ExprKind::CallMethod {
+                receiver,
+                method,
+                args,
+            } => match names::member_selector(method, true) {
+                Some(selector) => ast::Expr::spanless(ast::ExprKind::Call {
+                    callee: Box::new(ast::Expr::spanless(ast::ExprKind::Member {
+                        base: Box::new(self.base(receiver)),
+                        selector: ast::Selector::spanless(selector),
+                    })),
+                    args: self.args(args),
+                }),
+                None => self.raw_expr(expr),
+            },
+            ExprKind::New { callee, args } => {
+                let lowered = self.expr(callee);
+                let callee_is_call = matches!(
+                    callee.kind,
+                    ExprKind::Call { .. }
+                        | ExprKind::CallMethod { .. }
+                        | ExprKind::SuperCall { .. }
+                );
+                let wrap = !matches!(callee.kind, ExprKind::GetDefByName { .. })
+                    && (shape::precedence(callee) > Prec::Primary || callee_is_call);
+                ast::Expr::spanless(ast::ExprKind::New {
+                    callee: Box::new(if wrap { Self::paren(lowered) } else { lowered }),
+                    args: self.args(args),
+                })
+            }
+            ExprKind::GetDefByName {
+                qualified,
+                ns_prefix,
+                name,
+            } => {
+                let func = if *qualified {
+                    let flash = ast::Expr::spanless(ast::ExprKind::Ident(Symbol::intern("flash")));
+                    let utils = ast::Expr::spanless(ast::ExprKind::Member {
+                        base: Box::new(flash),
+                        selector: ast::Selector::spanless(SelectorKind::Name(Symbol::intern(
+                            "utils",
+                        ))),
+                    });
+                    ast::Expr::spanless(ast::ExprKind::Member {
+                        base: Box::new(utils),
+                        selector: ast::Selector::spanless(SelectorKind::Name(Symbol::intern(
+                            "getDefinitionByName",
+                        ))),
+                    })
+                } else {
+                    ast::Expr::spanless(ast::ExprKind::Ident(Symbol::intern("getDefinitionByName")))
+                };
+                let name_lowered = self.expr(name);
+                let arg = match ns_prefix {
+                    Some(prefix) if !prefix.is_empty() => {
+                        ast::Expr::spanless(ast::ExprKind::Binary {
+                            op: ast::BinOp::Add,
+                            left: Box::new(ast::Expr::spanless(ast::ExprKind::Str(
+                                prefix.to_string(),
+                            ))),
+                            right: Box::new(ast::Expr::spanless(ast::ExprKind::Binary {
+                                op: ast::BinOp::Add,
+                                left: Box::new(ast::Expr::spanless(ast::ExprKind::Str(
+                                    ".".to_string(),
+                                ))),
+                                right: Box::new(name_lowered),
+                            })),
+                        })
+                    }
+                    _ => name_lowered,
+                };
+                Self::paren(ast::Expr::spanless(ast::ExprKind::Call {
+                    callee: Box::new(func),
+                    args: vec![arg],
+                }))
+            }
+            ExprKind::SuperMember { prefix, name } => self
+                .super_member(prefix.as_ref(), name)
+                .unwrap_or_else(|| self.raw_expr(expr)),
+            ExprKind::SuperCall { prefix, name, args } => {
+                match self.super_member(prefix.as_ref(), name) {
+                    Some(callee) => ast::Expr::spanless(ast::ExprKind::Call {
+                        callee: Box::new(callee),
+                        args: self.args(args),
+                    }),
+                    None => self.raw_expr(expr),
+                }
+            }
+            ExprKind::SuperConstruct { prefix, args } => {
+                let callee = match prefix {
+                    Some(prefix) => ast::Expr::spanless(ast::ExprKind::Member {
+                        base: Box::new(self.expr(prefix)),
+                        selector: ast::Selector::spanless(SelectorKind::Name(Symbol::intern(
+                            "super",
+                        ))),
+                    }),
+                    None => ast::Expr::spanless(ast::ExprKind::Super),
+                };
+                ast::Expr::spanless(ast::ExprKind::Call {
+                    callee: Box::new(callee),
+                    args: self.args(args),
+                })
+            }
+            ExprKind::FindProperty { name } => {
+                Self::pseudo("§§findproperty", vec![self.expr(name)])
+            }
+            ExprKind::Next {
+                value,
+                index,
+                obj,
+                local_reg,
+            } => match local_reg {
+                Some(local) => self.expr(local),
+                None => Self::pseudo(
+                    if *value {
+                        "§§nextvalue"
+                    } else {
+                        "§§nextname"
+                    },
+                    vec![self.expr(index), self.expr(obj)],
+                ),
+            },
+            ExprKind::HasNext { obj, index } => {
+                let operand = |value: &Option<ExprRef>| match value {
+                    Some(v) => self.try_expr(v, "", false),
+                    None => ast::Expr::spanless(ast::ExprKind::Null),
+                };
+                Self::pseudo("§§hasnext", vec![operand(obj), operand(index)])
+            }
+            ExprKind::CheckFilter { object } => {
+                Self::pseudo("§§checkfilter", vec![self.expr(object)])
+            }
+            ExprKind::ApplyType { object, params } => {
+                if params.is_empty() {
+                    return self.expr(object);
+                }
+                ast::Expr::spanless(ast::ExprKind::Member {
+                    base: Box::new(self.expr(object)),
+                    selector: ast::Selector::spanless(SelectorKind::ApplyType(
+                        params.iter().map(|p| self.expr_type_ref(p)).collect(),
+                    )),
+                })
+            }
+            ExprKind::Descendants { object, name } => self.descendants(expr, object, name),
+            ExprKind::Filter { object, predicate } => ast::Expr::spanless(ast::ExprKind::Member {
+                base: Box::new(self.expr(object)),
+                selector: ast::Selector::spanless(SelectorKind::Filter(vec![self.expr(predicate)])),
+            }),
+            ExprKind::Swap => Self::pseudo("§§swap", Vec::new()),
+            ExprKind::Pop(resolved, _) => self.pop_expr(resolved.as_ref()),
+            _ => self.raw_expr(expr),
+        }
+    }
+
+    /// `object..name` descendants access.
+    fn descendants(&self, whole: &ExprRef, object: &ExprRef, name: &ExprRef) -> ast::Expr {
+        let base = self.base(object);
+        // Collect the name's member-selector chain (if any).
+        let mut selectors: Vec<SelectorKind> = Vec::new();
+        let mut cursor = self.expr(name);
+        loop {
+            match cursor.kind {
+                ast::ExprKind::Member {
+                    selector,
+                    base: inner,
+                } => match selector.kind {
+                    SelectorKind::Name(sym) => {
+                        selectors.push(SelectorKind::Name(sym));
+                        cursor = *inner;
+                    }
+                    other => {
+                        selectors.push(other);
+                        cursor = *inner;
+                    }
+                },
+                ast::ExprKind::Ident(sym) => {
+                    selectors.push(SelectorKind::Name(sym));
+                    break;
+                }
+                ast::ExprKind::Qualified(q) => {
+                    selectors.push(SelectorKind::Qualified(q));
+                    break;
+                }
+                _ => return self.raw_expr(whole),
+            }
+        }
+        selectors.reverse();
+        let binding = SelectorKind::Name(Symbol::intern("*"));
+        let (first, rest) = selectors.split_first().unwrap_or((&binding, &[]));
+        let mut expr = ast::Expr::spanless(ast::ExprKind::Member {
+            base: Box::new(base),
+            selector: ast::Selector::spanless(SelectorKind::Descendants(Box::new(first.clone()))),
+        });
+        for selector in rest {
+            expr = ast::Expr::spanless(ast::ExprKind::Member {
+                base: Box::new(expr),
+                selector: ast::Selector::spanless(selector.clone()),
+            });
+        }
+        expr
+    }
+}
