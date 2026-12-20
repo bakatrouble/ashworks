@@ -15,7 +15,7 @@ use std::rc::Rc;
 
 use abc::structured::{Abc, MethodBody, Trait};
 
-use crate::flash::abc::avm2::avm2_code::inject_declare_ir::DeclaredReg;
+use crate::flash::abc::avm2::avm2_code::inject_declare_ir::{DeclaredReg, DeclaredRegisters};
 use crate::flash::abc::avm2::avm2_code::inject_ir::{InjectState, inject_declarations_ir};
 use crate::flash::abc::avm2::avm2_code::inject_ir_begin::unite_locals_declaration_types_ir;
 use crate::flash::abc::avm2::graph::avm2_graph::translate_via_graph;
@@ -336,8 +336,11 @@ fn inject_ir_declarations(
     local_reg_names: &HashMap<i32, String>,
     reg_count: i32,
 ) {
-    let mut declared: Vec<Option<DeclaredReg>> =
-        vec![None; usize::try_from(reg_count).unwrap_or(0)];
+    // Sparse registry (FLEX-338): Java's map allocates
+    // nothing per index; reg_limit only gates seeded
+    // parameter slots, never an allocation size.
+    let mut declared: DeclaredRegisters = crate::graph::fast_hasher::fast_hash_map();
+    let reg_limit = usize::try_from(reg_count).unwrap_or(0);
     let param_types = &abc
         .methods
         .get(usize::try_from(method_index).unwrap_or(usize::MAX))
@@ -359,30 +362,31 @@ fn inject_ir_declarations(
             convert_ty_opt(Some(boxed.as_ref()))
         }
     };
-    let mut r: i32 = 1;
-    for param_type in param_types {
-        if let Some(slot) = declared.get_mut(usize::try_from(r).unwrap_or(usize::MAX)) {
-            *slot = Some(DeclaredReg {
-                ty: param_ty(*param_type),
-                is_null: false,
-                is_undefined: false,
-                is_numeric_default: false,
-            });
-        }
-        r += 1;
-    }
-    // FFDec MethodInfo flags: 1=need_arguments, 4=need_rest.
-    for flag in [1u8, 4u8] {
-        if flags & flag == flag {
-            if let Some(slot) = declared.get_mut(usize::try_from(r).unwrap_or(usize::MAX)) {
-                let boxed: Box<dyn GraphTargetItem> = Box::new(TypeItem::array());
-                *slot = Some(DeclaredReg {
-                    ty: convert_ty_opt(Some(boxed.as_ref())),
+    // Seed parameter/arguments/rest slots (bounded by
+    // reg_limit, previous dense behavior); flags:
+    // 1=need_arguments, 4=need_rest (MethodInfo).
+    let seed = |reg: i32, ty: Option<crate::ir::TypeExpr>, declared: &mut DeclaredRegisters| {
+        if usize::try_from(reg).unwrap_or(usize::MAX) < reg_limit {
+            declared.insert(
+                reg,
+                DeclaredReg {
+                    ty,
                     is_null: false,
                     is_undefined: false,
                     is_numeric_default: false,
-                });
-            }
+                },
+            );
+        }
+    };
+    let mut r: i32 = 1;
+    for param_type in param_types {
+        seed(r, param_ty(*param_type), &mut declared);
+        r += 1;
+    }
+    for flag in [1u8, 4u8] {
+        if flags & flag == flag {
+            let boxed: Box<dyn GraphTargetItem> = Box::new(TypeItem::array());
+            seed(r, convert_ty_opt(Some(boxed.as_ref())), &mut declared);
             r += 1;
         }
     }

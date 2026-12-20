@@ -153,3 +153,43 @@ fn batch_seam_drops_invalid_jump_targets() {
         );
     }
 }
+
+/// FLEX-338: a garbage setlocal operand near 2^30 (with a
+/// matching huge `max_locals` header) must not size any
+/// dense per-register table: the declared-register
+/// registry is sparse (Java's map), and the reserved-name
+/// check suffix-parses. Pre-fix the seam attempted a
+/// ~28 GB `vec![None; reg_count]` allocation here.
+#[test]
+fn batch_seam_huge_setlocal_operand_stays_sparse() {
+    fn u30(mut value: u32) -> Vec<u8> {
+        let mut out = Vec::new();
+        loop {
+            let mut byte = u8::try_from(value & 0x7f).unwrap_or(0);
+            value >>= 7;
+            if value != 0 {
+                byte |= 0x80;
+            }
+            out.push(byte);
+            if value == 0 {
+                break;
+            }
+        }
+        out
+    }
+    let mut abc = synthetic_abc();
+    // pushbyte 1; setlocal 500_000_000; returnvoid
+    let mut code = vec![0x24, 1, 0x63];
+    code.extend(u30(500_000_000));
+    code.push(0x47);
+    abc.bodies[0].code = code;
+    abc.bodies[0].max_locals = 500_000_001;
+    abc.bodies[0].max_stack = 2;
+    let outcomes = decompile_bodies_sequential(&abc, &[0]);
+    assert_eq!(outcomes.len(), 1);
+    assert!(
+        outcomes[0].is_ok(),
+        "huge-operand body must decompile sparsely, got: {:?}",
+        outcomes[0].failure
+    );
+}

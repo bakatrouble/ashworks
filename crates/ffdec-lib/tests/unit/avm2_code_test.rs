@@ -129,6 +129,49 @@ fn local_reg_names_from_debug() {
     assert_eq!(names2, expected);
 }
 
+/// FLEX-338: the reserved-name check must not materialize
+/// one set entry per claimed local — `max_regs` is the raw
+/// body header `max_locals`, so garbage bodies forced
+/// ~1e9 insertions. Suffix-parse preserves the Java set
+/// semantics exactly: canonical `_loc<N>_` spellings with
+/// `N < max_regs` are reserved; non-canonical spellings
+/// (`_loc007_`) never were in the set.
+#[test]
+fn local_reg_names_from_debug_huge_max_regs_suffix_parse() {
+    let mut abc = make_abc();
+    abc.pool.strings.push(b"_loc0_".to_vec());
+    let loc0_index = i32::try_from(abc.pool.strings.len() - 1).expect("fits");
+    abc.pool.strings.push(b"_loc007_".to_vec());
+    let loc007_index = i32::try_from(abc.pool.strings.len() - 1).expect("fits");
+    let abc_rc = Rc::new(abc);
+
+    // Reserved canonical name at max_regs = i32::MAX:
+    // excluded, and the call returns at once (pre-fix it
+    // inserted 2^31-1 strings).
+    let mut code = Avm2Code::new();
+    code.code
+        .push(ins(0, avm2_instructions::Debug, vec![1, loc0_index, 2]));
+    let names = code.get_local_reg_names_from_debug(&abc_rc, i32::MAX);
+    assert!(names.is_empty(), "reserved _loc0_ excluded: {names:?}");
+
+    // Non-canonical spelling is not reserved (Java set
+    // membership), so it is kept as a debug name.
+    let mut code2 = Avm2Code::new();
+    code2
+        .code
+        .push(ins(0, avm2_instructions::Debug, vec![1, loc007_index, 2]));
+    let names2 = code2.get_local_reg_names_from_debug(&abc_rc, i32::MAX);
+    assert_eq!(names2.get(&3).map(String::as_str), Some("_loc007_"));
+
+    // Ordinary name with huge max_regs still resolves.
+    let mut code3 = Avm2Code::new();
+    code3
+        .code
+        .push(ins(0, avm2_instructions::Debug, vec![1, 5, 2]));
+    let names3 = code3.get_local_reg_names_from_debug(&abc_rc, i32::MAX);
+    assert_eq!(names3.get(&3).map(String::as_str), Some("bar"));
+}
+
 #[test]
 fn calculate_debug_file_line_basic_and_jump() {
     let abc_rc = Rc::new(make_abc());

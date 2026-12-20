@@ -194,10 +194,7 @@ fn has_prev_reference_ir(
 /// `(present, type)`; absent entries report
 /// `(false, None)`, unbounded masters `(true, None)`.
 fn registered_ty(declared_registers: &DeclaredRegisters, reg: i32) -> (bool, Option<TypeExpr>) {
-    match declared_registers
-        .get(usize::try_from(reg).unwrap_or(usize::MAX))
-        .and_then(|slot| slot.as_ref())
-    {
+    match declared_registers.get(&reg) {
         Some(decl) => (true, decl.ty.clone()),
         None => (false, None),
     }

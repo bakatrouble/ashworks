@@ -30,8 +30,12 @@ pub struct DeclaredReg {
     pub is_numeric_default: bool,
 }
 
-/// Declared registers by index (grown on demand).
-pub type DeclaredRegisters = Vec<Option<DeclaredReg>>;
+/// Declared registers by index, sparse (FLEX-338): Java's
+/// registry is a map (`localRegs`), so a garbage setlocal
+/// operand near 2^30 must not size a dense table — entries
+/// exist only for registers actually declared.
+pub type DeclaredRegisters =
+    std::collections::HashMap<i32, DeclaredReg, crate::graph::fast_hasher::FastBuildHasher>;
 
 /// Assignment snapshot for declare-reg inference.
 #[derive(Debug, Clone)]
@@ -169,8 +173,7 @@ fn ty_is_null_chain(ty: Option<&TypeExpr>) -> bool {
 #[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
-    clippy::expect_used,
-    reason = "faithful port of the Java type-inference/refinement branches; the dereferenced slot was just null-checked in the same branch"
+    reason = "faithful port of the Java type-inference/refinement branches"
 )]
 pub fn handle_declare_reg_ir(
     minreg: i32,
@@ -182,11 +185,6 @@ pub fn handle_declare_reg_ir(
     if reg < minreg {
         return (None, false);
     }
-    let reg_index = usize::try_from(reg).unwrap_or(0);
-    if declared_registers.len() <= reg_index {
-        declared_registers.resize_with(reg_index + 1, || None);
-    }
-
     let is_local_reg = assignment.is_local_reg();
     let is_get_slot = assignment.is_get_slot();
     let value = assignment.value();
@@ -204,8 +202,7 @@ pub fn handle_declare_reg_ir(
                     returned
                 } else {
                     declared_registers
-                        .get(reg_index)
-                        .and_then(|slot| slot.as_ref())
+                        .get(&reg)
                         .and_then(|decl| decl.ty.clone())
                 }
             }
@@ -270,45 +267,49 @@ pub fn handle_declare_reg_ir(
                 || matches!(&v.kind, ExprKind::Lit(Lit::Number(n)) if n.is_nan())
         });
 
-    if declared_registers[reg_index].is_none() {
-        let master = DeclaredReg {
-            ty: vtype,
-            is_null,
-            is_undefined,
-            is_numeric_default,
-        };
-        declared_registers[reg_index] = Some(master.clone());
-        return (Some(wrap_assignment(assignment, master.ty.as_ref())), true);
-    }
-
-    // Existing declaration: refine its type/flags.
-    let master = declared_registers[reg_index]
-        .as_mut()
-        .expect("declared register present");
-    if master.is_numeric_default && !is_numeric_default {
-        master.is_numeric_default = false;
-        if is_coerced
-            && vtype
-                .as_ref()
-                .is_some_and(|t| ["int", "uint", "Number"].contains(&t.as_str()))
-        {
-            master.ty.clone_from(&vtype);
+    // First declaration vs refinement of an existing one
+    // (sparse registry entry API; no dense slot resize).
+    match declared_registers.entry(reg) {
+        std::collections::hash_map::Entry::Vacant(slot) => {
+            let master = DeclaredReg {
+                ty: vtype,
+                is_null,
+                is_undefined,
+                is_numeric_default,
+            };
+            let wrapped = wrap_assignment(assignment, master.ty.as_ref());
+            slot.insert(master);
+            (Some(wrapped), true)
+        }
+        std::collections::hash_map::Entry::Occupied(slot) => {
+            // Existing declaration: refine its type/flags.
+            let master = slot.into_mut();
+            if master.is_numeric_default && !is_numeric_default {
+                master.is_numeric_default = false;
+                if is_coerced
+                    && vtype
+                        .as_ref()
+                        .is_some_and(|t| ["int", "uint", "Number"].contains(&t.as_str()))
+                {
+                    master.ty.clone_from(&vtype);
+                }
+            }
+            if master.is_undefined {
+                if !is_undefined {
+                    master.is_undefined = false;
+                    master.ty = if is_coerced { vtype.clone() } else { None };
+                }
+            } else if master.is_null {
+                master.ty.clone_from(&vtype);
+                master.is_null = is_null;
+            } else if master.ty.is_none() {
+                // empty (already unbounded)
+            } else if master.ty != vtype {
+                master.ty = None;
+            }
+            (Some(wrap_assignment(assignment, master.ty.as_ref())), false)
         }
     }
-    if master.is_undefined {
-        if !is_undefined {
-            master.is_undefined = false;
-            master.ty = if is_coerced { vtype.clone() } else { None };
-        }
-    } else if master.is_null {
-        master.ty.clone_from(&vtype);
-        master.is_null = is_null;
-    } else if master.ty.is_none() {
-        // empty (already unbounded)
-    } else if master.ty != vtype {
-        master.ty = None;
-    }
-    (Some(wrap_assignment(assignment, master.ty.as_ref())), false)
 }
 
 /// Builds the declaration-wrapped form for an assignment

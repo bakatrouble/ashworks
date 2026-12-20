@@ -212,7 +212,7 @@ fn handle_declare_reg_minreg_numeric_default_and_undefined() {
     };
 
     // Reserved register (reg < minreg): unchanged.
-    let mut declared: DeclaredRegisters = Vec::new();
+    let mut declared: DeclaredRegisters = ffdec_lib::graph::fast_hasher::fast_hash_map();
     let (wrapped, declared_now) =
         handle_declare_reg_ir(4, &set_local(int_zero()), &mut declared, 3);
     assert!(
@@ -229,7 +229,7 @@ fn handle_declare_reg_minreg_numeric_default_and_undefined() {
         declared_now && wrapped.is_some(),
         "first assignment declares"
     );
-    let master = declared[3].as_ref().expect("declared");
+    let master = declared.get(&3).expect("declared");
     assert!(master.is_numeric_default);
 
     // A later coerced assignment to int retypes the
@@ -241,7 +241,7 @@ fn handle_declare_reg_minreg_numeric_default_and_undefined() {
     });
     let (_wrapped, declared_now) = handle_declare_reg_ir(1, &set_local(coerced), &mut declared, 3);
     assert!(!declared_now, "later assignment is not re-declared");
-    let master = declared[3].as_ref().expect("declared");
+    let master = declared.get(&3).expect("declared");
     assert!(!master.is_numeric_default);
     assert_eq!(
         master.ty.as_ref().map(ffdec_lib::ir::TypeExpr::as_str),
@@ -250,10 +250,10 @@ fn handle_declare_reg_minreg_numeric_default_and_undefined() {
     );
 
     // Undefined initializer: type-is-undefined flag.
-    let mut declared2: DeclaredRegisters = Vec::new();
+    let mut declared2: DeclaredRegisters = ffdec_lib::graph::fast_hasher::fast_hash_map();
     let undefined = Expr::new(ExprKind::Lit(Lit::Undefined));
     let _ = handle_declare_reg_ir(1, &set_local(undefined), &mut declared2, 2);
-    assert!(declared2[2].as_ref().expect("declared").is_undefined);
+    assert!(declared2.get(&2).expect("declared").is_undefined);
 }
 
 #[test]

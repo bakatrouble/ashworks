@@ -62,6 +62,33 @@ use super::convert_exception::ConvertException;
 use super::instructions::avm2_instruction::Avm2Instruction;
 use super::instructions::avm2_instructions;
 
+/// Reserved register-name check (Java
+/// `getLocalRegNamesFromDebug` reserved set,
+/// `AVM2Code.java:1796-1799`, at the shipped-default
+/// `registerNameFormat` `"_loc%d_"`): true iff `name` is
+/// the canonical `_loc<N>_` spelling with `0 <= N <
+/// max_regs`. Suffix-parse instead of materializing the
+/// set (FLEX-338): `max_regs` is the raw body header
+/// `max_locals`, so a garbage body otherwise forced one
+/// `HashSet` entry per claimed local (~1e9 attempts).
+/// Canonical-form comparison preserves the set semantics
+/// exactly (`_loc007_` was never in the Java set).
+fn is_reserved_loc_name(name: &str, max_regs: i32) -> bool {
+    let Some(digits) = name
+        .strip_prefix("_loc")
+        .and_then(|rest| rest.strip_suffix('_'))
+    else {
+        return false;
+    };
+    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return false;
+    }
+    let Ok(n) = digits.parse::<i64>() else {
+        return false;
+    };
+    n >= 0 && n < i64::from(max_regs) && digits == n.to_string()
+}
+
 /// Instruction list with address bookkeeping (Java
 /// `AVM2Code` core).
 #[derive(Debug, Clone, Default)]
@@ -302,17 +329,13 @@ impl Avm2Code {
         let constants = Avm2ConstantPool::new(abc.clone());
         let mut reg_index_to_name: HashMap<i32, String> = HashMap::new();
         let mut reg_name_to_index: HashMap<String, i32> = HashMap::new();
-        let mut reserved_reg_names: HashSet<String> = HashSet::new();
-        for i in 0..max_regs {
-            reserved_reg_names.insert(format!("_loc{i}_"));
-        }
         for ins in &self.code {
             if ins.definition.code == avm2_instructions::Debug && ins.operands.first() == Some(&1) {
                 let Some(name_index) = ins.operands.get(1) else {
                     continue;
                 };
                 let name = constants.get_string(*name_index);
-                if reserved_reg_names.contains(&name) {
+                if is_reserved_loc_name(&name, max_regs) {
                     continue;
                 }
                 let Some(reg_slot) = ins.operands.get(2) else {
