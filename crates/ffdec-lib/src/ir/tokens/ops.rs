@@ -4,7 +4,6 @@
 use genco::quote;
 use genco::tokens::static_literal;
 
-use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
 use crate::flash::ecma::number_to_string;
 
 use super::super::ops::{BinOp, UnOp};
@@ -15,20 +14,18 @@ use super::printer::Printer;
 use super::syntax::{Syntax, Toks};
 
 impl<S: Syntax> Printer<'_, S> {
-    /// Escaped AS2/AS3 string literal. The text is already escaped
-    /// by the AS escaper, so the quotes are plain leaves (genco
-    /// `quoted` would escape a second time).
+    /// AS2/AS3 string literal via genco quoting (the
+    /// denoted value is identical to the hand escaper's;
+    /// escape spellings follow genco `write_quoted`).
     pub(super) fn string_literal(text: &str) -> Toks<S> {
-        let escaped = escape_action_script_string(text);
-        quote!($(static_literal("\""))$escaped$(static_literal("\"")))
+        quote!($(genco::tokens::quoted(text)))
     }
 
     fn float_literal(value: f64) -> Toks<S> {
-        let text = number_to_string(value);
         if value.is_finite() {
-            quote!($text$(static_literal("f")))
+            quote!($(number_to_string(value))$(static_literal("f")))
         } else {
-            quote!($text)
+            quote!($(number_to_string(value)))
         }
     }
 
@@ -182,11 +179,8 @@ impl<S: Syntax> Printer<'_, S> {
                 quote!(_temp_$index = $(value_t))
             }
         } else if index == 0 && (dup || dup_src) {
-            let callee = if dup {
-                quote!($(static_literal("§§dup")))
-            } else {
-                quote!($(static_literal("§§dupsrc")))
-            };
+            let callee_name = if dup { "§§dup" } else { "§§dupsrc" };
+            let callee = quote!($callee_name);
             let args: Vec<Toks<S>> = value
                 .map(|v| self.try_expr(v, "", false))
                 .into_iter()
@@ -364,13 +358,12 @@ impl<S: Syntax> Printer<'_, S> {
         compound: Option<&str>,
         ty: Option<&TypeExpr>,
     ) -> Toks<S> {
-        let space = static_literal(" ");
         if let Some(op) = compound {
             let child = value.map_or_else(Toks::new, |v| self.expr(v));
-            quote!($space$op= $child)
+            quote!($[' ']$op= $child)
         } else {
             let child = value.map_or_else(Toks::new, |v| self.expr(set_value_inner(v, ty)));
-            quote!($space= $child)
+            quote!($[' ']= $child)
         }
     }
 

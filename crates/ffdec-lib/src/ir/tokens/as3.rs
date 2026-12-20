@@ -6,7 +6,7 @@
 
 use std::rc::Rc;
 
-use genco::quote;
+use genco::{quote, quote_in};
 use genco_lang_as3::{
     As3, ClassItem, FunctionItem, FunctionKind, ImportDirectiveItem, IncludeItem, InterfaceItem,
     MetadataItem, OwnedParameter, PackageItem, SignatureItem, Tokens, UseNamespaceItem,
@@ -46,13 +46,10 @@ impl Printer<'_, As3> {
         if lines.is_empty() {
             return decl;
         }
-        let mut out = Tokens::new();
-        for line in lines {
-            out.append(quote!($(&**line)));
-            out.push();
+        quote! {
+            $(for line in lines => $(&**line) $['\r'])
+            $decl
         }
-        out.append(decl);
-        out
     }
 
     /// Body tokens of a converted method body under its own
@@ -116,9 +113,7 @@ impl Printer<'_, As3> {
                     parameters,
                     return_type: return_type.map(str::to_string),
                 };
-                let mut tokens = Tokens::new();
-                tokens.append(sig);
-                tokens
+                quote!($sig)
             }
             Some(body) => {
                 let mut item =
@@ -129,9 +124,7 @@ impl Printer<'_, As3> {
                     As3MethodKind::Setter => FunctionKind::Setter,
                     As3MethodKind::Function => FunctionKind::Function,
                 };
-                let mut tokens = Tokens::new();
-                tokens.append(item);
-                tokens
+                quote!($item)
             }
         };
         Self::wrap_metadata(metadata, decl)
@@ -152,15 +145,13 @@ impl Printer<'_, As3> {
             .collect();
         let mut body_tokens = Tokens::new();
         for use_name in use_names {
-            body_tokens.append(UseNamespaceItem::new(use_name));
-            body_tokens.push();
+            quote_in!(body_tokens => $(UseNamespaceItem::new(use_name)) $['\r']);
         }
         if let Some(pragma) = pragma {
             let items: Tokens = quote!($pragma);
-            body_tokens.append(UsePragmaItem::new(&items));
-            body_tokens.push();
+            quote_in!(body_tokens => $(UsePragmaItem::new(&items)) $['\r']);
         }
-        body_tokens.append(self.commands(body));
+        quote_in!(body_tokens => $(self.commands(body)));
         PackageItem::tokens_with_directives(name, &directives, &body_tokens)
     }
 
@@ -226,21 +217,11 @@ impl Printer<'_, As3> {
 
     pub(super) fn dialect_stmt(&self, stmt: &Stmt) -> Tokens {
         match stmt {
-            Stmt::As3Import(name) => {
-                let mut tokens = Tokens::new();
-                tokens.append(ImportDirectiveItem::new(name));
-                tokens
-            }
-            Stmt::As3UseNamespace(name) => {
-                let mut tokens = Tokens::new();
-                tokens.append(UseNamespaceItem::new(name));
-                tokens
-            }
+            Stmt::As3Import(name) => quote!($(ImportDirectiveItem::new(name))),
+            Stmt::As3UseNamespace(name) => quote!($(UseNamespaceItem::new(name))),
             Stmt::As3UsePragma(text) => {
                 let items: Tokens = quote!($(&**text));
-                let mut tokens = Tokens::new();
-                tokens.append(UsePragmaItem::new(&items));
-                tokens
+                quote!($(UsePragmaItem::new(&items)))
             }
             Stmt::As3Include(path) => IncludeItem::tokens(path),
             Stmt::As3Package {

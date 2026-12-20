@@ -2,7 +2,6 @@
 //! Tokens for the closed expression IR.
 
 use genco::quote;
-use genco::tokens::static_literal;
 
 use super::super::ops::UnOp;
 use super::super::shape::{self, Prec, WrapSide};
@@ -177,7 +176,7 @@ impl<S: Syntax> Printer<'_, S> {
                 value_is_int,
             } => self.inc_amt(value, *increment, *integer, *value_is_int),
             ExprKind::Paren(inner) => S::group(&self.expr(inner)),
-            ExprKind::Swap => S::call(&quote!($(static_literal("§§swap"))), &[]),
+            ExprKind::Swap => S::call(&quote!($("§§swap")), &[]),
             ExprKind::Default => quote!(default),
             ExprKind::Empty => Toks::new(),
             ExprKind::Opaque { rendered, .. } => quote!($(&**rendered)),
@@ -262,7 +261,7 @@ impl<S: Syntax> Printer<'_, S> {
                 shape::wraps(value, Prec::Primary, WrapSide::Operand),
                 self.expr(value),
             ),
-            None => S::call(&quote!($(static_literal("§§pop"))), &[]),
+            None => S::call(&quote!($("§§pop")), &[]),
         }
     }
 }
