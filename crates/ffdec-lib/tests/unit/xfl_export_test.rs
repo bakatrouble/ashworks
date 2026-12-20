@@ -3,8 +3,6 @@
 //! flex-xfl model/writer, parsed back with
 //! the flex-xfl reader.
 
-use std::path::PathBuf;
-
 use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::xfl::export::{ConvertError, convert_swf};
 use ffdec_lib::flash::xfl::{FlaVersion, XflExportSettings, export_package};

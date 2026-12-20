@@ -1,7 +1,7 @@
 //! SWC compile-input verification over real binaries:
 //!
-//! * the curated 142-SWC corpus (`~/tmp/flex-samples/swc`, see
-//!),
+//! * the curated 142-SWC corpus (`$FLEX_SAMPLES_SWC`, else
+//!   `$HOME/tmp/flex-samples/swc`),
 //! * the full binary SDK `frameworks/` tree (430 SWCs, default
 //!   `flex-config.xml` roles).
 //!
