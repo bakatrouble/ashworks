@@ -1,8 +1,8 @@
-//! Slice-2 parallel AS3 parse (FLEX-1) at `jobs=4`: batch1
+//! parallel AS3 parse at `jobs=4`: batch1
 //! `Parse1` outcomes pinned absolutely (result, unit count,
 //! first error, per-unit source projections). Also: concurrent
-//! `AbcCache` queries (the slice-2 `Sync` conversion) are
-//! stable. (jobs=1-vs-jobs=4 equality asserts cut by FLEX-261.)
+//! `AbcCache` queries (the `Sync` conversion) are
+//! stable. (jobs=1-vs-jobs=4 equality asserts are not repeated here.)
 
 use asc_frontend::typed::ClassCatalog as _;
 use flex_driver::{

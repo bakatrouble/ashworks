@@ -62,7 +62,7 @@ pub struct Driver<'a> {
     /// [`Driver::assign_file_private_rank`].
     file_private_rank_map: Option<(Vec<String>, std::collections::HashMap<String, u32>)>,
     stop_requested: bool,
-    /// Persistent per-unit cache (slice 1), when configured + openable.
+    /// Persistent per-unit cache , when configured + openable.
     cache: Option<crate::PersistentCache>,
     /// Slice 14: per-unit registered-definition watermarks
     /// for incremental `resolveInheritance` registration
@@ -293,7 +293,7 @@ impl<'a> Driver<'a> {
             // mutations; drop the cached table provenance.
             self.external_classes_cache.invalidate();
         }
-        // Parse-cache gate (slice 4), analyze gate (slice 5),
+        // Parse-cache gate , analyze gate ,
         // then generate gate (after fills).
         if self.parse_gate(stage, source, &mut units[unit_idx], symbols)
             || self.analyze_gate(stage, source, &mut units[unit_idx], symbols)

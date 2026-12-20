@@ -1,4 +1,4 @@
-//! Slice-13 cache ops (incremental.md gap 5): on-disk size
+//! cache ops (incremental.md gap 5): on-disk size
 //! accounting and bounded pruning over the existing layout.
 //! Oracles are independent `read_dir` scans of the fixture
 //! directories; policy precision uses dummy `*.bin` files with

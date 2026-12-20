@@ -1,5 +1,5 @@
 //! Generated bundle source emission (`I18nCompiler.transform`),
-//! built as genco-as3 tokens (FLEX-231).
+//! built as genco-as3 tokens.
 
 use genco::quote;
 use genco_as3::helpers::{
@@ -33,7 +33,7 @@ use crate::codegen::genco_render::{Tokens, braced, quoted, raw, render, seq};
 /// escapes and `\uXXXX` controls (including `\u2028`/`\u2029` and
 /// DEL, which this helper leaves raw): decoded values are
 /// identical, verified by the escaping round-trip tests and the
-/// FLEX-231 token-compare probe. This helper remains the public,
+///  token-compare probe. This helper remains the public,
 /// pinned spelling for callers that need the literal text.
 #[must_use]
 pub fn escape_as_string(value: &str) -> String {

@@ -221,7 +221,7 @@ fn swc_adapter_passes_bytes_through() {
 
 #[test]
 fn asc_adapter_reports_syntax_errors_prerendered() {
-    // FLEX-41: the driver surfaces `parse_all` diagnostics as
+    // the driver surfaces `parse_all` diagnostics as
     // pre-rendered reference blocks (with the `Error:` count for the
     // exit rule), not as a single stage failure.
     let asc = AscAdapter::new();

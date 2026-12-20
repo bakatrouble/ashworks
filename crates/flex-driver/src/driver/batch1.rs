@@ -16,7 +16,7 @@ use crate::{CompilationUnit, CompileError, Driver, PreLink, Source, Stage, Symbo
 
 /// Inheritance-graph name normalization: `:`-less names borrow (no
 /// allocation); `:` names map to the dotted form exactly as the
-/// earlier unconditional `replace(':', ".")` did (FLEX-266).
+/// earlier unconditional `replace(':', ".")` did.
 fn normalized(name: &str) -> std::borrow::Cow<'_, str> {
     if name.contains(':') {
         std::borrow::Cow::Owned(name.replace(':', "."))
@@ -133,7 +133,7 @@ impl Driver<'_> {
         // in batch1 (`*_parallel`) at every `jobs`.
         // Parse-cache on: parse barriers stay on the per-unit
         // `run_stage` loop so the per-unit gate sees every unit
-        // (the loop itself runs on the resolved pool, FLEX-253).
+        // (the loop itself runs on the resolved pool).
         if stage == Stage::Parse1 && self.cache.is_none() {
             self.batch1_parse1(slice, units, symbols, pre_link);
         } else if stage == Stage::Preprocess {
@@ -141,8 +141,8 @@ impl Driver<'_> {
         } else if stage_parallel::is_parallel_stage(stage) && self.cache.is_none() {
             self.batch1_stage(stage, slice, units, symbols, pre_link)?;
         } else {
-            // FLEX-253: per-unit sweep loop on the resolved pool.
-            // Indices precomputed (FLEX-266): the map would borrow
+            // per-unit sweep loop on the resolved pool.
+            // Indices precomputed: the map would borrow
             // `units` across the loop's `&mut` stage calls.
             let idxs: Vec<usize> = {
                 let positions = unit_setup::unit_positions(units);
@@ -196,7 +196,7 @@ impl Driver<'_> {
         units: &mut Vec<CompilationUnit>,
     ) -> Result<(), CompileError> {
         let n = sources.len();
-        // One name->unit index for both passes (FLEX-266; was two
+        // One name->unit index for both passes (was two
         // linear `unit_idx` scans per source).
         let positions = unit_setup::unit_positions(units);
         // Definition -> staged source position (first wins, as in

@@ -1,11 +1,11 @@
-//! FLEX-4 slice-2 generate-key stability: on a mixed multi-unit
+//!  generate-key stability: on a mixed multi-unit
 //! shape (ASC import chain exercising resolve promotions + MXML
 //! components exercising the census frontier), the FIRST warm
 //! round after cold must hit generate for every unit — before
 //! the fix, per-component keys moved cold→warm (post-generate
 //! census not replayed on hits; analyze-restored promotions not
 //! re-registered), advancing one unit per round. See
-//! `docs/workflow/incremental.md` ("Generate-key stability").
+//!  ("Generate-key stability").
 //! The prelink/batch1 tests are the inc4b re-audit additions:
 //! generated units through `DependencyPreLink` and conservative
 //! batch1 must hit identically on the first warm round.
@@ -297,7 +297,7 @@ fn body_edit_after_stable_warm_matches_clean_on_mixed_shape() {
     assert_eq!(rewarm.stats.expect("cache on").hits, fx.units());
 }
 
-/// Inc4b re-audit: the slice-38 CLI shape's remaining suspects
+/// Inc4b re-audit: the CLI shape's remaining suspects
 /// (generated-unit seeding order, parallel-prepare registrations)
 /// through the real `DependencyPreLink` — generated bundle-info/
 /// watcher units join in later PreLink batches. First warm

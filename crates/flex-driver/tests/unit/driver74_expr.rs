@@ -1,4 +1,4 @@
-//! FLEX-74 slice 7: `resolveExpression` interleave alignment
+//! `resolveExpression` interleave alignment
 //! (`CompilerAPI.java` batch1 `:330-340,:379`, batch2
 //! `:508-518,:559,:577`). The fake records expression MultiNames
 //! at analyze2/generate/postprocess transfer points and snapshots

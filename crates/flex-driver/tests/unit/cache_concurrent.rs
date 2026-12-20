@@ -1,4 +1,4 @@
-//! FLEX-4 concurrent-writer safety (cache ops/locking slice): two
+//!  concurrent-writer safety (cache ops/locking slice): two
 //! compiles sharing one incremental cache root concurrently must
 //! produce exactly the sequential results — identical outputs, no
 //! lost `index.v1` lines, no torn entries — and `prune` must

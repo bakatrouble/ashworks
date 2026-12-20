@@ -1,7 +1,5 @@
 //! `flex-driver`: the `CompilerAPI` driver and shared
-//! compilation state (extracted from `flex-compiler-core`
-//! in FLEX-289 part 2; see `docs/workflow/arch-review-project.md`
-//! section 4a).
+//! compilation state (extracted from `flex-compiler-core`).
 //!
 //! Java counterparts: `flex2.compiler.CompilerAPI` (driver:
 //! `batch1`/`batch2` stages over `CompilationUnit`s), `Source`,

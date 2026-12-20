@@ -1,4 +1,4 @@
-//! FLEX-253: driver sweeps/steps at every `jobs`
+//! driver sweeps/steps at every `jobs`
 //! run on pool workers, never on the caller
 //! (test) thread. The fake records the `ThreadId` of every
 //! `parse1` call; batch1's sweep must be one worker for all
@@ -124,7 +124,7 @@ fn jobs1_batch1_sweep_runs_parse1_on_pool_of_one_worker() {
     );
 }
 
-/// FLEX-253 follow-up: at `jobs > 1` this fake declines
+///  follow-up: at `jobs > 1` this fake declines
 /// every batch hook (defaults), so all units take the
 /// apply-loop `run_stage` fallback — which must run on one
 /// pool worker, not inline on the caller thread.

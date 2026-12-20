@@ -1,4 +1,4 @@
-//! FLEX-74 residue slice 3: `getExtraSources` frame-class pull
+//!  residue: `getExtraSources` frame-class pull
 //! and error surfacing (`CompilerAPI.java:4243-4260,:4346-4364`
 //! resolution, `:1640-1644` error check).
 

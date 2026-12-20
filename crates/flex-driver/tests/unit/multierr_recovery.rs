@@ -1,8 +1,8 @@
-//! Multi-error recovery wiring (FLEX-7 slice 1): generated-code
+//! Multi-error recovery wiring: generated-code
 //! (`<fx:Script>`) syntax collection, direct-`generate` `parse_all`
 //! adoption, and `<fx:Script source="…">` fragment rendering — each
 //! shape probed against the reference binary (see
-//! `docs/workflow/multi-error-recovery.md`).
+//!).
 
 use flex_driver::{
     AscAdapter, CompilationUnit, CompileConfig, CompileError, Driver, MxmlAdapter, NoPreLink,
@@ -195,7 +195,7 @@ fn asc_generate_reports_every_syntax_error() {
 /// Direct `MxmlAdapter::generate` on a malformed document reports
 /// every sibling parse error (the parse1 `parse_all_mxml` shape),
 /// not just the first — and so does the full `Driver::compile`
-/// path over the same document (FLEX-170: merged pair, both
+/// path over the same document (merged pair, both
 /// entry points pinned).
 #[test]
 fn mxml_generate_reports_every_parse_error() {

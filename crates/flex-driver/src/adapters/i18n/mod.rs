@@ -110,7 +110,7 @@ impl SubCompiler for I18nAdapter {
     // one filesystem probe — `Embed` source existence in
     // `prop_diagnostics` — only gates the error path (never
     // cached), and resolvable embed files are content-framed by
-    // the slice-3 literal scan (`source=`/positional), so a
+    // the literal scan (`source=`/positional), so a
     // deletion changes the parse key and re-errors live.
     fn parse_caching_eligible(&self) -> bool {
         true

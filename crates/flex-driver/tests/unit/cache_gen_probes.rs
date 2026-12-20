@@ -1,4 +1,4 @@
-//! Slice-10/11 generate-key probe regressions: deps_refresh and
+//! generate-key probe regressions: deps_refresh and
 //! analyze catalog probes must not replay stale edges on sibling/SWC drift.
 
 use std::io::Write as _;
@@ -259,7 +259,7 @@ fn build_widgets_swc(path: &Path, class_src: &str) {
 
 #[test]
 fn asc_package_function_swc_swap_misses_parse() {
-    // Slice-11 audit: parse1's package-function filter consults
+    // audit: parse1's package-function filter consults
     // SWC ABC script traits behind the census name. The parse
     // key now frames `.swc` census origins (slice 11) so the
     // swap misses parse directly; analyze re-derivation and

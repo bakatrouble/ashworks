@@ -1,4 +1,4 @@
-//! Slice-6 in-compile parse-memo regressions: memo on/off
+//! in-compile parse-memo regressions: memo on/off
 //! projections identical per admitted adapter; parse counts
 //! drop deterministically (asserted); no stale hits after
 //! within-compile source changes (include edits).

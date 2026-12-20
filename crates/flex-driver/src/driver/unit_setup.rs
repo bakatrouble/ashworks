@@ -69,7 +69,7 @@ pub(super) fn unit_idx(units: &[CompilationUnit], name: &str) -> usize {
         .expect("unit ensured")
 }
 
-/// Source-name → unit-index map for one sweep (FLEX-266): replaces
+/// Source-name → unit-index map for one sweep: replaces
 /// per-source linear [`unit_idx`] scans, which made every stage
 /// sweep O(n²) string compares. First unit wins on duplicate
 /// names, matching `position` semantics exactly.
@@ -83,7 +83,7 @@ pub(super) fn unit_positions(units: &[CompilationUnit]) -> std::collections::Has
 
 /// `(source_index, unit_index)` pairs still pending `stage`, in
 /// source order (the pending-list prologue every batch1 sweep
-/// shared verbatim; FLEX-266 dedup onto [`unit_positions`]).
+/// shared verbatim; dedup onto [`unit_positions`]).
 pub(super) fn pending_units(
     sources: &[Source],
     units: &[CompilationUnit],
@@ -199,7 +199,7 @@ impl Driver<'_> {
     /// because the merge occurrence-keys private namespaces (and
     /// zeroes their names with debugging off), so only the name
     /// string in unoptimized/debug ABC observes the value. See
-    /// `docs/workflow/file-private-namespaces.md`. The sorted-name
+    /// The sorted-name
     /// snapshot is cached and rebuilt only when the name set
     /// changes; assignment itself is a map lookup, safe to run in
     /// the serial generate replay before the cache gate (the rank

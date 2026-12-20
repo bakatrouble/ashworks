@@ -1,5 +1,5 @@
 //! Cross-process advisory lock for one incremental-cache
-//! directory (FLEX-4 cache ops/locking slice): a std-only
+//! directory (cache ops/locking slice): a std-only
 //! `create_new` lockfile spin-lock with token-checked release and
 //! age-based stale recovery. The workspace forbids `unsafe_code`
 //! (`Cargo.toml` lints), so an `flock` syscall would need a new

@@ -11,12 +11,12 @@ path = "src/lib.rs"
 
 [dependencies]
 serde = { workspace = true, features = ["derive"] }
-# Cache entry codec (FLEX-298): postcard's serde impl (varint,
+# Cache entry codec: postcard's serde impl (varint,
 # compact) behind the header+checksum gate in cache_codec.
 # default-features off drops the heapless (embedded) surface;
 # use-std carries the owned Vec/String decode paths (serde/std
 # + alloc). See the workspace-table comment and the deliberate
-# row in docs/workflow/dep-policy.md.
+# row in
 postcard = { workspace = true, default-features = false, features = ["use-std"] }
 rayon = { workspace = true }
 genco = { workspace = true }

@@ -1,7 +1,7 @@
 //! Snapshot construction for the watch engine: walk the spec's
 //! directories collecting file paths, then hash each file's
 //! contents (FNV-1a, streaming). Splitting collect from hash
-//! lets large trees hash in parallel (slice 6) while the walk
+//! lets large trees hash in parallel while the walk
 //! stays a plain sequential traversal; the resulting map is
 //! identical either way (BTreeMap keyed by path).
 

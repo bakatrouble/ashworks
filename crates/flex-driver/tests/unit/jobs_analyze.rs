@@ -1,9 +1,9 @@
-//! Slice-4 parallel semantics (FLEX-1) at `jobs=4`: batch1
+//! parallel semantics at `jobs=4`: batch1
 //! `Parse2` / `Analyze1..4` / `Postprocess` outcomes pinned
 //! absolutely (result, unit count, first error in source
 //! order), stage-isolated `analyze_batch` per pass, singleton
 //! batch contracts, and `jobs=0` compile. (jobs=1-vs-jobs=4
-//! equality asserts cut by FLEX-261.)
+//! equality asserts are not repeated here.)
 
 use flex_driver::{
     AscAdapter, CompilationUnit, CompileConfig, CssAdapter, Driver, MxmlAdapter, NoPreLink,

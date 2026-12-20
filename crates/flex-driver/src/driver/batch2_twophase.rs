@@ -1,4 +1,4 @@
-//! batch2 two-phase `Parse1` blocks (FLEX-1 slice 11, split from
+//! batch2 two-phase `Parse1` blocks (split from
 //! `batch2_parallel.rs` for the layout cap): catalog-free prepare
 //! in parallel, serial replay in target order.
 
@@ -117,7 +117,7 @@ impl Driver<'_> {
         // `CompilerAPI.java:445-595`): the scoped resolve after a
         // failed unit would be a no-op anyway (committed = Parse1
         // bit set), so it is skipped exactly as serially.
-        // FLEX-253: whole replay (incl. declined-unit `run_stage`
+        // whole replay (incl. declined-unit `run_stage`
         // fallbacks) on the resolved pool, once per block.
         let pool = crate::pool::resolve_pool(self.config.jobs, block.len());
         pool.install(|| -> Result<(), CompileError> {

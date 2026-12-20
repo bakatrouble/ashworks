@@ -1,8 +1,8 @@
-//! Batch2 Parse1 schedule tests (FLEX-1 slices 7/10):
+//! Batch2 Parse1 schedule tests (slices 7/10):
 //! grouped parse1 against one snapshot changes MultiName
-//! promotion outcomes (slice-7 hazard), and Asc parse1
+//! promotion outcomes (hazard), and Asc parse1
 //! itself reads sibling registrations made between
-//! parse1s (slice-10 blocker for deferred promotion).
+//! parse1s (blocker for deferred promotion).
 
 use flex_driver::{AscAdapter, CompilationUnit, Source, SubCompiler, SymbolTable, mime};
 
@@ -91,7 +91,7 @@ fn hazard_specs() -> Vec<(&'static str, String)> {
     ]
 }
 
-/// Slice-2 hazard, proven: grouping parse1s against one snapshot
+/// hazard, proven: grouping parse1s against one snapshot
 /// changes MultiName promotion outcomes vs the serial
 /// interleave (register+promote after each parse1). Hence
 /// batch2 `Parse1` stays serial.
@@ -157,12 +157,12 @@ fn parse1_grouping_changes_promotion_outcomes() {
     );
 }
 
-/// Slice-10 audit probe: Asc `parse1` itself reads the catalog
+/// audit probe: Asc `parse1` itself reads the catalog
 /// (dependency census + metadata-type gate), so parsing B
 /// after A's definitions are registered must differ from
 /// parsing both against the empty snapshot. This is the
 /// blocker for naive deferred-promotion batch2 Parse1
-/// grouping (see the slice-10 section in parallelize.md).
+/// grouping (see the section in parallelize.md).
 #[test]
 fn parse1_reads_sibling_definitions() {
     let specs: Vec<(&str, String)> = vec![

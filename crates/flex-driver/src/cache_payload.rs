@@ -2,7 +2,7 @@
 //! delta (ABC bytes plus every field a sub-compiler's `generate`
 //! may mutate) and its capture/restore. Encoding lives in
 //! `cache_codec`; hashing in `cache_hash`; the store in
-//! `cache_store`. Format and reuse rules: docs/workflow/incremental.md.
+//! `cache_store`. Format and reuse rules:
 
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
@@ -39,7 +39,7 @@ pub(crate) struct UnitPayload {
     /// Generate-time recorded probes (slice 10; MXML
     /// `deps_refresh` catalog lookups), re-verified on restore.
     pub(crate) probes: Vec<StoredProbe>,
-    /// Post-`generate` class census (slice 2 of the key-stability
+    /// Post-`generate` class census (of the key-stability
     /// audit): `generate` records overwrite the parse-time census
     /// with the generated program's census
     /// (`asc_lower/records.rs` apply), and later units' generate
@@ -139,8 +139,8 @@ impl UnitPayload {
     }
 }
 
-/// Post-`parse1` unit delta plus the post-`parse2` context
-/// (slice 4): every field `parse1`/`parse2` may mutate on the
+/// Post-`parse1` unit delta plus the post-`parse2` context:
+/// every field `parse1`/`parse2` may mutate on the
 /// unit, captured *before* the driver resolve phases promote
 /// MultiNames, so a warm restore replays the resolve phases
 /// live exactly as a cold compile does. Fields only later
@@ -148,7 +148,7 @@ impl UnitPayload {
 /// rank, generated text, embed classes) are excluded and
 /// rebuild live. No AST/program is stored: adapters re-parse
 /// from source text at analyze/generate, so nothing downstream
-/// reads a tree from the unit (see `docs/workflow/incremental.md`).
+/// reads a tree from the unit.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct ParsedPayload {
     pub(crate) bytes: Option<Vec<u8>>,
@@ -167,15 +167,15 @@ pub(crate) struct ParsedPayload {
     pub(crate) assets: Vec<UnitAsset>,
     pub(crate) census: Vec<abc::emitter::ClassCensus>,
     pub(crate) resolve_state: UnitResolveState,
-    /// MXML component-model harvest (`mxml_components`, slice 8):
+    /// MXML component-model harvest (`mxml_components`):
     /// merged views `parse1` collected into the unit. Empty for
     /// adapters that do not harvest.
     pub(crate) mxml_components: Vec<(flex_ids::QName, flex_mxml::r#gen::ComponentInfo)>,
     /// Definitions `parse1` itself registered into the symbol
-    /// table (slice 8 seeding capture; driver-diffed at
+    /// table (seeding capture; driver-diffed at
     /// `finish_parse1`), replayed define-if-absent on restore.
     pub(crate) seeded_symbols: Vec<(flex_ids::QName, flex_ids::Symbol)>,
-    /// Recorded source-path probes (slice 9): re-probed at
+    /// Recorded source-path probes: re-probed at
     /// restore; any outcome/content drift misses live.
     pub(crate) probes: Vec<StoredProbe>,
     /// Context attributes as of successful `parse2` (filled at
@@ -184,7 +184,7 @@ pub(crate) struct ParsedPayload {
     pub(crate) parse2_has_asc_context: bool,
 }
 
-/// One recorded probe as stored in the delta (slice 9):
+/// One recorded probe as stored in the delta:
 /// outcome code (0 miss, 1 duplicate, 2 hit, 3/4 has-definition
 /// true/false, 5/6 has-package true/false — slice 10) + resolved
 /// path + content hash (filled at capture for hits).
@@ -341,7 +341,7 @@ impl ParsedPayload {
     }
 
     /// Replay the post-`parse2` context (the only effect the
-    /// `parse2` call is being skipped for).
+    /// `parse2` call is being skipped).
     pub(crate) fn restore_parse2_context(&self, unit: &mut CompilationUnit) {
         unit.context.attributes = self
             .parse2_context_attrs

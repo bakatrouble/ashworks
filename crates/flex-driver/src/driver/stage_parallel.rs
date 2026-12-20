@@ -1,7 +1,7 @@
-//! batch1 barrier parallelism for the per-unit semantics stages
-//! (FLEX-1 slice 4): `Parse2`, `Analyze1..4`, `Postprocess`.
+//! batch1 barrier parallelism for the per-unit semantics stages:
+//! `Parse2`, `Analyze1..4`, `Postprocess`.
 //!
-//! Purity audit (the slice-2/3a argument, per stage): at each
+//! Purity audit (the /3a argument, per stage): at each
 //! batch1 barrier every pending unit has finished the previous
 //! stage, and the driver resolve phases between barriers
 //! (`resolveInheritance` after `Parse1`, `resolveNamespace` after
@@ -20,7 +20,7 @@
 //!   reads the snapshot plus the now-`Sync` `AbcCache` and
 //!   `SourcePath` memo caches — every answer is a pure function
 //!   of the snapshot/bytes, duplicate parses are discarded
-//!   first-insert-wins (slice-2 policy) — and writes only its own
+//!   first-insert-wins (policy) — and writes only its own
 //!   unit. See `adapters/asc/analyze.rs` for the per-read audit.
 //!
 //! `Generate` (slices 5-6) routes here too, but only into the
@@ -36,7 +36,7 @@
 //! on the sweep pool), collect results per pending position,
 //! then apply workflow bits, benchmark marks, and first-error
 //! handling strictly in source order. Execution is always on
-//! the resolved pool at every `jobs` (FLEX-253: `1` = pool of
+//! the resolved pool at every `jobs` (`1` = pool of
 //! one worker): duplicate unit targets take the pool loop.
 
 use std::collections::{HashMap, HashSet};
@@ -77,7 +77,7 @@ impl Driver<'_> {
     #[expect(
         clippy::cognitive_complexity,
         clippy::too_many_lines,
-        reason = "batch1 stage sweep: grouping + hook-or-pool group execution + in-order apply (FLEX-253)"
+        reason = "batch1 stage sweep: grouping + hook-or-pool group execution + in-order apply"
     )]
     pub(super) fn batch1_stage(
         &mut self,
@@ -145,7 +145,7 @@ impl Driver<'_> {
                 }
                 None => match stage {
                     // Pure per-item stages: distributed on the
-                    // sweep pool via `par_iter` (FLEX-253).
+                    // sweep pool via `par_iter`.
                     Stage::Parse2 | Stage::Postprocess => {
                         use rayon::prelude::*;
                         let pool = crate::pool::resolve_pool(self.config.jobs, positions.len());
@@ -224,7 +224,7 @@ impl Driver<'_> {
     }
 
     /// Per-item `run_stage` loop for `positions` on the sweep
-    /// pool (FLEX-253). Outcomes are raw `run_stage` results
+    /// pool. Outcomes are raw `run_stage` results
     /// (bit/mark/wrapped-record already inside).
     #[expect(
         clippy::too_many_arguments,
@@ -254,7 +254,7 @@ impl Driver<'_> {
 
     /// Pool loop over pre-filtered pending positions (duplicate
     /// targets / declined split sweeps): the batch1 loop body,
-    /// one stage only, executed on the resolved pool (FLEX-253).
+    /// one stage only, executed on the resolved pool.
     pub(super) fn stage_pool_loop(
         &mut self,
         stage: Stage,

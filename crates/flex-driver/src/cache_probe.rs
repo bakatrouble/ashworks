@@ -3,7 +3,7 @@
 //! host source text — recursively included texts, literal file
 //! references, resolved `systemFont` paths, and source-path
 //! probe outcomes (package-form existence, named-renderer
-//! bytes). See `docs/workflow/incremental.md` for the key rules.
+//! bytes). See for the key rules.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -160,7 +160,7 @@ fn frame_probes(
 }
 
 /// Extensions whose file contents `parse1` can read through the
-/// census or the probe path (slice 8): SWC archives behind member
+/// census or the probe path: SWC archives behind member
 /// tables, `.as`/`.mxml` folds and scrapes, `.fxg` seeding hits.
 const FRAMED_EXTS: [&str; 4] = ["swc", "as", "mxml", "fxg"];
 
@@ -174,7 +174,7 @@ fn framed_ext(path: &std::path::Path) -> bool {
         })
 }
 
-/// Census-origin contents framing (slice 8, blocker 1 + the
+/// Census-origin contents framing (blocker 1 + the
 /// scrape half of blocker 3): distinct definition origins in the
 /// entry census whose files the harvest can open — SWC archives
 /// (member-table payloads `classes_for` parses), source files
@@ -215,7 +215,7 @@ pub(crate) fn census_origins_hash(
     hash.finish()
 }
 
-/// Content hash of one file (slice 9): framed bytes, or `None`
+/// Content hash of one file: framed bytes, or `None`
 /// when unreadable. Shared by census-origin memoization and
 /// recorded-probe capture/verification.
 pub(crate) fn file_content_hash(path: &std::path::Path) -> Option<u64> {
@@ -241,7 +241,7 @@ pub(crate) fn fill_probe_hashes(probes: &mut Vec<crate::cache_payload::StoredPro
     }
 }
 
-/// Re-probe a stored delta's recorded probes (slice 9/10):
+/// Re-probe a stored delta's recorded probes (/10):
 /// every outcome must reproduce exactly — miss stays miss,
 /// duplicate stays duplicate, hit resolves to the same path
 /// with the same content hash, has-definition/package booleans

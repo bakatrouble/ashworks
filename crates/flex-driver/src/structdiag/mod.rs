@@ -7,9 +7,9 @@
 //! into [`DiagnosticRecord`]s ([`parse_text_diagnostics`]), and renders
 //! both formats from those records ([`render`]). Text mode never wraps
 //! the writer, so its bytes are untouched. See
-//! `docs/workflow/structured-diagnostics.md` for schemas and gaps.
+//!  for schemas and gaps.
 //!
-//! Record collection is a seam for per-target documents (FLEX-5):
+//! Record collection is a seam for per-target documents:
 //! records carry an optional `target` tag and [`group_by_target`]
 //! groups them in first-appearance order; renderers take a record
 //! slice, so a later multi-target driver can render one document per
@@ -64,8 +64,8 @@ impl DiagnosticsFormat {
         match value {
             Some("json") => Self::Json,
             Some("sarif") => Self::Sarif,
-            // `pretty`/`short` are modern-`flex` renderings
-            // (FLEX-325): the compatibility pipelines keep
+            // `pretty`/`short` are modern-`flex` renderings:
+            // the compatibility pipelines keep
             // exact legacy text for them; the modern front
             // end re-renders the captured text itself.
             _ => Self::Text,
@@ -105,11 +105,11 @@ pub struct DiagnosticRecord {
     /// otherwise — per-message codes are never invented by matching
     /// message text.
     pub code: Option<String>,
-    /// Owning compile target when known (FLEX-5 seam); the current
+    /// Owning compile target when known (seam); the current
     /// single-target drivers leave this `None`.
     pub target: Option<String>,
     /// Byte-offset span `(start, end)` into the source file
-    /// when the typed source carried one (FLEX-325):
+    /// when the typed source carried one:
     /// resolution diagnostics carry their full byte `Span`;
     /// text-parsed and line/column-only sources stay `None`
     /// — never derived from message text. Not emitted in
@@ -140,7 +140,7 @@ impl DiagnosticRecord {
         self
     }
 
-    /// Tag the record with its compile target (FLEX-5 seam).
+    /// Tag the record with its compile target (seam).
     #[must_use]
     pub fn with_target(mut self, target: impl Into<String>) -> Self {
         self.target = Some(target.into());
@@ -259,7 +259,7 @@ impl DiagnosticRecord {
 }
 
 /// Group records by their `target` tag in first-appearance order
-/// (untagged records form the `None` group). FLEX-5 seam: a
+/// (untagged records form the `None` group).  seam: a
 /// multi-target driver can render one document per group.
 #[must_use]
 pub fn group_by_target<'a>(

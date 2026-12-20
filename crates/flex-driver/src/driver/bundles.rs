@@ -157,7 +157,7 @@ fn properties_identity(source_name: &str) -> Option<String> {
 /// `:1640-1644`. Generated-companion names for the unit's own
 /// root (FlexInit/Styles/loader subclass shapes) never surface —
 /// see `is_generated_companion`. The licensed arm (`:4316-4344`)
-/// has no port producer; see `docs/workflow/driver-f74-residue.md`.
+/// has no port producer; .
 pub(super) fn get_extra_sources(
     units: &mut [CompilationUnit],
     symbols: &mut SymbolTable,

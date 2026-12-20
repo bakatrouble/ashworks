@@ -1,4 +1,4 @@
-//! Production shared state stays `Send + Sync` (FLEX-1 slice 39
+//! Production shared state stays `Send + Sync` (
 //! re-audit): every real sub-compiler adapter can be shared by
 //! reference across rayon workers (the batch hooks fan out over
 //! `&self`), and the SWC libpath/cache types the hooks read are

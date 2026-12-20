@@ -1,9 +1,9 @@
-//! FLEX-30 residue (items 1, 2, 3, 6): `ModelBuilder` /
+//!  residue (items 1, 2, 3, 6): `ModelBuilder` /
 //! `ServiceRequestBuilder` scalar-content and root-count rejection,
 //! the HTTPService `format="xml"` nested-declaration rejection, and
 //! the `SyntaxAnalyzer` extra-attribute pass that pre-empts them
 //! (Java sites in `mxml_model_checks`). Exact probe inputs from
-//! `docs/workflow/grammar-error-parity.md` §6 plus nearby variants.
+//!  plus nearby variants.
 
 use flex_driver::{
     CompileConfig, CompileError, Driver, MxmlAdapter, NoPreLink, NullBenchmark, Source,
@@ -143,8 +143,7 @@ fn arguments_unknown_attribute_rejected() {
 #[test]
 fn http_request_format_xml_rejected() {
     // Both the with-child and the empty shape: `format="xml"` on an
-    // HTTPService request is rejected regardless of content (FLEX-170:
-    // merged pair, both inputs preserved).
+    // HTTPService request is rejected regardless of content (// merged pair, both inputs preserved).
     for input in [
         decls(
             "<mx:HTTPService id=\"h\" url=\"http://x\">\
@@ -224,7 +223,7 @@ fn ws_operation_format_xml_text_rejected() {
 
 #[test]
 fn model_anon_root_plus_primitive_rejected() {
-    // The exact FLEX-30 probe shape (`ModelBuilder.java:108-111`).
+    // The exact probe shape (`ModelBuilder.java:108-111`).
     let (errors, body) = err(&decls(
         "<fx:Model id=\"m\"><name>bob</name><fx:String>x</fx:String></fx:Model>",
     ));

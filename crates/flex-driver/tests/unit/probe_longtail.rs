@@ -19,7 +19,7 @@
 //! archive/context entry tables are the analogues. Matched arms
 //! are asserted here; the missing surface (URL/resolve/close
 //! semantics, name-based equality, the `$` joined name) is
-//! recorded in `docs/workflow/probe-adaptation.md`. Size and
+//! recorded in. Size and
 //! inline-first loading basics are already covered by
 //! `source_identity.rs`.
 

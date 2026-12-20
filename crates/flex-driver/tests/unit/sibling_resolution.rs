@@ -321,10 +321,10 @@ const STYLED_MAIN_MXML: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 /// source-path level (its unit seeds the census after this
 /// document's parse1), so the fold must carry `[Style]` metadata
 /// like the SWC harvest does — otherwise the attribute reads as
-/// unknown (`Cannot resolve attribute …`, FLEX-151 matrix case).
+/// unknown (`Cannot resolve attribute …`, matrix case).
 /// The sibling extends the `EventDispatcher` stub (which carries
 /// `setStyle`, as a real component's UIComponent chain does): the
-/// generated style assignment is a `setStyle` call (FLEX-212).
+/// generated style assignment is a `setStyle` call.
 /// Control: an undeclared attribute on the same tag still errors.
 #[test]
 fn sibling_style_attribute_resolves_from_source_fold() {

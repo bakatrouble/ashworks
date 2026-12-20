@@ -1,4 +1,4 @@
-//! `I18nAdapter` analyze/generate split halves (slice 8):
+//! `I18nAdapter` analyze/generate split halves:
 //! pass-1 analyze harvest (read-only snapshot) and the generate
 //! prologue, shared by the serial trait methods and the batch
 //! hooks. See `mxml/generate.rs` for the pattern.
@@ -99,7 +99,7 @@ impl I18nAdapter {
         Ok((program, code))
     }
 
-    /// Slice-8 record half.
+    /// record half.
     pub(super) fn prepare_generate(
         &self,
         source: &Source,
@@ -112,7 +112,7 @@ impl I18nAdapter {
         Ok(prepared)
     }
 
-    /// Slice-8 emit half.
+    /// emit half.
     pub(super) fn emit_prepared_unit(
         &self,
         source: &Source,

@@ -1,4 +1,4 @@
-//! FLEX-74 slice 8: `ClasspathOverlap` collection/display
+//! `ClasspathOverlap` collection/display
 //! (`SourcePath.java:290-340,601-622`, template
 //! `compiler_en.properties:432`, display site
 //! `CompilerAPI.java:1449-1452`).

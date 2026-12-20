@@ -186,7 +186,7 @@ fn derive_class_from_source_path_matches_qname_from_source() {
 
 #[test]
 fn derive_class_normalizes_dot_segments_in_root_and_source() {
-    // FLEX-313: Java compares canonical paths on both sides
+    // Java compares canonical paths on both sides
     // (`LocalFile.getName` → `FileUtil.getCanonicalPath`,
     // `LocalFile.java:54-63`, `FileUtil.java:334-344`; directories
     // enter `addPathElements` by that name, `SourcePath.java:290-323`),
@@ -242,7 +242,7 @@ fn derive_class_normalizes_dot_segments_in_root_and_source() {
 fn derive_class_dot_root_matches_absolute_source_under_cwd() {
     // `sourcepath:.` canonicalizes to the working directory in
     // Java, so an absolute target under it relativizes like the
-    // relative form (FLEX-313 CLI divergence: absolute target fell
+    // relative form (CLI divergence: absolute target fell
     // back to full-path package names). Relative roots absolutize
     // against the same cwd on both sides, so relative/relative
     // matching is unchanged.

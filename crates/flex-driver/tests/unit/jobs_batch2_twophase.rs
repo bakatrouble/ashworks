@@ -1,13 +1,13 @@
-//! Slice-11/12 two-phase batch2 `Parse1` (FLEX-1):
+//! two-phase batch2 `Parse1`:
 //! catalog-free parse1s prepare in parallel and replay
 //! serially (scoped registration) at jobs=4; since slice
 //! 12 Asc also admits via payload transport (prepare =
 //! catalog-free parse, tail = catalog census), so the
-//! slice-10 sibling case runs under two-phase. Incl. the
-//! slice-7 hazard schedule through the real driver,
-//! counting proof (prepare fires, FLEX-253), and
+//! sibling case runs under two-phase. Incl. the
+//! hazard schedule through the real driver,
+//! counting proof (prepare fires), and
 //! first-error-in-target-order determinism.
-//! (jobs=1-vs-jobs=4 equality asserts cut by FLEX-261.)
+//! (jobs=1-vs-jobs=4 equality asserts are not repeated here.)
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -154,7 +154,7 @@ fn compile_b2(jobs: usize, roots: Vec<Source>, counts: &Counts) -> Outcome {
 fn assert_prepare_fires(c: &Arc<Counters>, label: &str) {
     assert!(
         c.parse1_prep.load(Ordering::SeqCst) >= 1,
-        "{label}: two-phase prepare fires at jobs=1 too (pool of one, FLEX-253)"
+        "{label}: two-phase prepare fires at jobs=1 too (pool of one, )"
     );
 }
 
@@ -243,7 +243,7 @@ fn i18n_two_phase_batch2_fires() {
     );
 }
 
-/// Slice-7 hazard schedule + slice-10 sibling case through
+/// hazard schedule + sibling case through
 /// the real batch2 driver, with a two-phase SWC group
 /// interleaved in the same Parse1 block: Asc units keep
 /// outcome register-after-each-parse1 timing (Uses promotes

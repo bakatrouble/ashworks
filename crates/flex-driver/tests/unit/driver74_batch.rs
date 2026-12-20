@@ -1,4 +1,4 @@
-//! FLEX-74 residue slice 4: per-phase error-break semantics of the
+//!  residue: per-phase error-break semantics of the
 //! batch loops on every path (`CompilerAPI.java:252-386` batch1
 //! phase breaks, `:395-600` batch2 continue-until-cap), serial and
 //! parallel-dispatch identical.

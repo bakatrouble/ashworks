@@ -1,7 +1,7 @@
-//! Slice-6 split-generate proofs (FLEX-1) at jobs=4:
+//! split-generate proofs at jobs=4:
 //! ticket-assigning SWC pre-link shape, cached compiles
 //! (miss + hit), include-bearing units, and mixed-compiler
-//! sweeps. (jobs=1-vs-jobs=4 equality asserts cut by FLEX-261.)
+//! sweeps. (jobs=1-vs-jobs=4 equality asserts are not repeated here.)
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -127,8 +127,8 @@ fn inline_roots(specs: &[(&str, String)]) -> Vec<Source> {
 }
 
 /// Real-`DependencyPreLink` shape (empty SWC libpath): the
-/// driver assigns file-private ranks in the slice-6 replay
-/// regardless of the pre-link (FLEX-283).
+/// driver assigns file-private ranks in the replay
+/// regardless of the pre-link.
 #[test]
 fn real_swc_prelink_ranks_assigned_in_replay() {
     let run = |jobs: usize| -> Outcome {
@@ -208,7 +208,7 @@ fn compile_cache(jobs: usize, dir: &Path, specs: &[(&str, String)]) -> Outcome {
     finish(compiled, errors, stats, &symbols, bench.marks.clone())
 }
 
-/// Cached compiles (slice 6: gate inside the replay) at
+/// Cached compiles (: gate inside the replay) at
 /// jobs=4: cold run misses and stores, warm rerun hits.
 #[test]
 fn cached_compile_miss_and_hit_at_jobs4() {
@@ -309,7 +309,7 @@ fn stub_symbols() -> SymbolTable {
     symbols
 }
 
-/// Mixed .as + .mxml sweep (slice 8: MXML supports the split;
+/// Mixed .as + .mxml sweep (: MXML supports the split;
 /// singleton per-compiler groups still take the outcome sweep).
 #[test]
 fn mixed_sweep_prepares_singletons_on_pool() {
@@ -355,11 +355,11 @@ fn mixed_sweep_prepares_singletons_on_pool() {
     };
     let counts = Arc::new(Counters::default());
     let _outcome = run(4, &counts);
-    // FLEX-253 (superseding slice 36): singleton groups prepare
+    //  (superseding slice 36): singleton groups prepare
     // on the resolved pool like every other group — no decline,
     // no discarded work (the prepare IS the work now).
     assert!(
         counts.prepare.load(Ordering::SeqCst) >= 1,
-        "singleton groups must prepare on the pool (FLEX-253)"
+        "singleton groups must prepare on the pool"
     );
 }

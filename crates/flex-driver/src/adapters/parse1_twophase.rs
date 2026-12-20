@@ -1,6 +1,6 @@
 //! Batch2 two-phase `parse1` phase-A halves (slice 11
-//! rung b, FLEX-1): the FXG/i18n/SWC `parse1`s never read
-//! the symbol table (slice-11 audit), so phase A is the
+//! rung b): the FXG/i18n/SWC `parse1`s never read
+//! the symbol table (audit), so phase A is the
 //! whole `parse1` run against a throwaway empty table and
 //! carries no payload; the default no-op `parse1_tail`
 //! then leaves replay to the driver's scoped

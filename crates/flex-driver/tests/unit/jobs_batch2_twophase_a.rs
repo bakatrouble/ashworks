@@ -1,11 +1,11 @@
-//! Slice-12 rung-(a) two-phase batch2 `Parse1` (FLEX-1):
+//! rung-(a) two-phase batch2 `Parse1`:
 //! Asc/MXML/CSS admit via driver-carried prepared payloads
 //! (Asc stripped `Program`, MXML `Document`, CSS sheet) at
-//! jobs=4. Incl. slice-7 hazard and slice-10 sibling
+//! jobs=4. Incl. hazard and sibling
 //! schedules through two-phase Asc turns, per-adapter
 //! prepare/payload counting, mixed all-adapter block, and
 //! Asc syntax-error abort order.
-//! (jobs=1-vs-jobs=4 equality + timing prints cut by FLEX-261.)
+//! (jobs=1-vs-jobs=4 equality + timing prints are not repeated here.)
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -149,7 +149,7 @@ fn compile_b2(jobs: usize, roots: Vec<Source>, counts: &Counts) -> Outcome {
 fn assert_fires(c: &Arc<Counters>, label: &str) {
     assert!(
         c.parse1_prep.load(Ordering::SeqCst) >= 1,
-        "{label}: two-phase prepare must fire at every jobs (FLEX-253)"
+        "{label}: two-phase prepare must fire at every jobs"
     );
     assert!(
         c.parse1_payload.load(Ordering::SeqCst) >= 1,

@@ -23,7 +23,7 @@
 //!   of multi-line blocks carry no header token in the covered
 //!   renderers and are skipped; a source line that itself matched the
 //!   full header grammar would be misread — accepted, documented in
-//!   `docs/workflow/structured-diagnostics.md`.
+//!   .
 //! * `code` is always `None` here: by the time text reaches the CLI
 //!   writer the typed codes (`AscCode`, `DiagKind`) have been flattened
 //!   away. Typed conversions live on [`DiagnosticRecord`].

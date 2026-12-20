@@ -1,4 +1,4 @@
-//! `FxgAdapter` generate split (slice 8): skeleton prologue +
+//! `FxgAdapter` generate split: skeleton prologue +
 //! post-finish text-wrapper deltas collected as records.
 
 use super::FxgAdapter;
@@ -86,7 +86,7 @@ impl FxgAdapter {
         }
     }
 
-    /// Slice-8 record half: prologue on a snapshot clone, shared
+    /// record half: prologue on a snapshot clone, shared
     /// prepare, then wrapper deltas appended after finish records.
     pub(super) fn prepare_generate(
         &self,
@@ -106,7 +106,7 @@ impl FxgAdapter {
         Ok(prepared)
     }
 
-    /// Slice-8 emit half.
+    /// emit half.
     pub(super) fn emit_prepared_unit(
         &self,
         source: &Source,

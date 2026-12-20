@@ -12,7 +12,7 @@
 //! `MultiName` promotion cache (`probe_as3type`). The probe's
 //! graph `Vertex`/`Edge` identity arms, `Trace`-gated resolvers and
 //! `Digest` unsupported-algorithm arm have no Rust surface —
-//! recorded in `docs/workflow/probe-adaptation.md`.
+//! recorded in.
 
 use flex_driver::{CompilationUnit, Source, mime_extension};
 

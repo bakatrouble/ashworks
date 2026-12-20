@@ -1,7 +1,7 @@
-//! Preprocess-peek reachability (FLEX-4 residuals): adapters
+//! Preprocess-peek reachability (residuals): adapters
 //! whose `parse1` seeds the symbol table shift later units'
 //! parse keys away from their preprocess-entry keys, so the
-//! slice-4 peek (keyed at preprocess entry) never finds the
+//! peek (keyed at preprocess entry) never finds the
 //! entry stored under the parse1-entry key and eligible
 //! `preprocess` runs live on every warm compile.
 

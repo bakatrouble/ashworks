@@ -35,7 +35,7 @@ fn compile_mxml(body: &str) -> (usize, String) {
 #[test]
 fn inline_component_bindings_do_not_see_host_members() {
     use flex_driver::{AscAdapter, CssAdapter, SwcAdapter};
-    // Forward-reference binding probe (FLEX-35): an inline
+    // Forward-reference binding probe: an inline
     // `<fx:Component>` is a separate unit
     // (`InterfaceCompiler.createInlineComponentUnit`,
     // `InterfaceCompiler.java:1418-1473`), so its bindings resolve
@@ -126,7 +126,7 @@ const SKIN_HEAD: &str = "<s:Skin xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
 
 #[test]
 fn script_close_tag_in_comment_does_not_truncate_script_region() {
-    // FLEX-35 PanelBorderSkin: doc prose inside a Script comment
+    //  PanelBorderSkin: doc prose inside a Script comment
     // carries `</code>`; the bindings text scrapes must end the
     // Script region at the matching `</fx:Script>`, not the first
     // `</` — truncating there leaked the remaining script braces
@@ -144,7 +144,7 @@ fn script_close_tag_in_comment_does_not_truncate_script_region() {
 
 #[test]
 fn mask_binding_script_scope_resolves() {
-    // FLEX-35 PanelBorderSkin layer 2: with a `{…}` binding
+    //  PanelBorderSkin layer 2: with a `{…}` binding
     // present, script-member loads used to report undefined (own
     // var declared later in the script + inherited `width`) —
     // the binding scope simulation flow-checked script function
@@ -176,7 +176,7 @@ const PNG_1X1: &[u8] = &[
 
 #[test]
 fn leading_slash_embed_resolves_under_source_path_root() {
-    // FLEX-35 embed lane: `EmbedUtil.java:60-72` resolves
+    //  embed lane: `EmbedUtil.java:60-72` resolves
     // leading-slash embed sources against the owning source's
     // path root (the SourcePath entry containing the file), then
     // the SourcePath dirs. Arcade skins embed

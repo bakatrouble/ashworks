@@ -1,4 +1,4 @@
-//! Slice-8 MXML parsed-entry regressions: warm==cold==clean with seeding
+//! MXML parsed-entry regressions: warm==cold==clean with seeding
 //! replay; sibling/SWC/census-origin mutations miss; corrupt heals.
 
 use std::collections::HashMap;

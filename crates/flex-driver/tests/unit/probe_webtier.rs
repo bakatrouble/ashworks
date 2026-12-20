@@ -9,7 +9,7 @@
 //! transcoder factory list, `checkSupportedTargetMimeType` and the
 //! `compile` entry point — live in `flex-linker`/`flex-media`/
 //! `mxmlc` (asserted in their probe tests) or have no Rust
-//! equivalent (recorded in `docs/workflow/probe-adaptation.md`,
+//! equivalent (recorded in ,
 //! util slice).
 
 use flex_driver::{CompilerSlot, SourcePath, mime};

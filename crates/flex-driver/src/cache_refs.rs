@@ -3,7 +3,7 @@
 //! `url(...)` targets in source text, positional `@Embed('…')`
 //! files, nested include texts, plus the source-path probe
 //! candidates (`generate` reads those through the adapter's
-//! source path, slice 3) and `systemFont` families.
+//! source path) and `systemFont` families.
 
 use std::path::{Path, PathBuf};
 

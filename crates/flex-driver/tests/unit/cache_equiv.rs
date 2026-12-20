@@ -1,4 +1,4 @@
-//! FLEX-4 cache-vs-clean equivalence matrix (real Driver): a
+//!  cache-vs-clean equivalence matrix (real Driver): a
 //! two-unit project (`util/Helper.as` + `App.mxml` using it as a
 //! component and from script), cold / settled-warm / after each
 //! edit class (body, signature additive + breaking, dependency

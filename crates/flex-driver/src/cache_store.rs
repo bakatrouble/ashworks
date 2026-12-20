@@ -1,7 +1,7 @@
-//! Persistent per-unit cache (slice 1): on-disk `generate` results
+//! Persistent per-unit cache: on-disk `generate` results
 //! keyed by a fingerprint of every input `generate` can observe.
 //! One entry per unit under an opt-in directory, in the serde
-//! format of `cache_codec` (see `docs/workflow/incremental.md`).
+//! format of `cache_codec`.
 //! Reuse rule: skip only on a full-key match (content, signature,
 //! dependency signature via the pre-generate unit state and
 //! symbol table, driver knobs, adapter options).
@@ -27,11 +27,11 @@ pub struct CacheStats {
     pub updates: u64,
     /// Entries written to disk this run.
     pub stores: u64,
-    /// Units whose `parse1`/`parse2` were skipped via hit (slice 4).
+    /// Units whose `parse1`/`parse2` were skipped via hit.
     pub parse_hits: u64,
     /// Parsed entries written to disk this run.
     pub parse_stores: u64,
-    /// Units whose analyze passes were skipped via hit (slice 5).
+    /// Units whose analyze passes were skipped via hit.
     pub analyze_hits: u64,
     /// Analyzed entries written to disk this run.
     pub analyze_stores: u64,
@@ -60,7 +60,7 @@ pub struct PersistentCache {
     pub(crate) dir: PathBuf,
     pub(crate) options_hash: u64,
     pub(crate) config_hash: u64,
-    /// Source-path probe surface for `generate` (slice 3), from config.
+    /// Source-path probe surface for `generate` , from config.
     pub(crate) probe_path: SourcePath,
     index: HashMap<String, IndexEntry>,
     /// Names whose in-memory index entry changed since the last
@@ -70,9 +70,9 @@ pub struct PersistentCache {
     /// another process saved after this cache opened.
     index_dirty: HashSet<String>,
     pub(crate) stats: CacheStats,
-    /// Per-compile parse-gate state by source name (slice 4).
+    /// Per-compile parse-gate state by source name.
     pub(crate) parse_pending: HashMap<String, ParsePending>,
-    /// Preprocess-peek keys by source name (FLEX-4 residuals):
+    /// Preprocess-peek keys by source name (residuals):
     /// the parse key computed with preprocess-entry symbols.
     /// When it differs from the parse1-entry key (an earlier
     /// unit seeded symbols during `parse1`), `finish_parse2`
@@ -80,7 +80,7 @@ pub struct PersistentCache {
     /// peek finds the entry and skips `preprocess`.
     pub(crate) parse_peek_keys: HashMap<String, u64>,
     pub(crate) analyze_pending: HashMap<String, AnalyzePending>,
-    /// Per-compile census-origin hashes (slice 8): read once each.
+    /// Per-compile census-origin hashes: read once each.
     pub(crate) origin_hashes: std::sync::Mutex<HashMap<String, Option<u64>>>,
     /// Per-compile symbols-hash memo (slice 12; see `SymbolsMemo`).
     pub(crate) symbols_memo: Option<SymbolsMemo>,
@@ -97,7 +97,7 @@ pub(crate) struct SymbolsMemo {
     pub(crate) hash: u64,
 }
 
-/// In-flight analyze-cache state for one source (slice 5).
+/// In-flight analyze-cache state for one source.
 #[derive(Debug)]
 pub(crate) struct AnalyzePending {
     pub(crate) key: u64,
@@ -105,14 +105,14 @@ pub(crate) struct AnalyzePending {
     pub(crate) restored: bool,
 }
 
-/// In-flight parse-cache state for one source (slice 4).
+/// In-flight parse-cache state for one source.
 #[derive(Debug)]
 pub(crate) struct ParsePending {
     pub(crate) key: u64,
     pub(crate) content_hash: u64,
     pub(crate) restored: bool,
     pub(crate) payload: Option<ParsedPayload>,
-    /// Entry census snapshot for seeding adapters (slice 8);
+    /// Entry census snapshot for seeding adapters;
     /// `None` for adapters whose `parse1` never defines.
     pub(crate) pre_definitions: Option<HashMap<flex_ids::QName, flex_ids::Symbol>>,
 }

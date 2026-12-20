@@ -1,7 +1,7 @@
-//! Slice-3a locale bulk load (FLEX-1) at `jobs=4`:
+//! Locale bulk load at `jobs=4`:
 //! `SwcLibpath::load_many` leaves deduped input-order locations,
 //! counts (hits count, corrupt skipped), first-wins def owners,
-//! and symbol seeds. (jobs=1-vs-jobs=4 equality cut by FLEX-261.)
+//! and symbol seeds. (jobs=1-vs-jobs=4 equality are not repeated here.)
 
 use std::collections::HashMap;
 use std::io::Write as _;

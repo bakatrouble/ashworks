@@ -92,7 +92,7 @@ impl PersistentCache {
         }
     }
 
-    /// Analyze gate at `analyze1` entry (slice 5): fingerprint
+    /// Analyze gate at `analyze1` entry: fingerprint
     /// from content/options/entry symbols, replay a verified
     /// post-`analyze4` delta on a hit. Driver resolve phases
     /// between passes still run live on the restored state
@@ -192,8 +192,8 @@ pub(super) fn store_after(
 
 impl Driver<'_> {
     /// Re-register one category's recorded promotions into the
-    /// shared MultiName cache (FLEX-4 key-stability fix); see
-    /// `docs/workflow/incremental.md`. No-op when cache is off.
+    /// shared MultiName cache (key-stability fix); see
+    /// No-op when cache is off.
     pub(super) fn replay_promotions(
         &self,
         units: &[CompilationUnit],
@@ -225,7 +225,7 @@ impl Driver<'_> {
     /// `generate` effects, `Some(Miss)` carries the pending key to
     /// store after a live `generate`, `None` is a non-generate stage
     /// or an uncacheable source.
-    /// Parse-stage gate (slice 4): `true` when the stage must be
+    /// Parse-stage gate: `true` when the stage must be
     /// skipped (restored delta replayed). Eligibility is the
     /// adapter's `parse_caching_eligible`; ineligible adapters
     /// and non-parse stages always run live.
@@ -300,7 +300,7 @@ impl Driver<'_> {
         }
     }
 
-    /// Analyze-stage gate (slice 5): `true` when the pass must
+    /// Analyze-stage gate: `true` when the pass must
     /// be skipped (entry restored at analyze1, or restored
     /// pending carried into analyze2..4). Eligibility and the
     /// entry-symbol key live in `PersistentCache::analyze_gate1`.

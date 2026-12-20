@@ -1,4 +1,4 @@
-//! Sub-compiler adapters hosted in `flex-driver` (FLEX-289):
+//! Sub-compiler adapters hosted in `flex-driver`:
 //! FXG, i18n (resource bundles), SWC passthrough, and the XFL
 //! adapter. The ASC/MXML/CSS language adapters and their
 //! shared generated-code helpers moved to `flex-as3`

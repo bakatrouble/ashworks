@@ -1,4 +1,4 @@
-//! Persistent per-unit cache tests (slice 1): a fake sub-compiler
+//! Persistent per-unit cache tests: a fake sub-compiler
 //! whose `generate` output depends on the unit's own text and on the
 //! cross-unit external-class table the driver fills before
 //! `generate`. Asserts warm-cache skipping, stable-signature

@@ -1,7 +1,7 @@
-//! Slice-5/6 parallel generate (FLEX-1) at `jobs=4`: batch1
+//! parallel generate at `jobs=4`: batch1
 //! `Generate` projections, marks and error surfaces pinned
 //! absolutely. The parallel path is proven via a counting
-//! wrapper. (jobs=1-vs-jobs=4 equality asserts cut by FLEX-261.)
+//! wrapper. (jobs=1-vs-jobs=4 equality asserts are not repeated here.)
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -165,7 +165,7 @@ fn batch1_generate_topo_order_interface_first() {
     let specs = iface_specs();
     let outcome = compile_jobs(4, true, &specs);
     assert_eq!(outcome.result, "Ok", "{}", outcome.errors.join("; "));
-    // FLEX-74 slice 6: `sortInheritance` (batch1, `CompilerAPI.java:289`)
+    // `sortInheritance` (batch1, `CompilerAPI.java:289`)
     // reorders [Impl, Eta, Other] to topo order [Eta, Other, Impl]
     // before generate, so the interface generates before its
     // dependent and first-interface marking (keyed on generate
@@ -232,7 +232,7 @@ fn batch1_generate_error_first_in_source_order() {
     assert!(!outcome.result.contains("Bad2.as"), "{}", outcome.result);
 }
 
-/// Embed-bearing units (slice 6: record deltas replayed in
+/// Embed-bearing units (: record deltas replayed in
 /// source order) on the parallel path.
 #[test]
 fn batch1_generate_embed_bearing_replayed() {
@@ -257,7 +257,7 @@ fn batch1_generate_embed_bearing_replayed() {
 }
 
 /// File-private ranks are driver-assigned in the replay at the
-/// exact serial point (FLEX-283): every unit in the parallel
+/// exact serial point: every unit in the parallel
 /// sweep carries its sorted-name rank.
 #[test]
 fn batch1_generate_assigns_file_private_ranks() {

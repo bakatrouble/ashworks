@@ -1,4 +1,4 @@
-//! FLEX-74 residue slice 6: `sortInheritance`
+//!  residue: `sortInheritance`
 //! (`CompilerAPI.java:289,3413-3450` over
 //! `util/graph/Algorithms.java:48-90`) in batch1 — Kahn order,
 //! lockstep reorder, cycle diagnostics.

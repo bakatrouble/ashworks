@@ -1,4 +1,4 @@
-//! batch1 `Generate` barrier (FLEX-1 slices 5–6): parallel
+//! batch1 `Generate` barrier (slices 5–6): parallel
 //! record + emission around a serial replay.
 //!
 //! Sub-step audit (serial `run_stage` order at `Generate`):
@@ -22,7 +22,7 @@
 //! their per-item `run_stage` loop on the resolved pool —
 //! interleaving them with the replay would break
 //! benchmark-mark order and needs its own audit. Execution
-//! is on the resolved pool at every `jobs` (FLEX-253).
+//! is on the resolved pool at every `jobs`.
 
 use std::collections::{HashMap, HashSet};
 
@@ -68,7 +68,7 @@ impl Driver<'_> {
     }
 
     /// Record→replay→emit sweep over an explicit pending list
-    /// (batch1 barrier, or one batch2 Generate run — slice 7).
+    /// (batch1 barrier, or one batch2 Generate run —).
     /// `Ok(false)` = declined pre-mutation; callers go serial.
     pub(super) fn generate_split_sweep(
         &mut self,
@@ -156,7 +156,7 @@ impl Driver<'_> {
 
     /// Record phase: prepare every pending unit grouped by
     /// compiler on the resolved pool (hook, else per-item
-    /// `generate_prepare_one` via `par_iter`; FLEX-253).
+    /// `generate_prepare_one` via `par_iter`;).
     fn generate_prepare_all(
         &self,
         pending: &[(usize, usize)],
@@ -299,7 +299,7 @@ impl Driver<'_> {
     /// (records/fills already replayed exactly).
     #[expect(
         clippy::single_match_else,
-        reason = "per-compiler emit groups: hook-or-pool declined-batch execution (FLEX-253)"
+        reason = "per-compiler emit groups: hook-or-pool declined-batch execution"
     )]
     fn generate_emit_all(
         &mut self,
@@ -352,7 +352,7 @@ impl Driver<'_> {
                     }
                 }
                 None => {
-                    // FLEX-253: declined-batch emit for this group
+                    // declined-batch emit for this group
                     // on the resolved pool (once per group).
                     let pool = crate::pool::resolve_pool(self.config.jobs, group.len());
                     pool.install(|| {

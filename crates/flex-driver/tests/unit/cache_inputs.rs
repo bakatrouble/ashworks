@@ -1,4 +1,4 @@
-//! Slice-3 cache-input regressions: inputs `generate` reads
+//! cache-input regressions: inputs `generate` reads
 //! beyond the host source text must carry the cache key —
 //! recursively included files, spaced/positional embed files,
 //! parse1-captured assets, source-path probes, and namespace

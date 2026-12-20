@@ -1,4 +1,4 @@
-//! SWC library digest framing (FLEX-4): every key frames the
+//! SWC library digest framing: every key frames the
 //! whole-file content hash of each distinct `.swc` census origin
 //! (`cache_probe::census_origins_hash`, `.swc`-only for the
 //! parse/analyze/generate keys), so any SWC byte change — even a

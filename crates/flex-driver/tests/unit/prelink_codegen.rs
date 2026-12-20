@@ -1,4 +1,4 @@
-//! `PreLink` codegen deltas (FLEX-76): compatibility call, RSL
+//! `PreLink` codegen deltas: compatibility call, RSL
 //! complete-listener gating, preloader resolution, external resource
 //! bundles, and version-suffixed style defaults. Java citations in
 //! each test refer to `flex2/tools/PreLink.java` unless noted.

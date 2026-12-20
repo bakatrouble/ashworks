@@ -1,4 +1,4 @@
-//! Slice-5 analyze-cache regressions: warm builds skip all four analyze passes with identical downstream state.
+//! analyze-cache regressions: warm builds skip all four analyze passes with identical downstream state.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};

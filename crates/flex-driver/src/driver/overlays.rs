@@ -1,11 +1,11 @@
-//! Unsaved-buffer source overlays (FLEX-316 slice 3): applying
+//! Unsaved-buffer source overlays: applying
 //! `CompileConfig::source_overlays` texts to file-backed sources
 //! before any adapter reads them.
 
 use super::{Driver, Source};
 
 impl Driver<'_> {
-    /// Apply unsaved-buffer overlays (FLEX-316 slice 3) to every
+    /// Apply unsaved-buffer overlays to every
     /// file-backed source whose path matches an overlay key.
     /// Runs at `compile` entry (roots, before extensions read
     /// them) and at every `batch` (PreLink-injected deps):

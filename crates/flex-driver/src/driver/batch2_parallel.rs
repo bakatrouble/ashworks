@@ -1,4 +1,4 @@
-//! batch2 same-stage run parallelism (FLEX-1 slice 7).
+//! batch2 same-stage run parallelism.
 //!
 //! Audit (batch2 executes targets in source order, one stage
 //! per visit, `driver/next_source.rs`; `resolveInheritance`
@@ -6,10 +6,10 @@
 //! `Analyze1`, `resolveType`/`resolveExpression` after every
 //! `Analyze2` — `driver/mod.rs` `batch2`):
 //!
-//! * `Preprocess` — pure per source (slice-3a audit: no symbol
+//! * `Preprocess` — pure per source (a audit: no symbol
 //!   table, no unit). Safe to group anywhere in the target list.
 //! * `Parse1` — **serial, or two-phase rung (b) below**
-//!   (slice-2 hazard): the
+//!   (hazard): the
 //!   interleaved `resolveInheritance` registers definitions
 //!   (`driver/resolve.rs`) that later `parse1`s read through
 //!   the catalog, and MultiName promotion outcomes depend on
@@ -23,8 +23,8 @@
 //!   slice 12 rung (a) admits Asc/MXML/CSS via driver-
 //!   carried payloads (prepare = catalog-free parse,
 //!   payload = Program/Document/sheet, tail = catalog
-//!   reads at replay — slice-12 section of
-//!   `docs/workflow/parallelize.md`). Replay is serial
+//!   reads at replay — section of
+//!). Replay is serial
 //!   for all: tail, bit/mark, prefix-scoped
 //!   `resolveInheritance` (below).
 //! * `Parse2` — pure per unit. `Postprocess` replay carries the
@@ -41,14 +41,14 @@
 //!   the apply loop replays those resolve calls per unit.
 //!   Non-contiguous grouping would miss definitions registered
 //!   by interleaved `Parse1`s — hence runs, not whole batches.
-//! * `Generate` — contiguous runs reuse the slice-6 sweep:
+//! * `Generate` — contiguous runs reuse the sweep:
 //!   inside a run no other stage executes, so replay state
 //!   (records applied in run order, file-private ranks, cache gates)
 //!   matches serial exactly; units outside the run are frozen
 //!   during the run in both schedules. Mixed/non-supporting
 //!   runs stay serial (benchmark-mark order).
 //!
-//! Slice-10 audit (non-contiguous grouping): unreachable in
+//! audit (non-contiguous grouping): unreachable in
 //! waves `select_targets` produces. Within one `batch` call
 //! over a fixed source list, per-unit next-stage rank is
 //! nondecreasing in source order at every wave start: free
@@ -139,11 +139,11 @@ impl Driver<'_> {
     /// hook execute their per-item work on the sweep pool
     /// (pure stages via `par_iter`, analyze via the pool
     /// `run_stage` loop), exactly as `stage_parallel` does
-    /// for batch1 (FLEX-253: always pool, never inline).
+    /// for batch1 (always pool, never inline).
     #[expect(
         clippy::cognitive_complexity,
         clippy::too_many_lines,
-        reason = "batch2 grouped stage run: per-compiler hook-or-pool fallback execution (FLEX-253), mirroring stage_parallel"
+        reason = "batch2 grouped stage run: per-compiler hook-or-pool fallback execution, mirroring stage_parallel"
     )]
     fn batch2_stage_run(
         &mut self,

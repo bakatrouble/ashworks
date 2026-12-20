@@ -1,4 +1,4 @@
-//! Slice-1 `jobs` plumbing (FLEX-1): `CompileConfig` defaults to the
+//! `jobs` plumbing: `CompileConfig` defaults to the
 //! serial baseline and `SwcLibpath` propagates the count into its
 //! SWC cache without changing default-construction behavior.
 

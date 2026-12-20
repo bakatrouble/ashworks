@@ -1,4 +1,4 @@
-//! FLEX-327 (R2 determinism invariant): a fabricated-style
+//!  (R2 determinism invariant): a fabricated-style
 //! multi-unit program compiled at `jobs=1` (pool of one worker,
 //! per the parallel-seams rule) and at `jobs=4` must produce the
 //! same result, the same diagnostics, and normalized-ABC-identical

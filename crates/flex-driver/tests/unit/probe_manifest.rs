@@ -3,7 +3,7 @@
 //! (`:106-166`) mapped onto `NamespaceManifests::load`
 //! (`resolve/manifests.rs`), the Rust `NameMappings` port.
 //!
-//! Matching arms asserted here (see `docs/workflow/probe-adaptation.md`
+//! Matching arms asserted here (see
 //! util slice for the recorded divergences — colon-form storage,
 //! duplicate handling, id-less components, `lookupOnly` tracking and
 //! the SAX diagnostics have no equivalent in the hand-rolled scan):

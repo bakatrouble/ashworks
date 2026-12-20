@@ -295,7 +295,7 @@ fn declarations_id_binding_resolves() {
 fn nested_cdata_opener_remaps_to_mxml_line() {
     // `mu-mxml-cdata-open` shape: a second `<![CDATA[` inside the Script
     // body breaks the generated class parse; the diagnostic remaps to
-    // the body's MXML line in the `path(line):  Error:` shape.
+    // the body's MXML line in the `path(line): Error:` shape.
     let (errors, body) = compile_mxml(
         "<fx:Script><![CDATA[\n<![CDATA[\npublic var title:String = \"hi\";\n]]></fx:Script>",
     );

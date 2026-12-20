@@ -28,7 +28,7 @@ use super::{WatchSpec, absolutize_lexical, sleep_sliced};
 const SAFETY_INTERVAL: Duration = Duration::from_millis(2000);
 
 /// Default when `FLEX_WATCH_NATIVE` is unset: native on unix
-/// (slice-5 measurements: ~3x lower idle CPU on a 20k-file tree,
+/// (measurements: ~3x lower idle CPU on a 20k-file tree,
 /// latency parity, burst-correct; polling remains the fallback
 /// on init failure and via `FLEX_WATCH_NATIVE=0`).
 const DEFAULT_NATIVE: bool = true;
@@ -116,8 +116,7 @@ impl NativeWaiter {
         // (the engine verifies by snapshot), and draining after
         // registration would discard edits that land between
         // re-registration and the baseline snapshot — they would
-        // join the baseline silently and never rebuild (slice-6
-        // race found by the compc broken-edit test under load).
+        // join the baseline silently and never rebuild (// race found by the compc broken-edit test under load).
         // Stale-generation events merely cost one verify pass.
         true
     }
@@ -130,8 +129,8 @@ impl NativeWaiter {
     /// (outputs/cache trees/`.git` never wake a snapshot).
     /// Access/metadata-only events never wake either: notify's
     /// inotify mask includes OPEN, so our own snapshot reads would
-    /// otherwise self-trigger an unbounded wake loop (measured
-    /// slice-5: >150% core). Content changes always also produce
+    /// otherwise self-trigger an unbounded wake loop (measured:
+    /// >150% core). Content changes always also produce
     /// Modify/Data, Create, Remove, or Rename events; anything
     /// filtered anyway is caught by the safety snapshot.
     fn relevant(&self, event: &Event) -> bool {

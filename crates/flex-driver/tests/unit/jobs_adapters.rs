@@ -1,7 +1,7 @@
-//! Slice-8 non-Asc adapters (FLEX-1): i18n/CSS/FXG/MXML batch
+//! non-Asc adapters: i18n/CSS/FXG/MXML batch
 //! hooks fire at jobs=4 (counting wrapper), batch1 and batch2,
 //! including mixed-adapter compiles. (jobs=1-vs-jobs=4
-//! equality asserts cut by FLEX-261.)
+//! equality asserts are not repeated here.)
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -86,7 +86,7 @@ fn i18n_hooks_fire_at_jobs4() {
     assert_eq!(outcome.result, "Ok", "{}", outcome.errors.join("; "));
     assert!(
         counts.analyze.load(Ordering::SeqCst) >= 1,
-        "i18n analyze_batch fires at jobs=1 too (pool of one, FLEX-253)"
+        "i18n analyze_batch fires at jobs=1 too (pool of one, )"
     );
     assert!(
         counts.prepare.load(Ordering::SeqCst) >= 1,
@@ -127,7 +127,7 @@ fn css_generate_split_fires_at_jobs4() {
     assert_eq!(outcome.result, "Ok", "{}", outcome.errors.join("; "));
     assert!(
         counts.prepare.load(Ordering::SeqCst) >= 1,
-        "css generate split fires at jobs=1 too (pool of one, FLEX-253)"
+        "css generate split fires at jobs=1 too (pool of one, )"
     );
 }
 
@@ -157,7 +157,7 @@ fn fxg_generate_split_fires_at_jobs4() {
     assert_eq!(outcome.result, "Ok", "{}", outcome.errors.join("; "));
     assert!(
         counts.prepare.load(Ordering::SeqCst) >= 1,
-        "fxg generate split fires at jobs=1 too (pool of one, FLEX-253)"
+        "fxg generate split fires at jobs=1 too (pool of one, )"
     );
 }
 
@@ -237,7 +237,7 @@ fn mixed_adapters_batch1_fires_at_jobs4() {
     assert_eq!(outcome.result, "Ok", "{}", outcome.errors.join("; "));
     assert!(
         counts.asc.prepare.load(Ordering::SeqCst) >= 1,
-        "asc split fires at jobs=1 too (pool of one, FLEX-253)"
+        "asc split fires at jobs=1 too (pool of one, )"
     );
     assert!(
         counts.mxml.prepare.load(Ordering::SeqCst) >= 1,

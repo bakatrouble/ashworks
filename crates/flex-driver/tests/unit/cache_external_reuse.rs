@@ -1,4 +1,4 @@
-//! Slice-15 serial external-class table reuse: exact outputs across
+//! serial external-class table reuse: exact outputs across
 //! clean/cold/warm and jobs=1/4/8 (warm hits + zero stores), plus
 //! invalidation when a unit's graph-relevant census changes between
 //! serial `generate` entries (the shared `Arc` is reused only while

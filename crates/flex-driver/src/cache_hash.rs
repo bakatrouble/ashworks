@@ -1,7 +1,7 @@
 //! Cache hashing: the unit fingerprints (signature,
 //! pre-`generate` state, symbols) the persistent cache keys are
 //! built from; see `cache_store`. The stable FNV-1a hasher itself
-//! lives in `flex_resolve::cache_hash` (FLEX-289 split).
+//! lives in `flex_resolve::cache_hash` (split).
 
 use flex_mxml::r#gen::{ComponentInfo, PropertyInfo};
 
@@ -263,7 +263,7 @@ pub(crate) fn unit_state_hash(
     );
     hash_qnames(&mut hash, unit.assets.resource_bundles.iter().copied());
     hash_qnames(&mut hash, unit.defs.known_defs());
-    // Component-view contents (slice 2): a view-only SWC/manifest
+    // Component-view contents: a view-only SWC/manifest
     // change must still miss the cache.
     components_hash(&mut hash, unit);
     hash.count(u64::try_from(unit.assets.embeds.len()).unwrap_or(u64::MAX));
@@ -275,7 +275,7 @@ pub(crate) fn unit_state_hash(
             hash.text(value);
         }
     }
-    // Parse1-captured movie assets (slice 3): FXG bitmap images read
+    // Parse1-captured movie assets: FXG bitmap images read
     // at parse1 (`bitmap_images`) ride the payload, so their bytes
     // are pre-generate state.
     hash.count(u64::try_from(unit.assets.assets.len()).unwrap_or(u64::MAX));

@@ -4,11 +4,11 @@
 //! `analyzed/` analyze payloads, `index.v1` verdict index), plus
 //! the shared `index.v1` read/format helpers the store's locked
 //! merge (`cache_store::save_index`) uses. No new persisted
-//! state, no format or key changes. Concurrency (FLEX-4 locking
+//! state, no format or key changes. Concurrency (locking
 //! slice): `prune` holds the cache-dir lock (`cache_lock`) for
 //! its whole scan+delete+index-rewrite; entry payload writes
 //! stay lock-free tmp+rename (atomic per entry). See
-//! `docs/workflow/incremental.md` "Concurrent writers".
+//!  "Concurrent writers".
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -309,7 +309,7 @@ impl PersistentCache {
     /// index). If the lock cannot be acquired (timeout, or the
     /// directory does not exist), nothing is removed.
     ///
-    /// Orphan sweep (FLEX-4 residuals): independent of the entry
+    /// Orphan sweep (residuals): independent of the entry
     /// policy, write temporaries (`*.tmp-<pid>-<thread>`) older
     /// than the lock stale threshold (`cache_lock::STALE_AFTER`)
     /// are removed in the same locked section and counted in

@@ -1,4 +1,4 @@
-//! FLEX-4 incremental slice (inc4): cache-vs-clean equivalence
+//!  incremental slice (inc4): cache-vs-clean equivalence
 //! probes for shapes the `cache_equiv` matrix did not cover —
 //! embed file edit/deletion, deleted and renamed units, define
 //! and conservative flips, jobs flip on a shared cache, and root
@@ -219,7 +219,7 @@ fn embed_edit_and_deletion_match_clean() {
     let clean = fx.settled(&roots, &RunOpts::default());
     clean.ok();
     let settled_stats = clean.stats();
-    // FLEX-74 slice 4: the embed unit is drained into the first
+    // The embed unit is drained into the first
     // batch (`addGeneratedSources`) and settles warm like any
     // staged unit (2 hits: host + embed); previously it staged in
     // the PreLink-loop batch and missed on every warm run.
@@ -234,7 +234,7 @@ fn embed_edit_and_deletion_match_clean() {
     let cached = assert_cached_eq_clean(&fx, roots.clone(), &RunOpts::default(), "embed edit");
     // The host unit misses + stores (its framed literal moved);
     // the asset-independent embed carrier unit legitimately hits
-    // (FLEX-74 slice 4 same-batch staging settles it warm).
+    // (same-batch staging settles it warm).
     assert_eq!(
         cached.stats().hits,
         1,

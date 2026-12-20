@@ -1,4 +1,4 @@
-//! FLEX-253 (superseding slice 36): a mixed Generate sweep
+//!  (superseding slice 36): a mixed Generate sweep
 //! with a singleton compiler group prepares every group on
 //! the resolved pool at every `jobs` — there is no decline
 //! path (size-1 hooks used to decline, wasting earlier-group

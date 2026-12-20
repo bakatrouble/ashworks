@@ -1,6 +1,6 @@
-//! Slice-9 recorded-probe regressions: unrelated tree changes
+//! recorded-probe regressions: unrelated tree changes
 //! keep parse hits; consulted-candidate changes miss; old-format
-//! (pre-serde) entries heal. Slice-8 proofs live in
+//! (pre-serde) entries heal. proofs live in
 //! `cache_mxml_parse.rs` and must keep passing.
 
 use std::collections::HashMap;
@@ -136,7 +136,7 @@ fn unrelated_tree_changes_keep_parse_hit() {
     let warm = run(Some(&cache), std::slice::from_ref(&src), roots()).expect("warm compiles");
     assert_eq!(warm.parse_hits, 1, "warm hit established");
 
-    // Edit a file no probe touched: slice 8's tree census
+    // Edit a file no probe touched: 's tree census
     // missed here; recorded probes must retain the hit.
     write(
         &unrelated,

@@ -1,8 +1,8 @@
-//! Slice-3a parallel preprocess (FLEX-1) at `jobs=4`: batch1
+//! Parallel preprocess at `jobs=4`: batch1
 //! `Preprocess` outcomes pinned absolutely (result, unit count,
 //! first-error source order). Stage-level: `preprocess_batch`
 //! per-source pattern over mixed good/broken sources.
-//! (jobs=1-vs-jobs=4 equality asserts cut by FLEX-261.)
+//! (jobs=1-vs-jobs=4 equality asserts are not repeated here.)
 
 use flex_driver::{
     AscAdapter, CompilationUnit, CompileConfig, CssAdapter, Driver, MxmlAdapter, NoPreLink,
@@ -170,11 +170,11 @@ fn batch1_preprocess_first_error_in_source_order() {
         "first broken unit must be the reported one: {:?}",
         outcome.errors
     );
-    // Phase completion (FLEX-74 slice 4): Java's preprocess phase
+    // Phase completion: Java's preprocess phase
     // runs the whole window and returns false only at the end
     // (`CompilerAPI.java:2778-2790`), so the later broken unit's
     // errors record too — after the first unit's, which stays the
-    // returned error. (Supersedes the slice-3 abort-semantics pin.)
+    // returned error. (Supersedes the abort-semantics pin.)
     let bad1_at = outcome
         .errors
         .iter()
@@ -238,7 +238,7 @@ fn preprocess_batch_at_jobs4() {
         "per-source pattern: {batch:?}"
     );
 
-    // FLEX-253: singletons take the batch too.
+    // singletons take the batch too.
     assert_eq!(
         asc.preprocess_batch(&refs[..1], 4)
             .expect("singleton batch supported")

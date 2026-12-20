@@ -1,4 +1,4 @@
-//! Real Java-format benchmark timings (FLEX-74 §10): `TimingBenchmark`
+//! Real Java-format benchmark timings (§10): `TimingBenchmark`
 //! over an injected clock renders the exact `compiler_en.properties`
 //! line shapes with sequential/running-total/id durations. No
 //! wall-clock values are asserted — the manual clock pins formatter

@@ -1,6 +1,6 @@
 //! `.properties` diagnostic rendering for the `I18nAdapter`:
 //! `PropertyText`/`OrderedProperties`/`AtEmbed` log sites in
-//! reference shape (see `docs/workflow/fabricated-i18n.md`).
+//! reference shape.
 
 use super::props::{ParsedProperties, PropDiag, PropValue};
 

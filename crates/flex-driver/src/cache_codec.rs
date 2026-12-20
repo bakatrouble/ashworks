@@ -22,7 +22,7 @@ use crate::cache_hash::Hash64;
 use crate::cache_payload::{ParsedPayload, UnitPayload};
 
 /// Format version in the entry header; bump on any layout or
-/// envelope change. Mismatches decode to a miss. (v2: FLEX-295 S5
+/// envelope change. Mismatches decode to a miss. (v2:
 /// typed unit metadata — `Dependency`/`QName`/`Symbol` payloads
 /// replace the parallel string vectors. v3: `Definition` list
 /// payloads replace the per-list definition vectors. v4:

@@ -1,5 +1,5 @@
-//! Orphan write-temporary accounting + sweep (FLEX-4 residuals,
-//! closing the slice-13 gap in `docs/workflow/incremental.md`):
+//! Orphan write-temporary accounting + sweep (residuals,
+//! closing the gap):
 //! `write_atomic` temporaries from killed compiles are counted
 //! by `dir_size` (outside the prune entry cap) and swept by
 //! `prune` once older than the lock stale threshold, while

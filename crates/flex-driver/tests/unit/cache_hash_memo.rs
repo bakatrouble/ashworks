@@ -1,4 +1,4 @@
-//! Slice-12 per-compile hash memoization (incremental.md gap 7):
+//! per-compile hash memoization (incremental.md gap 7):
 //! the framework-seeded symbol table is hashed once per table
 //! state per compile, never per unit/stage, with byte-identical
 //! keys. Guards: warm hits at table scale (incl. the within-

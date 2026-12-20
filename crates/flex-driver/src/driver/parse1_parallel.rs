@@ -1,4 +1,4 @@
-//! batch1 `Parse1` barrier parallelism (FLEX-1 slice 2).
+//! batch1 `Parse1` barrier parallelism.
 //!
 //! In `batch1` (`-conservative`) every unit finishes `Parse1`
 //! before `resolveInheritance` registers any definitions, so
@@ -18,8 +18,8 @@
 //! `resolveInheritance`-after-each-parse1 interleaving is
 //! semantic (later parse1s see earlier units' definitions), so
 //! grouping would change batch2 outcomes in edge cases. That
-//! redesign is slice 3. Execution is always on the resolved
-//! pool at every `jobs` (FLEX-253: `1` = pool of one worker,
+//! redesign is. Execution is always on the resolved
+//! pool at every `jobs` (`1` = pool of one worker,
 //! tiny/empty inputs included): compilers without the hook (or
 //! with no compiler) execute their per-item `run_stage` loop
 //! on the sweep pool; duplicate unit targets take the same
@@ -45,7 +45,7 @@ impl Driver<'_> {
     #[expect(
         clippy::cognitive_complexity,
         clippy::single_match_else,
-        reason = "batch1 Parse1 sweep: grouping + hook-or-pool group execution + in-order apply (FLEX-253)"
+        reason = "batch1 Parse1 sweep: grouping + hook-or-pool group execution + in-order apply"
     )]
     pub(super) fn batch1_parse1(
         &mut self,
@@ -159,7 +159,7 @@ impl Driver<'_> {
     }
 
     /// Per-item `run_stage` loop for `positions` on the sweep
-    /// pool (FLEX-253: declined/no-compiler work executes on
+    /// pool (declined/no-compiler work executes on
     /// the pool, never the caller thread). Outcomes are raw
     /// `run_stage` results: bits/marks/wrapped records already
     /// happened inside; the caller records only unwrapped
@@ -187,7 +187,7 @@ impl Driver<'_> {
 
     /// Pool loop over pre-filtered pending positions (duplicate
     /// targets): the batch1 loop body, `Parse1` stage only,
-    /// executed on the resolved pool (FLEX-253).
+    /// executed on the resolved pool.
     fn parse1_pool_loop(
         &mut self,
         pending: &[(usize, usize)],

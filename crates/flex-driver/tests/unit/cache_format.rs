@@ -1,4 +1,4 @@
-//! Serde cache-format robustness (FLEX-298): truncated,
+//! Serde cache-format robustness: truncated,
 //! trailing-garbage, bit-corrupted, and pre-serde (old-magic)
 //! entries all decode to a miss — never a panic, never a stale
 //! hit — recompile to the clean output, and heal so the next

@@ -1,6 +1,6 @@
-//! batch1 `Preprocess` barrier parallelism (FLEX-1 slice 3a).
+//! batch1 `Preprocess` barrier parallelism.
 //!
-//! Purity audit (the slice-2 `parse1_batch` argument, stronger
+//! Purity audit (the `parse1_batch` argument, stronger
 //! here): `preprocess(&self, source)` takes neither a symbol
 //! table nor a unit, so it cannot read or mutate either;
 //! `AscAdapter::preprocess` (the only batch implementor) reads
@@ -12,8 +12,7 @@
 //! group pending sources by compiler, collect hook results per
 //! pending position, then apply workflow bits, benchmark marks,
 //! and first-error handling strictly in source order. Execution
-//! is always on the resolved pool at every `jobs` (FLEX-253:
-//! `1` = pool of one worker): hook-less compilers run the
+//! is always on the resolved pool at every `jobs` (//! `1` = pool of one worker): hook-less compilers run the
 //! per-item `preprocess` work via `par_iter` on the sweep pool,
 //! duplicate unit targets take the pool `run_stage` loop.
 
@@ -30,7 +29,7 @@ impl Driver<'_> {
     /// every `jobs` (see module doc).
     #[expect(
         clippy::single_match_else,
-        reason = "batch1 Preprocess sweep: grouping + hook-or-pool group execution + in-order apply (FLEX-253)"
+        reason = "batch1 Preprocess sweep: grouping + hook-or-pool group execution + in-order apply"
     )]
     pub(super) fn batch1_preprocess(
         &mut self,
@@ -132,7 +131,7 @@ impl Driver<'_> {
     }
 
     /// Per-item `run_stage` loop for `positions` on the sweep
-    /// pool (FLEX-253). Outcomes are raw `run_stage` results
+    /// pool. Outcomes are raw `run_stage` results
     /// (bit/mark/wrapped-record already inside).
     fn preprocess_pool_loop_outcomes(
         &mut self,

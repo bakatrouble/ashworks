@@ -1,8 +1,7 @@
 //! File-private namespace ranks through the real driver (public
 //! API only): the driver assigns each unit its index in the sorted
-//! source-name order of the compilation's units at `generate`
-//! (FLEX-283; see `docs/workflow/file-private-namespaces.md`), and
-//! the emitted ABC pool names carry `<basename>$<rank>`. Hermetic:
+//! source-name order of the compilation's units at `generate`,
+//! and the emitted ABC pool names carry `<basename>$<rank>`. Hermetic:
 //! an empty SWC libpath still compiles the application graph plus
 //! the PreLink-generated companion chain (watcher setup util,
 //! FlexInit, Styles, loader subclass).
@@ -202,7 +201,7 @@ fn unit_bytes<'a>(input: &'a flex_driver::LinkInput, name: &str) -> &'a [u8] {
         .expect("unit has ABC bytes")
 }
 
-/// Semantic equivalence across rank assignments (FLEX-283 proof):
+/// Semantic equivalence across rank assignments (proof):
 /// the same self-contained unit compiled alone (rank 0) and beside
 /// an unrelated root (rank 1) decodes to the identical structure
 /// once private-namespace names are normalized, and the raw ABC

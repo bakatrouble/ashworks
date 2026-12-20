@@ -158,7 +158,7 @@ pub fn benchmark_details_level(value: i64) -> u8 {
 /// renders the `BatchTime` text with Java's lowercase phase names;
 /// stages Java never marks per-source (the `resolve*` stages) fall
 /// back to a first-letter-lowercased stage name (documented port
-/// adaptation, slice 2).
+/// adaptation).
 pub struct TimingBenchmark<C = InstantClock> {
     clock: C,
     begin: Option<u64>,

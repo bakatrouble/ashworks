@@ -1,6 +1,6 @@
 //! Driver recovery and exit-rule regression tests (public API only).
 //!
-//! Covers the FLEX-41 contract: the driver surfaces every syntax
+//! Covers the contract: the driver surfaces every syntax
 //! diagnostic per file in reference order (`parse_all` wiring, not just
 //! the first error), MXML element-level recovery reports all sibling
 //! errors, binding/embed/include validations abort with pre-rendered

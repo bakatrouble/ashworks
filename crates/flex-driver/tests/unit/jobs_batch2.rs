@@ -1,9 +1,9 @@
-//! Slice-7 batch2 runs (FLEX-1) at `jobs=4`: contiguous
+//! batch2 runs at `jobs=4`: contiguous
 //! same-stage runs in `batch2` (`conservative=false`, the compc
 //! shape) fire the batch1 hooks; `Parse1` stays serial —
 //! proven by schedule tests in `jobs_batch2_parse1.rs` showing
 //! grouped parse1 changes MultiName promotion outcomes.
-//! (jobs=1-vs-jobs=4 equality asserts cut by FLEX-261.)
+//! (jobs=1-vs-jobs=4 equality asserts are not repeated here.)
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -86,7 +86,7 @@ fn batch2_runs_at_jobs4_and_fire() {
     ] {
         assert!(
             c.load(Ordering::SeqCst) >= 1,
-            "{label} batch must fire at jobs=1 too (pool of one, FLEX-253)"
+            "{label} batch must fire at jobs=1 too (pool of one, )"
         );
     }
     for (label, c) in [

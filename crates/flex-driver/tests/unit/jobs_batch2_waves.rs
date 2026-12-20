@@ -1,11 +1,11 @@
-//! Slice-10 audit witnesses (FLEX-1): batch2 waves under
+//! audit witnesses: batch2 waves under
 //! budget starvation (`factor=1`/`10`) and mixed mimes produce
 //! multi-block stage waves — still stage-monotonic in source
 //! order with each stage in one contiguous block (probe over
 //! the full suites found no non-contiguous wave; see the
-//! slice-10 section in `docs/workflow/parallelize.md`). These
-//! tests pin, at jobs=4, counting proof the slice-7 contiguous
-//! runs fire on those shapes. (jobs=1 equality cut by FLEX-261.)
+//! section). These
+//! tests pin, at jobs=4, counting proof the contiguous
+//! runs fire on those shapes. (jobs=1 equality are not repeated here.)
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;

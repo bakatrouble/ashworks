@@ -6,7 +6,7 @@
 //!
 //! `store` itself, the copy constructor, and the `getProperties` /
 //! `removeProperties` pattern API have no Rust equivalents (see
-//! `docs/workflow/probe-adaptation.md`); the load side is
+//!); the load side is
 //! [`parse_properties`] (`adapters/i18n/props.rs`, port of
 //! `load2`/`loadProperty`/`unescape`).
 

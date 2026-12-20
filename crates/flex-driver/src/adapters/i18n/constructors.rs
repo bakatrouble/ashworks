@@ -1,5 +1,5 @@
 //! `I18nAdapter` construction + properties-parse memo (split
-//! from `mod.rs` for the layout cap after the FLEX-4 union).
+//! from `mod.rs` for the layout cap after the union).
 
 use super::props;
 
@@ -18,7 +18,7 @@ pub struct I18nAdapter {
     pub(super) resource_hack: bool,
     /// Compatibility version below 3.0 (`PropertyText.flex2Compatible`,
     pub(super) flex2_compatible: bool,
-    /// In-compile properties-parse memo (slice 6), shared across
+    /// In-compile properties-parse memo , shared across
     /// clones (`Arc`): parse1/analyze1/generate parse identically.
     pub(super) parse_memo: std::sync::Arc<super::super::ParseMemo<props::ParsedProperties>>,
 }
@@ -100,7 +100,7 @@ impl I18nAdapter {
 }
 
 impl I18nAdapter {
-    /// Memoized properties parse (slice 6): parse1/analyze1/
+    /// Memoized properties parse: parse1/analyze1/
     /// generate parse the identical text under the same
     /// flex2-compatibility flag (keyed here).
     pub(super) fn memoized_parse(&self, text: &str) -> std::sync::Arc<props::ParsedProperties> {
@@ -116,7 +116,7 @@ impl I18nAdapter {
         rc
     }
 
-    /// `(hits, misses)` of the in-compile parse memo (slice 6).
+    /// `(hits, misses)` of the in-compile parse memo.
     #[must_use]
     pub fn parse_memo_stats(&self) -> (u64, u64) {
         self.parse_memo.stats()

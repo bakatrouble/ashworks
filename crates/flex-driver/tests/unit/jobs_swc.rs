@@ -1,9 +1,9 @@
-//! Slice-9 SWC passthrough split (FLEX-1) at jobs=4: SWC
+//! SWC passthrough split at jobs=4: SWC
 //! `generate` is a no-op once parse1 captured bytes, so the
 //! split exists to keep SWC units from poisoning mixed-sweep
 //! admission — not for speedup. Payload bytes pinned
 //! absolutely, counters proving the split fires. (jobs=1
-//! equality asserts cut by FLEX-261.)
+//! equality asserts are not repeated here.)
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -131,7 +131,7 @@ fn mixed_asc_swc_batch1_split_fires_at_jobs4() {
     );
     assert!(
         asc_counts.prepare.load(Ordering::SeqCst) >= 1,
-        "asc split fires at jobs=1 too (pool of one, FLEX-253)"
+        "asc split fires at jobs=1 too (pool of one, )"
     );
     assert!(
         swc_counts.prepare.load(Ordering::SeqCst) >= 1,
@@ -163,7 +163,7 @@ fn mixed_asc_swc_batch2_fires_at_jobs4() {
 /// captured by parse1 (the driver-normal path) SWC generate
 /// is a no-op; with bytes absent it is a file read. Payloads
 /// and the missing-file error are pinned absolutely.
-/// (Timing prints and serial-vs-split equality cut by FLEX-261.)
+/// (Timing prints and serial-vs-split equality are not repeated here.)
 #[test]
 fn swc_generate_split_carries_payloads() {
     let swc = SwcAdapter::new();

@@ -1,4 +1,4 @@
-//! Slice-4 parse-cache regressions: warm builds skip `parse1`/`parse2` for eligible adapters with identical
+//! parse-cache regressions: warm builds skip `parse1`/`parse2` for eligible adapters with identical
 //! downstream state. The fake's parse stages record exactly the delta the parsed payload captures.
 
 use std::collections::HashSet;
@@ -375,7 +375,7 @@ fn timing_note_real_asc_parse_share() {
     let (parse_only_t, parse_only_bytes, parse_only_stats) = run(Some(&cache));
     assert_eq!(parse_only_bytes, cold_bytes);
     assert_eq!(parse_only_stats.expect("cache on").parse_hits, 48);
-    // Analyze share (slice 5): drop analyzed entries so this run
+    // Analyze share: drop analyzed entries so this run
     // skips parse+generate but analyzes live.
     for entry in std::fs::read_dir(cache.join("analyzed"))
         .expect("analyzed")

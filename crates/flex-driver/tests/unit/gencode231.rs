@@ -1,8 +1,8 @@
-//! FLEX-231 durable checks for the genco-as3 migration of the
+//!  durable checks for the genco-as3 migration of the
 //! generated-unit emitters: token-level properties of the rendered
 //! sources that existing substring tests cannot pin (the temporary
 //! before/after probe that drove the migration is recorded on
-//! FLEX-231; these tests keep the load-bearing token shapes).
+//! ; these tests keep the load-bearing token shapes).
 
 use flex_driver::codegen::{LoaderData, LoaderKind, emit_loader};
 

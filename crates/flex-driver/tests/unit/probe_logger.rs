@@ -5,7 +5,7 @@
 //! Java rules (`flex2/compiler/util/ConsoleLogger.java` +
 //! `AbstractLogger.java`):
 //!
-//! * `logError(path, line, error)` (`:179-186`): `path(line):  Error: …`
+//! * `logError(path, line, error)` (`:179-186`): `path(line): Error: …`
 //!   (two spaces — `": " + " "`) plus blank line and the source line;
 //! * `logError/logWarning(path, line, col, …, source)` (`:284-319`):
 //!   `path(line): col: N Error|Warning: …` plus blank line, the source
@@ -21,7 +21,7 @@
 //! error/warning counts, `needsCompilation`/`includedFile*`,
 //! the `errorCode` overloads' ignored code parameter, and the
 //! `ThreadLocalToolkit` logger slot) has no Rust logger type —
-//! recorded in `docs/workflow/probe-adaptation.md` (util slice).
+//! recorded in  (util slice).
 
 use flex_driver::adapters::report::{
     asc_block, embed_block, error_line, generic, join_blocks, pathless_error,

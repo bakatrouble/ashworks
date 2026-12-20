@@ -9,8 +9,8 @@
 //! ordering only, so the vectors below assert declaration order
 //! (including the >12-entry cases), not bucket order. The former
 //! batch2 wave append-order simulation that fed unit order into
-//! the harvest was deleted in FLEX-283 (see
-//! `docs/workflow/file-private-namespaces.md`).
+//! the harvest was deleted in  (see
+//!).
 
 use flex_driver::prelink::flexinit_harvest::{accessibility_order, inheriting_style_order};
 

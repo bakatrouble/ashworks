@@ -1,4 +1,4 @@
-//! Parsed-unit cache gates (slice 4): entry encode/decode lives
+//! Parsed-unit cache gates: entry encode/decode lives
 //! in `cache_codec`; keying, capture, and restore live here and
 //! in `cache_payload`/`cache_store`.
 
@@ -9,7 +9,7 @@ use crate::cache_store::{ParsePending, PersistentCache, source_identity, write_a
 use crate::{CompilationUnit, CompilerSlot, Source, SymbolTable, mime};
 
 impl PersistentCache {
-    /// Parse-stage gate at `parse1` entry (slice 4): fingerprint
+    /// Parse-stage gate at `parse1` entry: fingerprint
     /// the unit from content/options/entry-symbols (everything
     /// available before parsing), try a decoded parsed entry,
     /// and on a hit replay the post-`parse1` delta onto `unit`.
@@ -74,7 +74,7 @@ impl PersistentCache {
         Some(false)
     }
 
-    /// Preprocess peek (slice 4): a decodable parsed entry under
+    /// Preprocess peek: a decodable parsed entry under
     /// the key computed with *preprocess-entry* symbols proves
     /// the validation-only `preprocess` calls of eligible
     /// adapters (text/bytes load + parse, no symbol reads) would
@@ -83,7 +83,7 @@ impl PersistentCache {
     /// misses live) independently. The peek key is recorded so
     /// `finish_parse2` can store an alias copy under it when an
     /// earlier unit's `parse1` seeding moved the parse1-entry
-    /// key away from it (FLEX-4 residuals; without the alias the
+    /// key away from it (residuals; without the alias the
     /// peek misses on every warm compile for seeded units).
     pub(crate) fn has_parsed_entry(
         &mut self,
@@ -123,7 +123,7 @@ impl PersistentCache {
 
     /// Capture the post-`parse1` delta of a live-parsed unit
     /// into its pending slot (store deferred to `parse2` success).
-    /// For seeding adapters (slice 8) the definitions `parse1`
+    /// For seeding adapters the definitions `parse1`
     /// added over the entry snapshot ride the delta; a changed
     /// pre-existing value cannot be replayed define-if-absent,
     /// so it poisons the entry (no store).
@@ -204,8 +204,8 @@ impl PersistentCache {
         }
     }
 
-    /// Parse key (slice 4): options/config hashes, dispatch and
-    /// source identity, the slice-3 content fingerprint, the
+    /// Parse key: options/config hashes, dispatch and
+    /// source identity, the content fingerprint, the
     /// entry symbol table (the catalog `parse1` reads), and
     /// metadata-type probe existence over the probe path (the
     /// scrape gate adds those deps only when the catalog knows
@@ -236,7 +236,7 @@ impl PersistentCache {
             }
         }
         // Census-origin contents framing: MXML frames every
-        // framed extension (slice 8: harvest/folds/scrapes);
+        // framed extension (: harvest/folds/scrapes);
         // other adapters frame `.swc` origins only (slice 11:
         // ASC `parse1`'s package-function filter reads SWC ABC
         // script traits behind census names). Slice 9:

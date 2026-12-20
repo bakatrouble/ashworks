@@ -18,7 +18,7 @@ use flex_driver::{
     NullBenchmark, SubCompiler, SwcAdapter, SymbolTable,
 };
 
-// Runtime lookup via the shared harness helpers (FLEX-268): the
+// Runtime lookup via the shared harness helpers: the
 // in-tree source checkout and blessed cases at any worktree depth.
 fn sdk_src() -> PathBuf {
     golden_harness::corpus::sdk_src_dir()

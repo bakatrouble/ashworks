@@ -1,6 +1,6 @@
 //! Shared polling engine for the CLIs' port-only `--watch` modes
-//! (`mxmlc` slice 1, `compc` slice 2; contract in
-//! `docs/workflow/incremental.md`, "Watch mode").
+//! (`mxmlc` , `compc`; contract in
+//! , "Watch mode").
 //!
 //! The engine is deliberately CLI-agnostic: each consumer supplies
 //! a spec closure (recomputing its [`WatchSpec`] — directories to
@@ -20,12 +20,12 @@
 //! API because std has no signal API and the workspace forbids
 //! `unsafe_code`.
 //!
-//! Spec refresh (watch slice 4): the spec closure is re-evaluated
+//! Spec refresh (watch): the spec closure is re-evaluated
 //! only at baseline points — once at entry and once after each
 //! compile — never inside a debounce window, so snapshot
 //! comparisons never cross spec generations. Paths a refreshed
 //! spec adds join the new baseline; paths it drops stop being
-//! recorded. Recheck rule (slice 6): if the adopted baseline
+//! recorded. Recheck rule: if the adopted baseline
 //! differs from the settled snapshot the last compile consumed
 //! (edits landed during the compile/adoption window, or the
 //! refreshed spec grew), the baseline is settle-checked and
@@ -146,7 +146,7 @@ where
         // settle snapshots are at least POLL_INTERVAL apart even
         // when a native waiter wakes early on events — otherwise
         // two snapshots squeezed between burst writes (or inside
-        // one torn write) could "agree" prematurely (slice 5).
+        // one torn write) could "agree" prematurely.
         let mut stable_at = Instant::now();
         loop {
             let remaining = POLL_INTERVAL.saturating_sub(stable_at.elapsed());

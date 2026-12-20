@@ -16,7 +16,7 @@ impl Driver<'_> {
     /// join the next wave's target selection.
     #[expect(
         clippy::too_many_lines,
-        reason = "batch2 wave loop (CompilerAPI.java:445-595) with per-stage resolve interleave (serial step on the resolved pool, FLEX-253)"
+        reason = "batch2 wave loop (CompilerAPI.java:445-595) with per-stage resolve interleave (serial step on the resolved pool, )"
     )]
     pub(super) fn batch2(
         &mut self,
@@ -48,7 +48,7 @@ impl Driver<'_> {
             if targets.is_empty() {
                 break;
             }
-            // Per-wave name->unit indices (FLEX-266): `units` only
+            // Per-wave name->unit indices: `units` only
             // appends during a wave (generated sources join the next
             // wave), so precomputed indices stay exact.
             let target_idx: Vec<usize> = {
@@ -70,7 +70,7 @@ impl Driver<'_> {
                     tpos += 1;
                     continue;
                 };
-                // Contiguous same-stage run (slice 7); Parse1 never groups.
+                // Contiguous same-stage run; Parse1 never groups.
                 let mut end = tpos + 1;
                 while end < targets.len() {
                     let idx2 = target_idx[end];
@@ -80,7 +80,7 @@ impl Driver<'_> {
                         break;
                     }
                 }
-                // FLEX-4 union restriction: the hook paths below
+                //  union restriction: the hook paths below
                 // (two-phase Parse1 tails, batch analyze/parse2)
                 // bypass the per-unit cache gates in `run_stage`,
                 // so with the cache on only the gate-integrated
@@ -117,7 +117,7 @@ impl Driver<'_> {
                         continue;
                     }
                 }
-                // FLEX-253: the serial step (stage + resolve
+                // the serial step (stage + resolve
                 // interleave + generated drain) runs on the
                 // resolved pool; its `?` surfaces after install.
                 let si = targets[tpos];

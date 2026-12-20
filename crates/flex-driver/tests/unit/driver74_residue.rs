@@ -1,4 +1,4 @@
-//! FLEX-74 residue driver behaviors (public API only):
+//!  residue driver behaviors (public API only):
 //! PreLink loop cap, `markDone` bytecode gate, `getExtraSources`
 //! visited bit, and SymbolTable-backed bundle registration/resolution.
 
@@ -131,10 +131,10 @@ fn compile_with_prelink(pre: &mut CountingPreLink) {
 }
 
 /// PreLink loop cap (`CompilerAPI.java:1591: count++ < 1000`): rounds
-/// beyond the port's former 8-round spike cap now run to fixpoint,
+/// beyond the port's former 8-round cap now run to fixpoint,
 /// and an always-more PreLink still terminates at the cap.
 #[test]
-fn prelink_loop_runs_past_spike_cap_and_stops_at_java_cap() {
+fn prelink_loop_runs_past_former_cap_and_stops_at_java_cap() {
     let runs = Arc::new(Mutex::new(0_usize));
     let posts = Arc::new(Mutex::new(0_usize));
     let mut pre = CountingPreLink {

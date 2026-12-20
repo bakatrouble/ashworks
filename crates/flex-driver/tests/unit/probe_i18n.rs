@@ -31,9 +31,8 @@ fn resource_module_single_locale_metadata_and_class_names() {
     // `codegenResourceModule` with one locale: `[ResourceBundle]`
     // metadata per bundle in order, class names
     // `<locale>$<bundle>_properties`, `ModuleBase`/`IResourceModule`
-    // shape. (Multi-locale ordering divergence is recorded in
-    // probe-adaptation.md; a single locale makes the two loop
-    // nests coincide.)
+    // shape. (Multi-locale ordering diverges; a single locale
+    // makes the two loop nests coincide.)
     let module = emit_resource_module(&ResourceModuleData {
         class_name: "GeneratedResourceModule123".to_string(),
         locales: vec!["en_US".to_string()],

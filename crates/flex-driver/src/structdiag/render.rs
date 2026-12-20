@@ -4,8 +4,8 @@
 //! `{schema, tool:{name,version}, diagnostics:[record…]}` where each
 //! record is `{severity, message, file, line, column, code, target}`
 //! with `null` for absent fields. SARIF 2.1.0 mapping is documented in
-//! `docs/workflow/structured-diagnostics.md`. Both renderers are pure
-//! functions of the record slice (the FLEX-5 per-target seam: render
+//! . Both renderers are pure
+//! functions of the record slice (the per-target seam: render
 //! one slice per target group).
 
 use std::fmt::Write as _;

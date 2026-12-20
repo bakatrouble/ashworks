@@ -123,7 +123,7 @@ fn control_characters_keep_their_values() {
         "\u{000b}",
         "\u{000c}",
         "\n\r\t",
-        // genco-as3 quoted escaping (FLEX-231 migration) spells these
+        // genco-as3 quoted escaping (migration) spells these
         // `\u2028`/`\u2029`/`\u007f` where `escape_as_string` left them
         // raw; the decoded values must still round-trip identically.
         "\u{2028}",
