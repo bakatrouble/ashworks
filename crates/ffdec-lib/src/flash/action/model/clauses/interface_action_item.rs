@@ -8,14 +8,14 @@
 
 use std::any::Any;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
-use super::super::action_item::{ActionItem, ActionItemBase, append_no_quotes};
+use super::super::action_item::{ActionItem, ActionItemBase, append_no_quotes_tokens};
 use super::without_global;
 
 /// Interface clause (Java `InterfaceActionItem`).
@@ -83,21 +83,27 @@ impl GraphTargetItem for InterfaceActionItem {
         visitor.visit_all(&self.super_interfaces);
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        writer.append("interface ");
-        append_no_quotes(self.name.as_ref(), local_data, writer);
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
+        out.append("interface ");
+        out.append(append_no_quotes_tokens(self.name.as_ref(), local_data).into_as2());
         if !self.super_interfaces.is_empty() {
-            writer.append(" extends ");
+            out.append(" extends ");
         }
         for (index, item) in self.super_interfaces.iter().enumerate() {
             if index > 0 {
-                writer.append(", ");
+                out.append(", ");
             }
             let stripped = without_global(item.as_ref());
-            append_no_quotes(stripped.as_ref(), local_data, writer);
+            out.append(append_no_quotes_tokens(stripped.as_ref(), local_data).into_as2());
         }
-        writer.start_block();
-        writer.end_block();
+        out.append("{");
+        out.indent();
+        out.push();
+        out.unindent();
+        out.push();
+        out.append("}");
+        ItemTokens::As2(out)
     }
 
     fn needs_semicolon(&self) -> bool {

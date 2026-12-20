@@ -1,26 +1,10 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Port (core) of
-//! `com.jpexs.decompiler.flash.action.model.FunctionActionItem`:
-//! fields, `visit`, printing, `getNeededSources` and the
-//! result/newline hooks. `toSource` (with register
-//! preserve/restore) is deferred with
-//! `ActionSourceGenerator`.
-//!
-//! Documented deviations:
-//! - `variables` holds boxed items (the parser/script
-//!   `VariableActionItem` type is unported).
-//! - `paramNames` nulls map to empty strings (Java
-//!   treats null and empty alike in `appendTo`, falling
-//!   back to the register name).
-//! - Highlight data and `startFunction`/`endMethod`
-//!   writer hooks are dropped; the
-//!   `As2ClassMemberScope.forFunction` body swap runs on
-//!   a cloned `LocalData` (6e-76).
-//! - `getResult`'s trailing-`ReturnActionItem` branch
-//!   landed with that item (6e-68); a null return
-//!   value yields the fallback `0` here.
-//! - Identifier validity/printing use the documented
-//!   stand-ins.
+//! Port (core) of `FunctionActionItem`: fields, `visit`,
+//! printing, `getNeededSources`, result/newline hooks.
+//! `toSource` is deferred with `ActionSourceGenerator`.
+//! Deviations: boxed `variables`; null param names map to
+//! empty (Java fallback); highlight/function hooks
+//! dropped; scope swap runs on a cloned `LocalData`.
 
 use std::any::Any;
 use std::collections::HashMap;
@@ -28,12 +12,12 @@ use std::rc::Rc;
 
 use crate::flash::EcmaValue;
 use crate::flash::action::swf4::push::RegisterNumber;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph::Graph;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -46,14 +30,11 @@ use super::exit_items::ReturnActionItem;
 /// Whether getter/setter forms are decompiled (Java
 /// `DECOMPILE_GET_SET`).
 pub const DECOMPILE_GET_SET: bool = true;
-/// Register of `this` parameter (Java
-/// `REGISTER_THIS`).
+/// Register of `this` parameter.
 pub const REGISTER_THIS: i32 = 1;
-/// Register of `arguments` parameter (Java
-/// `REGISTER_ARGUMENTS`).
+/// Register of `arguments` parameter.
 pub const REGISTER_ARGUMENTS: i32 = 2;
-/// Register of `super` parameter (Java
-/// `REGISTER_SUPER`).
+/// Register of `super` parameter.
 pub const REGISTER_SUPER: i32 = 3;
 /// Register of `_root` parameter (Java
 /// `REGISTER_ROOT`).
@@ -228,7 +209,10 @@ impl FunctionActionItem {
         }
     }
 
-    fn append_function_name(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn function_name_tokens(
+        &self,
+        local_data: &LocalData,
+    ) -> crate::graph::item_tokens::ItemTokens {
         let mut fname = match &self.calculated_function_name {
             Some(item) => to_string_no_quotes_text(item.as_ref(), local_data),
             None => self.function_name.clone(),
@@ -239,12 +223,14 @@ impl FunctionActionItem {
         if self.is_setter && fname.starts_with("__set__") {
             fname = fname[7..].to_string();
         }
-        writer.append(" ");
+        let mut out = genco_lang_as2::Tokens::new();
+        out.append(" ");
         if is_valid_name(&fname, &[]) {
-            writer.append(&fname);
+            out.append(&fname);
         } else {
-            writer.append(&print_identifier(&fname));
+            out.append(print_identifier(&fname));
         }
+        crate::graph::item_tokens::ItemTokens::As2(out)
     }
 }
 
@@ -294,22 +280,23 @@ impl GraphTargetItem for FunctionActionItem {
         ret
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
         let _name = self.printed_name(local_data);
-        writer.append("function");
+        out.append("function");
         if self.is_getter {
-            writer.append(" get");
+            out.append(" get");
         }
         if self.is_setter {
-            writer.append(" set");
+            out.append(" set");
         }
         if self.calculated_function_name.is_some() || !self.function_name.is_empty() {
-            self.append_function_name(writer, local_data);
+            out.append(self.function_name_tokens(local_data).into_as2());
         }
-        writer.append("(");
+        out.append("(");
         for (index, pname) in self.param_names.iter().enumerate() {
             if index > 0 {
-                writer.append(", ");
+                out.append(", ");
             }
             let resolved = if pname.is_empty() {
                 match &self.param_registers {
@@ -325,13 +312,15 @@ impl GraphTargetItem for FunctionActionItem {
                 pname.clone()
             };
             if is_valid_name(&resolved, &[]) {
-                writer.append(&resolved);
+                out.append(&resolved);
             } else {
-                writer.append(&print_identifier(&resolved));
+                out.append(print_identifier(&resolved));
             }
         }
-        writer.append(")");
-        writer.start_block();
+        out.append(")");
+        out.append("{");
+        out.indent();
+        out.push();
         // Java scope swap (forFunction) around the body.
         let mut owned = local_data.clone();
         let scoped = owned
@@ -339,8 +328,11 @@ impl GraphTargetItem for FunctionActionItem {
             .as_ref()
             .map(|s| s.for_function(self));
         owned.as2_class_member_scope = scoped;
-        Graph::graph_to_string(&self.actions, writer, &owned);
-        writer.end_block();
+        out.append(Graph::graph_to_tokens(&self.actions, &owned).into_as2());
+        out.unindent();
+        out.push();
+        out.append("}");
+        ItemTokens::As2(out)
     }
 
     fn get_result(&self) -> Option<EcmaValue> {

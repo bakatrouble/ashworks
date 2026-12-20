@@ -12,9 +12,9 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -71,13 +71,15 @@ macro_rules! string_command {
                 &mut self.action_item.base
             }
 
-            fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
-                writer.append($printed);
+            fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
+                let mut out = genco_lang_as2::Tokens::new();
+                out.append($printed);
                 // Java spaceBeforeCallParenthesis(1); shared with SetTarget
                 // (no upstream site; inert at shipped defaults).
-                writer.append("(\"");
-                writer.append(&escape_action_script_string(&self.$field));
-                writer.append("\")");
+                out.append("(\"");
+                out.append(&escape_action_script_string(&self.$field));
+                out.append("\")");
+                ItemTokens::As2(out)
             }
 
             fn has_side_effect(&self) -> bool {
@@ -187,11 +189,13 @@ impl GraphTargetItem for GotoFrameActionItem {
         &mut self.action_item.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
-        writer.append("gotoAndStop");
-        writer.append("(");
-        writer.append_int(self.frame + 1);
-        writer.append(")");
+    fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
+        out.append("gotoAndStop");
+        out.append("(");
+        out.append((self.frame + 1).to_string());
+        out.append(")");
+        ItemTokens::As2(out)
     }
 
     fn has_side_effect(&self) -> bool {
@@ -291,17 +295,19 @@ impl GraphTargetItem for GetURLActionItem {
         &mut self.action_item.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
-        writer.append("getURL");
-        writer.append("(\"");
-        writer.append(&escape_action_script_string(&self.url_string));
-        writer.append("\"");
+    fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
+        out.append("getURL");
+        out.append("(\"");
+        out.append(escape_action_script_string(&self.url_string));
+        out.append("\"");
         if !self.target_string.is_empty() {
-            writer.append(", \"");
-            writer.append(&escape_action_script_string(&self.target_string));
-            writer.append("\"");
+            out.append(", \"");
+            out.append(escape_action_script_string(&self.target_string));
+            out.append("\"");
         }
-        writer.append(")");
+        out.append(")");
+        ItemTokens::As2(out)
     }
 
     fn has_side_effect(&self) -> bool {

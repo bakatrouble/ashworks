@@ -13,19 +13,19 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::action::swf4::push::PushValue;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::action_item::{
-    ActionItem, ActionItemBase, is_valid_name, print_identifier, strip_quotes,
+    ActionItem, ActionItemBase, is_valid_name, print_identifier, strip_quotes_tokens,
 };
 use super::direct_value_action_item::DirectValueActionItem;
 use super::set_type_action_item::SetTypeActionItem;
@@ -141,8 +141,9 @@ impl GraphTargetItem for DefineLocalActionItem {
         ret
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        writer.append("var ");
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
+        out.append("var ");
         let invalid_direct_string = self
             .name
             .as_any()
@@ -157,9 +158,9 @@ impl GraphTargetItem for DefineLocalActionItem {
                 .as_any()
                 .downcast_ref::<DirectValueActionItem>()
                 .map_or_default(|item| item.to_string_no_quotes(local_data));
-            writer.append(&print_identifier(&text));
+            out.append(print_identifier(&text));
         } else {
-            strip_quotes(self.name.as_ref(), local_data, writer);
+            out.append(strip_quotes_tokens(self.name.as_ref(), local_data).into_as2());
         }
         let undefined_direct = self.value().is_some_and(|value| {
             value
@@ -168,12 +169,13 @@ impl GraphTargetItem for DefineLocalActionItem {
                 .is_some_and(|item| matches!(item.value, PushValue::Undefined))
         });
         if self.value().is_none() || undefined_direct {
-            return;
+            return ItemTokens::As2(out);
         }
-        writer.append(" = ");
+        out.append(" = ");
         if let Some(value) = self.value() {
-            value.append_to(writer, local_data);
+            out.append(value.tokens(local_data).into_as2());
         }
+        ItemTokens::As2(out)
     }
 
     fn has_side_effect(&self) -> bool {

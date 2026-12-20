@@ -15,19 +15,19 @@ use std::rc::Rc;
 
 use crate::flash::EcmaValue;
 use crate::flash::action::model::compoundable_binary_op_as12::CompoundableBinaryOpAs12;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_BITWISEAND, PRECEDENCE_BITWISEOR, TargetBase,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::binary_op::BinaryOp;
 use crate::graph::model::binary_op_item::BinaryOpItemBase;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
-use super::bitwise_binary_op_action_item::{BitwiseBinaryOpActionItemBase, append_binary_bitwise};
+use super::bitwise_binary_op_action_item::{BitwiseBinaryOpActionItemBase, binary_bitwise_tokens};
 
 pub(crate) fn bit_and_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
     EcmaValue::Number(f64::from(left.to_int32() & right.to_int32()))
@@ -111,8 +111,10 @@ macro_rules! bitwise_op_item {
                 self.base.bin.needed_sources(self)
             }
 
-            fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-                append_binary_bitwise(self.binary_base(), writer, local_data);
+            fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+                let mut out = genco_lang_as2::Tokens::new();
+                out.append(binary_bitwise_tokens(self.binary_base(), local_data).into_as2());
+                ItemTokens::As2(out)
             }
 
             fn is_compile_time(&self) -> bool {

@@ -11,13 +11,13 @@
 use std::any::Any;
 use std::rc::Rc;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::exit_item::ExitItem;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -123,16 +123,18 @@ impl GraphTargetItem for ReturnActionItem {
         }
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
         match self.value() {
             None => {
-                writer.append("return");
+                out.append("return");
             }
             Some(value) => {
-                writer.append("return ");
-                value.append_to(writer, local_data);
+                out.append("return ");
+                out.append(value.tokens(local_data).into_as2());
             }
         }
+        ItemTokens::As2(out)
     }
 
     fn is_compile_time(&self) -> bool {
@@ -265,9 +267,11 @@ impl GraphTargetItem for ThrowActionItem {
         base_needed_sources(self, &[self.value()])
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        writer.append("throw ");
-        self.value().append_to(writer, local_data);
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
+        out.append("throw ");
+        out.append(self.value().tokens(local_data).into_as2());
+        ItemTokens::As2(out)
     }
 
     fn has_side_effect(&self) -> bool {

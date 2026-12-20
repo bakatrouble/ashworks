@@ -12,9 +12,9 @@
 use std::any::Any;
 use std::rc::Rc;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -67,12 +67,14 @@ macro_rules! literal_command {
                 &mut self.action_item.base
             }
 
-            fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
-                writer.append($printed);
+            fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
+                let mut out = genco_lang_as2::Tokens::new();
+                out.append($printed);
                 // Java spaceBeforeCallParenthesis(0); the shared macro also
                 // covers EnumerationAssignmentValue (no upstream site; inert
                 // at shipped formatting defaults).
-                writer.append("()");
+                out.append("()");
+                ItemTokens::As2(out)
             }
 
             fn has_side_effect(&self) -> bool {

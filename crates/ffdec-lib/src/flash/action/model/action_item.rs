@@ -17,7 +17,6 @@
 
 use std::rc::Rc;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{
     GraphTargetItem, NOPRECEDENCE, TargetBase, objects_value_equals,
@@ -147,36 +146,33 @@ pub fn is_valid_name(name: &str, exceptions: &[&str]) -> bool {
 /// Appends without quotes (Java `appendToNoQuotes`:
 /// the default delegates to `appendTo`;
 /// `DirectValueActionItem` overrides it).
-pub fn append_no_quotes(
+pub fn append_no_quotes_tokens(
     target: &dyn GraphTargetItem,
     local_data: &LocalData,
-    writer: &mut GraphTextWriter,
-) {
+) -> crate::graph::item_tokens::ItemTokens {
     match target.as_any().downcast_ref::<DirectValueActionItem>() {
-        Some(item) => item.append_to_no_quotes(writer, local_data),
-        None => target.append_to(writer, local_data),
+        Some(item) => item.tokens_no_quotes(local_data),
+        None => target.tokens(local_data),
     }
 }
 
 /// Unquoted string form (Java `toStringNoQuotes`).
 #[must_use]
 pub fn to_string_no_quotes_text(target: &dyn GraphTargetItem, local_data: &LocalData) -> String {
-    let mut writer = GraphTextWriter::new();
-    append_no_quotes(target, local_data, &mut writer);
-    writer.as_str().to_string()
+    append_no_quotes_tokens(target, local_data).render_as2()
 }
 
 /// Appends with a trailing newline when the item
 /// needs one (Java `toStringNL`).
-pub fn append_nl(
+pub fn append_nl_tokens(
     target: &dyn GraphTargetItem,
     local_data: &LocalData,
-    writer: &mut GraphTextWriter,
-) {
-    target.append_try(writer, local_data);
+) -> crate::graph::item_tokens::ItemTokens {
+    let mut tokens = target.tokens_try_with(local_data, "", false);
     if target.needs_new_line() {
-        writer.new_line();
+        tokens.push();
     }
+    tokens
 }
 
 /// Pairwise list equality (Java `List.equals` over
@@ -202,16 +198,16 @@ pub fn items_list_value_equals(
             .all(|(left, right)| objects_value_equals(left.as_ref(), right.as_ref()))
 }
 
-pub fn strip_quotes(
+pub fn strip_quotes_tokens(
     target: &dyn GraphTargetItem,
     local_data: &LocalData,
-    writer: &mut GraphTextWriter,
-) {
+) -> crate::graph::item_tokens::ItemTokens {
     if let Some(item) = target.as_any().downcast_ref::<DirectValueActionItem>()
         && item.is_string()
     {
-        writer.append(&item.get_as_string().unwrap_or_default());
-        return;
+        return crate::graph::item_tokens::ItemTokens::literal_as2(
+            &item.get_as_string().unwrap_or_default(),
+        );
     }
-    target.append_to(writer, local_data);
+    target.tokens(local_data)
 }

@@ -6,11 +6,11 @@
 use std::any::Any;
 use std::rc::Rc;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -95,15 +95,17 @@ impl GraphTargetItem for InitArrayActionItem {
         ret
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        writer.append("[");
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
+        out.append("[");
         for (index, value) in self.values.iter().enumerate() {
             if index > 0 {
-                writer.append(",");
+                out.append(",");
             }
-            value.append_to(writer, local_data);
+            out.append(value.tokens(local_data).into_as2());
         }
-        writer.append("]");
+        out.append("]");
+        ItemTokens::As2(out)
     }
 
     fn has_side_effect(&self) -> bool {

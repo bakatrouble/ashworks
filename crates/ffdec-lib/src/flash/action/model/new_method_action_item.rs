@@ -11,20 +11,20 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::action::swf4::push::PushValue;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::action_item::{
-    ActionItem, ActionItemBase, append_no_quotes, items_list_equals, items_list_value_equals,
-    to_string_no_quotes_text,
+    ActionItem, ActionItemBase, append_no_quotes_tokens, items_list_equals,
+    items_list_value_equals, to_string_no_quotes_text,
 };
 use super::as2_class_member_scope::As2ClassMemberScope;
 use super::direct_value_action_item::DirectValueActionItem;
@@ -125,7 +125,8 @@ impl GraphTargetItem for NewMethodActionItem {
         ret
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
         let direct = self
             .method_name
             .as_any()
@@ -134,15 +135,15 @@ impl GraphTargetItem for NewMethodActionItem {
             matches!(item.value, PushValue::Undefined)
                 || matches!(&item.value, PushValue::Str(text) if text.is_empty())
         });
-        writer.append("new ");
+        out.append("new ");
         if As2ClassMemberScope::can_shorten(
             self.script_object.as_ref(),
             self.method_name.as_ref(),
             local_data,
         ) {
-            append_no_quotes(self.method_name.as_ref(), local_data, writer);
+            out.append(append_no_quotes_tokens(self.method_name.as_ref(), local_data).into_as2());
         } else {
-            self.script_object.append_to(writer, local_data);
+            out.append(self.script_object.tokens(local_data).into_as2());
             if !blank_method {
                 match direct {
                     Some(item) if matches!(item.value, PushValue::Undefined) => {}
@@ -153,25 +154,29 @@ impl GraphTargetItem for NewMethodActionItem {
                                 &[],
                             ) =>
                     {
-                        writer.append(".");
-                        append_no_quotes(self.method_name.as_ref(), local_data, writer);
+                        out.append(".");
+                        out.append(
+                            append_no_quotes_tokens(self.method_name.as_ref(), local_data)
+                                .into_as2(),
+                        );
                     }
                     _ => {
-                        writer.append("[");
-                        self.method_name.append_to(writer, local_data);
-                        writer.append("]");
+                        out.append("[");
+                        out.append(self.method_name.tokens(local_data).into_as2());
+                        out.append("]");
                     }
                 }
             }
         }
-        writer.append("(");
+        out.append("(");
         for (index, arg) in self.arguments.iter().enumerate() {
             if index > 0 {
-                writer.append(",");
+                out.append(",");
             }
-            arg.append_to(writer, local_data);
+            out.append(arg.tokens(local_data).into_as2());
         }
-        writer.append(")");
+        out.append(")");
+        ItemTokens::As2(out)
     }
 
     fn has_side_effect(&self) -> bool {

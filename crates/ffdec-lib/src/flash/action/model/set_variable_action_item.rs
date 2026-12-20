@@ -12,7 +12,6 @@
 use std::any::Any;
 use std::rc::Rc;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
@@ -20,6 +19,7 @@ use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_ASSIGNMENT, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -172,33 +172,35 @@ impl GraphTargetItem for SetVariableActionItem {
         ret
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
         if self.is_valid_name(local_data) || self.result_needed() {
             let name_text = self
                 .name
                 .as_any()
                 .downcast_ref::<DirectValueActionItem>()
                 .map_or_default(|item| item.to_string_no_quotes(local_data));
-            writer.append(&print_identifier(&name_text));
+            out.append(print_identifier(&name_text));
             if let Some(operator) = &self.compound_operator {
-                writer.append(" ");
-                writer.append(operator);
-                writer.append("= ");
+                out.append(" ");
+                out.append(operator);
+                out.append("= ");
                 if let Some(compound) = &self.compound_value {
-                    compound.append_to(writer, local_data);
+                    out.append(compound.tokens(local_data).into_as2());
                 }
-                return;
+                return ItemTokens::As2(out);
             }
-            writer.append(" = ");
-            self.value().append_to(writer, local_data);
+            out.append(" = ");
+            out.append(self.value().tokens(local_data).into_as2());
         } else {
-            writer.append("set");
-            writer.append("(");
-            self.name.append_to(writer, local_data);
-            writer.append(",");
-            self.value().append_to(writer, local_data);
-            writer.append(")");
+            out.append("set");
+            out.append("(");
+            out.append(self.name.tokens(local_data).into_as2());
+            out.append(",");
+            out.append(self.value().tokens(local_data).into_as2());
+            out.append(")");
         }
+        ItemTokens::As2(out)
     }
 
     fn is_compile_time(&self) -> bool {

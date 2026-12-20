@@ -28,13 +28,13 @@ use crate::flash::EcmaValue;
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::action::model::compoundable_binary_op_as12::CompoundableBinaryOpAs12;
 use crate::flash::ecma::to_number_as2;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_BITWISESHIFT, PRECEDENCE_LOGICALAND, PRECEDENCE_LOGICALOR,
     PRECEDENCE_MULTIPLICATIVE, TargetBase,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::binary_op::BinaryOp;
 use crate::graph::model::binary_op_item::BinaryOpItemBase;
 use crate::graph::model::local_data::LocalData;
@@ -152,8 +152,10 @@ macro_rules! binary_op_item {
                 self.binary_base().needed_sources(self)
             }
 
-            fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-                self.bin.append_binary_to(writer, local_data);
+            fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+                let mut out = genco_lang_as2::Tokens::new();
+                out.append(self.bin.tokens_binary(local_data).into_as2());
+                ItemTokens::As2(out)
             }
 
             fn is_compile_time(&self) -> bool {

@@ -12,13 +12,13 @@ use std::rc::Rc;
 
 use crate::flash::EcmaValue;
 use crate::flash::ecma::to_number_as2;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_ADDITIVE, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -106,15 +106,17 @@ macro_rules! inc_dec_item {
                 ret
             }
 
-            fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+            fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+                let mut out = genco_lang_as2::Tokens::new();
                 if self.object.get_precedence() > PRECEDENCE_ADDITIVE {
-                    writer.append("(");
-                    self.object.append_to(writer, local_data);
-                    writer.append(")");
+                    out.append("(");
+                    out.append(self.object.tokens(local_data).into_as2());
+                    out.append(")");
                 } else {
-                    self.object.append_to(writer, local_data);
+                    out.append(self.object.tokens(local_data).into_as2());
                 }
-                writer.append($suffix);
+                out.append($suffix);
+                ItemTokens::As2(out)
             }
 
             fn is_compile_time(&self) -> bool {

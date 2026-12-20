@@ -13,7 +13,6 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::action::swf4::push::PushValue;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
@@ -21,11 +20,12 @@ use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_ASSIGNMENT, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
-use super::action_item::{ActionItem, ActionItemBase, is_valid_name, strip_quotes};
+use super::action_item::{ActionItem, ActionItemBase, is_valid_name, strip_quotes_tokens};
 use super::as2_class_member_scope::As2ClassMemberScope;
 use super::direct_value_action_item::DirectValueActionItem;
 use super::get_member_action_item::GetMemberActionItem;
@@ -161,13 +161,14 @@ impl GraphTargetItem for SetMemberActionItem {
         ret
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
         if As2ClassMemberScope::can_shorten(
             self.object.as_ref(),
             self.object_name.as_ref(),
             local_data,
         ) {
-            strip_quotes(self.object_name.as_ref(), local_data, writer);
+            out.append(strip_quotes_tokens(self.object_name.as_ref(), local_data).into_as2());
         } else {
             let long_object = self
                 .object
@@ -175,11 +176,11 @@ impl GraphTargetItem for SetMemberActionItem {
                 .downcast_ref::<DirectValueActionItem>()
                 .is_some_and(|item| matches!(item.value, PushValue::Int(_)));
             if long_object {
-                writer.append("(");
-                self.object.append_to(writer, local_data);
-                writer.append(")");
+                out.append("(");
+                out.append(self.object.tokens(local_data).into_as2());
+                out.append(")");
             } else {
-                self.object.append_to(writer, local_data);
+                out.append(self.object.tokens(local_data).into_as2());
             }
             let bracket = match self
                 .object_name
@@ -192,25 +193,26 @@ impl GraphTargetItem for SetMemberActionItem {
                 }
             };
             if bracket {
-                writer.append("[");
-                self.object_name.append_to(writer, local_data);
-                writer.append("]");
+                out.append("[");
+                out.append(self.object_name.tokens(local_data).into_as2());
+                out.append("]");
             } else {
-                writer.append(".");
-                strip_quotes(self.object_name.as_ref(), local_data, writer);
+                out.append(".");
+                out.append(strip_quotes_tokens(self.object_name.as_ref(), local_data).into_as2());
             }
         }
         if let Some(operator) = &self.compound_operator {
-            writer.append(" ");
-            writer.append(operator);
-            writer.append("= ");
+            out.append(" ");
+            out.append(operator);
+            out.append("= ");
             if let Some(compound) = &self.compound_value {
-                compound.append_to(writer, local_data);
+                out.append(compound.tokens(local_data).into_as2());
             }
-            return;
+            return ItemTokens::As2(out);
         }
-        writer.append(" = ");
-        self.value().append_to(writer, local_data);
+        out.append(" = ");
+        out.append(self.value().tokens(local_data).into_as2());
+        ItemTokens::As2(out)
     }
 
     fn has_side_effect(&self) -> bool {

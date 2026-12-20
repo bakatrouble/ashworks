@@ -18,10 +18,10 @@
 use std::any::Any;
 use std::collections::HashSet;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::block::Block;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::model::local_data::LocalData;
@@ -29,7 +29,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::super::action_item::{
-    ActionItem, ActionItemBase, append_no_quotes, print_identifier, to_string_no_quotes_text,
+    ActionItem, ActionItemBase, append_no_quotes_tokens, print_identifier, to_string_no_quotes_text,
 };
 use super::super::as2_class_member_scope::As2ClassMemberScope;
 use super::super::function_action_item::FunctionActionItem;
@@ -172,26 +172,29 @@ impl ClassActionItem {
         }
     }
 
-    fn append_class_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        writer.append("class ");
-        append_no_quotes(self.class_name.as_ref(), local_data, writer);
+    fn class_tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
+        out.append("class ");
+        out.append(append_no_quotes_tokens(self.class_name.as_ref(), local_data).into_as2());
         if let Some(extends_op) = &self.extends_op {
-            writer.append(" extends ");
-            append_no_quotes(extends_op.as_ref(), local_data, writer);
+            out.append(" extends ");
+            out.append(append_no_quotes_tokens(extends_op.as_ref(), local_data).into_as2());
         }
         if !self.implements_op.is_empty() {
-            writer.append(" implements ");
+            out.append(" implements ");
             for (index, item) in self.implements_op.iter().enumerate() {
                 if index > 0 {
-                    writer.append(", ");
+                    out.append(", ");
                 }
                 let mut owned = item.clone_box();
                 make_print_obfuscated(owned.as_mut());
                 let stripped = without_global(owned.as_ref());
-                stripped.append_to(writer, local_data);
+                out.append(stripped.tokens(local_data).into_as2());
             }
         }
-        writer.start_block();
+        out.append("{");
+        out.indent();
+        out.push();
         for pass in 1..=2 {
             for (index, (key, value)) in self.traits.iter().enumerate() {
                 let is_function = value.as_ref().is_some_and(|item| {
@@ -202,29 +205,32 @@ impl ClassActionItem {
                     continue;
                 }
                 if self.traits_static.get(index).copied().unwrap_or(false) {
-                    writer.append("static ");
+                    out.append("static ");
                 }
                 if let Some(function_value) = value {
-                    function_value.append_to(writer, local_data);
-                    writer.new_line();
+                    out.append(function_value.tokens(local_data).into_as2());
+                    out.push();
                 } else {
-                    writer.append("var ");
-                    writer.append(&print_identifier(&to_string_no_quotes_text(
+                    out.append("var ");
+                    out.append(print_identifier(&to_string_no_quotes_text(
                         key.as_ref(),
                         local_data,
                     )));
-                    writer.append(";");
-                    writer.new_line();
+                    out.append(";");
+                    out.push();
                 }
             }
         }
         for name in &self.uninitialized_vars {
-            writer.append("var ");
-            writer.append(name);
-            writer.append(";");
-            writer.new_line();
+            out.append("var ");
+            out.append(name);
+            out.append(";");
+            out.push();
         }
-        writer.end_block();
+        out.unindent();
+        out.push();
+        out.append("}");
+        ItemTokens::As2(out)
     }
 }
 
@@ -263,7 +269,8 @@ impl GraphTargetItem for ClassActionItem {
         }
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
         let mut static_members: HashSet<String> = HashSet::new();
         for (index, (key, value)) in self.traits.iter().enumerate() {
             if self.traits_static.get(index).copied().unwrap_or(false) {
@@ -284,7 +291,8 @@ impl GraphTargetItem for ClassActionItem {
             self.class_name.as_ref(),
             static_members,
         ));
-        self.append_class_to(writer, &owned);
+        out.append(self.class_tokens(&owned).into_as2());
+        ItemTokens::As2(out)
     }
 
     fn needs_semicolon(&self) -> bool {

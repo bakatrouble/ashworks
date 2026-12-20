@@ -13,12 +13,11 @@ use std::any::Any;
 use std::cell::Cell;
 use std::rc::Rc;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::block::{Block, collect_breaks, collect_continues};
 use crate::graph::graph_source_item::GraphSourceItem;
-use crate::graph::graph_target_item::helpers::to_string_semicoloned;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::loop_::LoopRef;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
@@ -26,7 +25,7 @@ use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
-use super::super::action_item::{ActionItem, ActionItemBase, strip_quotes};
+use super::super::action_item::{ActionItem, ActionItemBase, strip_quotes_tokens};
 use super::super::define_local_action_item::DefineLocalActionItem;
 use super::super::get_variable_action_item::GetVariableActionItem;
 use super::super::post_increment_action_item::{PostDecrementActionItem, PostIncrementActionItem};
@@ -152,16 +151,17 @@ impl GraphTargetItem for ForInActionItem {
         visitor.visit_all(&self.commands);
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
         let loop_id = self.loop_base.loop_ref.borrow().id;
         if self.label_used.get() {
-            writer.append("loop");
-            writer.append_int(i32::try_from(loop_id).unwrap_or(i32::MAX));
-            writer.append(":");
-            writer.new_line();
+            out.append("loop");
+            out.append(i32::try_from(loop_id).unwrap_or(i32::MAX).to_string());
+            out.append(":");
+            out.push();
         }
-        writer.append("for");
-        writer.append("(");
+        out.append("for");
+        out.append("(");
         if let Some(mut object_item) = set_type_object(self.variable_name.as_ref()) {
             let is_define_register = self
                 .variable_name
@@ -169,7 +169,7 @@ impl GraphTargetItem for ForInActionItem {
                 .downcast_ref::<StoreRegisterActionItem>()
                 .is_some_and(|item| item.define);
             if is_define_register {
-                writer.append("var ");
+                out.append("var ");
             }
             if let Some(variable) = object_item
                 .as_any_mut()
@@ -177,24 +177,32 @@ impl GraphTargetItem for ForInActionItem {
             {
                 variable.print_obfuscated_name = true;
             }
-            strip_quotes(object_item.as_ref(), local_data, writer);
+            out.append(strip_quotes_tokens(object_item.as_ref(), local_data).into_as2());
         }
-        writer.append(" in ");
+        out.append(" in ");
         let wrap = self.enum_variable.get_precedence() > PRECEDENCE_PRIMARY;
         if wrap {
-            writer.append("(");
+            out.append("(");
         }
-        self.enum_variable.append_to(writer, local_data);
+        out.append(self.enum_variable.tokens(local_data).into_as2());
         if wrap {
-            writer.append(")");
+            out.append(")");
         }
-        writer.append(")");
-        writer.start_block();
+        out.append(")");
+        out.append("{");
+        out.indent();
+        out.push();
         for command in &self.commands {
-            to_string_semicoloned(command.as_ref(), writer, local_data);
-            writer.new_line();
+            out.append(
+                crate::graph::graph_target_item::semicoloned_tokens(command.as_ref(), local_data)
+                    .into_as2(),
+            );
+            out.push();
         }
-        writer.end_block();
+        out.unindent();
+        out.push();
+        out.append("}");
+        ItemTokens::As2(out)
     }
 
     fn needs_semicolon(&self) -> bool {

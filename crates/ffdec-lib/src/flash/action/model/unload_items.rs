@@ -9,13 +9,13 @@
 use std::any::Any;
 use std::rc::Rc;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -109,11 +109,13 @@ macro_rules! single_operand {
                 needed(self, &[self.$field.as_ref()])
             }
 
-            fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-                writer.append($printed);
-                writer.append("(");
-                self.$field.append_to(writer, local_data);
-                writer.append(")");
+            fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+                let mut out = genco_lang_as2::Tokens::new();
+                out.append($printed);
+                out.append("(");
+                out.append(self.$field.tokens(local_data).into_as2());
+                out.append(")");
+                ItemTokens::As2(out)
             }
 
             fn has_side_effect(&self) -> bool {

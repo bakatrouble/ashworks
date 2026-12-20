@@ -8,7 +8,7 @@
 //!
 //! Documented deviation: Java's virtual `operandToString`
 //! dispatch has no port hook in `BinaryOpItemBase`, so
-//! [`append_binary_bitwise`] replicates the
+//! [`binary_bitwise_tokens`] replicates the
 //! `BinaryOpItem.appendTo` parenthesis rules with the
 //! bitwise operand printing (hex for large direct
 //! numeric literals). The coerce argument of Java's
@@ -18,7 +18,6 @@ use std::rc::Rc;
 
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::action::swf4::push::PushValue;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE};
 use crate::graph::model::binary_op_item::BinaryOpItemBase;
@@ -70,11 +69,10 @@ impl BitwiseBinaryOpActionItemBase {
 /// Bitwise operand printing (Java `operandToString`):
 /// direct numeric literals above 9 print as even-length
 /// uppercase hex (`0x…`), everything else delegates.
-pub fn operand_to_string_bitwise(
+pub fn operand_bitwise_tokens(
     operand: &dyn GraphTargetItem,
-    writer: &mut GraphTextWriter,
     local_data: &LocalData,
-) {
+) -> crate::graph::item_tokens::ItemTokens {
     if let Some(item) = operand.as_any().downcast_ref::<DirectValueActionItem>()
         && matches!(
             item.value,
@@ -87,39 +85,40 @@ pub fn operand_to_string_bitwise(
             if hex.len() % 2 == 1 {
                 hex.insert(0, '0');
             }
-            writer.append("0x");
-            writer.append(&hex);
-            return;
+            return crate::graph::item_tokens::ItemTokens::literal_as2(&format!("0x{hex}"));
         }
     }
-    operand.append_to(writer, local_data);
+    operand.tokens(local_data)
 }
 
 /// `BinaryOpItem.appendTo` parenthesis rules with the
 /// bitwise operand printing (see the module doc).
-pub fn append_binary_bitwise(
+#[must_use]
+pub fn binary_bitwise_tokens(
     bin: &BinaryOpItemBase,
-    writer: &mut GraphTextWriter,
     local_data: &LocalData,
-) {
+) -> crate::graph::item_tokens::ItemTokens {
+    use crate::graph::item_tokens::ItemTokens;
     let precedence = bin.get_precedence();
+    let mut acc = ItemTokens::empty(false);
     let left_precedence = bin.left_side.get_precedence();
     if left_precedence > precedence && left_precedence != NOPRECEDENCE {
-        writer.append("(");
-        operand_to_string_bitwise(bin.left_side.as_ref(), writer, local_data);
-        writer.append(")");
+        acc.push_literal("(");
+        acc = acc.concat(operand_bitwise_tokens(bin.left_side.as_ref(), local_data));
+        acc.push_literal(")");
     } else {
-        operand_to_string_bitwise(bin.left_side.as_ref(), writer, local_data);
+        acc = acc.concat(operand_bitwise_tokens(bin.left_side.as_ref(), local_data));
     }
-    writer.append(" ");
-    writer.append(&bin.operator);
-    writer.append(" ");
+    acc.push_literal(" ");
+    acc.push_literal(&bin.operator);
+    acc.push_literal(" ");
     let right_precedence = bin.right_side.get_precedence();
     if right_precedence >= precedence && right_precedence != NOPRECEDENCE {
-        writer.append("(");
-        operand_to_string_bitwise(bin.right_side.as_ref(), writer, local_data);
-        writer.append(")");
+        acc.push_literal("(");
+        acc = acc.concat(operand_bitwise_tokens(bin.right_side.as_ref(), local_data));
+        acc.push_literal(")");
     } else {
-        operand_to_string_bitwise(bin.right_side.as_ref(), writer, local_data);
+        acc = acc.concat(operand_bitwise_tokens(bin.right_side.as_ref(), local_data));
     }
+    acc
 }

@@ -17,10 +17,10 @@ use std::rc::Rc;
 use crate::flash::EcmaValue;
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::ecma::to_number_as2;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_UNARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::unary_op::UnaryOp;
 use crate::graph::model::unary_op_item::UnaryOpItemBase;
@@ -93,8 +93,10 @@ macro_rules! pre_op_item {
                 <UnaryOpItemBase as GraphTargetItem>::visit_children(&self.unary, visitor);
             }
 
-            fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-                self.unary.append_unary_to(writer, local_data);
+            fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+                let mut out = genco_lang_as2::Tokens::new();
+                out.append(self.unary.tokens_unary(local_data).into_as2());
+                ItemTokens::As2(out)
             }
 
             fn is_compile_time(&self) -> bool {

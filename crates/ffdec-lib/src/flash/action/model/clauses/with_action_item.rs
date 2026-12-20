@@ -11,11 +11,10 @@
 use std::any::Any;
 use std::rc::Rc;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
-use crate::graph::graph_target_item::helpers::append_block;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -96,14 +95,18 @@ impl GraphTargetItem for WithActionItem {
         visitor.visit_all(&self.items);
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        writer.append("with");
-        writer.append("(");
-        self.scope.append_to(writer, local_data);
-        writer.append(")");
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
+        out.append("with");
+        out.append("(");
+        out.append(self.scope.tokens(local_data).into_as2());
+        out.append(")");
         let mut owned = local_data.clone();
         owned.as2_class_member_scope = None;
-        append_block(None, writer, &owned, &self.items);
+        out.append(
+            crate::graph::graph_target_item::block_tokens(&owned, &self.items, None).into_as2(),
+        );
+        ItemTokens::As2(out)
     }
 
     fn needs_semicolon(&self) -> bool {

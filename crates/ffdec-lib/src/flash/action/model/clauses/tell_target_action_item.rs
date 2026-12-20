@@ -9,12 +9,11 @@
 use std::any::Any;
 use std::rc::Rc;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::block::{Block, collect_breaks, collect_continues};
 use crate::graph::graph_source_item::GraphSourceItem;
-use crate::graph::graph_target_item::helpers::to_string_semicoloned;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::model::local_data::LocalData;
@@ -94,21 +93,26 @@ impl GraphTargetItem for TellTargetActionItem {
         visitor.visit_all(&self.commands);
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        writer.append("tellTarget");
-        writer.append("(");
-        self.target.append_to(writer, local_data);
-        writer.append(")");
-        writer.new_line();
-        writer.append("{");
-        writer.new_line();
-        writer.indent();
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
+        out.append("tellTarget");
+        out.append("(");
+        out.append(self.target.tokens(local_data).into_as2());
+        out.append(")");
+        out.push();
+        out.append("{");
+        out.push();
+        out.indent();
         for command in &self.commands {
-            to_string_semicoloned(command.as_ref(), writer, local_data);
-            writer.new_line();
+            out.append(
+                crate::graph::graph_target_item::semicoloned_tokens(command.as_ref(), local_data)
+                    .into_as2(),
+            );
+            out.push();
         }
-        writer.unindent();
-        writer.append("}");
+        out.unindent();
+        out.append("}");
+        ItemTokens::As2(out)
     }
 
     fn needs_semicolon(&self) -> bool {

@@ -12,13 +12,13 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::ecma::to_number_as2;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::false_item::FalseItem;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::true_item::TrueItem;
@@ -190,7 +190,8 @@ impl GraphTargetItem for StartDragActionItem {
         ret
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
         let literal_constrain = self
             .constrain
             .as_any()
@@ -209,11 +210,11 @@ impl GraphTargetItem for StartDragActionItem {
                 .constrain
                 .get_result()
                 .is_some_and(|result| to_number_as2(&result).to_bits() == 0.0f64.to_bits());
-        writer.append("startDrag");
-        writer.append("(");
-        self.target.append_to(writer, local_data);
-        writer.append(",");
-        self.lock_center.append_to(writer, local_data);
+        out.append("startDrag");
+        out.append("(");
+        out.append(self.target.tokens(local_data).into_as2());
+        out.append(",");
+        out.append(self.lock_center.tokens(local_data).into_as2());
         if !constrain_zero {
             for item in [
                 self.x1.as_ref(),
@@ -224,11 +225,12 @@ impl GraphTargetItem for StartDragActionItem {
             .into_iter()
             .flatten()
             {
-                writer.append(",");
-                item.append_to(writer, local_data);
+                out.append(",");
+                out.append(item.tokens(local_data).into_as2());
             }
         }
-        writer.append(")");
+        out.append(")");
+        ItemTokens::As2(out)
     }
 
     fn has_side_effect(&self) -> bool {

@@ -7,9 +7,9 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -102,8 +102,10 @@ impl GraphTargetItem for UnresolvedConstantActionItem {
         &mut self.action_item.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
-        writer.append(&self.placeholder());
+    fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
+        out.append(self.placeholder());
+        ItemTokens::As2(out)
     }
 
     fn is_compile_time(&self) -> bool {

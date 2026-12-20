@@ -7,19 +7,19 @@
 use std::any::Any;
 use std::rc::Rc;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::action_item::{
-    ActionItem, ActionItemBase, items_list_equals, items_list_value_equals, strip_quotes,
+    ActionItem, ActionItemBase, items_list_equals, items_list_value_equals, strip_quotes_tokens,
 };
 
 fn needed(
@@ -113,10 +113,12 @@ impl GraphTargetItem for ExtendsActionItem {
         needed(self, &[self.subclass.as_ref(), self.superclass.as_ref()])
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        self.subclass.append_to(writer, local_data);
-        writer.append(" extends ");
-        strip_quotes(self.superclass.as_ref(), local_data, writer);
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
+        out.append(self.subclass.tokens(local_data).into_as2());
+        out.append(" extends ");
+        out.append(strip_quotes_tokens(self.superclass.as_ref(), local_data).into_as2());
+        ItemTokens::As2(out)
     }
 
     fn has_return_value(&self) -> bool {
@@ -252,15 +254,17 @@ impl GraphTargetItem for ImplementsOpActionItem {
         ret
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        self.subclass.append_to(writer, local_data);
-        writer.append(" implements ");
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
+        out.append(self.subclass.tokens(local_data).into_as2());
+        out.append(" implements ");
         for (index, superclass) in self.superclasses.iter().enumerate() {
             if index > 0 {
-                writer.append(",");
+                out.append(",");
             }
-            superclass.append_to(writer, local_data);
+            out.append(superclass.tokens(local_data).into_as2());
         }
+        ItemTokens::As2(out)
     }
 
     fn has_return_value(&self) -> bool {

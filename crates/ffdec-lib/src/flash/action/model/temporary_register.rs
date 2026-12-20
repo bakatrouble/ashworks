@@ -8,9 +8,9 @@
 use std::any::Any;
 
 use crate::flash::EcmaValue;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -84,9 +84,8 @@ impl TemporaryRegister {
     /// Debug form (Java `toString`).
     #[must_use]
     pub fn debug_string(&self, local_data: &LocalData) -> String {
-        let mut writer = GraphTextWriter::new();
-        self.value().append_to(&mut writer, local_data);
-        format!("temp reg {}:{}", self.reg_id, writer.as_str())
+        let text = self.value().tokens(local_data).render_as2();
+        format!("temp reg {}:{text}", self.reg_id)
     }
 }
 
@@ -115,8 +114,10 @@ impl GraphTargetItem for TemporaryRegister {
         visitor.visit(self.value());
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        self.value().append_to(writer, local_data);
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
+        out.append(self.value().tokens(local_data).into_as2());
+        ItemTokens::As2(out)
     }
 
     fn get_result(&self) -> Option<EcmaValue> {

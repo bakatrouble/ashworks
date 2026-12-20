@@ -15,12 +15,12 @@ use std::rc::Rc;
 use crate::flash::EcmaValue;
 use crate::flash::action::swf4::push::PushValue;
 use crate::flash::ecma::to_number_as2;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_POSTFIX, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -101,9 +101,11 @@ macro_rules! post_op_item {
                 visitor.visit(self.object.as_ref());
             }
 
-            fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-                self.object.append_to(writer, local_data);
-                writer.append($suffix);
+            fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+                let mut out = genco_lang_as2::Tokens::new();
+                out.append(self.object.tokens(local_data).into_as2());
+                out.append($suffix);
+                ItemTokens::As2(out)
             }
 
             fn get_result(&self) -> Option<EcmaValue> {

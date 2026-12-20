@@ -9,13 +9,13 @@
 use std::any::Any;
 use std::rc::Rc;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -115,19 +115,21 @@ impl GraphTargetItem for GotoFrame2ActionItem {
         ret
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        writer.append(if self.play_flag {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
+        out.append(if self.play_flag {
             "gotoAndPlay"
         } else {
             "gotoAndStop"
         });
-        writer.append("(");
+        out.append("(");
         if self.scene_bias_flag {
-            writer.append_int(self.scene_bias);
-            writer.append(", ");
+            out.append(self.scene_bias.to_string());
+            out.append(", ");
         }
-        self.frame.append_to(writer, local_data);
-        writer.append(")");
+        out.append(self.frame.tokens(local_data).into_as2());
+        out.append(")");
+        ItemTokens::As2(out)
     }
 
     fn has_side_effect(&self) -> bool {

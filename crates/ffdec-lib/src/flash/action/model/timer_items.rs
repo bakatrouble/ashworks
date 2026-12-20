@@ -14,9 +14,9 @@ use std::rc::Rc;
 
 use crate::flash::EcmaValue;
 use crate::flash::action::model::random_number_action_item::RandomNumberActionItem;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -67,9 +67,11 @@ impl GraphTargetItem for GetTimeActionItem {
         &mut self.action_item.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
-        writer.append("getTimer");
-        writer.append("()");
+    fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
+        out.append("getTimer");
+        out.append("()");
+        ItemTokens::As2(out)
     }
 
     fn get_result(&self) -> Option<EcmaValue> {
@@ -161,9 +163,11 @@ impl GraphTargetItem for GetVersionActionItem {
         &mut self.action_item.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
-        writer.append("getVersion");
-        writer.append("()");
+    fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
+        out.append("getVersion");
+        out.append("()");
+        ItemTokens::As2(out)
     }
 
     fn has_return_value(&self) -> bool {

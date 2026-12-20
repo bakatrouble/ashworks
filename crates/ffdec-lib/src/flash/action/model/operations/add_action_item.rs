@@ -16,10 +16,10 @@ use crate::flash::EcmaValue;
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::action::model::compoundable_binary_op_as12::CompoundableBinaryOpAs12;
 use crate::flash::ecma::{to_float_point, to_number_as2};
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_ADDITIVE, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::binary_op::BinaryOp;
 use crate::graph::model::binary_op_item::BinaryOpItemBase;
 use crate::graph::model::local_data::LocalData;
@@ -119,28 +119,30 @@ impl GraphTargetItem for AddActionItem {
         self.binary_base().needed_sources(self)
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
         // Java AddActionItem.appendTo: when the right
         // precedence reaches this precedence, parenthesize
         // both sides asymmetrically (string + vs number +).
         let precedence = self.bin.base().precedence;
         if self.bin.right_side.get_precedence() >= precedence {
             if self.bin.left_side.get_precedence() > precedence {
-                writer.append("(");
-                self.bin.left_side.append_to(writer, local_data);
-                writer.append(")");
+                out.append("(");
+                out.append(self.bin.left_side.tokens(local_data).into_as2());
+                out.append(")");
             } else {
-                self.bin.left_side.append_to(writer, local_data);
+                out.append(self.bin.left_side.tokens(local_data).into_as2());
             }
-            writer.append(" ");
-            writer.append(&self.bin.operator);
-            writer.append(" ");
-            writer.append("(");
-            self.bin.right_side.append_to(writer, local_data);
-            writer.append(")");
+            out.append(" ");
+            out.append(&self.bin.operator);
+            out.append(" ");
+            out.append("(");
+            out.append(self.bin.right_side.tokens(local_data).into_as2());
+            out.append(")");
         } else {
-            self.bin.append_binary_to(writer, local_data);
+            out.append(self.bin.tokens_binary(local_data).into_as2());
         }
+        ItemTokens::As2(out)
     }
 
     fn is_compile_time(&self) -> bool {

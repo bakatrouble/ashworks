@@ -10,11 +10,10 @@
 
 use std::any::Any;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::block::{Block, collect_breaks, collect_continues};
-use crate::graph::graph_target_item::helpers::append_block;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::model::local_data::LocalData;
@@ -22,8 +21,8 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::super::action_item::{
-    ActionItem, ActionItemBase, is_valid_name, print_identifier, strip_quotes,
-    to_string_no_quotes_text,
+    ActionItem, ActionItemBase, append_no_quotes_tokens, is_valid_name, print_identifier,
+    strip_quotes_tokens, to_string_no_quotes_text,
 };
 
 fn clone_list(list: &[Box<dyn GraphTargetItem>]) -> Vec<Box<dyn GraphTargetItem>> {
@@ -131,39 +130,42 @@ impl GraphTargetItem for TryActionItem {
         }
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        writer.append("try");
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
+        out.append("try");
         if let Some(try_commands) = &self.try_commands {
-            append_block(None, writer, local_data, try_commands);
+            out.append(
+                crate::graph::graph_target_item::block_tokens(local_data, try_commands, None)
+                    .into_as2(),
+            );
         }
         for index in 0..self.catch_exception_names.len() {
-            writer.new_line();
-            writer.append("catch");
-            writer.append("(");
+            out.push();
+            out.append("catch");
+            out.append("(");
             let name_item = &self.catch_exception_names[index];
             let name_text = to_string_no_quotes_text(name_item.as_ref(), local_data);
             if name_text.is_empty() {
-                writer.append(Self::DEFAULT_EXCEPTION_NAME);
+                out.append(Self::DEFAULT_EXCEPTION_NAME);
             } else if !is_valid_name(&name_text, &[]) {
-                writer.append(&print_identifier(&name_text));
+                out.append(print_identifier(&name_text));
             } else {
-                strip_quotes(name_item.as_ref(), local_data, writer);
+                out.append(strip_quotes_tokens(name_item.as_ref(), local_data).into_as2());
             }
             if let Some(Some(exception_type)) = self.catch_exception_types.get(index) {
-                writer.append(":");
-                super::super::action_item::append_no_quotes(
-                    exception_type.as_ref(),
-                    local_data,
-                    writer,
-                );
+                out.append(":");
+                out.append(append_no_quotes_tokens(exception_type.as_ref(), local_data).into_as2());
             }
-            writer.append(")");
+            out.append(")");
             let mut owned = local_data.clone();
             if let Some(scope) = &owned.as2_class_member_scope {
                 owned.as2_class_member_scope = Some(scope.with_shadowed_name(&name_text));
             }
             if let Some(commands) = self.catch_commands.get(index) {
-                append_block(None, writer, &owned, commands);
+                out.append(
+                    crate::graph::graph_target_item::block_tokens(&owned, commands, None)
+                        .into_as2(),
+                );
             }
         }
         let finally_non_empty = self
@@ -171,12 +173,20 @@ impl GraphTargetItem for TryActionItem {
             .as_ref()
             .is_some_and(|commands| !commands.is_empty());
         if self.catch_exception_names.is_empty() || finally_non_empty {
-            writer.new_line();
-            writer.append("finally");
+            out.push();
+            out.append("finally");
             if let Some(finally_commands) = &self.finally_commands {
-                append_block(None, writer, local_data, finally_commands);
+                out.append(
+                    crate::graph::graph_target_item::block_tokens(
+                        local_data,
+                        finally_commands,
+                        None,
+                    )
+                    .into_as2(),
+                );
             }
         }
+        ItemTokens::As2(out)
     }
 
     fn needs_semicolon(&self) -> bool {

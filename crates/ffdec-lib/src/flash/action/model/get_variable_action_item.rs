@@ -22,19 +22,19 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::action_item::{
-    ActionItem, ActionItemBase, is_valid_name, print_identifier, strip_quotes,
+    ActionItem, ActionItemBase, is_valid_name, print_identifier, strip_quotes_tokens,
 };
 use super::direct_value_action_item::DirectValueActionItem;
 
@@ -186,12 +186,13 @@ impl GraphTargetItem for GetVariableActionItem {
         ret
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
         let direct = self.name.as_any().downcast_ref::<DirectValueActionItem>();
         if direct.is_some() && self.print_obfuscated_name {
             let text = direct.map_or_default(|item| item.to_string_no_quotes(local_data));
-            writer.append(&print_identifier(&text));
-            return;
+            out.append(print_identifier(&text));
+            return ItemTokens::As2(out);
         }
         let valid_string_name = direct.is_some_and(|item| {
             item.is_string()
@@ -199,12 +200,13 @@ impl GraphTargetItem for GetVariableActionItem {
                     || is_valid_name(&item.to_string_no_quotes(local_data), &["this", "super"]))
         });
         if valid_string_name {
-            strip_quotes(self.name.as_ref(), local_data, writer);
+            out.append(strip_quotes_tokens(self.name.as_ref(), local_data).into_as2());
         } else {
-            writer.append("eval(");
-            self.name.append_try(writer, local_data);
-            writer.append(")");
+            out.append("eval(");
+            out.append(self.name.tokens_try_with(local_data, "", false).into_as2());
+            out.append(")");
         }
+        ItemTokens::As2(out)
     }
 
     fn is_variable_computed(&self) -> bool {

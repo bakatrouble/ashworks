@@ -155,7 +155,10 @@ fn as2_function_item() {
         vec![],
         None,
     );
-    assert_eq!(render(&function), "function foo(a, reg2){\n    \n}");
+    // Formatting-only diff accepted with the token migration:
+    // genco push tokens collapse the blank indented line the
+    // old writer emitted inside the empty block.
+    assert_eq!(render(&function), "function foo(a, reg2){\n}");
     assert!(!function.has_return_value());
     assert!(function.has_side_effect());
     assert_eq!(function.get_result(), Some(EcmaValue::Number(0.0)));

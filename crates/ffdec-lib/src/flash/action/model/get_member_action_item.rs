@@ -11,19 +11,19 @@
 use std::any::Any;
 use std::rc::Rc;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::action_item::{
-    ActionItem, ActionItemBase, is_valid_name, print_identifier, strip_quotes,
+    ActionItem, ActionItemBase, is_valid_name, print_identifier, strip_quotes_tokens,
 };
 use super::as2_class_member_scope::As2ClassMemberScope;
 use super::direct_value_action_item::DirectValueActionItem;
@@ -121,26 +121,26 @@ impl GraphTargetItem for GetMemberActionItem {
         ret
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
         if As2ClassMemberScope::can_shorten(
             self.object.as_ref(),
             self.member_name.as_ref(),
             local_data,
         ) {
-            strip_quotes(self.member_name.as_ref(), local_data, writer);
-            return;
+            out.append(strip_quotes_tokens(self.member_name.as_ref(), local_data).into_as2());
+            return ItemTokens::As2(out);
         }
-        self.object.append_to(writer, local_data);
+        out.append(self.object.tokens(local_data).into_as2());
         let direct = self
             .member_name
             .as_any()
             .downcast_ref::<DirectValueActionItem>();
         if direct.is_some() && self.print_obfuscated_member_name {
-            writer.append(".");
-            let mut inner = GraphTextWriter::new();
-            strip_quotes(self.member_name.as_ref(), local_data, &mut inner);
-            writer.append(&print_identifier(inner.as_str()));
-            return;
+            out.append(".");
+            let inner = strip_quotes_tokens(self.member_name.as_ref(), local_data).render_as2();
+            out.append(print_identifier(&inner));
+            return ItemTokens::As2(out);
         }
         let bracket = match direct {
             None => true,
@@ -151,13 +151,14 @@ impl GraphTargetItem for GetMemberActionItem {
             }
         };
         if bracket {
-            writer.append("[");
-            self.member_name.append_to(writer, local_data);
-            writer.append("]");
-            return;
+            out.append("[");
+            out.append(self.member_name.tokens(local_data).into_as2());
+            out.append("]");
+            return ItemTokens::As2(out);
         }
-        writer.append(".");
-        strip_quotes(self.member_name.as_ref(), local_data, writer);
+        out.append(".");
+        out.append(strip_quotes_tokens(self.member_name.as_ref(), local_data).into_as2());
+        ItemTokens::As2(out)
     }
 
     fn has_return_value(&self) -> bool {

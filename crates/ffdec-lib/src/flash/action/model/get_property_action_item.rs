@@ -14,13 +14,13 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::action::action::PROPERTY_NAMES;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -122,18 +122,20 @@ impl GraphTargetItem for GetPropertyActionItem {
         ret
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
         let name = property_name(self.property_index);
         if is_empty_string(self.target.as_ref()) {
-            writer.append(name);
-            return;
+            out.append(name);
+            return ItemTokens::As2(out);
         }
-        writer.append("getProperty");
-        writer.append("(");
-        self.target.append_to(writer, local_data);
-        writer.append(", ");
-        writer.append(name);
-        writer.append(")");
+        out.append("getProperty");
+        out.append("(");
+        out.append(self.target.tokens(local_data).into_as2());
+        out.append(", ");
+        out.append(name);
+        out.append(")");
+        ItemTokens::As2(out)
     }
 
     fn has_return_value(&self) -> bool {

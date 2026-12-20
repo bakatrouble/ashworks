@@ -11,19 +11,19 @@
 use std::any::Any;
 use std::rc::Rc;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::action_item::{
-    ActionItem, ActionItemBase, append_no_quotes, is_valid_name, to_string_no_quotes_text,
+    ActionItem, ActionItemBase, append_no_quotes_tokens, is_valid_name, to_string_no_quotes_text,
 };
 use super::as2_class_member_scope::As2ClassMemberScope;
 use super::direct_value_action_item::DirectValueActionItem;
@@ -131,8 +131,9 @@ impl GraphTargetItem for DeleteActionItem {
         ret
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        writer.append("delete ");
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
+        out.append("delete ");
         if let Some(object) = &self.object
             && As2ClassMemberScope::can_shorten(
                 object.as_ref(),
@@ -140,11 +141,11 @@ impl GraphTargetItem for DeleteActionItem {
                 local_data,
             )
         {
-            append_no_quotes(self.property_name.as_ref(), local_data, writer);
-            return;
+            out.append(append_no_quotes_tokens(self.property_name.as_ref(), local_data).into_as2());
+            return ItemTokens::As2(out);
         }
         if let Some(object) = &self.object {
-            append_no_quotes(object.as_ref(), local_data, writer);
+            out.append(append_no_quotes_tokens(object.as_ref(), local_data).into_as2());
             let direct_string = self
                 .property_name
                 .as_any()
@@ -156,30 +157,33 @@ impl GraphTargetItem for DeleteActionItem {
                     &[],
                 )
             {
-                writer.append(".");
-                append_no_quotes(self.property_name.as_ref(), local_data, writer);
+                out.append(".");
+                out.append(
+                    append_no_quotes_tokens(self.property_name.as_ref(), local_data).into_as2(),
+                );
             } else {
-                writer.append("[");
-                self.property_name.append_to(writer, local_data);
-                writer.append("]");
+                out.append("[");
+                out.append(self.property_name.tokens(local_data).into_as2());
+                out.append("]");
             }
-            return;
+            return ItemTokens::As2(out);
         }
         let wrap = self.property_name.get_precedence() > self.get_precedence();
         if wrap {
-            writer.append("(");
+            out.append("(");
         }
         if is_valid_name(
             &to_string_no_quotes_text(self.property_name.as_ref(), local_data),
             &[],
         ) {
-            append_no_quotes(self.property_name.as_ref(), local_data, writer);
+            out.append(append_no_quotes_tokens(self.property_name.as_ref(), local_data).into_as2());
         } else {
-            self.property_name.append_to(writer, local_data);
+            out.append(self.property_name.tokens(local_data).into_as2());
         }
         if wrap {
-            writer.append(")");
+            out.append(")");
         }
+        ItemTokens::As2(out)
     }
 
     fn has_side_effect(&self) -> bool {

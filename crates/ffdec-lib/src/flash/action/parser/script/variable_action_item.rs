@@ -17,10 +17,10 @@ use std::any::Any;
 use crate::flash::action::model::action_item::{ActionItem, ActionItemBase};
 use crate::flash::action::model::get_member_action_item::GetMemberActionItem;
 use crate::flash::action::model::set_member_action_item::SetMemberActionItem;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::graph_target_item::target_base::TargetBase;
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -212,10 +212,12 @@ impl GraphTargetItem for VariableActionItem {
         }
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
         if let Some(boxed) = &self.boxed_value {
-            boxed.append_try(writer, local_data);
+            out.append(boxed.tokens_try_with(local_data, "", false).into_as2());
         }
+        ItemTokens::As2(out)
     }
 
     fn has_return_value(&self) -> bool {

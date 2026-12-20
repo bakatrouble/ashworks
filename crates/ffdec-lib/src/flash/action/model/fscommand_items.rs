@@ -8,13 +8,13 @@
 use std::any::Any;
 use std::rc::Rc;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -117,15 +117,21 @@ impl GraphTargetItem for FSCommandActionItem {
         }
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        writer.append("fscommand");
-        writer.append("(");
-        self.command.append_try(writer, local_data);
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
+        out.append("fscommand");
+        out.append("(");
+        out.append(
+            self.command
+                .tokens_try_with(local_data, "", false)
+                .into_as2(),
+        );
         if let Some(parameter) = &self.parameter {
-            writer.append(",");
-            parameter.append_try(writer, local_data);
+            out.append(",");
+            out.append(parameter.tokens_try_with(local_data, "", false).into_as2());
         }
-        writer.append(")");
+        out.append(")");
+        ItemTokens::As2(out)
     }
 
     fn has_side_effect(&self) -> bool {
@@ -260,16 +266,18 @@ impl GraphTargetItem for FSCommand2ActionItem {
         ret
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        writer.append("fscommand2");
-        writer.append("(");
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
+        out.append("fscommand2");
+        out.append("(");
         for (index, arg) in self.arguments.iter().enumerate() {
             if index > 0 {
-                writer.append(",");
+                out.append(",");
             }
-            arg.append_to(writer, local_data);
+            out.append(arg.tokens(local_data).into_as2());
         }
-        writer.append(")");
+        out.append(")");
+        ItemTokens::As2(out)
     }
 
     fn has_side_effect(&self) -> bool {

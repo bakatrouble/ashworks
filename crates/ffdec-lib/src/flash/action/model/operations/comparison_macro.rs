@@ -92,8 +92,10 @@ macro_rules! comparison_item {
                 self.binary_base().needed_sources(self)
             }
 
-            fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-                self.bin.append_binary_to(writer, local_data);
+            fn tokens(&self, local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens {
+                let mut out = genco_lang_as2::Tokens::new();
+                out.append(self.bin.tokens_binary(local_data).into_as2());
+                crate::graph::item_tokens::ItemTokens::As2(out)
             }
 
             fn is_compile_time(&self) -> bool {
@@ -267,8 +269,10 @@ macro_rules! comparison_item {
                 self.binary_base().needed_sources(self)
             }
 
-            fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-                self.bin.append_binary_to(writer, local_data);
+            fn tokens(&self, local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens {
+                let mut out = genco_lang_as2::Tokens::new();
+                out.append(self.bin.tokens_binary(local_data).into_as2());
+                crate::graph::item_tokens::ItemTokens::As2(out)
             }
 
             fn is_compile_time(&self) -> bool {

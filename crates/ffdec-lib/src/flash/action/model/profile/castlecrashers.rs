@@ -15,12 +15,12 @@ use crate::flash::EcmaValue;
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::action::model::action_item::{ActionItem, ActionItemBase};
 use crate::flash::ecma;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::not_item::NotItem;
 use crate::graph::simple_value::SimpleValue;
@@ -114,11 +114,13 @@ impl GraphTargetItem for ToBooleanActionItem {
         ret
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        writer.append("Boolean");
-        writer.append("(");
-        self.value().append_to(writer, local_data);
-        writer.append(")");
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
+        out.append("Boolean");
+        out.append("(");
+        out.append(self.value().tokens(local_data).into_as2());
+        out.append(")");
+        ItemTokens::As2(out)
     }
 
     fn get_result(&self) -> Option<EcmaValue> {

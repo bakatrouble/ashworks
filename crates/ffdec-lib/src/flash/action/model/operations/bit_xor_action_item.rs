@@ -12,12 +12,12 @@ use std::rc::Rc;
 use crate::flash::EcmaValue;
 use crate::flash::action::model::compoundable_binary_op_as12::CompoundableBinaryOpAs12;
 use crate::flash::action::swf4::push::PushValue;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_BITWISEXOR, PRECEDENCE_UNARY, TargetBase,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::binary_op::BinaryOp;
 use crate::graph::model::binary_op_item::BinaryOpItemBase;
 use crate::graph::model::local_data::LocalData;
@@ -25,7 +25,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::super::direct_value_action_item::DirectValueActionItem;
-use super::bitwise_binary_op_action_item::{BitwiseBinaryOpActionItemBase, append_binary_bitwise};
+use super::bitwise_binary_op_action_item::{BitwiseBinaryOpActionItemBase, binary_bitwise_tokens};
 
 /// Bitwise XOR (Java `BitXorActionItem`): a right operand
 /// of exactly 2^32-1 prints as bitwise NOT.
@@ -102,7 +102,8 @@ impl GraphTargetItem for BitXorActionItem {
         clippy::float_cmp,
         reason = "Java Double.equals(4.294967295E9) exact-value check for the NOT pattern"
     )]
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
         let right_is_mask = self
             .binary_base()
             .right_side
@@ -112,18 +113,24 @@ impl GraphTargetItem for BitXorActionItem {
                 |item| matches!(&item.value, PushValue::Double(value) if *value == 4_294_967_295.0),
             );
         if right_is_mask {
-            writer.append("~");
+            out.append("~");
             let left_side_precedence = self.binary_base().left_side.get_precedence();
             if left_side_precedence > PRECEDENCE_UNARY {
-                writer.append("(");
+                out.append("(");
             }
-            self.binary_base().left_side.append_try(writer, local_data);
+            out.append(
+                self.binary_base()
+                    .left_side
+                    .tokens_try_with(local_data, "", false)
+                    .into_as2(),
+            );
             if left_side_precedence > PRECEDENCE_UNARY {
-                writer.append(")");
+                out.append(")");
             }
-            return;
+            return ItemTokens::As2(out);
         }
-        append_binary_bitwise(self.binary_base(), writer, local_data);
+        out.append(binary_bitwise_tokens(self.binary_base(), local_data).into_as2());
+        ItemTokens::As2(out)
     }
 
     fn is_compile_time(&self) -> bool {

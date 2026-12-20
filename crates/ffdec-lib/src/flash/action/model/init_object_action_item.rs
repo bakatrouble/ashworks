@@ -9,11 +9,11 @@
 use std::any::Any;
 use std::rc::Rc;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::ternar_op_item::TernarOpItem;
 use crate::graph::simple_value::SimpleValue;
@@ -112,12 +112,13 @@ impl GraphTargetItem for InitObjectActionItem {
         ret
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        writer.append("{");
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
+        out.append("{");
         // Java iterates values in reverse (stack order).
         for index in (0..self.values.len()).rev() {
             if index < self.values.len() - 1 {
-                writer.append(",");
+                out.append(",");
             }
             let name = &self.names[index];
             let simple_direct = name
@@ -125,26 +126,27 @@ impl GraphTargetItem for InitObjectActionItem {
                 .downcast_ref::<DirectValueActionItem>()
                 .is_some_and(crate::graph::simple_value::SimpleValue::is_simple_value);
             if simple_direct {
-                writer.append(&print_identifier(&to_string_no_quotes_text(
+                out.append(print_identifier(&to_string_no_quotes_text(
                     name.as_ref(),
                     local_data,
                 )));
             } else {
-                writer.append("(");
-                name.append_to(writer, local_data);
-                writer.append(")");
+                out.append("(");
+                out.append(name.tokens(local_data).into_as2());
+                out.append(")");
             }
-            writer.append(":");
+            out.append(":");
             let value = &self.values[index];
             if value.as_any().downcast_ref::<TernarOpItem>().is_some() {
-                writer.append("(");
-                value.append_to(writer, local_data);
-                writer.append(")");
+                out.append("(");
+                out.append(value.tokens(local_data).into_as2());
+                out.append(")");
             } else {
-                value.append_to(writer, local_data);
+                out.append(value.tokens(local_data).into_as2());
             }
         }
-        writer.append("}");
+        out.append("}");
+        ItemTokens::As2(out)
     }
 
     fn has_side_effect(&self) -> bool {

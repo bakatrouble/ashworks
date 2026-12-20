@@ -32,9 +32,9 @@ use std::rc::Rc;
 use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
 use crate::flash::action::swf4::push::PushValue;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY};
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 
@@ -169,13 +169,13 @@ impl DirectValueActionItem {
 
     /// Unquoted rendering (Java `toStringNoQuotes` /
     /// `appendToNoQuotes`).
-    pub fn append_to_no_quotes(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        match &self.value {
-            PushValue::Str(value) => writer.append(value),
-            PushValue::Constant(index) => writer.append(&self.resolve_constant(index.index)),
-            PushValue::Register(register) => writer.append(&printed_register(register, local_data)),
-            other => writer.append(&push_value_to_ecma(other).to_string_value()),
-        };
+    /// Unquoted token form (Java `appendToNoQuotes`).
+    #[must_use]
+    pub fn tokens_no_quotes(
+        &self,
+        local_data: &LocalData,
+    ) -> crate::graph::item_tokens::ItemTokens {
+        crate::graph::item_tokens::ItemTokens::literal_as2(&self.to_string_no_quotes(local_data))
     }
 
     /// Unquoted string form (Java `toStringNoQuotes`).
@@ -264,19 +264,20 @@ impl GraphTargetItem for DirectValueActionItem {
         &mut self.action_item.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
         match &self.value {
             PushValue::Str(text) => {
-                writer.append("\"");
-                writer.append(&escape_action_script_string(text));
-                writer.append("\"");
+                out.append("\"");
+                out.append(escape_action_script_string(text));
+                out.append("\"");
             }
             PushValue::Constant(index) => {
-                writer.append("\"");
-                writer.append(&escape_action_script_string(
+                out.append("\"");
+                out.append(escape_action_script_string(
                     &self.resolve_constant(index.index),
                 ));
-                writer.append("\"");
+                out.append("\"");
             }
             PushValue::Register(register) => {
                 // Java records src-data (localName/regIndex)
@@ -289,12 +290,13 @@ impl GraphTargetItem for DirectValueActionItem {
                     src_data.local_name = Some(register.translate());
                     src_data.reg_index = register.number;
                 }
-                writer.append(&printed_register(register, local_data));
+                out.append(printed_register(register, local_data));
             }
             other => {
-                writer.append(&push_value_to_ecma(other).to_string_value());
+                out.append(push_value_to_ecma(other).to_string_value());
             }
         }
+        ItemTokens::As2(out)
     }
 
     fn is_compile_time(&self) -> bool {

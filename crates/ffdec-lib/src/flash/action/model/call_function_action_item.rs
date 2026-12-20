@@ -11,18 +11,18 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::action_item::{
-    ActionItem, ActionItemBase, append_nl, append_no_quotes, is_valid_name, items_list_equals,
-    items_list_value_equals, to_string_no_quotes_text,
+    ActionItem, ActionItemBase, append_nl_tokens, append_no_quotes_tokens, is_valid_name,
+    items_list_equals, items_list_value_equals, to_string_no_quotes_text,
 };
 use super::direct_value_action_item::DirectValueActionItem;
 
@@ -119,7 +119,8 @@ impl GraphTargetItem for CallFunctionActionItem {
         ret
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as2::Tokens::new();
         if self
             .function_name
             .as_any()
@@ -130,28 +131,35 @@ impl GraphTargetItem for CallFunctionActionItem {
                 &to_string_no_quotes_text(self.function_name.as_ref(), local_data),
                 &[],
             ) {
-                append_no_quotes(self.function_name.as_ref(), local_data, writer);
+                out.append(
+                    append_no_quotes_tokens(self.function_name.as_ref(), local_data).into_as2(),
+                );
             } else {
-                self.function_name.append_to(writer, local_data);
+                out.append(self.function_name.tokens(local_data).into_as2());
             }
         } else {
             let wrap = self.function_name.get_precedence() > self.get_precedence();
             if wrap {
-                writer.append("(");
+                out.append("(");
             }
-            self.function_name.append_try(writer, local_data);
+            out.append(
+                self.function_name
+                    .tokens_try_with(local_data, "", false)
+                    .into_as2(),
+            );
             if wrap {
-                writer.append(")");
+                out.append(")");
             }
         }
-        writer.append("(");
+        out.append("(");
         for (index, arg) in self.arguments.iter().enumerate() {
             if index > 0 {
-                writer.append(",");
+                out.append(",");
             }
-            append_nl(arg.as_ref(), local_data, writer);
+            out.append(append_nl_tokens(arg.as_ref(), local_data).into_as2());
         }
-        writer.append(")");
+        out.append(")");
+        ItemTokens::As2(out)
     }
 
     fn is_compile_time(&self) -> bool {
