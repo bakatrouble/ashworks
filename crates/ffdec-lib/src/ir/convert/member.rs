@@ -135,6 +135,21 @@ pub(super) fn convert_member_like(
         return opaque(ctx, whole, "GetPropertyAttrQName");
     }
     let base = convert_expr(ctx, object);
+    // Dynamic runtime name without a runtime namespace
+    // (`obj[expr]`, MultinameL): convert to a plain
+    // index access over the converted name expression.
+    // Baking the legacy-rendered display text here would
+    // freeze unresolved pop items as `§§pop()` before
+    // pop resolution runs; the index form resolves and
+    // renders from the live IR expression.
+    if full.namespace.is_none()
+        && !is_attribute
+        && let Some(name_item) = &full.name
+        && !matches!(base.kind, ExprKind::Empty)
+    {
+        let index = convert_expr(ctx, name_item.as_ref());
+        return Expr::at(ExprKind::Index { base, index }, whole.get_line());
+    }
     if matches!(base.kind, ExprKind::Empty) {
         let display = {
             let synthetic = GetPropertyAvm2Item::new(
