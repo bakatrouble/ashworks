@@ -182,10 +182,16 @@ impl super::super::Emitter<'_> {
         const INT_METHODS: [&str; 3] = ["toLocaleString", "toString", "valueOf"];
         // Static members on the builtin classes themselves
         // (`String.fromCharCode(…)`): the receiver is the class value.
+        // Typed-bound receivers (ident facts first, FLEX-341 S3)
+        // are values, never the class.
+        let typed_bound = match self.fact_local_type(base) {
+            Some(declared) => declared.is_some(),
+            None => matches!(&base.kind, A::ExprKind::Ident(n) if fr.local_types.contains_key(n)),
+        };
         if let A::ExprKind::Ident(cid) = &base.kind
             && !fr.locals.contains_key(cid)
             && !fr.act_slot_map.contains_key(cid)
-            && !fr.local_types.contains_key(cid)
+            && !typed_bound
         {
             let statics: &[&str] = match cid.as_str() {
                 "String" => &["fromCharCode"],
