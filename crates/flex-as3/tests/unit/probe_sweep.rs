@@ -16,7 +16,7 @@
 //! `[Style]` missing-name / must-annotate-a-class / conflict
 //! diagnostics (`style` tests). The reflect `MetaData` indexed API
 //! and the `ClassInfo` name/imports/variables surface have no Rust
-//! counterparts — recorded in `docs/workflow/probe-adaptation.md`.
+//! counterparts — recorded in.
 
 use flex_as3::ast::{ClassDef, Member, Metadata, Program, VarDef, Visibility};
 use flex_as3::lowering::build_class_infos;
@@ -84,7 +84,7 @@ fn var_records_as_method_not_accessor_kind() {
     // `ClassInfo.definesVariable` (`ClassInfo.java:190-213`): a var
     // registers in the plain member census, never as a getter,
     // setter or function. (Java keeps a dedicated variable list;
-    // the Rust `ClassInfo` has none — see the gap ledger.)
+    // the Rust `ClassInfo` has none.)
     let program = Program {
         classes: vec![class("Widget", None, vec![var("count", vec![])])],
     };

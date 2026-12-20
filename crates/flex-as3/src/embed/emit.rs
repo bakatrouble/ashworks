@@ -2,8 +2,8 @@
 
 use std::fmt::Write;
 
-/// Hand-rolled `EmbedClass.vm` emitter (no template engine, per
-/// `spike-templates.md`): `;`-separated `key="value"` params in map
+/// Hand-rolled `EmbedClass.vm` emitter (no template engine):
+/// `;`-separated `key="value"` params in map
 /// order, `[ExcludeClass]` + `[Embed(…)]` + `public class … extends …`
 /// with one `public var` per extra prop.
 #[must_use]

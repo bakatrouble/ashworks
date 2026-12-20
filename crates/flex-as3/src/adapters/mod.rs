@@ -1,4 +1,4 @@
-//! Language adapters hosted in `flex-as3` (FLEX-289): the ASC,
+//! Language adapters hosted in `flex-as3`: the ASC,
 //! MXML, and CSS sub-compilers plus their shared generated-code
 //! helpers. Each adapter is a [`flex_resolve::api::SubCompiler`]
 //! in the matching [`flex_resolve::CompilerSlot`], wired in
@@ -126,7 +126,7 @@ fn parse_asc_with_expanded(
     errors.extend(asc::cycle_diagnostics(&expanded, &cycles));
     let mut program: Option<Arc<asc_frontend::ast::Program>> = None;
     if errors.is_empty() {
-        // In-compile memo (slice 6): identical expanded text +
+        // In-compile memo: identical expanded text +
         // defines ⇒ identical tree; errors are never memoized
         // (an erroring parse aborts the compile at this stage).
         let key = memo.map(|_| asc_memo_key(&expanded, defines));

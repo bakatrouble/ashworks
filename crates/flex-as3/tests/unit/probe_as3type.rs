@@ -9,7 +9,7 @@
 //! `As3Class.java:296-330`, `HostComponentExtension.java:75-106`).
 //! Divergent arms (constructor renaming, dropped method metadata and
 //! parameters, short-name info keys, unresolvable-interface punts)
-//! are recorded in `docs/workflow/probe-adaptation.md`, not asserted.
+//! are recorded in , not asserted.
 
 use flex_as3::ast::{Member, Program, Visibility};
 use flex_as3::binding::first_pass as bindable_first_pass;

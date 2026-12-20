@@ -1,5 +1,5 @@
 //! `AscAdapter::parse1` body (split from `mod.rs` for the layout
-//! cap and slice-2 parallelism): the sequential implementation,
+//! cap and parallelism): the sequential implementation,
 //! shared verbatim by the trait `parse1` and the `parse1_batch`
 //! hook. Takes the symbol table read-only — the one change the
 //! batch path needs; sequential `parse1` only ever read it too.
@@ -71,12 +71,12 @@ impl AscAdapter {
             collect_stmt_def(None, stmt, unit);
         }
         // The forward-reference census (defined/referenced) fills
-        // from the harvest lowering below (FLEX-341 facts).
+        // from the harvest lowering below (facts).
         unit.deps.implements = flex_resolve::implements::implements_interfaces(&program);
         // Mirror the reference parse tree (`NodeFactory` drops bare
         // `trace(…)` at parse time under omit-trace): stripped
         // references record no dependency edge in the tail either.
-        // Memoized parse returns a shared tree (slice 6): the
+        // Memoized parse returns a shared tree: the
         // payload clone is the one deep copy prepare owns.
         let mut dep_program = (*program).clone();
         if self.omit_trace_statements && !self.debug {
@@ -89,8 +89,8 @@ impl AscAdapter {
             use asc_frontend::semantics::DepKind;
             let mut harvest = asc_frontend::semantics::Resolver::new();
             harvest.add_source(&source.name, &program);
-            // Name censuses from the same collection (FLEX-330
-            // class census; FLEX-341 defined/referenced facts;
+            // Name censuses from the same collection (
+            // class census; defined/referenced facts;
             // packaged definitions only).
             let lowering = harvest.lowering(None, None);
             unit.defs

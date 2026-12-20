@@ -54,7 +54,7 @@ fn pipeline_runs_in_canonical_order() {
 #[test]
 fn pipe_state_is_send_sync() {
     // `PipeState` is the shared extension state the parallel
-    // pipeline hands across workers (FLEX-1): no extension may
+    // pipeline hands across workers: no extension may
     // grow an `Rc`/`RefCell` field without failing here.
     fn assert_send_sync<T: Send + Sync>() {}
     assert_send_sync::<flex_as3::PipeState>();

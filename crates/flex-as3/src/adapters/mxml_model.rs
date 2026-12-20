@@ -360,7 +360,7 @@ pub fn mxml_root_local(doc: &flex_mxml::dom::Document) -> Option<String> {
     }
 }
 
-/// `import a.b.C;` statements inside MXML `Script` blocks — the subset of `DependencyAnalyzer` the spike DOM can see without the builder type table.
+/// `import a.b.C;` statements inside MXML `Script` blocks — the subset of `DependencyAnalyzer` the DOM can see without the builder type table.
 #[must_use]
 pub fn script_imports(doc: &flex_mxml::dom::Document) -> Vec<String> {
     let mut imports = Vec::new();

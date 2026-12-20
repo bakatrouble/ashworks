@@ -5,7 +5,7 @@
 //! binding functions with `MxmlLogAdapter` remapping (`modules/compiler/
 //! src/java/flex2/compiler/...`). Each binding is checked in reference
 //! order; every `Access of undefined property` diagnostic becomes one
-//! `path(line):  Error:` block with the binding line as excerpt, and the
+//! `path(line): Error:` block with the binding line as excerpt, and the
 //! exit code is the `Error:` count. Only undefined-property diagnostics
 //! are reported (method-call, import and builder-rule diagnostics belong
 //! to sibling passes); syntax-broken bindings report the ASC parser's

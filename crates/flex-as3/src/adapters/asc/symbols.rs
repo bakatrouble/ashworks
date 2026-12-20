@@ -140,8 +140,7 @@ pub fn seed_factory_stubs(symbols: &mut flex_resolve::SymbolTable) -> bool {
         // A lost rename is not a lost define: the stub texts are
         // constants, so a winner's published file at `path` is
         // byte-identical — define against it instead of skipping
-        // (skipping moved every later symbol-keyed cache key,
-        // FLEX-212).
+        // (skipping moved every later symbol-keyed cache key).
         let thread = std::thread::current().id();
         let staged = dir.join(format!("{file}.tmp-{}-{thread:?}", std::process::id()));
         let published = std::fs::write(&staged, text).is_ok()

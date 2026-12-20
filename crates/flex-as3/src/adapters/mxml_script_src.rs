@@ -4,7 +4,7 @@
 //! a `source` script to `include "file";` and the generated class compiles
 //! through ASC, whose scanner pulls the fragment in. Errors inside the
 //! fragment are reported by the MXML log adapter as
-//! `{fragment-path}({line}):  Error: {msg}` (two spaces) plus the
+//! `{fragment-path}({line}): Error: {msg}` (two spaces) plus the
 //! fragment's own line at the reported line as excerpt (the console
 //! logger's file lookup, empty past EOF) — probed on the reference.
 //!
@@ -72,7 +72,7 @@ fn base_dir(source: &Source) -> PathBuf {
         .map_or_else(|| PathBuf::from("."), Path::to_path_buf)
 }
 
-/// One `{path}({line}):  Error: {msg}` block per syntax error in the
+/// One `{path}({line}): Error: {msg}` block per syntax error in the
 /// fragment, with the fragment line at the reported line as excerpt.
 /// EOF cascades past the fragment end (an unclosed brace swallowing
 /// the wrapper closers) map to the fragment end line, mirroring the

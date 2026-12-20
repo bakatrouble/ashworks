@@ -21,8 +21,7 @@
 //! fields (the second-pass computation of both flags is covered
 //! by `managed.rs`). The probe's direct-call arms
 //! (`setPropertyMode`, `isAssociative(null)`,
-//! `removeOriginalMetaData(null)`) have no Rust surface —
-//! probe-adaptation.md.
+//! `removeOriginalMetaData(null)`) have no Rust surface.
 
 use crate::fixtures::managed as managed_fix;
 use flex_as3::ast::Metadata;

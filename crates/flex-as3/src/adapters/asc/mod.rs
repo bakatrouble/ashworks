@@ -61,12 +61,12 @@ impl SubCompiler for AscAdapter {
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
         use rayon::prelude::*;
-        // Slice 3a (FLEX-1): `preprocess` is pure per source — it
+        // Slice 3a: `preprocess` is pure per source — it
         // takes no symbol table or unit, touches no cache, and
         // reads only `self.defines` (immutable during a compile)
         // plus the source/includes on disk; the parser is a fresh
         // per-call instance. Rayon `collect` keeps input order
-        // (always on the resolved pool, FLEX-253).
+        // (always on the resolved pool).
         let pool = flex_resolve::pool::resolve_pool(jobs, sources.len());
         Some(pool.install(|| {
             sources
@@ -92,7 +92,7 @@ impl SubCompiler for AscAdapter {
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
         use rayon::prelude::*;
-        // Slice 2 (FLEX-1): independent units parse concurrently
+        // Slice 2: independent units parse concurrently
         // against the read-only snapshot; rayon `collect` keeps
         // results in input order (always on the resolved pool).
         let pool = flex_resolve::pool::resolve_pool(jobs, items.len());
@@ -148,7 +148,7 @@ impl SubCompiler for AscAdapter {
 
     fn parse2(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
         // `parse2` in Java re-enters the ASC parser for the second half;
-        // the spike re-parses to validate (trees are released between
+        // the port re-parses to validate (trees are released between
         // phases in `batch2`, same as Java's early tree release).
         parse_asc_with(source, Stage::Parse2, &self.defines, self.memo()).map(|_| {
             unit.context.set("asc.parse2", "ok");
@@ -180,7 +180,7 @@ impl SubCompiler for AscAdapter {
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
         use rayon::prelude::*;
-        // Slice 4 (FLEX-1): `parse2` is pure per unit — fresh
+        // Slice 4: `parse2` is pure per unit — fresh
         // parser over `self.defines`, writes only the unit's
         // context marker, takes no symbol table.
         let pool = flex_resolve::pool::resolve_pool(jobs, items.len());
@@ -200,7 +200,7 @@ impl SubCompiler for AscAdapter {
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
         use rayon::prelude::*;
-        // Slice 4 (FLEX-1): independent units analyze concurrently
+        // Slice 4: independent units analyze concurrently
         // against the read-only snapshot (purity audit in
         // `analyze.rs`); rayon `collect` keeps input order.
         let pool = flex_resolve::pool::resolve_pool(jobs, items.len());
@@ -218,7 +218,7 @@ impl SubCompiler for AscAdapter {
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
         use rayon::prelude::*;
-        // Slice 4 (FLEX-1): `postprocess` only checks the unit's
+        // Slice 4: `postprocess` only checks the unit's
         // own bytes — pure per unit.
         let pool = flex_resolve::pool::resolve_pool(jobs, items.len());
         Some(pool.install(|| {
@@ -239,7 +239,7 @@ impl SubCompiler for AscAdapter {
     }
 
     fn supports_generate_batch(&self) -> bool {
-        // Slice 6 (FLEX-1): Asc generate reads only the unit
+        // Slice 6: Asc generate reads only the unit
         // snapshot in its record half (`generate.rs` audit) and
         // filled fields in its emit half; the driver replays
         // fills/cache gate/record application serially

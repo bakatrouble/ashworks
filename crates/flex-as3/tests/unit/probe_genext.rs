@@ -151,7 +151,7 @@ fn managed_first_pass_registers_public_var_and_pair() {
     // getter/setter pair as one function accessor whose backing is
     // the hash-mangled name. Static/non-public members are filtered
     // by the evaluator (`canManage`), unlike the probe's direct
-    // `addAccessorVariable` calls — recorded in probe-adaptation.md.
+    // `addAccessorVariable` calls.
     let mut members = vec![Member::Var(var("title", "String", false))];
     members.extend(pair("label", "String", false));
     let program = probe_program("Managed", members);

@@ -263,7 +263,7 @@ fn inherited_names(
             && let Some((info, base, interfaces)) =
                 flex_resolve::resolve::source_class_extent(&file.to_string_lossy(), &current)
         {
-            // Sorted (FLEX-8): `properties` is a HashMap — its
+            // Sorted: `properties` is a HashMap — its
             // iteration order is per-process random and reaches the
             // generated `var` decl order (hence ABC trait order).
             let mut props: Vec<&String> = info.properties.keys().collect();

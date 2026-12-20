@@ -35,8 +35,8 @@ pub struct SkinPart {
 }
 
 /// Collects `[SkinPart]` members of one class, in member order (Java
-/// iterates a `Map`; insertion order is preserved here like everywhere
-/// else per `spike-templates.md`).
+/// iterates a `Map`; insertion order is preserved here like
+/// everywhere else).
 #[must_use]
 pub fn collect_parts(class: &crate::ast::ClassDef) -> Vec<SkinPart> {
     let mut parts = vec![];

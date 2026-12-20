@@ -1,5 +1,5 @@
 //! ASC lowering onto the `flex-as3` mini AST (extracted from
-//! the driver crate's `adapters::asc_lower` in FLEX-289; the
+//! the driver crate's `adapters::asc_lower` in; the
 //! shared `generate` tail stays in the driver).
 
 mod collect;

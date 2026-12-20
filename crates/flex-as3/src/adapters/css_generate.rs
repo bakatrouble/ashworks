@@ -1,4 +1,4 @@
-//! `CssAdapter` generate split (slice 8): see
+//! `CssAdapter` generate split: see
 //! `mxml/generate.rs` for the pattern. Serial path runs the
 //! same prologue directly on the unit.
 

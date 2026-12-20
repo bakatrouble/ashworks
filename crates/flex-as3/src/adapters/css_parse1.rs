@@ -1,4 +1,4 @@
-//! `CssAdapter::parse1` split (slice 12, FLEX-1 rung a):
+//! `CssAdapter::parse1` split (slice 12, rung a):
 //! `parse1_prepare_with` is catalog-free (charset/check
 //! diagnostics, stylesheet parse, style-defs, imports,
 //! definition, framework deps) and returns the parsed

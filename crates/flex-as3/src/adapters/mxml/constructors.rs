@@ -114,7 +114,7 @@ impl MxmlAdapter {
 }
 
 impl MxmlAdapter {
-    /// Memoized `parse_all_mxml` (slice 6): parse1/parse2/generate
+    /// Memoized `parse_all_mxml`: parse1/parse2/generate
     /// parse the identical text; generate clones the shared tree
     /// before its model-source substitution mutates it.
     pub(super) fn parse_memoized(
@@ -132,7 +132,7 @@ impl MxmlAdapter {
         Ok(rc)
     }
 
-    /// `(hits, misses)` of the in-compile parse memo (slice 6).
+    /// `(hits, misses)` of the in-compile parse memo.
     #[must_use]
     pub fn parse_memo_stats(&self) -> (u64, u64) {
         self.parse_memo.stats()

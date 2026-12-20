@@ -1,5 +1,5 @@
 //! Collect the `[Embed]` extension's outputs into generate
-//! records (split from `flex_resolve::records` in the FLEX-289
+//! records (split from `flex_resolve::records` in the
 //! core split: this pass reads `flex_as3` embed state and the
 //! adapters' `embed_source` helpers).
 

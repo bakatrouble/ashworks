@@ -52,7 +52,7 @@ impl Slot {
     }
 
     /// Phase(s) where the Java extension does real work; other hooks
-    /// are no-ops. Documented per extension in the spike doc §4.
+    /// are no-ops.
     #[must_use]
     pub fn active_phases(&self) -> &'static [Phase] {
         match self {
@@ -82,7 +82,7 @@ impl Slot {
 
 /// Canonical pipeline order. Signature first (must run before any tree
 /// touch), HostComponent before Bindable (HostComponent injects a
-/// bindable `hostComponent` var Bindable must see), Bindable before
+/// bindable `hostComponent` var Bindable must), Bindable before
 /// DataBinding/Managed.
 #[must_use]
 pub fn canonical_order() -> Vec<Slot> {
@@ -203,7 +203,7 @@ pub trait Extension {
 }
 
 /// Runs registered extensions in canonical slot order for one phase,
-/// collecting diagnostics. Mirrors the `for (ext : compilerExtensions)`
+/// collecting diagnostics. Mirrors the `for (ext: compilerExtensions)`
 /// loops in `As3Compiler`.
 #[expect(
     clippy::implicit_hasher,

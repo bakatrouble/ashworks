@@ -30,7 +30,7 @@ pub fn undefined_method_through(name: &str, static_type: &str) -> String {
     )
 }
 
-/// Known member names of one static type (methods + fields — a `var f :
+/// Known member names of one static type (methods + fields — a `var f:
 /// Function` field is callable, so fields count, as in Java slot lookup).
 #[derive(Debug, Clone, Default)]
 pub struct MethodTable {

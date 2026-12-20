@@ -1,5 +1,5 @@
 //! `AscAdapter` construction (split from `mod.rs` for the
-//! layout cap after the FLEX-4 union).
+//! layout cap after the union).
 
 /// `As3Compiler` + the eight extension passes (slot [`CompilerSlot::Asc`]).
 ///
@@ -39,11 +39,11 @@ pub struct AscAdapter {
     /// `-define=CONFIG::name,value` pairs: `CONFIG::name { … }` blocks
     /// splice only when truthy, undefined names error at parse.
     pub defines: Vec<(String, String)>,
-    /// In-compile parse memo switch (slice 6; memo is an
+    /// In-compile parse memo switch (memo is an
     /// optimization only — off = today's fresh parse per site).
     pub parse_memo_enabled: bool,
     /// Shared parsed trees keyed by expanded-text + defines
-    /// (slice 6). Adapter-lived; both CLIs build a fresh adapter
+    /// . Adapter-lived; both CLIs build a fresh adapter
     /// per compile and keys are content hashes, so reuse across
     /// compiles can only hit identical trees.
     pub(super) parse_memo: super::super::ParseMemo<asc_frontend::ast::Program>,
@@ -83,7 +83,7 @@ impl AscAdapter {
         self.parse_memo_enabled.then_some(&self.parse_memo)
     }
 
-    /// `(hits, misses)` of the in-compile parse memo (slice 6).
+    /// `(hits, misses)` of the in-compile parse memo.
     #[must_use]
     pub fn parse_memo_stats(&self) -> (u64, u64) {
         self.parse_memo.stats()

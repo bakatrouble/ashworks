@@ -1,5 +1,5 @@
 //! `AscAdapter::analyze` body (split from `mod.rs` for the layout
-//! cap and slice-4 parallelism): the sequential implementation,
+//! cap and parallelism): the sequential implementation,
 //! shared verbatim by the trait `analyze` and the `analyze_batch`
 //! hook. Takes the symbol table read-only — the one change the
 //! batch path needs; sequential `analyze` only ever read it too
@@ -20,10 +20,10 @@ use flex_resolve::{CompilationUnit, CompileError, Source, Stage};
 impl AscAdapter {
     /// Sequential analyze effects for one unit/pass against a
     /// read-only symbol snapshot (see module doc). Shared state
-    /// audit (slice 4): reads `self` configuration (immutable
+    /// audit: reads `self` configuration (immutable
     /// during a compile), the snapshot, and `self.abc` /
     /// `self.source_path` caches — both `Sync` with pure-function
-    /// answers (slice-2 `AbcCache` audit; `SourcePath` caches are
+    /// answers (`AbcCache` audit; `SourcePath` caches are
     /// `Arc<Mutex<…>>` and only memoize filesystem answers) — plus
     /// files on disk. Writes only `unit`. `augmented_symbols`
     /// clones the snapshot before stub-seeding its clone, so the

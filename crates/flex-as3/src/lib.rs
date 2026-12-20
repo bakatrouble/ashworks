@@ -2,7 +2,7 @@
 //! `genext`, `StyleEvaluator`, `EmbedExtension`, `SignatureEvaluator`, …).
 //!
 //! Status: all eight extension passes in Java registration order are
-//! implemented (see `docs/workflow/spike-as3-ext.md`); binding was done
+//! implemented; binding was done
 //! first, the remaining six land here. Pass order mirrors
 //! `ImplementationCompiler`'s `addCompilerExtension` sequence.
 

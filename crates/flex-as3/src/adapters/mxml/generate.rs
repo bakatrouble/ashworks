@@ -1,4 +1,4 @@
-//! `MxmlAdapter` generate split (slice 8): record prologue
+//! `MxmlAdapter` generate split: record prologue
 //! (DOM-to-AS3 codegen, generated-script checks, dependency
 //! refresh, renderer recording) collected as clone-diff deltas,
 //! plus the emit half. The serial path runs the same prologue
@@ -255,7 +255,7 @@ impl MxmlAdapter {
         unit: &CompilationUnit,
         symbols: &SymbolTable,
     ) -> Result<PreparedGenerate, CompileError> {
-        // FLEX-4 union: record-phase probes captured on this
+        //  union: record-phase probes captured on this
         // (possibly worker) thread, transferred via the
         // prepared entry to `unit.parse_probes` at replay.
         let session = flex_resolve::resolve::ProbeSession::start();

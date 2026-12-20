@@ -1,5 +1,5 @@
-//! Real AS3 emitters for the extension passes (hand-rolled, no template
-//! engine, per `spike-templates.md`).
+//! Real AS3 emitters for the extension passes (hand-rolled, no
+//! template engine).
 //!
 //! Each builder returns a full member (or class) declaration as AS3
 //! source. Passes store the text on the mini AST (`decl` fields); the

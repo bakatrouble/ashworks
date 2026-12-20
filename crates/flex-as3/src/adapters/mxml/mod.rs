@@ -47,7 +47,7 @@ pub struct MxmlAdapter {
     show_binding_warnings: bool,
     /// `-compiler.warnings` master switch (binding warnings too).
     warnings: bool,
-    /// In-compile MXML parse memo (slice 6): shared by
+    /// In-compile MXML parse memo: shared by
     /// parse1/parse2/generate.
     parse_memo: super::ParseMemo<flex_mxml::dom::Document>,
     /// `-define=NS::name,value` pairs: generated-code and script-body
@@ -112,7 +112,7 @@ impl SubCompiler for MxmlAdapter {
         symbols: &mut flex_resolve::SymbolTable,
     ) -> Result<(), CompileError> {
         // Slice 12 composition (see parse1.rs), wrapped in the
-        // slice-9 probe session (serial path; batch2 two-phase
+        // probe session (serial path; batch2 two-phase
         // runs only with the cache off — driver/batch2.rs).
         let session = flex_resolve::resolve::ProbeSession::start();
         let result = (|| {

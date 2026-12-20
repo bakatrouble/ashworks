@@ -1,7 +1,7 @@
 //! Shared `generate` tail over the lowering: record phase
 //! (`prepare_finish`), ABC emission (`emit_prepared`), and the
 //! serial wrapper (`finish_generate_with`). Extracted from the
-//! driver crate's `adapters::asc_lower` in FLEX-289 so the
+//! driver crate's `adapters::asc_lower` in so the
 //! adapters hosted in this crate and the ones remaining in
 //! `flex-driver` share one implementation.
 

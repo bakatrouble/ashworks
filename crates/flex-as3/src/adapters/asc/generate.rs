@@ -1,11 +1,10 @@
 //! `AscAdapter::generate` body (split from `mod.rs` for the layout
-//! cap and slice-5/6 parallelism): the sequential implementation,
-//! shared verbatim by the trait `generate`, plus the slice-6
-//! record/emit halves (`prepare_generate` / `emit_prepared_unit`)
+//! cap and /6 parallelism): the sequential implementation,
+//! shared verbatim by the trait `generate`, plus the //! record/emit halves (`prepare_generate` / `emit_prepared_unit`)
 //! the driver's `generate_batch` hooks compose. Takes no symbol
 //! table — sequential `generate` ignored it too.
 //!
-//! Record/emit audit (slice 6; shared tail in
+//! Record/emit audit (shared tail in
 //! `asc_lower::finish_generate_with`): the *record* sub-steps —
 //! extension passes over the lowered program, embed/bindable/
 //! watcher/managed/host recording, the generate census, frame
@@ -45,7 +44,7 @@ impl AscAdapter {
         // `omitTrace` (`!debug && omit-trace-statements`, both reference
         // defaults): bare `trace(...)` calls become empty statements
         // (reference `NodeFactory.callExpression`).
-        // Memoized parse returns a shared tree (slice 6): clone
+        // Memoized parse returns a shared tree: clone
         // once for the owned prologue result (strip mutates).
         let mut program = (*rc).clone();
         if self.omit_trace_statements && !self.debug {
@@ -104,7 +103,7 @@ impl AscAdapter {
         source: &Source,
         unit: &mut CompilationUnit,
     ) -> Result<(), CompileError> {
-        // FLEX-4 union: serial generate probes ride the payload
+        //  union: serial generate probes ride the payload
         // (overwrites analyze records; analyze delta already stored).
         let session = flex_resolve::resolve::ProbeSession::start();
         let result = self.generate_with_inner(source, unit);
@@ -134,7 +133,7 @@ impl AscAdapter {
         source: &Source,
         unit: &CompilationUnit,
     ) -> Result<PreparedGenerate, CompileError> {
-        // FLEX-4 union: record-phase probes via the prepared
+        //  union: record-phase probes via the prepared
         // entry (worker-thread session, applied at replay).
         let session = flex_resolve::resolve::ProbeSession::start();
         let result = self.prepare_generate_inner(source, unit);
