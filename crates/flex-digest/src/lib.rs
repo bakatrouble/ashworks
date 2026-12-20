@@ -1,5 +1,5 @@
 //! `digest-cli`: `bin/digest` equivalent — port of
-//! `flex2.tools.DigestTool` (FLEX-36 slice 1).
+//! `flex2.tools.DigestTool`.
 //!
 //! Given an RSL file and a SWC (or a directory holding SWCs),
 //! recompute the SHA-256 of the RSL bytes and rewrite the SWC's
@@ -12,7 +12,7 @@
 //! failures all exit 0), and the Ant-zip/Swc.save write tail in
 //! `flex-swc`.
 //!
-//! Documented divergences (see `docs/workflow/small-tools.md`):
+//! Documented divergences:
 //! SAX-vs-quick-xml malformed-XML message shapes, Java-helpful
 //! NPE texts are reproduced only for the two shapes the tool
 //! reaches, and ZIP entry data sits under flex-swc's archive

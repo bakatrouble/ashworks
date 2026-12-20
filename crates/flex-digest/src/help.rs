@@ -11,7 +11,7 @@
 //! The usage engine itself lives in `flex-cli-kit`
 //! (`flex_cli_kit::help`); this module is the digest data
 //! table (schema rows, descriptions, syntax texts) plus the
-//! alias resolution/comparison closures (FLEX-302).
+//! alias resolution/comparison closures.
 
 use flex_cli_kit::help::{HelpEntry, HelpTable};
 
