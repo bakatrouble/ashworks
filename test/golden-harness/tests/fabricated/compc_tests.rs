@@ -131,7 +131,7 @@ fn masked_field_content_mutation_diverges() {
     let _ = std::fs::remove_dir_all(&work);
 }
 
-/// Catalog size rule (FLEX-32 genco respell): `catalog.xml`
+/// Catalog size rule (genco respell): `catalog.xml`
 /// entry size is spelling-dependent (the respelled port
 /// catalog is shorter than the Java one), so when a
 /// `catalog_sha256` is stored the entry size is not judged;

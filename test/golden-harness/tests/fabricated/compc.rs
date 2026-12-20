@@ -146,7 +146,7 @@ pub(super) fn compare_swc(
     //
     // SWC-MASKED-BODY: a stored masked digest compares INSTEAD of
     // compressed size; entries without the field keep size equality.
-    // Catalog size (FLEX-32 genco respell): `catalog.xml` entry
+    // Catalog size (genco respell): `catalog.xml` entry
     // size depends on spelling (Java trailing spaces vs genco
     // spaced form), so when `catalog_sha256` is stored its size
     // is not judged — the masked catalog hash below judges the

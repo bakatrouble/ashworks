@@ -1,11 +1,11 @@
 //! Token-kind rendering for the stage-snapshot tokens tier
-//! (FLEX-326), split out for the layout cap.
+//!, split out for the layout cap.
 
 use asc_parser::lexer::{Token, TokenKind};
 
 /// Render one token kind for the tokens tier. Literal payloads are
-/// span-carried since FLEX-331, so they resolve against `src` here
-/// and keep their pre-FLEX-331 `Debug` shapes (`Number("42")`,
+/// span-carried since , so they resolve against `src` here
+/// and keep their `Debug` shapes (`Number("42")`,
 /// `Str("…")` decoded, `Regex { pattern: "…", flags: "…" }`) — the
 /// blessed goldens do not move for the allocation diet. All other
 /// kinds render as derived `Debug`, unchanged.

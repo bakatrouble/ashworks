@@ -1,4 +1,4 @@
-//! Locate the reference binary Apache Flex SDK (FLEX-268).
+//! Locate the reference binary Apache Flex SDK.
 //!
 //! One rule for every test/example that needs the real Java SDK:
 //! `$FLEX_HOME` when the user set it, else
@@ -77,7 +77,7 @@ pub fn reference_sdk_path(rel: &str) -> Option<PathBuf> {
 /// [`reference_sdk_home`] with a visible skip when absent: logs
 /// [`SKIP_MARKER`] (stderr + `GOLDEN_SKIP_LOG` append + counter)
 /// and returns `None`. Callers `return` on `None`, skipping every
-/// dependent assert too (FLEX-268: a skipped compare must not
+/// dependent assert too (a skipped compare must not
 /// fall through to side-effect asserts).
 #[must_use]
 pub fn reference_sdk_home_or_skip(context: &str) -> Option<PathBuf> {

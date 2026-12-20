@@ -180,7 +180,7 @@ fn tag(name: &str, size: u64) -> (String, Option<u64>) {
 
 #[test]
 fn po3_absent_scale_java_lengths() {
-    // Measured framework shapes: tx=( -150,-160) absent scale is a
+    // Measured framework shapes: tx=(-150,-160) absent scale is a
     // 19-byte sprite whose Java form (explicit identity) is 24;
     // zero translate: 16 -> 22.
     let absent = sprite_payload(&[po3_body(None, None, -150, -160, 0)]);

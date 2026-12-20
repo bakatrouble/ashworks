@@ -1,4 +1,4 @@
-//! Stage-boundary snapshot tests (FLEX-326, R1): tokens / numbered
+//! Stage-boundary snapshot tests (R1): tokens / numbered
 //! AST / Lowering facts over every `tests/fabricated/**/*.as`.
 //!
 //! One test per tier so a stage regression localizes to a single

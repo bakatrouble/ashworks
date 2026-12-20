@@ -2,7 +2,7 @@
 //! files land where in a compile workdir, and the pure path/glob
 //! helpers behind the plan. Split from `corpus.rs` for the layout
 //! line cap; mirrored by `tests/collect_blessed.sh` and
-//! `tests/coverage/measure.sh` (see `docs/workflow/integration-multifile.md`).
+//! `tests/coverage/measure.sh`.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -14,7 +14,7 @@ use crate::corpus::Case;
 /// segment, `**` across segments) are staged beside the staged source
 /// at their source-relative path, or into `dest` (a directory relative
 /// to the staged source directory) when given. Composite skins
-/// (slice 7) stage sibling `.mxml` skin files this way — same-dir
+///  stage sibling `.mxml` skin files this way — same-dir
 /// globs land at their package path beside the main source and
 /// resolve through the workdir `sourcepath:.` root.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

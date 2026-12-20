@@ -1,4 +1,4 @@
-//! `collapse_debug` presentation rules (FLEX-326): scalar pretty-
+//! `collapse_debug` presentation rules: scalar pretty-
 //! Debug blocks join onto one line; anything else is verbatim.
 
 use golden_harness::stage_snapshot::{collapse_debug, render_tokens};
@@ -67,9 +67,8 @@ Stmt {
 
 #[test]
 fn token_literals_render_resolved_against_source() {
-    // FLEX-331 made literal payloads span-carried; the tokens tier
-    // resolves them against the source and keeps the pre-FLEX-331
-    // Debug shapes, so blessed goldens do not move.
+    //  made literal payloads span-carried; the tokens tier
+    // resolves them against the source and keeps the // Debug shapes, so blessed goldens do not move.
     let out = render_tokens("var r = /ab+c/gi; var s = \"x\\n\"; var n = 42;");
     assert!(
         out.contains("Regex { pattern: \"ab+c\", flags: \"gi\" }"),

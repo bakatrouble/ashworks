@@ -3,7 +3,7 @@
 //! 1-bit shape fill widths, 0-bit empty bounds rects) excuses a
 //! stored size equal to its Java-form length (NUL-terminated name,
 //! 2-bit fill widths, floored rects); anything else still diverges.
-//! Gap: `ls-v-font-embed-00` / `ls-v-mx-font-00` (FLEX-129 chain) —
+//! Gap: `ls-v-font-embed-00` / `ls-v-mx-font-00` (chain) —
 //! both decoded sides are identical (codes, metrics, shapes); only
 //! the three spellings above differ, 41 vs 44 bytes.
 

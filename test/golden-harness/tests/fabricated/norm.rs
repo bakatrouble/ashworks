@@ -233,7 +233,7 @@ fn mask_text_run(text: &str) -> String {
     // bless-side rule (css-media `mask_gen_names` `_Text` alternative,
     // as in golden-harness `normalize.rs`) widened to any positive
     // digit-run length (phase-out batch 2): optional single `_`,
-    // terminator in `["'.:\s,)]` — EOS and `]` never terminate, `\r`
+    // terminator in `["'.:\s)]` — EOS and `]` never terminate, `\r`
     // does (via `\s`). Blessed suffixes are Random draws (>=6 digits);
     // live suffixes are deterministic counters (`_Text0`, …).
     let mut res = String::with_capacity(text.len());
@@ -257,7 +257,7 @@ fn mask_text_run(text: &str) -> String {
 }
 
 fn is_text_boundary(next: Option<char>) -> bool {
-    // Python lookahead set ["'.:\s,)] with \s = ASCII whitespace; the
+    // Python lookahead set ["'.:\s)] with \s = ASCII whitespace; the
     // `.as["']` alternative is subsumed by '.'. EOS never matches.
     matches!(
         next,
@@ -357,7 +357,7 @@ mod tests {
             ("_Text1234567.x", "_Text<HASH>.x"),
             // Counter suffixes (live port) mask like draws; `]`/EOS
             // boundaries and double underscores stay unmasked (the
-            // lookahead requires a terminator char from ["'.:\s,)]
+            // lookahead requires a terminator char from ["'.:\s)]
             // after at most one `_`).
             ("v0_Text41855\"", "v0_Text<HASH>\""),
             ("x14_Text0\"", "x14_Text<HASH>\""),

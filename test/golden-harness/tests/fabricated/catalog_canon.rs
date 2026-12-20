@@ -4,7 +4,7 @@
 //! `link-swc/gen/common.py` `canon_catalog`), extracted from
 //! `json.rs` so both files stay under the layout limit.
 
-/// Normalize intra-tag catalog spacing (FLEX-32 genco
+/// Normalize intra-tag catalog spacing (genco
 /// respell, user decision 2026-12-16): Java `CatalogWriter`
 /// spellings — space before `=` in the declaration
 /// (`encoding ="utf-8"`), trailing space before `>` on start
@@ -269,7 +269,7 @@ mod tests {
         let canon = canon_catalog(text);
         // Sha tracks the Python reference generator twin
         // (`link-swc/gen/common.py` `canon_catalog`) on this
-        // input; it moved with the FLEX-32 tag-spacing mask
+        // input; it moved with the tag-spacing mask
         // (was 28c757b9… under the pre-respell spellings).
         assert_eq!(
             sha256_hex(canon.as_bytes()),
@@ -309,7 +309,7 @@ mod tests {
         assert_ne!(canon_catalog(a), canon_catalog(&moved));
     }
 
-    /// Tag-spacing mask (FLEX-32 genco respell): the Java
+    /// Tag-spacing mask (genco respell): the Java
     /// `CatalogWriter` spellings (`encoding ="utf-8"`, trailing
     /// space before `>` on `<script>`, double/triple spaces
     /// before `/>`, trailing space after `/>`) normalize equal

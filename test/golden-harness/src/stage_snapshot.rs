@@ -1,6 +1,4 @@
-//! Stage-boundary snapshots over the fabricated corpus (FLEX-326,
-//! item R1 of `docs/workflow/rascal-vs-flex-architecture.md` section
-//! 10; Rascal evidence section 3 there).
+//! Stage-boundary snapshots over the fabricated corpus.
 //!
 //! For every `tests/fabricated/**/*.as` file this renders three
 //! independent tiers, each blessed as its own golden file under
@@ -39,7 +37,7 @@
 //! tier snapshots the same `invalid-utf8 bytes=<n> sha256=<hex>`
 //! marker identifying the bytes.
 //!
-//! Tier isolation verified 2026-12-20 (FLEX-326 acceptance):
+//! Tier isolation verified 2026-12-20 (acceptance):
 //! forcing the EOF token's `newline_before` false fails only
 //! `stage_snapshot_tokens`; ast/facts stay green.
 //!

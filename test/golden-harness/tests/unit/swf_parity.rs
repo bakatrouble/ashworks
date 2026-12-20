@@ -310,7 +310,7 @@ fn swf_with_defines(defines: Vec<swf::Tag<'static>>) -> Vec<u8> {
 fn equal_name_sequence_define_permutation_is_allow_listed() {
     // A5 hidden inside an equal tag-name sequence: both streams read
     // [DefineShape, DefineShape], but the two shapes trade places
-    // (and ids) — the SWF-embed skin pattern (FLEX-278). Value-equal
+    // (and ids) — the SWF-embed skin pattern. Value-equal
     // multisets mask; the tag names alone never showed the swap.
     let red = swf::Color {
         r: 255,

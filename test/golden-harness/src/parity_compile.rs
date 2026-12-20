@@ -1,5 +1,5 @@
-//! One-compile staging for the blessed-case parity matrices
-//! (FLEX-311): stage a case per its corpus plan and run `mxmlc`
+//! One-compile staging for the blessed-case parity matrices:
+//! stage a case per its corpus plan and run `mxmlc`
 //! once with both `-output` and `-link-report`, returning both
 //! artifacts so the SWF comparison and the link-report comparison
 //! share a single subprocess compile per case.
@@ -7,7 +7,7 @@
 //! The target is passed relative to the scratch workdir (the SWF
 //! matrix's form): with an absolute target, ~100 pkg-staged skin
 //! cases derive different staged packages and their SWFs leave the
-//! pinned buckets (measured FLEX-311). The link report then spells
+//! pinned buckets (measured). The link report then spells
 //! staged script names relative (`name="Main.mxml"`) where the
 //! blessed reports store `<WORKDIR>/…` (collected with an absolute
 //! target); [`tally_link_report`] rewrites exactly the staged
@@ -95,7 +95,7 @@ fn stage_case_files(
 /// Stage `case` (per `corpus_case`'s plan) and compile it once with
 /// `-link-report` + `-output`; the target is passed relative to the
 /// scratch workdir and `-source-path+=` entries absolute, from the
-/// scratch workdir (the staging layout both matrices blessed with).
+/// scratch workdir (the staging layout both matrices blessed).
 #[must_use]
 pub fn compile_blessed_case(
     case: &str,

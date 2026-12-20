@@ -22,7 +22,7 @@ use std::borrow::Cow;
 ///   drive `C:/…` / `C:\…` prefix) as Java reconstructs from the
 ///   canonical source name (`BytecodeEmitter.java:146-174`), or the
 ///   literal `.` the port emits for a cwd-relativized `DebugFile`
-///   (FLEX-8 reproducible naming; same semantic slot as Java's
+///   (reproducible naming; same semantic slot as Java's
 ///   absolute cwd). The basename segment must be non-empty with no
 ///   separator, and every middle segment must be a non-empty relative
 ///   path fragment not starting with a separator. Plain paths (no
@@ -66,7 +66,7 @@ pub(crate) fn debug_path_split(s: &str) -> Option<(&str, &str)> {
 
 /// Split a plain source path into `(directory, basename)` at the
 /// last separator, narrowly: absolute (`/…` or drive prefix) with at
-/// least two separators, or cwd-relative (`./…`, the port's FLEX-8
+/// least two separators, or cwd-relative (`./…`, the port's
 /// reproducible `DebugFile` form; one leading separator suffices);
 /// no empty segments, no `;`, no ASCII whitespace/control, no `:`
 /// outside the drive prefix; basename non-empty, not `.`-led, ending

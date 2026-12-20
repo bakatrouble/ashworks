@@ -3,8 +3,8 @@
 //! stored size that differs only by the other MEDIUM day width
 //! (`Jan 1, 1970` 11 chars vs `Dec 17, 2026` 12 chars); any other
 //! delta, date shape, or multi-date payload still diverges. Gap:
-//! `ls-v-mx-debug-00` (FLEX-129) — the port stamps the reproducible
-//! epoch (FLEX-8) while the reference stamps the bless-day wall
+//! `ls-v-mx-debug-00` — the port stamps the reproducible
+//! epoch while the reference stamps the bless-day wall
 //! clock, so the raw tag-size compare flipped on the ambient
 //! `SOURCE_DATE_EPOCH` day width.
 

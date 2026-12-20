@@ -6,7 +6,7 @@
 # Every case exits 0 under both compilers (blessed spec.json /
 # fabricated fingerprint.json on the reference side; verified directly
 # on the port — cm-v-embedcss-00 and v08-primitives were dropped
-# because the port rejects them today, see docs/workflow/benchmarks.md).
+# because the port rejects them today).
 hello-world	blessed	apache-flex-sdk-4.16.1-src/frameworks/tests/basicTests/spark/views	HelloWorld.mxml
 mxml-button	blessed	apache-flex-sdk-4.16.1-src/frameworks/tests/basicTests/spark/views	ButtonTests.mxml
 css-theme	blessed	apache-flex-sdk-4.16.1-src/frameworks/tests/basicTests	BasicTests.css

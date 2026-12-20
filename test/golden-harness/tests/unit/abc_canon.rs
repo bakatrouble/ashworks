@@ -125,7 +125,7 @@ fn plain_debug_path_mask_positives() {
         first_hash("/tmp/aaa/Widget.as"),
         first_hash("/tmp/bbb-x/Widget.as")
     );
-    // Cwd-relative plain form (port FLEX-8 DebugFile) masks like the
+    // Cwd-relative plain form (port DebugFile) masks like the
     // absolute form.
     assert_eq!(
         first_hash("./pkg/Widget.as"),
@@ -186,7 +186,7 @@ fn plain_debug_path_mask_scoping_negatives() {
 #[test]
 fn debug_path_dot_dir_masks_like_absolute_workdir() {
     let hash = |s: &str| doabc_sha256(&with_first_string(s)).expect("vector parses");
-    // Port FLEX-8 cwd-relativized DebugFile uses dir segment "."; Java
+    // Port cwd-relativized DebugFile uses dir segment "."; Java
     // reconstructs an absolute dir (BytecodeEmitter.java:146-174). Same
     // workdir slot => same masked key, suffix stays exact.
     assert_eq!(

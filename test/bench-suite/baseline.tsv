@@ -3,8 +3,8 @@
 # host: desktop.local x86_64 Linux
 # invocation: cargo bench -p bench-suite --bench asc_parse --bench as3_lowering --bench abc_emit --bench abc_merge --bench linker_link --bench mxml -- --sample-size 20 --warm-up-time 1 --measurement-time 2 (bench-suite CI subset; no SDK source checkout, FLEX_HOME unset)
 # Regenerate with check-bench-regression.py --write-baseline;
-# compare with the same script (default mode). See
-# docs/workflow/benchmarks.md (CI regression gate).
+# compare with the same script (default mode; CI
+# regression gate).
 # bench	median_ns
 abc_emit/core_emit_program_abc_with_none/medium	102694.0
 abc_emit/emit_program/medium	102501.1

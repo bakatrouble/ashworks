@@ -207,7 +207,7 @@ fn fabricated_parity() {
     let root = workspace_root();
     let binary = find_binary(&root);
     let compc_binary = find_compc_binary(&root);
-    // Locate-only via the shared rule (FLEX-268); absent SDK keeps
+    // Locate-only via the shared rule; absent SDK keeps
     // the standard path as normalize root but logs the canonical skip.
     let flex_home = golden_harness::reference_sdk::reference_sdk_home_or_skip("fabricated_parity")
         .unwrap_or_else(|| {

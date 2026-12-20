@@ -1,4 +1,4 @@
-//! Shared reference-SDK location (FLEX-268): `$FLEX_HOME`, else
+//! Shared reference-SDK location: `$FLEX_HOME`, else
 //! `$HOME/Applications/apache-flex-sdk-4.16.1-bin`, never
 //! checkout-relative.
 

@@ -21,7 +21,7 @@ pub enum SizeMode {
     All,
     /// Mask `size=`/`optimizedsize=` everywhere (as3 `-debug` cases whose
     /// fingerprints were blessed with `mask_sizes`, and cases declaring
-    /// `link_sizes_masked` — see `docs/workflow/phaseout-rebless.md`).
+    /// `link_sizes_masked` —).
     Debug,
     /// css-media rule: mask sizes only inside `<script>` blocks that
     /// contain a masked `<HASH>` generated name.
@@ -33,7 +33,7 @@ pub enum SizeMode {
 #[must_use]
 pub fn canon_link(text: &str, work: &str, flex: &str, ws: &str, mode: SizeMode) -> String {
     let mut out = mask_paths(&mask_gen_names(text), work, flex, ws);
-    // S1 (FLEX-107): the port no longer absolutizes report source
+    // S1: the port no longer absolutizes report source
     // names (verbatim relative names), while the reference emits
     // cwd-absolutized ones. Strip the `<WORKDIR>/` prefix at
     // attribute-value starts so both spellings canon to the

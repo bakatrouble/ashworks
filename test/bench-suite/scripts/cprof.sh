@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# cprof.sh — compiler-profile harness (FLEX-266).
+# cprof.sh — compiler-profile harness.
 #
 # Runs a fixed workload set through the release CLIs with
 # `-benchmark -benchmark-compiler-details=5` (per-stage + per-source
@@ -40,9 +40,9 @@ while [ $# -gt 0 ]; do
 done
 
 [ -n "$BIN_DIR" ] || BIN_DIR="$REPO/target/release"
-FLEX_HOME=${FLEX_HOME:-/home/user/Applications/apache-flex-sdk-4.16.1-bin}
+FLEX_HOME=${FLEX_HOME:-"$HOME/Applications/apache-flex-sdk-4.16.1-bin"}
 REPO_SRC=${REPO_SRC:-$REPO/apache-flex-sdk-4.16.1-src}
-SDT_XFL=${SDT_XFL:-/home/user/tmp/sdt-roundtrip/SDT.xfl}
+SDT_XFL=${SDT_XFL:-"$HOME/tmp/sdt-roundtrip/SDT.xfl"}
 MXMLC="$BIN_DIR/ashworks-compat"
 COMPC="$BIN_DIR/ashworks-compat"
 FLEX="$BIN_DIR/flex"
@@ -121,17 +121,17 @@ printf 'package { public class LibA { public function LibA() {} public function 
 printf 'package { public class LibB { public function LibB() {} public function g():String { var a:LibA = new LibA(); return "" + a.f(); } } }\n' > "$_d/src/LibB.as"
 run_case compc-lib "$_d" lib.swc env FLEX_HOME="$FLEX_HOME" "$COMPC" compc --flexlib "$FLEX_HOME/frameworks" $BENCH -source-path+=src -include-sources src -output=lib.swc
 
-# sdt-xfl (modern flex build, FLEX-259 path; loose dir or .xfl archive)
+# sample-xfl (modern flex build; loose dir or .xfl archive)
 if [ -e "$SDT_XFL" ]; then
-  _d="$OUT/work/sdt-xfl"; rm -rf "$_d"; mkdir -p "$_d"
+  _d="$OUT/work/sample-xfl"; rm -rf "$_d"; mkdir -p "$_d"
   if [ -d "$SDT_XFL" ]; then
-    cp -R "$SDT_XFL" "$_d/SDT.xfl"
+    cp -R "$SDT_XFL" "$_d/Sample.xfl"
   else
-    cp "$SDT_XFL" "$_d/SDT.xfl"
+    cp "$SDT_XFL" "$_d/Sample.xfl"
   fi
-  run_case sdt-xfl "$_d" SDT.swf env FLEX_HOME="$FLEX_HOME" "$FLEX" build --flexlib "$FLEX_HOME/frameworks" --benchmark -o SDT.swf SDT.xfl
+  run_case sample-xfl "$_d" Sample.swf env FLEX_HOME="$FLEX_HOME" "$FLEX" build --flexlib "$FLEX_HOME/frameworks" --benchmark -o Sample.swf Sample.xfl
 else
-  echo "skip sdt-xfl: $SDT_XFL missing" >&2
+  echo "skip sample-xfl: $SDT_XFL missing" >&2
 fi
 
 python3 - "$OUT" "$FLEX_HOME" "$BIN_DIR" <<'PYEOF'

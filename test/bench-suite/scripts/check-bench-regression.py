@@ -79,8 +79,8 @@ def write_baseline(path: Path, current: dict, note: str) -> None:
         f"# host: {host}",
         f"# invocation: {note}",
         "# Regenerate with check-bench-regression.py --write-baseline;",
-        "# compare with the same script (default mode). See",
-        "# docs/workflow/benchmarks.md (CI regression gate).",
+        "# compare with the same script (default mode; CI",
+        "# regression gate).",
         "# bench\tmedian_ns",
     ]
     for bench_id in sorted(current):

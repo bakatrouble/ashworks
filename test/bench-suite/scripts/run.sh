@@ -8,15 +8,15 @@
 #   crates/bench-suite/scripts/run.sh [--reps N] [--warmup N]
 #                                     [--out DIR] [--only CASE]
 #
-# Env overrides: FLEX_HOME (default /home/user/Applications/apache-flex-sdk-4.16.1-bin),
+# Env overrides: FLEX_HOME (default $HOME/Applications/apache-flex-sdk-4.16.1-bin),
 #   PORT_BIN (default <repo>/target/release/ashworks-compat), SKIP_BUILD=1
 #   (reuse PORT_BIN as-is), BENCH_TIMEOUT_SECS (default 180 per run).
 #
 # Outputs (under --out, default /tmp/opencode/bench):
-#   runs.tsv      one row per timed run: case, tool, rep, exit, wall_s,
+#   runs.tsv one row per timed run: case, tool, rep, exit, wall_s,
 #                 rss_kb, swf_bytes (+ warmup rows, rep 0)
-#   summary.tsv   per case/tool: median/min/max wall, median/max RSS
-#   summary.json  same aggregates + run metadata (machine-readable)
+#   summary.tsv per case/tool: median/min/max wall, median/max RSS
+#   summary.json same aggregates + run metadata (machine-readable)
 #   logs/         combined stdout+stderr per run; work/ staged inputs
 #
 # Sequential by design (parallel runs would distort wall time). Plain
@@ -46,7 +46,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-FLEX_HOME=${FLEX_HOME:-/home/user/Applications/apache-flex-sdk-4.16.1-bin}
+FLEX_HOME=${FLEX_HOME:-"$HOME/Applications/apache-flex-sdk-4.16.1-bin"}
 PORT_BIN=${PORT_BIN:-$REPO/target/release/ashworks-compat}
 REF_BIN="$FLEX_HOME/bin/mxmlc"
 PLAYERGLOBAL_HOME=${PLAYERGLOBAL_HOME:-$FLEX_HOME/frameworks/libs/player}
@@ -70,7 +70,7 @@ printf "case\ttool\trep\tkind\texit\twall_s\trss_kb\tswf_bytes\n" > "$RUNS"
 
 # Case table: name<TAB>mode<TAB>srcdir<TAB>entry
 # mode=blessed: copy the single entry file from the SDK source tree.
-# mode=dir:     copy the whole fabricated case directory (minus *.json).
+# mode=dir: copy the whole fabricated case directory (minus *.json).
 CASES=$REPO/crates/bench-suite/scripts/cases.tsv
 if [ ! -f "$CASES" ]; then
   echo "missing case table: $CASES (see crates/bench-suite/scripts/cases.tsv)" >&2

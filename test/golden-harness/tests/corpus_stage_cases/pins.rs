@@ -3,7 +3,7 @@
 
 use golden_harness::corpus::Case;
 
-/// Composite skins (slice 7): `(case, root, sibs)` TSV; `sib:` stages `.mxml`s.
+/// Composite skins: `(case, root, sibs)` TSV; `sib:` stages `.mxml`s.
 const COMPOSITE_TSV: &str = "graphite-buttonbarlastbuttonskin\tsamples/themes/graphite/src\t\n\
 graphite-comboboxbuttonskin\tsamples/themes/graphite/src\t\n\
 graphite-hscrollbarskin\tsamples/themes/graphite/src\tHScrollBarThumbSkin.mxml,HScrollBarTrackSkin.mxml,ScrollBarLeftButtonSkin.mxml,ScrollBarRightButtonSkin.mxml\n\
@@ -60,7 +60,7 @@ graphite-scrubbarskin-normal\tsamples/themes/graphite/src\tScrubBarThumbSkin.mxm
 graphite-volumebarskin-normal\tsamples/themes/graphite/src\tMuteButtonSkin.mxml,VolumeBarThumbSkin.mxml,VolumeBarTrackSkin.mxml\n\
 ";
 
-/// Whether `name` is a slice-7 composite case ([`COMPOSITE_TSV`]).
+/// Whether `name` is a composite case ([`COMPOSITE_TSV`]).
 pub(super) fn is_composite_case(name: &str) -> bool {
     COMPOSITE_TSV.lines().any(|line| {
         line.strip_prefix(name)

@@ -2,7 +2,7 @@
 //!
 //! Corpus manifest: `tests/corpus.tsv` (single source of truth;
 //! `tests/collect_blessed.sh` reads it too). Tiers/kinds follow
-//! `docs/workflow/inventory-corpus.md` §8.
+//!
 
 use std::path::PathBuf;
 
@@ -94,7 +94,7 @@ pub fn corpus() -> Vec<Case> {
 ///
 /// Cargo test/nextest set `CARGO_MANIFEST_DIR` in the test-binary
 /// environment, so reflink-copied target dirs reuse binaries without
-/// stale compile-time-baked checkout paths (FLEX-262). Never bake
+/// stale compile-time-baked checkout paths. Never bake
 /// the manifest dir with the compile-time env macro in test code.
 /// Fallback for direct binary execution: nearest cwd ancestor
 /// holding a `Cargo.toml` (run from inside the package).

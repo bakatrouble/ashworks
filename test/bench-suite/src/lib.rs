@@ -199,7 +199,7 @@ pub const CATALOG_XML: &str = r#"<?xml version="1.0" encoding="utf-8"?>
   </files>
 </swc>"#;
 
-/// Binary SDK root: shared locator (FLEX-268), standard-path
+/// Binary SDK root: shared locator, standard-path
 /// fallback when absent (benches fall back to synthetic inputs).
 #[must_use]
 pub fn flex_home() -> PathBuf {

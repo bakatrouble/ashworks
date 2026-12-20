@@ -206,7 +206,7 @@ pub fn swf_tag_payloads(swf: &[u8]) -> Option<Vec<(u16, Vec<u8>)>> {
 /// (`MetadataConfiguration.java:121` `DateFormat.getDateInstance()
 /// .format(new Date())`, emitted at `:124`); the port stamps the
 /// reproducible epoch (`flex_linker::movie::metadata_xml` /
-/// `current_metadata_date`, FLEX-8), whose day width need not match
+/// `current_metadata_date`), whose day width need not match
 /// the bless day's. Fingerprints store no blessed Metadata bytes,
 /// so — like `SVG-SHAPE-SCALE` — acceptance is live-structure plus
 /// stored-size arithmetic only; any other delta, a non-MEDIUM date,

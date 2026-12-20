@@ -2,12 +2,12 @@
 //!
 //! Reference compiler: the **binary** Apache Flex SDK 4.16.1 at `$FLEX_HOME`
 //! (`bin/mxmlc` verified working) — never an ant build. See
-//! `docs/workflow/reference-build.md` §6/§7 and
-//! `docs/workflow/integration-matrix.md` for the coverage matrix.
+//! /§7 and
+//!  for the coverage matrix.
 //!
 //! Corpus manifest: `tests/corpus.tsv` (single source of truth; the corpus
 //! module parses it, `tests/collect_blessed.sh` reads it too). Tiers/kinds
-//! follow `docs/workflow/inventory-corpus.md` §8.
+//! follow
 //!
 //! Per case the reference tree holds:
 //! exit code (`spec.json`), normalized stdout/stderr (`stdout.txt`,

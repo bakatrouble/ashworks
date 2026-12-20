@@ -117,7 +117,7 @@ pub const ALLOWED_DIFFS: &[(&str, &str)] = &[
          equals the live size with the date re-rendered at the other MEDIUM width (11-char \
          `Jan 1, 1970` vs 12-char `Dec 17, 2026`). The reference stamps the bless-day wall \
          clock (`MetadataConfiguration.java:121` `DateFormat.getDateInstance().format(new \
-         Date())`, emitted at `:124`); the port stamps the reproducible epoch (FLEX-8, \
+         Date())`, emitted at `:124`); the port stamps the reproducible epoch (, \
          `flex_linker::movie::metadata_xml`), so the raw size flipped on the ambient \
          SOURCE_DATE_EPOCH day width. Comparator-only structural excuse like SVG-SHAPE-SCALE \
          (`swf::metadata_date_size_excused`): fingerprints store no blessed Metadata bytes, \
@@ -353,7 +353,7 @@ pub fn mask_assets_swf_source_hash(s: &str) -> String {
 /// ported: those hashes are deterministic content hashes and must stay
 /// sensitive); the port emits deterministic counters (`_Text0`, …), so
 /// short digit runs mask too. The digit run must end at the same
-/// terminator set as the Python lookahead `(?=\.as["']|["'.:\s,)])`;
+/// terminator set as the Python lookahead `(?=\.as["']|["'.:\s)])`;
 /// `]`/end-of-text boundaries and double underscores stay unmasked.
 fn mask_fxg_text_hashes(s: &str) -> String {
     let bytes = s.as_bytes();
@@ -384,7 +384,7 @@ fn mask_fxg_text_hashes(s: &str) -> String {
 
 fn fxg_text_boundary(rest: &str) -> bool {
     // Python lookahead: \.as["'] (redundant given '.' below, kept explicit)
-    // or one char of ["'.:\s,)] with \s = ASCII whitespace.
+    // or one char of ["'.:\s)] with \s = ASCII whitespace.
     if rest.starts_with(".as\"") || rest.starts_with(".as'") {
         return true;
     }
