@@ -4,7 +4,7 @@
 //! `${…}` shapes (good substitution regression coverage), plus the shared
 //! compiler key and the CLI-error parity key (same reference-run method as
 //! wave 1: `-Duser.language=<lang>` + `mxmlc_<locale>.jar` on the
-//! class path; see `docs/workflow/spike-l10n.md` §CLI parity).
+//! class path).
 
 use flex_localization::{
     ES_BUNDLE_COUNT, ES_ENTRY_COUNT, FR_BUNDLE_COUNT, FR_ENTRY_COUNT, IT_BUNDLE_COUNT,

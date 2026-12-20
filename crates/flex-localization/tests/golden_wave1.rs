@@ -3,7 +3,7 @@
 //!
 //! Reference parity: each `UnknownVariable` blessed literal below is the
 //! message body of the reference binary-SDK run
-//! (`docs/workflow/spike-l10n.md` §CLI parity):
+//! (CLI parity):
 //! ```sh
 //! export FLEX_HOME="$HOME/Applications/apache-flex-sdk-4.16.1-bin"
 //! java -Duser.language=de -Duser.country=DE -Xmx384m \
