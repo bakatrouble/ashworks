@@ -1,12 +1,12 @@
-//! The AS3 linter (FLEX-21 slices 2–5): Royale's default-enabled
-//! rule set over the slice-1 trivia/token layer plus
+//! The AS3 linter (slices 2–5): Royale's default-enabled
+//! rule set over the trivia/token layer plus
 //! `asc-frontend`'s parser AST, with Royale's
 //! `// @linter:off` / `// @linter:on` suppression directives
-//! (slice 3, `lint_suppress`), `aslint-config.xml` loading
-//! (slice 4, `lint_config`) and `ignore-parsing-problems`
-//! (slice 5, [`LintOptions::ignore_parsing_problems`]).
+//! (`lint_suppress`), `aslint-config.xml` loading
+//! (`lint_config`) and `ignore-parsing-problems`
+//! ([`LintOptions::ignore_parsing_problems`]).
 //!
-//! Audit summary (full table in `docs/workflow/formatter-linter.md`):
+//! Audit summary (full table):
 //! all eight default-enabled Royale rules are syntactic — Royale's
 //! own implementations are token visitors (`empty-statement`,
 //! `no-with`) or node visitors over syntactic node shapes (the
@@ -148,12 +148,12 @@ pub use crate::lint_rule_ids::LineCommentPosition;
 pub struct LintOptions {
     /// The active rule set.
     pub enabled: BTreeSet<RuleId>,
-    /// Royale's `ignore-parsing-problems` (slice 5): when `true`,
+    /// Royale's `ignore-parsing-problems`: when `true`,
     /// an unparseable source lints to an empty result instead of
     /// failing with [`ParseFailure`]. Default `false`, following
     /// Royale's code (`Configuration.java` field initializer)
     /// over its docs page, which claims `true` — see
-    /// `docs/workflow/formatter-linter.md` §7 addendum.
+    ///  addendum.
     pub ignore_parsing_problems: bool,
     /// Threshold for `max-params` (`None` = rule off unless
     /// also present in `enabled` via a bare `--enable`, which
@@ -320,7 +320,7 @@ impl ParseFailure {
 /// Lint one AS3 compilation unit. Fails with the first lex/parse
 /// diagnostic when the input does not parse (never a partial
 /// result), unless `opts.ignore_parsing_problems` is set — then
-/// an unparseable source returns an empty result (slice 5; no
+/// an unparseable source returns an empty result (no
 /// partial-AST linting, unlike Royale's repairing parser). On
 /// success returns every finding from the enabled rules that is
 /// not suppressed by a `// @linter:off` directive (see

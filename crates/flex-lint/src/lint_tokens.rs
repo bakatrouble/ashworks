@@ -10,8 +10,7 @@
 //! is the previous significant token by construction.
 //!
 //! Two deliberate refinements over a literal Royale port, both
-//! pinned by tests and documented in
-//! `docs/workflow/formatter-linter.md`:
+//! pinned by tests and documented below:
 //!
 //! - Semicolons inside parentheses are never empty statements:
 //!   in parseable AS3 they are `for`-header separators, and the

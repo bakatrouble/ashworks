@@ -1,4 +1,4 @@
-//! `vars-on-top` (FLEX-21 follow-up 2), mirroring
+//! `vars-on-top` , mirroring
 //! `VariablesOnTopRule`: a recursive walk of the scoped
 //! body where every variable reached after a non-variable
 //! node is flagged, with the `after` state threading out of

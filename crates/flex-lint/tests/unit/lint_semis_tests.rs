@@ -1,4 +1,4 @@
-//! `missing-semicolon` (FLEX-21 follow-up 8): Royale's
+//! `missing-semicolon`: Royale's
 //! grammar insertion sites reconstructed on AST+tokens.
 //! Positives pin Royale's exact positions (inserted token
 //! at the previous token's end); negatives pin the
@@ -8,7 +8,7 @@
 //! in the repo; the generated-code snapshots under
 //! `crates/flex-mxml/tests/snapshots` are pinned at their
 //! exact count (Adobe-generated semicolon-less style —
-//! grammar-true findings, dispositioned in the FU8 doc).
+//! grammar-true findings, dispositioned in the doc).
 
 use flex_lint::{Diagnostic, LintOptions, RuleId, lint_source};
 
@@ -256,7 +256,7 @@ fn corpus_sweep_zero_on_handwritten_exact_on_generated() {
     // +96 missing-semicolon findings (per-file decomposition
     // verified: admitted files sum to 96, pre-existing corpus
     // still totals 940). No formatter behavior change.
-    // 1036 -> 1187 at the FLEX-35 slice-8 admissions
+    // 1036 -> 1187 at the admissions
     // (21edecb0c): 40 theme skins admitted (corpus 258 -> 298)
     // — 80 new snapshot files contributing exactly +151
     // missing-semicolon findings (per-file decomposition

@@ -1,6 +1,6 @@
 //! AST-shape rules (see `formatter-linter.md` §6): walker
 //! state and definition-level hooks here; the `Visit`
-//! dispatch in `lint_walk` (FLEX-306 port from the hand
+//! dispatch in `lint_walk` (port from the hand
 //! recursion); checks in `lint_checks`, `lint_naming`,
 //! `lint_scope`, `lint_bodies`, `lint_vars`, `lint_docs`.
 //!
@@ -58,7 +58,7 @@ impl Ctx {
 }
 
 /// Diagnostic + formatter semicolon-site output sinks for
-/// one `lint_ast` walk (FU16 sinks are `None` on lint path).
+/// one `lint_ast` walk (sinks are `None` on lint path).
 pub(crate) struct LintSinks<'a> {
     pub out: &'a mut Vec<Diagnostic>,
     pub semi: Option<(&'a mut Vec<usize>, &'a mut Vec<usize>)>,
@@ -151,7 +151,7 @@ pub(crate) struct AstLinter<'a> {
     pub(crate) empty_braces: Vec<(Span, usize)>,
     /// Cursor into `empty_braces` (source-order consumption).
     pub(crate) brace_cursor: usize,
-    /// Formatter semicolon-site sinks (FU16); `None` on lint path.
+    /// Formatter semicolon-site sinks; `None` on lint path.
     pub(crate) semi_missing: Option<&'a mut Vec<usize>>,
     pub(crate) semi_explicit: Option<&'a mut Vec<usize>>,
     /// Declaration-scope contexts for the statements currently

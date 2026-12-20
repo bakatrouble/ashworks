@@ -2,7 +2,7 @@
 //! runners (`flex_format::format_run` and
 //! [`crate::lint_run`]): file-argument expansion, `--threads`
 //! resolution, and indexed parallel capture with ordered
-//! replay (FLEX-236).
+//! replay.
 //!
 //! The serial loops this replaces interleaved per-file work
 //! (read, parse/render, write to the shared stdout/stderr)
@@ -29,7 +29,7 @@
 //! capture+replay interleaved per file, so a `--write-files`
 //! rewrite is re-read by the next occurrence exactly as
 //! before this parallelization; that interleaved loop runs
-//! on the resolved pool with buffered writers (FLEX-253,
+//! on the resolved pool with buffered writers (
 //! [`serial_buffered`]). Every other case captures on the
 //! resolved pool (`threads == 1` = pool of one worker) and
 //! replays in argv order here — observably identical for
@@ -39,23 +39,23 @@ use std::collections::HashSet;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-/// Build a rayon pool with `threads` workers (FLEX-253: every
+/// Build a rayon pool with `threads` workers (every
 /// seam here executes on a pool executor — `1` = pool of one
 /// worker, tiny/empty inputs included; there is no sequential
 /// fallback path). Build failure panics immediately with a
 /// clear message — no retry, no fallback, no inline. This is
 /// the same seam contract `flex-sdk-cli::build_pool` had for
-/// these runners before the FLEX-301 extraction; it is local
+/// these runners before the extraction; it is local
 /// here because this crate must not depend on `flex-sdk-cli`.
 #[expect(
     clippy::expect_used,
-    reason = "FLEX-253: pool build failure is a hard internal error, never a retry or inline fallback"
+    reason = "pool build failure is a hard internal error, never a retry or inline fallback"
 )]
 fn build_pool(threads: usize) -> rayon::ThreadPool {
     rayon::ThreadPoolBuilder::new()
         .num_threads(threads)
         .build()
-        .expect("FLEX-253: thread pool build failed; refusing inline fallback")
+        .expect("thread pool build failed; refusing inline fallback")
 }
 
 /// Resolve pool threads for a seam at `len` items (`threads
@@ -108,7 +108,7 @@ pub fn has_duplicate_paths(files: &[PathBuf]) -> bool {
 /// duplicate paths (the rewrite/re-read interleave is
 /// semantic). Duplicate-free capture-all + ordered replay
 /// is observably identical to the interleaved loop (see
-/// the module doc). (FLEX-253: always pool, never inline;
+/// the module doc). (always pool, never inline;
 /// pool-build failure panics immediately.)
 pub fn indexed_parallel<T, F>(files: &[PathBuf], threads: usize, work: F) -> Option<Vec<T>>
 where
@@ -126,7 +126,7 @@ where
 }
 
 /// Run the interleaved capture+replay loop for duplicate
-/// paths on the resolved pool (FLEX-253: pool executor,
+/// paths on the resolved pool (pool executor,
 /// never the caller thread), buffering writer output in
 /// memory: `run_one` does one file's capture+replay
 /// (including any write-back) into the buffers and returns

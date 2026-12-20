@@ -1,4 +1,4 @@
-//! Declaration-scope rules (FLEX-21 follow-up 2):
+//! Declaration-scope rules:
 //! `no-any-type`, `missing-type`, `static-constants`,
 //! `no-dynamic-class`, and `missing-namespace`.
 //!

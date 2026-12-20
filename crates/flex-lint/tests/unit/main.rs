@@ -1,5 +1,5 @@
 //! Unit tests for `flex-lint` (public API only; moved with
-//! the linter code from `flex-sdk-cli` in FLEX-301).
+//! the linter code from `flex-sdk-cli`).
 
 #![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 

@@ -1,4 +1,4 @@
-//! Second non-default syntactic batch (FLEX-21 follow-up 2):
+//! Second non-default syntactic batch:
 //! body/scope rules — positives with exact positions,
 //! Royale-exclusion negatives, default-off guards, and
 //! suppression checks. Helpers mirror `lint_tests`.

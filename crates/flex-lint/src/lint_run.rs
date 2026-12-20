@@ -15,7 +15,7 @@
 //! CLI misuse, or fatal config). Diagnostics go to stdout,
 //! one per line as `path:line:column: rule: message`, in
 //! file input order then position order; fatal errors go to
-//! stderr. See `docs/workflow/formatter-linter.md`.
+//! stderr. See.
 
 use crate::lint::{Diagnostic, LintOptions, RuleId, lint_source};
 use crate::lint_config::{ConfigError, load_layered};
@@ -243,7 +243,7 @@ fn run_cli(
             fatal |= outcome.fatal;
         }
     } else {
-        // FLEX-253: interleaved loop on the resolved pool.
+        // interleaved loop on the resolved pool.
         let (out_buf, err_buf, found, fat) = serial_buffered(&files, threads, |path, out, err| {
             let outcome = capture_file(&opts, path).replay(out, err);
             (outcome.findings, outcome.fatal)

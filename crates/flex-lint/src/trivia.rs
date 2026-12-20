@@ -1,4 +1,4 @@
-//! The lossless trivia layer (FLEX-21 slice 1).
+//! The lossless trivia layer.
 //!
 //! `asc-parser`'s lexer drops comments and whitespace, but every
 //! token carries its byte span, so the dropped text is exactly the

@@ -1,4 +1,4 @@
-//! Function-body rules (FLEX-21 follow-ups 2 and 4):
+//! Function-body rules (follow-ups 2 and 4):
 //! `missing-constructor-super`, `override-super`,
 //! `no-constructor-return-type`, `max-params`, and
 //! `max-block-depth`. (`vars-on-top` lives in `lint_vars`.)

@@ -1,4 +1,4 @@
-//! Non-default syntactic subset rules (FLEX-21 follow-up):
+//! Non-default syntactic subset rules (follow-up):
 //! positive cases with exact positions, clean cases pinning
 //! each Royale rule's exclusions, default-off guards, and
 //! suppression checks. Helpers mirror `lint_tests`.

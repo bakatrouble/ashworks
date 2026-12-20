@@ -1,7 +1,7 @@
 //! Traversal core for the AST walker in `lint_ast` (split
 //! out for the 400-line cap; same `AstLinter` type): the
 //! `Visit` implementation dispatching to the rule hooks.
-//! Ported onto `asc_parser::visit::Visit` in FLEX-306
+//! Ported onto `asc_parser::visit::Visit` in
 //! (formerly the hand-written `stmt`/`expr` recursion); the
 //! declaration-scoped context the old `Ctx` parameter
 //! threaded is now the `ctx_stack` field (see `lint_ast`).

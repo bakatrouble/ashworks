@@ -1,4 +1,4 @@
-//! Trivia-layer rules (FLEX-21 follow-up 3): `empty-comment`,
+//! Trivia-layer rules: `empty-comment`,
 //! `missing-asdoc`, and `no-constructor-return-type` — exact
 //! positions/messages, Royale exclusions (incl. the
 //! `lines[0]` empty-ASDoc quirk), default-off guards, and

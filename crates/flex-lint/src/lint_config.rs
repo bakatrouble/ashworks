@@ -1,6 +1,6 @@
-//! `aslint-config.xml` loading (FLEX-21 slices 4–6): the
+//! `aslint-config.xml` loading (slices 4–6): the
 //! smallest faithful subset of Royale's configuration system
-//! (full audit: `docs/workflow/formatter-linter.md` §7).
+//! (full audit:).
 //!
 //! Royale's `Configurator` loads `-load-config` files, then a
 //! local `aslint-config.xml` against `user.dir` (unless
@@ -51,7 +51,7 @@ impl fmt::Display for ConfigError {
 impl std::error::Error for ConfigError {}
 
 /// Read, parse and validate one config file. Validation covers
-/// the in-file `<load-config>` references (slice 6): each must
+/// the in-file `<load-config>` references: each must
 /// resolve — relative refs against the including file's
 /// directory, mirroring `resolvePathStrict`'s context handling
 /// (a local file's context is null in Royale, i.e. `user.dir`,

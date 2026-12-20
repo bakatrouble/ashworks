@@ -1,4 +1,4 @@
-//! Semantic-shape rules (FLEX-21 follow-up 5), each
+//! Semantic-shape rules , each
 //! decidable on the walker layers without a `Resolver`:
 //! their Royale predicates are purely syntactic over node
 //! shapes, ancestor chains, and token ranges.

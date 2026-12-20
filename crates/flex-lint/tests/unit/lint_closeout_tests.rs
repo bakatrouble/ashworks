@@ -1,7 +1,7 @@
-//! Linter closeout pins (FU15): the default-enabled set
+//! Linter closeout pins: the default-enabled set
 //! transcribed from Royale's `Configuration.java`
 //! (`develop`, fields initialized `= true` — verified by
-//! grep over the fetched source at FU15), and the §6
+//! grep over the fetched source at), and the §6
 //! appendix table bound to `RuleId::ALL` by name+order.
 
 use flex_lint::{LintOptions, RuleId};

@@ -1,4 +1,4 @@
-//! MXML linting (FLEX-21 follow-up 7): Royale's two MXML
+//! MXML linting: Royale's two MXML
 //! tag rules over the roxmltree DOM (the same parse gate
 //! and lowering layer as `format_mxml`).
 //!
@@ -28,25 +28,25 @@
 //! Stricter-than-Royale gate: roxmltree refuses undeclared
 //! prefixes/non-XML entities wholesale (parse diagnostic).
 //!
-//! `<fx:Script>` contents (FU9/10): Royale's `MXMLLinter`
+//! `<fx:Script>` contents (/10): Royale's `MXMLLinter`
 //! wraps script texts in a synthesized AS file
 //! (`package{public class <file> extends <root>{...}}`,
 //! `@linter:off`/`on` markers per script) delegated to
 //! `ASLinter`. The port mirrors that per block: the
 //! wrapper class name is the file-name stem verbatim
-//! when a file name is known (FU11, as in Royale), else
+//! when a file name is known (as in Royale), else
 //! the sanitized root short name (port fallback), and
 //! findings remap to exact `.mxml`
 //! offsets; in-script directives are honored. Forms with
 //! exact maps lint: plain text, CDATA, entity-escaped
-//! text (FU10 per-byte decoded→source map; a diagnostic
+//! text (per-byte decoded→source map; a diagnostic
 //! on a decoded char lands on its entity's source start,
 //! one past it past the entity). Comment/PI/element
-//! children are pure gaps (FU13, Royale direct-text
+//! children are pure gaps (Royale direct-text
 //! concatenation); AS-parse-failing blocks emit one
 //! mapped parse-error diagnostic and siblings still
-//! lint (FU12; header/footer failures once per file at
-//! the first block's open-tag end, FU14; Royale reports
+//! lint (header/footer failures once per file at
+//! the first block's open-tag end; Royale reports
 //! all tokenization problems and still runs rules on
 //! the recovered AST — retained divergence).
 

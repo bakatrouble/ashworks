@@ -1,4 +1,4 @@
-//! `missing-asdoc` (FLEX-21 follow-up 3), mirroring
+//! `missing-asdoc` , mirroring
 //! `MissingASDocRule`: public declarations (class, interface,
 //! function definitions, variables — package scope and class
 //! members) must carry a non-empty ASDoc comment (`/** … */`)

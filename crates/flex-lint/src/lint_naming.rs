@@ -1,4 +1,4 @@
-//! Naming-pattern rules (FLEX-21 follow-up): `class-name`,
+//! Naming-pattern rules (follow-up): `class-name`,
 //! `interface-name`, `package-name`, `function-name`,
 //! `field-name`, and `constant-name`.
 //!

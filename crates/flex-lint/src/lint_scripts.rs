@@ -63,11 +63,11 @@ pub(crate) fn lint_scripts(
             Ok(diags) => diags,
             Err(failure) => {
                 // Royale reports synthesized-file problems and
-                // continues (FU12). Content-offset failures emit
+                // continues. Content-offset failures emit
                 // one mapped parse-error per block. Header/footer
                 // failures (e.g. an invalid wrapper class name)
                 // emit once per file at the first affected
-                // block's open-tag end (FU14; Royale synthesizes
+                // block's open-tag end (Royale synthesizes
                 // one file, so its multiplicity is per file).
                 if (base..=base + content.len()).contains(&failure.offset)
                     && let Some(src_off) = map_offset(&segments, base, failure.offset)

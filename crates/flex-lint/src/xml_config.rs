@@ -8,7 +8,7 @@
 //! per option element, `append` attribute validation,
 //! line-numbered fatal problems — so the quick-xml event
 //! loop, the line computation, and the `append` check are
-//! single-sourced here (FLEX-306). Each schema keeps its
+//! single-sourced here. Each schema keeps its
 //! own state machine (via [`ConfigXmlHandler`]) and its
 //! own error type/messages: the messages are part of the
 //! `aslint`/`asformat` CLI contract and differ between the
@@ -20,7 +20,7 @@
 //! (`Tracked` layering, different root/elements and error
 //! shapes), which neither Royale lint/format document
 //! matches. `asdoc`'s config already resolves through
-//! `flex-config` (FLEX-306 assessment).
+//! `flex-config` (assessment).
 
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::{Reader, XmlVersion};

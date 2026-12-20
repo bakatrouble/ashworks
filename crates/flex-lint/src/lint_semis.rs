@@ -1,4 +1,4 @@
-//! `missing-semicolon` (FLEX-21 follow-up 8): Royale's
+//! `missing-semicolon`: Royale's
 //! rule flags every *implicit* semicolon token its parser
 //! inserts (`MissingSemicolonRule`: token visitor firing
 //! on `isImplicit()` semicolons, message "Semicolon is
@@ -321,7 +321,7 @@ impl AstLinter<'_> {
     }
 }
 
-/// Formatter entry point (FU16): compute the grammar
+/// Formatter entry point: compute the grammar
 /// sites' missing-semicolon insertion offsets and
 /// explicit-semicolon offsets by walking the AST with
 /// recording sinks (diagnostics produced en route are

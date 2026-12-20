@@ -1,7 +1,7 @@
 //! Linter engine behaviour: per rule one positive case (exact
 //! rule, line, column, message) and clean cases chosen to pin
 //! the Royale semantics documented in
-//! `docs/workflow/formatter-linter.md` — including the shapes
+//!  — including the shapes
 //! Royale does *not* flag (parenthesized operands, numeric
 //! object keys, semicolons after `)`/`else`).
 
@@ -337,7 +337,7 @@ fn fabricated_corpus_lints_without_panic() {
         "fabricated corpus lint: {parsed} parsed, {refused} parse-error, {findings} findings"
     );
     // Same parse gate as the formatter's round-trip proof
-    // (114 parsed / 8 refused at slice-1 time).
+    // (114 parsed / 8 refused at time).
     assert!(parsed >= 100, "only {parsed} corpus files parse");
     assert!(refused >= 1, "corpus should include refusal cases");
 }

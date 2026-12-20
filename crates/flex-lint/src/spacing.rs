@@ -7,7 +7,7 @@
 //! that are safe in every context, and never merge two tokens into a
 //! different token. The cost is visible in unary expressions
 //! (`return - 1;`): harmless, valid, and idempotent, and documented
-//! as a slice-1 gap in `docs/workflow/formatter-linter.md`.
+//! as a gap in.
 
 use asc_parser::lexer::TokenKind;
 
@@ -31,12 +31,12 @@ pub struct PieceInfo<'a> {
     /// Last character of the piece text.
     pub last: Option<char>,
     /// True for a `;` token piece inside a for-header's
-    /// parens (FU18 for-semicolon spacing gate; set by the
+    /// parens (for-semicolon spacing gate; set by the
     /// lowering, which tracks the paren stack).
     pub for_semi: bool,
 }
 
-/// FU18 Royale spacing options (`FormatterSettings`
+/// Royale spacing options (`FormatterSettings`
 /// defaults: all true except anonymous-function).
 #[derive(Clone, Copy, Debug)]
 #[expect(
@@ -135,7 +135,7 @@ fn merge_danger(prev_last: char, cur_first: char) -> bool {
     )
 }
 
-/// FU18 option gates for the pairs Royale's
+/// option gates for the pairs Royale's
 /// `requiredSpace` sites govern; `None` = default rules.
 fn option_space(
     prev_kind: Option<&TokenKind>,
@@ -220,7 +220,7 @@ pub fn need_space(prev: &PieceInfo<'_>, cur: &PieceInfo<'_>, opts: &SpacingOptio
     {
         return false;
     }
-    // FU18 option gates (Royale `ASTokenFormatter`
+    // option gates (Royale `ASTokenFormatter`
     // requiredSpace sites), after the safety rules above
     // so gates can only remove the default space.
     if let Some(space) = option_space(prev_kind, cur_kind, prev.for_semi, *opts) {
