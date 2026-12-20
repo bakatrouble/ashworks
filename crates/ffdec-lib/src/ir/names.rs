@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Naming pass context (FLEX-275 §2A): resolves local
+//! Naming pass context (§2A): resolves local
 //! register names once per body from `LocalData`, owning
 //! the used-deobfuscations set here so printing never
 //! re-derives names, clones sets, or mutates the writer.
@@ -29,7 +29,7 @@ pub struct PrintCtx {
     /// Body dialect.
     pub dialect: Dialect,
     /// Temp indices marked as declarations by the final
-    /// handle pass (FLEX-282; set-temps in expression
+    /// handle pass (set-temps in expression
     /// position print the declaration form for these).
     pub temp_declarations: HashSet<i32>,
     /// Wrapped ABC (trait-declaration statement printing).

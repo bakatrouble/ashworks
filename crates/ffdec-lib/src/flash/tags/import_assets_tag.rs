@@ -2,7 +2,7 @@
 //! Port (core) of
 //! `com.jpexs.decompiler.flash.tags.ImportAssetsTag`
 //! (single-asset `imp` name segment landed
-//! FLEX-218 tags2 slice 3; SWF `None` printable
+//!  tags2; SWF `None` printable
 //! deviation — see `base::import_tag`).
 
 use std::collections::HashMap;

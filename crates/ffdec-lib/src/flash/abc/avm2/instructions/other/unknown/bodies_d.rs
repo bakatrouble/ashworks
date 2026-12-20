@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped InsBehavior bodies (set_property_late_ins, sweep_ins, verify_op_ins, verify_pass_ins, wb_ins) — FLEX-264 S5.
+//! Grouped InsBehavior bodies (set_property_late_ins, sweep_ins, verify_op_ins, verify_pass_ins, wb_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod set_property_late_ins {
@@ -47,7 +47,7 @@ pub mod set_property_late_ins {
         ) -> i32 {
             // Java `SetPropertyLateIns.java:55` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
-            // from aborting the whole body (FLEX-246).
+            // from aborting the whole body.
             0
         }
 
@@ -57,7 +57,7 @@ pub mod set_property_late_ins {
             _abc: Option<&abc::structured::Abc>,
         ) -> i32 {
             // Java `SetPropertyLateIns.java:60` throws UnsupportedOperationException
-            // (UNKNOWN_STACK); see `stack_pop_count` (FLEX-246).
+            // (UNKNOWN_STACK); see `stack_pop_count`.
             0
         }
     }
@@ -108,7 +108,7 @@ pub mod sweep_ins {
         ) -> i32 {
             // Java `SweepIns.java:56` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
-            // from aborting the whole body (FLEX-246).
+            // from aborting the whole body.
             0
         }
 
@@ -118,7 +118,7 @@ pub mod sweep_ins {
             _abc: Option<&abc::structured::Abc>,
         ) -> i32 {
             // Java `SweepIns.java:61` throws UnsupportedOperationException
-            // (UNKNOWN_STACK); see `stack_pop_count` (FLEX-246).
+            // (UNKNOWN_STACK); see `stack_pop_count`.
             0
         }
     }
@@ -169,7 +169,7 @@ pub mod verify_op_ins {
         ) -> i32 {
             // Java `VerifyOpIns.java:56` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
-            // from aborting the whole body (FLEX-246).
+            // from aborting the whole body.
             0
         }
 
@@ -179,7 +179,7 @@ pub mod verify_op_ins {
             _abc: Option<&abc::structured::Abc>,
         ) -> i32 {
             // Java `VerifyOpIns.java:61` throws UnsupportedOperationException
-            // (UNKNOWN_STACK); see `stack_pop_count` (FLEX-246).
+            // (UNKNOWN_STACK); see `stack_pop_count`.
             0
         }
     }
@@ -230,7 +230,7 @@ pub mod verify_pass_ins {
         ) -> i32 {
             // Java `VerifyPassIns.java:56` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
-            // from aborting the whole body (FLEX-246).
+            // from aborting the whole body.
             0
         }
 
@@ -240,7 +240,7 @@ pub mod verify_pass_ins {
             _abc: Option<&abc::structured::Abc>,
         ) -> i32 {
             // Java `VerifyPassIns.java:61` throws UnsupportedOperationException
-            // (UNKNOWN_STACK); see `stack_pop_count` (FLEX-246).
+            // (UNKNOWN_STACK); see `stack_pop_count`.
             0
         }
     }
@@ -291,7 +291,7 @@ pub mod wb_ins {
         ) -> i32 {
             // Java `WbIns.java:56` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
-            // from aborting the whole body (FLEX-246).
+            // from aborting the whole body.
             0
         }
 
@@ -301,7 +301,7 @@ pub mod wb_ins {
             _abc: Option<&abc::structured::Abc>,
         ) -> i32 {
             // Java `WbIns.java:61` throws UnsupportedOperationException
-            // (UNKNOWN_STACK); see `stack_pop_count` (FLEX-246).
+            // (UNKNOWN_STACK); see `stack_pop_count`.
             0
         }
     }

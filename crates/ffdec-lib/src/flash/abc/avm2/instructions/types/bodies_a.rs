@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped InsBehavior bodies (apply_type_ins, as_type_ins, as_type_late_ins, coerce_a_ins) — FLEX-264 S5.
+//! Grouped InsBehavior bodies (apply_type_ins, as_type_ins, as_type_late_ins, coerce_a_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod apply_type_ins {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `swf5/ActionWith.java` (split of the
 //! `swf5` package module's `field` file for the
-//! <400-line layout gate; mapping in the port map).
+//! <400-line layout limit; mapping in the port map).
 
 use std::any::Any;
 use std::rc::Rc;

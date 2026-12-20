@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6b tests: generated instruction-definition table
+//! Generated instruction-definition table
 //! (spot checks against the Java table + in-tree abc operand
 //! layouts), instruction-set preference building, and
 //! `Avm2Instruction` byte length / branch classification.

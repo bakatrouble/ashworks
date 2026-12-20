@@ -152,7 +152,7 @@ impl Graph {
                 }
                 if part_reachable.is_none() {
                     // Transitive closure when available
-                    // (FLEX-257); identical bit set to the
+                    //; identical bit set to the
                     // `getReachableParts` walk below.
                     part_reachable = Some(
                         self.closure_reachable_bits(

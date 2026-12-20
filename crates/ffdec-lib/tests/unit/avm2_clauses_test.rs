@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6c-12 tests: clauses package (Declaration/
+//! Clauses package (Declaration/
 //! Exception/Filter/ForIn/ForEachIn/Try), SetType and
 //! Assignment traits, must_stay_intact1.
 

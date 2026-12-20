@@ -12,7 +12,7 @@
 //! - Trait `convert()` pre-pass runs in
 //!   `convert_pack` (scratch writer, shared
 //!   `ConvertData`) before printing, as Java's
-//!   `NulWriter` pass (landed FLEX-229 slice 3b;
+//!   `NulWriter` pass (landed;
 //!   deviations: per-trait fresh fqn lists match
 //!   upstream, but the parallel convert task
 //!   fan-out stays sequential here).

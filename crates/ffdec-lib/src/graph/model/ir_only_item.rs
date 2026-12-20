@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! IR-only stack value carrier (FLEX-282 step-7 flip):
+//! IR-only stack value carrier (step-7 flip):
 //! flipped print handlers push computation results
 //! (ternar/short-circuit) onto the translate stack as
 //! IR expressions; instruction handlers still consume

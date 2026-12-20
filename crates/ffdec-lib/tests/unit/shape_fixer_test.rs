@@ -1,7 +1,7 @@
-//! Slice-7 tests: `ShapeFixer` pipeline
+//! `ShapeFixer` pipeline
 //! (crossing splits in sweep + old detectors,
 //! tiny-loop removal, morph hook integration)
-//! (FLEX-157 lane=shapefix).
+//! .
 
 use ffdec_lib::flash::math::bezier_edge::BezierEdge;
 use ffdec_lib::flash::types::fill_style::FillStyle;

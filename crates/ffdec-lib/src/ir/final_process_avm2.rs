@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! AVM2 `finalProcess` on the IR (FLEX-282 D3): port of
+//! AVM2 `finalProcess` on the IR (D3): port of
 //! Java `AVM2Graph.finalProcess` orchestration
 //! (enumeration re-check, switch merge, level-0 trims,
 //! HasNext-if conversion) ending with the base segment;

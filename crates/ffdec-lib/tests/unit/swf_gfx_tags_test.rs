@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-37 tests: GFX profile tags (1000-1009).
+//! GFX profile tags (1000-1009).
 
 use std::sync::Arc;
 

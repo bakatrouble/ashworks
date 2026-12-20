@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-33 tests: DefineEditText.
+//! DefineEditText.
 
 use std::collections::HashSet;
 use std::sync::Arc;

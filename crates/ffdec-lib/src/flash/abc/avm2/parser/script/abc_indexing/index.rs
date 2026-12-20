@@ -11,7 +11,7 @@ use super::types::{ClassDefKey, ClassIndexRec, PropertyDef, PropertyNsDef, Trait
 
 /// ABC index (Java `AbcIndexing`).
 ///
-/// FLEX-265: shared-inner storage — `Clone` is an
+/// shared-inner storage — `Clone` is an
 /// `Rc` clone (Java shares the one index object;
 /// the port previously deep-cloned every map per
 /// body conversion, `Rc::new(abc_index.clone())`

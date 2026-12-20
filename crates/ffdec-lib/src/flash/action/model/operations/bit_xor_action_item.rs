@@ -2,7 +2,7 @@
 //! Port of
 //! `com.jpexs.decompiler.flash.action.model.operations.BitXorActionItem`
 //! (split of the `operations` package module for the
-//! <400-line layout gate; mapping in the port map;
+//! <400-line layout limit; mapping in the port map;
 //! `toSource` and missing-result stance as in
 //! `arithmetic`).
 

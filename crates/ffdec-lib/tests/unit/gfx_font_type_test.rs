@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-43 tests: GFxInputStream readers,
+//! GFxInputStream readers,
 //! EdgeType unpacking, FontType parsing, and
 //! DefineCompactedFont integration.
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! JpegFixer port (FLEX-220 tags2 slice 13;
+//! JpegFixer port (tags2 slice 13;
 //! Java `helpers/JpegFixer.java:36-171`).
 
 use ffdec_lib::flash::helpers::jpeg_fixer::{fix_jpeg, marker_has_length};

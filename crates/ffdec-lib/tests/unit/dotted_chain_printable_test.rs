@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-93 tests: `DottedChain` printable forms
+//! `DottedChain` printable forms
 //! (parsePrintable/toPrintableString/toFilePath)
 //! and `TypeItem.appendTo` printable escaping.
 

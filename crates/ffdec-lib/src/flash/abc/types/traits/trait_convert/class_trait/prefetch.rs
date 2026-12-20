@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Parallel class method-body prefetch split from `class_body`
-//! (layout gate).
+//! (layout limit).
 
 use std::rc::Rc;
 

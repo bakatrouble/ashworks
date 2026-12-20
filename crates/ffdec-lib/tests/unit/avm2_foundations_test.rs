@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6a tests: `NumberContext` packing/defaults,
+//! `NumberContext` packing/defaults,
 //! `LocalDataArea` clear/debug, `AVM2FinalProcessLocalData`
 //! usage lookup, and the AVM2 dialect basics.
 

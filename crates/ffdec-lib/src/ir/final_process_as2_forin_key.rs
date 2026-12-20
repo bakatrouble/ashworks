@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! `structureCopiedEnumerationKey` on the IR
-//! (FLEX-282 AS2 boundary): the copied-key
+//! (AS2 boundary): the copied-key
 //! enumeration loop shape (enumerate + true-while
 //! with register-copied key assignment + drain
 //! while) folds into one AS2 for-in statement.

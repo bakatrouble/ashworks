@@ -2,7 +2,7 @@
 //! URI encode/decode family of
 //! `com.jpexs.decompiler.flash.ecma.EcmaScript`
 //! (EcmaScript.java:738-866), split from `ecma_script`
-//! for the <400-line layout gate. Upstream quirks are
+//! for the <400-line layout limit. Upstream quirks are
 //! preserved verbatim and cited: `customDecode` never
 //! writes non-`%` characters to its output buffer, and
 //! its multibyte branch is unreachable because the

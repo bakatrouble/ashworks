@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6d-11 tests: other/ package root behaviors
+//! Other/ package root behaviors
 //! (SetProperty/SetSlot land in 6d-12).
 
 use std::rc::Rc;

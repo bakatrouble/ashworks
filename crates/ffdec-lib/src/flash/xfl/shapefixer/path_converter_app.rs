@@ -28,9 +28,9 @@ fn format_decimal_2(value: f64) -> String {
     }
 }
 
-/// Strips ` *<Edge .* edges="` prefixes up to
+/// Strips ` *<Edge.* edges="` prefixes up to
 /// the last ` edges="` on each line (Java
-/// `replaceAll(" *<Edge .* edges=\\"", "")`).
+/// `replaceAll(" *<Edge.* edges=\\"", "")`).
 fn strip_edge_prefixes(text: &str) -> String {
     let mut result = String::with_capacity(text.len());
     let bytes = text.as_bytes();

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! IR dual-carry helpers for `InsTranslateCtx` (FLEX-275
+//! IR dual-carry helpers for `InsTranslateCtx` (
 //! S3; split of `ins_behavior::mod`).
 
 use crate::flash::abc::avm2::model::null_coalesce_avm2_item::NullCoalesceAvm2Item;
@@ -154,7 +154,7 @@ impl InsTranslateCtx<'_> {
     }
 
     /// Pops an operand as (old item, IR) for flipped
-    /// producers (FLEX-275 S3): recorded IR when present,
+    /// producers: recorded IR when present,
     /// else converts the popped old item on demand with
     /// this stack's converter state carried across pops.
     #[expect(

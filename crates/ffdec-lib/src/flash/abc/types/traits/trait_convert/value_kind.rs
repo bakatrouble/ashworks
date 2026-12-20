@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! `ValueKind` AS rendering and namespace-kind
 //! classification (split of `trait_convert` for
-//! the layout gate).
+//! the layout limit).
 
 use abc::structured::Abc;
 

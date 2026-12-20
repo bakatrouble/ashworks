@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Switch scrutinee temp fold of `AVM2Graph.finalProcess`
-//! on the IR (FLEX-282 seam-2 port; split of
-//! `final_process_avm2_switch` for the layout gate):
+//! on the IR (seam-2 port; split of
+//! `final_process_avm2_switch` for the layout limit):
 //! Java `checkSwitch` — a set-local whose only remaining
 //! read is the following switch scrutinee folds into it.
 

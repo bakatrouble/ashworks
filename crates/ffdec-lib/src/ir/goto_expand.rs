@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Goto expansion on the IR (FLEX-282 step 6a):
+//! Goto expansion on the IR (step 6a):
 //! port of Java `Graph.expandGotos`
 //! (Graph.java:3162): a trailing goto with
 //! resolved targets becomes its label plus the

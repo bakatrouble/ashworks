@@ -73,7 +73,7 @@ pub struct Swf {
     /// module).
     pub(crate) obfuscated_identifiers: std::sync::RwLock<Vec<(String, String)>>,
     /// Lazily computed cyclic sprite character ids
-    /// (FLEX-271: `build_timeline` runs per symbol on
+    /// (`build_timeline` runs per symbol on
     /// the conversion pool, so the whole-SWF cyclic
     /// scan must be computed once per `Swf`, not per
     /// timeline build). Computed from `tags` on first

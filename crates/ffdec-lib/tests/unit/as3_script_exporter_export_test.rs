@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! AS3 whole-SWF script export tests split
 //! from `as3_script_exporter_test` for the
-//! layout gate: pack files, duplicate-name
+//! layout limit: pack files, duplicate-name
 //! suffixes, single-file mode, and dispatch
 //! emptiness. (The threads-invariance test was
-//! cut by FLEX-261: seq-vs-par output equality.)
+//! output equality is not repeated here.)
 
 use ffdec_lib::flash::exporters::script::as3_script_exporter::{
     export_action_script, export_action_script3,

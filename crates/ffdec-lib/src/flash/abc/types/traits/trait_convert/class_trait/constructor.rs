@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Constructor printing split from `class_body` (layout gate).
+//! Constructor printing split from `class_body` (layout limit).
 
 use std::collections::HashSet;
 use std::rc::Rc;

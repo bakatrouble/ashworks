@@ -2,7 +2,7 @@
 //! Multiname-to-type conversion for `AbcIndexing`
 //! (Java static `multinameToType` plus the private
 //! trait-type helpers; split of `types` for the
-//! layout gate — see `super` module doc).
+//! layout limit — see `super` module doc).
 
 use std::collections::HashSet;
 

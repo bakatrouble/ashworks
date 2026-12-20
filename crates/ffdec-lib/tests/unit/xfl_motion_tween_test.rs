@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Motion-object tween fitting tests
-//! (lane=xfl slice E; split from
-//! xfl_tween_detector_test for the layout cap).
+//! Motion-object tween fitting tests (split from
+//! `xfl_tween_detector_test` to keep the file under
+//! the layout limit).
 
 use std::collections::{HashMap, HashSet};
 

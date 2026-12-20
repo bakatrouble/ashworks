@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-226 regression tests: AS3 pack rendering
+//!  regression tests: AS3 pack rendering
 //! (imports inside `package{}`, no stray `!`,
 //! synthesized `[Embed(...)]` class headers).
 //! Java references: ScriptPack.java:359-407,

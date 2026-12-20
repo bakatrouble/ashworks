@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! `STRING`-state scanning for the pcode lexer (split of
-//! `flasm_lexer` for the <400-line layout gate;
+//! `flasm_lexer` for the <400-line layout limit;
 //! `.flex:192-223` rules; see `super` module doc).
 
 use super::super::action_parse_exception::ActionParseException;

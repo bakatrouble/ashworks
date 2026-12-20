@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Parallel method-body pre-render for script export (FLEX-275 S3
+//! Parallel method-body pre-render for script export (
 //! perf work): on the batch pool each class method body converts
 //! and renders to text on a worker (graph items stay worker-local,
 //! only `String` leaves the worker); the pre-pass and print pass

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Optional handlers of `ABCWalker`
 //! (ABCWalker.java:116-196; split of the `walker`
-//! module for the layout gate).
+//! module for the layout limit).
 
 use std::collections::HashSet;
 use std::hash::BuildHasher;

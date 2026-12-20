@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-5a tests: flash locals (`FinalProcessLocalData`,
+//! Flash locals (`FinalProcessLocalData`,
 //! `SourceGeneratorLocalData`), `CodeFormatting`, `NamespaceItem`
 //! core, `ParenthesisItem`, and the `GraphTargetItem`
 //! `getNeededSources` / recursive-visit / `toSource` defaults

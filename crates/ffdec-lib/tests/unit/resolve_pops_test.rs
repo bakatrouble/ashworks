@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-282 divergence-record tests for IR pop
+//!  divergence-record tests for IR pop
 //! resolution (lead ruling 2026-12-19: accept
 //! IR=Java; see `ir::resolve_pops` module doc).
 
@@ -11,7 +11,7 @@ fn lit_bool(v: bool) -> ffdec_lib::ir::ExprRef {
 
 #[test]
 fn resolve_pops_assigns_pop_in_set_property_target() {
-    // FLEX-282 divergence record A1 (lead ruling
+    //  divergence record A1 (lead ruling
     // 2026-12-19): Java assigns by identity
     // (Graph.java:1650-1654); a pop nested as a
     // set-property target resolves (the legacy Rust
@@ -125,7 +125,7 @@ fn resolve_pops_assigns_pops_in_call_receiver_and_args() {
 
 #[test]
 fn resolve_pops_can_move_rejects_side_effecting_pushed_value() {
-    // FLEX-282 divergence record A2 (lead ruling
+    //  divergence record A2 (lead ruling
     // 2026-12-19): Java's base hasSideEffect ORs
     // children (GraphTargetItem.java:630-644) and
     // TemporaryItem delegates to its value

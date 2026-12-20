@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Constant-branch folding driver (split from
-//! `simple_old` mod for the layout gate;
-//! FLEX-265): Java `removeObfuscationIfs`
+//! `simple_old` mod for the layout limit;
+//!): Java `removeObfuscationIfs`
 //! driver loop over `execute_instructions`.
 
 use std::collections::{HashMap, HashSet};
@@ -83,7 +83,7 @@ pub fn remove_obfuscation_ifs(
     loop {
         let mut i = 0_usize;
         while i < replacements.code_ref().code.len() {
-            // FLEX-265: borrow first (no per-start
+            // borrow first (no per-start
             // instruction clone on skipped starts).
             let (ins_code, is_inline_setlocal, static_hit) = {
                 let ins = &replacements.code_ref().code[i];
@@ -110,7 +110,7 @@ pub fn remove_obfuscation_ifs(
             // then breaks when the instruction is not in
             // the ok set — with no replacements recorded.
             // Java runs those starts too; skipping them
-            // here is output-identical (FLEX-265).
+            // here is output-identical.
             if !branch::is_ok_code(ins_code) && !is_inline_setlocal && !static_hit {
                 i += 1;
                 continue;

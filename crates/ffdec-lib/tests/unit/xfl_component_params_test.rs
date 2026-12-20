@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! AS3 component initializer consumption in the
-//! converter (FLEX-157 lane=xfl, FLEX-219 L502):
+//! converter (L502):
 //! `InitializerAnalysis` preselection (blocked
 //! classes filtered) + post-pass parameter values
 //! (`convertInstances` parameters). Fixture builders

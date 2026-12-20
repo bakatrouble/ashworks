@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Per-package behavior enum (FLEX-264 S5): one variant per Java `*Ins`
+//! Per-package behavior enum: one variant per Java `*Ins`
 //! class in `other/floatsupport`; dispatch delegates to the grouped body modules.
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;

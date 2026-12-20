@@ -4,7 +4,7 @@
 //! (opcode `0xA4`, read only under the Castle
 //! Crashers profile — see the `castlecrashers` module
 //! doc for the reader seam; the `FlasmLexer`
-//! constructor is deferred with the pcode lane).
+//! constructor is deferred with the pcode parser).
 
 use std::any::Any;
 

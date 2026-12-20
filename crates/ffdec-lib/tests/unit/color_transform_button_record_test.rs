@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! ColorTransform apply + BUTTONRECORD
-//! conversions (FLEX-218 tags2 slice 8; Java
+//! conversions (tags2; Java
 //! `Filtering.colorEffect` Filtering.java:634-646,
 //! `ColorTransform.apply` ColorTransform.java:64-113,
 //! `BUTTONRECORD.fromPlaceObject/toPlaceObject`

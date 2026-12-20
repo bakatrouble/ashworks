@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-251 tests: heuristic local variable
+//!  tests: heuristic local variable
 //! naming (engine rules + collisions on
 //! synthetic bodies, flag-off invariance).
 

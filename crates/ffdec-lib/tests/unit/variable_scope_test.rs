@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-76 tests: parser/script `VariableActionItem`,
+//! Parser/script `VariableActionItem`,
 //! `As2ClassMemberScope::for_function` + `VariableActionItem`
 //! path roots, and `ClassActionItem` uninitialized-var
 //! detection through `this.*` variable items.

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-9 tests: `CodeStats.toString` printer
+//! `CodeStats.toString` printer
 //! (header line, per-instruction evaluation-order
 //! quirk, signed delta formatting, empty stats).
 

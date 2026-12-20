@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Settings-carrying parallel batch pack rendering
 //! (split from `batch` for the file-size cap;
-//! FLEX-157 lane=xfl perf insert): exporter-shaped
+//!  perf insert): exporter-shaped
 //! rendering (settings-seeded `ConvertData`,
 //! shared-snapshot indexing, exporter tails) with
 //! index-ordered outcomes identical to the
@@ -57,9 +57,9 @@ pub struct BatchPackSettings {
     /// seeded into `ConvertData.embed_lines`).
     pub embed_lines: HashMap<String, Vec<String>>,
     /// Heuristic local variable naming
-    /// (FLEX-251 port extension; default false).
+    /// (port extension; default false).
     pub heuristic_local_names: bool,
-    /// Deobfuscation level (FLEX-256; `None`
+    /// Deobfuscation level (`None`
     /// = Java `autoDeobfuscate=false`).
     /// Seeds `ConvertData.deobfuscation_mode`
     /// (`DeobfuscationLevel.level()`).

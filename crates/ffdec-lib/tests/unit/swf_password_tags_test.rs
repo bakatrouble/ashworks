@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-38 tests: `MD5Crypt` known answers
+//! `MD5Crypt` known answers
 //! and the `PasswordTag` implementations.
 
 use ffdec_lib::flash::helpers::md5_crypt::{

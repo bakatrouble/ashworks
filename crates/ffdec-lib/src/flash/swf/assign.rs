@@ -4,7 +4,7 @@
 //! SWF.java:1786, `assignExportNamesToSymbols`
 //! :2817, `assignClassesToSymbols` :2852,
 //! `getExportName` :1387), split from `save`
-//! for the layout gate. Imported mappings seed
+//! for the layout limit. Imported mappings seed
 //! empty (see `save` module doc).
 
 use std::collections::{HashMap, HashSet};

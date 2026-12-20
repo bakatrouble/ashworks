@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Per-package behavior enum (FLEX-264 S5) for `SetPropertyIns` and
+//! Per-package behavior enum for `SetPropertyIns` and
 //! `InitPropertyIns`. Bodies stay in their existing modules (this package
 //! has helper submodules that share them); the enum delegates by opcode.
 

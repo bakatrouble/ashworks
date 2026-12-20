@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-45 tests: MethodBody local register
+//! MethodBody local register
 //! names, invalid-operand marking, and the
 //! `toSource` AS entry point.
 

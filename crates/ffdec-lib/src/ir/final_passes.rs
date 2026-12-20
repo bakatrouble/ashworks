@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Final statement passes on the IR (FLEX-282, cut moved
+//! Final statement passes on the IR (cut moved
 //! before the last legacy passes of `Graph.translate`):
 //! `removeUnreachableCommands` (`Graph.java:1579`),
 //! `removeUnreadSetTemporaries` (`Graph.java:1730`) and
@@ -219,7 +219,7 @@ fn remove_unread_with_read(
         // Java checks the read set first and short-circuits;
         // evaluating side effects for every temp
         // unconditionally is exponential over dup-shared
-        // subtrees (FLEX-250 note in the legacy port).
+        // subtrees (note in the legacy port).
         let removed = match &stmts[idx] {
             Stmt::TempAssign {
                 index,

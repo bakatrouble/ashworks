@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! `popFromOutput` over IR storage nodes (split of
-//! `translate_stack::output`; FLEX-275 S3 storage flip).
+//! `translate_stack::output`; storage flip).
 //! Classification matches [`NodeKind`], not repeated
 //! `dyn GraphTargetItem` downcasts.
 

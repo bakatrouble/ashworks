@@ -6,7 +6,7 @@
 //! `profile` module doc for the reader seam).
 //!
 //! Documented deviations: `FlasmLexer` constructors
-//! deferred with the pcode parser lane; byte
+//! deferred with the pcode parser; byte
 //! serialization (`getContentBytes`) deferred
 //! port-wide (content lengths ported); a generic
 //! Java-`null` value field (`readSingleValue` on an
@@ -55,7 +55,7 @@ pub use to_boolean::ActionToBoolean;
 /// switch shared by PushGetVariable/PushDefineLocal):
 /// type 0 = string, 8 = constant index (UI8), 9 =
 /// constant index (UI16); anything else is a typed
-/// stream error (FLEX-240, was a panic).
+/// stream error (was a panic).
 pub(super) fn read_name(sis: &mut SwfInputStream<'_>) -> Result<PushValue, EndOfStreamException> {
     let value_type = sis.read_ui8()?;
     match value_type {

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Tag-serialization lane (FLEX-157, lane=tags):
+//! Tag serialization:
 //! SWF-level save path — `Swf::save_to` byte
 //! round-trips (none/zlib/lzma/gfx),
 //! `checkInvalidSprites`, and export/class

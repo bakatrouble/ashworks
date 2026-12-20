@@ -73,7 +73,7 @@ pub(super) fn is_morph_tag(tag: &ResolvedTag) -> bool {
 
 /// Morph endpoint shape at ratio 65535 with
 /// its paints() shape number (Java
-/// `getShapeNum() == 1 ? 3 : 4`).
+/// `getShapeNum() == 1 ? 3: 4`).
 fn morph_endpoint(tag: &ResolvedTag) -> Option<(ShapeWithStyle, i32)> {
     let shape_num = if shape_num_of(tag) == 1 { 3 } else { 4 };
     let shape = match tag {

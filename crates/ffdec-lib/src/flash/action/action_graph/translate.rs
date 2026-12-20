@@ -115,7 +115,7 @@ impl TranslateViaGraphParams {
 
 /// Translation result: IR statements plus the
 /// captured final-process data when the in-translate
-/// legacy `finalProcessAll` was skipped (FLEX-282 seam).
+/// legacy `finalProcessAll` was skipped (seam).
 pub type TranslateResult = (
     Vec<crate::ir::Stmt>,
     Option<crate::flash::final_process_local_data::FinalProcessLocalData>,

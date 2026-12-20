@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Script-seam tests (FLEX-157 lane=xfl):
+//! Script-seam tests:
 //! AS1/2 DoAction frame scripts and sprite
 //! `#initclip` DoInitAction scripts convert to
 //! script-layer frame text in the XFL document

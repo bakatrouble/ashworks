@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! AS2 compiled-component matching in the converter
-//! (FLEX-157 lane=xfl, FLEX-219 L503): compiled
+//! (L503): compiled
 //! definitions match only with the `__Packages.
 //! <class>` character plus an `Object.registerClass`
 //! registration in the character's DoInitAction

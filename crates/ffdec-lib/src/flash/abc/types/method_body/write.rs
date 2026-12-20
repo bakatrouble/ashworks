@@ -52,7 +52,7 @@ pub fn write_method_body_items(
 }
 
 /// Prints converted items with optional
-/// FLEX-251 heuristic local naming (port
+///  heuristic local naming (port
 /// extension; `false` is byte-identical to
 /// [`write_method_body_items`]).
 #[expect(
@@ -119,7 +119,7 @@ pub fn to_source_method_body(
 }
 
 /// [`to_source_method_body`] with optional
-/// FLEX-251 heuristic local naming (port
+///  heuristic local naming (port
 /// extension; `false` is byte-identical).
 #[must_use]
 #[expect(

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-68 tests: AS2 misc command model items.
+//! AS2 misc command model items.
 
 use ffdec_lib::flash::EcmaValue;
 use ffdec_lib::flash::action::model::direct_value_action_item::DirectValueActionItem;

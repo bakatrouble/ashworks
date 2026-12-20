@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `com.jpexs.decompiler.graph` (the Graph structurer):
 //! `Graph.java` and friends, plus the `model/` target items and the
-//! `precontinues/` detectors. See `docs/workflow/ffdec-lib-port.md`
+//! `precontinues/` detectors. See
 //! for the Java-file -> module map, dependency order and per-file
 //! status (PARTIAL entries name the exact deferred methods).
 

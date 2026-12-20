@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! SVG shape exporter tests: edge reversal, edge-map
-//! construction, solid fill/stroke SVG emission. FLEX-157
-//! lane=exporters; relocated from inline `#[cfg(test)]`
-//! modules per the layout gate — assertions unchanged.
+//! construction, solid fill/stroke SVG emission.
+//! Relocated from inline `#[cfg(test)]` modules to keep
+//! files under the layout limit — assertions unchanged.
 
 mod i_edge_tests {
     use ffdec_lib::flash::exporters::shape::i_edge::IEdge;

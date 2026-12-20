@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6d-7 tests: construction package behaviors.
+//! Construction package behaviors.
 
 use std::cell::RefCell;
 use std::rc::Rc;

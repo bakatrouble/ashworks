@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! `ActionGraph.beforeGetLoops` (split from
-//! `hooks` for the layout gate): recursive
+//! `hooks` for the layout limit): recursive
 //! function-entry detection and register-usage
 //! construction.
 

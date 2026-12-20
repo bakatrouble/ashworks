@@ -73,7 +73,7 @@ use reachability_cache::{ReachabilityCache, ReachabilityContext};
 /// `MAX_REACHABILITY_CACHE_ROWS` was a global row cap; a
 /// global cap across hundreds of loop-phase contexts filled
 /// almost immediately and disabled caching for the rest of
-/// the body, FLEX-252 — the per-context cap plus the word
+/// the body, — the per-context cap plus the word
 /// budget below bound memory instead, results unchanged).
 pub const MAX_REACHABILITY_CACHE_ROWS: usize = 1 << 12;
 /// Max total cached reachability bitset words (~64 MiB).
@@ -81,7 +81,7 @@ pub const MAX_REACHABILITY_CACHE_WORDS: usize = 1 << 23;
 /// Max reachability contexts (Java `MAX_REACHABILITY_CONTEXTS`
 /// was 1024; loop-phase snapshots proliferate past that on
 /// large bodies and later contexts then never cache,
-/// FLEX-252 — the word budget above bounds total memory).
+///  — the word budget above bounds total memory).
 pub const MAX_REACHABILITY_CONTEXTS: usize = 1 << 14;
 
 /// Graph (Java `Graph`).
@@ -115,35 +115,33 @@ pub struct Graph {
     reachability_part_indices: Vec<GraphPartRef>,
     /// Pointer -> index mirror of `reachability_part_indices`
     /// (Java identity map); the vec keeps the parts alive so
-    /// addresses stay unique while indexed (FLEX-248).
+    /// addresses stay unique while indexed.
     reachability_part_index_by_ptr:
         std::collections::HashMap<usize, usize, crate::graph::fast_hasher::FastBuildHasher>,
     reachability_cache_words: usize,
-    /// Monotone tick for closure LRU eviction (FLEX-257).
+    /// Monotone tick for closure LRU eviction.
     closure_tick: u64,
-    /// Total backing words of retained closures (FLEX-257).
+    /// Total backing words of retained closures.
     closure_words: usize,
-    /// Effective contexts for closures, by id (FLEX-257).
+    /// Effective contexts for closures, by id.
     effective_contexts: Vec<effective_context::EffectiveContext>,
-    /// Effective-context ids by snapshot hash (FLEX-257).
+    /// Effective-context ids by snapshot hash.
     effective_by_hash:
         std::collections::HashMap<u64, Vec<usize>, crate::graph::fast_hasher::FastBuildHasher>,
     /// Effective-context id per reachability cache slot,
-    /// resolved lazily (FLEX-257).
+    /// resolved lazily.
     slot_effective: Vec<Option<usize>>,
-    /// `leadsTo` misses per effective context (FLEX-257).
+    /// `leadsTo` misses per effective context.
     effective_misses: Vec<u32>,
-    /// Transitive closures by effective-context id (FLEX-257).
+    /// Transitive closures by effective-context id.
     closures: reachability_cache::ClosureStore,
-    /// Effective contexts whose closure build aborted
-    /// (FLEX-257).
+    /// Effective contexts whose closure build aborted.
     closure_tried: std::collections::HashSet<usize, crate::graph::fast_hasher::FastBuildHasher>,
-    /// Effective-context id of the current `leadsTo` call
-    /// (FLEX-257).
+    /// Effective-context id of the current `leadsTo` call.
     closure_eff_current: Option<usize>,
-    /// Memoized `Graph.getReachableParts` results (FLEX-257).
+    /// Memoized `Graph.getReachableParts` results.
     graphreach_memo: graphreach_memo::GraphReachMemo,
-    /// Part refs retained in the graph-reach memo (FLEX-257).
+    /// Part refs retained in the graph-reach memo.
     graphreach_memo_refs: usize,
 }
 

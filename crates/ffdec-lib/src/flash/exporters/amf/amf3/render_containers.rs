@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Container branches (object/array/dictionary) of the port
 //! of `com.jpexs.decompiler.flash.exporters.amf.amf3.Amf3Exporter`;
-//! split from `render` for the 400-line layout gate.
+//! split from `render` for the 400-line layout limit.
 
 use std::collections::HashMap;
 use std::hash::BuildHasher;

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-21 tests: PlaceObject2,
+//! PlaceObject2,
 //! DefineTextFormat, RGBA/text-format records.
 
 use std::collections::HashSet;

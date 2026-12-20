@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Number-literal length matchers and Java parse helpers
 //! for the pcode lexer (split of `flasm_lexer` for the
-//! <400-line layout gate; `.flex:112-132` definitions).
+//! <400-line layout limit; `.flex:112-132` definitions).
 
 pub(super) fn starts_with(input: &[char], word: &str) -> bool {
     word.chars().count() <= input.len() && input.iter().zip(word.chars()).all(|(a, b)| a == &b)
@@ -136,7 +136,7 @@ pub(super) enum WordKind {
 }
 
 /// Java `Long.parseLong` on a regex-validated decimal
-/// (FLEX-240): overflow is `Err` here; callers map it
+///: overflow is `Err` here; callers map it
 /// to the lexer's checked `ActionParseException`
 /// channel instead of panicking with the Java
 /// `NumberFormatException`.
@@ -145,7 +145,7 @@ pub(super) fn parse_java_long(text: &str) -> Result<i64, std::num::ParseIntError
 }
 
 /// Java `Integer.parseInt` on a regex-validated decimal
-/// (FLEX-240): see [`parse_java_long`].
+///: see [`parse_java_long`].
 pub(super) fn parse_java_int(text: &str) -> Result<i32, std::num::ParseIntError> {
     text.parse::<i32>()
 }

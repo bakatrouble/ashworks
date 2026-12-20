@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-32 tests: DefineText + DefineText2.
+//! DefineText + DefineText2.
 
 use std::collections::HashSet;
 use std::sync::Arc;

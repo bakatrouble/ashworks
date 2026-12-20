@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-31 tests: DefineMorphShape + DefineMorphShape2.
+//! DefineMorphShape + DefineMorphShape2.
 
 use std::sync::Arc;
 

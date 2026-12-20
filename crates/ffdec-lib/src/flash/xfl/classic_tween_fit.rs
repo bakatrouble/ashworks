@@ -222,7 +222,7 @@ pub fn fit_rotated(
         charge(budget)?;
         let mut error = 0.0_f64;
         let mut valid = true;
-        // FLEX-271 early skip (identical result and
+        //  early skip (identical result and
         // identical budget charges): once this ease
         // is invalid, or its accumulated error can
         // no longer beat `best_error` (error only
@@ -281,7 +281,7 @@ pub fn fit_rotated(
     Ok(best)
 }
 
-/// Quarter-degree sine table (FLEX-271): the
+/// Quarter-degree sine table: the
 /// 1441 values `sin(k * 0.25°)` for `k in 0..=1440`
 /// computed once with the same `to_radians().sin()`
 /// the Java port called per sample (entry 1440 is

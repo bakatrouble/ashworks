@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped InsBehavior bodies (call_ins, call_method_ins, call_prop_lex_ins) — FLEX-264 S5.
+//! Grouped InsBehavior bodies (call_ins, call_method_ins, call_prop_lex_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod call_ins {
@@ -144,7 +144,7 @@ pub mod call_ins {
         ) -> Result<bool, Avm2ExecutionException> {
             // Java CallIns.execute (:59-76): pop args, receiver
             // and function, push NotCompileTime.INSTANCE,
-            // return true (FLEX-229 NCT unification).
+            // return true (NCT unification).
             let arg_count = ins.get_param_as_long(constants, 0);
             for _ in 0..arg_count.max(0) {
                 lda.operand_stack.pop();

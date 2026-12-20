@@ -112,7 +112,7 @@ pub fn export_package_with(
 }
 
 /// Exports a SWF to a loose XFL package folder
-/// with a progress sink (FLEX-270; `None` =
+/// with a progress sink (`None` =
 /// silent, the [`export_package_with`]
 /// behavior). The sink sees the `Writing`
 /// phase for the package write.

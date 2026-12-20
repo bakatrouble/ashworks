@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-65 tests: AS2 unary/pre-post model items
+//! AS2 unary/pre-post model items
 //! (split of `action_model_test` for the <400-line gate).
 
 use ffdec_lib::flash::EcmaValue;

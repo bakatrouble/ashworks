@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! bitwise_comparison_stack_execute split from
 //! avm2_ins_behavior_test for the 400-line layout
-//! gate (lead fix, FLEX-248 gate).
+//! gate (lead fix, gate).
 
 use std::rc::Rc;
 

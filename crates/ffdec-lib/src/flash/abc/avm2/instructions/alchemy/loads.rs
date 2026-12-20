@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped InsBehavior bodies: Li8, Li16, Li32, Lf32, Lf64 (FLEX-264 S5 pilot).
+//! Grouped InsBehavior bodies: Li8, Li16, Li32, Lf32, Lf64 (pilot).
 //! Ported verbatim from the per-Java-class modules (citations below);
 //! `instruction_set_at` is reached by an absolute crate path.
 

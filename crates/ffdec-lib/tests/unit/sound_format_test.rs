@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! SoundFormat registry + SoundTag export
-//! accessors (FLEX-218 tags2 slice 10; Java
+//! accessors (tags2 slice 10; Java
 //! `SoundFormat.java:39-209`,
 //! `SoundStreamHeadTag.getExportFormat/getSoundFormat`
 //! SoundStreamHeadTag.java:156-177,254-257,

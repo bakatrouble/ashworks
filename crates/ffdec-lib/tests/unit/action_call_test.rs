@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-67 tests: AS2 call-family model items
+//! AS2 call-family model items
 //! (call function/method, new object/method, init
 //! array/object, function).
 

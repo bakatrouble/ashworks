@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! AbcIndexing seam tests (abcindexing lane
-//! slices 2-5): lexical package property lookup,
-//! NamespaceItem resolution, ABCMethodIndexing,
-//! usages detector + collision fixer, and the
-//! flash/abc root types. Split from
-//! `abc_indexing_completion_test` for the layout
-//! gate.
+//! AbcIndexing seam tests: lexical package property lookup,
+//! NamespaceItem resolution, ABCMethodIndexing, usages
+//! detector + collision fixer, and the flash/abc root
+//! types. Split from `abc_indexing_completion_test` to
+//! keep the file under the layout limit.
 
 use std::rc::Rc;
 

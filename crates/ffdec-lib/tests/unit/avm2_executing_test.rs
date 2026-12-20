@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6d-8 tests: executing (call) package behaviors.
+//! Executing (call) package behaviors.
 
 use std::rc::Rc;
 
@@ -107,7 +107,7 @@ fn call_execute_pops_operands() {
 
     // Call: Java pops args/receiver/function, pushes
     // NotCompileTime.INSTANCE, returns true
-    // (CallIns.java:59-76; NCT unification FLEX-229).
+    // (CallIns.java:59-76; NCT unification).
     let ins = Avm2Instruction::new_with_code(0, avm2_instructions::Call, vec![1]);
     let mut lda = LocalDataArea::new();
     lda.operand_stack.push(EcmaValue::Number(9.0));

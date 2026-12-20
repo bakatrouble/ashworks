@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FORMATTED text mode (FLEX-220 tags2 slice 12;
+//! FORMATTED text mode (tags2 slice 12;
 //! Java `StaticTextTag.getFormattedText`
 //! StaticTextTag.java:275-465).
 

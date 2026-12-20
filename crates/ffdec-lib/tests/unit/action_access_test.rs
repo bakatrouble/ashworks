@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-66 tests: AS2 access-family model items
+//! AS2 access-family model items
 //! (get/set variable/member/property, store register,
 //! class member scope).
 

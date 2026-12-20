@@ -217,7 +217,7 @@ impl AmfLexer {
         text
     }
 
-    // FLEX-240: a literal that matches a kind's shape
+    // a literal that matches a kind's shape
     // but overflows its parse (Java Long.parseLong
     // throws) simply does not contend for that kind;
     // the longest-match over the remaining kinds wins.

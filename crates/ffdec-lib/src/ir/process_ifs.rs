@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! If processing on the IR (FLEX-282 step 5b):
+//! If processing on the IR (step 5b):
 //! port of Java `Graph.processIfs` /
 //! `checkContinueAtTheEnd` (Graph.java:3433). The
 //! legacy fn remains for building-phase callers

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Deep next-item search for the enumeration re-check
-//! (FLEX-282 D3; split of `final_process_avm2_enum.rs`
-//! for the layout gate): Java visitor branch of
+//! (D3; split of `final_process_avm2_enum.rs`
+//! for the layout limit): Java visitor branch of
 //! `checkEnumerationLoop` marking `localReg` on the
 //! first matching next item.
 

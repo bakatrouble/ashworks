@@ -11,8 +11,8 @@
 //! legacy asset computation, nested-component
 //! pruning) and the emission phase (`parameters`
 //! XML via `XFLXmlWriter`, `initializeLibraryNames`,
-//! `swcItem`, `runtime`) stay with the XFL lane
-//! (consumer seam); callers supply the selected
+//! `swcItem`, `runtime`) stay with the XFL converter (consumer
+//! seam); callers supply the selected
 //! `components` / `legacy_assets` / `bundled` sets.
 //!
 //! Documented deviations:
@@ -148,7 +148,7 @@ pub(super) fn tree_for(
         complete_code: None,
     };
     actions_to_tree(&params).ok().map(|(mut tree, captured)| {
-        // FLEX-282 step 6b: `processScriptEnd` and the
+        //  step 6b: `processScriptEnd` and the
         // single-use label un-naming moved to the IR
         // conversion boundaries; this consumer re-applies
         // them so the analysis sees the same tree shape

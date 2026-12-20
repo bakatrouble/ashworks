@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-46 tests: slot/const trait AS
+//! Slot/const trait AS
 //! conversion (modifiers, name/type, constant
 //! values, metadata lines).
 

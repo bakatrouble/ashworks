@@ -97,7 +97,7 @@ impl Avm2Code {
     }
 
     /// Java private `removeInstructions(Predicate, body)`
-    /// (the workhorse both public forms delegate to).
+    /// (the workhorse both public forms delegate).
     pub fn remove_instructions_where<F>(&mut self, remove: F, mut body: Option<&mut MethodBody>)
     where
         F: Fn(&Avm2Instruction) -> bool,

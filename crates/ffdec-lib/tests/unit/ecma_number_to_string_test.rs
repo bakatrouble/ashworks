@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-229 slice 2a: faithful `EcmaNumberToString`
+//! faithful `EcmaNumberToString`
 //! port (EcmaNumberToString.java) behind
 //! `EcmaScript.toString` semantics. Expected values are
 //! the ECMA-262 Number::toString results FFDec's
@@ -77,7 +77,7 @@ fn ecma_number_to_string_specials_and_raw_string_for() {
 /// cases (2000 seeded-random bit patterns + powers of
 /// ten and their nextup/nextdown neighbors, generated
 /// with `java.util.Random(2750)`) matched exactly during
-/// the FLEX-229 port; a representative subset is pinned
+/// the port; a representative subset is pinned
 /// here (bits, Java `stringFor` output).
 #[test]
 #[expect(

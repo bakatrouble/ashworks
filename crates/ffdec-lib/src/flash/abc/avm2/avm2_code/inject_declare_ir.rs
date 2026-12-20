@@ -30,7 +30,7 @@ pub struct DeclaredReg {
     pub is_numeric_default: bool,
 }
 
-/// Declared registers by index, sparse (FLEX-338): Java's
+/// Declared registers by index, sparse: Java's
 /// registry is a map (`localRegs`), so a garbage setlocal
 /// operand near 2^30 must not size a dense table — entries
 /// exist only for registers actually declared.

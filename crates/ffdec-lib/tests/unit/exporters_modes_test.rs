@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Exporter mode enum tests (FLEX-157 lane=exporters;
+//! Exporter mode enum tests (
 //! relocated from inline `#[cfg(test)]` modules per the
-//! layout gate — assertions unchanged).
+//! layout limit — assertions unchanged).
 
 mod binary_data_export_mode_tests {
     use ffdec_lib::flash::exporters::modes::binary_data_export_mode::BinaryDataExportMode;

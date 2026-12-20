@@ -242,7 +242,7 @@ pub fn slot_type_of(
 /// Java `getMultinameRequiredStackSize(abc.constants,
 /// idx)` (adapter rebuilt from the ABC).
 ///
-/// Clone audit (FLEX-241): Java reads the held `ABC`
+/// Clone audit: Java reads the held `ABC`
 /// reference here — no copy exists upstream. The port
 /// previously deep-cloned the whole ABC (every method
 /// body included) on each call, solely to wrap it in a
@@ -252,7 +252,7 @@ pub fn slot_type_of(
 /// body/class/script tables empty — same results, no
 /// per-instruction unfolding of the ABC tables.
 ///
-/// FLEX-248: even the pool-only clone deep-copied every
+/// even the pool-only clone deep-copied every
 /// constant-pool entry per call (per multiname instruction
 /// in every stack-count walk). The count depends only on
 /// the multiname kind, so read `abc.pool` directly —

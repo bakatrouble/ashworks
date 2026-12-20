@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-50 tests: `Trait.writeImports`
+//! `Trait.writeImports`
 //! core (signature + inheritance deps,
 //! packaged script import block).
 

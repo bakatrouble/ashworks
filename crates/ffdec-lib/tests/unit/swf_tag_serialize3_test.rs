@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Tag-serialization lane (FLEX-157, lane=tags):
+//! Tag serialization:
 //! button/place/shape/text-font/sprite/gfx families,
 //! split from `swf_tag_serialize_test` for the
-//! layout gate.
+//! layout limit.
 
 use std::sync::Arc;
 

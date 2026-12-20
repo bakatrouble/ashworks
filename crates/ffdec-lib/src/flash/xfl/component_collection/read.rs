@@ -4,7 +4,7 @@
 //! recognizes the collection-copy loop emitted by
 //! Flash (DataProvider population) without executing
 //! it, and serializes it back to the Inspector
-//! collection string. IR form (FLEX-282 Plan D):
+//! collection string. IR form:
 //! statement/expression pattern matching over the
 //! structured tree instead of legacy item downcasts;
 //! multiname identity ports by resolved name/display.

@@ -8,7 +8,7 @@
 //! `flattenJumps` on `Configuration.
 //! autoDeobfuscate` (Graph.java makeGraph
 //! tail); the port does NOT invoke it yet
-//! (FLEX-256: invoking it on SDT
+//! (invoking it on the sample SWF's
 //! `CharacterControl.setBreastFrame_l`
 //! merges the catch-tail single-jump part,
 //! and the ported try assembly then drops
@@ -171,7 +171,7 @@ impl Graph {
             // bodies reach translate, where e.g. a bogus
             // constructprop arg count loops unboundedly).
             // The batch seams map this panic to a typed
-            // per-body error (FLEX-240 category (c)).
+            // per-body error (category (c)).
             assert!(
                 ip >= 0,
                 "ConvertException: invalid jump target position {ip}"

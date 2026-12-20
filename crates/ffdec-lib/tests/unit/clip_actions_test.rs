@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-86 tests: `CLIPACTIONRECORD` parsing from
+//! `CLIPACTIONRECORD` parsing from
 //! `ClipActions.records_data` (Java
 //! `readCLIPACTIONS`/`readCLIPACTIONRECORD` framing).
 

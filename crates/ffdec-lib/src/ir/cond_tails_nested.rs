@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Nested conditional tail form (FLEX-282 D3): IR port
+//! Nested conditional tail form (D3): IR port
 //! of Java `structureNestedConditionalTail` (legacy port
 //! in `graph/graph/conditional_tails.rs`): moves a
 //! nested conditional join out of its branch into a

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! `TraitClass.toString` core (split of
-//! `class_trait` for the layout gate; see
+//! `class_trait` for the layout limit; see
 //! `super` module doc).
 
 use std::collections::HashSet;

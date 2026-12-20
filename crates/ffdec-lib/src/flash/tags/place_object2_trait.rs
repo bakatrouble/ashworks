@@ -3,7 +3,7 @@
 //! `PlaceObjectTypeTag` trait impl (Java
 //! abstract accessors, PlaceObject2Tag.java
 //! overrides; clip-action accessors landed
-//! FLEX-218 tags2 slice 6).
+//!  tags2).
 
 use crate::flash::tags::place_object2_tag::PlaceObject2Tag;
 use crate::flash::types::clip_actions::ClipActions;

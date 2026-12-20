@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-53 tests: SWF -> XFL export via
+//! SWF -> XFL export via
 //! flex-xfl model/writer, parsed back with
 //! the flex-xfl reader.
 
@@ -84,14 +84,14 @@ fn swf_exports_to_parseable_xfl() {
     );
 }
 
-// ---- Slice C converter tests (FLEX-157 lane=xfl) ----
+// ---- Slice C converter tests  ----
 //
 // Scope: inline shapes, static text
 // elements, lossless bitmap media + bin payload,
 // button timeline symbols, FLA-version guard and
 // settings validation. Frame scripts, tween
 // detection and morph symbols are deferred
-// residuals (see docs/workflow/ffdec-lib-port.md
+// residuals (see
 // XFL rows) and are not asserted here.
 
 fn swf_with_tags(tags: &[(u16, &[u8])]) -> Vec<u8> {

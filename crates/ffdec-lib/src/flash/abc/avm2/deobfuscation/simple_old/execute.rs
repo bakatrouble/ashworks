@@ -3,7 +3,7 @@
 //! (symbolic execution folding constant
 //! branches; see `super` module doc).
 //!
-//! Documented deviation (FLEX-256): the
+//! Documented deviation: the
 //! static-register substitution carries a
 //! conservative reassignment guard (see
 //! `super::substitution_guard`); Java relies
@@ -91,12 +91,12 @@ pub fn execute_instructions(
     let bottom_set_locals: Rc<std::cell::RefCell<Vec<usize>>> =
         Rc::new(std::cell::RefCell::new(Vec::new()));
 
-    // FLEX-256 substitution guard (see
+    //  substitution guard (see
     // `super::substitution_guard` module doc).
     let guard =
         super::substitution_guard::SubstitutionGuard::new(replacements.code_ref(), inline_ins);
 
-    // FLEX-265: hoist the per-instruction
+    // hoist the per-instruction
     // `Rc::new(body.clone())` (was cloned per
     // translated instruction; Java clients share
     // the live MethodBody object). Refreshed

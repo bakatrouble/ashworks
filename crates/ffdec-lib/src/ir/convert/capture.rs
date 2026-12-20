@@ -114,7 +114,7 @@ pub fn check_eval(
 /// The label is the concrete type name: the first token of
 /// the derived `Debug` output (throwaway converter; S4
 /// deletes this with the converter). Only a bounded prefix
-/// of that output is materialized (FLEX-317): formatting the
+/// of that output is materialized: formatting the
 /// whole item recursed through `IfItem`'s `GraphPartRef`
 /// fields into the cyclic part graph and aborted the
 /// process with a native stack overflow, and even acyclic

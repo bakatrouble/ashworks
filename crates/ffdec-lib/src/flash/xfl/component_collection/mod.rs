@@ -3,13 +3,12 @@
 //! `ComponentCollectionConverter.Result.serialize`,
 //! `ComponentCollectionConverter.java:53-94`).
 //! The graph-pattern `read` recognition landed
-//! as the `read` submodule graft (lane=main
-//! 6e-88) over the parallel
+//! as the `read` submodule graft over the parallel
 //! `ComponentCollectionResult` type, whose
 //! insertion-ordered rows preserve Java
 //! `LinkedHashMap` column order through
 //! `serialize`; this module's `CollectionResult`
-//! keeps the XFL lane's `BTreeMap` row shape.
+//! keeps the XFL converter's `BTreeMap` row shape.
 
 pub mod read;
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-15 tests: RemoveObject2, NameCharacter,
+//! RemoveObject2, NameCharacter,
 //! FrameLabel, GenCommand, FontRef, EnableDebugger,
 //! ScriptLimits, FileAttributes, DoABC/DoABC2,
 //! DefineScalingGrid, DefineBinaryData.

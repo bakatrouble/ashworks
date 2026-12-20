@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Sloppy-ABC structural warnings (FLEX-228).
+//! Sloppy-ABC structural warnings.
 //!
 //! AVM2 permits traits without explicit slot ids
 //! (id 0 = auto-assigned by the runtime in trait

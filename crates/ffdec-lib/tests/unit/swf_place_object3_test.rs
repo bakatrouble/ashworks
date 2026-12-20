@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-24 tests: PlaceObject3.
+//! PlaceObject3.
 
 use std::collections::HashSet;
 use std::sync::Arc;

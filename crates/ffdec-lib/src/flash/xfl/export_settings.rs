@@ -27,9 +27,9 @@ pub struct XflExportSettings {
     /// all available cores in the exporter).
     pub threads: usize,
     /// Heuristic local variable naming
-    /// (FLEX-251 port extension; default false).
+    /// (port extension; default false).
     pub heuristic_local_names: bool,
-    /// Deobfuscation level (FLEX-256 port
+    /// Deobfuscation level (port
     /// extension over Java
     /// `Configuration.autoDeobfuscate`,
     /// `Configuration.java:91` default false;
@@ -66,7 +66,7 @@ impl XflExportSettings {
 
     /// AS1/2 `ActionList` deobfuscation mode
     /// (Java `SWF.getCachedActionList`:
-    /// `autoDeobfuscate ? 1 : 0`, SWF.java:5037;
+    /// `autoDeobfuscate ? 1: 0`, SWF.java:5037;
     /// the AS1/2 reader knows only on/off, so
     /// any level maps to 1).
     #[must_use]

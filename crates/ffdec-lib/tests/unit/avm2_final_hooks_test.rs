@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-3i tests: `AVM2Graph` small final-process
+//! `AVM2Graph` small final-process
 //! hooks (`processOther`, `getPrintedChildren`,
 //! `finalProcessAfter`, `getFinalData`,
 //! backup/restore walked data, `prepareBranchLocalData`).
@@ -87,7 +87,7 @@ fn process_other_strips_try_continues() {
 
 #[test]
 fn printed_children_compound_assignment() {
-    // FLEX-282 step 5c: the `getPrintedChildren` hook
+    //  step 5c: the `getPrintedChildren` hook
     // was deleted with `mergeDuplicatedConditionals`;
     // its compound-assignment traversal rule (object +
     // compound value only) lives in the IR temp-read
@@ -127,7 +127,7 @@ fn printed_children_compound_assignment() {
 
 #[test]
 fn final_process_after_removes_exception_set_slot() {
-    // FLEX-282 D3: the segment runs on IR
+    //  D3: the segment runs on IR
     // (`ir::final_process_avm2_cleanup::final_process_exception_sets`).
     use ffdec_lib::ir::{Expr, ExprKind as Ik, Stmt as IrStmt};
     let exception = Expr::new(Ik::Exception {

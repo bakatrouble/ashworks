@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Trait-default free functions split from
-//! `graph_target_item` for the layout gate:
-//! `appendTry` coerce insertion (FLEX-223; Java
+//! `graph_target_item` for the layout limit:
+//! `appendTry` coerce insertion (Java
 //! GraphTargetItem.java:551-582), plus the
 //! `invert`/`toSourceIgnoreReturnValue`
 //! default bodies. Generic over the item type so
 //! trait defaults pass `self` uncloned (Cell
-//! label-flag identity, 6e-114/FLEX-223).
+//! label-flag identity, 6e-114/).
 
 use std::collections::HashSet;
 use std::rc::Rc;

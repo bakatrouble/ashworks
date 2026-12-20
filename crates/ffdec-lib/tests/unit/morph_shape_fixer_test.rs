@@ -1,6 +1,6 @@
-//! Slice-6 tests: `MorphShapeFixer` hole
+//! `MorphShapeFixer` hole
 //! extraction, similar merging, opposite-fill
-//! merging (FLEX-157 lane=shapefix).
+//! merging.
 
 use ffdec_lib::flash::math::bezier_edge::BezierEdge;
 use ffdec_lib::flash::types::fill_style_array::FillStyleArray;

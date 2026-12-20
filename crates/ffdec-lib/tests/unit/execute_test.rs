@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-81 tests: execute-interpreter
+//! Execute-interpreter
 //! foundation — `FixItemCounterStack`,
 //! `LocalDataArea`, the runtime object model
 //! (`ActionScriptObject`/`Array`/`Stage`

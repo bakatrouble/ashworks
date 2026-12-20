@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! If-goto processing on the IR (FLEX-282 step
+//! If-goto processing on the IR (step
 //! 6c): port of Java `Graph.processIfGotos`
 //! (Graph.java:3263): merges branch gotos to the
 //! same label into one goto after the if.

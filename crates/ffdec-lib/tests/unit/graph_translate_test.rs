@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-5c tests: `Graph.getLoops` detection walk and
+//! `Graph.getLoops` detection walk and
 //! `translatePartGetStack`, over the stub source in
-//! `graph_test` (split for the <400-line layout gate).
+//! `graph_test` (split for the <400-line layout limit).
 
 use std::rc::Rc;
 

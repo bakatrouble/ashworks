@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-5f batch C tests: `removeUnreachableCommands`,
+//! Tests: `removeUnreachableCommands`,
 //! `resolvePopsAfterExitIfs`, `removeUnreadSetTemporaries`,
 //! and the one-loop `structureSharedConditionalTails` form,
 //! over hand-built item lists.
@@ -12,7 +12,7 @@ fn lit_bool(v: bool) -> ffdec_lib::ir::ExprRef {
 
 #[test]
 fn remove_unreachable_keeps_label_entries() {
-    // FLEX-282: the pass runs on the IR tree
+    // the pass runs on the IR tree
     // (`ir::final_passes::remove_unreachable_commands`).
     let mut list: Vec<Stmt> = vec![
         Stmt::Expr(lit_bool(true)),
@@ -33,7 +33,7 @@ fn remove_unreachable_keeps_label_entries() {
 
 #[test]
 fn resolve_pops_after_exit_if_assigns_push_values() {
-    // FLEX-282: the pass runs on the IR tree
+    // the pass runs on the IR tree
     // (`ir::resolve_pops::resolve_pops_after_exit_ifs`).
     let mut list: Vec<Stmt> = vec![
         Stmt::Push {
@@ -102,7 +102,7 @@ fn remove_unread_set_temporaries_keeps_read() {
 
 #[test]
 fn structure_shared_tail_one_loop_form() {
-    // FLEX-282 D3: the pass runs on the IR tree
+    //  D3: the pass runs on the IR tree
     // (`ir::cond_tails::structure_shared_conditional_tails`).
     // branch.then_ = [label "a", true]
     // branch.els = [gate if: then_=[goto "a"], els=[]]

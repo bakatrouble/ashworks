@@ -2,11 +2,11 @@
 //! Shared synthetic multi-body ABC fixture for the batch
 //! decompile tests (`synthetic_abc`, used by the deep-recursion
 //! and scope-branch tests), plus the panic-message diagnostics
-//! test. The FLEX-157 parallel==sequential batch equivalence
-//! tests that used to live here were cut by FLEX-261 (user
-//! decision: after the pool-only change both sides run the same
-//! pool code, so equality holds by construction; the synthetic
-//! coverage now stands in via the remaining batch tests).
+//! test. The parallel==sequential batch equivalence
+//! tests that used to live here are not repeated here (after
+//! the pool-only change both sides run the same pool code, so
+//! equality holds by construction; the synthetic coverage now
+//! stands in via the remaining batch tests).
 
 use abc::constant_pool::{ConstantPool, Multiname};
 use abc::structured::{Abc, Method, MethodBody, Script, Trait};
@@ -82,7 +82,7 @@ pub(crate) fn synthetic_abc() -> Abc {
         bodies,
     }
 }
-/// FLEX-239: non-string panic payloads must stay diagnostic
+/// non-string panic payloads must stay diagnostic
 /// (boxed errors by display, anything else by payload type),
 /// never a bare "unknown panic".
 #[test]
@@ -112,7 +112,7 @@ fn panic_message_describes_non_string_payloads() {
     assert_eq!(panic_message(&payload), "literal boom");
 }
 
-/// FLEX-340: the batch seam must run Java's unconditional
+/// the batch seam must run Java's unconditional
 /// convert prelude (`MethodBody.convertMethodBody`,
 /// `MethodBody.java:666-676`) before graph building, so
 /// `fixJumps` (`AVM2Code.java:3438`) drops branches whose
@@ -154,7 +154,7 @@ fn batch_seam_drops_invalid_jump_targets() {
     }
 }
 
-/// FLEX-338: a garbage setlocal operand near 2^30 (with a
+/// a garbage setlocal operand near 2^30 (with a
 /// matching huge `max_locals` header) must not size any
 /// dense per-register table: the declared-register
 /// registry is sparse (Java's map), and the reserved-name

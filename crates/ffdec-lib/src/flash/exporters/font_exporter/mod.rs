@@ -3,7 +3,7 @@
 //! (`flash/exporters/FontExporter.java:169-322`,
 //! TTF mode) with the fontations `write-fonts`
 //! writer substituted for sfntly/fontastic per
-//! the FLEX-260 decision (semantic equivalence:
+//! the decision (semantic equivalence:
 //! valid TTF a font reader can parse, glyph
 //! count/advances/outlines matching the source
 //! tag; no byte fidelity to fontastic output).

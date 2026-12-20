@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-25 tests: PlaceObject4.
+//! PlaceObject4.
 
 use std::sync::Arc;
 

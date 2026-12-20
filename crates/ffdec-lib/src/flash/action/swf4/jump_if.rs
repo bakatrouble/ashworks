@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Ports of `flash/action/swf4/ActionJump.java` and
 //! `ActionIf.java` (split of the `swf4` package module
-//! for the <400-line layout gate; mapping recorded in
+//! for the <400-line layout limit; mapping recorded in
 //! the port map).
 //!
 //! Documented deviations: `execute`, `translate`,

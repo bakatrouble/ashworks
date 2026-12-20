@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Opt-in heuristic names for unnamed AS3 locals
-//! (FLEX-251; port-only extension, no Java
+//! (port-only extension, no Java
 //! counterpart — Java's `Configuration.registerNameFormat`
 //! shipped default `_loc%d_` is the seam this hooks).
 //! Flag OFF (the default everywhere) never calls

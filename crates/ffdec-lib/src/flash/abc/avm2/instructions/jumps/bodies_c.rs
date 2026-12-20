@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped InsBehavior bodies (if_ngt_ins, if_nle_ins, if_nlt_ins, if_strict_eq_ins) — FLEX-264 S5.
+//! Grouped InsBehavior bodies (if_ngt_ins, if_nle_ins, if_nlt_ins, if_strict_eq_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod if_ngt_ins {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! The `executeActions` action whitelist (Java
 //! `ActionDeobfuscator.java:1033` instanceof
-//! chain; split for the <400-line layout gate).
+//! chain; split for the <400-line layout limit).
 
 use crate::flash::action::action::Action;
 use crate::flash::action::special::ActionEnd;

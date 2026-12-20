@@ -3,7 +3,7 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.parser.script.AbcIndexing`
 //! over in-tree `abc::structured::Abc` records
 //! (split into `types` + `index` + `lookup` +
-//! `class_traits` for the layout gate).
+//! `class_traits` for the layout limit).
 //!
 //! Documented deviations from the Java model:
 //! - Parent types and trait return types are

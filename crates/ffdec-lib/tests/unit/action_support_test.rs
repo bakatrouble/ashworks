@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-78 tests: small action support types
+//! Small action support types
 //! (exceptions, `ConstantPoolAwareAction`,
 //! `SkipNextAction` registry) and the
 //! `WaitForFrame`/`WaitForFrame2` translates.

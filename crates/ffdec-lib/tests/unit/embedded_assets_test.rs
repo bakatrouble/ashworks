@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Embedded-asset `assets.swf` synthesis tests
-//! (FLEX-260 slice A): sprite dependency
+//! sprite dependency
 //! closure, DefineBits conversion/skip,
 //! companion tags, determinism, and the
 //! `export_embedded_assets` wiring.

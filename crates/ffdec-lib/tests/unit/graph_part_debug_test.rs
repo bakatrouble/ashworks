@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-317 regression tests: `Debug` formatting must not
+//!  regression tests: `Debug` formatting must not
 //! recurse through the cyclic `GraphPart` graph.
 //!
-//! The FLEX-255 fresh Games sweep recorded 22 `cli-error`
+//! The fresh Games sweep recorded 22 `cli-error`
 //! core dumps, all native stack overflows. gdb on the
 //! smallest repro (towerblocks.swf) showed the overflow in
 //! derived `Debug` formatting: `ir::convert::expr_label`

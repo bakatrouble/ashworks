@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `swf4/ActionGetURL2` (split of `field.rs`
-//! for the <400-line layout gate; mapping recorded in
+//! for the <400-line layout limit; mapping recorded in
 //! the port map). `translate` overload ported in
 //! 6e-70 (`translate::url2`); `execute`/ASM export /
 //! FlasmLexer constructors deferred. Bit-field reads

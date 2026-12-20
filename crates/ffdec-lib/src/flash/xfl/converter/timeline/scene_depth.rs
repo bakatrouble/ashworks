@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Per-depth layer conversion for `convert_scene`
-//! (FLEX-261 slice A step 2): span discovery and layer
+//! (step 2): span discovery and layer
 //! assembly stay sequential in the original order;
 //! per-depth frame collapse runs on the scene pool
 //! against sentinel-mode converter clones, and the
@@ -86,7 +86,7 @@ pub(super) fn convert_depth_layers(
 
     // Depth layers with mask handling (Java
     // maxDepth..0 loop), parallelized per depth
-    // (FLEX-261 slice A step 2): span discovery and layer
+    // (step 2): span discovery and layer
     // assembly stay sequential in the original order;
     // per-depth frame collapse runs on the scene pool
     // against sentinel-mode converter clones, and the
@@ -244,7 +244,7 @@ pub(super) fn convert_depth_layers(
         }
         for (id, name) in &work.names_inserted {
             converter.names.entry(*id).or_insert_with(|| name.clone());
-            // FLEX-271: in sentinel (worker) mode also
+            // in sentinel (worker) mode also
             // record the insertion upward, so the
             // symbol-pool merge can replay it instead
             // of diffing the whole names map per symbol.

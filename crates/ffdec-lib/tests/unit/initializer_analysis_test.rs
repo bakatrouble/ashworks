@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-88 tests: collection converter
+//! Collection converter
 //! recognition + name helpers over hand-built IR
 //! statements. The bytecode end-to-end tests
 //! live in `initializer_analysis_e2e_test`.

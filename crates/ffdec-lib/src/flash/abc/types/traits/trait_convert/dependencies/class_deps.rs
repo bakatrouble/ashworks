@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! `TraitClass.getDependencies` (split of
-//! `dependencies` for the layout gate).
+//! `dependencies` for the layout limit).
 
 use std::rc::Rc;
 

@@ -63,7 +63,7 @@ fn build_successor_graph(
     let mut queue: VecDeque<GraphPartRef> = start_parts.iter().cloned().collect();
     let mut queued: HashSet<Key, FastBuildHasher> = HashSet::default();
     // Key -> successors index (same first-seen order as the
-    // vec); replaces the per-node linear scans (FLEX-248).
+    // vec); replaces the per-node linear scans.
     let mut successor_index: HashMap<Key, usize, FastBuildHasher> = fast_hash_map();
     while let Some(part) = queue.pop_front() {
         let key = part_key(&part);
@@ -95,7 +95,7 @@ fn build_successor_graph(
 /// Iterative postdominator fixed point with Java's candidate
 /// ordering (Java second phase). Java uses `BitSet[]`
 /// (LoopDetector.java:1063); SipHash sets per node were the
-/// hot spot on large successor graphs (FLEX-252).
+/// hot spot on large successor graphs.
 fn compute_post_dominators(successors: &Successors) -> (Vec<PartBitSet>, Vec<Vec<usize>>) {
     let parts_len = successors.len();
     let indices: HashMap<Key, usize, FastBuildHasher> = successors

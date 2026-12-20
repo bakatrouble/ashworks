@@ -25,7 +25,7 @@
 //!   only Java consumers are the AS2/AS3 text
 //!   parsers (`ActionScript2Parser`,
 //!   `ActionScript3Parser`), which belong to the
-//!   pcode-lane parser port (census row for
+//!   pcode parser port (census row for
 //!   `flash/action/parser/script`).
 
 pub mod abc_rename;

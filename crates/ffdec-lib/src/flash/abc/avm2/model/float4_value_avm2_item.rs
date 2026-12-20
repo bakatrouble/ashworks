@@ -3,7 +3,7 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.Float4ValueAVM2Item`
 //! (`toSource` deferred with `AVM2SourceGenerator`; Java
 //! `getResult` returns the `Float4` object — landed
-//! FLEX-229 slice 3a via `EcmaValue::Float4`.)
+//!  via `EcmaValue::Float4`.)
 
 use std::any::Any;
 use std::rc::Rc;

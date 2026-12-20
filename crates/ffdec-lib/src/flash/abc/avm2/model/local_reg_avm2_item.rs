@@ -2,10 +2,10 @@
 //! Port of
 //! `com.jpexs.decompiler.flash.abc.avm2.model.LocalRegAVM2Item`
 //! (`appendTo` filter delegation + src-data localName
-//! side effect ported (FLEX-223); `toSource` deferred
+//! side effect ported; `toSource` deferred
 //! with `AVM2SourceGenerator`).
 //!
-//! Aliasing (FLEX-241): Java stores `computedValue` by
+//! Aliasing: Java stores `computedValue` by
 //! reference (constructor assignment,
 //! `LocalRegAVM2Item.java:73-84`) and `getThroughRegister`
 //! returns that alias (`LocalRegAVM2Item.java:100-105`);
@@ -133,7 +133,7 @@ impl GraphTargetItem for LocalRegAvm2Item {
         // their funnel print; otherwise record the local
         // name into src-data before appending it
         // (LocalRegAVM2Item.java:89-97; src-data landed
-        // 6e-103, filter delegation FLEX-223).
+        // 6e-103, filter delegation).
         if let Some(computed) = &self.computed_value
             && computed.as_any().downcast_ref::<FilterAvm2Item>().is_some()
         {

@@ -8,7 +8,7 @@
 //! (the map is mutated through shared `&Swf`
 //! references during printing, as in Java; the lock
 //! keeps `Swf: Sync` for the parallel conversion
-//! pools, FLEX-261 slice A).
+//! pools).
 
 use super::Swf;
 

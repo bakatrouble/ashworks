@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Numeric literal matchers of the AMF lexer port (split
-//! from `amf_lexer/mod.rs` for the 400-line layout gate;
+//! from `amf_lexer/mod.rs` for the 400-line layout limit;
 //! longest-match semantics per `amf.flex`).
 
 pub(super) fn match_dec_integer(rest: &str) -> Option<usize> {

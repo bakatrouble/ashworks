@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-6 probe: decompile every AVM2 method
-//! body in SDT.swf (decode -> toGraphTargetItems ->
-//! print) and report failures. The acceptance bar
-//! is zero failures. Skipped silently when the SWF
-//! is absent (override path via `FFDEC_SDT_SWF`).
+//! Probe: decompile every AVM2 method body in the
+//! sample SWF (decode -> toGraphTargetItems -> print)
+//! and report failures. The acceptance bar is zero
+//! failures. Skipped silently when the SWF is absent
+//! (override path via `FFDEC_SDT_SWF`).
 
 use std::cell::RefCell;
 use std::collections::HashSet;
@@ -76,14 +76,17 @@ fn extract_abc_blocks(swf: &[u8]) -> Vec<Vec<u8>> {
 #[test]
 fn sample_swf_decompiles_cleanly() {
     let path = std::env::var("FFDEC_SDT_SWF").unwrap_or_else(|_| {
-        "/home/user/tmp/sdtl2_revival_source/sby_loader_pack_17_545d/Loader5.45/SDT.swf".to_string()
+        format!(
+            "{}/tmp/sdtl2_revival_source/sby_loader_pack_17_545d/Loader5.45/SDT.swf",
+            std::env::var("HOME").unwrap_or_default()
+        )
     });
     let Ok(swf) = std::fs::read(&path) else {
         eprintln!("probe skipped: {path} not readable");
         return;
     };
     let blocks = extract_abc_blocks(&swf);
-    assert!(!blocks.is_empty(), "DoABC blocks found in SDT.swf");
+    assert!(!blocks.is_empty(), "DoABC blocks found in the sample SWF");
     let mut failures: Vec<String> = Vec::new();
     let mut total_bodies = 0usize;
     let mut total_items = 0usize;
@@ -160,11 +163,11 @@ fn sample_swf_decompiles_cleanly() {
         }
     }
     eprintln!(
-        "SDT probe: {total_bodies} bodies, {total_items} items, {} failures",
+        "Sample probe: {total_bodies} bodies, {total_items} items, {} failures",
         failures.len()
     );
     for failure in &failures {
         eprintln!("  FAIL: {failure}");
     }
-    assert!(failures.is_empty(), "SDT.swf decompiles cleanly");
+    assert!(failures.is_empty(), "sample SWF decompiles cleanly");
 }

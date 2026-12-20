@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-7 tests: AVM2Code offset editing
+//! AVM2Code offset editing
 //! (byte-count updates, insert/remove/replace,
 //! batch removal, fixJumps, dead-code removal,
 //! reachability helpers).

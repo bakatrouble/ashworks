@@ -264,7 +264,7 @@ impl GraphTargetItem for SetSlotAvm2Item {
         writer.append(" = ");
         if let Some(value) = self.get_value() {
             // Java SetTypeIns.handleSetCoerce(value, type).toString
-            // (2-arg funnel, FLEX-223).
+            // (2-arg funnel).
             handle_set_coerce(
                 value.clone_box(),
                 self.type_item.as_ref().map(|t| t.clone_box()),

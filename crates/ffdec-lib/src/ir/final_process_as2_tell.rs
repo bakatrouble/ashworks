@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Tell-target restructuring scans of
-//! `ActionGraph.finalProcess` on the IR (FLEX-282
+//! `ActionGraph.finalProcess` on the IR (
 //! AS2 boundary): wrap SetTarget/SetTarget2 runs
 //! into tell-target statements, dropping dead
 //! `_target` property pushes along the way.

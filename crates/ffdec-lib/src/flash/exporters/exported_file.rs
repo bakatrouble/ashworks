@@ -34,7 +34,7 @@ pub struct ExportedFile {
 
 /// Sanitize a file name (Java `Helper.makeFileName`,
 /// `helpers/Helper.java:1004-1038`): control chars and
-/// `\ / : * ? " < > |` become `%XX`; a trailing space/`.'`
+/// `\ /: * ? " < > |` become `%XX`; a trailing space/`.'`
 /// becomes `%20`/`%2E`; reserved stems get a `_` prefix; the
 /// empty name becomes `"unnamed"`.
 #[must_use]

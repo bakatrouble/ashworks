@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Tell-target restructuring scans (split from
-//! `final_process` for the layout gate).
+//! `final_process` for the layout limit).
 //! Step-7 flip onto IR statements: the set-target
 //! action items convert to `tellTarget(...)` call
 //! expressions, `_target` property reads to name /

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Push-value conversion/hash helpers for
 //! `DirectValueActionItem` (split for the <400-line
-//! layout gate; mapping in `direct_value_action_item`).
+//! layout limit; mapping in `direct_value_action_item`).
 
 use crate::flash::EcmaValue;
 use crate::flash::action::swf4::push::PushValue;

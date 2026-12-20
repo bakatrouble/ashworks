@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Helpers for `Trait.writeImports` (split
-//! for the layout gate).
+//! for the layout limit).
 
 use std::collections::HashSet;
 use std::rc::Rc;

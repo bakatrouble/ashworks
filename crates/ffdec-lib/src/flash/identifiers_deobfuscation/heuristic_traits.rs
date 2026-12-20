@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Trait/body evidence for layer-2 hints
-//! (FLEX-280): disp-id getter/setter pairing,
+//! Trait/body evidence for layer-2 hints:
+//! disp-id getter/setter pairing,
 //! `[Embed]` stems, field types, and
 //! `addEventListener` handler registration.
 //! See `super::heuristic_names` for the rule list.

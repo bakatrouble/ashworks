@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Ownership snapshot of the translate stack at
-//! the FLEX-282 cut (Java `makeAllCommands` =
+//! the cut (Java `makeAllCommands` =
 //! `stack.finishBlock(output, true)` inputs):
 //! leftover stack items, the output queue, and
 //! the `finishBlock` flags. Taken by `mem::take`
@@ -28,7 +28,7 @@ pub struct StackSnapshot {
 
 impl super::TranslateStack {
     /// Moves the `finishBlock` inputs out of the stack
-    /// for the FLEX-282 IR boundary drain (the stack is
+    /// for the IR boundary drain (the stack is
     /// dead after the legacy translate phase ends).
     pub fn take_snapshot(&mut self) -> StackSnapshot {
         StackSnapshot {

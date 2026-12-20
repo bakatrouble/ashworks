@@ -10,7 +10,7 @@
 //! Deferred seam (documented): initializer
 //! analysis (`analyze`/`readInitializer`,
 //! AVM2 graph conversion over script packs)
-//! belongs to the indexing/main lane — initial
+//! belongs to indexing/the main converter — initial
 //! parameter values therefore always render
 //! definition defaults, and no component is
 //! blocked by initializer analysis here.

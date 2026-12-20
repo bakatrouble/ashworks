@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Exporter settings tests (FLEX-157 lane=exporters;
+//! Exporter settings tests (
 //! relocated from inline `#[cfg(test)]` modules per the
-//! layout gate — assertions unchanged).
+//! layout limit — assertions unchanged).
 
 mod binary_data_export_settings_tests {
     use ffdec_lib::flash::exporters::settings::binary_data_export_settings::BinaryDataExportSettings;

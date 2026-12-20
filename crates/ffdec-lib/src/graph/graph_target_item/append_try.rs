@@ -25,7 +25,7 @@ use crate::graph::type_item::TypeItem;
 /// wrapped) item only when
 /// `Configuration.simplifyExpressions` is set (shipped
 /// default false, Configuration.java:647-650; gate landed
-/// FLEX-229 — at the default the branch is inert and the
+///  — at the default the branch is inert and the
 /// item prints in place, preserving `appendTo` side
 /// effects on the real item).
 pub fn append_try_coerce<T: GraphTargetItem + ?Sized>(

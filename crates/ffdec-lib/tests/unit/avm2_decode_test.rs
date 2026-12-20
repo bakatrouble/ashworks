@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-5 tests: `AVM2Code` ABC decode ctor
+//! `AVM2Code` ABC decode ctor
 //! (reachable walk, jump tails, lookupswitch).
 
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;

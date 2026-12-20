@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Character-index collection for the `Swf`
 //! container (split of `container` for the
-//! layout gate; Java `parseCharacters`).
+//! layout limit; Java `parseCharacters`).
 
 use std::collections::HashMap;
 

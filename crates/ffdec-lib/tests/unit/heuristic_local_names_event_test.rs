@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-251 tests (part 2): heuristic naming
+//!  tests (part 2): heuristic naming
 //! collisions, Event parameters, preserved
 //! names, and flag-off byte invariance.
 

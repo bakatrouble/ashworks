@@ -2,7 +2,7 @@
 //! Continue-to-break retargeting helper of `Graph`
 //! (split of `Graph.java`): `changeContinueToBreak`.
 //! (`propagateBreaks`/`changeBreakToBreak` moved to
-//! the IR in FLEX-282 step 5a, `ir::propagate_*`.)
+//! the IR in step 5a, `ir::propagate_*`.)
 
 use crate::graph::block::{block_subs_mut, is_block_item};
 use crate::graph::graph::Graph;

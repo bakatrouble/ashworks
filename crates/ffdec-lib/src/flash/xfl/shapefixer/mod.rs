@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `com.jpexs.decompiler.flash.xfl.shapefixer`
 //! (shape fixing for FLA/XFL export; see
-//! `docs/workflow/ffdec-lib-port.md` census).
+//!  census).
 //! `package-info.java` is a Java package doc
 //! (N/A).
 

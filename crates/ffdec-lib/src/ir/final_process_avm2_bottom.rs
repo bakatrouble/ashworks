@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Bottom-setlocals hoisting segment of
-//! `AVM2Graph.finalProcess` on the IR (FLEX-282 D3;
+//! `AVM2Graph.finalProcess` on the IR (D3;
 //! split of `final_process_avm2_cleanup.rs` for the
-//! layout gate).
+//! layout limit).
 
 use std::collections::HashSet;
 

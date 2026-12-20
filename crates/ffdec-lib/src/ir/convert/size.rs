@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Unfolded-size counting for the production
-//! computed-value guard (FLEX-275 S3). Old item trees
+//! computed-value guard. Old item trees
 //! are `Box` trees except `LocalRegAvm2Item`'s
 //! `computed_value`, an `Rc` shared DAG: converting a
 //! computed value unfolds that DAG per reference
 //! (tree size can be exponential in the DAG size on
 //! pathological corpus bodies — idx372/idx17866
-//! measured unbounded RSS/time on htpc flag-on).
+//! measured unbounded RSS/time on a loaded host flag-on).
 //! The counter therefore memoizes subtree sizes by
 //! node identity and saturates above the cap: its own
 //! cost is linear in distinct nodes plus edges, never

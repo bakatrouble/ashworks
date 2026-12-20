@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-270 tests: the XFL progress sink sees
+//!  tests: the XFL progress sink sees
 //! every conversion phase and one completion
 //! per symbol-conversion work item.
 

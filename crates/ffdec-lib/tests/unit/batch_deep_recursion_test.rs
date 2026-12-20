@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-247 minimized regression: a deep but
+//!  minimized regression: a deep but
 //! finite chain of nested if-branches must
 //! decompile on both batch paths instead of
 //! aborting with a native stack overflow.
@@ -62,7 +62,7 @@ fn deep_if_chain_completes_sequential_and_parallel() {
         par.iter().map(|o| &o.failure).collect::<Vec<_>>()
     );
     assert!(seq[0].item_count > 0, "items produced");
-    // Batch renders through the IR token printer (FLEX-282),
+    // Batch renders through the IR token printer,
     // whose `if (...)` spacing differs from the legacy
     // `appendTo` text; compare whitespace-normalized.
     let normalized: String = seq[0].text.chars().filter(|c| !c.is_whitespace()).collect();

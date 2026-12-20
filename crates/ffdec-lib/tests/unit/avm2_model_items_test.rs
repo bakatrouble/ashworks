@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6c tests: AVM2 value items (formatting, escaping,
+//! AVM2 value items (formatting, escaping,
 //! results), `LocalRegAVM2Item` naming/through-register,
 //! `ThisAVM2Item`, and dialect `val_to_item` arms.
 

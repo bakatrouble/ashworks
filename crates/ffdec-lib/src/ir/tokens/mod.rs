@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Genco token printing for the closed IR (FLEX-275 S3).
+//! Genco token printing for the closed IR.
 //!
 //! Every printer is a method of [`Printer`] returning the tokens of
 //! one dialect (`genco-as3` or `genco-as2`, see [`Syntax`]),
@@ -58,7 +58,7 @@ pub fn expr_bool_tokens(ctx: &PrintCtx, expr: &ExprRef) -> Tokens {
 }
 
 /// Print context merged with the body's temp-declaration
-/// marks (FLEX-282 handle pass output).
+/// marks (handle pass output).
 fn merged_ctx(ctx: &PrintCtx, body: &Body) -> PrintCtx {
     let mut merged = ctx.clone();
     merged

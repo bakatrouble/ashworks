@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! If-goto processing phase 2 on the IR
-//! (FLEX-282 step 6d): port of Java
+//! (step 6d): port of Java
 //! `Graph.processIfGotos2` (Graph.java:3192):
 //! pulls label targets out of already-processed
 //! blocks to just after their gotos.

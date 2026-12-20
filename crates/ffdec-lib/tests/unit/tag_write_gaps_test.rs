@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Serialization round-trip gaps (FLEX-218
-//! tags2 slice 5): tags whose `getData` writers
-//! landed with the tags lane but had no
+//! Serialization round-trip gaps: tags whose
+//! `getData` writers landed with the tag writers but
+//! had no
 //! parse -> serialize -> parse stability test —
 //! EnableDebugger, PathsArePostScript/SyncFrame/
 //! FreeAll, SoundStreamHead, DefineVideoStream,
@@ -257,7 +257,7 @@ fn button_sound_conditional_round_trip() {
 }
 
 /// Minimal FWS with a SymbolClass mapping
-/// "MySound" -> 42 (FLEX-218 tags2 slice 7).
+/// "MySound" -> 42 (tags2).
 #[expect(clippy::expect_used, reason = "fixture SWF by construction")]
 fn swf_with_sound_class() -> Swf {
     fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {

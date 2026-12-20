@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-74 tests: AS2 trait model
+//! AS2 trait model
 //! (`Variable`/`Method` toString + getters) and the
 //! built-in class index (`ActionScript2Classes`).
 

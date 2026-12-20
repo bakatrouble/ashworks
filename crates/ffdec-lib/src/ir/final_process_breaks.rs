@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Redundant break/continue elimination on the IR
-//! (FLEX-282 D3): ports of Java
+//! (D3): ports of Java
 //! `removeTrailingContinues`, `eliminateRedundantLabeledBreaks`,
 //! `changeContinueToBreak` and `fixSwitchEnd` (legacy
 //! ports in `graph/graph/eliminate_breaks.rs`,

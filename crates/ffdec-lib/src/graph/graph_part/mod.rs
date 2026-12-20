@@ -136,11 +136,11 @@ impl GraphPart {
     }
 }
 
-/// Shallow `Debug` (FLEX-317): `next_parts`/`refs` are CFG edges and
+/// Shallow `Debug`: `next_parts`/`refs` are CFG edges and
 /// the part graph is cyclic (loop back edges point back to earlier
 /// parts), so the derived `Debug` recursed through the cycle forever
 /// and aborted the process with a native stack overflow whenever any
-/// `{:?}` formatting reached a part (22 corpus files in the FLEX-255
+/// `{:?}` formatting reached a part (22 corpus files in the
 /// fresh Games sweep). Edge lists print as counts only; nothing in
 /// the port consumes the derived format. Java `GraphPart` has no
 /// recursive `toString` either (its `toString` is the `start-end`

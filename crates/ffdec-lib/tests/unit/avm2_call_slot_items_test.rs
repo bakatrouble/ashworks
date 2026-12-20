@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6c-4 tests: call family
+//! Call family
 //! (`CallProperty`/`CallMethod`/`CallStatic`/`CallSuper`),
 //! super family (`GetSuper`/`SetSuper`), slot family
 //! (`GetSlot`/`SetSlot`).

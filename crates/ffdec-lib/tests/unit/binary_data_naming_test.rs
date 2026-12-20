@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! BinaryDataInterface parent-chain naming
-//! (FLEX-218 tags2 slice 2; Java
+//! (tags2; Java
 //! `PackedBinaryData.java:184-257`,
 //! `DefineBinaryDataTag.java:255-297`).
 

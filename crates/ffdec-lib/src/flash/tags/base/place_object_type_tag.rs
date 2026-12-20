@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port (core) of
 //! `com.jpexs.decompiler.flash.tags.base.PlaceObjectTypeTag`.
-//! The typed abstract accessors landed FLEX-218
-//! tags2 slice 6 (clip actions get/set + flag,
+//! The typed abstract accessors landed
+//! tags2 (clip actions get/set + flag,
 //! background color, AMF data) as trait defaults
 //! matching the PlaceObject (v1) null/no-op
 //! impls, overridden per variant. Documented

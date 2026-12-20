@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! ClassicTweenDetector / FilterTweenDetector
-//! tests (lane=xfl): model-sample fits and a
+//! tests: model-sample fits and a
 //! converted-SWF integration check. Motion-
 //! object fitting is a deferred slice.
 

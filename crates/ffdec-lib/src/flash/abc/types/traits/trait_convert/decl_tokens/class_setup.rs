@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Class initializer cache and constructor/header
 //! conversion (split from `decl_tokens::class` for the
-//! layout gate).
+//! layout limit).
 
 use std::collections::HashSet;
 use std::rc::Rc;

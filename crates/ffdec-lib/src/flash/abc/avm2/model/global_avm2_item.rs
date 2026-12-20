@@ -83,7 +83,7 @@ impl GraphTargetItem for GlobalAvm2Item {
     fn get_result(&self) -> Option<EcmaValue> {
         // Java GlobalAVM2Item.getResult (:49-56): an
         // ObjectType displaying "global".
-        // FLEX-265: cached singleton (see
+        // cached singleton (see
         // ObjectType::cached_empty_display).
         Some(EcmaValue::Object(ObjectType::cached_empty_display(
             "global",

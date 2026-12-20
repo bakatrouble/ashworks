@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `MorphShapeEndings` (Java
-//! `MorphShapeEndings.java:91-339`, FLEX-219
+//! `MorphShapeEndings.java:91-339`,
 //! L511): recovers visible morph endpoints
 //! that a compiler emitted as ordinary
 //! (possibly merged) shapes by matching the

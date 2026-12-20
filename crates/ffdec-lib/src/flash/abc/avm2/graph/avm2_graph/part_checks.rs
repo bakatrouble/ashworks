@@ -16,8 +16,7 @@ use super::finally_switch_helpers::is_opcode;
 
 impl Avm2Graph {
     /// Java `finallyThrowParts.containsValue(part)` scan;
-    /// part range hoisted out of the per-value borrow pair
-    /// (FLEX-252).
+    /// part range hoisted out of the per-value borrow pair.
     pub(super) fn finally_throw_contains(local_data: &Avm2LocalData, part: &GraphPartRef) -> bool {
         let part_range = {
             let borrowed = part.borrow();
@@ -51,7 +50,7 @@ impl Avm2Graph {
             };
         }
         // Reused scratch stack (allocation per checkPart
-        // dominated reachability walks, FLEX-252). The
+        // dominated reachability walks). The
         // null-output impl never pushes, and `clear` guards
         // reuse anyway.
         thread_local! {

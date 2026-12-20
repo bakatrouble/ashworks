@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-8 tests: `Trait.convertTraitHeader`
+//! `Trait.convertTraitHeader`
 //! family (slot/const, method/getter/setter,
 //! function, class) and its wiring into
 //! `AVM2Code.toASMSource` body traits.

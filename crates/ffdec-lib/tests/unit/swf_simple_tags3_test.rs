@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-16 tests: DefineVideo, ExportAssets,
+//! DefineVideo, ExportAssets,
 //! ImportAssets(2), VideoFrame, DebugID, SetTabIndex,
 //! SymbolClass, Metadata, SceneAndFrameLabelData,
 //! DefineFontName, EnableTelemetry.

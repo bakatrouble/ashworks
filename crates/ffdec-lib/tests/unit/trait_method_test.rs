@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-47 tests: method/function trait AS
+//! Method/function trait AS
 //! conversion (headers, bodies, params).
 
 use std::rc::Rc;

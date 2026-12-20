@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `AVM2Code.toGraphTargetItems` (graph
 //! translation entry plus trait-initializer
-//! promotion). Plan D cut (FLEX-282): the legacy
+//! promotion). Cutover: the legacy
 //! graph list converts to the structured IR right
 //! after `translateViaGraph`, the IR final passes
 //! run, and the post-processing tail (promotion,
@@ -39,7 +39,7 @@ use super::to_graph_ir_tail::apply_trailing_trims_ir;
 
 impl Avm2Code {
     /// Java `toGraphTargetItems`, returning the
-    /// structured IR body (Plan D cut inside this fn).
+    /// structured IR body (the cutover happens inside this fn).
     #[expect(
         clippy::too_many_arguments,
         clippy::needless_pass_by_value,
@@ -47,7 +47,7 @@ impl Avm2Code {
     )]
     #[expect(
         clippy::too_many_lines,
-        reason = "Java toGraphTargetItems body kept sequential through the Plan D cut"
+        reason = "Java toGraphTargetItems body kept sequential through the cutover"
     )]
     pub fn to_graph_target_items(
         &mut self,
@@ -87,7 +87,7 @@ impl Avm2Code {
         // the loop to a single insert yields the identical
         // map; the literal loop hangs on garbage bodies
         // whose setlocal operands make reg_count enormous
-        // (FLEX-243 corpus bodies).
+        // (corpus bodies).
         if reg_count > 0 {
             local_regs.insert(
                 0,
@@ -336,7 +336,7 @@ fn inject_ir_declarations(
     local_reg_names: &HashMap<i32, String>,
     reg_count: i32,
 ) {
-    // Sparse registry (FLEX-338): Java's map allocates
+    // Sparse registry: Java's map allocates
     // nothing per index; reg_limit only gates seeded
     // parameter slots, never an allocation size.
     let mut declared: DeclaredRegisters = crate::graph::fast_hasher::fast_hash_map();

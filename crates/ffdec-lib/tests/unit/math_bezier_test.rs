@@ -1,6 +1,6 @@
 //! Math port tests: `Polynomial`, `BezierUtils`,
-//! `Intersections`, `BezierEdge` (FLEX-157
-//! lane=shapefix prerequisites for shapefixer).
+//! `Intersections`, `BezierEdge` (shapefixer
+//! prerequisites).
 
 use ffdec_lib::flash::math::bezier_edge::BezierEdge;
 use ffdec_lib::flash::math::bezier_utils::BezierUtils;

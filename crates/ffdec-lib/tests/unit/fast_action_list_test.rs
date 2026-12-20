@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-79 tests: `FastActionList` arena list —
+//! `FastActionList` arena list —
 //! construction/jump resolution, push expansion,
 //! item removal retargeting, zero-jump and unreachable
 //! removal, iterator cursor semantics, renumbering.

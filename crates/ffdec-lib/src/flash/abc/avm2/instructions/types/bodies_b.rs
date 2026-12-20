@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped InsBehavior bodies (coerce_ins, coerce_o_ins, coerce_s_ins) — FLEX-264 S5.
+//! Grouped InsBehavior bodies (coerce_ins, coerce_o_ins, coerce_s_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod coerce_ins {

@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-80 tests:
 //! `ActionDefineFunctionPushRegistersCleaner`
 //! over hand-built Java shapes (the FFDec test
 //! compiles AS2 source with the AS2 compiler and
-//! executes it under `LocalDataArea`; neither is
-//! in this lane, so the equivalent action shapes
+//! executes it under `LocalDataArea`; neither exists
+//! here, so the equivalent action shapes
 //! are built directly and the cleaned list shape
 //! is asserted).
 

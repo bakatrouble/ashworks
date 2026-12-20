@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped InsBehavior bodies (convert_b_ins, convert_d_ins, convert_i_ins, convert_o_ins) — FLEX-264 S5.
+//! Grouped InsBehavior bodies (convert_b_ins, convert_d_ins, convert_i_ins, convert_o_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod convert_b_ins {

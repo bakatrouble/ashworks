@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Embedded image naming/fidelity tests
-//! (FLEX-260 slice B): export-name/class-name
+//! export-name/class-name
 //! stems, routed embed-line extensions,
 //! DefineBits table joining, all image kinds.
 

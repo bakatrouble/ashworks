@@ -68,7 +68,7 @@ use super::instructions::avm2_instructions;
 /// `registerNameFormat` `"_loc%d_"`): true iff `name` is
 /// the canonical `_loc<N>_` spelling with `0 <= N <
 /// max_regs`. Suffix-parse instead of materializing the
-/// set (FLEX-338): `max_regs` is the raw body header
+/// set: `max_regs` is the raw body header
 /// `max_locals`, so a garbage body otherwise forced one
 /// `HashSet` entry per claimed local (~1e9 attempts).
 /// Canonical-form comparison preserves the set semantics

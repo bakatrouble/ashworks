@@ -5,9 +5,9 @@
 //! clamp and the int-packing `colorEffect`.
 //! Documented deferral: the `SerializableImage`
 //! raster form (Filtering.java:648-667) is AWT
-//! image work deferred to FLEX-225; only the
-//! pure-int form lands here (FLEX-218 tags2
-//! slice 8), which every `ColorTransform.apply`
+//! image work deferred to; only the
+//! pure-int form lands here (tags2
+//!), which every `ColorTransform.apply`
 //! overload except the image one delegates to.
 
 /// Java `cut(double)` clamp (Filtering.java:623-632):

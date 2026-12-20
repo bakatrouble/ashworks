@@ -69,7 +69,7 @@ pub struct ConvertData {
     /// default, `ConvertData.java:72`), 1 =
     /// `DeobfuscationLevel` remove-dead-code,
     /// 2 = remove-traps. Consumed by
-    /// `convert_method_body_items` (FLEX-256).
+    /// `convert_method_body_items`.
     pub deobfuscation_mode: i32,
     /// Assigned trait values in insertion order (Java
     /// `assignedValues`, a `LinkedHashMap`).
@@ -108,7 +108,7 @@ pub struct ConvertData {
     /// exporter precomputes them here). Empty =
     /// no SWF (Java `abc.getSwf() == null`).
     pub embed_lines: HashMap<String, Vec<String>>,
-    /// Heuristic local variable naming (FLEX-251
+    /// Heuristic local variable naming (
     /// port extension, no Java counterpart):
     /// when true, unnamed AS3 registers get
     /// heuristic names instead of `_loc{reg}_`.

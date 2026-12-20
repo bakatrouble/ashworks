@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! XFL conversion progress reporting
-//! (FLEX-270): a small callback interface the
+//! XFL conversion progress reporting:
+//! a small callback interface the
 //! converter calls at phase boundaries and, per
 //! converted symbol, from pool workers. The
 //! library stays free of UI dependencies: the

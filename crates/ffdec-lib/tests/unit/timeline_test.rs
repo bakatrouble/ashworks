@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-52 tests: Timeline.initialize
+//! Timeline.initialize
 //! walk over a hand-built minimal SWF.
 
 use ffdec_lib::flash::swf::Swf;

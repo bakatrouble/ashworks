@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Trait walk of `ABCWalker` (Java `walkTraits`,
 //! ABCWalker.java:214-255; split of the `walker`
-//! module for the layout gate).
+//! module for the layout limit).
 
 use std::collections::HashSet;
 use std::hash::BuildHasher;

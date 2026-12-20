@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6d-4 tests: types package behaviors, simple
+//! Types package behaviors, simple
 //! localregs, SetTypeIns helpers.
 
 use std::rc::Rc;

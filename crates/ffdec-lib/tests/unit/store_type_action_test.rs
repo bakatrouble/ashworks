@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-85 tests: `StoreTypeAction` trait +
+//! `StoreTypeAction` trait +
 //! `ActionSetVariable` / `ActionStoreRegister` impls.
 
 use std::collections::HashSet;

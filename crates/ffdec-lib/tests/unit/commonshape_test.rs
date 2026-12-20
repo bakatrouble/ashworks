@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! commonshape Point/ExportRectangle/Matrix
-//! (FLEX-220 tags2 slice 14; Java
+//! (tags2 slice 14; Java
 //! `exporters/commonshape/{Point,ExportRectangle,Matrix}.java`).
 
 use ffdec_lib::flash::exporters::commonshape::export_rectangle::ExportRectangle;

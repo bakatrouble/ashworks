@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Switch processing on the IR (FLEX-282 step 7 flip;
+//! Switch processing on the IR (step 7 flip;
 //! port of legacy `Graph.processSwitches` in
 //! `graph/graph/process_switches.rs`): converts
 //! case-final continues of `last_loop_id` into breaks

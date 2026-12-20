@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Set-type value/object helpers for the AS2
-//! for-in structuring segments (FLEX-282 AS2
+//! for-in structuring segments (AS2
 //! boundary): `SetTypeActionItem` get/set value and
 //! get-object over converted forms.
 

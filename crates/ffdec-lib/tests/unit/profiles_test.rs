@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Profile image tag tests: DXT1/DXT5 decode, Bioshock / Pixl / IggyExternalImage parse+write round-trips. FLEX-157 lane=exporters; relocated from inline `#[cfg(test)]` modules per the layout gate — assertions unchanged.
+//! Profile image tag tests: DXT1/DXT5 decode, Bioshock / Pixl / IggyExternalImage parse+write round-trips. ; relocated from inline `#[cfg(test)]` modules per the layout limit — assertions unchanged.
 
 mod dxt_tests {
     use ffdec_lib::flash::tags::profiles::dxt::{decode_dxt1, decode_dxt5};

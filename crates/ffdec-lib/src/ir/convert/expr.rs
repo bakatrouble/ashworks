@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Converter: literals, locals, member/call/construct/super
-//! families (FLEX-275 S2). Java `file:line` citations are in
+//! families. Java `file:line` citations are in
 //! the port-map rows; arm labels name the Java item class.
 
 use std::rc::Rc;

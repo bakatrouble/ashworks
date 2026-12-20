@@ -250,7 +250,7 @@ impl DefineBinaryDataTag {
             return;
         };
         // Inner loads inherit the caller's scheduling and never
-        // spawn their own tag-resolution pool (FLEX-233: the
+        // spawn their own tag-resolution pool (the
         // outer pool, when present, already parallelizes this
         // tag against its siblings; a sequential caller stays
         // sequential). Results are identical either way.

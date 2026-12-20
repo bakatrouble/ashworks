@@ -46,7 +46,7 @@ pub(super) fn walk_local_regs_usage(
     // Java `visited` is a Set<GraphPart> and the local-data
     // part maps are hash-backed; key mirrors keep membership
     // O(1) per node instead of linear scans over visited and
-    // every map value (FLEX-248). The maps are immutable for
+    // every map value. The maps are immutable for
     // the walk's duration.
     let mut visited_keys: HashSet<(i32, i32)> = visited
         .iter()

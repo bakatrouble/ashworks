@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-3a tests: `Avm2GraphSource`,
+//! `Avm2GraphSource`,
 //! `Avm2LocalData` copy, `GraphHooks` dispatch.
 
 use std::cell::RefCell;
@@ -57,7 +57,7 @@ fn graph_source_basics_and_translate_part() {
     assert_eq!(source.adr2pos_nearest(2, false), 1);
     assert_eq!(source.ins_to_string(0), "pushbyte 5");
     assert_eq!(source.ins_to_string(99), "");
-    // FLEX-240: typed access instead of the Java
+    // typed access instead of the Java
     // IndexOutOfBoundsException panic from `get`.
     assert!(source.try_get(0).is_ok());
     assert_eq!(

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-62 tests: AS2 model infrastructure
+//! AS2 model infrastructure
 //! (`DirectValueActionItem`, `ConstantPool`, the action
 //! dialect, `ActionLocalData`, `ActionGraphSource`).
 

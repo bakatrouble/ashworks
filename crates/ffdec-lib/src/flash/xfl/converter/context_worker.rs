@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Worker snapshot/clone support for the parallel
-//! symbol-conversion pool (FLEX-261 slice A); split
-//! from `context` for the layout gate.
+//! symbol-conversion pool; split
+//! from `context` for the layout limit.
 
 use std::collections::BTreeMap;
 
@@ -17,7 +17,7 @@ use super::context_usages;
 
 impl<'a> Converter<'a> {
     /// Worker snapshot for the parallel `convert_symbols`
-    /// pool (FLEX-261 slice A): clones the read-mostly lookup
+    /// pool: clones the read-mostly lookup
     /// state; `files`/`dat_files` keep names only (symbol
     /// conversion reads names, never payload bytes — media
     /// payloads are produced by the earlier sequential media

@@ -3,7 +3,7 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.clauses.FilterAVM2Item`
 //! (`toSource` has no Java counterpart here; prints go
 //! through the span funnel per Java `appendTo`,
-//! FilterAVM2Item.java:65-70 (FLEX-223; Boolean coerce
+//! FilterAVM2Item.java:65-70 (Boolean coerce
 //! insertion itself landed in 6e-106).
 
 use std::any::Any;

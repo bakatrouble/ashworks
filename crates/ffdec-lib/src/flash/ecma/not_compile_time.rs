@@ -7,7 +7,7 @@
 //! `Rc` singleton here (`Rc` values cannot live in a
 //! static; mirrors `ObjectType::empty_object`). The
 //! value rides in the execute domains as
-//! `EcmaValue::NotCompileTime` (unified FLEX-229 — the
+//! `EcmaValue::NotCompileTime` (unified  — the
 //! Simple deobfuscator previously used the string
 //! `"not_compile_time"` (this type's Java `toString`)
 //! as a stand-in sentinel).

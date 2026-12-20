@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-5d tests: `processIfs` continue hoisting,
+//! `processIfs` continue hoisting,
 //! `checkContinueAtTheEnd`, `processSwitches`
 //! continue-to-break conversion, `fixSwitchEnd`, and
 //! `processSubBlk` push replacement.
@@ -65,7 +65,7 @@ fn process_ifs_hoists_shared_continue() {
     assert!(list[2].as_any().downcast_ref::<ContinueItem>().is_some());
 }
 
-/// FLEX-239: Java `processIfs` guards the break-after-if
+/// Java `processIfs` guards the break-after-if
 /// phase with `!onTrue.isEmpty()` (Graph.java:3550-3551:
 /// after `list.get(i + 1) instanceof BreakItem` and
 /// `onFalse.isEmpty()`). An empty onTrue (e.g. after an

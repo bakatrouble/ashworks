@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! `PARAMETERS`-state scanning for the pcode lexer
-//! (split of `flasm_lexer` for the <400-line layout gate;
+//! (split of `flasm_lexer` for the <400-line layout limit;
 //! `.flex:156-190` rules; see `super` module doc).
 
 use crate::flash::action::swf4::push::{ConstantIndex, RegisterNumber};
@@ -158,7 +158,7 @@ impl FlasmLexer {
         };
         let text = self.text_range(start, start + len);
         let line = start_line0 + 1;
-        // FLEX-240 overflow -> checked parse error.
+        //  overflow -> checked parse error.
         let too_large = |msg: &'static str| ActionParseException::new(msg, line);
         let value = match kind {
             WordKind::Hex => {

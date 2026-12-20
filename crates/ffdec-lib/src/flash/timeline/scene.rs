@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `Scene.java` + `SceneFrame.java`
-//! data core (FLEX-224). Deviations: the SWF
+//! data core. Deviations: the SWF
 //! back-reference is dropped (tree/openable
 //! plumbing has no port equivalent);
 //! `getSceneFrame` returns `None` out of range

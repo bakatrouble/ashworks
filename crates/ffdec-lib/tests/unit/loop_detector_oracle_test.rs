@@ -2,7 +2,7 @@
 //! Randomized postdominator oracle of the
 //! `LoopDetectorPostDominatorTest` port (split of
 //! `loop_detector_test.rs` at the oracle seam for the <400-line
-//! layout gate): replicates `java.util.Random(2750)` and the
+//! layout limit): replicates `java.util.Random(2750)` and the
 //! reference ordered-set algorithm from the Java test.
 
 use std::collections::{HashMap, VecDeque};

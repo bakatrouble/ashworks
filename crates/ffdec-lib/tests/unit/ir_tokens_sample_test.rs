@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-275 S3 genco token printer run over every SDT.swf
-//! body through the Plan D pipeline (`toGraphTargetItems`
+//! Genco token printer run over every sample-SWF body
+//! through the direct pipeline (`toGraphTargetItems`
 //! returns the structured body; final passes + post-
 //! processing run inside), plus recursive `supports`
 //! coverage. Legacy-printer byte identity is proven by
-//! the external master-baseline SDT export compare.
-//! Skipped silently when SDT.swf is absent.
+//! an external baseline export compare. Skipped silently
+//! when the sample SWF is absent.
 
 use std::cell::RefCell;
 use std::collections::HashSet;
@@ -199,18 +199,21 @@ fn stmts_supported(stmts: &[Stmt]) -> bool {
 #[test]
 #[expect(
     clippy::too_many_lines,
-    reason = "SDT token dual-run harness kept whole"
+    reason = "Sample token dual-run harness kept whole"
 )]
 fn ir_tokens_match_old_printer_for_all_sample_bodies() {
     let path = std::env::var("FFDEC_SDT_SWF").unwrap_or_else(|_| {
-        "/home/user/tmp/sdtl2_revival_source/sby_loader_pack_17_545d/Loader5.45/SDT.swf".to_string()
+        format!(
+            "{}/tmp/sdtl2_revival_source/sby_loader_pack_17_545d/Loader5.45/SDT.swf",
+            std::env::var("HOME").unwrap_or_default()
+        )
     });
     let Ok(swf) = std::fs::read(&path) else {
         eprintln!("probe skipped: {path} not readable");
         return;
     };
     let blocks = extract_abc_blocks(&swf);
-    assert!(!blocks.is_empty(), "DoABC blocks found in SDT.swf");
+    assert!(!blocks.is_empty(), "DoABC blocks found in the sample SWF");
     let only: Option<Vec<usize>> = std::env::var("FFDEC_SDT_ONLY")
         .ok()
         .map(|v| v.split(',').filter_map(|s| s.trim().parse().ok()).collect());
@@ -300,7 +303,7 @@ fn ir_tokens_match_old_printer_for_all_sample_bodies() {
         }
     }
     eprintln!(
-        "IR token SDT dual-run: {matched}/{total_bodies} bodies matched, support_failures={}",
+        "IR token sample dual-run: {matched}/{total_bodies} bodies matched, support_failures={}",
         support_failures.len()
     );
     for p in &panics {
@@ -309,7 +312,7 @@ fn ir_tokens_match_old_printer_for_all_sample_bodies() {
     for s in support_failures.iter().take(20) {
         eprintln!("  SUPPORT FAILURE: {s}");
     }
-    assert!(total_bodies > 0, "no SDT bodies compared");
+    assert!(total_bodies > 0, "no sample bodies compared");
     assert!(panics.is_empty(), "converter panicked: {panics:?}");
     assert!(
         support_failures.is_empty(),

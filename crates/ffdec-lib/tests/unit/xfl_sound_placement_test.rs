@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Timeline sound placement round-trip (FLEX-157
-//! lane=xfl, Part A): SWF `DefineSound` + `StartSound`
+//! Timeline sound placement round-trip: SWF
+//! `DefineSound` + `StartSound`
 //! (event/start sync with envelope, Java
 //! `convertSoundUsage` XFLConverter.java:2779-2876) ->
 //! XFL package (sound media file + frame

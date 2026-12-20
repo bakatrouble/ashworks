@@ -22,7 +22,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 /// (Action.java:1379), and the `simplify(implicitCoerce)`
 /// branch of `GraphTargetItem.appendTry`
 /// (GraphTargetItem.java:572). Shipped default is `false`
-/// (flip landed FLEX-229; the port previously simplified
+/// (flip landed; the port previously simplified
 /// unconditionally).
 static SIMPLIFY_EXPRESSIONS: AtomicBool = AtomicBool::new(false);
 

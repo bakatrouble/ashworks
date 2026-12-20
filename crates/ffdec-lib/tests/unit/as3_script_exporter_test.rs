@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-94 tests: AS3 whole-SWF script export
+//! AS3 whole-SWF script export
 //! (`SWF.exportActionScript` AS3 branch +
 //! `AS3ScriptExporter.exportActionScript3`):
 //! pack files, duplicate-name suffixes, the

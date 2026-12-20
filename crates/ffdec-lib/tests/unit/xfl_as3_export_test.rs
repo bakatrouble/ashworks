@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Whole-SWF AS3 pack emission into XFL packages
-//! (FLEX-157 lane=xfl Part B): the converter wires
+//! (Part B): the converter wires
 //! the landed `exportActionScript` AS3 branch
 //! (`SWF.exportActionScript`, XFLConverter.java:6823
 //! gate `useAS3 && exportScript`) into `scripts/`

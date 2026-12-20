@@ -1,6 +1,4 @@
-//! Slice-3 tests: `Distances` +
-//! `SwitchedFillSidesFixerFloat` (FLEX-157
-//! lane=shapefix).
+//! `Distances` and `SwitchedFillSidesFixerFloat` tests.
 
 use ffdec_lib::flash::math::bezier_edge::BezierEdge;
 use ffdec_lib::flash::math::distances::Distances;

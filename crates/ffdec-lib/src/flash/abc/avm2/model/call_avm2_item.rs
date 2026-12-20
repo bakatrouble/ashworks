@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of
 //! `com.jpexs.decompiler.flash.abc.avm2.model.CallAVM2Item`
-//! (bundled ECMA function evaluation landed FLEX-229 via
+//! (bundled ECMA function evaluation landed via
 //! the `ecma_script` port — parseInt/parseFloat/Number/
 //! isNaN/int/uint + the URI family; the `Callable`
 //! function branch has no port implementors yet, as

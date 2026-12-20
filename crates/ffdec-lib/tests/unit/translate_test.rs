@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-5f batch D tests: `Graph.translate` end-to-end over
+//! Tests: `Graph.translate` end-to-end over
 //! the stub source (first pass throws `SecondPassException`
 //! carrying the first-pass result; second pass completes and
 //! `processScriptEnd` strips the trailing script end), plus

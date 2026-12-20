@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Duplicated-conditional merging on the IR
-//! (FLEX-282 step 5c): port of Java
+//! (step 5c): port of Java
 //! `Graph.mergeDuplicatedConditionals`
 //! (Graph.java:3354). Semantics follow the former
 //! legacy Rust port (`graph/graph/

@@ -12,7 +12,7 @@
 //! actions are ported as the named integration seam
 //! for a future profile selection. The
 //! `FlasmLexer` (text-parser) constructors are deferred
-//! with the pcode parser lane; the stream constructors
+//! with the pcode parser; the stream constructors
 //! are ported.
 
 /// Castle Crashers profile actions.

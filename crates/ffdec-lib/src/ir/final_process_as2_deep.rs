@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Deep body recursion for the AS2 final process
-//! (FLEX-282 AS2 boundary): function and class
+//! (AS2 boundary): function and class
 //! bodies nested inside expressions (detector-built
 //! `As2Class` members, assigned function values)
 //! are walked with the same per-list segments as

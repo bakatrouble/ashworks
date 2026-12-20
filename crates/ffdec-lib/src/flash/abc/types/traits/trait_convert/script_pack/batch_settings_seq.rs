@@ -47,7 +47,7 @@ fn render_sequential_settings(
 /// environment-identical by construction (user
 /// direction 2026-12-18; inline-sequential
 /// asymmetry caused intermittent seq≠par
-/// divergence, FLEX-250 gate).
+/// divergence, gate).
 #[must_use]
 pub fn to_source_packs_sequential_with_settings(
     packs: &[ScriptPack],
@@ -66,7 +66,7 @@ pub fn to_source_packs_sequential_with_settings(
 /// environment-identical by construction (user
 /// direction 2026-12-18; inline-sequential
 /// asymmetry caused intermittent seq≠par
-/// divergence, FLEX-250 gate). Outcomes
+/// divergence, gate). Outcomes
 /// identical to the parallel indexed entry.
 #[must_use]
 pub fn to_source_packs_sequential_indexed(

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Class/interface trait declaration statement conversion
-//! (split from `decl_tokens::class` for the layout gate;
+//! (split from `decl_tokens::class` for the layout limit;
 //! Java `TraitClass.toString`).
 
 use std::collections::HashSet;

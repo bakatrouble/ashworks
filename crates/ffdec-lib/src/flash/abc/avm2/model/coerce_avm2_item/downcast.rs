@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! `isDowncast`/`isAssignableTo` of `CoerceAVM2Item`
-//! (split of `coerce_avm2_item` for the layout gate;
+//! (split of `coerce_avm2_item` for the layout limit;
 //! CoerceAVM2Item.java:154-209).
 
 use std::collections::HashSet;

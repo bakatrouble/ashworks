@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Layout split of `ShapePaints`: the typed
-//! failure (FLEX-240).
+//! failure.
 
-/// Shape-paints failure (FLEX-240; Java
+/// Shape-paints failure (Java
 /// `IllegalArgumentException`).
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ShapePaintsError {

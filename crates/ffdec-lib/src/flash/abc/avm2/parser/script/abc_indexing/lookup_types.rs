@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Type-side lookups of `AbcIndexing` (split
-//! of `lookup` for the layout gate):
+//! of `lookup` for the layout limit):
 //! `findPropertyType`/`findPropertyCallType`/
 //! `findLexicalPackageProperty`.
 

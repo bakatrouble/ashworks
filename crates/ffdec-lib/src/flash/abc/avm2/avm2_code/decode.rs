@@ -181,7 +181,7 @@ impl Avm2Code {
                     // case_count (untrusted u30) makes the
                     // scan walk ~3*case_count positions
                     // through the hash map — effectively a
-                    // hang (FLEX-243 corpus body). With the
+                    // hang (corpus body). With the
                     // bound first, the scan only runs when
                     // after_case_pos <= total_bytes, i.e.
                     // bounded by the actual code length.

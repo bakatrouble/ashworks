@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! STRING-state scanning of the AMF lexer port (split from
-//! `amf_lexer/mod.rs` for the 400-line layout gate).
+//! `amf_lexer/mod.rs` for the 400-line layout limit).
 
 use super::super::parsed_symbol::{ParsedSymbol, ParsedSymbolValue};
 use super::super::symbol_group::SymbolGroup;

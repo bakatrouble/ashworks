@@ -2,7 +2,7 @@
 //! Port of `AS2Package` + the
 //! `Timeline.createASPackages` tree build
 //! (Java `AS2Package.java`,
-//! `Timeline.java:830-897`; FLEX-224):
+//! `Timeline.java:830-897`;):
 //! DoInitAction asm sources filed under
 //! nested packages by export-name path.
 //!

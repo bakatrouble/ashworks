@@ -169,7 +169,7 @@ impl Avm2Graph {
             0,
             hooks,
         );
-        // FLEX-282 D3: finalProcessAll runs on the IR at
+        //  D3: finalProcessAll runs on the IR at
         // the conversion boundary; the captured final data
         // is threaded out through `captured_final_data`.
         graph
@@ -178,7 +178,7 @@ impl Avm2Graph {
 
 /// `translate_via_graph` result: IR statements plus
 /// the captured final-process data
-/// was set on the graph (FLEX-282 D3 seam).
+/// was set on the graph (D3 seam).
 pub type TranslateViaGraphResult =
     Result<(Vec<crate::ir::Stmt>, Option<FinalProcessLocalData>), SecondPassException>;
 
@@ -252,7 +252,7 @@ pub fn translate_via_graph(
     // (its print pass builds a fresh one), but the port renders
     // nested-function text during instruction translation
     // (IR pop conversion), so the set must travel here for the
-    // appendTo recursion guard to fire (FLEX-317).
+    // appendTo recursion guard to fire.
     local_data.seen_methods = seen_methods;
     local_data.ip = 0;
     local_data.code = Some(code);

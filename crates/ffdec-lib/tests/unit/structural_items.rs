@@ -311,7 +311,7 @@ fn comma_push_pop_temp_items() {
 fn not_item_invert_and_script_end() {
     let not_true = NotItem::new(None, None, None, Box::new(TrueItem::new(None, None, None)));
     assert_eq!(render(&not_true), "!true");
-    // invert(!!x) = !x : NotItem(NotItem(true)) inverted is NotItem(true)
+    // invert(!!x) = !x: NotItem(NotItem(true)) inverted is NotItem(true)
     let double_not = NotItem::new(None, None, None, Box::new(not_true.clone()));
     let inverted = GraphTargetItem::invert(&double_not, None);
     assert_eq!(render(inverted.as_ref()), "!true");

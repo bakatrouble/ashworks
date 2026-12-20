@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-279 tests: identifier escaping parity with
+//!  tests: identifier escaping parity with
 //! Java FFDec on every AS3 output path (imports,
 //! package line, dotted chains, namespaces via the
 //! shared printer, class/member/type/param names,
@@ -296,7 +296,7 @@ fn package_line_and_export_file_name() {
 #[test]
 fn local_declared_type_tokens_printable() {
     clear_cache();
-    // FLEX-282 remainder (idx21658): local var types
+    //  remainder (idx21658): local var types
     // `var _loc2_:§catch§`, `var _loc4_:§44§`.
     let ctx = PrintCtx::empty();
     for (ty_name, expected) in [

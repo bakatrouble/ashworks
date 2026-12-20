@@ -4,7 +4,7 @@
 //! Java `toString(..., implicitCoerce, noParenthesis)` override
 //! (Boolean coerce + nested NotItem elision) landed with the
 //! `append_try_coerce` trait hook in 6e-106 and fires under
-//! both entry names (`append_try_coerce` + the FLEX-223
+//! both entry names (`append_try_coerce` + the
 //! span-funnel `append_try_with`); the plain
 //! `appendTo` (operator + value) is ported via
 //! `UnaryOpItemBase`. `getResultAsBoolean` in Java uses
@@ -162,7 +162,7 @@ impl GraphTargetItem for NotItem {
             .is_some_and(super::super::graph_target_item::GraphTargetItem::is_compile_time)
     }
 
-    /// FLEX-223 funnel entry (same Java `toString` override
+    ///  funnel entry (same Java `toString` override
     /// as `append_try_coerce` below): Boolean-coerce nested
     /// NOT elision, else the defaults span funnel.
     fn append_try_with(

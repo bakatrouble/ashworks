@@ -3,7 +3,7 @@
 //! `com.jpexs.decompiler.flash.types.sound.SoundFormat`:
 //! format id constants plus the format registry
 //! struct (rate forcing, format names, native
-//! export format; FLEX-218 tags2 slice 10).
+//! export format; tags2 slice 10).
 //! Documented deferrals: playback `play`, decoder
 //! dispatch `getDecoder` and the `decode`/
 //! `createWav` decoder paths stay OUT OF SCOPE

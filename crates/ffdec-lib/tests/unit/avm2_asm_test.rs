@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-5b tests: ASM source export
+//! ASM source export
 //! (`toStringNoAddress` params + `toASMSource`).
 
 use std::rc::Rc;

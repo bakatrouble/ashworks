@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-256 wiring tests: `convert_method_body`
+//!  wiring tests: `convert_method_body`
 //! level dispatch (flag-off identical to the
 //! PushFalseIfFalse-only path, dead-code and
 //! traps levels active), the `makePush` pool
@@ -196,17 +196,17 @@ fn registers_old_does_not_substitute_across_reassignment() {
 #[test]
 fn jumps_does_not_thread_try_exit_jump() {
     // Layout:
-    //   @0  iffalse +3 -> @7
-    //   @4  pushbyte 1
-    //   @6  pop
-    //   @7  jump +4 -> @15
+    //   @0 iffalse +3 -> @7
+    //   @4 pushbyte 1
+    //   @6 pop
+    //   @7 jump +4 -> @15
     //   @11 pushbyte 2
     //   @13 pop
     //   @14 nop
     //   @15 returnvoid
     // The exception's to_offset is the iffalse's
     // address (0): threading it (@0 -> @15) is
-    // skipped by the FLEX-256 guard (the @11
+    // skipped by the guard (the @11
     // block is genuinely dead here and is removed
     // either way; the iffalse operand stays +3
     // only under the guard, unguarded it is +11).

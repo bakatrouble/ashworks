@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! SVGExporter document assembly subset
-//! (FLEX-220 tags2 slice 15; Java
+//! (tags2 slice 15; Java
 //! `exporters/commonshape/SVGExporter.java:66-365`).
 
 use ffdec_lib::flash::exporters::commonshape::export_rectangle::ExportRectangle;

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-72 tests: jump-queue action-list reader,
+//! Jump-queue action-list reader,
 //! fixActionList, constant-pool propagation, action
 //! stores and container nesting.
 
@@ -81,7 +81,7 @@ fn wait_for_frame_store_filled() {
 
 #[test]
 fn define_function_container_nesting() {
-    // DefineFunction "f" () { Push "in"; Return } Push "out" End
+    // DefineFunction "f"  { Push "in"; Return } Push "out" End
     let mut bytes: Vec<u8> = Vec::new();
     // body: Push "in" (7) + Return (1) = 8
     bytes.extend_from_slice(&[0x9B, 0x06, 0x00]); // DefineFunction, header len 6

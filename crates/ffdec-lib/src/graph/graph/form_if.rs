@@ -111,7 +111,7 @@ impl Graph {
             std::mem::swap(on_true, on_false);
         }
         let last_index = i32::try_from(sl_len(on_true)).unwrap_or(i32::MAX) - 1;
-        // Borrowed reads (FLEX-247): snapshot-cloning the
+        // Borrowed reads: snapshot-cloning the
         // branch list deep-cloned its whole subtree per if.
         let (short_circuit_right_side, first_is_pop) = {
             let borrowed = on_true.borrow();
@@ -160,7 +160,7 @@ impl Graph {
                         let identical = |a: &ExprRef, b: &ExprRef| a == b;
                         // Take the cell's items out (Java mutates
                         // the live list) instead of snapshot-clone
-                        // + clone-write-back (FLEX-252); restored
+                        // + clone-write-back; restored
                         // below on paths that do not consume them.
                         let mut cur_vec = Some(sl_take_items(current_ret));
                         let matches_left = is_dup_expr(&left_side)
@@ -268,7 +268,7 @@ impl Graph {
                 on_false_part: Some(nps[1].clone()),
             };
             // `process_sub_blk` with no replacement only
-            // reads (FLEX-247).
+            // reads.
             let sub_blk = sub_blk_block(&if_stmt);
             sl_push(current_ret, if_stmt);
             if sub_blk {

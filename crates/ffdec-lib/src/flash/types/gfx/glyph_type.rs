@@ -2,7 +2,7 @@
 //! Port (parse + `toSHAPE` + records constructor)
 //! of
 //! `com.jpexs.decompiler.flash.types.gfx.GlyphType`
-//! (`write` landed with the tags lane GFx writes).
+//! (`write` landed with the GFx tag writers).
 
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::types::line_style_array::LineStyleArray;

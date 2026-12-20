@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! MorphShapeEndings restore tests
-//! (FLEX-219 L511): a morph replaced by an
+//! (L511): a morph replaced by an
 //! ordinary shape whose paints equal the
 //! morph endpoint is rewritten to an
 //! EndPlacement (ratio 65535) plus next-frame

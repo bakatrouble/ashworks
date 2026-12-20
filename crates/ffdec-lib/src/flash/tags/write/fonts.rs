@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! `getData` writers: DefineFont family (Java
 //! per-tag writers; citations inline), split
-//! from `text_font` for the layout gate.
+//! from `text_font` for the layout limit.
 //! DefineFont2/3 `checkWideParameters`
 //! (DefineFont2Tag.java:232) applies to
 //! effective local flags (see

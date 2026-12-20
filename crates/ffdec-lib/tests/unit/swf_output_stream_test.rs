@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Tag-serialization lane (FLEX-157, lane=tags):
+//! Tag serialization:
 //! `SWFOutputStream` port tests — primitive/bit
 //! writers round-tripped through the paired
 //! `SwfInputStream` readers, RECT/MATRIX/CXFORM

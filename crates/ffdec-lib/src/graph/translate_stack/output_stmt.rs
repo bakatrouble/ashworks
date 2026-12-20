@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! IR statement drain of `TranslateStack`
-//! (FLEX-282 step 7 flip infra; split of
-//! `translate_stack::output` for the layout gate):
+//! (step 7 flip infra; split of
+//! `translate_stack::output` for the layout limit):
 //! `finishBlock` into a statement list.
 
 use std::rc::Rc;

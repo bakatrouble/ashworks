@@ -355,7 +355,7 @@ fn enclosing_switch_keeps_early_exit_separate() {
 
 #[test]
 fn compute_parent_loops_picks_smallest_strict_container() {
-    // FLEX-248: parent selection must keep Java
+    // parent selection must keep Java
     // `computeParentLoops` semantics (smallest strictly
     // containing `loopBody` set) after the hash-key rewrite.
     use ffdec_lib::graph::loop_::Loop;

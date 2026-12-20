@@ -12,7 +12,7 @@
 //! `visit` base semantics, recursive-visit/sub-item helpers, and
 //! the `toSource` family, `appendTry` coerce insertion
 //! (`append_try_coerce`, 6e-106) on the span-recording
-//! funnel (`append_try_with`/`defaults`, FLEX-223).
+//! funnel (`append_try_with`/`defaults`).
 
 use std::rc::Rc;
 
@@ -55,7 +55,7 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     /// First graph part (Java `getFirstPart()`, default the base
     /// `firstPart` field).
     fn get_first_part(&self) -> Option<crate::graph::graph_part::GraphPartRef> {
-        // Java: value == null ? firstPart : value.getFirstPart()
+        // Java: value == null ? firstPart: value.getFirstPart()
         // (falling back to firstPart when that is null).
         match &self.base().value {
             Some(value) => value
@@ -275,7 +275,7 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     }
 
     /// Full `appendTry` funnel (body in `defaults`
-    /// submodule, FLEX-223): AS3 coerce insertion +
+    /// submodule): AS3 coerce insertion +
     /// optional simplify (inert at shipped default
     /// false) + `appendTo`. The uncloned common path
     /// matters: items carry `Cell` label flags Java
@@ -325,7 +325,7 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     }
 
     /// Simplify (Java `simplify(String)`).
-    /// FLEX-265: owned core — exactly one clone
+    /// owned core — exactly one clone
     /// total (the pre-clone plus keep-path clone
     /// deep-cloned every tree twice per simplify
     /// call in deobfuscator execute walks).

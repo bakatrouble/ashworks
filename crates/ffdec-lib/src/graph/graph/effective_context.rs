@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Effective `hasPathTo` context for transitive-closure
-//! keying (split of `reachability_cache.rs`, FLEX-257).
+//! keying (split of `reachability_cache.rs`).
 
 use std::rc::Rc;
 
@@ -8,7 +8,7 @@ use crate::graph::graph_part::part_key;
 use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
 
-/// Effective `hasPathTo` context (FLEX-257): the inputs
+/// Effective `hasPathTo` context: the inputs
 /// the walk actually reads — the `checkPart` outcome
 /// inputs, phase-1 blocked continue/precontinue
 /// identities, and active throw target/throwing sets —

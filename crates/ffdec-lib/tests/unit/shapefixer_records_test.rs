@@ -1,6 +1,6 @@
-//! Shapefixer slice-2 tests: advanced records,
+//! Shapefixer tests: advanced records,
 //! `PathArea`, `PathConverterApp` conversions
-//! (FLEX-157 lane=shapefix).
+//! .
 
 use ffdec_lib::flash::math::bezier_edge::BezierEdge;
 use ffdec_lib::flash::math::point2d::Point2d;

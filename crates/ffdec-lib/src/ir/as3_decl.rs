@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! AS3 script-level declaration payload types (FLEX-281):
+//! AS3 script-level declaration payload types:
 //! the resolved pieces carried by the `Stmt::As3*` variants,
 //! converted from the ABC structures by `decl_tokens` and
 //! printed by `ir/tokens/as3.rs`.

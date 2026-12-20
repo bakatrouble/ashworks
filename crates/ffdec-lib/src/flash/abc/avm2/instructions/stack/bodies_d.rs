@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped InsBehavior bodies (push_true_ins, push_uint_ins, push_undefined_ins, push_with_ins) — FLEX-264 S5.
+//! Grouped InsBehavior bodies (push_true_ins, push_uint_ins, push_undefined_ins, push_with_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod push_true_ins {

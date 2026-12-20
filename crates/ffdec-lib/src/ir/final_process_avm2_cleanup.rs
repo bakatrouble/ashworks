@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Cleanup segments of `AVM2Graph.finalProcess` on the
-//! IR (FLEX-282 D3): level-0 self-assignment removal,
+//! IR (D3): level-0 self-assignment removal,
 //! With/SetLocal cleanup with return/throw folding,
 //! bottom-setlocal hoisting, and the after-hook
 //! exception-set removal (legacy ports in

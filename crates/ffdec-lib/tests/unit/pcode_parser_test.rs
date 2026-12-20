@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! ASMParser tests (pcode lane): parser-level ports of
+//! ASMParser tests: parser-level ports of
 //! the cases exercised by FFDec's
 //! `ActionScript2AssemblerTest` (`ASMParser.parse`).
 
@@ -227,7 +227,7 @@ fn parser_unknown_instruction_and_unknown_code() {
         .expect_err("short unknown with data");
     assert_eq!(short_err.text, "Short actions cannot have data");
 
-    // FLEX-240: non-hex Unknown_ suffix is a checked
+    // non-hex Unknown_ suffix is a checked
     // parse error, not a NumberFormatException panic.
     let bad_hex_err = ASMParser::parse(0, true, "Unknown_GG 1\n", 8, false, "UTF-8", None)
         .expect_err("non-hex unknown suffix");

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Font `[Embed(...)]` lines (split of
-//! `super` for the layout gate; Java
+//! `super` for the layout limit; Java
 //! InstanceInfo.java:225-293).
 
 use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;

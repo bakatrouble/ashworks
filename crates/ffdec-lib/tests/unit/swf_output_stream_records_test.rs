@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Tag-serialization lane (FLEX-157, lane=tags):
+//! Tag serialization:
 //! `SWFOutputStream` record-writer round-trips
 //! (filters, buttons, shapes, sound, text),
 //! split from `swf_output_stream_test` for the
-//! layout gate.
+//! layout limit.
 
 use ffdec_lib::flash::swf_input_stream::SwfInputStream;
 use ffdec_lib::flash::swf_output_stream::SwfOutputStream;

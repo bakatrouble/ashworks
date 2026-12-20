@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Dual-carry IR helpers for `TranslateStack` (FLEX-275
+//! Dual-carry IR helpers for `TranslateStack` (
 //! S3 foundation; split of `translate_stack::mod`).
 
 use crate::graph::graph_target_item::GraphTargetItem;
@@ -47,7 +47,7 @@ impl TranslateStack {
     }
 
     /// Pushes an item with its already-built IR expression
-    /// (flipped producers; FLEX-275 S3).
+    /// (flipped producers;).
     pub fn push_ir(&mut self, mut item: Box<dyn GraphTargetItem>, ir: ExprRef) {
         self.record_addr_for(item.as_ref(), &ir);
         item.base_mut().recorded_ir = Some(ir.clone());

@@ -25,18 +25,18 @@ pub struct TargetBase {
     /// Precedence (Java `precedence`).
     pub precedence: i32,
     /// Wrapped value (Java `value`; used e.g. by `PushItem`).
-    /// `Rc`-shared like the Java reference (FLEX-250): `DupIns`
+    /// `Rc`-shared like the Java reference: `DupIns`
     /// temp wrappers (`SetTemporaryItem`/`DuplicateSourceItem`/
     /// `DuplicateItem`) all hold the *same* Java object; sharing
     /// here keeps `dup <binop>` chains linear instead of
     /// deep-cloning the subtree per level. Mutations go through
     /// [`Self::value_mut`] (copy-on-write).
     pub value: Option<Rc<dyn GraphTargetItem>>,
-    /// Recorded IR counterpart (FLEX-275 S3). Item clones
+    /// Recorded IR counterpart. Item clones
     /// share this immutable expression through its `Rc`.
     pub recorded_ir: Option<ExprRef>,
     /// Additional source positions (Java `moreSrc`, lazily created
-    /// by `getMoreSrc()`; empty here until added to).
+    /// by `getMoreSrc()`; empty here until added).
     pub more_src: Vec<GraphSourceItemPos>,
     /// First graph part (Java `firstPart`).
     pub first_part: Option<GraphPartRef>,
@@ -59,12 +59,12 @@ pub struct TargetBase {
 }
 
 thread_local! {
-    /// Cloned items on this thread (FLEX-247 print
+    /// Cloned items on this thread (print
     /// budget): every item clone passes through
     /// `TargetBase::clone`, so this counts cloned nodes
     /// across all deep clones.
     static CLONED_ITEMS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
-    /// Reachability-walk steps on this thread (FLEX-247
+    /// Reachability-walk steps on this thread (
     /// print budget): `hasPathTo`/`getReachableParts`
     /// add one unit per part visited.
     static PATH_STEPS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
@@ -99,7 +99,7 @@ thread_local! {
     pub(crate) static PRINT_DEPTH: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
 }
 
-/// Per-body work budgets for `printGraph` (FLEX-247):
+/// Per-body work budgets for `printGraph`:
 /// Java aliases items (O(1) per level); the owned-box
 /// port deep-clones subtrees and re-walks reachability
 /// per branch (measured: 413M clones on a corpus body
@@ -108,7 +108,7 @@ thread_local! {
 /// guard (`Graph.java:4748`) instead of grinding past
 /// the corpus timeout.
 const PRINT_CLONE_BUDGET: u64 = 2_000_000;
-/// FLEX-333: raised from 5M when closure builds started
+/// raised from 5M when closure builds started
 /// charging their bitset words (units changed). Calibration
 /// under the word-charging accounting: legit large bodies
 /// complete at ~5.6M charged steps in ~3s (Whol137 bodies
@@ -123,20 +123,20 @@ const PRINT_PATH_BUDGET: u64 = 12_000_000;
 /// work budget is spent (checked at the `printGraph` loop
 /// top and inside the reachability walks, whose single
 /// call can otherwise burn seconds between loop tops —
-/// FLEX-333). No-op outside an active print.
+///). No-op outside an active print.
 pub(crate) fn check_print_budget() {
     if PRINT_DEPTH.with(std::cell::Cell::get) == 0 {
         return;
     }
     assert!(
         cloned_items() <= PRINT_CLONE_BUDGET && path_steps() <= PRINT_PATH_BUDGET,
-        "printGraph work budget exceeded (FLEX-247)."
+        "printGraph work budget exceeded."
     );
 }
 
 impl Clone for TargetBase {
     /// Java `clone()` shares sub-objects; the wrapped value is
-    /// `Rc`-shared the same way (FLEX-250), other fields are
+    /// `Rc`-shared the same way, other fields are
     /// shared/cloned shallowly like Java references.
     fn clone(&self) -> Self {
         CLONED_ITEMS.with(|c| c.set(c.get() + 1));
@@ -165,8 +165,8 @@ impl Clone for TargetBase {
 impl TargetBase {
     /// Clone with the wrapped value dropped (Java constructor
     /// field copies share the wrapped item itself, never a
-    /// copy of its subtree; FLEX-252). Counts as one cloned
-    /// item for the FLEX-247 budget, like `Clone`.
+    /// copy of its subtree;). Counts as one cloned
+    /// item for the budget, like `Clone`.
     #[must_use]
     pub fn clone_without_value(&self) -> Self {
         CLONED_ITEMS.with(|c| c.set(c.get() + 1));
@@ -283,7 +283,7 @@ impl std::fmt::Debug for TargetBase {
 }
 
 /// Borrowed view of `getNotCoercedNoDup` for read-only
-/// inspections (FLEX-247): Java returns `this`/the wrapped
+/// inspections: Java returns `this`/the wrapped
 /// value by reference, while the owned form deep-clones
 /// container subtrees per call. Mirrors the owned
 /// overrides: only `PushItem` unwraps (to its value,

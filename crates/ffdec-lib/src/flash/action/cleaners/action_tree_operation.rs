@@ -5,8 +5,8 @@
 //! action tree by `Action.actionsToSource`
 //! (Java `Action.java:1017`); tag-side call sites
 //! (`DoActionTag`/`DoInitActionTag`/`ButtonAction`
-//! `getActionScriptSource`) belong to the tags
-//! lane and integrate against this trait.
+//! `getActionScriptSource`) belong to the tags module
+//! and integrate against this trait.
 
 use crate::graph::graph_target_item::GraphTargetItem;
 

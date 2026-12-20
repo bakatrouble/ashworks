@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-91 tests: `IdentifiersDeobfuscation`
+//! `IdentifiersDeobfuscation`
 //! validity / escaping / printing / renaming over
 //! unit inputs (FFDec has no dedicated unit test
 //! class for this file; behaviors pinned from the

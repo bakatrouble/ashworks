@@ -3,7 +3,7 @@
 //! `Graph.java`): the `finalProcessStack` base no-op
 //! hook. `finalProcess`/`finalProcessAfter`/
 //! `finalProcessAll` themselves run on the IR at the
-//! conversion boundaries (FLEX-282).
+//! conversion boundaries.
 
 use crate::graph::graph::Graph;
 use crate::graph::translate_stack::TranslateStack;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! IR function-expression builder for
 //! `FunctionActionItem` (split of
-//! `function_action_item.rs` for the layout gate;
+//! `function_action_item.rs` for the layout limit;
 //! step-7 flip container bridge).
 
 use std::rc::Rc;

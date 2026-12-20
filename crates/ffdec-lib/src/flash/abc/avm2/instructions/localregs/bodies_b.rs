@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped InsBehavior bodies (get_local_ins, inc_local_i_ins, inc_local_ins, kill_ins, set_local0_ins, set_local1_ins) — FLEX-264 S5.
+//! Grouped InsBehavior bodies (get_local_ins, inc_local_i_ins, inc_local_ins, kill_ins, set_local0_ins, set_local1_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod get_local_ins {

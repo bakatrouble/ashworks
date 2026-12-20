@@ -8,7 +8,7 @@
 //! landed in 6e-106. Branch declaredType timing
 //! mirrors Java DeclarationAVM2Item.java:104-212
 //! and value/fallback prints go through the span
-//! funnel (FLEX-223).)
+//! funnel.)
 
 use std::any::Any;
 
@@ -112,7 +112,7 @@ fn type_is_bounded(item: &dyn GraphTargetItem) -> bool {
 
 /// Declared type for src-data (Java
 /// `(type instanceof TypeItem) ? ((TypeItem) type)
-/// .fullTypeName : DottedChain.ALL`).
+/// .fullTypeName: DottedChain.ALL`).
 fn declared_type_of(type_item: Option<&dyn GraphTargetItem>) -> DottedChain {
     match type_item.and_then(|item| item.as_any().downcast_ref::<TypeItem>()) {
         Some(type_item) => type_item.full_type_name.clone(),

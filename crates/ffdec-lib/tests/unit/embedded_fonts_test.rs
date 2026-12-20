@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Font exporter tests (FLEX-260 slice C):
+//! Font exporter tests:
 //! TTF synthesis from DefineFont2/3 outlines
 //! (glyph count, cmap, advances, outline
 //! points via ttf-parser), PUA remapping,

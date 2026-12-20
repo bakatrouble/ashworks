@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port (core) of
 //! `com.jpexs.decompiler.flash.tags.DefineSoundTag`
-//! (`SoundTag` export accessors landed FLEX-218
+//! (`SoundTag` export accessors landed
 //! tags2 slice 10; the MP3 bitrate probe stays
 //! deferred with MP3 frame parsing).
 

@@ -139,7 +139,7 @@ impl InsTranslateCtx<'_> {
     }
 
     /// Bounds an arg-count operand by the body `max_stack`
-    /// (FLEX-243): Java arg loops pop `argCount` times, so a
+    ///: Java arg loops pop `argCount` times, so a
     /// garbage u30 count loops unboundedly where jump targets
     /// happen valid. Valid bytecode keeps all arguments on the
     /// stack at once (`arg_count <= max_stack`); exceeding it

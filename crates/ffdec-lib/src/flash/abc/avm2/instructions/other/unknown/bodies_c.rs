@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped InsBehavior bodies (get_property_late_ins, invalid_ins, mark_ins, prologue_ins, push_constant_ins, send_enter_ins) — FLEX-264 S5.
+//! Grouped InsBehavior bodies (get_property_late_ins, invalid_ins, mark_ins, prologue_ins, push_constant_ins, send_enter_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod get_property_late_ins {
@@ -29,7 +29,7 @@ pub mod get_property_late_ins {
         ) -> i32 {
             // Java `GetPropertyLateIns.java:44` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
-            // from aborting the whole body (FLEX-246).
+            // from aborting the whole body.
             0
         }
 
@@ -39,7 +39,7 @@ pub mod get_property_late_ins {
             _abc: Option<&abc::structured::Abc>,
         ) -> i32 {
             // Java `GetPropertyLateIns.java:49` throws UnsupportedOperationException
-            // (UNKNOWN_STACK); see `stack_pop_count` (FLEX-246).
+            // (UNKNOWN_STACK); see `stack_pop_count`.
             0
         }
 
@@ -136,7 +136,7 @@ pub mod mark_ins {
         ) -> i32 {
             // Java `MarkIns.java:56` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
-            // from aborting the whole body (FLEX-246).
+            // from aborting the whole body.
             0
         }
 
@@ -146,7 +146,7 @@ pub mod mark_ins {
             _abc: Option<&abc::structured::Abc>,
         ) -> i32 {
             // Java `MarkIns.java:61` throws UnsupportedOperationException
-            // (UNKNOWN_STACK); see `stack_pop_count` (FLEX-246).
+            // (UNKNOWN_STACK); see `stack_pop_count`.
             0
         }
     }
@@ -197,7 +197,7 @@ pub mod prologue_ins {
         ) -> i32 {
             // Java `PrologueIns.java:56` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
-            // from aborting the whole body (FLEX-246).
+            // from aborting the whole body.
             0
         }
 
@@ -207,7 +207,7 @@ pub mod prologue_ins {
             _abc: Option<&abc::structured::Abc>,
         ) -> i32 {
             // Java `PrologueIns.java:61` throws UnsupportedOperationException
-            // (UNKNOWN_STACK); see `stack_pop_count` (FLEX-246).
+            // (UNKNOWN_STACK); see `stack_pop_count`.
             0
         }
     }
@@ -258,7 +258,7 @@ pub mod push_constant_ins {
         ) -> i32 {
             // Java `PushConstantIns.java:56` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
-            // from aborting the whole body (FLEX-246).
+            // from aborting the whole body.
             0
         }
 
@@ -268,7 +268,7 @@ pub mod push_constant_ins {
             _abc: Option<&abc::structured::Abc>,
         ) -> i32 {
             // Java `PushConstantIns.java:61` throws UnsupportedOperationException
-            // (UNKNOWN_STACK); see `stack_pop_count` (FLEX-246).
+            // (UNKNOWN_STACK); see `stack_pop_count`.
             0
         }
 
@@ -324,7 +324,7 @@ pub mod send_enter_ins {
         ) -> i32 {
             // Java `SendEnterIns.java:56` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
-            // from aborting the whole body (FLEX-246).
+            // from aborting the whole body.
             0
         }
 
@@ -334,7 +334,7 @@ pub mod send_enter_ins {
             _abc: Option<&abc::structured::Abc>,
         ) -> i32 {
             // Java `SendEnterIns.java:61` throws UnsupportedOperationException
-            // (UNKNOWN_STACK); see `stack_pop_count` (FLEX-246).
+            // (UNKNOWN_STACK); see `stack_pop_count`.
             0
         }
     }

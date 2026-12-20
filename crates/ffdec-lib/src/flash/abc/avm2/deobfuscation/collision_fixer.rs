@@ -7,7 +7,7 @@
 //! Documented deviations:
 //! - Only the per-ABC entry is ported; the SWF-wide
 //!   entry (and its parent-tag `setModified`) needs
-//!   the SWF abc list, a sibling-lane surface.
+//!   the SWF abc list, a sibling surface.
 //! - Colliding indices iterate in index order (Java
 //!   `HashSet` order is unspecified upstream too).
 //! - String creation appends to the in-tree pool

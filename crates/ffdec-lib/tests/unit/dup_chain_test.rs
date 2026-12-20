@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-250 regression: a `dup <binop>` chain must
+//!  regression: a `dup <binop>` chain must
 //! decompile in linear time/memory.
 //!
 //! Corpus shape (idx1813-class bodies): straight-line
@@ -85,7 +85,7 @@ fn dup_binop_chain_decompiles_in_bounded_time_and_text() {
     });
     let (item_count, text_len, failed) = rx
         .recv_timeout(Duration::from_secs(30))
-        .expect("dup-add chain decompile exceeded 30s bound (FLEX-250)")
+        .expect("dup-add chain decompile exceeded 30s bound")
         .expect("body outcome missing");
     assert!(!failed, "dup-add chain body must decompile cleanly");
     // Linear text: one temp assignment per pair plus the

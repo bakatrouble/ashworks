@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-275 S3 AS2 action-tree corpus smoke over a small
-//! subset: actions translate through the IR boundary and
-//! render via genco-as3 tokens (`Dialect::As2`) without
-//! panic. (Step-7 flip: the legacy dual-render comparison
-//! side no longer exists; this is now a render smoke.)
+//! AS2 action-tree corpus smoke over a small subset:
+//! actions translate through the IR boundary and render
+//! via genco-as3 tokens (`Dialect::As2`) without panic.
 //! Skipped silently when the corpus index is absent.
 
 use std::cell::RefCell;
@@ -28,8 +26,12 @@ use ffdec_lib::ir::tokens::{as2_body_tokens, as2_tokens_to_string};
     reason = "AS2 corpus dual-run probe kept sequential"
 )]
 fn as2_tokens_match_old_printer_over_corpus_subset() {
-    let index_path = std::env::var("FFDEC_AS2_CORPUS")
-        .unwrap_or_else(|_| "/home/user/tmp/ffdec-corpus/index.tsv".to_string());
+    let index_path = std::env::var("FFDEC_AS2_CORPUS").unwrap_or_else(|_| {
+        format!(
+            "{}/tmp/ffdec-corpus/index.tsv",
+            std::env::var("HOME").unwrap_or_default()
+        )
+    });
     let Ok(index) = std::fs::read_to_string(&index_path) else {
         eprintln!("probe skipped: {index_path} not readable");
         return;

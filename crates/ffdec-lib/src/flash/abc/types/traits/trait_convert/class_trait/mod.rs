@@ -6,7 +6,7 @@
 //! Documented deviations:
 //! - `[SWF(...)]` document-class metadata prints
 //!   from `ConvertData.swf_metadata_lines`
-//!   (exporter-precomputed, FLEX-229 slice 3c).
+//!   (exporter-precomputed).
 //!   `[Embed(...)]` headers are the
 //!   synthesized ones from `InstanceInfo`
 //!   (see `embed` module), looked up by raw

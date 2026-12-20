@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-34 tests: DefineFont + DefineFont2.
+//! DefineFont + DefineFont2.
 
 use std::sync::Arc;
 

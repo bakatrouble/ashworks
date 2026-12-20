@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped InsBehavior bodies (divide_ins, increment_i_ins, increment_ins, modulo_ins, multiply_i_ins) — FLEX-264 S5.
+//! Grouped InsBehavior bodies (divide_ins, increment_i_ins, increment_ins, modulo_ins, multiply_i_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod divide_ins {

@@ -2,7 +2,7 @@
 //! Port of
 //! `com.jpexs.decompiler.flash.ecma.EcmaNumberToString`
 //! (790 lines; refinement of OpenJDK `FloatingDecimal`).
-//! Split for the <400-line layout gate: this file holds
+//! Split for the <400-line layout limit: this file holds
 //! the struct, tables, `roundup` and the `toString`
 //! rendering (EcmaNumberToString.java:725-790);
 //! `construction` holds the constructor (easy case +

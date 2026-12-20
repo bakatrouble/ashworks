@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-275 S3 declaration tokens dual-run over every SDT
-//! script pack: old GraphTextWriter script pack output vs
+//! Declaration-token dual-run over every script pack
+//! in the sample SWF: old GraphTextWriter script pack output vs
 //! genco-as3 `decl_tokens` output, whitespace-normalized
 //! (string literal contents preserved).
 
@@ -99,14 +99,17 @@ fn norm(text: &str) -> String {
 #[test]
 fn decl_tokens_match_old_printer_for_all_sample_packs() {
     let path = std::env::var("FFDEC_SDT_SWF").unwrap_or_else(|_| {
-        "/home/user/tmp/sdtl2_revival_source/sby_loader_pack_17_545d/Loader5.45/SDT.swf".to_string()
+        format!(
+            "{}/tmp/sdtl2_revival_source/sby_loader_pack_17_545d/Loader5.45/SDT.swf",
+            std::env::var("HOME").unwrap_or_default()
+        )
     });
     let Ok(swf) = std::fs::read(&path) else {
         eprintln!("probe skipped: {path} not readable");
         return;
     };
     let blocks = extract_abc_blocks(&swf);
-    assert!(!blocks.is_empty(), "DoABC blocks found in SDT.swf");
+    assert!(!blocks.is_empty(), "DoABC blocks found in the sample SWF");
     let mut total_packs = 0usize;
     let mut matched = 0usize;
     let mut mismatches: Vec<String> = Vec::new();
@@ -166,11 +169,11 @@ fn decl_tokens_match_old_printer_for_all_sample_packs() {
             }
         }
     }
-    eprintln!("decl tokens SDT: {matched}/{total_packs} packs matched");
+    eprintln!("decl tokens sample: {matched}/{total_packs} packs matched");
     for m in &mismatches {
         eprintln!("  DECL MISMATCH: {m}");
     }
-    assert!(total_packs > 0, "no SDT packs compared");
+    assert!(total_packs > 0, "no sample packs compared");
     assert_eq!(
         matched,
         total_packs,

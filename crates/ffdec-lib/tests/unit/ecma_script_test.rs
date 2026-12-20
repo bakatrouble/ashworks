@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-229 slice 2b: `EcmaScript` runtime semantics
+//! `EcmaScript` runtime semantics
 //! (EcmaScript.java) — Java `Double.valueOf` parsing,
 //! `toPrimitive` object arms (Add), `toUint32`
 //! saturation, `parseInt` upstream quirks (verified
@@ -101,7 +101,7 @@ fn parse_int_upstream_quirks() {
 
 #[test]
 fn parse_int_junk_prefix_is_nan() {
-    // FLEX-240: 'x' does not match, '1' does at i=1 ->
+    // 'x' does not match, '1' does at i=1 ->
     // z="x" -> Long.parseLong fails; Java throws
     // NumberFormatException, the port returns NaN.
     assert!(is_nan_number(&parse_int(

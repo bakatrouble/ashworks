@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! IR stack drain at the conversion boundary
-//! (FLEX-282 step 5a): Java `makeAllCommands` =
+//! (step 5a): Java `makeAllCommands` =
 //! `TranslateStack.finishBlock(output, true)`
 //! (Graph.java:6443-6445, TranslateStack.java:383)
 //! over the captured leftover stack.

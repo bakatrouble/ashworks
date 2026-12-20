@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Materialization of resolved importer trees; split from
-//! `resolve` for the 400-line layout gate. Behavior per
+//! `resolve` for the 400-line layout limit. Behavior per
 //! `Amf3Importer.java` (see `resolve` module doc).
 
 use std::cell::RefCell;

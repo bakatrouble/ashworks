@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-5b tests: `Graph` core (`makeGraph`, `searchPart`,
+//! `Graph` core (`makeGraph`, `searchPart`,
 //! populate/deepCopy/reset), `GraphPart.leadsTo` reachability,
 //! `getCommonPart`/`getMostCommonPart`, and `VisitedGraphParts`,
 //! over a stub `GraphSource` with position==address addressing.

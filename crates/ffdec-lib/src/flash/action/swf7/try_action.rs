@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `swf7/ActionTry.java` (split from `field`
-//! for the layout gate; mapping in the port map).
+//! for the layout limit; mapping in the port map).
 //!
 //! Documented deviations: `execute`, `translate`
 //! (model items), ASM export and FlasmLexer

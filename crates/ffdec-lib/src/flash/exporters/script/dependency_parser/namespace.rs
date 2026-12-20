@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Namespace-side dependency parsing (split
-//! for the layout gate; see `super` module
+//! for the layout limit; see `super` module
 //! doc).
 
 use std::rc::Rc;

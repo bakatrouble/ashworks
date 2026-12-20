@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-82 tests: reader boolean-context
+//! Reader boolean-context
 //! pruning (mode 1) and `ActionDeobfuscator`
 //! passes (GetTime folding, fake-function
 //! folding, constant-if folding, tree hook)

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-280 tests: SWF-level identifier renaming over a fixture.
+//!  tests: SWF-level identifier renaming over a fixture.
 
 use std::collections::HashMap;
 

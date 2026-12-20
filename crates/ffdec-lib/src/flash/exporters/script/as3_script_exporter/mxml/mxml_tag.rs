@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! MXML tag-name and method-trait matching helpers
-//! (split of `mod.rs` for the layout gate).
+//! (split of `mod.rs` for the layout limit).
 
 use std::collections::HashSet;
 

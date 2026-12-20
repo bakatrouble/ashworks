@@ -1,6 +1,6 @@
-//! Slice-5 tests: `SwitchedFillSidesFixer`
+//! `SwitchedFillSidesFixer`
 //! (non-float) fill-side normalization
-//! (FLEX-157 lane=shapefix).
+//! .
 
 use ffdec_lib::flash::exporters::shape::i_edge::IEdge;
 use ffdec_lib::flash::math::bezier_edge::BezierEdge;

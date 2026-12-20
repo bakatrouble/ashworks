@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! AS1/2 button/clip/initclip instance scripts
 //! for XFL export (split from `script` for the
-//! layout gate; FLEX-256): Java
+//! layout limit;): Java
 //! `XFLConverter` convertSymbolInstance /
 //! initclip / AS2-class-script conversions over
 //! the `script::actions_to_script` seam.

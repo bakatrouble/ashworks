@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped InsBehavior bodies (bit_and_ins, bit_not_ins, bit_or_ins, bit_xor_ins) — FLEX-264 S5.
+//! Grouped InsBehavior bodies (bit_and_ins, bit_not_ins, bit_or_ins, bit_xor_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod bit_and_ins {

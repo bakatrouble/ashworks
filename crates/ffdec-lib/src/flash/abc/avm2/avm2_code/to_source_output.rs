@@ -11,7 +11,7 @@
 //! per-instruction `stack.simplify()` below (Java
 //! AVM2Code.java:1938; shipped default FALSE,
 //! `@ConfigurationDefaultBoolean(false)`,
-//! Configuration.java:647-650 — flip landed FLEX-229,
+//! Configuration.java:647-650 — flip landed ,
 //! see `flash::configuration`).
 //! `DEBUG_MODE` is false upstream, so the debug
 //! prints are omitted.
@@ -104,7 +104,7 @@ pub struct ToSourceParams<'a> {
     /// carried into the translate `LocalData` so rendering a
     /// nested-function item during instruction translation
     /// hits the `appendTo` recursion guard instead of
-    /// re-converting the same body forever (FLEX-317).
+    /// re-converting the same body forever.
     pub seen_methods: HashSet<i32>,
     /// Visited marks (Java `visited`; allocated when
     /// absent upstream).
@@ -121,7 +121,7 @@ pub struct ToSourceParams<'a> {
     pub used_deobfuscations: HashSet<String>,
     /// Whole-code snapshot for translate contexts
     /// (Java passes the live code object; built once per
-    /// graph source by `Avm2GraphSource`, FLEX-248).
+    /// graph source by `Avm2GraphSource`).
     pub code_snapshot: Rc<Avm2Code>,
 }
 
@@ -267,7 +267,7 @@ impl Avm2Code {
                     .and_then(|peek| peek.as_any().downcast_ref::<SetLocalAvm2Item>())
             {
                 // Java's identity set ported by source
-                // instruction address (FLEX-250 gate):
+                // instruction address (gate):
                 // allocation addresses are unsound here —
                 // graph processing clones and drops items
                 // between recording and matching, so raw

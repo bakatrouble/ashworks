@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! SWF-filtered definition loading graft (lane=main
-//! 6e-87 semantics on the XFL lane's type shapes):
+//! SWF-filtered definition loading graft (semantics on the
+//! XFL type shapes):
 //! `ComponentParameter::attribute`,
 //! `ComponentDefinition::parameter`, and the
 //! `variantClass`-filtered `load` / `load_default`
@@ -17,7 +17,7 @@ use super::{
     ComponentDefinition, ComponentParameter, F5_SMARTCLIP_DEFINITIONS_XML,
 };
 
-/// Schema-load failure (FLEX-240; Java throws
+/// Schema-load failure (Java throws
 /// `IOException` for a missing resource).
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ComponentDefinitionError {
@@ -52,7 +52,7 @@ impl ComponentDefinition {
     /// `load(swf)` over `component_definitions.xml`).
     /// The resource is a bundled constant, so a load
     /// failure (unreachable in practice) yields no
-    /// definitions instead of panicking (FLEX-240).
+    /// definitions instead of panicking.
     #[must_use]
     pub fn load_default(swf: &Swf) -> Vec<ComponentDefinition> {
         Self::load(swf, "component_definitions.xml").unwrap_or_default()

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-275 S1 unit tests: IR shape/eval/simplify/names
+//!  unit tests: IR shape/eval/simplify/names
 //! passes and old->IR conversion on constructed items
 //! (dual-render against old `appendTo`/`getResult`).
 
@@ -342,7 +342,7 @@ fn ir_if_inversion_matches_old_print() {
 
 #[test]
 fn ir_stack_dual_carry_push_auto_pop_ir() {
-    // FLEX-275 S3 foundation: flipped producers record IR
+    //  foundation: flipped producers record IR
     // alongside the transitional old item; pop_ir returns
     // the recorded Rc (identity sharing), converts on
     // demand for unflipped pushes.

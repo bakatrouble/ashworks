@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Writer hook ports split from
-//! `graph_text_writer` for the layout gate:
+//! `graph_text_writer` for the layout limit:
 //! `appendNoHilight` / `appendWithData` /
 //! `spaceBeforeCallParenthesis` /
 //! `addCurrentMethodData` (Java
 //! `GraphTextWriter` abstract/concrete hooks).
 //!
-//! Span behavior (FLEX-223): `append_with_data`
+//! Span behavior: `append_with_data`
 //! records an instruction span merging frame +
 //! call data (Java `HighlightedTextWriter`);
 //! `append_no_hilight` never records (Java

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-71 tests: SWF5/SWF6/SWF7/flashlite action
+//! SWF5/SWF6/SWF7/flashlite action
 //! translate wiring.
 
 use std::collections::{HashMap, HashSet};

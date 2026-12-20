@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! SWF-level identifier renaming (FLEX-280
+//! SWF-level identifier renaming (
 //! layer 1, Java parity): the driver of Java
 //! `SWF.deobfuscateAS3Identifiers`
 //! (`flash/SWF.java:4295-4346`) +

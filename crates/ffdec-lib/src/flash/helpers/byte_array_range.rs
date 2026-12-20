@@ -5,12 +5,12 @@
 //! `byte[]` ports as `Arc<[u8]>` so ranges share
 //! the backing array like upstream; `Arc` (not
 //! `Rc`) keeps ranges `Send`/`Sync`, which the
-//! parallel tag-resolution seam (FLEX-233) needs
+//! parallel tag-resolution seam needs
 //! to move tag payload windows across workers.
 
 use std::sync::Arc;
 
-/// Hex-string parse failure (FLEX-240; Java
+/// Hex-string parse failure (Java
 /// `NumberFormatException` from `Integer.parseInt`).
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum HexStringError {
@@ -64,7 +64,7 @@ impl ByteArrayRange {
     }
 
     /// Hex-string constructor (Java `(String)`,
-    /// FLEX-240): malformed hex is a typed
+    ///): malformed hex is a typed
     /// [`HexStringError`] where Java throws
     /// `NumberFormatException`. Odd trailing nibbles
     /// are skipped, as upstream.

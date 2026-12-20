@@ -117,9 +117,9 @@ impl Graph {
             }
         }
 
-        // FLEX-282 step 6d: `processIfGotos2` runs on
+        //  step 6d: `processIfGotos2` runs on
         // the IR at the conversion boundaries.
-        // FLEX-282 step 6c: `processIfGotos` and the
+        //  step 6c: `processIfGotos` and the
         // single-use label un-naming run on the IR at
         // the conversion boundaries; the print-phase
         // goto labels ride along in the captured data.
@@ -129,14 +129,14 @@ impl Graph {
         Self::process_script_end(&mut ret);
         let goto_labels: Vec<Option<String>> = gotos;
 
-        // FLEX-282 step 6a: `expandGotos` runs on the
+        //  step 6a: `expandGotos` runs on the
         // IR at the conversion boundaries.
-        // FLEX-282 step 5c: `mergeDuplicatedConditionals`
+        //  step 5c: `mergeDuplicatedConditionals`
         // runs on the IR at the conversion boundaries.
-        // FLEX-282 step 5b: `processIfs` runs on the
+        //  step 5b: `processIfs` runs on the
         // IR at the conversion boundaries (the legacy
         // fn remains for building-phase callers).
-        // FLEX-282 step 5a: `propagateBreaks` and
+        //  step 5a: `propagateBreaks` and
         // `makeAllCommands` (`stack.finishBlock`) run on
         // the IR at the conversion boundaries; the stack
         // snapshot below carries their inputs. The
@@ -146,13 +146,13 @@ impl Graph {
         // boundary passes, under which the captured
         // direct-value string set is invariant).
         self.final_process_stack(&mut stack, &mut ret, path);
-        // FLEX-282 step 4: resolvePopsAfterExitIfs and
+        //  step 4: resolvePopsAfterExitIfs and
         // promoteUnpoppedPushItems run on the IR at the
         // conversion boundaries (legacy pre-final
         // position preserved).
         let mut final_data =
             self.get_final_data(&*local_data.borrow(), loops.clone(), &throw_states);
-        // FLEX-282: the IR final process at the
+        // the IR final process at the
         // conversion boundary consumes this data.
         final_data.do_not_process_ifs = self.do_not_process_ifs;
         final_data.goto_labels = goto_labels;
@@ -164,7 +164,7 @@ impl Graph {
         }
         final_data.stack_snapshot = Some(stack.take_snapshot());
         self.captured_final_data = Some(final_data);
-        // FLEX-282: `structureSharedConditionalTails` and
+        // `structureSharedConditionalTails` and
         // `removeUnreachableCommands`,
         // `removeUnreadSetTemporaries`,
         // `handleSetTemporaryDeclarations` (Java

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Base `finalProcess` on the IR (FLEX-282 D3): port of
+//! Base `finalProcess` on the IR (D3): port of
 //! Java `Graph.finalProcess` base segment (legacy port
 //! in `graph/graph/final_process.rs`): constant-true-if
 //! flattening and line-based for-loop recognition.

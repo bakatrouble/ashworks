@@ -7,14 +7,14 @@
 //!
 //! Documented deviations from the Java
 //! driver: no abort hooks or export log
-//! (progress hooks landed FLEX-270 via
+//! (progress hooks landed via
 //! `super::progress`); file-modification
 //! timestamp is 0
 //! (the port `Swf` carries no mtime);
 //! `TlfTextConverter.unwrap` and morph-shape
 //! ending restoration are deferred residuals;
 //! accuracy/accessibility bags from script
-//! packs are deferred with the script lane.
+//! packs are deferred with the script converter.
 
 pub mod bin_data;
 pub mod bin_data_movie;
@@ -117,7 +117,7 @@ pub fn convert_swf(
 }
 
 /// Convert a SWF to a loose XFL export with a
-/// progress sink (FLEX-270; `None` = silent, the
+/// progress sink (`None` = silent, the
 /// [`convert_swf`] behavior).
 ///
 /// # Errors
@@ -213,7 +213,7 @@ pub fn convert_swf_with_progress(
     }
     // Accessibility from the document class
     // script pack needs AbcIndexing (indexing
-    // lane integration point, documented).
+    // integration point, documented).
     let _ = document_class(swf);
     let folders = library::build_folders(&converter.folders, converter.has_import);
     let document = DomDocument {

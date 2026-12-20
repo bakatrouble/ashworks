@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped InsBehavior bodies (check_filter_ins, dxns_ins, dxns_late_ins, esc_x_attr_ins, esc_x_elem_ins) — FLEX-264 S5.
+//! Grouped InsBehavior bodies (check_filter_ins, dxns_ins, dxns_late_ins, esc_x_attr_ins, esc_x_elem_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod check_filter_ins {

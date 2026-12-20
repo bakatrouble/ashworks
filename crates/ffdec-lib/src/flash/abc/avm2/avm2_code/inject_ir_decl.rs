@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Declaration-copy helpers for the IR inject walk
-//! (split of `inject_ir_snap.rs` for the layout gate):
+//! (split of `inject_ir_snap.rs` for the layout limit):
 //! value hiding on nested declaration copies and
 //! insertion into statement/expression lists.
 

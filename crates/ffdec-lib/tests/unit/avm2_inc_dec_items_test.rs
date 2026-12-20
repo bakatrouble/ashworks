@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6c-6 tests: increment/decrement family
+//! Increment/decrement family
 //! (`Increment`, `Decrement`, `PostIncrement`,
 //! `PostDecrement`, `IncLocal`, `DecLocal`).
 

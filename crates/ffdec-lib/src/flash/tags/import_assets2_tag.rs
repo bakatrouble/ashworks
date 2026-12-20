@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port (core) of
 //! `com.jpexs.decompiler.flash.tags.ImportAssets2Tag`
-//! (single-asset `imp` segment landed FLEX-218
-//! tags2 slice 3; see `base::import_tag`).
+//! (single-asset `imp` segment landed
+//! tags2; see `base::import_tag`).
 
 use std::collections::HashMap;
 

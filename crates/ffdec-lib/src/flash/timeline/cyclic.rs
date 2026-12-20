@@ -3,7 +3,7 @@
 //! `SWF.getCyclicCharacters` port: sprites
 //! that transitively place themselves).
 //!
-//! FLEX-271 performance adaptation (result
+//!  performance adaptation (result
 //! identical): the scan used to clone every
 //! sprite's `sub_tags` and re-walk with a fresh
 //! `HashSet` visited per start sprite, and
@@ -14,7 +14,7 @@
 //! marks visited by generation stamp; callers
 //! on hot paths use [`Swf::cyclic_characters_cached`]
 //! so the whole-SWF scan runs once per `Swf`.
-//! Split from `builder` for the layout gate.
+//! Split from `builder` for the layout limit.
 
 use std::collections::{HashMap, HashSet};
 
@@ -100,7 +100,7 @@ pub fn cyclic_characters(swf: &Swf) -> HashSet<i32> {
 }
 
 impl Swf {
-    /// Cached cyclic sprite ids (FLEX-271): the
+    /// Cached cyclic sprite ids: the
     /// once-per-`Swf` scan shared by every
     /// `build_timeline` call, including pool
     /// workers converting symbols in parallel.

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Closed-enum output node storage (FLEX-275 S3 storage flip).
+//! Closed-enum output node storage (storage flip).
 //!
 //! The graph output queue, `CmdList` and part command lists store
 //! [`Node`] instead of bare `Box<dyn GraphTargetItem>`. Each node

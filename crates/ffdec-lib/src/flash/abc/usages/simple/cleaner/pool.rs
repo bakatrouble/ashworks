@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Constant-pool rebuild of `ABCCleaner`
 //! (Java pool copy loop, ABCCleaner.java:243-316;
-//! split of the `cleaner` module for the layout gate).
+//! split of the `cleaner` module for the layout limit).
 
 use std::collections::HashSet;
 

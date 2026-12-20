@@ -5,7 +5,7 @@
 //! signatures, and clip-action records
 //! (`frame:depth:eventHeader:` + action bytes,
 //! :75-81) parsed via the landed
-//! `ClipActions::records` (FLEX-219).
+//! `ClipActions::records`.
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};

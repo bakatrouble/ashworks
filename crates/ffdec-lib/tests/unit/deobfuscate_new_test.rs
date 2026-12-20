@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Deobfuscator tests for the newer (non-Old)
-//! variants and the plugin fires (abcindexing lane
-//! slice 4-5). Split from `deobfuscate_test` for
-//! the layout gate.
+//! variants and the plugin fires. Split from
+//! `deobfuscate_test` to keep the file under the layout
+//! limit.
 
 use abc::structured::MethodBody;
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;

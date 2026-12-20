@@ -54,12 +54,12 @@ pub struct LocalData {
     pub constants_avm2: Option<Rc<Avm2ConstantPool>>,
     /// Method body call stack (Java `callStack`).
     pub call_stack: Vec<Rc<MethodBody>>,
-    /// Heuristic local naming (FLEX-251 port
+    /// Heuristic local naming (port
     /// extension; carried for nested-function
     /// renders, which re-derive names for their
     /// own body). Default false.
     pub heuristic_local_names: bool,
-    /// Deobfuscation mode (FLEX-256 port
+    /// Deobfuscation mode (port
     /// extension mirroring `ConvertData.
     /// deobfuscationMode`; carried for
     /// nested-function renders, which

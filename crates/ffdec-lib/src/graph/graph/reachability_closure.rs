@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Transitive-closure reachability priming for
-//! `GraphPart.leadsTo` (FLEX-257).
+//! `GraphPart.leadsTo`.
 //!
 //! Java primes one full reachable walk per source on its
 //! second query (`GraphPart.java:208-211`,
@@ -9,7 +9,7 @@
 //! On branchy plain-shape bodies the same context is
 //! re-primed for many sources (and loop-phase contexts
 //! fragment), so per-source priming walks dominate the
-//! FLEX-247 path budget. This module computes the same
+//!  path budget. This module computes the same
 //! reachable sets for a whole region at once: collect the
 //! effective-node region reachable from the seed (raw
 //! successor/throw-target bits exactly as `hasPathTo`
@@ -24,7 +24,7 @@
 //! built region (one node visit, as in a walk) plus one
 //! per backing word of the built sets — the DP unions a
 //! word row per edge, so word totals track true build
-//! cost (FLEX-333; node-only charging let ~9k builds burn
+//! cost (node-only charging let ~9k builds burn
 //! ~20s inside a nominal budget). Aborted builds charge
 //! collected nodes only (no DP ran).
 
@@ -248,7 +248,7 @@ impl Graph {
         }
         let by_node = closure_sets(&direct, &adjacency, &external, existing, &nodes);
         let words = by_node.values().map(PartBitSet::word_count).sum();
-        // Charge the bitset DP work actually done (FLEX-333):
+        // Charge the bitset DP work actually done:
         // `closure_sets` unions one backing-word row per
         // edge, so a build's true cost scales with its word
         // total, not its node count — charging nodes alone

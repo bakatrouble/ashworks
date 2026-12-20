@@ -2,7 +2,7 @@
 //! Port (core) of
 //! `com.jpexs.decompiler.flash.ecma.EcmaScript`
 //! (866 lines; the URI encode/decode family lives in
-//! `ecma_script_uri` for the <400-line layout gate).
+//! `ecma_script_uri` for the <400-line layout limit).
 //! Conversions already ported in `flash::ecma` /
 //! `EcmaValue` (toBoolean, type, abstract equality,
 //! relational compare) stay there; this file carries the
@@ -176,7 +176,7 @@ pub fn is_finite(value: &EcmaValue) -> bool {
     to_number(value).is_finite()
 }
 
-/// Java `Long.parseLong(z, radix)` (FLEX-240): the
+/// Java `Long.parseLong(z, radix)`: the
 /// Java `NumberFormatException` propagates unchecked
 /// out of `parseInt`; the Rust port returns the
 /// `ParseIntError` and `parse_int` maps it to NaN (the
@@ -197,7 +197,7 @@ const ALL_DIGITS: &str = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 ///   missing upstream): a normal digit string yields
 ///   NaN (`z` becomes empty), junk prefixes end up in
 ///   `Long.parseLong` (Java throws `NumberFormatException`;
-///   the port returns NaN, FLEX-240), and strings with
+///   the port returns NaN), and strings with
 ///   no allowed character pass through whole to
 ///   `Long.parseLong`;
 /// - `Character.isWhitespace` skipping uses Rust's
@@ -251,7 +251,7 @@ pub fn parse_int(value: &EcmaValue, radix: &EcmaValue) -> EcmaValue {
     if z.is_empty() {
         return EcmaValue::Number(f64::NAN);
     }
-    // FLEX-240: junk/overflow reaching parseLong is NaN
+    // junk/overflow reaching parseLong is NaN
     // here (JS semantics), where Java throws.
     let Ok(number) = java_parse_long(z, u32::try_from(r).unwrap_or(0)) else {
         return EcmaValue::Number(f64::NAN);

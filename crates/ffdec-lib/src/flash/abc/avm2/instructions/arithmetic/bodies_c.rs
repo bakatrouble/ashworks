@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped InsBehavior bodies (multiply_ins, negate_i_ins, negate_ins, not_ins, subtract_i_ins) — FLEX-264 S5.
+//! Grouped InsBehavior bodies (multiply_ins, negate_i_ins, negate_ins, not_ins, subtract_i_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod multiply_ins {

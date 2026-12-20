@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-12 tests: ByteArrayRange, Tag data
+//! ByteArrayRange, Tag data
 //! core, TagStub header parsing (short/long/clamped
 //! forms) and SWF header+tag-list parsing.
 
@@ -34,7 +34,7 @@ fn byte_array_range_windows_and_hex() {
 
     let hex = ByteArrayRange::from_hex_string("0123ff").expect("valid hex");
     assert_eq!(hex.get_range_data(), vec![0x01, 0x23, 0xff]);
-    // FLEX-240: malformed hex is a typed error.
+    // malformed hex is a typed error.
     assert!(ByteArrayRange::from_hex_string("0xzz").is_err());
     assert_eq!(ByteArrayRange::empty().get_length(), 0);
 }

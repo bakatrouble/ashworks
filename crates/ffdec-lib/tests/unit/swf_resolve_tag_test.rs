@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-13 tests: End/ShowFrame/Unknown
+//! End/ShowFrame/Unknown
 //! resolution, remainder capture, nested tag ids.
 
 use std::sync::Arc;

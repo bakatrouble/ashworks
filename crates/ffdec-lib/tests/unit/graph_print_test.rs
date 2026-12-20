@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-5e tests: `Graph.printGraph` (linear walk + script-end
+//! `Graph.printGraph` (linear walk + script-end
 //! append, loop entry/handleLoop over a self-edge loop) and
 //! `Graph.handleSwitch` (independent terminal cases), over the
 //! stub source in `graph_test` (split for the <400-line layout
@@ -181,7 +181,7 @@ fn print_graph_self_loop_wraps_body_in_loop_item() {
     );
 }
 
-/// FLEX-239: `handleLoop` walks the loop-break part at the
+/// `handleLoop` walks the loop-break part at the
 /// end (Graph.java handleLoop tail). When that walk enters
 /// a nested loop whose precontinue walk is discarded (a
 /// Block item in the precontinue commands), the phase

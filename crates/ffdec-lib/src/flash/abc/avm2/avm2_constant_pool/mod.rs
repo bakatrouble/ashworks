@@ -152,7 +152,7 @@ impl Avm2ConstantPool {
 
     /// Decimal128 at a pool index (Java `getDecimal`);
     /// decoded from the in-tree pool's raw decimal128
-    /// section (FLEX-229 slice 3a). Index 0 / out-of-range
+    /// section. Index 0 / out-of-range
     /// yields the zero value (Java throws; port stand-in
     /// consistent with `get_int`).
     #[must_use]

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Base `finalProcessAfter` on the IR (FLEX-282 D3):
+//! Base `finalProcessAfter` on the IR (D3):
 //! port of Java `Graph.finalProcessAfter` base segment
 //! (legacy port in `graph/graph/final_process.rs`):
 //! exit-pop installation into a preceding block,

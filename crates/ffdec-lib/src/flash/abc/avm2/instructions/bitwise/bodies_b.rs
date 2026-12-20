@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped InsBehavior bodies (lshift_ins, rshift_ins, urshift_ins) — FLEX-264 S5.
+//! Grouped InsBehavior bodies (lshift_ins, rshift_ins, urshift_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod lshift_ins {

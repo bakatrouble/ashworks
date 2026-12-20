@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-70 tests: SWF4 action translate wiring
+//! SWF4 action translate wiring
 //! (stack in -> model items out).
 
 use std::collections::{HashMap, HashSet};

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped InsBehavior bodies (new_array_ins, new_catch_ins, new_class_ins, new_function_ins) — FLEX-264 S5.
+//! Grouped InsBehavior bodies (new_array_ins, new_catch_ins, new_class_ins, new_function_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod new_array_ins {

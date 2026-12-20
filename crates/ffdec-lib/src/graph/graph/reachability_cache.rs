@@ -75,7 +75,7 @@ impl PartBitSet {
     }
 
     /// Union in place (Java `BitSet.or`); used by the
-    /// transitive-closure DP (FLEX-257).
+    /// transitive-closure DP.
     pub fn or_with(&mut self, other: &Self) {
         if self.words.len() < other.words.len() {
             self.words.resize(other.words.len(), 0);
@@ -136,7 +136,7 @@ impl ReachabilitySourceKey {
     }
 }
 
-/// Transitive closure for one context (FLEX-257): reachable
+/// Transitive closure for one context: reachable
 /// bit sets by effective-node pointer, computed once per
 /// context instead of one full `hasPathTo` walk per primed
 /// source (Java `GraphPart.leadsTo` primes per source,
@@ -154,24 +154,24 @@ pub struct ClosureData {
     pub last_used: u64,
 }
 
-/// Retained closures by effective-context id (FLEX-257).
+/// Retained closures by effective-context id.
 pub type ClosureStore = HashMap<usize, ClosureData, FastBuildHasher>;
 
 /// Max effective nodes in one transitive-closure build
-/// (FLEX-257); larger regions keep the per-source walks.
+///; larger regions keep the per-source walks.
 pub const MAX_CLOSURE_NODES: usize = 1 << 13;
-/// Max backing words of one context closure (~4 MiB, FLEX-257).
+/// Max backing words of one context closure (~4 MiB).
 pub const MAX_CLOSURE_WORDS_PER_CONTEXT: usize = 1 << 19;
 /// Max total retained closure words across contexts
-/// (~64 MiB, FLEX-257; LRU-evicted beyond this).
+/// (~64 MiB; LRU-evicted beyond this).
 pub const MAX_CLOSURE_WORDS_TOTAL: usize = 1 << 23;
 /// Max part refs retained by the graph-reach memo
-/// (FLEX-257; cleared wholesale beyond this).
+/// (cleared wholesale beyond this).
 pub const MAX_GRAPHR_MEMO_REFS: usize = 1 << 20;
 
 /// Reachability cache for one context (Java
 /// `ReachabilityCache`, whose fields are Java `HashMap`/`HashSet`;
-/// linear Vec scans here were O(rows) per leadsTo, FLEX-252).
+/// linear Vec scans here were O(rows) per leadsTo).
 #[derive(Debug, Default)]
 pub struct ReachabilityCache {
     /// Reachable sets by source key (Java `reachableBySource`).
@@ -201,7 +201,7 @@ impl ReachabilityCache {
             .is_none()
     }
 
-    /// Number of cached rows (per-context cap, FLEX-252).
+    /// Number of cached rows (per-context cap).
     #[must_use]
     pub fn row_count(&self) -> usize {
         self.reachable_by_source.len()
@@ -241,7 +241,7 @@ fn opt_part_ptr_eq(a: Option<&GraphPartRef>, b: Option<&GraphPartRef>) -> bool {
 pub(crate) fn part_sets_equal(a: &[GraphPartRef], b: &[GraphPartRef]) -> bool {
     // Java Set.equals over `GraphPart` (start,end) equality
     // (GraphPart.java:375-390); key sets keep this O(n) instead
-    // of the O(n^2) all/any scan per context match (FLEX-252).
+    // of the O(n^2) all/any scan per context match.
     if a.len() != b.len() {
         return false;
     }
@@ -259,7 +259,7 @@ impl ReachabilityContext {
             loop_objects: loops.to_vec(),
             // Normalized to phase==1: has_path_to reads only
             // phase-1 blocked identities, so 0<->2 flips must
-            // not fragment the cache into new contexts (FLEX-252).
+            // not fragment the cache into new contexts.
             loop_phases: loops
                 .iter()
                 .map(|l| i32::from(l.borrow().phase == 1))
@@ -279,7 +279,7 @@ impl ReachabilityContext {
             // Normalized to state==1: has_path_to and
             // get_reachable_parts_stop only distinguish
             // state 1 (skipped) from anything else, so other
-            // flips must not fragment contexts (FLEX-252).
+            // flips must not fragment contexts.
             throw_state_values: throw_states
                 .iter()
                 .map(|ts| i32::from(ts.state == 1))

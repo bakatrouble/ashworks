@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Shared action state (Java `Action` fields +
 //! `ActionBase` port core; split from `action`
-//! for the <400-line layout gate — mapping in
+//! for the <400-line layout limit — mapping in
 //! the port map).
 //!
 //! Documented deviations: see the `action`

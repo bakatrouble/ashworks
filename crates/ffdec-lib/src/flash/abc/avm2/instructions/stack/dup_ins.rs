@@ -68,7 +68,7 @@ impl InsBehavior for DupIns {
         // trailing DuplicateItem carries it (DupIns.java
         // translate). Passing 0 unconditionally made the item
         // render `§§dup(<whole subtree>)` on every dup use
-        // (FLEX-250 exponential rendering).
+        // (exponential rendering).
         let mut temp_index = 0;
         if value.is_simple_value() {
             ctx.stack.push_ir(value.clone_box(), value_ir.clone());
@@ -80,7 +80,7 @@ impl InsBehavior for DupIns {
             {
                 ctx.stack.push_ir(value.clone_box(), value_ir.clone());
             } else if let Some(temp) = crate::graph::model::has_temp_index::temp_index_of(value.as_ref()) {
-                // Alias-visible mutation (FLEX-275 risk
+                // Alias-visible mutation (risk
                 // 1): the refcount bump through the old
                 // output list stays old-side until the
                 // output flip; S4 makes it pass-local.

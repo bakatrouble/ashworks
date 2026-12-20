@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Tail-move checks for shared conditional tail
-//! structuring (FLEX-282 D3): IR ports of Java
+//! structuring (D3): IR ports of Java
 //! `canMoveConditionalTail`, `canStructureNestedTail`
 //! and `replaceTailJumps` (`Graph.java`, legacy ports
 //! in `graph/graph/tail_checks.rs`). Statement identity

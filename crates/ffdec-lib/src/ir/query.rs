@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Child/shape queries over the IR (FLEX-275 §2A).
+//! Child/shape queries over the IR (§2A).
 
 use super::ops::{BinOp, UnOp};
 

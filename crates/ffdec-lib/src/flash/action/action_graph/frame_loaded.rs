@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Frame-loaded flag-name state capture for the
-//! IR boundary (FLEX-282 AS2 seam): the reserved
+//! IR boundary (AS2 seam): the reserved
 //! name set behind `allocateFrameLoadedFlag`.
 //! The branch resolution itself lives in
 //! `ir::final_process_as2_frame`.
@@ -42,7 +42,7 @@ impl ActionGraph {
     /// Copies the AS2 final-process state (max temp
     /// index, frame-loaded reserved names, register
     /// reads) into captured final-process data for the
-    /// IR boundary (FLEX-282 AS2 seam).
+    /// IR boundary (AS2 seam).
     pub fn capture_final_extras(
         &self,
         data: &mut crate::flash::final_process_local_data::FinalProcessLocalData,

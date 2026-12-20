@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-54 tests: PushFalseIfFalse and
+//! PushFalseIfFalse and
 //! Jumps trap removers.
 
 use abc::structured::MethodBody;

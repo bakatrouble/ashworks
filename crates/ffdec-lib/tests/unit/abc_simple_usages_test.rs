@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! ABCWalker / ABCSimpleUsageDetector / ABCCleaner
-//! tests (abcresiduals lane slice 1-3).
+//! tests.
 
 use std::rc::Rc;
 

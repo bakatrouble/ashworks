@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped InsBehavior bodies (abs_jump_ins, add_d_ins, alloc_ins, call_interface_ins, call_super_id_ins, code_gen_op_ins, concat_ins) — FLEX-264 S5.
+//! Grouped InsBehavior bodies (abs_jump_ins, add_d_ins, alloc_ins, call_interface_ins, call_super_id_ins, code_gen_op_ins, concat_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod abs_jump_ins {
@@ -47,7 +47,7 @@ pub mod abs_jump_ins {
         ) -> i32 {
             // Java `AbsJumpIns.java:56` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
-            // from aborting the whole body (FLEX-246).
+            // from aborting the whole body.
             0
         }
 
@@ -57,7 +57,7 @@ pub mod abs_jump_ins {
             _abc: Option<&abc::structured::Abc>,
         ) -> i32 {
             // Java `AbsJumpIns.java:61` throws UnsupportedOperationException
-            // (UNKNOWN_STACK); see `stack_pop_count` (FLEX-246).
+            // (UNKNOWN_STACK); see `stack_pop_count`.
             0
         }
     }
@@ -164,7 +164,7 @@ pub mod alloc_ins {
         ) -> i32 {
             // Java `AllocIns.java:56` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
-            // from aborting the whole body (FLEX-246).
+            // from aborting the whole body.
             0
         }
 
@@ -174,7 +174,7 @@ pub mod alloc_ins {
             _abc: Option<&abc::structured::Abc>,
         ) -> i32 {
             // Java `AllocIns.java:61` throws UnsupportedOperationException
-            // (UNKNOWN_STACK); see `stack_pop_count` (FLEX-246).
+            // (UNKNOWN_STACK); see `stack_pop_count`.
             0
         }
     }
@@ -307,7 +307,7 @@ pub mod code_gen_op_ins {
         ) -> i32 {
             // Java `CodeGenOpIns.java:56` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
-            // from aborting the whole body (FLEX-246).
+            // from aborting the whole body.
             0
         }
 
@@ -317,7 +317,7 @@ pub mod code_gen_op_ins {
             _abc: Option<&abc::structured::Abc>,
         ) -> i32 {
             // Java `CodeGenOpIns.java:61` throws UnsupportedOperationException
-            // (UNKNOWN_STACK); see `stack_pop_count` (FLEX-246).
+            // (UNKNOWN_STACK); see `stack_pop_count`.
             0
         }
     }

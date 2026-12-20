@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Usages-detector, collision-fixer, and
-//! flash/abc root-type tests (abcindexing lane
-//! slice 5). Split from `abc_indexing_seam_test`
-//! for the layout gate.
+//! flash/abc root-type tests. Split from
+//! `abc_indexing_seam_test` to keep the file under the
+//! layout limit.
 
 use std::rc::Rc;
 

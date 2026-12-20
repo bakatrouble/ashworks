@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6c-3 tests: `NextName`/`NextValue`,
+//! `NextName`/`NextValue`,
 //! `GetLex`, `GetDescendants`, `GetProperty`,
 //! `SetProperty`, `InitProperty` items.
 

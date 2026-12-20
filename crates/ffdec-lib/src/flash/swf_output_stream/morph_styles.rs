@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Morph fill/line-style writers of
 //! `SWFOutputStream` (Java lines 1852-2038),
-//! split from `styles` for the layout gate.
+//! split from `styles` for the layout limit.
 
 use crate::flash::types::morph_fill_style::{MorphFillGradient, MorphFillStyle};
 use crate::flash::types::morph_fill_style_array::MorphFillStyleArray;

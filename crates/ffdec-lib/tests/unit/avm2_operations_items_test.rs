@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6c-7 tests: operations family arithmetic /
+//! Operations family arithmetic /
 //! bitwise / shifts / unary / relational items.
 
 use std::rc::Rc;

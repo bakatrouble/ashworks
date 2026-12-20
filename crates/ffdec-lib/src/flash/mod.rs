@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `com.jpexs.decompiler.flash` — only the decompiler pipeline
 //! classes needed for ABC->source (see the file map in
-//! `docs/workflow/ffdec-lib-port.md`). The SWF container port is
+//!). The SWF container port is
 //! landing slice by slice (header + byte reader foundation in
 //! `swf_header`/`swf_input_stream`); full tag parsing pending.
 
@@ -66,12 +66,11 @@ pub enum EcmaValue {
     /// ECMA array (`ArrayType`).
     Array(Rc<crate::flash::ecma::array_type::ArrayType>),
     /// Not statically computable sentinel
-    /// (`NotCompileTime.INSTANCE`; unified FLEX-229).
+    /// (`NotCompileTime.INSTANCE`; unified).
     NotCompileTime(Rc<crate::flash::ecma::not_compile_time::NotCompileTime>),
-    /// Decimal128 value (`macromedia.asc.util.Decimal128`;
-    /// FLEX-229 slice 3a).
+    /// Decimal128 value (`macromedia.asc.util.Decimal128`).
     Decimal(crate::flash::abc::types::decimal128::Decimal128),
-    /// Float4 value (`Float4`; FLEX-229 slice 3a).
+    /// Float4 value (`Float4`;).
     Float4(crate::flash::abc::types::float4::Float4),
 }
 
@@ -126,7 +125,7 @@ impl EcmaValue {
 
     /// ECMAScript ToInt32 (`EcmaScript.toInt32` =
     /// `(int) toUint32` with Java `(long)` saturation;
-    /// delegated to the `ecma_script` port, FLEX-229 —
+    /// delegated to the `ecma_script` port, —
     /// the previous modulo-2^32 form diverged for
     /// |value| >= 2^63).
     #[must_use]
@@ -152,8 +151,7 @@ impl EcmaValue {
             Self::Decimal(decimal) => decimal.to_string(),
             // Java Float4 has no toString override (default
             // Object identity string upstream); the port
-            // renders the components (documented deviation,
-            // FLEX-229 slice 3a).
+            // renders the components (documented deviation).
             Self::Float4(float4) => format!(
                 "float4({},{},{},{})",
                 crate::flash::ecma::number_to_string(f64::from(float4.values[0])),

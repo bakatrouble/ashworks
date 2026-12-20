@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-280 layer-2 heuristic tests (fixture in
+//!  layer-2 heuristic tests (fixture in
 //! `rename_identifiers_test`).
 
 use super::rename_identifiers_test::{as_map, fixture_swf};

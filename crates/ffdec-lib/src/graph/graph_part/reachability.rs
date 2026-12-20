@@ -24,11 +24,11 @@ use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
 
 /// Per-walk precomputed context for `hasPathTo` and the
-/// transitive closure (FLEX-257): phase-1 blocked
+/// transitive closure: phase-1 blocked
 /// continue/precontinue identities (sorted, for binary
 /// search) and part-key -> throw targets in state order.
 /// Semantics/order exactly as the former inline precompute
-/// in `hasPathTo` (FLEX-248/FLEX-252).
+/// in `hasPathTo`.
 pub(crate) struct WalkContext {
     /// Blocked continue/precontinue pointers, sorted.
     pub blocked: Vec<usize>,
@@ -111,9 +111,9 @@ pub fn has_path_to(
     // quadratic in (nodes x states x throwing). Precompute
     // per-call: continue/precontinue identities (phase-1
     // loops) and part-key -> throw targets in state order
-    // (FLEX-248). Semantics/order preserved exactly. Blocked
+    //. Semantics/order preserved exactly. Blocked
     // identities are a sorted Vec (binary search) and throw
-    // targets a fast-hash map (FLEX-252 profiling).
+    // targets a fast-hash map (profiling).
     let walk_ctx = walk_context(loops, throw_states);
     let blocked_identities = &walk_ctx.blocked;
     let throw_targets = &walk_ctx.throw_targets;
@@ -121,7 +121,7 @@ pub fn has_path_to(
     'looptodo: while let Some(this_part) = todo.pop() {
         add_path_steps(1);
         // Abort mid-walk once the print budget is spent
-        // (FLEX-333): one call can otherwise burn far past
+        //: one call can otherwise burn far past
         // the budget between `printGraph` loop-top checks.
         crate::graph::graph_target_item::target_base::check_print_budget();
         let Some(tpart) = gr.check_part(local_data, prev, &this_part) else {
@@ -234,7 +234,7 @@ pub fn leads_to(
     }
     let part_index = gr.get_reachability_part_index(part);
     // Transitive closure for this context, when built
-    // (FLEX-257): answers every source in the built region;
+    //: answers every source in the built region;
     // a miss for an unbuilt source falls through to the
     // per-source cache / walk / closure-extension below.
     if let Some(cached) = gr.closure_contains(
@@ -259,7 +259,7 @@ pub fn leads_to(
     }
     // First miss in this effective context: build (or
     // extend) the transitive closure once instead of
-    // paying a full walk per source (FLEX-257; Java primes
+    // paying a full walk per source (Java primes
     // per source on its second query,
     // `GraphPart.java:208-211` — the closure primes the
     // whole context at once, so the first miss is the

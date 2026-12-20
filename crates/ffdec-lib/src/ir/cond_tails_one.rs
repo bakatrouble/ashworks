@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! One-loop conditional tail form (FLEX-282 D3): IR port
+//! One-loop conditional tail form (D3): IR port
 //! of the inline phase of Java
 //! `structureSharedConditionalTails` (legacy port in
 //! `graph/graph/one_loop_tail.rs`) that wraps a shared

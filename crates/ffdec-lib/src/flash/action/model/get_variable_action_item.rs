@@ -7,7 +7,7 @@
 //! identifier printing/validation use the documented
 //! stand-ins in `action_item`.
 //!
-//! Aliasing (FLEX-241): Java `setComputedValue` assigns
+//! Aliasing: Java `setComputedValue` assigns
 //! the reference (`GetVariableActionItem.java:152-161`)
 //! and the shallow `Object.clone()`
 //! (`GraphTargetItem.java:1115-1117`) shares it, so the

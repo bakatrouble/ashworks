@@ -2,7 +2,7 @@
 //! Element-indenting XML pretty printer (Java
 //! `XmlPrettyFormat.prettyFormat(input, 5, false)`,
 //! AS3ScriptExporter.java:127-129; split of the
-//! `mxml` module for the layout gate). Returns
+//! `mxml` module for the layout limit). Returns
 //! the input unchanged when it does not parse,
 //! like the Java catch path.
 

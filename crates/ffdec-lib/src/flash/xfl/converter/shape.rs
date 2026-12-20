@@ -5,20 +5,19 @@
 //! `convertMatrix` / `convertShapeEdge(s)`,
 //! `XFLConverter.java:379-715,893-1242`).
 //!
-//! Deviation (recorded residual, FLEX-219):
+//! Deviation (recorded residual):
 //! Java runs records through
 //! `ShapeFixer`/`MorphShapeFixer` before the
 //! walk and separates overlapping/coincident
 //! paints via `ShapePaints` gates
 //! (XFLConverter.java:980-1013). Both ports
-//! have landed (lane=shapefix) but are not
+//! have landed but are not
 //! consumed here: the fixer returns
 //! f64-delta `ShapeRecordAdvanced` lists the
 //! Java walk consumes directly, while this
 //! walk consumes i32-delta `ShapeRecord`s —
 //! wiring needs an advanced-record walk (or
-//! a rounding conversion) plus SDT round-trip
-//! validation. The port converts records
+//! a rounding conversion) plus sample round-trip validation. The port converts records
 //! directly, keeping the layer-segmentation
 //! and edge-grouping logic; shapes needing
 //! fixer normalization (switched fill sides,

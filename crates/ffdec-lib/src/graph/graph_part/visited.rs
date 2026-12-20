@@ -46,7 +46,7 @@ impl VisitedGraphParts {
     /// Whether the part was visited (Java `contains`).
     #[must_use]
     pub fn contains(&self, part: &GraphPartRef) -> bool {
-        // Single borrow per probe (FLEX-252): walks call this
+        // Single borrow per probe: walks call this
         // per node/edge.
         let (start, end, regular) = {
             let borrowed = part.borrow();

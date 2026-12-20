@@ -64,7 +64,7 @@ pub struct Avm2GraphSource {
     /// list is not mutated during graph translation
     /// (deobfuscation edits happen before source creation),
     /// so one clone at construction replaces a whole-code
-    /// clone per part (FLEX-248).
+    /// clone per part.
     code_snapshot: Rc<Avm2Code>,
 }
 

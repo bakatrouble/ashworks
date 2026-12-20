@@ -12,7 +12,7 @@ use crate::graph::graph_part::{GraphPartRef, part_key};
 /// Membership mirror of a part list by `(start, end)` key
 /// (exactly `contains_part` membership). Linear scans made
 /// loop detection quadratic on large graphs (corpus run
-/// idx 3204 stacks in `find_loop_break`, FLEX-335); Java
+/// idx 3204 stacks in `find_loop_break`); Java
 /// pays hash-set membership at these sites.
 pub(crate) struct PartKeySet {
     keys: HashSet<(i32, i32), FastBuildHasher>,

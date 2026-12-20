@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-4 tests: `AVM2Code.toGraphTargetItems`
+//! `AVM2Code.toGraphTargetItems`
 //! straight line + slot-collection helpers.
 
 use std::cell::RefCell;

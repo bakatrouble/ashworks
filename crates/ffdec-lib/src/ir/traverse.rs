@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Statement/expression traversal over the IR (FLEX-282):
+//! Statement/expression traversal over the IR:
 //! the one generic sublist/expression walk replacing the
 //! legacy `block_subs_mut` / `visit_children*` ladders.
 //! Temp-read collection mirrors Java `collectTempReads`

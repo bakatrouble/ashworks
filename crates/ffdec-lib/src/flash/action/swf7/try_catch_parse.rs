@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Typed-catch parsing for `ActionTry.translateContainer`
-//! (split from `try_action` for the layout gate).
+//! (split from `try_action` for the layout limit).
 //! Step-7 flip onto IR statements.
 
 use crate::graph::graph::print_state::is_exit_stmt;

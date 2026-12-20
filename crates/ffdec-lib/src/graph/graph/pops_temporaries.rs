@@ -3,7 +3,7 @@
 //! `Graph.java`): `promoteUnpoppedPushItems`.
 //! (`removeUnreadSetTemporaries` and
 //! `resolvePopsAfterExitIfs` moved to the IR in
-//! FLEX-282, `ir::final_passes` / `ir::resolve_pops`.)
+//! , `ir::final_passes` / `ir::resolve_pops`.)
 
 use crate::graph::block::{block_subs_mut, is_block_item};
 use crate::graph::graph::Graph;

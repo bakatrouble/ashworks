@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6d-6 tests: jumps package behaviors
+//! Jumps package behaviors
 //! (conditional-jump translate/execute/inverted).
 
 use std::rc::Rc;

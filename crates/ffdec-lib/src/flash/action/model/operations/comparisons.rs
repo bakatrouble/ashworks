@@ -4,7 +4,7 @@
 //! `StrictNeqActionItem`, plus the shared comparison
 //! macro the relational/string batches reuse (split of
 //! the `operations` package module for the <400-line
-//! layout gate; mapping in the port map — the items are
+//! layout limit; mapping in the port map — the items are
 //! thin `BinaryOpItem` subclasses differing only in
 //! precedence/operator/coerces/result/invert target).
 //!

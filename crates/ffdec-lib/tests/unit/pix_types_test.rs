@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! PIX15/PIX24 struct type + stream forms
-//! (FLEX-218 tags2 slice 1): Java
+//! (tags2): Java
 //! `types/PIX15.java`, `types/PIX24.java`,
 //! `SWFInputStream.readPIX15/readPIX24{,Int}`
 //! (3691-3755) and

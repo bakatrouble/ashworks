@@ -5,7 +5,7 @@
 //! helper (:189-224, on the commonshape
 //! `ExportRectangle`/`Matrix` surface).
 //! `getOutline`/`getRect` rendering is deferred
-//! to FLEX-225.
+//! to.
 
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::exporters::commonshape::export_rectangle::ExportRectangle;

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! IR carry helpers for the symbolic deobfuscation walk
-//! (FLEX-275 S3).
+//! .
 
 use std::collections::HashMap;
 

@@ -9,8 +9,7 @@
 //! Deviations (documented): held-endpoint
 //! wave expansion clones samples (Java copies
 //! XML-backed samples); budget charging is
-//! per sample read in the fit loops (slice A
-//! `consume` convention) plus the alpha
+//! per sample read in the fit loops (//! `consume` convention) plus the alpha
 //! search's per-pair charge.
 
 use flex_xfl::MotionObject;

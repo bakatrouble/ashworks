@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-317 regression test: translating a body that pops
+//!  regression test: translating a body that pops
 //! its own `newfunction` item must terminate (seenMethods
 //! threaded into the translate LocalData).
 
@@ -21,7 +21,7 @@ fn ins(code: i32, operands: Vec<i32>) -> Avm2Instruction {
 
 #[test]
 fn translate_via_graph_self_newfunction_terminates() {
-    // FLEX-317: `newfunction 0; coerce_a; pop; returnvoid` in
+    // `newfunction 0; coerce_a; pop; returnvoid` in
     // body 0. Translating the `coerce_a` pops the newfunction
     // item and converts it to IR, whose render re-translates
     // body 0 — which pops the same item again. With
@@ -30,7 +30,7 @@ fn translate_via_graph_self_newfunction_terminates() {
     // guard (`undefined /* recursive function reference */`)
     // and translation terminates. Without the threading the
     // same cycle recursed unboundedly in humvszerg2.swf
-    // (FLEX-255 sweep idx 19009: native stack-overflow abort).
+    // (sweep idx 19009: native stack-overflow abort).
     let mut abc_struct = make_abc();
     // Body 0 carries the same bytecode (`newfunction 0;
     // coerce_a; pop; returnvoid`) so the nested-function

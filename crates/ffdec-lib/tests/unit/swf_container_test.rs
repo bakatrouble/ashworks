@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-39 tests: SWF container model
+//! SWF container model
 //! (`Swf::from_bytes` / `from_uncompressed`,
 //! character index, tag lookup).
 
@@ -102,7 +102,7 @@ fn container_from_uncompressed_and_errors() {
     assert!(Swf::from_bytes(b"XXX\x01\x08\x00\x00\x00").is_err());
 }
 
-/// FLEX-157 slice 0: DefineBitsLossless2 (tag id 36)
+///: DefineBitsLossless2 (tag id 36)
 /// characters are collected by `character_tag_id`
 /// (Java `CharacterTag` branch in `parseCharacters`).
 #[test]
@@ -132,7 +132,7 @@ fn container_lossless2_character_collected() {
     }
 }
 
-/// FLEX-233: parallel tag resolution must be
+/// parallel tag resolution must be
 /// indistinguishable from sequential resolution.
 /// The synthetic SWF carries 15 top-level tags
 /// with per-index distinct payloads, so any

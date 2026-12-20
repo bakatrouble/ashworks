@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Export job assembly split from the exporter
-//! main module (FLEX-157 lane=xfl perf insert):
+//! main module (perf insert):
 //! pass 1 (sequential task/file-name assembly in
 //! Java task order) plus the parallel width helper.
 //! Pack rendering itself is the script_pack batch

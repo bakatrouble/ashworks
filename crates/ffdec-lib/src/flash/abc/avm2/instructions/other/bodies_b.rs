@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped InsBehavior bodies (get_descendants_ins, get_global_scope_ins, get_global_slot_ins, get_lex_ins, get_outer_scope_ins) — FLEX-264 S5.
+//! Grouped InsBehavior bodies (get_descendants_ins, get_global_scope_ins, get_global_slot_ins, get_lex_ins, get_outer_scope_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod get_descendants_ins {
@@ -325,7 +325,7 @@ pub mod get_outer_scope_ins {
             // Java `scopeStack.get(index)` throws
             // IndexOutOfBoundsException out of range; the
             // port degrades to undefined (see
-            // `GetScopeObjectIns`, FLEX-245).
+            // `GetScopeObjectIns`).
             let Some(item) = ctx
                 .scope_stack
                 .items()

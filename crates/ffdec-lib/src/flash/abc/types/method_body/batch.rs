@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Parallel batch method-body decompile seam
-//! (FLEX-157 lane=thread; performance adaptation,
+//! (performance adaptation,
 //! NOT a Java port — Java FFDec decompiles bodies
 //! sequentially here).
 //!
 //! Deviation (documented, user direction 2026-12-17): Java has
-//! no batch body API; per-body work mirrors the SDT probe
+//! no batch body API; per-body work mirrors the sample probe
 //! (decode + debug names + fresh `ConvertData`/`ScopeStack`,
 //! then `toGraphTargetItems` and IR-token rendering with a
 //! shared `LocalData`). Only the *scheduling* differs: bodies
@@ -21,7 +21,7 @@
 //! invalid jump targets (obfuscator junk) otherwise queued
 //! window `-1` in `makeGraph` and failed whole, where Java
 //! ignores/removes the offending instructions in `fixJumps`
-//! before graph building (FLEX-340). Still skipped vs Java's
+//! before graph building. Still skipped vs Java's
 //! mode-0 convert: the `PushFalseIfFalse` pass and the
 //! invalid-handler warning comments (probe-identical text).
 //!
@@ -50,8 +50,7 @@ use crate::graph::scope_stack::ScopeStack;
 /// parallel runs agree byte for byte.
 const BATCH_PATH: &str = "batch-decompile";
 
-/// Stack reservation for decompile workers
-/// (FLEX-247).
+/// Stack reservation for decompile workers.
 ///
 /// `printGraph` recursion is deep but finite:
 /// its level is bounded by the part count
@@ -88,11 +87,11 @@ pub(crate) fn build_decompile_pool(threads: usize) -> rayon::ThreadPool {
     }
 }
 
-/// One body failure (FLEX-240: typed batch seam).
+/// One body failure (typed batch seam).
 ///
 /// `Panicked` is the last-resort net for true invariants
 /// and Java-port exception sites (see
-/// `docs/workflow/ffdec-lib-panic-inventory.md`); its
+///); its
 /// message comes from the shared [`panic_message`]
 /// mapping. Display strings match the pre-240 string
 /// failures byte for byte.
@@ -187,7 +186,7 @@ pub fn install_panic_message_hook() {
 
 /// Panic payload to a one-line message.
 ///
-/// Shared mapping for every batch seam and the CLI (`FLEX-239`):
+/// Shared mapping for every batch seam and the CLI (``):
 /// string payloads verbatim, boxed errors by display, anything
 /// else named by payload type — never a bare "unknown panic",
 /// which masked every failure in the corpus cluster that
@@ -253,11 +252,11 @@ fn decompile_one(abc: &Rc<Abc>, body_index: usize) -> BatchBodyOutcome {
 
 /// The probe body proper: decode, translate,
 /// render the body (IR tokens after conversion and
-/// the FLEX-282 final passes, shared `LocalData`).
+/// the final passes, shared `LocalData`).
 fn decompile_body_inner(abc: &Rc<Abc>, body: &MethodBody) -> (usize, String) {
     // Java convert prelude (MethodBody.java:666-676) on a
     // cloned body: fixJumps drops instructions with invalid
-    // jump targets before graph building (FLEX-340).
+    // jump targets before graph building.
     let (converted_body, mut code, _warnings) = super::convert_prelude(abc, body, BATCH_PATH);
     let local_reg_names = code
         .get_local_reg_names_from_debug(abc, i32::try_from(converted_body.max_locals).unwrap_or(0));

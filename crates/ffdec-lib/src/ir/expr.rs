@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Expression types of the FLEX-275 IR (see `ir/mod.rs`).
+//! Expression types of the IR (see `ir/mod.rs`).
 
 use std::rc::Rc;
 

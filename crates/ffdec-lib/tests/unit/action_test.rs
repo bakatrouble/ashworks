@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-59 tests: AS1/2 action wire reads and the
+//! AS1/2 action wire reads and the
 //! minimal sequential reader (`readAction` dispatch
 //! subset + `readActionList` core).
 

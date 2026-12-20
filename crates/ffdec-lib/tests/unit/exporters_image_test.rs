@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Image exporter tests: lossless pixel unpack, JPEG
-//! decode/passthrough, PNG re-encode. FLEX-157
-//! lane=exporters; relocated from inline `#[cfg(test)]`
-//! modules per the layout gate — assertions unchanged.
+//! decode/passthrough, PNG re-encode.
+//! Relocated from inline `#[cfg(test)]` modules to keep
+//! files under the layout limit — assertions unchanged.
 
 mod image_pixel_data_tests {
     use std::io::Write;

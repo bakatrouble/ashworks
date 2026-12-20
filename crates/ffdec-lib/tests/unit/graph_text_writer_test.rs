@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! GraphTextWriter span recording tests
-//! (FLEX-223): offset frames record merged
+//! offset frames record merged
 //! instruction spans per append chunk;
 //! no-hilight appends never record; nested
 //! frames resolve to the innermost frame.

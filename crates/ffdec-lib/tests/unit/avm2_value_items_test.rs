@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6c-11 tests: float/decimal values, Alchemy
+//! Float/decimal values, Alchemy
 //! items, InitVector, TraitSlotConst, With family, XML,
 //! RegExp.
 

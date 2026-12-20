@@ -9,8 +9,7 @@
 //! stack operations (marks are lost on restore); `ret`
 //! lists are always marked lists in Rust (Java distinguishes
 //! plain lists in a few spots); the recursion-level guard
-//! throws like Java's `TranslateException` (FLEX-247:
-//! returning partial output let sibling branches
+//! throws like Java's `TranslateException` (//! returning partial output let sibling branches
 //! re-descend exponentially on over-deep bodies), and a
 //! per-body work budgets (see `PRINT_CLONE_BUDGET`)
 //! bounds the owned-box clone/reachability storms Java's aliasing

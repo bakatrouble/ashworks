@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-241 regression: alias-preserving `LocalRegAVM2Item`
+//!  regression: alias-preserving `LocalRegAVM2Item`
 //! clone/simplify/get-through-register over a heavily
 //! shared (DAG) computed-value chain — the idx502/387/158
 //! corpus blowup shape (`handle_if_branch ->

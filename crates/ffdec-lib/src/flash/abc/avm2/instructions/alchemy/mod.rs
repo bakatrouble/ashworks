@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped per-opcode alchemy behaviors (FLEX-264 S5 pilot).
+//! Grouped per-opcode alchemy behaviors (pilot).
 //!
 //! One enum replaces 13 per-Java-class structs/modules. Bodies live in
 //! `loads`/`stores`/`sign_extend` grouped modules (<400 lines each) and

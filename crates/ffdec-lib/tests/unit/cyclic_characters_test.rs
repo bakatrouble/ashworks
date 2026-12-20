@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-271 tests: `cyclic_characters` reachability
+//!  tests: `cyclic_characters` reachability
 //! (mutual/self cycles) over hand-built sprites.
 
 use ffdec_lib::flash::swf::Swf;
@@ -28,7 +28,7 @@ fn cyclic_characters_mutual_self_and_acyclic_sprites() {
     // Sprite 1 places 2, sprite 2 places 1 (mutual
     // cycle), sprite 3 places itself, sprite 4
     // places 3 (into a cycle it is not part of),
-    // sprite 5 places nothing. FLEX-271: the
+    // sprite 5 places nothing. the
     // adjacency scan must keep the original
     // `cyclic_characters` reachability result.
     fn place(char_id: u16) -> Vec<u8> {
@@ -75,7 +75,7 @@ fn cyclic_characters_mutual_self_and_acyclic_sprites() {
         "mutual + self cycles only: {cyclic:?}"
     );
     // Repeated timeline builds use the cached set
-    // and keep building (FLEX-271 once-per-Swf scan).
+    // and keep building (once-per-Swf scan).
     let timeline = build_timeline(&swf, &swf.tags, 0);
     assert_eq!(timeline.get_frame_count(), 1);
     let again = ffdec_lib::flash::timeline::builder::cyclic_characters(&swf);

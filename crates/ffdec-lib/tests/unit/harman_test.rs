@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-41 tests: AES FIPS-197 vectors,
+//! AES FIPS-197 vectors,
 //! Harman SWF/binary-data codecs (Java-produced
 //! fixtures), and Harman-aware decompression.
 

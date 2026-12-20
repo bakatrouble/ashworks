@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-96 tests: `getMethodInfos` hierarchy
+//! `getMethodInfos` hierarchy
 //! (`ABC.getGlobalTraitId` METHOD branch, trait
 //! dispatch, `ScriptPack.getMethodInfos`).
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6c-5 tests: construct family, `Call`,
+//! Construct family, `Call`,
 //! `NewFunction`, `NewArray`, `NewObject` (+
 //! `NameValuePair`), return/throw exit items.
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Print-phase statement list arena cell
-//! (FLEX-282 step 7, design §3.3): the direct-IR
+//! (step 7, design §3.3): the direct-IR
 //! counterpart of the legacy shared `CmdList`
 //! (`Rc<RefCell<GraphPartMarkedArrayList<Node>>>`).
 //! Same aliasing semantics (shared cell, marks

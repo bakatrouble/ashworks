@@ -12,7 +12,7 @@
 //! (`MovieExporter`) is unported, so video
 //! items take the zero-length special path;
 //! the BitmapData-subclass linkage check
-//! (`AbcIndexing.isInstanceOf`, indexing lane)
+//! (`AbcIndexing.isInstanceOf`, indexing)
 //! is not consulted for bitmaps.
 
 use flex_xfl::{MediaItem, MediaKind, RawAttrs};
@@ -129,7 +129,7 @@ pub fn convert_bitmap_media(
         }
     }
     // BitmapData-subclass linkage check needs
-    // AbcIndexing (indexing lane) — skipped,
+    // AbcIndexing (indexing) — skipped,
     // documented at module level.
     if converter.variables.contains_key(&character_id) {
         let variable = converter

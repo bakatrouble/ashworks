@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! SDT.swf XFL round-trip co-bar (FLEX-157 lane=xfl):
+//! Sample-SWF XFL round-trip:
 //! SWF -> XFL package on disk -> repo compiler XFL entry
 //! (`open_package` + `lower_document`) -> assembled SWF
 //! -> ffdec parse + ABC decode + inventory equivalence.
@@ -9,7 +9,7 @@
 //! stripped test-locally and *counted from the model*
 //! (never silently; see `xfl_roundtrip_support_test`):
 //! library-face static text drops (faces are the
-//! document library fonts — SDT: Raleway Thin, Myriad
+//! document library fonts — sample: Raleway Thin, Myriad
 //! Pro Bold, 冬青黑体简体中文 W3; 296 elements across
 //! 25 symbols. XFL `DOMFontItem` carries font name +
 //! embed ranges/characters only, no glyph outlines
@@ -25,7 +25,7 @@
 //! repo compiler does not yet consume `scripts/` packs
 //! (linker staging unwired), so recompiled sound chars
 //! remain timeline-placement sounds only — zero for
-//! SDT, which has no timeline placements (placement
+//! the sample, which has no timeline placements (placement
 //! carriage itself is proven synthetically by
 //! `xfl_sound_placement_test`).
 
@@ -37,7 +37,10 @@ use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
 
 fn sample_path() -> String {
     std::env::var("FFDEC_SDT_SWF").unwrap_or_else(|_| {
-        "/home/user/tmp/sdtl2_revival_source/sby_loader_pack_17_545d/Loader5.45/SDT.swf".to_string()
+        format!(
+            "{}/tmp/sdtl2_revival_source/sby_loader_pack_17_545d/Loader5.45/SDT.swf",
+            std::env::var("HOME").unwrap_or_default()
+        )
     })
 }
 
@@ -176,8 +179,8 @@ fn sample_xfl_round_trip() {
         eprintln!("round-trip skipped: {path} not readable");
         return;
     };
-    let orig = ffdec_lib::flash::swf::Swf::from_bytes(&bytes).expect("SDT parses");
-    // Phase timings (FLEX-311 profiling), visible with
+    let orig = ffdec_lib::flash::swf::Swf::from_bytes(&bytes).expect("sample parses");
+    // Phase timings (profiling), visible with
     // `--nocapture`: export / open+support / lower / assemble.
     let t_total = std::time::Instant::now();
     let mut t_phase = std::time::Instant::now();
@@ -189,7 +192,7 @@ fn sample_xfl_round_trip() {
         &dir,
         ffdec_lib::flash::xfl::XflExportSettings::default(),
         ffdec_lib::flash::xfl::FlaVersion::Cs6,
-        "SDT",
+        "Sample",
     )
     .expect("XFL export succeeds");
     let d_export = t_phase.elapsed();

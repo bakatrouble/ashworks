@@ -96,7 +96,7 @@ impl GraphTargetDialect for ActionGraphTargetDialect {
             ),
             // Java valToItem returns null for NotCompileTime
             // (no instanceof arm matches); the item form is
-            // the port stand-in (FLEX-229 NCT unification).
+            // the port stand-in (NCT unification).
             EcmaValue::NotCompileTime(_) => Box::new(
                 crate::graph::not_compile_time_item::NotCompileTimeItem::new(None, None, None),
             ),

@@ -3,7 +3,7 @@
 //! `As2ComponentConverter` ctor, lines
 //! 109-242 subset), ported onto resolved tags.
 //!
-//! Consumption seams (FLEX-219):
+//! Consumption seams:
 //! - `hasRegistration` gates compiled/legacy
 //!   matching via the landed `as2_registration`
 //!   scan, and `analyze` runs over the selected

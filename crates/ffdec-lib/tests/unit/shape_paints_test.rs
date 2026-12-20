@@ -1,5 +1,5 @@
-//! Slice-8 tests: `ShapePaints` + `ShapeLayers`
-//! (FLEX-157 lane=shapefix final slice).
+//! `ShapePaints` + `ShapeLayers`
+//! (final slice).
 
 use ffdec_lib::flash::math::area::WindingRule;
 use ffdec_lib::flash::types::fill_style::FillStyle;

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-80 tests:
-//! `ActionDebugResolveCleaner` wrapper removal,
+//! //! `ActionDebugResolveCleaner` wrapper removal,
 //! `cleanActionsForDecompilation` gating/copy
 //! semantics, `ActionClassHeaderCrippler`, and
 //! the `actionsToTree` wiring. FFDec's

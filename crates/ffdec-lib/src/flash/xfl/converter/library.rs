@@ -295,7 +295,7 @@ pub(super) fn convert_one_symbol(
 /// Convert library symbols (Java `convertSymbols`): graphic
 /// shapes, buttons and sprites. Returns (href, symbol) pairs
 /// in conversion order. Pool-parallel per symbol with a
-/// deterministic merge (FLEX-261 slice A); see
+/// deterministic merge; see
 /// `super::symbols_par`.
 pub fn convert_symbols(converter: &mut Converter<'_>, timestamp: i64) -> Vec<(String, SymbolItem)> {
     super::symbols_par::convert_symbols_parallel(converter, timestamp)

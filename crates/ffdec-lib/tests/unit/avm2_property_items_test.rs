@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6c-2 tests: constant-pool name resolution,
+//! Constant-pool name resolution,
 //! `FindPropertyAVM2Item` / `ApplyTypeAVM2Item` /
 //! `FullMultinameAVM2Item` printing, `formatProperty`
 //! paths (incl. shadowed-trait qualifier),

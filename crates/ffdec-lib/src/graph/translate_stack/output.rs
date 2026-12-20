@@ -197,7 +197,7 @@ impl TranslateStack {
             clen -= 1;
         }
 
-        // Collect-then-splice: same order, one tail move (FLEX-252).
+        // Collect-then-splice: same order, one tail move.
         let stack_items: Vec<Box<dyn GraphTargetItem>> = std::mem::take(&mut self.items);
         let mut retained: Vec<Box<dyn GraphTargetItem>> = Vec::new();
         let mut wrapped: Vec<Box<dyn GraphTargetItem>> = Vec::new();

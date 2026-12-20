@@ -17,7 +17,7 @@
 //! caller closure (the two morph tag structs
 //! have no shared Rust base type).
 //! Cubic segments reaching `records` are a typed
-//! [`ShapePaintsError`] (FLEX-240; Java throws
+//! [`ShapePaintsError`] (Java throws
 //! `IllegalArgumentException`).
 
 pub mod error;

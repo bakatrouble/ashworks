@@ -53,7 +53,7 @@ impl Graph {
         throw_states: &[ThrowState],
         stop_parts: &[GraphPartRef],
     ) {
-        // Memoized repeat calls (FLEX-257): only for the
+        // Memoized repeat calls: only for the
         // empty-`ret` caller shape, where the stored
         // result is the whole append delta in visit order.
         let memoize = ret.is_empty();
@@ -68,7 +68,7 @@ impl Graph {
         let start_part = part.clone();
         // Java `ret`/`stopParts`/`throwingParts` are hash
         // sets; key mirrors keep membership O(1) instead of
-        // linear scans per node/edge (FLEX-248). `ret` keeps
+        // linear scans per node/edge. `ret` keeps
         // its visit order; mirrors preserve it exactly.
         let mut ret_keys: std::collections::HashSet<(i32, i32)> =
             ret.iter().map(part_key).collect();
@@ -133,7 +133,7 @@ impl Graph {
             };
             crate::graph::graph_target_item::target_base::add_path_steps(1);
             // Abort mid-walk once the print budget is spent
-            // (FLEX-333): one call can otherwise burn far past
+            //: one call can otherwise burn far past
             // the budget between `printGraph` loop-top checks.
             crate::graph::graph_target_item::target_base::check_print_budget();
             let current = match head {
@@ -272,7 +272,7 @@ impl Graph {
         let code = self.code.clone()?;
         // Java loopContinues/loopBreaks are ArrayLists here,
         // but the reachable sets below are LinkedHashSets;
-        // key sets mirror the Java memberships (FLEX-248).
+        // key sets mirror the Java memberships.
         let mut loop_continues: Vec<GraphPartRef> = Vec::new();
         let mut loop_breaks: Vec<GraphPartRef> = Vec::new();
         for loop_ref in loops {

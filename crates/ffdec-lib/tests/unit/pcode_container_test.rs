@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! GraphSourceItemContainer tests (pcode lane): the
+//! GraphSourceItemContainer tests: the
 //! container trait impls behind `ASMParser` divisions.
 
 use ffdec_lib::flash::action::parser::pcode::flasm_lexer::FlasmLexer;

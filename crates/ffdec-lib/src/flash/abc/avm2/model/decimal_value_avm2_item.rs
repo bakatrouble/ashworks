@@ -3,7 +3,7 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.DecimalValueAVM2Item`
 //! (`toSource` deferred with `AVM2SourceGenerator`; Java
 //! `getResult` returns the `Decimal128` object — landed
-//! FLEX-229 slice 3a with the decoder subset.)
+//!  with the decoder subset.)
 
 use std::any::Any;
 use std::rc::Rc;

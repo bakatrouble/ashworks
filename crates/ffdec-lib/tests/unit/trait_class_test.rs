@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-48 tests: TraitClass AS conversion
+//! TraitClass AS conversion
 //! (class header, instance/static traits,
 //! constructor, interface form).
 

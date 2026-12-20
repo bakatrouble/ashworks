@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Statement/expression shape helpers shared by the
 //! initializer analysis scans (split of `mod.rs` for
-//! the layout gate).
+//! the layout limit).
 
 use crate::ir::{ExprKind, ExprRef};
 

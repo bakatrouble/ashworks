@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-11 tests: SWF header bytes, CWS/FWS
+//! SWF header bytes, CWS/FWS
 //! decompression, garbage LZMA/Harman rejection,
-//! zlib byte-array helpers. Slice-6e-42 adds
-//! ZWS/ABC LZMA fixtures.
+//! zlib byte-array helpers. Also covers ZWS/ABC
+//! LZMA fixtures.
 
 use std::io::Write as _;
 
@@ -248,7 +248,7 @@ fn decompress_cws_limit_reached_before_corrupt_trailer() {
     assert_eq!(&out[8..], &payload[..100]);
 }
 
-// FLEX-321: the 83 Games-corpus container rejects are not SWF
+// the 83 Games-corpus container rejects are not SWF
 // bytes at all -- HTML error/redirect pages saved as `.swf`, a
 // gzipped HTML 404, ZIP archives holding XML, one 1-byte file,
 // and encrypted Pocoyo assets (no SWF signature anywhere, no

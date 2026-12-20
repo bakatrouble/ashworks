@@ -6,7 +6,7 @@
 //! generated-namespace tracking. This slice ports the plain-text
 //! core the graph model items print through (`append`, `indent`,
 //! `new_line`, `hilight_special`). Offset span recording landed
-//! (FLEX-223, mirroring `HighlightedTextWriter` instruction
+//! (mirroring `HighlightedTextWriter` instruction
 //! spans in byte offsets; Java measures UTF-16 units — ASCII
 //! identical, non-ASCII positions are byte-based here);
 //! `CodeFormatting` integration and namespace generation land

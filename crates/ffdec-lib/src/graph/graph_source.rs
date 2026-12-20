@@ -20,7 +20,7 @@ use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::translate_stack::TranslateStack;
 
-/// Typed graph-source access failure (FLEX-240;
+/// Typed graph-source access failure (
 /// Java `get`/`pos2adr` throw
 /// `IndexOutOfBoundsException`).
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -46,12 +46,12 @@ pub trait GraphSource {
     ///
     /// Panics out of range like Java's
     /// `IndexOutOfBoundsException` (documented
-    /// invariant; see the FLEX-240 inventory). Callers
+    /// invariant; see the inventory). Callers
     /// that take positions from untrusted/input paths
     /// should prefer [`GraphSource::try_get`].
     fn get(&self, pos: i32) -> Rc<dyn GraphSourceItem>;
 
-    /// Item at position `pos`, typed (FLEX-240).
+    /// Item at position `pos`, typed.
     /// The default bounds-checks against [`Self::size`]
     /// before delegating to [`Self::get`]; impls whose
     /// storage bounds differ from `size` override it.
@@ -62,7 +62,7 @@ pub trait GraphSource {
         Ok(self.get(pos))
     }
 
-    /// Converts position to address, typed (FLEX-240).
+    /// Converts position to address, typed.
     /// The default bounds-checks against [`Self::size`]
     /// before delegating to [`Self::pos2adr`].
     fn try_pos2adr(&self, pos: i32) -> Result<i64, GraphSourceError> {
@@ -186,7 +186,7 @@ pub fn visit_code(code: &dyn GraphSource, alternate_entries: &[i32]) -> HashMap<
             if revisit {
                 break;
             }
-            // FLEX-240: typed access; an out-of-range
+            // typed access; an out-of-range
             // `ip` ends this window instead of panicking
             // (the loop guard already bounds `ip`, so
             // this is defence in depth for alternate

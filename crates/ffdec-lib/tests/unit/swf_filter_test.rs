@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-23 tests: FILTER types + readers.
+//! FILTER types + readers.
 
 use std::sync::Arc;
 

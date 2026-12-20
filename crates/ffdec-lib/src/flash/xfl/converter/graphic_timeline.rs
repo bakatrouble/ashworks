@@ -2,7 +2,7 @@
 //! Graphic shape symbol timelines (Java
 //! `convertShape` useLayers path for library
 //! graphic symbols; split from `library` for
-//! the layout gate).
+//! the layout limit).
 
 use flex_xfl::{Layer, RawAttrs};
 

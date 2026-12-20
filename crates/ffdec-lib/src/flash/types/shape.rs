@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port (core) of
 //! `com.jpexs.decompiler.flash.types.SHAPE`.
-//! Bounds/stroke-width helpers landed FLEX-218
-//! tags2 slice 9; the outline rendering helpers
+//! Bounds/stroke-width helpers landed
+//! tags2; the outline rendering helpers
 //! (`getOutline` AWT, `resize`) remain deferred
-//! with `SHAPERECORD` (FLEX-225).
+//! with `SHAPERECORD`.
 
 use super::line_style_array::LineStyleArray;
 use super::rect::Rect;

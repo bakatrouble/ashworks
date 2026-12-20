@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Trait remapping of `ABCCleaner` (Java `walkTraits`,
 //! ABCCleaner.java:392-435; split of the `cleaner`
-//! module for the layout gate).
+//! module for the layout limit).
 
 use abc::structured::{Abc, Trait};
 

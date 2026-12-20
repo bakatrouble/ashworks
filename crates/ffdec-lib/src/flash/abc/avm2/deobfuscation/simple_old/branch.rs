@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Branch folding of
 //! `AVM2DeobfuscatorSimpleOld.executeInstructions`
-//! (split for the layout gate).
+//! (split for the layout limit).
 
 use std::collections::HashSet;
 use std::rc::Rc;

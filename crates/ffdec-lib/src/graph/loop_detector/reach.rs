@@ -56,7 +56,7 @@ pub fn compare_candidates(
     // candidate (its `outParts`/`parentBreaks` are Sets);
     // the ported fields carry the same memberships, so the
     // comparator is O(1) instead of rescanning per
-    // comparison (FLEX-248).
+    // comparison.
     if a.in_breaks != b.in_breaks {
         return if a.in_breaks {
             std::cmp::Ordering::Greater
@@ -97,7 +97,7 @@ impl LoopDetector {
         }
         // Membership key set alongside the ordered vec
         // (Java returns a Set); avoids the per-node linear
-        // scan that made natural loops quadratic (FLEX-248).
+        // scan that made natural loops quadratic.
         let mut seen: std::collections::HashSet<(i32, i32)> = std::collections::HashSet::new();
         for seed in [header, tail] {
             if seen.insert(crate::graph::graph_part::part_key(seed)) {
@@ -148,7 +148,7 @@ impl LoopDetector {
     ) -> Vec<GraphPartRef> {
         // Hash membership mirrors Java's Set-backed
         // getReachable (visited/stop/edges); the vec keeps
-        // the same BFS order (FLEX-248).
+        // the same BFS order.
         let mut visited: Vec<GraphPartRef> = Vec::new();
         let mut visited_keys: std::collections::HashSet<(i32, i32)> =
             std::collections::HashSet::new();

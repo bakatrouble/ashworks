@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Java `Double.parseDouble` helpers (split
-//! from `ecma_script` for the layout gate;
-//! FLEX-265): `java_trim`, `java_parse_double`
+//! from `ecma_script` for the layout limit;
+//!): `java_trim`, `java_parse_double`
 //! and its grammar helpers (EcmaScript.java
 //! `Double.valueOf` call sites).
 
 /// Java `String.trim()` (chars <= U+0020 removed from both
 /// ends; `Double.parseDouble` applies it before parsing).
 fn java_trim(input: &str) -> &str {
-    // FLEX-265: byte fast path — chars <= U+0020 are
+    // byte fast path — chars <= U+0020 are
     // all single-byte ASCII, so byte-wise trimming
     // is identical to the char predicate; the common
     // no-trim case returns the input untouched
@@ -77,7 +77,7 @@ pub fn java_parse_double(input: &str) -> f64 {
 
 /// JLS decimal literal shape (after sign/suffix removal):
 /// `Digits [. Digits] [exp]`, `. Digits [exp]`, or
-/// `Digits . [exp]`, where exp is `[eE] [+-] Digits`.
+/// `Digits. [exp]`, where exp is `[eE] [+-] Digits`.
 fn is_decimal_literal(text: &str) -> bool {
     let bytes = text.as_bytes();
     let mut i = 0usize;

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Assigned values for slots/consts (Java
 //! `com.jpexs.decompiler.flash.abc.types.AssignedValue`;
-//! IR form since the FLEX-282 Plan D flip).
+//! IR form since the cutover).
 
 use crate::ir::{ExprRef, Stmt};
 
-/// IR assigned value for slots/consts (Plan D form of
+/// IR assigned value for slots/consts (direct form of
 /// `AssignedValue`: structured value/command instead of
 /// legacy item boxes).
 pub struct AssignedValueIr {

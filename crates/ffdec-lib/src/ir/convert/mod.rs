@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Throwaway old-item -> IR converter (FLEX-275 S2; deleted
+//! Throwaway old-item -> IR converter (deleted
 //! at S4 per the design). Dual-render tests prove the new
 //! printer/evaluator against the old `appendTo`/`getResult`
 //! on real bodies before any producer changes (S3).
@@ -43,7 +43,7 @@ pub mod stmt;
 pub mod stmt_if;
 
 /// Conversion accounting (opaque counts are reported, never
-/// silent — FLEX-275 risk 4).
+/// silent —  risk 4).
 #[derive(Debug, Default)]
 pub struct ConvertReport {
     /// Expressions converted structurally.

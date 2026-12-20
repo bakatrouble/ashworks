@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Parallel `convert_symbols` driver (FLEX-261 slice A).
+//! Parallel `convert_symbols` driver.
 //!
 //! Per-symbol conversion runs on the decompile pool
 //! (`build_decompile_pool`, `settings.threads`, 0 = rayon
@@ -41,8 +41,8 @@ pub fn convert_symbols_parallel(
     let ids = converter.character_ids();
     // Build the shared scene pool once here so
     // every worker clone inherits the same pool
-    // (FLEX-271; per-symbol pool builds churned
-    // 2275 thread sets on SDT.swf).
+    // (per-symbol pool builds churned
+    // 2275 thread sets on the sample SWF).
     let _shared_pool = converter.scene_pool_shared();
     if let Some(sink) = &converter.progress {
         sink.phase(crate::flash::xfl::progress::XflPhase::Symbols);
@@ -78,7 +78,7 @@ pub fn convert_symbols_parallel(
                         items: conv.item_sentinel.unwrap_or(0),
                         uids: conv.uid_sentinel.unwrap_or(0),
                         imported: std::mem::take(&mut conv.imported_events),
-                        // FLEX-271: every names-map insertion
+                        // every names-map insertion
                         // during conversion is recorded in
                         // `names_inserted` (symbol_name_full
                         // defaults + depth-merge replay in
@@ -288,7 +288,7 @@ pub(crate) fn rewrite_element(
 }
 
 /// Rewrite sentinel uniqueIDs/imported names in one depth's
-/// collapsed frames (scene-level merge, FLEX-261 slice A
+/// collapsed frames (scene-level merge,
 /// step 2). Colors/itemIDs never appear inside frames.
 pub(crate) fn rewrite_frames(
     frames: &mut [flex_xfl::Frame],

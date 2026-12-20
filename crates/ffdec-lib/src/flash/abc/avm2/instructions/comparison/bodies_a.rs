@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped InsBehavior bodies (equals_ins, greater_equals_ins, greater_than_ins, less_equals_ins) — FLEX-264 S5.
+//! Grouped InsBehavior bodies (equals_ins, greater_equals_ins, greater_than_ins, less_equals_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod equals_ins {

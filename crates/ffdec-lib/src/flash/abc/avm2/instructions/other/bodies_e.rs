@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped InsBehavior bodies (in_ins, label_ins, next_name_ins, next_value_ins, nop_ins, return_value_ins) — FLEX-264 S5.
+//! Grouped InsBehavior bodies (in_ins, label_ins, next_name_ins, next_value_ins, nop_ins, return_value_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod in_ins {

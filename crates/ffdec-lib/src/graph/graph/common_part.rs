@@ -68,7 +68,7 @@ impl Graph {
         // cost quadratic memory for switches sharing a tail).
         // Java `LinkedHashMap<GraphPart, ...>` keyed by (start,end)
         // equality: vec keeps insertion order, index map makes
-        // bumps O(1) instead of linear scans (FLEX-252).
+        // bumps O(1) instead of linear scans.
         let mut reach_counts: Vec<PartCommon> = Vec::new();
         let mut reach_index: std::collections::HashMap<
             (i32, i32),

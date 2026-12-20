@@ -14,7 +14,7 @@
 //!   "no not-compile-time sentinel on the stack").
 //! - Java's `NotCompileTime.INSTANCE` identity
 //!   checks use the unified `EcmaValue::NotCompileTime`
-//!   sentinel (FLEX-229; previously the
+//!   sentinel (previously the
 //!   `"not_compile_time"` string stand-in, whose real
 //!   string constants also tripped the guards).
 //! - `makePush` reuses existing pool entries only
@@ -89,7 +89,7 @@ pub(crate) fn deobfuscate_pop_instruction(address: i64) -> Avm2Instruction {
 /// pool-creation cases return `None` here).
 /// Pool vecs carry the dummy at index 0, so
 /// `position()` is already the 1-based operand
-/// (Java `indexOf` semantics); FLEX-256 fixed a
+/// (Java `indexOf` semantics); fixed a
 /// stray `+ 1` here.
 pub(crate) fn make_push_ecma(abc: &Abc, value: &EcmaValue) -> Option<Avm2Instruction> {
     match value {

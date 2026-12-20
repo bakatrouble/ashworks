@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-14 tests: FreeCharacter, RemoveObject,
+//! FreeCharacter, RemoveObject,
 //! JPEGTables, SetBackgroundColor, Protect and the
 //! empty tags (25/29/31) through resolution.
 

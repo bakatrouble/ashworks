@@ -1,6 +1,6 @@
-//! Slice-4 tests: `flash/math/area`
+//! `flash/math/area`
 //! (`BezierArea` CAG ops, fill rules, iterator)
-//! (FLEX-157 lane=shapefix).
+//! .
 
 use ffdec_lib::flash::math::area::{AffineTransform, BezierArea, WindingRule};
 use ffdec_lib::flash::math::point2d::Point2d;

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Layout split of `ActionGraphSource`: the
-//! `GraphSource` trait impl (FLEX-240 layout gate).
+//! `GraphSource` trait impl (layout limit).
 
 use std::cell::RefCell;
 use std::collections::HashSet;

@@ -2,7 +2,7 @@
 //! Port of
 //! `com.jpexs.decompiler.flash.tags.base.SoundStreamHeadTypeTag`
 //! (Java abstract class). `getRanges` assembly
-//! landed (FLEX-224): the main timeline is
+//! landed: the main timeline is
 //! built and its populated ranges returned
 //! (Java `swf.getTimeline().getSoundStreamBlocks(this)`,
 //! SoundStreamHeadTag.java:214-218). Deviation:

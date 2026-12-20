@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Parallel batch script-pack conversion
-//! (FLEX-157 lane=thread).
+//! .
 //!
 //! Java shape this mirrors: FFDec's AS3 exporter
 //! runs one `ExportPackTask` per pack on a fixed
@@ -30,7 +30,7 @@
 //!   pack's ABC (`with_abcs(None, [abc])`) instead
 //!   of one SWF-wide index shared across packs:
 //!   the index is `Rc`-bound and cannot cross
-//!   threads. For the single-ABC case (SDT.swf)
+//!   threads. For the single-ABC case (the sample SWF)
 //!   the rebuilt index is identical; cross-ABC
 //!   dependency lookups in `writeImports` may see
 //!   a narrower index (its method-info branch is
@@ -63,11 +63,11 @@ use crate::flash::abc::types::method_body::panic_message;
 
 use super::ScriptPack;
 
-/// One pack failure (FLEX-240: typed batch seam).
+/// One pack failure (typed batch seam).
 ///
 /// `Panicked` is the last-resort net for true invariants
 /// and Java-port exception sites (see
-/// `docs/workflow/ffdec-lib-panic-inventory.md`); its
+///); its
 /// message comes from the shared `panic_message`
 /// mapping. Display matches the pre-240 string failure
 /// byte for byte.
@@ -105,7 +105,7 @@ impl BatchPackOutcome {
 
 /// Plain-`Send` pack snapshot (see module doc).
 /// The ABC is shared by `Arc` across packs from
-/// the same source ABC (FLEX-271: deep-cloning
+/// the same source ABC (deep-cloning
 /// the whole ABC per pack dominated pack-heavy
 /// exports; packs of one SWF share one ABC).
 struct PackSnapshot {
@@ -155,7 +155,7 @@ type WorkerAbcEntry = (usize, Rc<Abc>, Rc<AbcIndexing>);
 thread_local! {
     /// Per-thread `(Rc<Abc>, Rc<AbcIndexing>)` cache
     /// keyed by the snapshot `Arc<Abc>` allocation
-    /// (FLEX-271): pool threads render many packs
+    ///: pool threads render many packs
     /// of one ABC per batch, so the deep clone +
     /// indexing build happen once per thread per
     /// ABC instead of once per pack. The snapshot
@@ -239,7 +239,7 @@ fn render_one(snap: &PackSnapshot, pack_index: usize, swf_version: i32) -> Batch
 /// fresh thread-local lifecycle (user direction
 /// 2026-12-18; inline-sequential asymmetry
 /// caused intermittent seq≠par divergence,
-/// FLEX-250 gate).
+///  gate).
 #[must_use]
 pub fn to_source_packs_sequential(packs: &[ScriptPack], swf_version: i32) -> Vec<BatchPackOutcome> {
     crate::flash::abc::types::method_body::install_panic_message_hook();

@@ -5,7 +5,7 @@
 //! `ActionDefineFunction`, `ActionWith`,
 //! `ActionDefineFunction2`, `ActionTry`,
 //! `ActionDeobfuscateJump`, `ActionUnknown`; split of
-//! `field_ctors` for the <400-line layout gate).
+//! `field_ctors` for the <400-line layout limit).
 
 use std::sync::Arc;
 

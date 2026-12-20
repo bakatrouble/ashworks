@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6d-1 tests: AVM2Code core (offsets, bytes,
+//! AVM2Code core (offsets, bytes,
 //! important offsets, debug names/lines, operand bug).
 
 use std::collections::HashMap;
@@ -129,7 +129,7 @@ fn local_reg_names_from_debug() {
     assert_eq!(names2, expected);
 }
 
-/// FLEX-338: the reserved-name check must not materialize
+/// the reserved-name check must not materialize
 /// one set entry per claimed local — `max_regs` is the raw
 /// body header `max_locals`, so garbage bodies forced
 /// ~1e9 insertions. Suffix-parse preserves the Java set

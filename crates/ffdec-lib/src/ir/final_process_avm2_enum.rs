@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Enumeration re-check and HasNext-if conversion of
-//! `AVM2Graph.finalProcess` on the IR (FLEX-282 D3;
+//! `AVM2Graph.finalProcess` on the IR (D3;
 //! split of `final_process_avm2.rs` for the layout
 //! gate).
 

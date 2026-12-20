@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped InsBehavior bodies (decode_ins, del_descendants_ins, delete_property_late_ins, double_to_atom_ins, find_prop_global_ins, find_prop_global_strict_ins) — FLEX-264 S5.
+//! Grouped InsBehavior bodies (decode_ins, del_descendants_ins, delete_property_late_ins, double_to_atom_ins, find_prop_global_ins, find_prop_global_strict_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod decode_ins {
@@ -47,7 +47,7 @@ pub mod decode_ins {
         ) -> i32 {
             // Java `DecodeIns.java:56` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
-            // from aborting the whole body (FLEX-246).
+            // from aborting the whole body.
             0
         }
 
@@ -57,7 +57,7 @@ pub mod decode_ins {
             _abc: Option<&abc::structured::Abc>,
         ) -> i32 {
             // Java `DecodeIns.java:61` throws UnsupportedOperationException
-            // (UNKNOWN_STACK); see `stack_pop_count` (FLEX-246).
+            // (UNKNOWN_STACK); see `stack_pop_count`.
             0
         }
     }
@@ -108,7 +108,7 @@ pub mod del_descendants_ins {
         ) -> i32 {
             // Java `DelDescendantsIns.java:56` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
-            // from aborting the whole body (FLEX-246).
+            // from aborting the whole body.
             0
         }
 
@@ -118,7 +118,7 @@ pub mod del_descendants_ins {
             _abc: Option<&abc::structured::Abc>,
         ) -> i32 {
             // Java `DelDescendantsIns.java:61` throws UnsupportedOperationException
-            // (UNKNOWN_STACK); see `stack_pop_count` (FLEX-246).
+            // (UNKNOWN_STACK); see `stack_pop_count`.
             0
         }
     }
@@ -169,7 +169,7 @@ pub mod delete_property_late_ins {
         ) -> i32 {
             // Java `DeletePropertyLateIns.java:55` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
-            // from aborting the whole body (FLEX-246).
+            // from aborting the whole body.
             0
         }
 
@@ -179,7 +179,7 @@ pub mod delete_property_late_ins {
             _abc: Option<&abc::structured::Abc>,
         ) -> i32 {
             // Java `DeletePropertyLateIns.java:60` throws UnsupportedOperationException
-            // (UNKNOWN_STACK); see `stack_pop_count` (FLEX-246).
+            // (UNKNOWN_STACK); see `stack_pop_count`.
             0
         }
     }
@@ -230,7 +230,7 @@ pub mod double_to_atom_ins {
         ) -> i32 {
             // Java `DoubleToAtomIns.java:56` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
-            // from aborting the whole body (FLEX-246).
+            // from aborting the whole body.
             0
         }
 
@@ -240,7 +240,7 @@ pub mod double_to_atom_ins {
             _abc: Option<&abc::structured::Abc>,
         ) -> i32 {
             // Java `DoubleToAtomIns.java:61` throws UnsupportedOperationException
-            // (UNKNOWN_STACK); see `stack_pop_count` (FLEX-246).
+            // (UNKNOWN_STACK); see `stack_pop_count`.
             0
         }
     }
@@ -291,7 +291,7 @@ pub mod find_prop_global_ins {
         ) -> i32 {
             // Java `FindPropGlobalIns.java:58` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
-            // from aborting the whole body (FLEX-246).
+            // from aborting the whole body.
             0
         }
 
@@ -301,7 +301,7 @@ pub mod find_prop_global_ins {
             _abc: Option<&abc::structured::Abc>,
         ) -> i32 {
             // Java `FindPropGlobalIns.java:63` throws UnsupportedOperationException
-            // (UNKNOWN_STACK); see `stack_pop_count` (FLEX-246).
+            // (UNKNOWN_STACK); see `stack_pop_count`.
             0
         }
 
@@ -351,7 +351,7 @@ pub mod find_prop_global_strict_ins {
         ) -> i32 {
             // Java `FindPropGlobalStrictIns.java:58` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
-            // from aborting the whole body (FLEX-246).
+            // from aborting the whole body.
             0
         }
 
@@ -361,7 +361,7 @@ pub mod find_prop_global_strict_ins {
             _abc: Option<&abc::structured::Abc>,
         ) -> i32 {
             // Java `FindPropGlobalStrictIns.java:63` throws UnsupportedOperationException
-            // (UNKNOWN_STACK); see `stack_pop_count` (FLEX-246).
+            // (UNKNOWN_STACK); see `stack_pop_count`.
             0
         }
 

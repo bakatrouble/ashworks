@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-83 tests: Castle Crashers profile actions
+//! Castle Crashers profile actions
 //! (`flash/action/profile/castlecrashers/*` +
 //! `ToBooleanActionItem`).
 

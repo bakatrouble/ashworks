@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Temp walks over the IR (FLEX-282): nested
+//! Temp walks over the IR: nested
 //! set-temporary collection for `handleSetTemporaryDeclarations`
 //! mirroring `visitRecursivelyNoBlock`
 //! (`GraphTargetItem.java:1063`), memoized side-effect
 //! queries over shared dup-subtree `Rc`s, and the shared
 //! temp-declaration header text. Sibling of
-//! [`super::traverse`] (split for the layout gate).
+//! [`super::traverse`] (split for the layout limit).
 
 use std::collections::HashSet;
 use std::rc::Rc;

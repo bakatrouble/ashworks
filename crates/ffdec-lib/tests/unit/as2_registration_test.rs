@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-89 tests: AS2 registration analysis
+//! AS2 registration analysis
 //! (`flash/xfl/as2_registration`) over hand-built
 //! SWF fixtures (DoInitAction registerClass scans,
 //! PlaceObject2 construct/initialize handlers).

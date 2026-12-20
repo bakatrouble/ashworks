@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! ABC namespace helpers for the dependency
-//! parser (split for the layout gate; see
+//! parser (split for the layout limit; see
 //! `super` module doc).
 
 use std::collections::HashSet;

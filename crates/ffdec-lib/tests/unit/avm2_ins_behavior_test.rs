@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6d-2 tests: InsBehavior trait/dispatch,
+//! InsBehavior trait/dispatch,
 //! arithmetic translate+execute, default verify.
 
 use std::collections::HashSet;
@@ -112,7 +112,7 @@ fn arithmetic_execute() {
 
 #[test]
 fn unknown_opcode_stack_counts_neutral() {
-    // FLEX-246: Java `*Ins.getStackPopCount/PushCount` throw
+    // Java `*Ins.getStackPopCount/PushCount` throw
     // UnsupportedOperationException for UNKNOWN_STACK opcodes
     // (e.g. `SweepIns.java:56,61`); the port returns neutral 0
     // so one undocumented opcode cannot abort its body.
@@ -169,7 +169,7 @@ fn unknown_opcode_stack_counts_neutral() {
 
 #[test]
 fn multiname_stack_extra_matches_kinds_without_clone() {
-    // FLEX-248: `multiname_stack_extra` used to deep-clone
+    // `multiname_stack_extra` used to deep-clone
     // the whole constant pool per call; it now reads the
     // multiname kind directly. Counts must match Java
     // `getMultinameRequiredStackSize` (name/ns runtime

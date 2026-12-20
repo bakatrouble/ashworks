@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `com.jpexs.decompiler.graph.model.TernarOpItem`:
-//! ternary operator `expr ? onTrue : onFalse`.
+//! ternary operator `expr ? onTrue: onFalse`.
 //!
 //! Java prints operands via `toString(writer, localData, coerce,
 //! noParenthesis=true)`; the coerce/noParenthesis machinery is

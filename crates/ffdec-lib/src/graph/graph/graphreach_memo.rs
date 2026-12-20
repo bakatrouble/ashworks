@@ -3,8 +3,8 @@
 //! (`Graph.java:602-706`, ported in `reachability.rs`).
 //!
 //! Java recomputes the reachable set on every call; the
-//! port's FLEX-247 budget counts each walk's node visits,
-//! and repeated calls dominate plain bodies (FLEX-257).
+//! port's budget counts each walk's node visits,
+//! and repeated calls dominate plain bodies.
 //! Results are memoised per *effective* input snapshot:
 //! the walk reads `localData` (identity, via hooks),
 //! each loop's phase-1 flag and continue/break/precontinue
@@ -17,7 +17,7 @@
 //! duplicates, keeping order, which the walk does read
 //! for last-matching-continue and target queue order) —
 //! contexts differing only inertly share one memo entry,
-//! exactly as FLEX-252 normalized the `leadsTo` context
+//! exactly as normalized the `leadsTo` context
 //! keys. The
 //! walk's `reachableMark` scratch is reset before a hit
 //! answers (the walk resets it per node); when a reset
@@ -65,7 +65,7 @@ pub struct GraphReachSnapshot {
 }
 
 /// Memo store: snapshot hash -> (snapshot, results by
-/// (source ptr, sorted stop ptrs)) buckets (FLEX-257).
+/// (source ptr, sorted stop ptrs)) buckets.
 pub type GraphReachMemo = std::collections::HashMap<
     u64,
     Vec<(
@@ -121,7 +121,7 @@ fn normalize(
             ),
             None => (false, false, Vec::new(), Vec::new(), Vec::new()),
         };
-    // Dedup via hash mirrors (FLEX-335): linear contains
+    // Dedup via hash mirrors: linear contains
     // made normalize quadratic in loop/throw counts, and
     // normalize runs per memo query. Order kept (walk
     // reads it); sets only track already-emitted tuples.
@@ -242,7 +242,7 @@ fn memo_key(source: &GraphPartRef, stop_parts: &[GraphPartRef]) -> (usize, Vec<u
 
 impl Graph {
     /// Memoized reachable parts for this exact effective
-    /// input snapshot, if computed (FLEX-257). Resets
+    /// input snapshot, if computed. Resets
     /// loop reachable marks best-effort first (as the
     /// walk's first node does); bails to `None` when a
     /// loop is borrowed so the walk keeps its exact
@@ -276,7 +276,7 @@ impl Graph {
     }
 
     /// Stores a reachable result under the normalized
-    /// input snapshot (FLEX-257); clears the memo
+    /// input snapshot; clears the memo
     /// wholesale when the retained-ref cap would be
     /// exceeded.
     pub fn graphreach_memo_insert(

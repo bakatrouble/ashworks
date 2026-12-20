@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! SHAPE bounds/stroke helpers +
-//! StyleChangeRecord.calculateBits (FLEX-218
-//! tags2 slice 9; Java `SHAPE.java:101-114,210-212`,
+//! StyleChangeRecord.calculateBits (
+//! tags2; Java `SHAPE.java:101-114,210-212`,
 //! `SHAPERECORD.getMaxStrokeWidth` :548-575,
 //! `StyleChangeRecord.calculateBits/isTooLarge`
 //! StyleChangeRecord.java:146-157).

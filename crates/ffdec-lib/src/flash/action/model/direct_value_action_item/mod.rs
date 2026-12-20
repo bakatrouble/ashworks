@@ -283,7 +283,7 @@ impl GraphTargetItem for DirectValueActionItem {
                 // and prints through appendWithData
                 // (DirectValueActionItem.java:204-208; the
                 // scoped write + snapshot is the Rc<RefCell>
-                // src-data shape from FLEX-223).
+                // src-data shape).
                 {
                     let mut src_data = self.base().src_data_mut();
                     src_data.local_name = Some(register.translate());

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Break propagation on the IR (FLEX-282 step 5a):
+//! Break propagation on the IR (step 5a):
 //! port of Java `Graph.propagateBreaks` (switch
 //! part), `changeBreakToBreak`, and the whole-tree
 //! break rename (Java `getBreaks()` live mutation).

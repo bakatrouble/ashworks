@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-282 D3 tests: `AVM2Graph.finalProcess` segments
+//!  D3 tests: `AVM2Graph.finalProcess` segments
 //! on the IR (enumeration re-check, switch merge,
 //! level-0 trims, HasNext-if conversion, setlocal fold
 //! into return), driven through

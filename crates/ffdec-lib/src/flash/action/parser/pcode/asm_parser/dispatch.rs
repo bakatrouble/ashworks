@@ -203,7 +203,7 @@ pub(super) fn parse_action(
 /// upstream; chars here), `Unknown_` prefix ignoring case,
 /// hex parse of the last two chars. A non-hex suffix
 /// throws Java `NumberFormatException` (unchecked); the
-/// port returns `None` (FLEX-240) and the caller falls
+/// port returns `None` and the caller falls
 /// through to its checked `ActionParseException`.
 fn unknown_code(instruction_name: &str) -> Option<i32> {
     let chars: Vec<char> = instruction_name.chars().collect();

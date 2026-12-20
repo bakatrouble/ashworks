@@ -150,7 +150,7 @@ fn execute_instructions(
     let bottom_set_locals: Rc<std::cell::RefCell<Vec<usize>>> =
         Rc::new(std::cell::RefCell::new(Vec::new()));
 
-    // FLEX-265: hoist the per-instruction
+    // hoist the per-instruction
     // `Rc::new(body.clone())`; refreshed after
     // the in-loop `remove_instruction` sites.
     let mut body_rc = Rc::new(body.clone());

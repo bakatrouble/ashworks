@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-49 tests: ScriptInfo.getPacks
+//! ScriptInfo.getPacks
 //! grouping + ScriptPack source core.
 
 use std::collections::HashSet;
@@ -182,7 +182,7 @@ fn convert_pack_detects_empty_script_initializer() {
 
 #[test]
 fn convert_pack_prepasses_traits_before_printing() {
-    // FLEX-229 slice 3b: convert_pack runs the Java
+    //: convert_pack runs the Java
     // NulWriter pre-pass over pack traits (here a
     // package-kind method trait) into the shared
     // ConvertData; printing afterwards still emits the
@@ -221,7 +221,7 @@ fn convert_pack_prepasses_traits_before_printing() {
 
 #[test]
 fn class_trait_emits_swf_metadata_line() {
-    // FLEX-229 slice 3c: the synthesized [SWF(...)]
+    //: the synthesized [SWF(...)]
     // document-class line (ConvertData.swf_metadata_lines,
     // Java TraitClass.java:220) prints before the class
     // header when the raw class name matches.

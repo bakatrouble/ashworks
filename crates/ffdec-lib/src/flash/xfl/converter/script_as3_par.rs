@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Parallel frame-script body rendering
 //! (split from `script_as3` for the layout
-//! gate; FLEX-157 audit sub-phase): collected
+//! gate; audit sub-phase): collected
 //! frame method bodies render on a rayon pool
 //! against a per-call owned snapshot of the
 //! SWF-wide ABC set, with per-thread indexing

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! MorphShapeTween / MorphShapeSymbols /
-//! EasingDetector tests (lane=xfl slice F).
+//! EasingDetector tests.
 
 use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::xfl::easing_detector::{

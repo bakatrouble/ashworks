@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-256 substitution guard (split from
-//! `execute` for the layout gate): a static
+//!  substitution guard (split from
+//! `execute` for the layout limit): a static
 //! register value may only substitute a
 //! getlocal when no other setlocal to the same
 //! register sits between the inline assignment

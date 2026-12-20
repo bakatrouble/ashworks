@@ -43,7 +43,7 @@ use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::translate_stack::TranslateStack;
 
 /// `ActionTry` container impl (split for the <400-line
-/// layout gate; mapping in the port map).
+/// layout limit; mapping in the port map).
 pub(super) mod try_impl;
 
 /// Container for source items (Java

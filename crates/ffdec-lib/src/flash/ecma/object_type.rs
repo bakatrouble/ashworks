@@ -18,7 +18,7 @@ use crate::graph::model::callable::Callable;
 
 /// ECMA object value (Java `ObjectType`).
 ///
-/// `cached_number` is a FLEX-265 memo for
+/// `cached_number` is a memo for
 /// `value_of_number` (display parse per call
 /// dominated execute walks); excluded from
 /// equality (manual `PartialEq` below compares
@@ -78,7 +78,7 @@ impl ObjectType {
     }
 
     /// Cached empty-attributes object for a display
-    /// string (FLEX-265: `getResult` on this/global
+    /// string (`getResult` on this/global
     /// items allocated a fresh `HashMap` + `format!`
     /// string per call — 57% of idx372 flag-on time
     /// in `ObjectType::with_display` via
@@ -105,12 +105,12 @@ impl ObjectType {
     }
 
     /// Cached `this` basic object for a class last
-    /// name (FLEX-265: keyed by the short class name
+    /// name (keyed by the short class name
     /// so the hit path allocates nothing — no
     /// `format!` for the display string).
     #[must_use]
     pub fn cached_this_object(last: &str) -> Rc<Self> {
-        // Linear-scan vec (FLEX-265): distinct class
+        // Linear-scan vec: distinct class
         // names per SWF are few; a HashMap hit path
         // paid SipHash13 of the name per call
         // (measured ~15% of idx372 flag-on time).
@@ -166,7 +166,7 @@ impl ObjectType {
     }
 
     /// Java `valueOf`: `EcmaScript.toNumber(toString())`.
-    /// FLEX-265: parse the display in place instead
+    /// parse the display in place instead
     /// of cloning it into a temporary `EcmaValue::Str`
     /// (empty display maps to 0.0 via the string arm),
     /// memoized in `cached_number` (invalidated by

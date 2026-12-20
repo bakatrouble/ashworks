@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Closed `Rc`-shared `Expr`/`Stmt` IR (FLEX-275 S1, design
-//! `docs/workflow/ffdec-ir-redesign.md` §2A/§3).
+//! Closed `Rc`-shared `Expr`/`Stmt` IR (design
+//! /§3).
 //!
 //! Evaluation, simplification, naming and printing are
 //! separate passes over this tree (`eval`, `simplify`,
@@ -17,7 +17,7 @@
 //! as strings, so printing is side-effect free: the naming
 //! pass owns used-name sets and loop labels are pre-assigned
 //! (`While::label` etc.) instead of `Cell` mutation during a
-//! nul-writer print pass (FLEX-275 risk 1 audit: writer
+//! nul-writer print pass (risk 1 audit: writer
 //! mutation sites in old `appendTo` bodies — generated
 //! namespaces in `GetLex`/`NameSpace`, `label_used` cells on
 //! loops, `label_required` cells on break/continue,

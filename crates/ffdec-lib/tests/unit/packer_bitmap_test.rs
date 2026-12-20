@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Tags-lane slice 9 tests: packers
+//! Tag tests: packers
 //! (`flash/packers/*`, `PackedBinaryData.pack`)
 //! and BITMAPDATA writers.
 

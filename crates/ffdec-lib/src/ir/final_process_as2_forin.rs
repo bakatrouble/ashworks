@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! `structureForInLoops` on the IR (FLEX-282 AS2
+//! `structureForInLoops` on the IR (AS2
 //! boundary): recognize enumerate-driven while/if
 //! shapes and fold them into AS2 for-in statements.
 //!

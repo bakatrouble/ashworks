@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Parallel top-level tag-resolution seam
-//! (FLEX-233; performance adaptation, NOT a Java
+//! (performance adaptation, NOT a Java
 //! port — Java's `SWF` constructor resolves tags
 //! sequentially via `readTagList`/`resolveTag`).
 //!

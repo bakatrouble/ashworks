@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! SCC condensation + bottom-up bitset DP for the
 //! transitive closure (split of
-//! `reachability_closure.rs`, FLEX-257).
+//! `reachability_closure.rs`).
 
 use std::collections::HashMap;
 use std::rc::Rc;

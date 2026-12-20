@@ -129,7 +129,7 @@ impl IntegerValueAvm2Item {
         self.formatted = value.to_string();
     }
 
-    /// Java `hashCode()` (79-based, value mixed in).
+    /// Java `hashCode()` (79-based, value mixed).
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
         79 * 3 + self.value

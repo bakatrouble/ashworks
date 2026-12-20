@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-275 S1/S2 dual-render harness, updated for the
-//! FLEX-282 Plan D flip: every SDT.swf body runs the
+//! Dual-render harness: every sample-SWF body runs the
 //! end-to-end pipeline (`toGraphTargetItems` returns
 //! the structured body with final passes + post-
 //! processing applied inside) and renders through the
 //! IR printer without panicking. Legacy-printer byte
-//! identity is proven by the external master-baseline
-//! SDT export compare. Skipped silently when SDT.swf
-//! is absent. `FFDEC_SDT_ONLY=3,17` restricts bodies.
+//! identity is proven by an external baseline export
+//! compare. Skipped silently when the sample SWF is
+//! absent. `FFDEC_SDT_ONLY=3,17` restricts bodies.
 
 use std::cell::RefCell;
 use std::collections::HashSet;
@@ -24,7 +23,7 @@ use ffdec_lib::ir::names::PrintCtx;
 use ffdec_lib::ir::tokens::write_body;
 
 /// Extracts DoABC payloads (test-local tag scan, same as
-/// the SDT probe).
+/// the sample probe).
 fn extract_abc_blocks(swf: &[u8]) -> Vec<Vec<u8>> {
     let mut blocks = Vec::new();
     if swf.len() < 8 {
@@ -77,18 +76,21 @@ fn extract_abc_blocks(swf: &[u8]) -> Vec<Vec<u8>> {
     blocks
 }
 
-/// SDT end-to-end pipeline render (Plan D form).
+/// Sample end-to-end pipeline render (direct form).
 #[test]
 fn ir_dual_render_sample_bodies() {
     let path = std::env::var("FFDEC_SDT_SWF").unwrap_or_else(|_| {
-        "/home/user/tmp/sdtl2_revival_source/sby_loader_pack_17_545d/Loader5.45/SDT.swf".to_string()
+        format!(
+            "{}/tmp/sdtl2_revival_source/sby_loader_pack_17_545d/Loader5.45/SDT.swf",
+            std::env::var("HOME").unwrap_or_default()
+        )
     });
     let Ok(swf) = std::fs::read(&path) else {
         eprintln!("probe skipped: {path} not readable");
         return;
     };
     let blocks = extract_abc_blocks(&swf);
-    assert!(!blocks.is_empty(), "DoABC blocks found in SDT.swf");
+    assert!(!blocks.is_empty(), "DoABC blocks found in the sample SWF");
 
     let mut total_bodies = 0usize;
     let mut rendered = 0usize;
@@ -171,11 +173,11 @@ fn ir_dual_render_sample_bodies() {
             }
         }
     }
-    eprintln!("SDT pipeline render: {rendered}/{total_bodies} bodies rendered");
+    eprintln!("Sample pipeline render: {rendered}/{total_bodies} bodies rendered");
     for p in &panics {
         eprintln!("  PANIC: {p}");
     }
-    assert!(total_bodies > 0, "no SDT bodies compared");
+    assert!(total_bodies > 0, "no sample bodies compared");
     assert!(panics.is_empty(), "pipeline panicked: {panics:?}");
     assert_eq!(rendered, total_bodies, "all bodies must render");
 }

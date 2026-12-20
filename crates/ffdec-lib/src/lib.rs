@@ -4,7 +4,7 @@
 //! `com.jpexs.decompiler.flash` ABC->source pipeline classes it
 //! consumes).
 //!
-//! Porting rules (see `docs/workflow/ffdec-lib-port.md` for the living
+//! Porting rules (see for the living
 //! Java-file -> Rust-module map and per-file status):
 //! - one Java file maps to one Rust module with the same semantics;
 //!   Java inheritance becomes a Rust trait plus a shared base struct

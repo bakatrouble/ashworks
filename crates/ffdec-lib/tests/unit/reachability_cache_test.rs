@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! `PartBitSet` range/intersection semantics (FLEX-252):
+//! `PartBitSet` range/intersection semantics:
 //! Java `BitSet` behavior behind the postdominator fixed
 //! point and reachability cache.
 
@@ -48,7 +48,7 @@ fn and_with_intersects_and_trims() {
 }
 
 /// Diamond + cycle graph with a phase-1 blocked continue
-/// at p3 and a throw edge p1 -> p5 (FLEX-257 closure and
+/// at p3 and a throw edge p1 -> p5 (closure and
 /// graph-reach memo fixtures).
 fn build_fixture() -> (
     Graph,

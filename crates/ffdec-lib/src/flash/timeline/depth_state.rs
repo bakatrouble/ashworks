@@ -2,7 +2,7 @@
 //! Port of `DepthState.java` data core
 //! (constructors + equals/hash +
 //! `to_place_object_tag` synthesis,
-//! FLEX-224; rendering deferred — see
+//! ; rendering deferred — see
 //! `super` module doc).
 
 use std::hash::{Hash, Hasher};

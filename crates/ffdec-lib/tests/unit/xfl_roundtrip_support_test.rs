@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Shared helpers for the SDT XFL round-trip co-bar
+//! Shared helpers for the sample XFL round-trip
 //! test (`xfl_roundtrip_test`): inventory counting,
 //! model-computed boundary strips, and the reachable-
 //! closure walk used for inventory equivalence.

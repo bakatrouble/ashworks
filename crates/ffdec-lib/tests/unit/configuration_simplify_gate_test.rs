@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-229 slice 1: `Configuration.simplifyExpressions`
+//! `Configuration.simplifyExpressions`
 //! gate (Java Configuration.java:647-650, shipped default
 //! false). Covers all three Java use sites:
 //! `AVM2Code.toSourceOutput` stack simplify

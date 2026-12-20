@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Operator enums + tables (FLEX-275 IR).
+//! Operator enums + tables (IR).
 
 /// Binary operators (flavour-distinct where eval differs).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

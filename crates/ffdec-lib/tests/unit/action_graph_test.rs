@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-73 tests: `ActionGraph.translateViaGraph`
+//! `ActionGraph.translateViaGraph`
 //! end-to-end over reader-produced action lists
 //! (straight-line, if branch, define-function
 //! nesting, telltarget restructuring),
@@ -125,7 +125,7 @@ fn define_function_nests_body() {
 fn telltarget_restructures_set_target2_run() {
     // Push "/mc"; SetTarget2; (
     // Push "x"; Trace
-    // ); Push ""; SetTarget2; End.
+    //); Push ""; SetTarget2; End.
     let bytes: [u8; 23] = [
         0x96, 0x05, 0x00, 0x00, b'/', b'm', b'c', 0x00, // Push "/mc"
         0x20, // SetTarget2

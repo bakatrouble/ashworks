@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-40 tests: Traits list adapter and
+//! Traits list adapter and
 //! TraitType classification.
 
 use abc::structured::Trait;

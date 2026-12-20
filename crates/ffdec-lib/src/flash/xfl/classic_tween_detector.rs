@@ -25,7 +25,7 @@
 //! count to the model (`raw_attrs` holds only
 //! `keyMode` on collapsed frames). Budget
 //! charging is per sample read in the fits
-//! (slice A `consume` convention).
+//! (`consume` convention).
 
 use std::collections::{HashMap, HashSet};
 

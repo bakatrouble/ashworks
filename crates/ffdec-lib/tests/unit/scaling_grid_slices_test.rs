@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! `DefineScalingGridTag.getSlices` nine-slice
-//! decomposition (FLEX-220 tags2 slice 15; Java
+//! decomposition (tags2 slice 15; Java
 //! `DefineScalingGridTag.java:103-118,189-224`).
 
 use ffdec_lib::flash::exporters::commonshape::export_rectangle::ExportRectangle;

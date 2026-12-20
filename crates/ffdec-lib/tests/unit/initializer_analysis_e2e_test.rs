@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-88 end-to-end tests: AS3 initializer
+//! End-to-end tests: AS3 initializer
 //! analysis (`flash/xfl/initializer_analysis`)
 //! over a bytecode-built SWF fixture.
 

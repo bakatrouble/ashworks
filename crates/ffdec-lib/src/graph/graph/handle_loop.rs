@@ -46,7 +46,7 @@ pub(crate) fn single_continue_id(items: &[Stmt]) -> Option<i64> {
 /// operator-flipping form, so print-phase formation
 /// keeps it: `!(a == b)` renders as `a != b`
 /// (semantically exact; dual-run classification
-/// FLEX-282 step 7 vs Java `NotItem` wrap).
+///  step 7 vs Java `NotItem` wrap).
 pub(crate) fn invert_cond(expr: &ExprRef) -> ExprRef {
     if let ExprKind::Lit(Lit::Bool(value)) = &expr.kind {
         return Expr::at(ExprKind::Lit(Lit::Bool(!value)), expr.line);
@@ -196,7 +196,7 @@ impl Graph {
                 let mut precontinue_items = sl_take_items(&data.precontinue_commands);
                 // Read the trailing If by reference and
                 // move the prefix items below instead of
-                // deep-cloning them (FLEX-257).
+                // deep-cloning them.
                 let trailing = precontinue_items.last().and_then(|item| {
                     if let Stmt::If {
                         cond, then_, els, ..

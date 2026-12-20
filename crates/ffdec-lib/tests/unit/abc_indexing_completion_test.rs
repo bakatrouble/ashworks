@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! AbcIndexing completion tests (abcindexing lane
-//! slices 1-5): protected/parent lookup tails,
+//! AbcIndexing completion tests: protected/parent
+//! lookup tails,
 //! refresh/remove/select, multinameToType shapes,
 //! LocalData.abc_index wiring, NamespaceItem and
 //! ABCMethodIndexing ports, usages detector +
 //! collision fixer, and the flash/abc root types.
-//! Split from `abc_indexing_test` for the layout
-//! gate (the original 6e-44 build/lookup tests
-//! stay there).
+//! Split from `abc_indexing_test` to keep the file
+//! under the layout limit (the original build/lookup
+//! tests stay there).
 
 use std::rc::Rc;
 

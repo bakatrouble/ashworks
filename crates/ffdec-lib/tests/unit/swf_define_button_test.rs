@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-26 tests: DefineButton + BUTTONRECORD.
+//! DefineButton + BUTTONRECORD.
 
 use std::collections::HashSet;
 use std::sync::Arc;

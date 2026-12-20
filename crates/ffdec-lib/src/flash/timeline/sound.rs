@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Sound-stream range population (split
-//! for the layout gate).
+//! for the layout limit).
 
 use std::collections::HashMap;
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Shared `comparison_item!` macro for the AS2
 //! comparison/string operations (split for the
-//! <400-line layout gate; see `comparisons` module
+//! <400-line layout limit; see `comparisons` module
 //! doc). Two arms: `v2` (items with the Java
 //! `version2` flag field/constructor parameter) and
 //! `plain` (items without it).

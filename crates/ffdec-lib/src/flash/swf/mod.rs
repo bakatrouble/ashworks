@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port (core) of
 //! `com.jpexs.decompiler.flash.SWF`, split for
-//! the layout gate: `decompress` (header bytes +
+//! the layout limit: `decompress` (header bytes +
 //! decompression, incl. Harman dispatch),
 //! `tag_list` (header fields + stub list),
 //! `tag_resolve` (parallel tag-resolution seam),

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Font byte-fixture end-to-end test
-//! (FLEX-260 slice C): hand-encoded
+//! hand-encoded
 //! DefineFont2 SWF -> embedded export +
 //! [Embed] line agreement.
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-229 slice 3a: Decimal128 IEEE decode subset
+//! Decimal128 IEEE decode subset
 //! (macromedia.asc.util.Decimal128). Byte vectors and
 //! expected renderings generated with the Java class
 //! (`new Decimal128(string).toIEEE(ctx)` round-trip +

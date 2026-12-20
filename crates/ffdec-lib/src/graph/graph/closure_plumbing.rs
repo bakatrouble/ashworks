@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Closure cache plumbing of `Graph` (split of
-//! `reachability_plumbing.rs`, FLEX-257): effective
+//! `reachability_plumbing.rs`): effective
 //! context resolution, closure query/build/store with
 //! LRU eviction over the total word cap.
 
@@ -15,7 +15,7 @@ use crate::graph::throw_state::ThrowState;
 
 impl Graph {
     /// Closure answer for `from`, when this context has a
-    /// closure covering it (FLEX-257).
+    /// closure covering it.
     pub fn closure_contains(
         &mut self,
         local_data: &dyn BaseLocalData,
@@ -49,7 +49,7 @@ impl Graph {
     }
 
     /// Effective-context id for a reachability cache slot,
-    /// resolved once per slot (FLEX-257).
+    /// resolved once per slot.
     fn effective_id_for_slot(
         &mut self,
         slot: usize,
@@ -89,7 +89,7 @@ impl Graph {
     }
 
     /// Counts a `leadsTo` miss in the current effective
-    /// context and returns its miss total (FLEX-257
+    /// context and returns its miss total (
     /// closure trigger); 0 when no effective context was
     /// resolved for this call.
     pub fn note_effective_miss(&mut self) -> u32 {
@@ -105,7 +105,7 @@ impl Graph {
     /// Builds (first time) or extends (later, for sources
     /// outside the built region) this context's transitive
     /// closure and answers the triggering query from it
-    /// (FLEX-257). `None` declines: per-source walks remain.
+    ///. `None` declines: per-source walks remain.
     pub fn closure_build_or_extend(
         &mut self,
         local_data: &dyn BaseLocalData,
@@ -133,7 +133,7 @@ impl Graph {
 
     /// Reachable bit set for `from` via this context's
     /// closure, building/extending it when the entry is
-    /// outside the built region (FLEX-257; replaces the
+    /// outside the built region (replaces the
     /// full `getReachableParts` walk in branch handling,
     /// `Graph.java:5409`). `None` declines to walks.
     pub fn closure_reachable_bits(
@@ -232,7 +232,7 @@ impl Graph {
 
     /// Evicts least-recently-used closures of other
     /// effective contexts until `need` more words fit the
-    /// total cap (FLEX-257).
+    /// total cap.
     fn evict_closures_for(&mut self, need: usize, keep_effective: usize) {
         while self.closure_words + need > MAX_CLOSURE_WORDS_TOTAL {
             let mut victim: Option<(u64, usize, usize)> = None;

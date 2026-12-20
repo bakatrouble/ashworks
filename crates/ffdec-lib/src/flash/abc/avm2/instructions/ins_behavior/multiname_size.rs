@@ -25,7 +25,7 @@ pub fn multiname_required_stack_size(constants: &Avm2ConstantPool, multiname_ind
 }
 
 /// [`multiname_required_stack_size`] reading the ABC pool
-/// directly (no per-call pool/ABC clone, FLEX-252; same
+/// directly (no per-call pool/ABC clone; same
 /// kind arms as `multiname_needs_name`/`multiname_needs_ns`).
 #[must_use]
 pub fn multiname_required_stack_size_abc(abc: &Abc, multiname_index: i32) -> i32 {

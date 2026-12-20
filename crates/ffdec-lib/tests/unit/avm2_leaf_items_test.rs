@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6c-10 tests: leaf model items (Nan/DNan/Global/
+//! Leaf model items (Nan/DNan/Global/
 //! Invalid/Unparsed/NameSpace/FindDef/NewActivation/
 //! StoreNewActivation/FilteredCheck/HasNext/In/
 //! DefaultXmlNamespace/Class/Package/EscapeX*/NullCoalesce).

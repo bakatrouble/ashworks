@@ -40,7 +40,7 @@ fn graph_path_equality() {
 
 #[test]
 fn dotted_chain_parse_with_suffix() {
-    // Java NAME_PATTERN .*#[0-9]+$ : suffix split at last '#'.
+    // Java NAME_PATTERN.*#[0-9]+$: suffix split at last '#'.
     let chain = DottedChain::parse_with_suffix(Some("com.example.Foo#2"));
     assert_eq!(chain.len(), 3);
     assert_eq!(chain.get(2), "Foo");

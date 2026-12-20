@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-3k tests: `AVM2Graph` branch-command,
+//! `AVM2Graph` branch-command,
 //! if-expression and ternar hooks.
 
 use std::cell::RefCell;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! PlaceObject handling of
 //! `Timeline.initialize` (split for the
-//! layout gate).
+//! layout limit).
 
 use std::collections::HashSet;
 

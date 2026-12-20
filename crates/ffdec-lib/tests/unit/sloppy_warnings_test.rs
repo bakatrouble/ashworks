@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-228 scan tests: auto-assigned slot
+//!  scan tests: auto-assigned slot
 //! traits, mixed explicit/auto slot linkage,
 //! duplicate namespace-set entries, and numeric
 //! slot operands resolving to auto slots.

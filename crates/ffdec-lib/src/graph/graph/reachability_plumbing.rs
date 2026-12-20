@@ -28,7 +28,7 @@ impl Graph {
         // Java only snapshots a context on mismatch
         // (Graph.java prepareReachabilityCache); building the
         // fresh snapshot per call cloned every loop/throw list
-        // per leadsTo (FLEX-252).
+        // per leadsTo.
         if self
             .reachability_context
             .as_ref()
@@ -80,7 +80,7 @@ impl Graph {
 
     /// Cached reachability bit for `part_index`, if computed
     /// (Java `getCachedReachability(...).get(index)` without
-    /// cloning the whole bit set, FLEX-252).
+    /// cloning the whole bit set).
     pub fn cached_reachability_contains(
         &mut self,
         local_data: &dyn BaseLocalData,
@@ -114,7 +114,7 @@ impl Graph {
         }
         let key = ReachabilitySourceKey::new(from.clone(), first_can_be_loop_continue);
         match self.current_cache_mut() {
-            // Per-context row cap (FLEX-252): budgets checked
+            // Per-context row cap: budgets checked
             // before marking, as Java's full check was.
             Some(cache) if cache.row_count() < MAX_REACHABILITY_CACHE_ROWS => {
                 !cache.mark_queried(&key)
@@ -165,7 +165,7 @@ impl Graph {
     /// on first sight (Java `getReachabilityPartIndex`,
     /// identity map).
     pub fn get_reachability_part_index(&mut self, part: &GraphPartRef) -> usize {
-        // Java identity map lookup (FLEX-248: was a linear
+        // Java identity map lookup (was a linear
         // ptr_eq scan over every indexed part).
         let addr = Rc::as_ptr(part).cast::<u8>() as usize;
         if let Some(index) = self.reachability_part_index_by_ptr.get(&addr).copied() {

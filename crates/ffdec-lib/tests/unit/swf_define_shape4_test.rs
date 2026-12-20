@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-30 tests: DefineShape4.
+//! DefineShape4.
 
 use std::sync::Arc;
 

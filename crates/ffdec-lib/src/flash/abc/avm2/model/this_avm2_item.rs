@@ -125,7 +125,7 @@ impl GraphTargetItem for ThisAvm2Item {
                 .class_name
                 .as_ref()
                 .map_or("Object", |chain| chain.get_last());
-            // FLEX-265: cached per class name (see
+            // cached per class name (see
             // ObjectType::cached_this_object).
             return Some(EcmaValue::Object(
                 crate::flash::ecma::object_type::ObjectType::cached_this_object(last),

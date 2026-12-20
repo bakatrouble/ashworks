@@ -17,9 +17,8 @@
 //! the `load_*_definitions` maps here load
 //! unfiltered and expose
 //! [`ComponentDefinition::variant_class`] for
-//! the caller-side filter, while the grafted
-//! `load` / `load_default` in `load.rs` (lane=main
-//! 6e-87) apply the filter against a `Swf`.
+//! the caller-side filter, while the grafted `load` /
+//! `load_default` in `load.rs` apply the filter against a `Swf`.
 
 mod load;
 

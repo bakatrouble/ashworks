@@ -91,7 +91,7 @@ impl LoopDetector {
 
         // Java `reachable` sets are hash-backed; key sets
         // built once keep branch counting O(1) per set
-        // instead of a linear scan per candidate (FLEX-248).
+        // instead of a linear scan per candidate.
         let reachable_keys: Vec<std::collections::HashSet<(i32, i32)>> = all_reachable
             .iter()
             .map(|reachable| {

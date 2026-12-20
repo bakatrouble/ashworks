@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-227 regressions: method/function traits
+//!  regressions: method/function traits
 //! bind to bodies by `method_info` (the second
 //! trait field, `type_or_target`), never by
 //! `slot_id`/`disp_id` (the first field) — Java

@@ -123,7 +123,7 @@ pub struct Converter<'a> {
     /// `new Random(123)`, XFLConverter.java:284).
     pub outline_seed: u64,
     /// Worker-sentinel mode for the parallel `convert_symbols`
-    /// pool (FLEX-261 slice A): when `Some`, `next_outline_color`
+    /// pool: when `Some`, `next_outline_color`
     /// emits per-symbol sentinel colors instead of advancing the
     /// shared RNG; the deterministic merge assigns real colors
     /// in character order. `None` on the real converter.
@@ -142,10 +142,10 @@ pub struct Converter<'a> {
     /// the real names map in order.
     pub names_inserted: Vec<(i32, String)>,
     /// Shared pool for per-depth scene conversion
-    /// (FLEX-261 slice A step 2), built lazily from
+    /// (step 2), built lazily from
     /// `settings.threads` on first scene conversion.
     pub scene_pool: Option<std::sync::Arc<rayon::ThreadPool>>,
-    /// Progress sink (FLEX-270); `None` = silent.
+    /// Progress sink; `None` = silent.
     /// Cloned into pool workers by `worker_clone`
     /// (the sink itself is the shared atomic state).
     pub progress: Option<std::sync::Arc<dyn crate::flash::xfl::progress::XflProgressSink>>,
@@ -342,7 +342,7 @@ impl<'a> Converter<'a> {
     }
 
     /// Shared per-depth scene pool, built once
-    /// from `settings.threads` (FLEX-271: worker
+    /// from `settings.threads` (worker
     /// clones must share this pool — rebuilding it
     /// per symbol clone meant a fresh pool (and
     /// thread set) per converted symbol).

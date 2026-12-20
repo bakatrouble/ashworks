@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Minimized regression tests for the corpus graph-builder
-//! OOB cluster (FLEX-242..245): synthetic fixtures only.
+//! OOB cluster (..245): synthetic fixtures only.
 //!
 //! - goto_processing stale list paths (242/244): recorded
 //!   `alreadyProcessedBlocks` index paths that no longer
 //!   resolve must be skipped, not panic index-out-of-bounds.
-//! - make_graph invalid jump targets (243/FLEX-340): the
+//! - make_graph invalid jump targets (243/): the
 //!   batch seam runs Java's convert prelude, so `fixJumps`
 //!   drops the offending branch before graph building and
 //!   the body decompiles (Java `AVM2Code.fixJumps`); direct
@@ -57,7 +57,7 @@ fn single_body_abc(code: Vec<u8>, max_stack: u32) -> Abc {
         ns_sets: vec![vec![0]],
         // Index 0 valid so `markInvalidMultinameOperands`
         // leaves the arg-count fixture's constructprop live
-        // (FLEX-340 prelude); the arg-count guard test below
+        // (prelude); the arg-count guard test below
         // needs the instruction translated, not prelude-marked.
         multinames: vec![Multiname::QName { ns: 0, name: 0 }],
     };
@@ -106,7 +106,7 @@ fn decompile_single(code: Vec<u8>, max_stack: u32) -> String {
 /// The blk at path [0,0] ends in an exit item, so a goto
 /// targeting "a" moves blk[0..] after the goto (Java
 /// `processIfGotos2`).
-/// FLEX-282 step 6d: IR form (`ir::goto_ifs2`).
+///  step 6d: IR form (`ir::goto_ifs2`).
 fn goto_root() -> Vec<ffdec_lib::ir::Stmt> {
     use ffdec_lib::ir::{Expr, ExprKind, Lit, Stmt};
     vec![
@@ -170,7 +170,7 @@ fn invalid_jump_target_dropped_by_fixjumps() {
     // and not an instruction boundary), returnvoid. Java's
     // `fixJumps` (AVM2Code.java:3438) ignores/removes the
     // branch in the convert prelude, so the body decompiles
-    // (FLEX-340); pre-prelude the seam failed it whole with
+    //; pre-prelude the seam failed it whole with
     // "invalid jump target position -1".
     let code = vec![0x11, 0x02, 0x00, 0x00, 0x47];
     let result = decompile_single(code, 2);

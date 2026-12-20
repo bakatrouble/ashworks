@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6d-13 tests: other/ subpackages
+//! Other/ subpackages
 //! (deprecated/floatsupport/decimalsupport/unknown).
 
 use std::rc::Rc;

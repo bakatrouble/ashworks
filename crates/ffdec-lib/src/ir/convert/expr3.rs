@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Converter: assignments/coerce/objects/AS2 (FLEX-275 S2).
+//! Converter: assignments/coerce/objects/AS2.
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::model::call_property_avm2_item::CallPropertyAvm2Item;

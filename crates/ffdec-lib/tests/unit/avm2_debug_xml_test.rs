@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6d-9 tests: debug + xml package behaviors.
+//! Debug + xml package behaviors.
 
 use std::rc::Rc;
 

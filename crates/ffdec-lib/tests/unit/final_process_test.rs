@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-5f tests (batch A/B): `finalProcess` constant-branch
+//! Tests: `finalProcess` constant-branch
 //! flattening, `expandGotos`, `processScriptEnd`,
 //! `processIfGotos` merging, `propagateBreaks` switch
 //! retargeting, `restructureWhileTrueContinueOuter`,
@@ -29,7 +29,7 @@ fn false_box() -> Box<dyn GraphTargetItem> {
 
 #[test]
 fn final_process_flattens_if_true() {
-    // FLEX-282: base finalProcess runs on the IR.
+    // base finalProcess runs on the IR.
     use ffdec_lib::ir::{Dialect, Expr, ExprKind, Lit, Stmt};
     let stmt_lit = |b: bool| Stmt::Expr(Expr::new(ExprKind::Lit(Lit::Bool(b))));
     let mut list: Vec<Stmt> = vec![
@@ -57,7 +57,7 @@ fn final_process_flattens_if_true() {
 
 #[test]
 fn expand_gotos_appends_label_and_targets() {
-    // FLEX-282 step 6a: the pass runs on the IR tree
+    //  step 6a: the pass runs on the IR tree
     // (`ir::goto_expand::expand_gotos`).
     use ffdec_lib::ir::{Expr, ExprKind, Lit, Stmt};
     let mut list: Vec<Stmt> = vec![
@@ -81,7 +81,7 @@ fn expand_gotos_appends_label_and_targets() {
 
 #[test]
 fn process_script_end_strips_trailing() {
-    // FLEX-282 step 6b-fix: processScriptEnd stays
+    //  step 6b-fix: processScriptEnd stays
     // legacy in translate (see graph/graph/script_end.rs).
     // Step-7 flip: runs on the IR tree in translate.
     let mut list: Vec<ffdec_lib::ir::Stmt> = vec![
@@ -100,7 +100,7 @@ fn process_script_end_strips_trailing() {
 
 #[test]
 fn process_if_gotos_merges_branch_gotos() {
-    // FLEX-282 step 6c: the pass runs on the IR tree
+    //  step 6c: the pass runs on the IR tree
     // (`ir::goto_ifs::process_if_gotos`).
     use ffdec_lib::ir::{Expr, ExprKind, Lit, Stmt};
     let goto = |label: &str| Stmt::Goto {
@@ -136,7 +136,7 @@ fn process_if_gotos_merges_branch_gotos() {
 
 #[test]
 fn propagate_breaks_retargets_inner_switch_breaks() {
-    // FLEX-282 step 5a: the pass runs on the IR tree
+    //  step 5a: the pass runs on the IR tree
     // (`ir::propagate_breaks::propagate_breaks`).
     use ffdec_lib::ir::{Expr, ExprKind, Lit, Stmt, SwitchCase};
     fn has_outer_break(stmt: &Stmt) -> bool {
@@ -261,7 +261,7 @@ fn remove_trailing_continues_strips_body_end() {
 
 #[test]
 fn merge_duplicated_conditionals_merges() {
-    // FLEX-282 step 5c: the pass runs on the IR tree
+    //  step 5c: the pass runs on the IR tree
     // (`ir::merge_conditionals::merge_duplicated_conditionals`).
     use ffdec_lib::ir::{Expr, ExprKind, Lit, Stmt, UnOp};
     fn lit(v: bool) -> ffdec_lib::ir::ExprRef {

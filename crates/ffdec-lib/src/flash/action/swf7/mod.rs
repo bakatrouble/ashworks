@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port (core) of `flash/action/swf7/*` (SWF7-era
-//! actions). Split for the <400-line layout gate
+//! actions). Split for the <400-line layout limit
 //! (mapping recorded in the port map): no-field and
 //! dynamic-count actions live here, the field/container
 //! actions (`ActionDefineFunction2`, `ActionTry`) in

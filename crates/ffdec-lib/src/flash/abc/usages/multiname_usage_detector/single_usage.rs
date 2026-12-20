@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Single-multiname searches of
 //! `MultinameUsageDetector` (split of
-//! `multiname_usage_detector` for the layout gate).
+//! `multiname_usage_detector` for the layout limit).
 
 use abc::constant_pool::Multiname;
 use abc::structured::{Abc, Trait};

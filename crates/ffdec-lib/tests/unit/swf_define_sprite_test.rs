@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-36 tests: DefineSprite nested tags.
+//! DefineSprite nested tags.
 
 use std::sync::Arc;
 

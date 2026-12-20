@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-251 heuristic naming tables: reserved
+//!  heuristic naming tables: reserved
 //! words, the explicit type -> base-name table,
 //! and the generic lower-camel / counter-name
 //! derivations (split from the engine module
-//! for the file-size layout gate).
+//! for the file-size layout limit).
 
 /// AS3 keywords a heuristic name must never take
 /// (candidates colliding here get a numeric
@@ -58,8 +58,7 @@ pub(crate) const RESERVED_WORDS: &[&str] = &[
     "with",
 ];
 
-/// Explicit type -> base-name table (slice-1
-/// decision: irregulars and common display-list
+/// Explicit type -> base-name table (/// decision: irregulars and common display-list
 /// value types pinned here; every other type
 /// uses the generic lower-camel rule).
 pub const TYPE_BASE_NAMES: &[(&str, &str)] = &[

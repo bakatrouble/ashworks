@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! MXML method scans (split of `mxml` for the
-//! layout gate): Java `handleMxmlMethod`
+//! layout limit): Java `handleMxmlMethod`
 //! (AS3ScriptExporter.java:138-211) and
 //! `handleMxmlArrMethod` (:213-251) over the
 //! converted method bodies (IR form).

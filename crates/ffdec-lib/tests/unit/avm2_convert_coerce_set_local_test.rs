@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6c-9 tests: Convert/Coerce display suppression
+//! Convert/Coerce display suppression
 //! and results, SetLocal printing/hideValue/compound.
 
 use std::rc::Rc;

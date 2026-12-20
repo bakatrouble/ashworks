@@ -103,7 +103,7 @@ impl ActionRegisterUsage {
 
     /// Snapshot of the reads map by store address
     /// (`(store address, [(read address, read pos)])`;
-    /// FLEX-282 AS2 boundary capture).
+    ///  AS2 boundary capture).
     #[must_use]
     pub fn reads_by_address(&self) -> Vec<(i64, Vec<(i64, i32)>)> {
         self.reads

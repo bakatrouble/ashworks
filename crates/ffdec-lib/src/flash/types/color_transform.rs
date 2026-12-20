@@ -2,10 +2,10 @@
 //! Port (core) of
 //! `com.jpexs.decompiler.flash.types.ColorTransform`.
 //! The int/RGB/RGBA `apply` overloads and the
-//! `toRescaleOp` parameters landed FLEX-218
-//! tags2 slice 8 (`filtering::color_effect`);
+//! `toRescaleOp` parameters landed
+//! tags2 (`filtering::color_effect`);
 //! documented deferral: the SerializableImage
-//! raster `apply` (AWT, FLEX-225).
+//! raster `apply` (AWT).
 
 use std::fmt;
 

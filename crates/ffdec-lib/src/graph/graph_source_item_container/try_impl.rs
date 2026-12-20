@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! `GraphSourceItemContainer` impl for `ActionTry`
 //! (split of `graph_source_item_container` for the
-//! <400-line layout gate).
+//! <400-line layout limit).
 
 use std::collections::HashMap;
 use std::rc::Rc;

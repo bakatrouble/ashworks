@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-17 tests: StartSound(2), SoundStreamHead(2),
+//! StartSound(2), SoundStreamHead(2),
 //! SoundStreamBlock, DefineVideoStream, DefineFontInfo2,
 //! CSMSettings, DefineFontAlignZones, DoInitAction.
 

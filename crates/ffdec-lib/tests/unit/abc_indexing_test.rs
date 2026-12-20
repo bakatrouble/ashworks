@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-44 tests: AbcIndexing build and
+//! AbcIndexing build and
 //! lookup over a hand-built in-tree ABC.
 
 use std::rc::Rc;

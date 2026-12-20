@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Exporter core tests: file-name sanitization, binary
 //! data, symbol class CSV, sound (extension routing, MP3
-//! passthrough, PCM WAV, FLV wrap), plain text. FLEX-157
-//! lane=exporters; relocated from inline `#[cfg(test)]`
-//! modules per the layout gate — assertions unchanged.
+//! passthrough, PCM WAV, FLV wrap), plain text.
+//! Relocated from inline `#[cfg(test)]` modules to keep
+//! files under the layout limit — assertions unchanged.
 
 mod exported_file_tests {
     use ffdec_lib::flash::exporters::exported_file::{character_export_file_name, make_file_name};
 
     #[test]
     fn make_file_name_encodes_invalid_chars() {
-        // Java: <32 plus \ / : * ? " < > | become %XX (Helper.java:989).
+        // Java: <32 plus \ /: * ? " < > | become %XX (Helper.java:989).
         assert_eq!(make_file_name("a/b:c"), "a%2Fb%3Ac");
         assert_eq!(make_file_name("a\tb"), "a%09b");
         assert_eq!(make_file_name("ok name.png"), "ok name.png");

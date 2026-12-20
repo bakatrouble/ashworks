@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Converter: binary/unary operations, ternary/comma,
-//! temp/duplicate family, AS2 operations (FLEX-275 S2).
+//! temp/duplicate family, AS2 operations.
 
 use std::rc::Rc;
 

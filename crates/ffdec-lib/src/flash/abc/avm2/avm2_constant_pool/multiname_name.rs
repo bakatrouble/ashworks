@@ -121,7 +121,7 @@ impl Avm2ConstantPool {
         {
             let chain =
                 self.multiname_get_name_with_namespace(index, used_deobfuscations, with_suffix);
-            // Java: dontDeobfuscate ? toRawString :
+            // Java: dontDeobfuscate ? toRawString:
             // toPrintableString(used, swf, true)
             // (Multiname.java:705). Documented deviation
             // (6e-95): the adapter carries no SWF (None);
@@ -198,7 +198,7 @@ impl Avm2ConstantPool {
             && let Some(dc) = self.find_custom_ns_of_multiname(index, -1, script_index)
         {
             let ns_name = dc.get_last().to_string();
-            // Java: identifier = dontDeobfuscate ? nsname :
+            // Java: identifier = dontDeobfuscate ? nsname:
             // printIdentifier(nsname) (identity stand-in).
             if ns_name != "AS3" && !ns_name.is_empty() {
                 custom_ns = Some(dc);

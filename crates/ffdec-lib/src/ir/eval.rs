@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Evaluation pass (Java `getResult`/`isCompileTime`,
-//! FLEX-275 §2A). Quirks ported verbatim: divide-by-zero
+//!  §2A). Quirks ported verbatim: divide-by-zero
 //! sign rule (`DivideAvm2Item.java`), bundled-call null-arg
 //! -> `Bool(false)` and `parseInt` radix bug
 //! (`CallAVM2Item.java:175-195,:64-150`), bitwise ops via
@@ -279,7 +279,7 @@ fn eval_binary(op: BinOp, left: &ExprRef, right: &ExprRef, ctx: &mut EvalCtx) ->
             // AS2 StringAddActionItem: no getResult
             // override found in-tree; keep null here and
             // let the eval harness flag any body proving
-            // otherwise (AS2 bodies are not in SDT).
+            // otherwise (AS2 bodies are not in the sample SWF).
             return None;
         }
         _ => {}

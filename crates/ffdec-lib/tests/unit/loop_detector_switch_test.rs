@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Switch-case scenarios of the `LoopDetectorPostDominatorTest`
 //! port (split of `loop_detector_test.rs` at the switch seam for
-//! the <400-line layout gate; shared helpers live in
+//! the <400-line layout limit; shared helpers live in
 //! `loop_detector_test`).
 
 use ffdec_lib::graph::graph_part::GraphPartRef;

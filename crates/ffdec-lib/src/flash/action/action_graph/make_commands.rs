@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! `ActionGraph.makeAllCommands` (split from
-//! `hooks` for the layout gate): enumerate-item
+//! `hooks` for the layout limit): enumerate-item
 //! preservation plus unused temporary-register
 //! promotion.
 

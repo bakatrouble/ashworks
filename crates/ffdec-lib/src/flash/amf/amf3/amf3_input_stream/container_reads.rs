@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Container branches (array/object/vector-object/dictionary)
 //! of the `readValue` dispatch; split from `value_reads` for
-//! the 400-line layout gate. Behavior per
+//! the 400-line layout limit. Behavior per
 //! `Amf3InputStream.java` (see `value_reads` module doc).
 
 use std::cell::RefCell;

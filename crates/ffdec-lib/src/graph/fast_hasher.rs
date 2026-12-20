@@ -2,7 +2,7 @@
 //! Fast non-cryptographic hasher for integer/pointer keys in
 //! hot graph walks (Java `HashMap`/`HashSet` over identity or
 //! `(start,end)` keys; the std SipHash per lookup dominated
-//! reachability walks, FLEX-252). FxHash-style multiply-xor;
+//! reachability walks). FxHash-style multiply-xor;
 //! only for internal small-key maps, never for untrusted input.
 
 use std::collections::{HashMap, HashSet};

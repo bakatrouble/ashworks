@@ -4,7 +4,7 @@
 //! `getSinglePushValue` / `getUnproductivePushStarts`
 //! / `addUnproductiveAssignmentStarts` /
 //! `getPushValues` / `removeObfuscatedUnusedVariables`;
-//! split for the <400-line layout gate).
+//! split for the <400-line layout limit).
 
 use std::collections::{HashMap, HashSet};
 

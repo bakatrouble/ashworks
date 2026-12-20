@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-239 scope-branch regression (split from
-//! `batch_decompile_test` for the 400-line layout gate):
+//!  scope-branch regression (split from
+//! `batch_decompile_test` for the 400-line layout limit):
 //! `getscopeobject` across if-branches must decompile
 //! under `prepareBranchLocalData` scope-stack copies.
 
@@ -8,7 +8,7 @@ use ffdec_lib::flash::abc::types::method_body::decompile_bodies_sequential;
 
 use crate::batch_decompile_test::synthetic_abc;
 
-/// FLEX-239: `getscopeobject` in one if-branch and after
+/// `getscopeobject` in one if-branch and after
 /// the join, `popscope` in the other branch. Java prints
 /// each branch with `prepareBranchLocalData(localData)`
 /// (Graph.java:5528,5533), whose AVM2 override copies the

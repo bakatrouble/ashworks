@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped InsBehavior bodies (get_scope_object_ins, get_slot_ins, get_super_ins, has_next2_ins, has_next_ins) — FLEX-264 S5.
+//! Grouped InsBehavior bodies (get_scope_object_ins, get_slot_ins, get_super_ins, has_next2_ins, has_next_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod get_scope_object_ins {
@@ -41,7 +41,7 @@ pub mod get_scope_object_ins {
             // port degrades to an undefined item instead:
             // malformed/obfuscated bytecode whose recorded
             // scope depth disagrees with the graph walk (the
-            // FLEX-245 corpus cluster) then still renders
+            //  corpus cluster) then still renders
             // the body, with this operand as `undefined`.
             let item: Box<dyn GraphTargetItem> = ctx
                 .local_scope_stack

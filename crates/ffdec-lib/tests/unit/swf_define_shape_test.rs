@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-28 tests: DefineShape + shape readers.
+//! DefineShape + shape readers.
 
 use std::collections::HashSet;
 use std::sync::Arc;

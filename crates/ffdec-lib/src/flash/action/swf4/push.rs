@@ -2,7 +2,7 @@
 //! Ports of `flash/action/swf4/ActionPush.java`,
 //! `ConstantIndex.java` and `RegisterNumber.java`
 //! (split of the `swf4` package module for the <400-line
-//! layout gate; mapping recorded in the port map).
+//! layout limit; mapping recorded in the port map).
 //!
 //! Documented deviations: `translate` (model items),
 //! `execute`, ASM export and FlasmLexer construction are

@@ -8,8 +8,7 @@
 //! Documented deferrals: tag resolution
 //! (`resolveTag` into the 175 concrete classes)
 //! and the limited-streams' dump tree. The `tcl`
-//! name property lands FLEX-218 tags2 slice 4
-//! (`get_name_properties_with_version` over the
+//! name property lands tags2 //! (`get_name_properties_with_version` over the
 //! `tag_type_info` known-class registry; the
 //! version-less form keeps upstream's `tid` only
 //! because Java reads `getSwf().version`).

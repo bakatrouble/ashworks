@@ -27,7 +27,7 @@ pub struct FinalProcessLocalData {
     /// AVM2 local register names (Java
     /// `AVM2FinalProcessLocalData.localRegNames`).
     pub avm2_local_reg_names: HashMap<i32, String>,
-    /// `doNotProcessIfs` at capture time (FLEX-282 D3:
+    /// `doNotProcessIfs` at capture time (D3:
     /// first-pass bodies skip final processing entirely).
     pub do_not_process_ifs: bool,
     /// AS2 max temp index at capture (Java
@@ -50,7 +50,7 @@ pub struct FinalProcessLocalData {
     /// AS2 register names at capture
     /// (`number -> name`; define-registers-up seed).
     pub as2_reg_names: HashMap<i32, String>,
-    /// Translate-stack snapshot at capture (FLEX-282
+    /// Translate-stack snapshot at capture (
     /// step 5: Java `makeAllCommands` =
     /// `stack.finishBlock` inputs; drained on the IR
     /// at the conversion boundary).

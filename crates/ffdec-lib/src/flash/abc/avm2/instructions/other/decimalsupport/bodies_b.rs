@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped InsBehavior bodies (decrement_p_ins, divide_p_ins, inc_local_p_ins, increment_p_ins, modulo_p_ins) — FLEX-264 S5.
+//! Grouped InsBehavior bodies (decrement_p_ins, divide_p_ins, inc_local_p_ins, increment_p_ins, modulo_p_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod decrement_p_ins {

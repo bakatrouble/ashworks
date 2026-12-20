@@ -3,7 +3,7 @@
 //! `AS3ScriptExporter.java`:
 //! `exportEmbeddedAssets`, :604-762; also hosts
 //! the file-name dedup and include-classes scan
-//! helpers moved here for the layout gate).
+//! helpers moved here for the layout limit).
 //!
 //! Java collects the pack-linked character tags
 //! and runs the BinaryData/Image/Sound/Font/
@@ -15,7 +15,7 @@
 //! - Font/Font4 exporters use the landed
 //!   `font_exporter`/`font4_exporter` ports
 //!   (write-fonts writer substituted for
-//!   sfntly/fontastic, FLEX-260 decision).
+//!   sfntly/fontastic, decision).
 //! - Sprite/non-MP3 sound tags ride in the
 //!   synthesized `assets.swf` (:682-761, see
 //!   `assets_swf` submodule).

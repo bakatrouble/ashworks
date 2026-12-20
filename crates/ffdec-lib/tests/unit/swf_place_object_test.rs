@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-20 tests: MATRIX + PlaceObject,
+//! MATRIX + PlaceObject,
 //! EnableDebugger2.
 
 use std::collections::HashSet;

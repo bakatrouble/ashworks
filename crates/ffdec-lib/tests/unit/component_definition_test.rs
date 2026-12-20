@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-87 tests: `ComponentDefinition.load`
+//! `ComponentDefinition.load`
 //! (bundled XML schemas) + `Swf` document-class /
 //! abc-index accessors.
 
@@ -88,7 +88,7 @@ fn load_as2_and_as1_schemas() {
         ComponentDefinition::load(&swf, "f5_smartclip_definitions.xml").expect("f5 schemas load");
     assert_eq!(f5.len(), 3);
     assert!(f5.iter().all(|d| d.smart_clip));
-    // FLEX-240: unknown resource is a typed error.
+    // unknown resource is a typed error.
     assert_eq!(
         ComponentDefinition::load(&swf, "nope.xml").expect_err("unknown resource"),
         ffdec_lib::flash::xfl::component_definition::ComponentDefinitionError::UnknownResource

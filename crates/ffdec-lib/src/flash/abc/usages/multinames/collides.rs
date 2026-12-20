@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! `collides`/`sameMultinameName` of `MultinameUsage`
-//! (split of `multinames` for the layout gate).
+//! (split of `multinames` for the layout limit).
 
 use std::collections::HashSet;
 use std::rc::Rc;

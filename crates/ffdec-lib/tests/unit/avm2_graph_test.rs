@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-3b tests: `Avm2Graph` exception entries,
+//! `Avm2Graph` exception entries,
 //! simple hooks, `translate_via_graph` straight line.
 
 use std::cell::RefCell;
@@ -146,7 +146,7 @@ fn before_get_loops_calculates_local_usages() {
 
 #[test]
 fn get_stats_unknown_opcode_stack_neutral() {
-    // FLEX-246: an undocumented UNKNOWN_STACK opcode (sweep,
+    // an undocumented UNKNOWN_STACK opcode (sweep,
     // 0xFC) in a body must not abort `getStats`:
     // `walkCode` reads its stack delta, which Java throws
     // UnsupportedOperationException for; the port is neutral.

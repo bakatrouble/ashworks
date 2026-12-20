@@ -3,7 +3,7 @@
 //! mode-1 (deobfuscation) reader (Java
 //! `ActionListReader.BooleanReadContext` /
 //! `PendingRead` / `updateReadBooleans`; split from
-//! `list.rs` for the <400-line layout gate).
+//! `list.rs` for the <400-line layout limit).
 
 use std::collections::HashMap;
 

@@ -158,7 +158,7 @@ fn visit_code(
     let bottom_set_locals: Rc<std::cell::RefCell<Vec<usize>>> =
         Rc::new(std::cell::RefCell::new(Vec::new()));
 
-    // FLEX-265: hoist the per-instruction
+    // hoist the per-instruction
     // `Rc::new(body.clone())` (body is immutable
     // during this walk; Java shares the object).
     let body_rc = Rc::new(body.clone());

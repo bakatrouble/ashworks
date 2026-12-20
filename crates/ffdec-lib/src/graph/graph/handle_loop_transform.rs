@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! While/for and do-while-at-end transforms of
 //! `handleLoop` (split of `Graph.java` handleLoop into
-//! submodule parts for the layout cap; the driver stays
+//! submodule parts for the layout limit; the driver stays
 //! in `handle_loop.rs`; step-7 flip onto `Stmt`).
 
 use crate::graph::graph::Graph;
@@ -33,7 +33,7 @@ impl Graph {
     /// `Graph.java` handleLoop): branch selection reads
     /// the leading `If` by reference and moves the
     /// chosen branch out only when transforming
-    /// (FLEX-257). Returns `(loop_type_found,
+    ///. Returns `(loop_type_found,
     /// commands_consumed)`.
     #[expect(
         clippy::cognitive_complexity,
@@ -53,7 +53,7 @@ impl Graph {
             // branches to choose the loop body; deep-cloning
             // it here cloned both branches plus the
             // expression just to discard most of the copy
-            // (FLEX-257). Read by reference and move the
+            //. Read by reference and move the
             // chosen branch out only when transforming.
             let mut inverted = false;
             let mut breakpos2 = false;
@@ -206,7 +206,7 @@ impl Graph {
     /// Do-while-at-end transform of `handleLoop` (split
     /// as above): reads the trailing `If` by reference
     /// and moves the chosen branch out only when
-    /// transforming (FLEX-257). Returns
+    /// transforming. Returns
     /// `(loop_type_found, commands_consumed)`.
     #[expect(
         clippy::expect_used,

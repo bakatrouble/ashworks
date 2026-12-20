@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! IR drain / connected-output helpers of `printGraph`
-//! (split of `print_helpers.rs` for the layout gate;
+//! (split of `print_helpers.rs` for the layout limit;
 //! step-7 flip): `makeAllCommands` into a `StmtList`
 //! and the statement connected-output checkout pair
 //! (counterparts of the legacy `CmdList` helpers).

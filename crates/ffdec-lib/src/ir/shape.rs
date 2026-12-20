@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Single-sourced precedence/shape queries over the IR
 //! (Java `GraphTargetItem.getPrecedence` constants,
-//! `graph_target_item/precedence.rs`; FLEX-275 §2A).
+//! `graph_target_item/precedence.rs`; §2A).
 //!
 //! One precedence function: wrap rules live in the printer
 //! (binary left `>` / right `>=`, unary operand `>`,

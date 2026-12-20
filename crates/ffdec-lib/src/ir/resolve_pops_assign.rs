@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Mutable pop-assignment walk for IR pop
 //! resolution (split of `resolve_pops` for the
-//! layout gate): sets resolved values on pops by
+//! layout limit): sets resolved values on pops by
 //! discovery pointer over stmt/expr trees.
 
 use std::collections::HashSet;

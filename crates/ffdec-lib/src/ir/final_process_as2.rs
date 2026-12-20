@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! AS2 `finalProcess` on the IR (FLEX-282 AS2
+//! AS2 `finalProcess` on the IR (AS2
 //! boundary): port of Java `ActionGraph.finalProcess`
 //! orchestration (function hoisting, tell-target
 //! restructuring, frame-loaded resolution,

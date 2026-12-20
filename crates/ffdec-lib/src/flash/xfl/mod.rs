@@ -8,8 +8,8 @@
 //! shape conversion uses direct records (no
 //! `ShapeFixer`/`ShapePaints` normalization),
 //! tween detection and morph-symbol
-//! extraction are follow-up slices, frame
-//! ActionScript text comes from sibling-lane
+//! extraction are future work, frame ActionScript text
+//! comes from sibling
 //! integration points (`converter::script`),
 //! and several Java XML children with no
 //! flex-xfl model field (`transformationPoint`,

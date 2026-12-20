@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Pop resolution after exit-ifs and unpopped-push
-//! promotion on the IR (FLEX-282 step 4): ports of
+//! promotion on the IR (step 4): ports of
 //! Java `Graph.resolvePopsAfterExitIfs` (AVM2-gated)
 //! and `promoteUnpoppedPushItemsToCommands` (first
 //! run, pre-final-process position).
@@ -20,20 +20,19 @@
 //! Pop/If/Block/Binary/base-value and silently
 //! dropped assignments for pops nested in other
 //! command shapes (set-property targets, call
-//! arguments), leaving `§§pop()` in SDT output;
+//! arguments), leaving `§§pop()` in sample output;
 //! the IR resolves those per upstream.
 //! `canMovePushedValues` side-effect checks use
 //! `query::has_side_effect`, whose child-OR
 //! default mirrors Java's base `hasSideEffect`
 //! (GraphTargetItem.java:630); the legacy Rust
 //! trait default was plain `false` (e.g. missing
-//! GetProperty child-OR), so one further SDT file
+//! GetProperty child-OR), so one further sample file
 //! resolves-and-drops a push upstream keeps.
 //!
-//! Divergence record (lead ruling 2026-12-19:
-//! accept IR=Java, do not replicate legacy holes):
-//! SDT files differing from pre-step-4 master
-//! captures, all IR=upstream — A1 assignment
+//! Divergence record (ruling: accept IR=Java, do not
+//! replicate legacy holes): sample files differing from
+//! earlier captures, all IR=upstream — A1 assignment
 //! identity (Graph.java:1650-1654; TemporaryItem
 //! descent per `visitRecursively`): obj/Rope.as,
 //! obj/Sweat.as, obj/InGameMenu.as,

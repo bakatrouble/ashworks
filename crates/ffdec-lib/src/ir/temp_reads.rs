@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Temp-read collection for the final passes (split of
-//! `traverse.rs` for the layout gate): Java
+//! `traverse.rs` for the layout limit): Java
 //! `collectTempReads` (`Graph.java` collectTempReads,
 //! ported in `graph/graph/merge_conditionals.rs`):
 //! every `HasTempIndex` item except `SetTemporaryItem`

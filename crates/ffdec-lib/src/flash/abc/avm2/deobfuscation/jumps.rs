@@ -2,7 +2,7 @@
 //! Port of `AVM2DeobfuscatorJumps.java`
 //! (jump threading through jump/if targets).
 //!
-//! Documented deviation (FLEX-256): a referrer
+//! Documented deviation: a referrer
 //! sitting exactly at an exception `to_offset`
 //! (the try-exit jump) is never threaded.
 //! Java threads it (its `exceptionMismatch`
@@ -10,10 +10,9 @@
 //! Java's translate handles the resulting
 //! merged catch-tail topology; the ported
 //! try assembly drops the preceding if-block
-//! statement there (SDT
-//! `CharacterControl.setBreastFrame_l`
-//! `gotoAndStop` loss, verified against Java
-//! FFDec output). Skipping only loses the
+//! statement there (in the sample SWF,
+//! `CharacterControl.setBreastFrame_l` `gotoAndStop` loss,
+//! verified against Java FFDec output). Skipping only loses the
 //! optimization; semantics preserved.
 
 use abc::structured::MethodBody;
@@ -83,7 +82,7 @@ pub fn avm2_code_remove_traps(code: &mut Avm2Code, body: &mut MethodBody) {
                 if exception_mismatch(body, referrer_addr, target_addr) {
                     continue;
                 }
-                // FLEX-256 guard (see module doc):
+                //  guard (see module doc):
                 // never thread the try-exit jump.
                 if body
                     .exceptions

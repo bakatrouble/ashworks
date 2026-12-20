@@ -4,7 +4,7 @@
 //! the embedded CFF payload (`fontData`) is
 //! written verbatim to a `.cff` file. Tags
 //! without embedded font data produce no file
-//! (Font4Exporter.java:76-78). Per the FLEX-260
+//! (Font4Exporter.java:76-78). Per the
 //! decision the bare CFF is the deliverable
 //! (Flex `embedAsCFF="true"` consumes it
 //! directly); no OTF wrapping.

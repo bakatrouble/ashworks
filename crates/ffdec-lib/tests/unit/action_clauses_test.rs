@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-69 tests: AS2 clause model items
+//! AS2 clause model items
 //! (with/ifFrameLoaded/tellTarget/interface/forIn/
 //! try/class).
 

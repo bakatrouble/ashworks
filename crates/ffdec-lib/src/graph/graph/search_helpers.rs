@@ -133,7 +133,7 @@ impl Graph {
                 && let Some(subs) = block_subs_ref(item.as_ref())
             {
                 // Recurse through reference subs (read-only count;
-                // Java `Block.getSubs()` is a live view, FLEX-248).
+                // Java `Block.getSubs()` is a live view).
                 for sub in subs {
                     count += Self::count_continues_commands(sub, loop_id);
                 }

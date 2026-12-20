@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6d-10 tests: alchemy package behaviors.
+//! Alchemy package behaviors.
 
 use std::rc::Rc;
 

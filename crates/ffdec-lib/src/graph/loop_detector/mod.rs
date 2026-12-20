@@ -82,7 +82,7 @@ impl LoopDetector {
         let mut loop_by_header: Vec<(GraphPartRef, LoopRef)> = Vec::new();
         // Header index by `(start, end)` key (Java groups by
         // header equality); body key sets mirror Java's
-        // LinkedHashSet loopBody membership (FLEX-248).
+        // LinkedHashSet loopBody membership.
         let mut header_index: std::collections::HashMap<(i32, i32), usize> =
             std::collections::HashMap::new();
         for edge in &back_edges {
@@ -229,7 +229,7 @@ impl LoopDetector {
         // Java `LoopDetector.java:164`: `sets` are the loops'
         // `Set<GraphPart>` bodies and `containsAll` is a hash
         // lookup. Mirror that here with `(start, end)` key sets
-        // (FLEX-247: linear scans made this O(loops^2 * body^2)
+        // (linear scans made this O(loops^2 * body^2)
         // on loop-dense bodies); size comparisons keep using
         // the Vec lengths, as before.
         let body_keys: Vec<std::collections::HashSet<(i32, i32)>> = loops
@@ -247,7 +247,7 @@ impl LoopDetector {
         // for ties): the first strict superset found is
         // the smallest containing loop, which is exactly
         // the best parent the full scan below selects
-        // (FLEX-257: on loop-chain bodies the full scan
+        // (on loop-chain bodies the full scan
         // rechecked every ancestor superset per loop).
         let mut by_size: Vec<usize> = (0..n).collect();
         by_size.sort_by_key(|&j| (body_keys[j].len(), j));
@@ -277,7 +277,7 @@ impl LoopDetector {
     pub fn calculate_closed_time(&self, heads: &[GraphPartRef], loops: &[LoopRef]) {
         let mut opened_nodes: VecDeque<GraphPartRef> = VecDeque::new();
         // Java closedNodes/visitedEdges are HashSets; key sets
-        // keep the same lookups O(1) (FLEX-248). Closed-node
+        // keep the same lookups O(1). Closed-node
         // membership is `(start, end)` equality (Java
         // `GraphPart` equals); visited edges are identity
         // pairs (Java LevelMapEdge uses `==` on parts).

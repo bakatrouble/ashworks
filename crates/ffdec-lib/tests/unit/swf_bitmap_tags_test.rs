@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-18 tests: DefineBits family, DefineSound,
+//! DefineBits family, DefineSound,
 //! PlaceImagePrivate.
 
 use std::collections::HashSet;

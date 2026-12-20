@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Statement types of the FLEX-275 IR (see `ir/mod.rs`).
+//! Statement types of the IR (see `ir/mod.rs`).
 
 use std::rc::Rc;
 
@@ -30,7 +30,7 @@ pub enum Stmt {
         /// Hide-value flag.
         hide_value: bool,
         /// Declaration form (`var name:ty = value`; set by
-        /// the inject-declarations port, Plan D).
+        /// the inject-declarations port).
         declared: bool,
     },
     /// Property/slot/super assignment statement.
@@ -44,7 +44,7 @@ pub enum Stmt {
         /// Declared type.
         ty: Option<TypeExpr>,
         /// Declaration form (`var name:ty = value`; set by
-        /// the inject-declarations port, Plan D).
+        /// the inject-declarations port).
         declared: bool,
     },
     /// Temp declaration `var _temp_N… = value`.

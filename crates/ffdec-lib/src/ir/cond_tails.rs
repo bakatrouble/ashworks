@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Shared conditional tail structuring on the IR
-//! (FLEX-282 D3): port of Java
+//! (D3): port of Java
 //! `structureSharedConditionalTails` (`Graph.java`,
 //! legacy ports in `graph/graph/conditional_tails.rs`,
 //! `one_loop_tail.rs`, `tail_checks.rs`). Runs at the

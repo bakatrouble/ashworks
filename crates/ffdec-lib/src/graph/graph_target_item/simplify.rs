@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! `simplifySomething` core (split from
-//! `helpers` for the layout gate; FLEX-265):
+//! `helpers` for the layout limit;):
 //! Java `GraphTargetItem.simplifySomething`
 //! plus the owned-box core (`simplify_owned`).
 
@@ -15,7 +15,7 @@ pub fn simplify_something(
     item: &dyn GraphTargetItem,
     implicit_coerce: &str,
 ) -> Box<dyn GraphTargetItem> {
-    // FLEX-265: delegate to the owned core (one
+    // delegate to the owned core (one
     // clone total instead of trait-default clone +
     // keep-path clone).
     simplify_owned(item.clone_box(), implicit_coerce)

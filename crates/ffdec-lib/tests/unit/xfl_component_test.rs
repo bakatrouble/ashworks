@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice G tests (FLEX-157 lane=xfl): AS3/AS2
+//! Slice G tests: AS3/AS2
 //! component matching, component-instance
 //! markers, collection serialization, and
 //! Smart Clip runtime signatures.

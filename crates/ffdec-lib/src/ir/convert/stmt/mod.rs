@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Converter: statement families (FLEX-275 S2; if-inversion applied once).
+//! Converter: statement families (if-inversion applied once).
 
 use std::rc::Rc;
 

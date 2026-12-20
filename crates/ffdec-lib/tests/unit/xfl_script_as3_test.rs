@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! AS3 frame-script recovery tests (FLEX-157
-//! lane=xfl script seam S3): `addFrameScript`
+//! AS3 frame-script recovery tests: `addFrameScript`
 //! registrations in a document-class constructor
 //! recover per-frame script text (Java
 //! `getFrameScriptsFromPack`,

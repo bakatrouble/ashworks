@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! RemoveTag `exp` + ImportAssets `imp` naming
-//! segments (FLEX-218 tags2 slice 3; Java
+//! segments (tags2; Java
 //! `RemoveTag.java:44-73`,
 //! `ImportAssetsTag.java:139-152`,
 //! `Helper.escapeExportname` Helper.java:251-256).
@@ -102,7 +102,7 @@ fn import_assets_single_asset_imp() {
 }
 
 /// Known-class registry + TagStub `tcl` segment
-/// (FLEX-218 tags2 slice 4; Java
+/// (tags2; Java
 /// `Tag.getKnownClasses` Tag.java:322-441,
 /// `TagStub.getNameProperties` TagStub.java:81-96).
 #[test]
@@ -154,8 +154,8 @@ fn tag_stub_tcl_name_properties() {
     assert_eq!(props.get("tid").map(String::as_str), Some("41"));
 }
 
-/// PlaceObjectTypeTag typed accessors (FLEX-218
-/// tags2 slice 6; Java `getClipActions` flag
+/// PlaceObjectTypeTag typed accessors (
+/// tags2; Java `getClipActions` flag
 /// gates, `getBackgroundColor` opaque gate,
 /// `getAmfData` PlaceObject4 field).
 #[test]
@@ -215,7 +215,7 @@ fn place_object_typed_accessors() {
 }
 
 /// PlaceObject3 parts constructor flag derivation
-/// (FLEX-218 tags2 slice 11; Java
+/// (tags2 slice 11; Java
 /// PlaceObject3Tag.java:265-303) + RGBA hex parse.
 #[test]
 fn place_object3_parts_ctor_and_rgba_hex() {

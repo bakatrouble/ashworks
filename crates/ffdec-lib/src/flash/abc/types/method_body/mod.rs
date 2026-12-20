@@ -28,7 +28,7 @@
 //!   `convertMethodBody(boolean)` receives
 //!   traps-or-nothing from `autoDeobfuscate`,
 //!   so the dead-code level reaching convert
-//!   is a port extension (FLEX-256 CLI flag).
+//!   is a port extension (CLI flag).
 //!   In-tree ABCs are immutable snapshots, so
 //!   `removeTraps` edits cloned bodies only.
 

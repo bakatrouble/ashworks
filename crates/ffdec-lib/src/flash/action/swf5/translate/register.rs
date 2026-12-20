@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Java `ActionStoreRegister`, `ActionPushDuplicate`
 //! and `ActionStackSwap` translates (split of `vars`
-//! for the <400-line layout gate). See the `translate`
+//! for the <400-line layout limit). See the `translate`
 //! module doc for deviations.
 
 use crate::flash::action::action::Action;

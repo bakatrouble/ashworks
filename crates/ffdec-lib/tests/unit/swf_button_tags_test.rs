@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-19 tests: DefineButtonSound,
+//! DefineButtonSound,
 //! DefineButtonCxform, CharacterSet, DoAction,
 //! ProductInfo/SerialNumber (id 41 version gate),
 //! CXFORM/CXFORMWITHALPHA types.

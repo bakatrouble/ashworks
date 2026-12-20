@@ -8,10 +8,10 @@
 //! - Java prints converted items twice (NulWriter pass, then
 //!   the real writer); the port prints once into the real writer.
 //! - Deobfuscation follows `ConvertData.deobfuscationMode`
-//!   (FLEX-256; default 0 = PushFalseIfFalse only, see `super`
+//!   (default 0 = PushFalseIfFalse only, see `super`
 //!   doc); `Configuration.decompile` skip/timeout not ported.
 //! - A fresh `ScopeStack` per conversion (Java threads caller's).
-//! - Java returns `null` on interruption; port panics (SDT probe).
+//! - Java returns `null` on interruption; port panics (sample probe).
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -160,7 +160,7 @@ pub fn convert_method_body_items_with_names(
     (body_ir, cached_local_reg_names)
 }
 
-/// [`write_method_body_items_with_heuristic`] plus the `ConvertData.deobfuscationMode` carry (FLEX-256).
+/// [`write_method_body_items_with_heuristic`] plus the `ConvertData.deobfuscationMode` carry.
 #[expect(
     clippy::too_many_arguments,
     clippy::implicit_hasher,
@@ -371,7 +371,7 @@ pub fn method_body_tokens_with_names(
     local_data.deobfuscation_mode = deobfuscation_mode;
     // The structured body (conversion, final passes, and
     // the toGraphTargetItems post-processing) is produced
-    // by `to_graph_target_items` (Plan D cut); printing is
+    // by `to_graph_target_items` (the cutover); printing is
     // the naming pass over this LocalData.
     let print_ctx =
         crate::ir::names::PrintCtx::from_local_data(&local_data, crate::ir::Dialect::As3);

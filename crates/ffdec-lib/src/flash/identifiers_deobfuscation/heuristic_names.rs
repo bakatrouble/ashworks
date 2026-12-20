@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Heuristic identifier hints (FLEX-280 layer 2,
+//! Heuristic identifier hints (layer 2,
 //! port extension beyond Java): readable
 //! replacement candidates for invalid identifiers
 //! from SWF evidence. Java has no equivalent

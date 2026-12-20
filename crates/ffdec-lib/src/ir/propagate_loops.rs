@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Loop part of `propagateBreaks` on the IR
-//! (FLEX-282 step 5a): outer-loop body last-path
+//! (step 5a): outer-loop body last-path
 //! walk, universal-to-do-while conversion, and
 //! for-to-while demotion when no continue remains.
 //! Legacy semantics follow the former Rust port

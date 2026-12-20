@@ -9,7 +9,7 @@
 //! `__setTab_`/`__setAcc_` calls) and render it
 //! through the landed MethodBody sourcegen.
 //! Split from `script.rs` (AS1/2 seam) for the
-//! 400-line layout gate.
+//! 400-line layout limit.
 
 use std::collections::{BTreeMap, HashSet};
 use std::rc::Rc;

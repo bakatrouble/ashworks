@@ -14,7 +14,7 @@
 //! never fires; `Configuration.simplifyExpressions`
 //! gates the per-action `stack.simplify()` as in Java
 //! (Action.java:1379; shipped default false — flip
-//! landed FLEX-229, see `flash::configuration`); the inner local-data
+//! landed , see `flash::configuration`); the inner local-data
 //! `maxTempIndex`/`usedDeobfuscations` sharing is by
 //! value clone (Java shares the cells); container
 //! range failures produce the Java error comment

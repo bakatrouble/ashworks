@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Process-wide IR/deobfuscator counters (FLEX-275 S3
+//! Process-wide IR/deobfuscator counters (
 //! perf evidence): cloned old items, symbolic-execution
 //! path steps, converter entries, and production guard
 //! trips (conversion budget / computed-size cap).

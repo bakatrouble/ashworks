@@ -22,7 +22,7 @@ pub use self::ecma_type::EcmaType;
 /// (EcmaScript.java:585-619) — the `(int)dn == dn`
 /// shortcut first, then infinities/NaN, then
 /// `EcmaNumberToString.stringFor` (faithful port in
-/// `number_to_string`, landed FLEX-229).
+/// `number_to_string`, landed).
 #[must_use]
 pub fn number_to_string(value: f64) -> String {
     let dn = value;
@@ -71,7 +71,7 @@ pub fn to_boolean(value: &EcmaValue) -> bool {
 /// Java `EcmaScript.type` (EcmaScript.java:186-218):
 /// `None` (Java `null`) is `NULL`; the port's f64-only
 /// number domain has no `FLOAT` results (Float4 rides
-/// its own variant, FLEX-229 slice 3a).
+/// its own variant).
 #[must_use]
 pub fn ecma_type_of(value: Option<&EcmaValue>) -> EcmaType {
     match value {
@@ -108,7 +108,7 @@ pub fn to_number_as2(value: &EcmaValue) -> f64 {
 /// over the port domain: numbers pass through,
 /// null/undefined are NaN, booleans are 1/0, strings
 /// parse or are NaN (Java returns 0 for other types,
-/// which the port domain has no variants for).
+/// which the port domain has no variants).
 #[must_use]
 pub fn to_float_point(value: &EcmaValue) -> f64 {
     match value {

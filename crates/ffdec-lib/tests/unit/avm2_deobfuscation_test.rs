@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-92 tests: `AVM2Deobfuscation` validity
+//! `AVM2Deobfuscation` validity
 //! checks and pool-overlay renaming over a
 //! hand-built ABC fixture.
 

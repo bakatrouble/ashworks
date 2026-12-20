@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-264 S5: moved OtherBehavior dispatch methods (layout gate).
+//! Moved OtherBehavior dispatch methods.
 use super::OtherBehavior;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;

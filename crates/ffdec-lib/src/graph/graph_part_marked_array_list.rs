@@ -143,7 +143,7 @@ impl<E> GraphPartMarkedArrayList<E> {
         self.items.clear();
     }
 
-    /// Sub-list `[from, to)` sharing part-list objects with the
+    /// Sub-list `[from,)` sharing part-list objects with the
     /// source (Java `subList`).
     #[must_use]
     pub fn sub_list(&self, from: usize, to: usize) -> GraphPartMarkedArrayList<E>

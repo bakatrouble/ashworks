@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Slice-6e-77 tests: `UninitializedClassFieldsDetector`
+//! `UninitializedClassFieldsDetector`
 //! path helpers, AS3 short-circuit, and builtin-class
 //! static-field detection through `calculate` over a
 //! byte-built SWF.
