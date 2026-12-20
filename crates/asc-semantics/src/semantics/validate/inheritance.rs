@@ -39,23 +39,28 @@ impl FileChecks<'_> {
     }
 
     /// One file-level error when `info`'s `extends` chain returns to it.
+    /// Identity is qualified (`package` + name): a class extending a
+    /// same-simple-name class in another package (`MenuButton`
+    /// extends `obj.MenuButton`) is not circular.
     pub(crate) fn check_circular(&self, info: &ClassInfo, out: &mut Vec<CheckDiagnostic>) {
+        fn key(class: &ClassInfo) -> String {
+            format!("{}\u{0}{}", class.package, class.name)
+        }
         let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
-        seen.insert(info.name.clone());
+        seen.insert(key(info));
         let mut current = info;
         let mut circular = false;
         while let Some(base) = &current.base {
-            let simple = simple_name(&base.qualified()).to_string();
-            if simple == info.name {
-                circular = true;
-                break;
-            }
-            if !seen.insert(simple.clone()) {
-                break;
-            }
             let Some(next) = self.tables.find_class(&current.package, &base.qualified()) else {
                 break;
             };
+            if key(next) == key(info) {
+                circular = true;
+                break;
+            }
+            if !seen.insert(key(next)) {
+                break;
+            }
             current = next;
         }
         if circular {

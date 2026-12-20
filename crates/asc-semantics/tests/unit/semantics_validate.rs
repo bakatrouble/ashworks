@@ -250,6 +250,25 @@ fn circular_inheritance_reports_file_level_per_class() {
     );
 }
 
+const SAME_NAME_BASE: &str = "package obj {\npublic class MenuButton extends Object {\n}\n}\n";
+const SAME_NAME_DERIVED: &str =
+    "package {\nimport obj.MenuButton;\npublic class MenuButton extends obj.MenuButton {\n}\n}\n";
+
+#[test]
+fn same_simple_name_in_other_package_is_not_circular() {
+    // Default-package `MenuButton` extending `obj.MenuButton`:
+    // same simple name, distinct definitions — no cycle.
+    let diags = run(&[
+        ("MenuButton.as", SAME_NAME_DERIVED),
+        ("obj/MenuButton.as", SAME_NAME_BASE),
+    ]);
+    let circular: Vec<_> = diags
+        .iter()
+        .filter(|d| d.body.contains("circular inheritance"))
+        .collect();
+    assert!(circular.is_empty(), "got: {diags:?}");
+}
+
 const FINAL_CLASS_BASE: &str = "package {\npublic final class F100 {\n}\n}\n";
 const FINAL_CLASS_SUB: &str = "package {\npublic class G100 extends F100 {\n}\n}\n";
 

@@ -152,6 +152,20 @@ pub(crate) fn simple_name(qname: &str) -> &str {
     qname.rsplit(['.', ':', '/']).next().unwrap_or(qname)
 }
 
+/// `(package, simple)` of a printed type head: apply arguments
+/// (`Vector.<int>`) drop off first; `::` outranks `.` as the
+/// separator. Bare names yield `None` (caller-package binding).
+pub(crate) fn qualified_parts(name: &str) -> (Option<String>, String) {
+    let head = name.split(".<").next().unwrap_or(name);
+    if let Some(at) = head.rfind("::") {
+        return (Some(head[..at].to_string()), head[at + 2..].to_string());
+    }
+    match head.rfind('.') {
+        Some(at) => (Some(head[..at].to_string()), head[at + 1..].to_string()),
+        None => (None, head.to_string()),
+    }
+}
+
 impl Tables {
     pub(crate) fn collect(&mut self, file: usize, program: &Program) {
         for pkg in &program.packages {
@@ -251,9 +265,15 @@ impl Tables {
     }
 
     pub(crate) fn find_class(&self, package: &str, name: &str) -> Option<&ClassInfo> {
-        let simple = simple_name(name);
+        // Qualified spellings (`obj.MenuButton`, `a.b::C`) bind by
+        // their package part; bare names bind in the caller's
+        // package. Same-simple-name classes in different packages
+        // are distinct definitions (`MenuButton` extending
+        // `obj.MenuButton` is not self-inheritance).
+        let (wanted, simple) = qualified_parts(name);
         self.classes.iter().find(|c| {
-            c.name == simple && (c.package == package || name.contains('.') || name.contains(':'))
+            c.name == simple && wanted.as_deref().is_some_and(|pkg| c.package == pkg)
+                || (wanted.is_none() && c.name == simple && c.package == package)
         })
     }
 
