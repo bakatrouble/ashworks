@@ -1,5 +1,5 @@
-//! Merge gates over real framework ABCs (moved from
-//! `crates/abc/src/merge/tests.rs`): merge every `library.swf` script set
+//! Merge gates over real framework ABCs: merge every
+//! `library.swf` script set
 //! in the binary SDK's `frameworks/libs` SWCs and check each merged blob
 //! through the Ruffle AVM2 reader and our own byte-exact round-trip, with
 //! script/init ordering and section counts verified. Plus the structural

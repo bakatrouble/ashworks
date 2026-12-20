@@ -1,5 +1,5 @@
-//! Hermetic merge tests (moved from `crates/abc/src/merge/tests.rs`,
-//! builders in `merge_support`): merge hand-built ABCs through the public
+//! Hermetic merge tests (builders in `merge_support`): merge
+//! hand-built ABCs through the public
 //! `merge_abcs` entry point and assert with both our own unified model
 //! round-trip (counts, pools) and the Ruffle AVM2 reader (script inits,
 //! body methods, code bytes, traits, optionals).

@@ -1,4 +1,4 @@
-//! `Reader`/`Writer` cursor tests (moved from `crates/abc/src/reader.rs`):
+//! `Reader`/`Writer` cursor tests:
 //! `u30` edge values and negative-`int` five-byte forms round-trip.
 
 use abc_core::reader::{Error, Reader, Writer};

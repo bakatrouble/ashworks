@@ -1,5 +1,5 @@
-//! Shared builders for the merge unit tests (moved from
-//! `crates/abc/src/merge/tests.rs`): assemble ABC images through the
+//! Shared builders for the merge unit tests: assemble ABC
+//! images through the
 //! public `abc-core` API only, and cross-check every merged blob with the
 //! Ruffle AVM2 reader plus our own byte-exact round-trip.
 //!

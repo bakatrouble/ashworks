@@ -1,4 +1,4 @@
-//! `OptimizeConfig` flag tests (moved from `crates/abc/src/optimizer.rs`):
+//! `OptimizeConfig` flag tests:
 //! the optimizer stays off and passes bytes through.
 
 use abc_core::OptimizeConfig;

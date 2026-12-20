@@ -1,5 +1,5 @@
-//! `ConstantPool` round-trip tests (moved from
-//! `crates/abc/src/constant_pool.rs`): encode through the public pool API
+//! `ConstantPool` round-trip tests: encode through the public
+//! pool API
 //! and decode back.
 
 use abc_core::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
