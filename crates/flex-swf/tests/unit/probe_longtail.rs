@@ -14,8 +14,7 @@
 //! - `types/TextRecord.java`: `equals` compares flags, color,
 //!   offsets, height, font, and entries (`hasFont`/`hasColor`/
 //!   `hasX`/`hasY`/`hasHeight` are flag reads; note `HAS_HEIGHT`
-//!   shares bit 8 with `HAS_FONT` in the Java model — see
-//!   probe-adaptation.md).
+//!   shares bit 8 with `HAS_FONT` in the Java model).
 //! - `types/Matrix.java`: `setScale`/`setRotate` store
 //!   `(int)(65536 * v)`; `nScaleBits`/`nRotateBits`/`nTranslateBits`
 //!   are `SwfEncoder.minBits(maxNum(...), 1)` (the fork's
@@ -24,14 +23,12 @@
 //!   `syncNoMultiple`, in/out points, loop count, and envelope
 //!   records. The fork's `SoundInfo` folds the two sync bits into
 //!   `SoundEvent` and the `-1` sentinels into `Option`s (the
-//!   `syncStop+syncNoMultiple` combination has no representation —
-//!   probe-adaptation.md).
+//!   `syncStop+syncNoMultiple` combination has no representation).
 //! - `tags/ImportAssets.java` + `TagEncoder.importAssets:2003-2025`:
 //!   `equals` compares url, `downloadNow`, the SHA-1 digest
 //!   (`digestEquals`), and the import records; the v2 wire form
 //!   writes the downloadNow byte and the digest. The fork's
-//!   `ImportAssets2` writes reserved bytes and carries no digest
-//!   (probe-adaptation.md).
+//!   `ImportAssets2` writes reserved bytes and carries no digest.
 //! - `tags/DefineEditText.java` `equals`: bounds plus the
 //!   hasText/wordWrap/hasFont/hasTextColor/hasMaxLength/hasLayout/
 //!   … presence flags and scalars.
@@ -49,8 +46,8 @@
 //! `DoAction`/`DoInitAction`/`SoundStreamHead` wire round-trips
 //! (`roundtrip.rs`), `DefineFontAlignZones` (probe_tags.rs),
 //! `FlashUUID` bytes via the `DebugId` tag (probe_tags.rs),
-//! `MorphFillStyle` pairing + `ZoneRecord` identity equality
-//! (probe-adaptation.md, lastmile gaps 1–3), and the
+//! `MorphFillStyle` pairing + `ZoneRecord` identity equality,
+//! and the
 //! `Dictionary` font-face/export lookups (flex-media
 //! `embed_font_face.rs` / `swf_symbol.rs` tests; there is no Rust
 //! `Dictionary` type).
@@ -149,7 +146,7 @@ fn glyph_entry_equality_is_index_and_advance() {
     // GlyphEntry.equals: index + advance (probe g1/g2 equal,
     // g3 with index 9 / advance 1 unequal). The clone-original
     // index delegation (`getIndex` after `clone`) has no Rust
-    // counterpart — probe-adaptation.md.
+    // counterpart.
     let g = GlyphEntry {
         index: 7,
         advance: 42,
@@ -183,7 +180,7 @@ fn text_record_presence_and_equality() {
     // TextRecord.has*: presence flags over font/color/x/y/height.
     // In the Rust model each presence is an independent `Option`
     // (Java's HAS_HEIGHT==HAS_FONT bit sharing is a model quirk
-    // with no wire effect — probe-adaptation.md).
+    // with no wire effect).
     let full = TextRecord {
         font_id: Some(10),
         color: Some(Color {

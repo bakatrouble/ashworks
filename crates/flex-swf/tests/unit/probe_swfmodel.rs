@@ -29,8 +29,8 @@
 //!   new-styles lists.
 //! - `MovieDecoder.java` frame/control callbacks and
 //!   `SwfDecoder.java` string rules are exercised at the wire
-//!   level the Rust tag stream defines (see the gap ledger for
-//!   the visitor-model surface with no Rust counterpart).
+//!   level the Rust tag stream defines (the visitor-model
+//!   surface has no Rust counterpart).
 
 use flex_swf::roundtrip::{encode, test_header};
 use swf::avm1::read::Reader as Avm1Reader;

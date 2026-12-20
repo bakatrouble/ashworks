@@ -31,7 +31,7 @@ fn import_assets_variants_roundtrip_and_distinguish() {
     // The v1/v2 codes stay distinct on the wire (probe ia1 vs a
     // stagImportAssets2 tag are unequal); the record list
     // (ImportRecord name arm) participates. downloadNow/SHA1
-    // have no Rust fields — probe-adaptation.md.
+    // have no Rust fields.
     let url = SwfStr::from_bytes(b"lib.swf");
     let imports = vec![ExportedAsset {
         id: 1,
