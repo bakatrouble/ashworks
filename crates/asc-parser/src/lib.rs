@@ -12,12 +12,17 @@
 //!   over every node variant, plus `number_nodes`, the post-parse
 //!   pass that assigns each node its per-file `NodeId` in source
 //!   order.
+//! - [`trivia`] builds the `NodeId`-keyed comment/blank-line side
+//!   table from recorded lexer gaps (opt-in; the compiler path
+//!   records nothing).
 pub mod ast;
 pub mod diag;
 pub mod lexer;
 pub mod parser;
+pub mod trivia;
 pub mod visit;
 
 pub use ash_ids::{NodeId, Symbol};
 pub use diag::AscCode;
+pub use trivia::{CommentKind, NodeTrivia, TriviaComment, TriviaTable};
 pub use visit::number_nodes;

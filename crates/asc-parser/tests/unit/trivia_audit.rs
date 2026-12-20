@@ -1,15 +1,16 @@
-//! Trivia-retention audit for  (see
-//!).
+//! Trivia-retention audit.
 //!
-//! These tests pin the *current* (lossy) behaviour as evidence: the
-//! lexer drops comments/whitespace from the token stream, keeping only
-//! spans plus a `newline_before` flag, so a formatter cannot work from
-//! tokens alone. The same spans do, however, make the dropped trivia
-//! recoverable from the source text (the gap between two tokens), which
-//! is the lossless layer the prototype in `crates/asformat-cli` uses.
+//! The default tokenizers drop comments/whitespace, keeping only
+//! spans plus a `newline_before` flag (pinned below). The opt-in
+//! `tokenize_with_trivia` records classified gaps instead, and
+//! `crate::trivia` keys them by `NodeId` — see `trivia_table` tests
+//! in this file. Gaps concatenate back to the exact source slices
+//! either way (`crates/lint` rebuilds them from spans the same way).
 
-use ash_asc_parser::lexer::{TokenKind, tokenize};
+use ash_asc_parser::ast::{StmtKind, UNNUMBERED_NODE};
+use ash_asc_parser::lexer::{Segment, TokenKind, tokenize, tokenize_with_trivia};
 use ash_asc_parser::parser::parse;
+use ash_asc_parser::trivia::{CommentKind, build_trivia_table, parse_with_trivia};
 
 /// Kinds plus the one retained trivia bit, spans excluded.
 /// Literal payloads render resolved against `src` (span-carried
@@ -153,4 +154,97 @@ fn xml_literal_token_keeps_its_full_source_slice() {
         &src[tok.span.offset..tok.span.end()],
         "<a b=\"1\">text {v}</a>"
     );
+}
+
+#[test]
+fn recorded_gaps_classify_and_reconstruct() {
+    let src = "\u{FEFF}// head\r\npackage p {\n\t/* body\n       multi */\npublic var x:int=1; // tail\n}\n";
+    let (toks, gaps) = tokenize_with_trivia(src).unwrap();
+    assert_eq!(toks.len(), gaps.len());
+    // Recording never changes the token stream.
+    assert_eq!(toks, tokenize(src).unwrap());
+    // Every gap's segments concatenate to the exact source slice,
+    // and token slices interleaved with gaps rebuild the input.
+    let mut rebuilt = String::new();
+    let mut prev_end = 0_usize;
+    for (tok, gap) in toks.iter().zip(&gaps) {
+        let slice: String = gap
+            .segments
+            .iter()
+            .map(|seg| match seg {
+                Segment::Whitespace(t)
+                | Segment::LineComment(t)
+                | Segment::BlockComment(t)
+                | Segment::Other(t) => t.as_str(),
+            })
+            .collect();
+        assert_eq!(slice, src[prev_end..tok.span.offset], "gap slice");
+        rebuilt.push_str(&slice);
+        rebuilt.push_str(&src[tok.span.offset..tok.span.end()]);
+        prev_end = tok.span.end();
+    }
+    assert_eq!(rebuilt, src);
+    // BOM is an Other segment; both comment shapes classify.
+    assert!(matches!(gaps[0].segments.first(), Some(Segment::Other(t)) if t == "\u{FEFF}"));
+    assert!(
+        gaps.iter()
+            .flat_map(|g| g.comment_texts())
+            .any(|(line, text)| line && text == "// head")
+    );
+    assert!(
+        gaps.iter()
+            .flat_map(|g| g.comment_texts())
+            .any(|(line, text)| !line && text.contains("multi"))
+    );
+}
+
+#[test]
+fn trivia_table_keys_comments_and_blanks_by_node() {
+    let src = "// file header\npackage p {\n    // before x\n    public var x:int = 1; // trail x\n\n\n    public var y:int = 2;\n}\n";
+    let (program, table) = parse_with_trivia(src).expect("fixture parses with trivia");
+    assert!(program.id != UNNUMBERED_NODE, "parse numbers the roots");
+
+    let header = table.get(program.id).expect("program trivia");
+    assert_eq!(header.leading.len(), 1);
+    assert_eq!(header.leading[0].kind, CommentKind::Line);
+    assert_eq!(header.leading[0].text, "// file header");
+
+    let pkg = &program.packages[0];
+    let mut found_x = None;
+    let mut found_y = None;
+    for item in &pkg.items {
+        let ash_asc_parser::ast::PackageItem::Stmt(stmt) = item else {
+            continue;
+        };
+        match &stmt.kind {
+            StmtKind::Var(def) if def.bindings[0].name.as_str() == "x" => found_x = Some(stmt),
+            StmtKind::Var(def) if def.bindings[0].name.as_str() == "y" => found_y = Some(stmt),
+            _ => {}
+        }
+    }
+    let x = found_x.expect("x statement");
+    let x_trivia = table.get(x.id).expect("x trivia");
+    assert_eq!(x_trivia.leading.len(), 1);
+    assert_eq!(x_trivia.leading[0].text, "// before x");
+    assert_eq!(x_trivia.trailing.len(), 1);
+    assert_eq!(x_trivia.trailing[0].text, "// trail x");
+
+    let y = found_y.expect("y statement");
+    let y_trivia = table.get(y.id).expect("y trivia");
+    assert_eq!(y_trivia.blank_lines_before, 2, "two empty lines before y");
+    assert!(y_trivia.leading.is_empty());
+}
+
+#[test]
+fn trivia_table_tolerates_unnumbered_and_mismatched_input() {
+    // Hand-built (unnumbered, spanless) trees match no gap.
+    let mut program = ash_asc_parser::ast::Program::empty();
+    let (toks, gaps) = tokenize_with_trivia("var x = 1; // c\n").unwrap();
+    assert!(build_trivia_table(&program, &toks, &gaps).is_empty());
+    ash_asc_parser::number_nodes(&mut program);
+    // Numbered but spanless: still nothing to match against.
+    assert!(build_trivia_table(&program, &toks, &gaps).is_empty());
+    // Misaligned slices never panic.
+    assert!(build_trivia_table(&program, &toks, &gaps[..1]).is_empty());
+    assert!(build_trivia_table(&program, &[], &[]).is_empty());
 }

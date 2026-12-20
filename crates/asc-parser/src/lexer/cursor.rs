@@ -1,5 +1,6 @@
 //! Single-pass scanner state (mirrors `Scanner` instance fields).
 
+use super::gaps::{Gap, Mark, build_gaps};
 use super::logos_token::RawToken;
 use super::regex::{PrevClass, classify, scan_regex};
 use super::token::{
@@ -25,6 +26,12 @@ pub(crate) struct Cursor<'a> {
     pub(crate) recover: bool,
     /// Lexical errors collected while `recover` is set (in scan order).
     pub(crate) deferred: Vec<LexError>,
+    /// Opt-in trivia recording (`tokenize_with_trivia`): when set,
+    /// skipped comment/Other spans land in `trivia_spans` for the
+    /// gap builder. Off on the compiler path (one bool check per
+    /// comment, no allocation).
+    pub(crate) record_trivia: bool,
+    pub(crate) trivia_spans: Vec<(usize, usize, Mark)>,
 }
 
 impl<'a> Cursor<'a> {
@@ -41,6 +48,8 @@ impl<'a> Cursor<'a> {
             prev: PrevClass::Start,
             recover: false,
             deferred: Vec::new(),
+            record_trivia: false,
+            trivia_spans: Vec::new(),
         }
     }
 
@@ -50,6 +59,16 @@ impl<'a> Cursor<'a> {
             self.step()?;
         }
         Ok(self.finish())
+    }
+
+    /// Like [`Self::run`] with trivia recording: also returns one
+    /// [`Gap`] per token (including the trailing `Eof` gap).
+    pub(crate) fn run_with_trivia(mut self) -> Result<(Vec<Token>, Vec<Gap>), LexError> {
+        self.record_trivia = true;
+        while self.i < self.bytes.len() {
+            self.step()?;
+        }
+        Ok(self.finish_trivia())
     }
 
     /// Tokenize with recovery: every lexical error is collected, the
@@ -69,6 +88,29 @@ impl<'a> Cursor<'a> {
         }
         let errors = std::mem::take(&mut self.deferred);
         (self.finish(), errors)
+    }
+
+    /// Recovery scan with trivia recording (see
+    /// [`Self::run_with_trivia`]).
+    pub(crate) fn run_all_with_trivia(mut self) -> (Vec<Token>, Vec<Gap>, Vec<LexError>) {
+        self.recover = true;
+        self.record_trivia = true;
+        while self.i < self.bytes.len() {
+            if let Err(error) = self.step() {
+                self.deferred.push(error);
+                self.skip_one();
+            }
+        }
+        let errors = std::mem::take(&mut self.deferred);
+        let (toks, gaps) = self.finish_trivia();
+        (toks, gaps, errors)
+    }
+
+    /// Note one skipped trivia span (no-op unless recording).
+    fn record(&mut self, start: usize, stop: usize, mark: Mark) {
+        if self.record_trivia {
+            self.trivia_spans.push((start, stop, mark));
+        }
     }
 
     /// Skip exactly one char (never splits UTF-8), keeping line/column
@@ -152,6 +194,18 @@ impl<'a> Cursor<'a> {
 
     /// Push the trailing `Eof` token and hand over the token stream.
     fn finish(mut self) -> Vec<Token> {
+        self.push_eof();
+        self.out
+    }
+
+    /// [`Self::finish`] plus the recorded trivia gaps.
+    fn finish_trivia(mut self) -> (Vec<Token>, Vec<Gap>) {
+        self.push_eof();
+        let gaps = build_gaps(self.src, &self.out, &self.trivia_spans);
+        (self.out, gaps)
+    }
+
+    fn push_eof(&mut self) {
         // The reference reads source as if a line terminator ended the last
         // line: end of input is always (last line + 1, column 1), even when
         // the file has no trailing newline.
@@ -170,7 +224,6 @@ impl<'a> Cursor<'a> {
             },
             newline_before: self.newline_before,
         });
-        self.out
     }
 
     /// Skips whitespace and comments; true when input was consumed.
@@ -185,6 +238,7 @@ impl<'a> Cursor<'a> {
         {
             self.i += 3;
             self.col += 1;
+            self.record(start, self.i, Mark::Other);
             return Ok(true);
         }
         let c = self
@@ -218,6 +272,7 @@ impl<'a> Cursor<'a> {
         if c.is_ascii_control() && c != '\0' {
             self.col += 1;
             self.i += 1;
+            self.record(start, self.i, Mark::Other);
             return Ok(true);
         }
         // Comments.
@@ -228,6 +283,7 @@ impl<'a> Cursor<'a> {
                 self.i += 1;
                 self.col += 1;
             }
+            self.record(start, self.i, Mark::Line);
             return Ok(true);
         }
         if c == '/' && self.bytes.get(self.i + 1) == Some(&b'*') {
@@ -264,8 +320,10 @@ impl<'a> Cursor<'a> {
                 }
                 self.deferred.push(error);
                 self.i = self.bytes.len();
+                self.record(start, self.i, Mark::Block);
                 return Ok(true);
             }
+            self.record(start, self.i, Mark::Block);
             return Ok(true);
         }
         Ok(false)
