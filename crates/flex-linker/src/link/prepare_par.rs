@@ -2,7 +2,7 @@
 //! [`super::prepare::prepare_assets_with_jobs`]. Representatives
 //! (first occurrence per content+args key) transcode
 //! concurrently on the resolved cached pool at every `jobs`
-//! (`1` = pool of one worker; FLEX-253: always pool, never
+//! (`1` = pool of one worker; always pool, never
 //! inline); replay applies outcomes in asset order (sharing
 //! `Arc` payloads for duplicates and taking the last
 //! occurrence's, re-deriving font name indices per
@@ -26,10 +26,10 @@ use super::types::{AssetError, AssetKind, EmbedAsset, LinkError};
 
 /// Process-wide rayon pool cache (mirrors the abc merge cache,
 /// slice 15): cached by thread count. Build failure panics
-/// immediately — no retry, no fallback, no inline (FLEX-253).
+/// immediately — no retry, no fallback, no inline.
 #[expect(
     clippy::expect_used,
-    reason = "FLEX-253: pool build failure is a hard internal error, never a retry or inline fallback"
+    reason = "pool build failure is a hard internal error, never a retry or inline fallback"
 )]
 pub(super) fn cached_pool(threads: usize) -> Arc<rayon::ThreadPool> {
     static POOLS: LazyLock<Mutex<HashMap<usize, Arc<rayon::ThreadPool>>>> =
@@ -43,7 +43,7 @@ pub(super) fn cached_pool(threads: usize) -> Arc<rayon::ThreadPool> {
         rayon::ThreadPoolBuilder::new()
             .num_threads(threads)
             .build()
-            .expect("FLEX-253: thread pool build failed; refusing inline fallback"),
+            .expect("thread pool build failed; refusing inline fallback"),
     );
     if let Ok(mut map) = POOLS.lock() {
         map.insert(threads, Arc::clone(&pool));
@@ -138,7 +138,7 @@ fn font_tag_for(asset: &EmbedAsset) -> String {
 }
 
 /// Parallel prepare over dedup representatives on the
-/// resolved pool (every `jobs`, FLEX-253).
+/// resolved pool (every `jobs`).
 pub(super) fn prepare_assets_parallel(assets: &[EmbedAsset], jobs: usize) -> PreparedAssets {
     let pool = resolve_pool(jobs, assets.len());
     // Slice 27: the one shared system-fontdb load (slice 23)
@@ -148,7 +148,7 @@ pub(super) fn prepare_assets_parallel(assets: &[EmbedAsset], jobs: usize) -> Pre
     // loaded fresh per call, shared by every SVG
     // representative, and joined (channel recv) before any
     // SVG transcode reads it — pool executor only, never a
-    // lone spawned thread (FLEX-253).
+    // lone spawned thread.
     let db_rx = if assets.iter().any(|a| matches!(a.kind, AssetKind::Svg)) {
         let (tx, rx) = std::sync::mpsc::channel();
         pool.spawn(move || {
@@ -164,9 +164,8 @@ pub(super) fn prepare_assets_parallel(assets: &[EmbedAsset], jobs: usize) -> Pre
         .iter()
         .any(|&ri| matches!(assets[ri].kind, AssetKind::Svg));
     let svg_db = db_rx.map(|rx| {
-        rx.recv().unwrap_or_else(|_| {
-            panic!("FLEX-253: fontdb load task failed; refusing inline fallback")
-        })
+        rx.recv()
+            .unwrap_or_else(|_| panic!("fontdb load task failed; refusing inline fallback"))
     });
     debug_assert!(!needs_db || svg_db.is_some());
     let mut outcomes: Vec<Option<Result<PreparedAsset, String>>> = pool.install(|| {

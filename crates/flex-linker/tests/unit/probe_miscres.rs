@@ -9,7 +9,7 @@
 //! `CULinkable.addDep`/`dependsOn`/`toString` direct calls and the
 //! `LinkingFailed` error-count arm have no Rust surface on
 //! `link_console` (no `CULinkable` wrapper type, no error-count
-//! input) — recorded in `docs/workflow/probe-adaptation.md`, as is
+//! input) — recorded in , as is
 //! the null-`main` tail Java appends for root-less unit lists.
 
 use flex_linker::link::{LinkUnit, link_console};

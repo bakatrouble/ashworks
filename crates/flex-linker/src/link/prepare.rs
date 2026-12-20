@@ -4,7 +4,7 @@ use flex_media::{
     FontOptions, SymbolSource, transcode_font, transcode_lossless_compressed, transcode_png,
 };
 
-/// MIME → SWF tag-family hint via `flex-media` (spike wiring for
+/// MIME → SWF tag-family hint via `flex-media` (wiring for
 /// `[Embed]`/transcoder assets: the linker asks which tag family to emit;
 /// real bytes flow through [`link_with_assets`]). Returns `None` for
 /// unknown MIME types.
@@ -233,8 +233,7 @@ pub(super) fn prepare_png_asset(
 /// immutable `Arc` payloads (taking the last occurrence's)
 /// and re-derives font name indices per occurrence, so
 /// output bytes, font names and the first error in asset
-/// order are identical at every thread count (FLEX-253:
-/// always pool, never inline).
+/// order are identical at every thread count (/// always pool, never inline).
 pub(super) type PreparedAssets = Result<(Vec<PreparedAsset>, Vec<String>), LinkError>;
 
 pub fn prepare_assets_with_jobs(assets: &[EmbedAsset], jobs: usize) -> PreparedAssets {
@@ -246,7 +245,7 @@ pub fn prepare_assets_with_jobs(assets: &[EmbedAsset], jobs: usize) -> PreparedA
 ///
 /// `pub` for the CLI movie path (see [`PreparedAsset`]).
 /// Jobs-less entry: executes on the default resolved pool
-/// via the same parallel prepare (FLEX-253: always pool,
+/// via the same parallel prepare (always pool,
 /// never inline; `0` = rayon default resolution).
 pub fn prepare_assets(
     assets: &[EmbedAsset],

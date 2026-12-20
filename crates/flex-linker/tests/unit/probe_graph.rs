@@ -10,7 +10,7 @@
 //! re-tested: cycle truncation, duplicate-path last-wins, and
 //! main-last export. The `Graph`/`Vertex`/`Edge` object API itself
 //! (root tracking, identity `equals`) has no Rust counterpart —
-//! recorded in `docs/workflow/probe-adaptation.md`, utilconf slice.
+//! recorded in , utilconf slice.
 
 use flex_linker::link::{LinkUnit, link_console};
 

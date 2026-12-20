@@ -3,7 +3,7 @@
 //! and fans representatives out concurrently; font names,
 //! emitted tags and the first error in asset order are
 //! pinned absolutely. (Serial-equality asserts cut by
-//! FLEX-261.)
+//! .)
 
 use flex_linker::{AssetKind, EmbedAsset, emit_asset_tags, prepare_assets_with_jobs};
 

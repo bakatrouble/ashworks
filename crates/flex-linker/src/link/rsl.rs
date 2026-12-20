@@ -126,7 +126,7 @@ pub fn rsl_abc_bytes(links: &[RslLink]) -> Vec<u8> {
 
 /// Render the `<rsls>` link-report block for `links` (`""` when empty, so
 /// statically-linked reports are byte-identical to before). Built with
-/// genco-xml items (FLEX-284) at report indent level 1.
+/// genco-xml items at report indent level 1.
 #[must_use]
 pub fn render_rsls_xml(links: &[RslLink]) -> String {
     use crate::link_report::{format_link_report_xml, indented_lines};

@@ -96,7 +96,7 @@ pub struct FlexMovieConfig {
     /// `ProductInfo.build_number`; defaults to [`FLEX_BUILD_NUMBER`].
     pub product_build: u64,
     /// `ProductInfo.compilation_date` (`System.currentTimeMillis()` in
-    /// Java); `None` → the reproducible epoch (FLEX-8).
+    /// Java); `None` → the reproducible epoch.
     pub product_date: Option<u64>,
     /// Zlib (`CWS`) when true, uncompressed (`FWS`) when false.
     pub compress: bool,
@@ -257,7 +257,7 @@ pub fn metadata_xml(date: &str) -> String {
 /// (`Dec 10, 2026`): the reproducible epoch's UTC date
 /// (`SOURCE_DATE_EPOCH` or `0`, via `flex_swc::write::dostime`) —
 /// never the wall clock, so identical inputs stay byte-identical
-/// across runs and days (FLEX-8). Name retained for API stability.
+/// across runs and days. Name retained for API stability.
 #[must_use]
 pub fn current_metadata_date() -> String {
     flex_swc::write::dostime::medium_date(flex_swc::write::dostime::repro_epoch_millis())
@@ -265,7 +265,7 @@ pub fn current_metadata_date() -> String {
 
 /// `ProductInfo` compilation date in millis since the epoch: the
 /// reproducible epoch (`SOURCE_DATE_EPOCH` or `0`) — never
-/// `System.currentTimeMillis()` (FLEX-8). Name retained for API
+/// `System.currentTimeMillis()`. Name retained for API
 /// stability.
 #[must_use]
 pub fn current_product_date() -> u64 {
@@ -275,7 +275,7 @@ pub fn current_product_date() -> u64 {
 /// `DebugId` for a debug SWF: all-zero. Java writes a random
 /// `UUID.randomUUID()` (volatile by definition — comparators mask
 /// it); a run-/pid-seeded value made every debug build differ
-/// (FLEX-8), so the neutral zero replaces it (byte-identity with
+///, so the neutral zero replaces it (byte-identity with
 /// Java is not required; the field carries no behavior here).
 #[must_use]
 pub fn debug_id() -> [u8; 16] {

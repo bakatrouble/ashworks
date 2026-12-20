@@ -1,4 +1,4 @@
-//! Reproducible SWF emission (FLEX-8): default volatile stamps
+//! Reproducible SWF emission: default volatile stamps
 //! derive from the reproducible epoch, never the wall clock, pid,
 //! or run, so two emissions of the same spec are byte-identical.
 

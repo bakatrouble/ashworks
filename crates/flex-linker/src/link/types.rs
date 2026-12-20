@@ -27,7 +27,7 @@ pub struct LinkConfig {
     pub product_build: u64,
     /// SWF `Metadata` tag payload (the reference renders the
     /// `<metadata>` block of `flex-config.xml` plus `<dc:date>` and sets
-    /// `FileAttributes.hasMetadata`). `None` emits no tag (spike shape).
+    /// `FileAttributes.hasMetadata`). `None` emits no tag.
     pub metadata_xml: Option<String>,
     /// `(max_recursion_depth, timeout)` for the `ScriptLimits` tag
     /// (reference defaults `1000`/`60`). `None` emits no tag.
@@ -99,7 +99,7 @@ pub struct LinkUnit {
     /// Inheritance deps (the only edges topo-sorted here).
     pub inherits: Vec<QName>,
     /// Full reference set checked against units + SWC group (mirrors the
-    /// `DependencyWalker` unresolved set at spike fidelity).
+    /// `DependencyWalker` unresolved set).
     pub references: Vec<QName>,
     /// Catalog categories per entry of [`Self::references`] — the
     /// `CULinkable` category sets behind the frame-emission deps

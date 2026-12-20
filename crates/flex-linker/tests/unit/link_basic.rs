@@ -79,9 +79,9 @@ fn swc_group_satisfies_reference() {
         w.write_all(catalog.as_bytes()).unwrap();
         w.finish().unwrap();
     }
-    let dir = std::env::temp_dir().join("flex_linker_spike");
+    let dir = std::env::temp_dir().join("flex_linker_test");
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("link-spike.swc");
+    let path = dir.join("link-test.swc");
     std::fs::write(&path, buf.into_inner()).unwrap();
     let mut cache = flex_swc::SwcCache::new();
     let locs = cache.load_path(&path).unwrap();

@@ -107,7 +107,7 @@ fn large_assets() -> Vec<EmbedAsset> {
 /// at jobs=8 — duplicates with different alias/emit args share
 /// payloads, and distinct-but-similar contents (one-byte
 /// differences, differing unicode ranges) must not merge.
-/// (Serial-equality asserts cut by FLEX-261.)
+/// (Serial-equality asserts cut by.)
 #[test]
 fn prepare_parallel_large_shares_font_payloads() {
     let assets = large_assets();

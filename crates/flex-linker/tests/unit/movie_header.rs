@@ -1,5 +1,4 @@
-//! Header compression/version selection (FLEX-64 follow-up
-//! 32): FlexMovieConfig compress/lzma/swf_version reach the
+//! Header compression/version selection :  FlexMovieConfig compress/lzma/swf_version reach the
 //! SWF header bytes (FWS/CWS/ZWS signature + version byte).
 
 use flex_linker::link::minimal_abc_bytes;

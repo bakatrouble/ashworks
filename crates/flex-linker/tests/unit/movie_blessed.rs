@@ -268,7 +268,7 @@ fn echo_spec<'a>(
 ///
 /// ABC payload bytes are stubbed (blocker 1 owns real codegen), so the
 /// comparison is on tag-name sequences only. Panics with per-case first
-/// divergences; the counts go into `docs/workflow/spike-linker.md`.
+/// divergences; the counts go into.
 #[test]
 fn blessed_tag_sequences_match() {
     let cases_dir: std::path::PathBuf = {

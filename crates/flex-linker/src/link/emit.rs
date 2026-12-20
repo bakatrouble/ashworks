@@ -126,7 +126,7 @@ fn emit_font2_tags<'a>(
 
 /// Jobs-less [`emit_asset_tags_inner`] entry: delegates to
 /// the pooled glyph precompute at the default pool
-/// (`jobs == 0` resolution; FLEX-253: always pool).
+/// (`jobs == 0` resolution; always pool).
 #[expect(
     clippy::too_many_arguments,
     reason = "positional tag-emission plumbing (slices plus out-params) mirrors the MovieEncoder visitAfter call shape"

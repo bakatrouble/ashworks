@@ -5,7 +5,7 @@
 //! aliases/classes (emit still runs per occurrence;
 //! prepare dedup does not merge occurrences) and
 //! distinct fonts. (The serial-vs-parallel equality
-//! asserts were cut by FLEX-261.)
+//! asserts were cut by.)
 
 use flex_linker::{
     AssetKind, EmbedAsset, PreparedAsset, emit_asset_tags, emit_asset_tags_with_jobs,

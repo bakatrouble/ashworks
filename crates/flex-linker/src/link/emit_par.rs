@@ -26,7 +26,7 @@ use super::types::{EmbedAsset, LinkError};
 /// applies every arm in asset order exactly as serial
 /// (first error in asset order). Versions outside `{2, 3}`
 /// are not precomputed (serial conversion keeps its assert
-/// at the same point). (FLEX-253: always pool, never inline.)
+/// at the same point). (always pool, never inline.)
 #[expect(
     clippy::too_many_arguments,
     reason = "positional tag-emission plumbing mirrors emit_asset_tags"

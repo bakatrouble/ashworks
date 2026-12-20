@@ -1,4 +1,4 @@
-//! FLEX-83 linker fidelity (cluster N): `ConsoleApplication.generate`
+//!  linker fidelity (cluster N): `ConsoleApplication.generate`
 //! (`ConsoleApplication.java:61-147`, `LinkerAPI.linkConsole:99`),
 //! `CULinkable` prereq/dep split (`CULinkable.java:37-48`) and
 //! `DependencyWalker` unresolved tracking (`DependencyWalker.java:248-285`)

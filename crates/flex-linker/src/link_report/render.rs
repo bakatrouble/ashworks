@@ -4,7 +4,7 @@ use crate::FrameworkScript;
 
 use genco_xml::{Attribute, Element, EmptyElement, Tokens};
 
-/// Format options for report XML (FLEX-284): the `DependencyWalker.dump`
+/// Format options for report XML: the `DependencyWalker.dump`
 /// byte shape — ` />` self-close spacing (2-space indent is applied by
 /// [`format_link_report_xml`], which the options struct cannot express).
 pub(crate) fn report_xml_options() -> genco_xml::FormatOptions {
@@ -91,7 +91,7 @@ pub fn escape_xml(s: &str) -> String {
 
 /// Render [`LinkReport`] in `DependencyWalker.dump` byte shape (2-space
 /// indent, ` />` self-close, trailing newline; no XML prolog — the reference
-/// emits none). Built with genco-xml items (FLEX-284); attribute values
+/// emits none). Built with genco-xml items; attribute values
 /// escape through genco-xml (`&`/`<`/`>`/`"` plus tab/newline/CR
 /// entities; `'` stays raw inside double quotes — the manual
 /// renderer's `&apos;` form parsed to the same values).

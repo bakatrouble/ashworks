@@ -8,7 +8,7 @@
 //! interface multinames out of the unit's OWN ABC (resolved to dotted
 //! QNames; the caller folds them to `:` presentation).
 //!
-//! Reads go through the unified [`abc::model`] decoder (FLEX-296);
+//! Reads go through the unified [`abc::model`] decoder;
 //! anything undecodable yields no names (conservative: fewer `pre`
 //! edges, never a crash).
 

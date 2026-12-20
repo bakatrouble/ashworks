@@ -161,7 +161,7 @@ fn single_frame_layout_is_structurally_sound() {
         Some("ShowFrame"),
         "{names:?}"
     );
-    // And the bytes re-parse (loadable gate, like the link spike).
+    // And the bytes re-parse (loadable, like the link test).
     flex_swf::roundtrip::roundtrip_bytes(&bytes, &flex_swf::roundtrip::RoundTripOptions::default())
         .expect("re-parse");
 }
