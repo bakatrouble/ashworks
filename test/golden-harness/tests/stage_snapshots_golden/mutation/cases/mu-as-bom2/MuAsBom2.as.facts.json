@@ -327,9 +327,9 @@
   "ident_uses": [
     {
       "file": "mutation/cases/mu-as-bom2/MuAsBom2.as",
-      "id": 25,
+      "id": 27,
       "name": "a",
-      "binding": 15,
+      "binding": 17,
       "declared": {
         "kind": {
           "Named": {
@@ -358,9 +358,9 @@
     },
     {
       "file": "mutation/cases/mu-as-bom2/MuAsBom2.as",
-      "id": 30,
+      "id": 32,
       "name": "count",
-      "binding": 11,
+      "binding": 13,
       "declared": {
         "kind": {
           "Named": {
@@ -389,9 +389,9 @@
     },
     {
       "file": "mutation/cases/mu-as-bom2/MuAsBom2.as",
-      "id": 31,
+      "id": 33,
       "name": "a",
-      "binding": 15,
+      "binding": 17,
       "declared": {
         "kind": {
           "Named": {
@@ -420,9 +420,9 @@
     },
     {
       "file": "mutation/cases/mu-as-bom2/MuAsBom2.as",
-      "id": 35,
+      "id": 37,
       "name": "count",
-      "binding": 11,
+      "binding": 13,
       "declared": {
         "kind": {
           "Named": {
@@ -451,9 +451,9 @@
     },
     {
       "file": "mutation/cases/mu-as-bom2/MuAsBom2.as",
-      "id": 42,
+      "id": 44,
       "name": "i",
-      "binding": 39,
+      "binding": 41,
       "declared": {
         "kind": {
           "Named": {
@@ -482,9 +482,9 @@
     },
     {
       "file": "mutation/cases/mu-as-bom2/MuAsBom2.as",
-      "id": 45,
+      "id": 47,
       "name": "i",
-      "binding": 39,
+      "binding": 41,
       "declared": {
         "kind": {
           "Named": {
@@ -513,9 +513,9 @@
     },
     {
       "file": "mutation/cases/mu-as-bom2/MuAsBom2.as",
-      "id": 49,
+      "id": 51,
       "name": "count",
-      "binding": 11,
+      "binding": 13,
       "declared": {
         "kind": {
           "Named": {
@@ -544,9 +544,9 @@
     },
     {
       "file": "mutation/cases/mu-as-bom2/MuAsBom2.as",
-      "id": 50,
+      "id": 52,
       "name": "i",
-      "binding": 39,
+      "binding": 41,
       "declared": {
         "kind": {
           "Named": {
@@ -575,9 +575,9 @@
     },
     {
       "file": "mutation/cases/mu-as-bom2/MuAsBom2.as",
-      "id": 53,
+      "id": 55,
       "name": "count",
-      "binding": 11,
+      "binding": 13,
       "declared": {
         "kind": {
           "Named": {
@@ -606,9 +606,9 @@
     },
     {
       "file": "mutation/cases/mu-as-bom2/MuAsBom2.as",
-      "id": 54,
+      "id": 56,
       "name": "b",
-      "binding": 16,
+      "binding": 18,
       "declared": {
         "kind": {
           "Named": {

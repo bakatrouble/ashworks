@@ -103,7 +103,7 @@
   "ident_uses": [
     {
       "file": "builtin_errors/isNaN.as",
-      "id": 9,
+      "id": 11,
       "name": "isNaN",
       "binding": null,
       "declared": null,

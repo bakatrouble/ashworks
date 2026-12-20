@@ -130,7 +130,7 @@
   "ident_uses": [
     {
       "file": "optimizer/cases/opt-r2-meta-bindable-00/Main.as",
-      "id": 11,
+      "id": 14,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -144,9 +144,9 @@
     },
     {
       "file": "optimizer/cases/opt-r2-meta-bindable-00/Main.as",
-      "id": 12,
+      "id": 15,
       "name": "v",
-      "binding": 5,
+      "binding": 8,
       "declared": {
         "kind": {
           "Named": {

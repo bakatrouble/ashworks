@@ -150,7 +150,7 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-v-e4x-00/As3ve4x00.as",
-      "id": 11,
+      "id": 14,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -164,9 +164,9 @@
     },
     {
       "file": "as3/cases/as3-v-e4x-00/As3ve4x00.as",
-      "id": 19,
+      "id": 22,
       "name": "x",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -195,9 +195,9 @@
     },
     {
       "file": "as3/cases/as3-v-e4x-00/As3ve4x00.as",
-      "id": 24,
+      "id": 27,
       "name": "x",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -226,9 +226,9 @@
     },
     {
       "file": "as3/cases/as3-v-e4x-00/As3ve4x00.as",
-      "id": 30,
+      "id": 33,
       "name": "x",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {

@@ -214,9 +214,9 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-v-accessors-00/Acc.as",
-      "id": 13,
+      "id": 15,
       "name": "_v",
-      "binding": 5,
+      "binding": 7,
       "declared": {
         "kind": {
           "Named": {
@@ -245,9 +245,9 @@
     },
     {
       "file": "as3/cases/as3-v-accessors-00/Acc.as",
-      "id": 19,
+      "id": 21,
       "name": "_v",
-      "binding": 5,
+      "binding": 7,
       "declared": {
         "kind": {
           "Named": {
@@ -276,9 +276,9 @@
     },
     {
       "file": "as3/cases/as3-v-accessors-00/Acc.as",
-      "id": 20,
+      "id": 22,
       "name": "x",
-      "binding": 16,
+      "binding": 18,
       "declared": {
         "kind": {
           "Named": {
@@ -307,9 +307,9 @@
     },
     {
       "file": "as3/cases/as3-v-accessors-00/Acc.as",
-      "id": 23,
+      "id": 25,
       "name": "count",
-      "binding": 8,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {

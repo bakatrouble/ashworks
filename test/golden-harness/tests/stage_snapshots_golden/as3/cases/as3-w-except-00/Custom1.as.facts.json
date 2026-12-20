@@ -105,9 +105,9 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-w-except-00/Custom1.as",
-      "id": 7,
+      "id": 9,
       "name": "m",
-      "binding": 5,
+      "binding": 7,
       "declared": {
         "kind": {
           "Named": {
@@ -136,7 +136,7 @@
     },
     {
       "file": "as3/cases/as3-w-except-00/Custom1.as",
-      "id": 13,
+      "id": 15,
       "name": "message",
       "binding": null,
       "declared": null,

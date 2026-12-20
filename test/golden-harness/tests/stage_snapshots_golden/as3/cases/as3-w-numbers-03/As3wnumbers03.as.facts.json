@@ -245,7 +245,7 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-w-numbers-03/As3wnumbers03.as",
-      "id": 9,
+      "id": 12,
       "name": "Number",
       "binding": null,
       "declared": null,
@@ -259,7 +259,7 @@
     },
     {
       "file": "as3/cases/as3-w-numbers-03/As3wnumbers03.as",
-      "id": 15,
+      "id": 18,
       "name": "parseInt",
       "binding": null,
       "declared": null,
@@ -273,7 +273,7 @@
     },
     {
       "file": "as3/cases/as3-w-numbers-03/As3wnumbers03.as",
-      "id": 19,
+      "id": 22,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -287,9 +287,9 @@
     },
     {
       "file": "as3/cases/as3-w-numbers-03/As3wnumbers03.as",
-      "id": 28,
+      "id": 31,
       "name": "n",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -318,9 +318,9 @@
     },
     {
       "file": "as3/cases/as3-w-numbers-03/As3wnumbers03.as",
-      "id": 30,
+      "id": 33,
       "name": "i",
-      "binding": 13,
+      "binding": 16,
       "declared": {
         "kind": {
           "Named": {
@@ -349,7 +349,7 @@
     },
     {
       "file": "as3/cases/as3-w-numbers-03/As3wnumbers03.as",
-      "id": 33,
+      "id": 36,
       "name": "isNaN",
       "binding": null,
       "declared": null,
@@ -363,9 +363,9 @@
     },
     {
       "file": "as3/cases/as3-w-numbers-03/As3wnumbers03.as",
-      "id": 34,
+      "id": 37,
       "name": "n",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -394,7 +394,7 @@
     },
     {
       "file": "as3/cases/as3-w-numbers-03/As3wnumbers03.as",
-      "id": 37,
+      "id": 40,
       "name": "isFinite",
       "binding": null,
       "declared": null,
@@ -408,9 +408,9 @@
     },
     {
       "file": "as3/cases/as3-w-numbers-03/As3wnumbers03.as",
-      "id": 38,
+      "id": 41,
       "name": "i",
-      "binding": 13,
+      "binding": 16,
       "declared": {
         "kind": {
           "Named": {
@@ -439,7 +439,7 @@
     },
     {
       "file": "as3/cases/as3-w-numbers-03/As3wnumbers03.as",
-      "id": 41,
+      "id": 44,
       "name": "String",
       "binding": null,
       "declared": null,

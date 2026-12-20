@@ -103,7 +103,7 @@
   "ident_uses": [
     {
       "file": "builtin_errors/parseInt.as",
-      "id": 9,
+      "id": 11,
       "name": "parseInt",
       "binding": null,
       "declared": null,

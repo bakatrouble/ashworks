@@ -135,7 +135,7 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-w-flexmeta-02/As3wflexmeta02.as",
-      "id": 9,
+      "id": 12,
       "name": "W46",
       "binding": null,
       "declared": null,
@@ -149,7 +149,7 @@
     },
     {
       "file": "as3/cases/as3-w-flexmeta-02/As3wflexmeta02.as",
-      "id": 12,
+      "id": 15,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -163,9 +163,9 @@
     },
     {
       "file": "as3/cases/as3-w-flexmeta-02/As3wflexmeta02.as",
-      "id": 14,
+      "id": 17,
       "name": "w",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {

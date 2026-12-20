@@ -92,7 +92,7 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-z-retvoid-00/As3zretvoid00.as",
-      "id": 8,
+      "id": 11,
       "name": "RetV300",
       "binding": null,
       "declared": null,
@@ -106,7 +106,7 @@
     },
     {
       "file": "as3/cases/as3-z-retvoid-00/As3zretvoid00.as",
-      "id": 11,
+      "id": 14,
       "name": "trace",
       "binding": null,
       "declared": null,

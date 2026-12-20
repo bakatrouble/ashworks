@@ -169,7 +169,7 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-v-try-00/As3vtry00.as",
-      "id": 9,
+      "id": 12,
       "name": "TypeError",
       "binding": null,
       "declared": null,
@@ -183,7 +183,7 @@
     },
     {
       "file": "as3/cases/as3-v-try-00/As3vtry00.as",
-      "id": 15,
+      "id": 19,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -197,7 +197,7 @@
     },
     {
       "file": "as3/cases/as3-v-try-00/As3vtry00.as",
-      "id": 21,
+      "id": 26,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -211,7 +211,7 @@
     },
     {
       "file": "as3/cases/as3-v-try-00/As3vtry00.as",
-      "id": 26,
+      "id": 31,
       "name": "trace",
       "binding": null,
       "declared": null,

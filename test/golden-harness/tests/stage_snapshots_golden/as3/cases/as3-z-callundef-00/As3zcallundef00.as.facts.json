@@ -156,9 +156,9 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-z-callundef-00/As3zcallundef00.as",
-      "id": 12,
+      "id": 15,
       "name": "s",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -187,7 +187,7 @@
     },
     {
       "file": "as3/cases/as3-z-callundef-00/As3zcallundef00.as",
-      "id": 15,
+      "id": 18,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -201,9 +201,9 @@
     },
     {
       "file": "as3/cases/as3-z-callundef-00/As3zcallundef00.as",
-      "id": 16,
+      "id": 19,
       "name": "s",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {

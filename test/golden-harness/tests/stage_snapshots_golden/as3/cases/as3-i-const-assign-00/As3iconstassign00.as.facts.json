@@ -124,9 +124,9 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-i-const-assign-00/As3iconstassign00.as",
-      "id": 11,
+      "id": 14,
       "name": "K",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -155,7 +155,7 @@
     },
     {
       "file": "as3/cases/as3-i-const-assign-00/As3iconstassign00.as",
-      "id": 15,
+      "id": 18,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -169,9 +169,9 @@
     },
     {
       "file": "as3/cases/as3-i-const-assign-00/As3iconstassign00.as",
-      "id": 16,
+      "id": 19,
       "name": "K",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {

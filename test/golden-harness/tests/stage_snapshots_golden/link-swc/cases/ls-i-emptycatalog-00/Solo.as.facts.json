@@ -50,7 +50,7 @@
   "ident_uses": [
     {
       "file": "link-swc/cases/ls-i-emptycatalog-00/Solo.as",
-      "id": 7,
+      "id": 9,
       "name": "trace",
       "binding": null,
       "declared": null,

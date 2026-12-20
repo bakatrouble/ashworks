@@ -486,9 +486,9 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-w-defaultargs-00/Helper4.as",
-      "id": 12,
+      "id": 14,
       "name": "base",
-      "binding": 5,
+      "binding": 7,
       "declared": {
         "kind": {
           "Named": {
@@ -517,9 +517,9 @@
     },
     {
       "file": "as3/cases/as3-w-defaultargs-00/Helper4.as",
-      "id": 13,
+      "id": 15,
       "name": "b",
-      "binding": 8,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -548,9 +548,9 @@
     },
     {
       "file": "as3/cases/as3-w-defaultargs-00/Helper4.as",
-      "id": 27,
+      "id": 29,
       "name": "a",
-      "binding": 16,
+      "binding": 18,
       "declared": {
         "kind": {
           "Named": {
@@ -579,9 +579,9 @@
     },
     {
       "file": "as3/cases/as3-w-defaultargs-00/Helper4.as",
-      "id": 28,
+      "id": 30,
       "name": "b",
-      "binding": 20,
+      "binding": 22,
       "declared": {
         "kind": {
           "Named": {
@@ -610,9 +610,9 @@
     },
     {
       "file": "as3/cases/as3-w-defaultargs-00/Helper4.as",
-      "id": 32,
+      "id": 34,
       "name": "rest",
-      "binding": 22,
+      "binding": 24,
       "declared": {
         "kind": {
           "Named": {
@@ -641,9 +641,9 @@
     },
     {
       "file": "as3/cases/as3-w-defaultargs-00/Helper4.as",
-      "id": 35,
+      "id": 37,
       "name": "t",
-      "binding": 25,
+      "binding": 27,
       "declared": {
         "kind": {
           "Named": {
@@ -672,9 +672,9 @@
     },
     {
       "file": "as3/cases/as3-w-defaultargs-00/Helper4.as",
-      "id": 36,
+      "id": 38,
       "name": "x",
-      "binding": 31,
+      "binding": 33,
       "declared": {
         "kind": {
           "Named": {
@@ -703,9 +703,9 @@
     },
     {
       "file": "as3/cases/as3-w-defaultargs-00/Helper4.as",
-      "id": 38,
+      "id": 40,
       "name": "t",
-      "binding": 25,
+      "binding": 27,
       "declared": {
         "kind": {
           "Named": {
@@ -734,9 +734,9 @@
     },
     {
       "file": "as3/cases/as3-w-defaultargs-00/Helper4.as",
-      "id": 47,
+      "id": 49,
       "name": "s",
-      "binding": 41,
+      "binding": 43,
       "declared": {
         "kind": {
           "Named": {
@@ -765,9 +765,9 @@
     },
     {
       "file": "as3/cases/as3-w-defaultargs-00/Helper4.as",
-      "id": 48,
+      "id": 50,
       "name": "t",
-      "binding": 43,
+      "binding": 45,
       "declared": {
         "kind": {
           "Named": {

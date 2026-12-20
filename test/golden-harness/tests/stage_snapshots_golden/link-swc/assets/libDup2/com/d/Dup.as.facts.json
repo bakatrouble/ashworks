@@ -107,9 +107,9 @@
   "ident_uses": [
     {
       "file": "link-swc/assets/libDup2/com/d/Dup.as",
-      "id": 13,
+      "id": 15,
       "name": "b",
-      "binding": 5,
+      "binding": 7,
       "declared": {
         "kind": {
           "Named": {

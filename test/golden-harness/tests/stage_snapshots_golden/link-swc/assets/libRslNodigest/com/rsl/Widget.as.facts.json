@@ -107,9 +107,9 @@
   "ident_uses": [
     {
       "file": "link-swc/assets/libRslNodigest/com/rsl/Widget.as",
-      "id": 13,
+      "id": 15,
       "name": "w",
-      "binding": 5,
+      "binding": 7,
       "declared": {
         "kind": {
           "Named": {
@@ -138,9 +138,9 @@
     },
     {
       "file": "link-swc/assets/libRslNodigest/com/rsl/Widget.as",
-      "id": 14,
+      "id": 16,
       "name": "w",
-      "binding": 5,
+      "binding": 7,
       "declared": {
         "kind": {
           "Named": {

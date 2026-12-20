@@ -134,9 +134,9 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-i-arg-count-00/Arity100.as",
-      "id": 9,
+      "id": 11,
       "name": "a",
-      "binding": 5,
+      "binding": 7,
       "declared": {
         "kind": {
           "Named": {
@@ -165,9 +165,9 @@
     },
     {
       "file": "as3/cases/as3-i-arg-count-00/Arity100.as",
-      "id": 10,
+      "id": 12,
       "name": "b",
-      "binding": 6,
+      "binding": 8,
       "declared": {
         "kind": {
           "Named": {

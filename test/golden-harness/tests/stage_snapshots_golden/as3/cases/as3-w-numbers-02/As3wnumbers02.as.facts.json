@@ -219,7 +219,7 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-w-numbers-02/As3wnumbers02.as",
-      "id": 21,
+      "id": 24,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -233,9 +233,9 @@
     },
     {
       "file": "as3/cases/as3-w-numbers-02/As3wnumbers02.as",
-      "id": 30,
+      "id": 33,
       "name": "f",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -264,9 +264,9 @@
     },
     {
       "file": "as3/cases/as3-w-numbers-02/As3wnumbers02.as",
-      "id": 32,
+      "id": 35,
       "name": "g",
-      "binding": 11,
+      "binding": 14,
       "declared": {
         "kind": {
           "Named": {
@@ -295,9 +295,9 @@
     },
     {
       "file": "as3/cases/as3-w-numbers-02/As3wnumbers02.as",
-      "id": 34,
+      "id": 37,
       "name": "h",
-      "binding": 15,
+      "binding": 18,
       "declared": {
         "kind": {
           "Named": {
@@ -326,7 +326,7 @@
     },
     {
       "file": "as3/cases/as3-w-numbers-02/As3wnumbers02.as",
-      "id": 38,
+      "id": 41,
       "name": "Math",
       "binding": null,
       "declared": null,
@@ -340,9 +340,9 @@
     },
     {
       "file": "as3/cases/as3-w-numbers-02/As3wnumbers02.as",
-      "id": 40,
+      "id": 43,
       "name": "h",
-      "binding": 15,
+      "binding": 18,
       "declared": {
         "kind": {
           "Named": {

@@ -103,7 +103,7 @@
   "ident_uses": [
     {
       "file": "builtin_errors/Boolean.as",
-      "id": 9,
+      "id": 11,
       "name": "Boolean",
       "binding": null,
       "declared": null,

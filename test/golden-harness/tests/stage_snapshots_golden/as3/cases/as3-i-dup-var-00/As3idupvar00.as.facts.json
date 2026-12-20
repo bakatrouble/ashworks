@@ -120,7 +120,7 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-i-dup-var-00/As3idupvar00.as",
-      "id": 15,
+      "id": 18,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -134,9 +134,9 @@
     },
     {
       "file": "as3/cases/as3-i-dup-var-00/As3idupvar00.as",
-      "id": 16,
+      "id": 19,
       "name": "d",
-      "binding": 11,
+      "binding": 14,
       "declared": {
         "kind": {
           "Named": {

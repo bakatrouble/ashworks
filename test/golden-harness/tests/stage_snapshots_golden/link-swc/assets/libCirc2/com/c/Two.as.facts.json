@@ -111,9 +111,9 @@
   "ident_uses": [
     {
       "file": "link-swc/assets/libCirc2/com/c/Two.as",
-      "id": 10,
+      "id": 12,
       "name": "one",
-      "binding": 5,
+      "binding": 7,
       "declared": {
         "kind": {
           "Named": {

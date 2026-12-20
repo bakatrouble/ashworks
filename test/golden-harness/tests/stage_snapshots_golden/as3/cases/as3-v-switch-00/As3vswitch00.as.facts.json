@@ -174,9 +174,9 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-v-switch-00/As3vswitch00.as",
-      "id": 14,
+      "id": 17,
       "name": "s",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -205,9 +205,9 @@
     },
     {
       "file": "as3/cases/as3-v-switch-00/As3vswitch00.as",
-      "id": 18,
+      "id": 22,
       "name": "r",
-      "binding": 11,
+      "binding": 14,
       "declared": {
         "kind": {
           "Named": {
@@ -236,9 +236,9 @@
     },
     {
       "file": "as3/cases/as3-v-switch-00/As3vswitch00.as",
-      "id": 25,
+      "id": 31,
       "name": "r",
-      "binding": 11,
+      "binding": 14,
       "declared": {
         "kind": {
           "Named": {
@@ -267,9 +267,9 @@
     },
     {
       "file": "as3/cases/as3-v-switch-00/As3vswitch00.as",
-      "id": 30,
+      "id": 37,
       "name": "r",
-      "binding": 11,
+      "binding": 14,
       "declared": {
         "kind": {
           "Named": {
@@ -298,9 +298,9 @@
     },
     {
       "file": "as3/cases/as3-v-switch-00/As3vswitch00.as",
-      "id": 37,
+      "id": 45,
       "name": "r",
-      "binding": 11,
+      "binding": 14,
       "declared": {
         "kind": {
           "Named": {
@@ -329,9 +329,9 @@
     },
     {
       "file": "as3/cases/as3-v-switch-00/As3vswitch00.as",
-      "id": 42,
+      "id": 51,
       "name": "r",
-      "binding": 11,
+      "binding": 14,
       "declared": {
         "kind": {
           "Named": {
@@ -360,7 +360,7 @@
     },
     {
       "file": "as3/cases/as3-v-switch-00/As3vswitch00.as",
-      "id": 46,
+      "id": 55,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -374,9 +374,9 @@
     },
     {
       "file": "as3/cases/as3-v-switch-00/As3vswitch00.as",
-      "id": 47,
+      "id": 56,
       "name": "r",
-      "binding": 11,
+      "binding": 14,
       "declared": {
         "kind": {
           "Named": {

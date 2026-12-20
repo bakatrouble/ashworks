@@ -227,9 +227,9 @@
   "ident_uses": [
     {
       "file": "mutation/cases/mu-doc-vector/MuDocVector.as",
-      "id": 9,
+      "id": 11,
       "name": "v",
-      "binding": 5,
+      "binding": 7,
       "declared": {
         "kind": {
           "Apply": {

@@ -50,7 +50,7 @@
   "ident_uses": [
     {
       "file": "link-swc/cases/ls-v-swfmeta2-01/SwfMetaApp.as",
-      "id": 7,
+      "id": 9,
       "name": "trace",
       "binding": null,
       "declared": null,

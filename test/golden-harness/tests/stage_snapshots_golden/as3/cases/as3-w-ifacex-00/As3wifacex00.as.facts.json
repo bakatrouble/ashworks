@@ -239,7 +239,7 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-w-ifacex-00/As3wifacex00.as",
-      "id": 9,
+      "id": 12,
       "name": "Impl",
       "binding": null,
       "declared": null,
@@ -253,9 +253,9 @@
     },
     {
       "file": "as3/cases/as3-w-ifacex-00/As3wifacex00.as",
-      "id": 13,
+      "id": 16,
       "name": "x",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -284,7 +284,7 @@
     },
     {
       "file": "as3/cases/as3-w-ifacex-00/As3wifacex00.as",
-      "id": 17,
+      "id": 20,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -298,9 +298,9 @@
     },
     {
       "file": "as3/cases/as3-w-ifacex-00/As3wifacex00.as",
-      "id": 22,
+      "id": 25,
       "name": "x",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -329,9 +329,9 @@
     },
     {
       "file": "as3/cases/as3-w-ifacex-00/As3wifacex00.as",
-      "id": 26,
+      "id": 29,
       "name": "x",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {

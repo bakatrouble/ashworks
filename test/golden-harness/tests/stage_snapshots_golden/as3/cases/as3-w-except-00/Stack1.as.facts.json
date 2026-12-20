@@ -104,7 +104,7 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-w-except-00/Stack1.as",
-      "id": 9,
+      "id": 11,
       "name": "Error",
       "binding": null,
       "declared": null,

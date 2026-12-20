@@ -118,7 +118,7 @@
   "ident_uses": [
     {
       "file": "cli-config/cases/g74-include-libraries-real-swc/Hello.as",
-      "id": 10,
+      "id": 13,
       "name": "Foo",
       "binding": null,
       "declared": null,

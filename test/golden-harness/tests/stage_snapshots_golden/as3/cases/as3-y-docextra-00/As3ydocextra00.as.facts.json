@@ -167,7 +167,7 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-y-docextra-00/As3ydocextra00.as",
-      "id": 9,
+      "id": 12,
       "name": "DE0",
       "binding": null,
       "declared": null,
@@ -181,7 +181,7 @@
     },
     {
       "file": "as3/cases/as3-y-docextra-00/As3ydocextra00.as",
-      "id": 12,
+      "id": 15,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -195,9 +195,9 @@
     },
     {
       "file": "as3/cases/as3-y-docextra-00/As3ydocextra00.as",
-      "id": 15,
+      "id": 18,
       "name": "d",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {

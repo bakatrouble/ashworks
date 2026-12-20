@@ -311,9 +311,9 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-w-ifacex-00/Impl.as",
-      "id": 16,
+      "id": 18,
       "name": "_p",
-      "binding": 8,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -342,9 +342,9 @@
     },
     {
       "file": "as3/cases/as3-w-ifacex-00/Impl.as",
-      "id": 22,
+      "id": 24,
       "name": "_p",
-      "binding": 8,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -373,9 +373,9 @@
     },
     {
       "file": "as3/cases/as3-w-ifacex-00/Impl.as",
-      "id": 23,
+      "id": 25,
       "name": "v",
-      "binding": 19,
+      "binding": 21,
       "declared": {
         "kind": {
           "Named": {
@@ -404,9 +404,9 @@
     },
     {
       "file": "as3/cases/as3-w-ifacex-00/Impl.as",
-      "id": 27,
+      "id": 29,
       "name": "_n",
-      "binding": 5,
+      "binding": 7,
       "declared": {
         "kind": {
           "Named": {
@@ -435,9 +435,9 @@
     },
     {
       "file": "as3/cases/as3-w-ifacex-00/Impl.as",
-      "id": 33,
+      "id": 35,
       "name": "_n",
-      "binding": 5,
+      "binding": 7,
       "declared": {
         "kind": {
           "Named": {
@@ -466,9 +466,9 @@
     },
     {
       "file": "as3/cases/as3-w-ifacex-00/Impl.as",
-      "id": 34,
+      "id": 36,
       "name": "s",
-      "binding": 30,
+      "binding": 32,
       "declared": {
         "kind": {
           "Named": {

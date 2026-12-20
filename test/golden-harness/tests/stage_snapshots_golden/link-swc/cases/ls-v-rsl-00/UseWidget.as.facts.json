@@ -163,7 +163,7 @@
   "ident_uses": [
     {
       "file": "link-swc/cases/ls-v-rsl-00/UseWidget.as",
-      "id": 9,
+      "id": 12,
       "name": "Widget",
       "binding": null,
       "declared": null,
@@ -177,7 +177,7 @@
     },
     {
       "file": "link-swc/cases/ls-v-rsl-00/UseWidget.as",
-      "id": 12,
+      "id": 15,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -191,9 +191,9 @@
     },
     {
       "file": "link-swc/cases/ls-v-rsl-00/UseWidget.as",
-      "id": 15,
+      "id": 18,
       "name": "w",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {

@@ -14,11 +14,14 @@ Program {
                                 bases: [],
                                 members: [
                                     Method {
+                                        id: NodeId(5),
                                         attrs: Attrs { modifiers: Modifiers(0), namespace: None, other: [], words: [] },
                                         metadata: [],
                                         name: Some(Symbol("f")),
                                         name_span: Some(Span { offset: 44, len: 1, line: 3, column: 10 }),
                                         sig: FunctionSig { params: [], return_type: Some(TypeRef { kind: Void, nullable: false, span: Span { offset: 48, len: 4, line: 3, column: 14 } }), no_return_span: None },
+                                        is_getter: false,
+                                        is_setter: false,
                                     },
                                 ],
                                 span: Span { offset: 17, len: 9, line: 2, column: 8 },

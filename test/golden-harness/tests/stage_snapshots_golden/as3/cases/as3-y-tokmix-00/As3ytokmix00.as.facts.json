@@ -216,9 +216,9 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-y-tokmix-00/As3ytokmix00.as",
-      "id": 15,
+      "id": 18,
       "name": "a",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -247,9 +247,9 @@
     },
     {
       "file": "as3/cases/as3-y-tokmix-00/As3ytokmix00.as",
-      "id": 23,
+      "id": 26,
       "name": "a",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -278,9 +278,9 @@
     },
     {
       "file": "as3/cases/as3-y-tokmix-00/As3ytokmix00.as",
-      "id": 34,
+      "id": 37,
       "name": "i",
-      "binding": 31,
+      "binding": 34,
       "declared": {
         "kind": {
           "Named": {
@@ -309,9 +309,9 @@
     },
     {
       "file": "as3/cases/as3-y-tokmix-00/As3ytokmix00.as",
-      "id": 37,
+      "id": 40,
       "name": "i",
-      "binding": 31,
+      "binding": 34,
       "declared": {
         "kind": {
           "Named": {
@@ -340,9 +340,9 @@
     },
     {
       "file": "as3/cases/as3-y-tokmix-00/As3ytokmix00.as",
-      "id": 41,
+      "id": 44,
       "name": "a",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -371,9 +371,9 @@
     },
     {
       "file": "as3/cases/as3-y-tokmix-00/As3ytokmix00.as",
-      "id": 43,
+      "id": 46,
       "name": "i",
-      "binding": 31,
+      "binding": 34,
       "declared": {
         "kind": {
           "Named": {
@@ -402,9 +402,9 @@
     },
     {
       "file": "as3/cases/as3-y-tokmix-00/As3ytokmix00.as",
-      "id": 47,
+      "id": 50,
       "name": "a",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -433,9 +433,9 @@
     },
     {
       "file": "as3/cases/as3-y-tokmix-00/As3ytokmix00.as",
-      "id": 52,
+      "id": 55,
       "name": "a",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -464,7 +464,7 @@
     },
     {
       "file": "as3/cases/as3-y-tokmix-00/As3ytokmix00.as",
-      "id": 56,
+      "id": 59,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -478,9 +478,9 @@
     },
     {
       "file": "as3/cases/as3-y-tokmix-00/As3ytokmix00.as",
-      "id": 59,
+      "id": 62,
       "name": "a",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -509,9 +509,9 @@
     },
     {
       "file": "as3/cases/as3-y-tokmix-00/As3ytokmix00.as",
-      "id": 61,
+      "id": 64,
       "name": "b",
-      "binding": 19,
+      "binding": 22,
       "declared": {
         "kind": {
           "Named": {

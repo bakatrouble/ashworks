@@ -153,9 +153,9 @@
   "ident_uses": [
     {
       "file": "link-swc/cases/ls-c-c-directory-00/com/dir/Helper.as",
-      "id": 15,
+      "id": 17,
       "name": "n",
-      "binding": 11,
+      "binding": 13,
       "declared": {
         "kind": {
           "Named": {
@@ -184,9 +184,9 @@
     },
     {
       "file": "link-swc/cases/ls-c-c-directory-00/com/dir/Helper.as",
-      "id": 17,
+      "id": 19,
       "name": "v",
-      "binding": 5,
+      "binding": 7,
       "declared": {
         "kind": {
           "Named": {

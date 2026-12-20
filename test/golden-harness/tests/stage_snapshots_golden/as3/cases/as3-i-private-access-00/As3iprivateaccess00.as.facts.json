@@ -185,7 +185,7 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-i-private-access-00/As3iprivateaccess00.as",
-      "id": 9,
+      "id": 12,
       "name": "Priv100",
       "binding": null,
       "declared": null,
@@ -199,9 +199,9 @@
     },
     {
       "file": "as3/cases/as3-i-private-access-00/As3iprivateaccess00.as",
-      "id": 14,
+      "id": 17,
       "name": "p",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -230,7 +230,7 @@
     },
     {
       "file": "as3/cases/as3-i-private-access-00/As3iprivateaccess00.as",
-      "id": 17,
+      "id": 20,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -244,9 +244,9 @@
     },
     {
       "file": "as3/cases/as3-i-private-access-00/As3iprivateaccess00.as",
-      "id": 18,
+      "id": 21,
       "name": "x",
-      "binding": 12,
+      "binding": 15,
       "declared": {
         "kind": {
           "Named": {

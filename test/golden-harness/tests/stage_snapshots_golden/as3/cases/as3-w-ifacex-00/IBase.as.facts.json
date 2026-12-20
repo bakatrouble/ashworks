@@ -26,9 +26,7 @@
           "is_static": false,
           "ty": null,
           "ret": "int",
-          "attr_words": [
-            "get"
-          ]
+          "attr_words": []
         },
         {
           "name": "myProp",
@@ -36,9 +34,7 @@
           "is_static": false,
           "ty": null,
           "ret": "void",
-          "attr_words": [
-            "set"
-          ]
+          "attr_words": []
         }
       ],
       "span": {

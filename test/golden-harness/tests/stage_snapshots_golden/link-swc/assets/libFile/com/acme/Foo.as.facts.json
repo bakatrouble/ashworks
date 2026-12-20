@@ -153,9 +153,9 @@
   "ident_uses": [
     {
       "file": "link-swc/assets/libFile/com/acme/Foo.as",
-      "id": 17,
+      "id": 19,
       "name": "name",
-      "binding": 11,
+      "binding": 13,
       "declared": {
         "kind": {
           "Named": {
@@ -184,9 +184,9 @@
     },
     {
       "file": "link-swc/assets/libFile/com/acme/Foo.as",
-      "id": 19,
+      "id": 21,
       "name": "label",
-      "binding": 5,
+      "binding": 7,
       "declared": {
         "kind": {
           "Named": {

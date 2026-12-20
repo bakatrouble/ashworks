@@ -254,7 +254,7 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-w-consts-00/As3wconsts00.as",
-      "id": 33,
+      "id": 36,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -268,9 +268,9 @@
     },
     {
       "file": "as3/cases/as3-w-consts-00/As3wconsts00.as",
-      "id": 40,
+      "id": 43,
       "name": "A",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -299,9 +299,9 @@
     },
     {
       "file": "as3/cases/as3-w-consts-00/As3wconsts00.as",
-      "id": 42,
+      "id": 45,
       "name": "S",
-      "binding": 15,
+      "binding": 18,
       "declared": {
         "kind": {
           "Named": {
@@ -330,9 +330,9 @@
     },
     {
       "file": "as3/cases/as3-w-consts-00/As3wconsts00.as",
-      "id": 44,
+      "id": 47,
       "name": "B",
-      "binding": 21,
+      "binding": 24,
       "declared": {
         "kind": {
           "Named": {
@@ -361,9 +361,9 @@
     },
     {
       "file": "as3/cases/as3-w-consts-00/As3wconsts00.as",
-      "id": 46,
+      "id": 49,
       "name": "T",
-      "binding": 28,
+      "binding": 31,
       "declared": {
         "kind": {
           "Named": {

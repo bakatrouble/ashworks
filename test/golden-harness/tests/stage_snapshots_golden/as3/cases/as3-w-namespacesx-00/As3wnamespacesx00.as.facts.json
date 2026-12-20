@@ -292,7 +292,7 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-w-namespacesx-00/As3wnamespacesx00.as",
-      "id": 11,
+      "id": 14,
       "name": "H1",
       "binding": null,
       "declared": null,
@@ -306,7 +306,7 @@
     },
     {
       "file": "as3/cases/as3-w-namespacesx-00/As3wnamespacesx00.as",
-      "id": 16,
+      "id": 19,
       "name": "H2",
       "binding": null,
       "declared": null,
@@ -320,7 +320,7 @@
     },
     {
       "file": "as3/cases/as3-w-namespacesx-00/As3wnamespacesx00.as",
-      "id": 19,
+      "id": 22,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -334,9 +334,9 @@
     },
     {
       "file": "as3/cases/as3-w-namespacesx-00/As3wnamespacesx00.as",
-      "id": 26,
+      "id": 29,
       "name": "a",
-      "binding": 9,
+      "binding": 12,
       "declared": {
         "kind": {
           "Named": {
@@ -365,9 +365,9 @@
     },
     {
       "file": "as3/cases/as3-w-namespacesx-00/As3wnamespacesx00.as",
-      "id": 30,
+      "id": 33,
       "name": "b",
-      "binding": 14,
+      "binding": 17,
       "declared": {
         "kind": {
           "Named": {
@@ -396,7 +396,7 @@
     },
     {
       "file": "as3/cases/as3-w-namespacesx-00/As3wnamespacesx00.as",
-      "id": 31,
+      "id": 34,
       "name": "nsQ",
       "binding": null,
       "declared": null,
@@ -410,9 +410,9 @@
     },
     {
       "file": "as3/cases/as3-w-namespacesx-00/As3wnamespacesx00.as",
-      "id": 35,
+      "id": 38,
       "name": "a",
-      "binding": 9,
+      "binding": 12,
       "declared": {
         "kind": {
           "Named": {
@@ -441,7 +441,7 @@
     },
     {
       "file": "as3/cases/as3-w-namespacesx-00/As3wnamespacesx00.as",
-      "id": 36,
+      "id": 39,
       "name": "nsP",
       "binding": null,
       "declared": null,

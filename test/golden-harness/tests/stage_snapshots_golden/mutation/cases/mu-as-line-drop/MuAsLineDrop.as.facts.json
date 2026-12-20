@@ -323,9 +323,9 @@
   "ident_uses": [
     {
       "file": "mutation/cases/mu-as-line-drop/MuAsLineDrop.as",
-      "id": 25,
+      "id": 27,
       "name": "a",
-      "binding": 15,
+      "binding": 17,
       "declared": {
         "kind": {
           "Named": {
@@ -354,9 +354,9 @@
     },
     {
       "file": "mutation/cases/mu-as-line-drop/MuAsLineDrop.as",
-      "id": 30,
+      "id": 32,
       "name": "count",
-      "binding": 11,
+      "binding": 13,
       "declared": {
         "kind": {
           "Named": {
@@ -385,9 +385,9 @@
     },
     {
       "file": "mutation/cases/mu-as-line-drop/MuAsLineDrop.as",
-      "id": 31,
+      "id": 33,
       "name": "a",
-      "binding": 15,
+      "binding": 17,
       "declared": {
         "kind": {
           "Named": {
@@ -416,9 +416,9 @@
     },
     {
       "file": "mutation/cases/mu-as-line-drop/MuAsLineDrop.as",
-      "id": 35,
+      "id": 37,
       "name": "count",
-      "binding": 11,
+      "binding": 13,
       "declared": {
         "kind": {
           "Named": {
@@ -447,9 +447,9 @@
     },
     {
       "file": "mutation/cases/mu-as-line-drop/MuAsLineDrop.as",
-      "id": 42,
+      "id": 44,
       "name": "i",
-      "binding": 39,
+      "binding": 41,
       "declared": {
         "kind": {
           "Named": {
@@ -478,9 +478,9 @@
     },
     {
       "file": "mutation/cases/mu-as-line-drop/MuAsLineDrop.as",
-      "id": 45,
+      "id": 47,
       "name": "i",
-      "binding": 39,
+      "binding": 41,
       "declared": {
         "kind": {
           "Named": {
@@ -509,9 +509,9 @@
     },
     {
       "file": "mutation/cases/mu-as-line-drop/MuAsLineDrop.as",
-      "id": 49,
+      "id": 51,
       "name": "count",
-      "binding": 11,
+      "binding": 13,
       "declared": {
         "kind": {
           "Named": {
@@ -540,9 +540,9 @@
     },
     {
       "file": "mutation/cases/mu-as-line-drop/MuAsLineDrop.as",
-      "id": 50,
+      "id": 52,
       "name": "i",
-      "binding": 39,
+      "binding": 41,
       "declared": {
         "kind": {
           "Named": {

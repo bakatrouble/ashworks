@@ -139,9 +139,9 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-w-lintshapes-00/As3wlintshapes00.as",
-      "id": 11,
+      "id": 14,
       "name": "x",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -170,7 +170,7 @@
     },
     {
       "file": "as3/cases/as3-w-lintshapes-00/As3wlintshapes00.as",
-      "id": 16,
+      "id": 19,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -184,7 +184,7 @@
     },
     {
       "file": "as3/cases/as3-w-lintshapes-00/As3wlintshapes00.as",
-      "id": 21,
+      "id": 24,
       "name": "trace",
       "binding": null,
       "declared": null,

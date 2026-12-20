@@ -103,7 +103,7 @@
   "ident_uses": [
     {
       "file": "builtin_errors/String.as",
-      "id": 9,
+      "id": 11,
       "name": "String",
       "binding": null,
       "declared": null,

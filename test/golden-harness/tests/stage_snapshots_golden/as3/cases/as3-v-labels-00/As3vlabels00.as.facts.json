@@ -231,9 +231,9 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-v-labels-00/As3vlabels00.as",
-      "id": 15,
+      "id": 18,
       "name": "i",
-      "binding": 12,
+      "binding": 15,
       "declared": {
         "kind": {
           "Named": {
@@ -262,9 +262,9 @@
     },
     {
       "file": "as3/cases/as3-v-labels-00/As3vlabels00.as",
-      "id": 18,
+      "id": 21,
       "name": "i",
-      "binding": 12,
+      "binding": 15,
       "declared": {
         "kind": {
           "Named": {
@@ -293,9 +293,9 @@
     },
     {
       "file": "as3/cases/as3-v-labels-00/As3vlabels00.as",
-      "id": 26,
+      "id": 29,
       "name": "j",
-      "binding": 23,
+      "binding": 26,
       "declared": {
         "kind": {
           "Named": {
@@ -324,9 +324,9 @@
     },
     {
       "file": "as3/cases/as3-v-labels-00/As3vlabels00.as",
-      "id": 29,
+      "id": 32,
       "name": "j",
-      "binding": 23,
+      "binding": 26,
       "declared": {
         "kind": {
           "Named": {
@@ -355,9 +355,9 @@
     },
     {
       "file": "as3/cases/as3-v-labels-00/As3vlabels00.as",
-      "id": 33,
+      "id": 36,
       "name": "j",
-      "binding": 23,
+      "binding": 26,
       "declared": {
         "kind": {
           "Named": {
@@ -386,9 +386,9 @@
     },
     {
       "file": "as3/cases/as3-v-labels-00/As3vlabels00.as",
-      "id": 38,
+      "id": 41,
       "name": "i",
-      "binding": 12,
+      "binding": 15,
       "declared": {
         "kind": {
           "Named": {
@@ -417,9 +417,9 @@
     },
     {
       "file": "as3/cases/as3-v-labels-00/As3vlabels00.as",
-      "id": 43,
+      "id": 46,
       "name": "out",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -448,7 +448,7 @@
     },
     {
       "file": "as3/cases/as3-v-labels-00/As3vlabels00.as",
-      "id": 46,
+      "id": 49,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -462,9 +462,9 @@
     },
     {
       "file": "as3/cases/as3-v-labels-00/As3vlabels00.as",
-      "id": 47,
+      "id": 50,
       "name": "out",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -493,7 +493,7 @@
     },
     {
       "file": "as3/cases/as3-v-labels-00/As3vlabels00.as",
-      "id": 51,
+      "id": 54,
       "name": "trace",
       "binding": null,
       "declared": null,

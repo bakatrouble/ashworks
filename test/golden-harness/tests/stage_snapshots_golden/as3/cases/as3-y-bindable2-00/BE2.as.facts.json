@@ -340,9 +340,9 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-y-bindable2-00/BE2.as",
-      "id": 17,
+      "id": 21,
       "name": "_w",
-      "binding": 13,
+      "binding": 17,
       "declared": {
         "kind": {
           "Named": {
@@ -371,9 +371,9 @@
     },
     {
       "file": "as3/cases/as3-y-bindable2-00/BE2.as",
-      "id": 23,
+      "id": 27,
       "name": "_w",
-      "binding": 13,
+      "binding": 17,
       "declared": {
         "kind": {
           "Named": {
@@ -402,9 +402,9 @@
     },
     {
       "file": "as3/cases/as3-y-bindable2-00/BE2.as",
-      "id": 24,
+      "id": 28,
       "name": "x",
-      "binding": 20,
+      "binding": 24,
       "declared": {
         "kind": {
           "Named": {
@@ -433,7 +433,7 @@
     },
     {
       "file": "as3/cases/as3-y-bindable2-00/BE2.as",
-      "id": 27,
+      "id": 31,
       "name": "dispatchEvent",
       "binding": null,
       "declared": null,
@@ -447,7 +447,7 @@
     },
     {
       "file": "as3/cases/as3-y-bindable2-00/BE2.as",
-      "id": 29,
+      "id": 33,
       "name": "Event",
       "binding": null,
       "declared": null,

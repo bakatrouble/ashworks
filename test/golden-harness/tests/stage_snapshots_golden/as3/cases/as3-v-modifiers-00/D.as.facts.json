@@ -171,9 +171,9 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-v-modifiers-00/D.as",
-      "id": 22,
+      "id": 24,
       "name": "f",
-      "binding": 15,
+      "binding": 17,
       "declared": {
         "kind": {
           "Named": {

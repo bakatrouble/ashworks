@@ -350,9 +350,9 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-w-flow-01/As3wflow01.as",
-      "id": 18,
+      "id": 21,
       "name": "a",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -381,9 +381,9 @@
     },
     {
       "file": "as3/cases/as3-w-flow-01/As3wflow01.as",
-      "id": 19,
+      "id": 22,
       "name": "b",
-      "binding": 9,
+      "binding": 12,
       "declared": {
         "kind": {
           "Named": {
@@ -412,9 +412,9 @@
     },
     {
       "file": "as3/cases/as3-w-flow-01/As3wflow01.as",
-      "id": 23,
+      "id": 26,
       "name": "b",
-      "binding": 9,
+      "binding": 12,
       "declared": {
         "kind": {
           "Named": {
@@ -443,9 +443,9 @@
     },
     {
       "file": "as3/cases/as3-w-flow-01/As3wflow01.as",
-      "id": 24,
+      "id": 27,
       "name": "c",
-      "binding": 11,
+      "binding": 14,
       "declared": {
         "kind": {
           "Named": {
@@ -474,9 +474,9 @@
     },
     {
       "file": "as3/cases/as3-w-flow-01/As3wflow01.as",
-      "id": 31,
+      "id": 34,
       "name": "a",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -505,9 +505,9 @@
     },
     {
       "file": "as3/cases/as3-w-flow-01/As3wflow01.as",
-      "id": 32,
+      "id": 35,
       "name": "b",
-      "binding": 9,
+      "binding": 12,
       "declared": {
         "kind": {
           "Named": {
@@ -536,9 +536,9 @@
     },
     {
       "file": "as3/cases/as3-w-flow-01/As3wflow01.as",
-      "id": 33,
+      "id": 36,
       "name": "c",
-      "binding": 11,
+      "binding": 14,
       "declared": {
         "kind": {
           "Named": {
@@ -567,9 +567,9 @@
     },
     {
       "file": "as3/cases/as3-w-flow-01/As3wflow01.as",
-      "id": 41,
+      "id": 44,
       "name": "a",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -598,9 +598,9 @@
     },
     {
       "file": "as3/cases/as3-w-flow-01/As3wflow01.as",
-      "id": 42,
+      "id": 45,
       "name": "b",
-      "binding": 9,
+      "binding": 12,
       "declared": {
         "kind": {
           "Named": {
@@ -629,9 +629,9 @@
     },
     {
       "file": "as3/cases/as3-w-flow-01/As3wflow01.as",
-      "id": 45,
+      "id": 48,
       "name": "b",
-      "binding": 9,
+      "binding": 12,
       "declared": {
         "kind": {
           "Named": {
@@ -660,9 +660,9 @@
     },
     {
       "file": "as3/cases/as3-w-flow-01/As3wflow01.as",
-      "id": 46,
+      "id": 49,
       "name": "c",
-      "binding": 11,
+      "binding": 14,
       "declared": {
         "kind": {
           "Named": {
@@ -691,9 +691,9 @@
     },
     {
       "file": "as3/cases/as3-w-flow-01/As3wflow01.as",
-      "id": 49,
+      "id": 52,
       "name": "a",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -722,9 +722,9 @@
     },
     {
       "file": "as3/cases/as3-w-flow-01/As3wflow01.as",
-      "id": 50,
+      "id": 53,
       "name": "c",
-      "binding": 11,
+      "binding": 14,
       "declared": {
         "kind": {
           "Named": {
@@ -753,7 +753,7 @@
     },
     {
       "file": "as3/cases/as3-w-flow-01/As3wflow01.as",
-      "id": 53,
+      "id": 56,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -767,9 +767,9 @@
     },
     {
       "file": "as3/cases/as3-w-flow-01/As3wflow01.as",
-      "id": 58,
+      "id": 61,
       "name": "r",
-      "binding": 15,
+      "binding": 18,
       "declared": {
         "kind": {
           "Named": {
@@ -798,9 +798,9 @@
     },
     {
       "file": "as3/cases/as3-w-flow-01/As3wflow01.as",
-      "id": 60,
+      "id": 63,
       "name": "s",
-      "binding": 29,
+      "binding": 32,
       "declared": {
         "kind": {
           "Named": {
@@ -829,9 +829,9 @@
     },
     {
       "file": "as3/cases/as3-w-flow-01/As3wflow01.as",
-      "id": 62,
+      "id": 65,
       "name": "ok",
-      "binding": 36,
+      "binding": 39,
       "declared": {
         "kind": {
           "Named": {

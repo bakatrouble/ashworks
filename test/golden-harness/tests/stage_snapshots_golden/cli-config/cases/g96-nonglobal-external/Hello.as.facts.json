@@ -142,9 +142,9 @@
   "ident_uses": [
     {
       "file": "cli-config/cases/g96-nonglobal-external/Hello.as",
-      "id": 10,
+      "id": 12,
       "name": "o",
-      "binding": 5,
+      "binding": 7,
       "declared": {
         "kind": {
           "Named": {
@@ -173,7 +173,7 @@
     },
     {
       "file": "cli-config/cases/g96-nonglobal-external/Hello.as",
-      "id": 12,
+      "id": 14,
       "name": "Object",
       "binding": null,
       "declared": null,
@@ -187,7 +187,7 @@
     },
     {
       "file": "cli-config/cases/g96-nonglobal-external/Hello.as",
-      "id": 17,
+      "id": 19,
       "name": "String",
       "binding": null,
       "declared": null,
@@ -201,9 +201,9 @@
     },
     {
       "file": "cli-config/cases/g96-nonglobal-external/Hello.as",
-      "id": 18,
+      "id": 20,
       "name": "o",
-      "binding": 5,
+      "binding": 7,
       "declared": {
         "kind": {
           "Named": {

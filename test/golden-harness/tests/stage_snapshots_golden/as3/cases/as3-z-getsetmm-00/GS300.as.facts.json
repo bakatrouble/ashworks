@@ -177,9 +177,9 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-z-getsetmm-00/GS300.as",
-      "id": 10,
+      "id": 12,
       "name": "_v",
-      "binding": 5,
+      "binding": 7,
       "declared": {
         "kind": {
           "Named": {
@@ -208,9 +208,9 @@
     },
     {
       "file": "as3/cases/as3-z-getsetmm-00/GS300.as",
-      "id": 16,
+      "id": 18,
       "name": "_v",
-      "binding": 5,
+      "binding": 7,
       "declared": {
         "kind": {
           "Named": {
@@ -239,7 +239,7 @@
     },
     {
       "file": "as3/cases/as3-z-getsetmm-00/GS300.as",
-      "id": 18,
+      "id": 20,
       "name": "int",
       "binding": null,
       "declared": null,
@@ -253,9 +253,9 @@
     },
     {
       "file": "as3/cases/as3-z-getsetmm-00/GS300.as",
-      "id": 19,
+      "id": 21,
       "name": "x",
-      "binding": 13,
+      "binding": 15,
       "declared": {
         "kind": {
           "Named": {

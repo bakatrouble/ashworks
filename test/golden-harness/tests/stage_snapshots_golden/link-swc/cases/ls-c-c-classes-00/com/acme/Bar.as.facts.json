@@ -237,9 +237,9 @@
   "ident_uses": [
     {
       "file": "link-swc/cases/ls-c-c-classes-00/com/acme/Bar.as",
-      "id": 10,
+      "id": 12,
       "name": "foo",
-      "binding": 5,
+      "binding": 7,
       "declared": {
         "kind": {
           "Named": {
@@ -268,7 +268,7 @@
     },
     {
       "file": "link-swc/cases/ls-c-c-classes-00/com/acme/Bar.as",
-      "id": 12,
+      "id": 14,
       "name": "Foo",
       "binding": null,
       "declared": null,
@@ -282,9 +282,9 @@
     },
     {
       "file": "link-swc/cases/ls-c-c-classes-00/com/acme/Bar.as",
-      "id": 20,
+      "id": 22,
       "name": "foo",
-      "binding": 5,
+      "binding": 7,
       "declared": {
         "kind": {
           "Named": {
@@ -313,9 +313,9 @@
     },
     {
       "file": "link-swc/cases/ls-c-c-classes-00/com/acme/Bar.as",
-      "id": 21,
+      "id": 23,
       "name": "s",
-      "binding": 15,
+      "binding": 17,
       "declared": {
         "kind": {
           "Named": {
@@ -344,9 +344,9 @@
     },
     {
       "file": "link-swc/cases/ls-c-c-classes-00/com/acme/Bar.as",
-      "id": 24,
+      "id": 26,
       "name": "foo",
-      "binding": 5,
+      "binding": 7,
       "declared": {
         "kind": {
           "Named": {
@@ -375,9 +375,9 @@
     },
     {
       "file": "link-swc/cases/ls-c-c-classes-00/com/acme/Bar.as",
-      "id": 25,
+      "id": 27,
       "name": "s",
-      "binding": 15,
+      "binding": 17,
       "declared": {
         "kind": {
           "Named": {

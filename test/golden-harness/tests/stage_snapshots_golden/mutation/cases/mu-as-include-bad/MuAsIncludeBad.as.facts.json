@@ -327,9 +327,9 @@
   "ident_uses": [
     {
       "file": "mutation/cases/mu-as-include-bad/MuAsIncludeBad.as",
-      "id": 26,
+      "id": 28,
       "name": "a",
-      "binding": 16,
+      "binding": 18,
       "declared": {
         "kind": {
           "Named": {
@@ -358,9 +358,9 @@
     },
     {
       "file": "mutation/cases/mu-as-include-bad/MuAsIncludeBad.as",
-      "id": 31,
+      "id": 33,
       "name": "count",
-      "binding": 12,
+      "binding": 14,
       "declared": {
         "kind": {
           "Named": {
@@ -389,9 +389,9 @@
     },
     {
       "file": "mutation/cases/mu-as-include-bad/MuAsIncludeBad.as",
-      "id": 32,
+      "id": 34,
       "name": "a",
-      "binding": 16,
+      "binding": 18,
       "declared": {
         "kind": {
           "Named": {
@@ -420,9 +420,9 @@
     },
     {
       "file": "mutation/cases/mu-as-include-bad/MuAsIncludeBad.as",
-      "id": 36,
+      "id": 38,
       "name": "count",
-      "binding": 12,
+      "binding": 14,
       "declared": {
         "kind": {
           "Named": {
@@ -451,9 +451,9 @@
     },
     {
       "file": "mutation/cases/mu-as-include-bad/MuAsIncludeBad.as",
-      "id": 43,
+      "id": 45,
       "name": "i",
-      "binding": 40,
+      "binding": 42,
       "declared": {
         "kind": {
           "Named": {
@@ -482,9 +482,9 @@
     },
     {
       "file": "mutation/cases/mu-as-include-bad/MuAsIncludeBad.as",
-      "id": 46,
+      "id": 48,
       "name": "i",
-      "binding": 40,
+      "binding": 42,
       "declared": {
         "kind": {
           "Named": {
@@ -513,9 +513,9 @@
     },
     {
       "file": "mutation/cases/mu-as-include-bad/MuAsIncludeBad.as",
-      "id": 50,
+      "id": 52,
       "name": "count",
-      "binding": 12,
+      "binding": 14,
       "declared": {
         "kind": {
           "Named": {
@@ -544,9 +544,9 @@
     },
     {
       "file": "mutation/cases/mu-as-include-bad/MuAsIncludeBad.as",
-      "id": 51,
+      "id": 53,
       "name": "i",
-      "binding": 40,
+      "binding": 42,
       "declared": {
         "kind": {
           "Named": {
@@ -575,9 +575,9 @@
     },
     {
       "file": "mutation/cases/mu-as-include-bad/MuAsIncludeBad.as",
-      "id": 54,
+      "id": 56,
       "name": "count",
-      "binding": 12,
+      "binding": 14,
       "declared": {
         "kind": {
           "Named": {
@@ -606,9 +606,9 @@
     },
     {
       "file": "mutation/cases/mu-as-include-bad/MuAsIncludeBad.as",
-      "id": 55,
+      "id": 57,
       "name": "b",
-      "binding": 17,
+      "binding": 19,
       "declared": {
         "kind": {
           "Named": {

@@ -103,7 +103,7 @@
   "ident_uses": [
     {
       "file": "builtin_errors/encodeURI.as",
-      "id": 9,
+      "id": 11,
       "name": "encodeURI",
       "binding": null,
       "declared": null,

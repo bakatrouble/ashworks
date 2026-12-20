@@ -135,7 +135,7 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-v-e4x-02/As3ve4x02.as",
-      "id": 13,
+      "id": 16,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -149,9 +149,9 @@
     },
     {
       "file": "as3/cases/as3-v-e4x-02/As3ve4x02.as",
-      "id": 17,
+      "id": 20,
       "name": "x",
-      "binding": 9,
+      "binding": 12,
       "declared": {
         "kind": {
           "Named": {

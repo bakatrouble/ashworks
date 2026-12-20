@@ -231,7 +231,7 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-w-except-00/As3wexcept00.as",
-      "id": 9,
+      "id": 12,
       "name": "Custom1",
       "binding": null,
       "declared": null,
@@ -245,7 +245,7 @@
     },
     {
       "file": "as3/cases/as3-w-except-00/As3wexcept00.as",
-      "id": 15,
+      "id": 19,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -259,9 +259,9 @@
     },
     {
       "file": "as3/cases/as3-w-except-00/As3wexcept00.as",
-      "id": 18,
+      "id": 22,
       "name": "e",
-      "binding": 11,
+      "binding": 15,
       "declared": {
         "kind": {
           "Named": {
@@ -290,7 +290,7 @@
     },
     {
       "file": "as3/cases/as3-w-except-00/As3wexcept00.as",
-      "id": 23,
+      "id": 28,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -304,9 +304,9 @@
     },
     {
       "file": "as3/cases/as3-w-except-00/As3wexcept00.as",
-      "id": 27,
+      "id": 32,
       "name": "e",
-      "binding": 19,
+      "binding": 24,
       "declared": {
         "kind": {
           "Named": {
@@ -335,7 +335,7 @@
     },
     {
       "file": "as3/cases/as3-w-except-00/As3wexcept00.as",
-      "id": 31,
+      "id": 36,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -349,7 +349,7 @@
     },
     {
       "file": "as3/cases/as3-w-except-00/As3wexcept00.as",
-      "id": 35,
+      "id": 40,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -363,7 +363,7 @@
     },
     {
       "file": "as3/cases/as3-w-except-00/As3wexcept00.as",
-      "id": 38,
+      "id": 43,
       "name": "Stack1",
       "binding": null,
       "declared": null,

@@ -622,9 +622,9 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
-      "id": 104,
+      "id": 107,
       "name": "A",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -653,9 +653,9 @@
     },
     {
       "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
-      "id": 105,
+      "id": 108,
       "name": "E",
-      "binding": 62,
+      "binding": 65,
       "declared": {
         "kind": {
           "Named": {
@@ -684,9 +684,9 @@
     },
     {
       "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
-      "id": 106,
+      "id": 109,
       "name": "F",
-      "binding": 70,
+      "binding": 73,
       "declared": {
         "kind": {
           "Named": {
@@ -715,9 +715,9 @@
     },
     {
       "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
-      "id": 107,
+      "id": 110,
       "name": "G",
-      "binding": 82,
+      "binding": 85,
       "declared": {
         "kind": {
           "Named": {
@@ -746,7 +746,7 @@
     },
     {
       "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
-      "id": 126,
+      "id": 129,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -760,9 +760,9 @@
     },
     {
       "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
-      "id": 138,
+      "id": 141,
       "name": "A",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -791,9 +791,9 @@
     },
     {
       "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
-      "id": 139,
+      "id": 142,
       "name": "B",
-      "binding": 21,
+      "binding": 24,
       "declared": {
         "kind": {
           "Named": {
@@ -822,9 +822,9 @@
     },
     {
       "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
-      "id": 140,
+      "id": 143,
       "name": "C",
-      "binding": 34,
+      "binding": 37,
       "declared": {
         "kind": {
           "Named": {
@@ -853,9 +853,9 @@
     },
     {
       "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
-      "id": 141,
+      "id": 144,
       "name": "D",
-      "binding": 44,
+      "binding": 47,
       "declared": {
         "kind": {
           "Named": {
@@ -884,9 +884,9 @@
     },
     {
       "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
-      "id": 142,
+      "id": 145,
       "name": "E",
-      "binding": 62,
+      "binding": 65,
       "declared": {
         "kind": {
           "Named": {
@@ -915,9 +915,9 @@
     },
     {
       "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
-      "id": 143,
+      "id": 146,
       "name": "F",
-      "binding": 70,
+      "binding": 73,
       "declared": {
         "kind": {
           "Named": {
@@ -946,9 +946,9 @@
     },
     {
       "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
-      "id": 144,
+      "id": 147,
       "name": "G",
-      "binding": 82,
+      "binding": 85,
       "declared": {
         "kind": {
           "Named": {
@@ -977,9 +977,9 @@
     },
     {
       "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
-      "id": 145,
+      "id": 148,
       "name": "H",
-      "binding": 93,
+      "binding": 96,
       "declared": {
         "kind": {
           "Named": {
@@ -1008,9 +1008,9 @@
     },
     {
       "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
-      "id": 146,
+      "id": 149,
       "name": "K",
-      "binding": 100,
+      "binding": 103,
       "declared": {
         "kind": {
           "Named": {
@@ -1039,9 +1039,9 @@
     },
     {
       "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
-      "id": 148,
+      "id": 151,
       "name": "AA",
-      "binding": 110,
+      "binding": 113,
       "declared": {
         "kind": {
           "Named": {
@@ -1070,9 +1070,9 @@
     },
     {
       "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
-      "id": 150,
+      "id": 153,
       "name": "OO",
-      "binding": 117,
+      "binding": 120,
       "declared": {
         "kind": {
           "Named": {
@@ -1101,9 +1101,9 @@
     },
     {
       "file": "as3/cases/as3-y-constbig-00/As3yconstbig00.as",
-      "id": 152,
+      "id": 155,
       "name": "XX",
-      "binding": 122,
+      "binding": 125,
       "declared": {
         "kind": {
           "Named": {

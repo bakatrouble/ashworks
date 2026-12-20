@@ -124,7 +124,7 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-i-undef-var-00/As3iundefvar00.as",
-      "id": 8,
+      "id": 11,
       "name": "noSuchVar100",
       "binding": null,
       "declared": null,
@@ -138,7 +138,7 @@
     },
     {
       "file": "as3/cases/as3-i-undef-var-00/As3iundefvar00.as",
-      "id": 11,
+      "id": 14,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -152,9 +152,9 @@
     },
     {
       "file": "as3/cases/as3-i-undef-var-00/As3iundefvar00.as",
-      "id": 12,
+      "id": 15,
       "name": "x",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {

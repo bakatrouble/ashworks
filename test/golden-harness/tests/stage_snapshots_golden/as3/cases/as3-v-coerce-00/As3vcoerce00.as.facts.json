@@ -414,7 +414,7 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-v-coerce-00/As3vcoerce00.as",
-      "id": 13,
+      "id": 16,
       "name": "int",
       "binding": null,
       "declared": null,
@@ -428,9 +428,9 @@
     },
     {
       "file": "as3/cases/as3-v-coerce-00/As3vcoerce00.as",
-      "id": 14,
+      "id": 17,
       "name": "o",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -459,7 +459,7 @@
     },
     {
       "file": "as3/cases/as3-v-coerce-00/As3vcoerce00.as",
-      "id": 19,
+      "id": 22,
       "name": "Number",
       "binding": null,
       "declared": null,
@@ -473,9 +473,9 @@
     },
     {
       "file": "as3/cases/as3-v-coerce-00/As3vcoerce00.as",
-      "id": 20,
+      "id": 23,
       "name": "o",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -504,7 +504,7 @@
     },
     {
       "file": "as3/cases/as3-v-coerce-00/As3vcoerce00.as",
-      "id": 25,
+      "id": 28,
       "name": "String",
       "binding": null,
       "declared": null,
@@ -518,9 +518,9 @@
     },
     {
       "file": "as3/cases/as3-v-coerce-00/As3vcoerce00.as",
-      "id": 26,
+      "id": 29,
       "name": "i",
-      "binding": 11,
+      "binding": 14,
       "declared": {
         "kind": {
           "Named": {
@@ -549,7 +549,7 @@
     },
     {
       "file": "as3/cases/as3-v-coerce-00/As3vcoerce00.as",
-      "id": 31,
+      "id": 34,
       "name": "Boolean",
       "binding": null,
       "declared": null,
@@ -563,9 +563,9 @@
     },
     {
       "file": "as3/cases/as3-v-coerce-00/As3vcoerce00.as",
-      "id": 32,
+      "id": 35,
       "name": "o",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -594,7 +594,7 @@
     },
     {
       "file": "as3/cases/as3-v-coerce-00/As3vcoerce00.as",
-      "id": 40,
+      "id": 43,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -608,9 +608,9 @@
     },
     {
       "file": "as3/cases/as3-v-coerce-00/As3vcoerce00.as",
-      "id": 49,
+      "id": 52,
       "name": "i",
-      "binding": 11,
+      "binding": 14,
       "declared": {
         "kind": {
           "Named": {
@@ -639,9 +639,9 @@
     },
     {
       "file": "as3/cases/as3-v-coerce-00/As3vcoerce00.as",
-      "id": 51,
+      "id": 54,
       "name": "n",
-      "binding": 17,
+      "binding": 20,
       "declared": {
         "kind": {
           "Named": {
@@ -670,9 +670,9 @@
     },
     {
       "file": "as3/cases/as3-v-coerce-00/As3vcoerce00.as",
-      "id": 53,
+      "id": 56,
       "name": "s",
-      "binding": 23,
+      "binding": 26,
       "declared": {
         "kind": {
           "Named": {
@@ -701,9 +701,9 @@
     },
     {
       "file": "as3/cases/as3-v-coerce-00/As3vcoerce00.as",
-      "id": 55,
+      "id": 58,
       "name": "b",
-      "binding": 29,
+      "binding": 32,
       "declared": {
         "kind": {
           "Named": {
@@ -732,9 +732,9 @@
     },
     {
       "file": "as3/cases/as3-v-coerce-00/As3vcoerce00.as",
-      "id": 59,
+      "id": 62,
       "name": "sp",
-      "binding": 35,
+      "binding": 38,
       "declared": {
         "kind": {
           "Named": {

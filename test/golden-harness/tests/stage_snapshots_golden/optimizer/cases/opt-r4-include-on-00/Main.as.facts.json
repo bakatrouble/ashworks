@@ -73,7 +73,7 @@
   "ident_uses": [
     {
       "file": "optimizer/cases/opt-r4-include-on-00/Main.as",
-      "id": 8,
+      "id": 11,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -87,7 +87,7 @@
     },
     {
       "file": "optimizer/cases/opt-r4-include-on-00/Main.as",
-      "id": 9,
+      "id": 12,
       "name": "included",
       "binding": null,
       "declared": null,

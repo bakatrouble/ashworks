@@ -119,7 +119,7 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-v-try-01/As3vtry01.as",
-      "id": 14,
+      "id": 17,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -133,7 +133,7 @@
     },
     {
       "file": "as3/cases/as3-v-try-01/As3vtry01.as",
-      "id": 20,
+      "id": 24,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -147,9 +147,9 @@
     },
     {
       "file": "as3/cases/as3-v-try-01/As3vtry01.as",
-      "id": 23,
+      "id": 27,
       "name": "e",
-      "binding": 16,
+      "binding": 20,
       "declared": null,
       "site": "Catch",
       "span": {

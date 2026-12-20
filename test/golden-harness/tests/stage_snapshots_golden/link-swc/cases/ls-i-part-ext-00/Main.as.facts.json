@@ -271,7 +271,7 @@
   "ident_uses": [
     {
       "file": "link-swc/cases/ls-i-part-ext-00/Main.as",
-      "id": 9,
+      "id": 13,
       "name": "Foo",
       "binding": null,
       "declared": null,
@@ -285,7 +285,7 @@
     },
     {
       "file": "link-swc/cases/ls-i-part-ext-00/Main.as",
-      "id": 14,
+      "id": 18,
       "name": "Bar",
       "binding": null,
       "declared": null,
@@ -299,7 +299,7 @@
     },
     {
       "file": "link-swc/cases/ls-i-part-ext-00/Main.as",
-      "id": 17,
+      "id": 21,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -313,9 +313,9 @@
     },
     {
       "file": "link-swc/cases/ls-i-part-ext-00/Main.as",
-      "id": 21,
+      "id": 25,
       "name": "f",
-      "binding": 7,
+      "binding": 11,
       "declared": {
         "kind": {
           "Named": {
@@ -344,9 +344,9 @@
     },
     {
       "file": "link-swc/cases/ls-i-part-ext-00/Main.as",
-      "id": 25,
+      "id": 29,
       "name": "b",
-      "binding": 12,
+      "binding": 16,
       "declared": {
         "kind": {
           "Named": {

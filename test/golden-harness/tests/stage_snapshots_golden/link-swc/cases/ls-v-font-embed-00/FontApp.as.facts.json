@@ -167,7 +167,7 @@
   "ident_uses": [
     {
       "file": "link-swc/cases/ls-v-font-embed-00/FontApp.as",
-      "id": 11,
+      "id": 14,
       "name": "Font",
       "binding": null,
       "declared": null,
@@ -181,9 +181,9 @@
     },
     {
       "file": "link-swc/cases/ls-v-font-embed-00/FontApp.as",
-      "id": 12,
+      "id": 15,
       "name": "MyFontCls",
-      "binding": 5,
+      "binding": 8,
       "declared": {
         "kind": {
           "Named": {
@@ -212,7 +212,7 @@
     },
     {
       "file": "link-swc/cases/ls-v-font-embed-00/FontApp.as",
-      "id": 15,
+      "id": 18,
       "name": "trace",
       "binding": null,
       "declared": null,

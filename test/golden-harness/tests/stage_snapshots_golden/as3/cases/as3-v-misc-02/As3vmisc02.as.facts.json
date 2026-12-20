@@ -73,7 +73,7 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-v-misc-02/As3vmisc02.as",
-      "id": 10,
+      "id": 13,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -87,7 +87,7 @@
     },
     {
       "file": "as3/cases/as3-v-misc-02/As3vmisc02.as",
-      "id": 13,
+      "id": 16,
       "name": "x",
       "binding": null,
       "declared": null,
@@ -101,7 +101,7 @@
     },
     {
       "file": "as3/cases/as3-v-misc-02/As3vmisc02.as",
-      "id": 15,
+      "id": 18,
       "name": "y",
       "binding": null,
       "declared": null,

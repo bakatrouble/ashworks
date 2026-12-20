@@ -434,9 +434,9 @@
   "ident_uses": [
     {
       "file": "mutation/cases/mu-as-deprecated/MuAsDeprecated.as",
-      "id": 27,
+      "id": 30,
       "name": "doc",
-      "binding": 10,
+      "binding": 13,
       "declared": {
         "kind": {
           "Named": {
@@ -465,9 +465,9 @@
     },
     {
       "file": "mutation/cases/mu-as-deprecated/MuAsDeprecated.as",
-      "id": 34,
+      "id": 37,
       "name": "out",
-      "binding": 24,
+      "binding": 27,
       "declared": {
         "kind": {
           "Named": {
@@ -496,7 +496,7 @@
     },
     {
       "file": "mutation/cases/mu-as-deprecated/MuAsDeprecated.as",
-      "id": 39,
+      "id": 43,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -510,7 +510,7 @@
     },
     {
       "file": "mutation/cases/mu-as-deprecated/MuAsDeprecated.as",
-      "id": 41,
+      "id": 45,
       "name": "getTimer",
       "binding": null,
       "declared": null,
@@ -524,7 +524,7 @@
     },
     {
       "file": "mutation/cases/mu-as-deprecated/MuAsDeprecated.as",
-      "id": 47,
+      "id": 51,
       "name": "trace",
       "binding": null,
       "declared": null,

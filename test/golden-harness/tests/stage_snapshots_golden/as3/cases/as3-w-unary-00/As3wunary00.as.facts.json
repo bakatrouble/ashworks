@@ -502,9 +502,9 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-w-unary-00/As3wunary00.as",
-      "id": 14,
+      "id": 17,
       "name": "o",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -533,9 +533,9 @@
     },
     {
       "file": "as3/cases/as3-w-unary-00/As3wunary00.as",
-      "id": 26,
+      "id": 29,
       "name": "o",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -564,9 +564,9 @@
     },
     {
       "file": "as3/cases/as3-w-unary-00/As3wunary00.as",
-      "id": 32,
+      "id": 35,
       "name": "o",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -595,9 +595,9 @@
     },
     {
       "file": "as3/cases/as3-w-unary-00/As3wunary00.as",
-      "id": 38,
+      "id": 41,
       "name": "o",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -626,9 +626,9 @@
     },
     {
       "file": "as3/cases/as3-w-unary-00/As3wunary00.as",
-      "id": 44,
+      "id": 47,
       "name": "o",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -657,9 +657,9 @@
     },
     {
       "file": "as3/cases/as3-w-unary-00/As3wunary00.as",
-      "id": 50,
+      "id": 53,
       "name": "o",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -688,9 +688,9 @@
     },
     {
       "file": "as3/cases/as3-w-unary-00/As3wunary00.as",
-      "id": 56,
+      "id": 59,
       "name": "o",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -719,9 +719,9 @@
     },
     {
       "file": "as3/cases/as3-w-unary-00/As3wunary00.as",
-      "id": 62,
+      "id": 65,
       "name": "o",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -750,7 +750,7 @@
     },
     {
       "file": "as3/cases/as3-w-unary-00/As3wunary00.as",
-      "id": 65,
+      "id": 68,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -764,9 +764,9 @@
     },
     {
       "file": "as3/cases/as3-w-unary-00/As3wunary00.as",
-      "id": 76,
+      "id": 79,
       "name": "t1",
-      "binding": 12,
+      "binding": 15,
       "declared": {
         "kind": {
           "Named": {
@@ -795,9 +795,9 @@
     },
     {
       "file": "as3/cases/as3-w-unary-00/As3wunary00.as",
-      "id": 78,
+      "id": 81,
       "name": "t2",
-      "binding": 17,
+      "binding": 20,
       "declared": {
         "kind": {
           "Named": {
@@ -826,9 +826,9 @@
     },
     {
       "file": "as3/cases/as3-w-unary-00/As3wunary00.as",
-      "id": 80,
+      "id": 83,
       "name": "u",
-      "binding": 23,
+      "binding": 26,
       "declared": {
         "kind": {
           "Named": {
@@ -857,9 +857,9 @@
     },
     {
       "file": "as3/cases/as3-w-unary-00/As3wunary00.as",
-      "id": 82,
+      "id": 85,
       "name": "pre",
-      "binding": 53,
+      "binding": 56,
       "declared": {
         "kind": {
           "Named": {
@@ -888,9 +888,9 @@
     },
     {
       "file": "as3/cases/as3-w-unary-00/As3wunary00.as",
-      "id": 84,
+      "id": 87,
       "name": "post",
-      "binding": 59,
+      "binding": 62,
       "declared": {
         "kind": {
           "Named": {
@@ -919,7 +919,7 @@
     },
     {
       "file": "as3/cases/as3-w-unary-00/As3wunary00.as",
-      "id": 88,
+      "id": 91,
       "name": "vv",
       "binding": null,
       "declared": null,
@@ -933,7 +933,7 @@
     },
     {
       "file": "as3/cases/as3-w-unary-00/As3wunary00.as",
-      "id": 89,
+      "id": 92,
       "name": "undefined",
       "binding": null,
       "declared": null,

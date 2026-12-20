@@ -139,7 +139,7 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-z-noreturn-00/As3znoreturn00.as",
-      "id": 10,
+      "id": 13,
       "name": "NoRet300",
       "binding": null,
       "declared": null,
@@ -153,7 +153,7 @@
     },
     {
       "file": "as3/cases/as3-z-noreturn-00/As3znoreturn00.as",
-      "id": 13,
+      "id": 16,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -167,9 +167,9 @@
     },
     {
       "file": "as3/cases/as3-z-noreturn-00/As3znoreturn00.as",
-      "id": 14,
+      "id": 17,
       "name": "r",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {

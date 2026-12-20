@@ -216,9 +216,9 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-w-flow-00/As3wflow00.as",
-      "id": 13,
+      "id": 16,
       "name": "w",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -247,9 +247,9 @@
     },
     {
       "file": "as3/cases/as3-w-flow-00/As3wflow00.as",
-      "id": 16,
+      "id": 19,
       "name": "w",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -278,9 +278,9 @@
     },
     {
       "file": "as3/cases/as3-w-flow-00/As3wflow00.as",
-      "id": 20,
+      "id": 23,
       "name": "w",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -309,9 +309,9 @@
     },
     {
       "file": "as3/cases/as3-w-flow-00/As3wflow00.as",
-      "id": 28,
+      "id": 31,
       "name": "t",
-      "binding": 24,
+      "binding": 27,
       "declared": {
         "kind": {
           "Named": {
@@ -340,9 +340,9 @@
     },
     {
       "file": "as3/cases/as3-w-flow-00/As3wflow00.as",
-      "id": 33,
+      "id": 36,
       "name": "t",
-      "binding": 24,
+      "binding": 27,
       "declared": {
         "kind": {
           "Named": {
@@ -371,9 +371,9 @@
     },
     {
       "file": "as3/cases/as3-w-flow-00/As3wflow00.as",
-      "id": 42,
+      "id": 45,
       "name": "c",
-      "binding": 36,
+      "binding": 39,
       "declared": {
         "kind": {
           "Named": {
@@ -402,9 +402,9 @@
     },
     {
       "file": "as3/cases/as3-w-flow-00/As3wflow00.as",
-      "id": 45,
+      "id": 48,
       "name": "c",
-      "binding": 36,
+      "binding": 39,
       "declared": {
         "kind": {
           "Named": {
@@ -433,7 +433,7 @@
     },
     {
       "file": "as3/cases/as3-w-flow-00/As3wflow00.as",
-      "id": 50,
+      "id": 53,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -447,9 +447,9 @@
     },
     {
       "file": "as3/cases/as3-w-flow-00/As3wflow00.as",
-      "id": 55,
+      "id": 58,
       "name": "w",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -478,9 +478,9 @@
     },
     {
       "file": "as3/cases/as3-w-flow-00/As3wflow00.as",
-      "id": 57,
+      "id": 60,
       "name": "t",
-      "binding": 24,
+      "binding": 27,
       "declared": {
         "kind": {
           "Named": {
@@ -509,9 +509,9 @@
     },
     {
       "file": "as3/cases/as3-w-flow-00/As3wflow00.as",
-      "id": 59,
+      "id": 62,
       "name": "c",
-      "binding": 36,
+      "binding": 39,
       "declared": {
         "kind": {
           "Named": {

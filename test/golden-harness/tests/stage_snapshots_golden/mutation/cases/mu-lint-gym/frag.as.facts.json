@@ -10,7 +10,7 @@
   "ident_uses": [
     {
       "file": "mutation/cases/mu-lint-gym/frag.as",
-      "id": 3,
+      "id": 4,
       "name": "s",
       "binding": null,
       "declared": null,

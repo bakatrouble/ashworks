@@ -12,6 +12,15 @@
 //! golden-harness --test stage_snapshots`. Bless rewrites the
 //! tier's files and prunes snapshots whose source disappeared.
 //!
+//! Rebless record (widened NodeIds — program/package/import/case/
+//! catch/interface-method now numbered — plus the interface
+//! get/set Attrs dedupe): facts id shifts verified as one
+//! consistent renumbering per file (161 files byte-identical after
+//! id remap); ast shifts are the new interface-method Debug fields
+//! only (5 further files); the one remaining content change in
+//! both tiers is IBase's accessor Attrs words (get/set are no
+//! longer synthesized into `Attrs`).
+//!
 //! Scoped run: `cargo nextest run -p golden-harness --test
 //! stage_snapshots` (pure in-process lex/parse/resolve; no
 //! reference SDK, no compiler binary).

@@ -153,9 +153,9 @@
   "ident_uses": [
     {
       "file": "link-swc/assets/libNs/com/acme/NsApi.as",
-      "id": 15,
+      "id": 17,
       "name": "tag",
-      "binding": 5,
+      "binding": 7,
       "declared": {
         "kind": {
           "Named": {
@@ -184,9 +184,9 @@
     },
     {
       "file": "link-swc/assets/libNs/com/acme/NsApi.as",
-      "id": 17,
+      "id": 19,
       "name": "s",
-      "binding": 11,
+      "binding": 13,
       "declared": {
         "kind": {
           "Named": {

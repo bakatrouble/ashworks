@@ -1567,9 +1567,9 @@
   "ident_uses": [
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 42,
+      "id": 45,
       "name": "dup",
-      "binding": 40,
+      "binding": 43,
       "declared": {
         "kind": {
           "Named": {
@@ -1598,9 +1598,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 45,
+      "id": 48,
       "name": "go",
-      "binding": 27,
+      "binding": 30,
       "declared": null,
       "site": "Member",
       "span": {
@@ -1612,9 +1612,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 53,
+      "id": 56,
       "name": "dyn",
-      "binding": 48,
+      "binding": 51,
       "declared": {
         "kind": {
           "Named": {
@@ -1643,9 +1643,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 58,
+      "id": 61,
       "name": "s",
-      "binding": 32,
+      "binding": 35,
       "declared": {
         "kind": {
           "Named": {
@@ -1674,9 +1674,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 82,
+      "id": 85,
       "name": "w",
-      "binding": 78,
+      "binding": 81,
       "declared": {
         "kind": {
           "Named": {
@@ -1705,9 +1705,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 87,
+      "id": 90,
       "name": "w",
-      "binding": 78,
+      "binding": 81,
       "declared": {
         "kind": {
           "Named": {
@@ -1736,9 +1736,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 90,
+      "id": 93,
       "name": "w",
-      "binding": 78,
+      "binding": 81,
       "declared": {
         "kind": {
           "Named": {
@@ -1767,9 +1767,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 98,
+      "id": 101,
       "name": "w",
-      "binding": 78,
+      "binding": 81,
       "declared": {
         "kind": {
           "Named": {
@@ -1798,9 +1798,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 100,
+      "id": 103,
       "name": "w",
-      "binding": 78,
+      "binding": 81,
       "declared": {
         "kind": {
           "Named": {
@@ -1829,9 +1829,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 105,
+      "id": 108,
       "name": "rest",
-      "binding": 29,
+      "binding": 32,
       "declared": null,
       "site": "Param",
       "span": {
@@ -1843,9 +1843,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 109,
+      "id": 112,
       "name": "s",
-      "binding": 32,
+      "binding": 35,
       "declared": {
         "kind": {
           "Named": {
@@ -1874,7 +1874,7 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 110,
+      "id": 113,
       "name": "r",
       "binding": null,
       "declared": null,
@@ -1888,7 +1888,7 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 115,
+      "id": 118,
       "name": "Error",
       "binding": null,
       "declared": null,
@@ -1902,9 +1902,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 121,
+      "id": 125,
       "name": "s",
-      "binding": 32,
+      "binding": 35,
       "declared": {
         "kind": {
           "Named": {
@@ -1933,9 +1933,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 123,
+      "id": 127,
       "name": "e",
-      "binding": 117,
+      "binding": 121,
       "declared": {
         "kind": {
           "Named": {
@@ -1964,9 +1964,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 127,
+      "id": 131,
       "name": "s",
-      "binding": 32,
+      "binding": 35,
       "declared": {
         "kind": {
           "Named": {
@@ -1995,9 +1995,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 134,
+      "id": 138,
       "name": "doc",
-      "binding": 17,
+      "binding": 20,
       "declared": {
         "kind": {
           "Named": {
@@ -2026,9 +2026,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 142,
+      "id": 146,
       "name": "doc",
-      "binding": 17,
+      "binding": 20,
       "declared": {
         "kind": {
           "Named": {
@@ -2057,7 +2057,7 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 145,
+      "id": 149,
       "name": "Namespace",
       "binding": null,
       "declared": null,
@@ -2071,7 +2071,7 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 151,
+      "id": 155,
       "name": "QName",
       "binding": null,
       "declared": null,
@@ -2085,7 +2085,7 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 157,
+      "id": 161,
       "name": "NS1",
       "binding": null,
       "declared": null,
@@ -2099,9 +2099,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 163,
+      "id": 167,
       "name": "s",
-      "binding": 32,
+      "binding": 35,
       "declared": {
         "kind": {
           "Named": {
@@ -2130,9 +2130,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 171,
+      "id": 175,
       "name": "i",
-      "binding": 168,
+      "binding": 172,
       "declared": {
         "kind": {
           "Named": {
@@ -2161,9 +2161,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 174,
+      "id": 178,
       "name": "i",
-      "binding": 168,
+      "binding": 172,
       "declared": {
         "kind": {
           "Named": {
@@ -2192,9 +2192,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 177,
+      "id": 181,
       "name": "i",
-      "binding": 168,
+      "binding": 172,
       "declared": {
         "kind": {
           "Named": {
@@ -2223,9 +2223,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 190,
+      "id": 194,
       "name": "n",
-      "binding": 28,
+      "binding": 31,
       "declared": {
         "kind": {
           "Named": {
@@ -2254,9 +2254,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 195,
+      "id": 199,
       "name": "n",
-      "binding": 28,
+      "binding": 31,
       "declared": {
         "kind": {
           "Named": {
@@ -2285,9 +2285,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 202,
+      "id": 206,
       "name": "n",
-      "binding": 28,
+      "binding": 31,
       "declared": {
         "kind": {
           "Named": {
@@ -2316,9 +2316,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 214,
+      "id": 218,
       "name": "n",
-      "binding": 28,
+      "binding": 31,
       "declared": {
         "kind": {
           "Named": {
@@ -2347,9 +2347,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 218,
+      "id": 222,
       "name": "n",
-      "binding": 28,
+      "binding": 31,
       "declared": {
         "kind": {
           "Named": {
@@ -2378,9 +2378,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 229,
+      "id": 233,
       "name": "n",
-      "binding": 28,
+      "binding": 31,
       "declared": {
         "kind": {
           "Named": {
@@ -2409,9 +2409,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 233,
+      "id": 237,
       "name": "n",
-      "binding": 28,
+      "binding": 31,
       "declared": {
         "kind": {
           "Named": {
@@ -2440,9 +2440,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 238,
+      "id": 242,
       "name": "n",
-      "binding": 28,
+      "binding": 31,
       "declared": {
         "kind": {
           "Named": {
@@ -2471,9 +2471,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 247,
+      "id": 251,
       "name": "n",
-      "binding": 28,
+      "binding": 31,
       "declared": {
         "kind": {
           "Named": {
@@ -2502,9 +2502,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 251,
+      "id": 255,
       "name": "n",
-      "binding": 28,
+      "binding": 31,
       "declared": {
         "kind": {
           "Named": {
@@ -2533,9 +2533,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 256,
+      "id": 260,
       "name": "n",
-      "binding": 28,
+      "binding": 31,
       "declared": {
         "kind": {
           "Named": {
@@ -2564,9 +2564,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 258,
+      "id": 262,
       "name": "n",
-      "binding": 28,
+      "binding": 31,
       "declared": {
         "kind": {
           "Named": {
@@ -2595,9 +2595,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 269,
+      "id": 273,
       "name": "n",
-      "binding": 28,
+      "binding": 31,
       "declared": {
         "kind": {
           "Named": {
@@ -2626,7 +2626,7 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 284,
+      "id": 288,
       "name": "getTimer",
       "binding": null,
       "declared": null,
@@ -2640,9 +2640,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 287,
+      "id": 291,
       "name": "s",
-      "binding": 32,
+      "binding": 35,
       "declared": {
         "kind": {
           "Named": {
@@ -2671,9 +2671,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 303,
+      "id": 307,
       "name": "old",
-      "binding": 20,
+      "binding": 23,
       "declared": null,
       "site": "Member",
       "span": {
@@ -2685,9 +2685,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 308,
+      "id": 312,
       "name": "s",
-      "binding": 32,
+      "binding": 35,
       "declared": {
         "kind": {
           "Named": {
@@ -2716,9 +2716,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 309,
+      "id": 313,
       "name": "nsv",
-      "binding": 6,
+      "binding": 9,
       "declared": {
         "kind": {
           "Named": {
@@ -2747,9 +2747,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 334,
+      "id": 338,
       "name": "s",
-      "binding": 32,
+      "binding": 35,
       "declared": {
         "kind": {
           "Named": {
@@ -2778,9 +2778,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 335,
+      "id": 339,
       "name": "dup",
-      "binding": 40,
+      "binding": 43,
       "declared": {
         "kind": {
           "Named": {
@@ -2809,7 +2809,7 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 336,
+      "id": 340,
       "name": "p",
       "binding": null,
       "declared": null,
@@ -2823,7 +2823,7 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 337,
+      "id": 341,
       "name": "pl",
       "binding": null,
       "declared": null,
@@ -2837,7 +2837,7 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 338,
+      "id": 342,
       "name": "q",
       "binding": null,
       "declared": null,
@@ -2851,9 +2851,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 339,
+      "id": 343,
       "name": "ee",
-      "binding": 74,
+      "binding": 77,
       "declared": {
         "kind": {
           "Named": {
@@ -2882,9 +2882,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 340,
+      "id": 344,
       "name": "w",
-      "binding": 78,
+      "binding": 81,
       "declared": {
         "kind": {
           "Named": {
@@ -2913,9 +2913,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 341,
+      "id": 345,
       "name": "f",
-      "binding": 131,
+      "binding": 135,
       "declared": {
         "kind": {
           "Named": {
@@ -2944,7 +2944,7 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 342,
+      "id": 346,
       "name": "g",
       "binding": null,
       "declared": null,
@@ -2958,9 +2958,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 343,
+      "id": 347,
       "name": "h",
-      "binding": 149,
+      "binding": 153,
       "declared": {
         "kind": {
           "Named": {
@@ -2989,7 +2989,7 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 344,
+      "id": 348,
       "name": "qi",
       "binding": null,
       "declared": null,
@@ -3003,7 +3003,7 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 345,
+      "id": 349,
       "name": "u",
       "binding": null,
       "declared": null,
@@ -3017,7 +3017,7 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 346,
+      "id": 350,
       "name": "v",
       "binding": null,
       "declared": null,
@@ -3031,7 +3031,7 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 347,
+      "id": 351,
       "name": "t",
       "binding": null,
       "declared": null,
@@ -3045,7 +3045,7 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 348,
+      "id": 352,
       "name": "bin",
       "binding": null,
       "declared": null,
@@ -3059,7 +3059,7 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 349,
+      "id": 353,
       "name": "cmp",
       "binding": null,
       "declared": null,
@@ -3073,7 +3073,7 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 350,
+      "id": 354,
       "name": "bits",
       "binding": null,
       "declared": null,
@@ -3087,7 +3087,7 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 351,
+      "id": 355,
       "name": "inst",
       "binding": null,
       "declared": null,
@@ -3101,7 +3101,7 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 352,
+      "id": 356,
       "name": "coer",
       "binding": null,
       "declared": null,
@@ -3115,7 +3115,7 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 353,
+      "id": 357,
       "name": "sup",
       "binding": null,
       "declared": null,
@@ -3129,9 +3129,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 354,
+      "id": 358,
       "name": "vec",
-      "binding": 10,
+      "binding": 13,
       "declared": {
         "kind": {
           "Apply": {
@@ -3193,9 +3193,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 356,
+      "id": 360,
       "name": "re",
-      "binding": 278,
+      "binding": 282,
       "declared": {
         "kind": {
           "Named": {
@@ -3224,9 +3224,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 357,
+      "id": 361,
       "name": "tm",
-      "binding": 282,
+      "binding": 286,
       "declared": {
         "kind": {
           "Named": {
@@ -3255,9 +3255,9 @@
     },
     {
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
-      "id": 358,
+      "id": 362,
       "name": "box",
-      "binding": 184,
+      "binding": 188,
       "declared": {
         "kind": {
           "Named": {

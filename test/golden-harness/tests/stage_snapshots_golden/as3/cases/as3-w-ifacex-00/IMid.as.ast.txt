@@ -14,13 +14,17 @@ Program {
                                 bases: [TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("IBase"))] }), nullable: false, span: Span { offset: 40, len: 6, line: 2, column: 31 } }],
                                 members: [
                                     Method {
+                                        id: NodeId(5),
                                         attrs: Attrs { modifiers: Modifiers(0), namespace: None, other: [], words: [] },
                                         metadata: [],
                                         name: Some(Symbol("getName")),
                                         name_span: Some(Span { offset: 57, len: 7, line: 3, column: 10 }),
                                         sig: FunctionSig { params: [], return_type: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("String"))] }), nullable: false, span: Span { offset: 67, len: 6, line: 3, column: 20 } }), no_return_span: None },
+                                        is_getter: false,
+                                        is_setter: false,
                                     },
                                     Method {
+                                        id: NodeId(6),
                                         attrs: Attrs { modifiers: Modifiers(0), namespace: None, other: [], words: [] },
                                         metadata: [],
                                         name: Some(Symbol("setName")),
@@ -38,6 +42,8 @@ Program {
                                             return_type: Some(TypeRef { kind: Void, nullable: false, span: Span { offset: 102, len: 4, line: 4, column: 28 } }),
                                             no_return_span: None,
                                         },
+                                        is_getter: false,
+                                        is_setter: false,
                                     },
                                 ],
                                 span: Span { offset: 17, len: 9, line: 2, column: 8 },

@@ -73,7 +73,7 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-x-include-missing-00/As3xincludemissing00.as",
-      "id": 8,
+      "id": 11,
       "name": "trace",
       "binding": null,
       "declared": null,

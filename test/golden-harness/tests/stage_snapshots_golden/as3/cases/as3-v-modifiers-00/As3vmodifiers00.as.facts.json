@@ -203,7 +203,7 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-v-modifiers-00/As3vmodifiers00.as",
-      "id": 9,
+      "id": 12,
       "name": "D",
       "binding": null,
       "declared": null,
@@ -217,9 +217,9 @@
     },
     {
       "file": "as3/cases/as3-v-modifiers-00/As3vmodifiers00.as",
-      "id": 13,
+      "id": 16,
       "name": "d",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -248,7 +248,7 @@
     },
     {
       "file": "as3/cases/as3-v-modifiers-00/As3vmodifiers00.as",
-      "id": 17,
+      "id": 20,
       "name": "trace",
       "binding": null,
       "declared": null,
@@ -262,9 +262,9 @@
     },
     {
       "file": "as3/cases/as3-v-modifiers-00/As3vmodifiers00.as",
-      "id": 22,
+      "id": 25,
       "name": "d",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -293,9 +293,9 @@
     },
     {
       "file": "as3/cases/as3-v-modifiers-00/As3vmodifiers00.as",
-      "id": 25,
+      "id": 28,
       "name": "d",
-      "binding": 7,
+      "binding": 10,
       "declared": {
         "kind": {
           "Named": {
@@ -324,7 +324,7 @@
     },
     {
       "file": "as3/cases/as3-v-modifiers-00/As3vmodifiers00.as",
-      "id": 27,
+      "id": 30,
       "name": "D",
       "binding": null,
       "declared": null,

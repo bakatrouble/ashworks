@@ -87,9 +87,9 @@
   "ident_uses": [
     {
       "file": "as3/cases/as3-w-doccomments-00/Doc32.as",
-      "id": 8,
+      "id": 10,
       "name": "x",
-      "binding": 5,
+      "binding": 7,
       "declared": {
         "kind": {
           "Named": {
