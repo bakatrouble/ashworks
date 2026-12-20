@@ -140,6 +140,16 @@ pub fn stmt_assign_object_full(stmt: &Stmt) -> ExprRef {
             _ => any_expr(),
         },
         Stmt::Assign { target, .. } => target.clone(),
+        Stmt::TempDecl { index, .. } | Stmt::TempAssign { index, .. } => {
+            Expr::new(ExprKind::Temp {
+                index: *index,
+                value: None,
+                dup_src: false,
+                dup: false,
+                set: false,
+                declaration: false,
+            })
+        }
         _ => any_expr(),
     }
 }
@@ -157,14 +167,35 @@ pub fn stmt_assign_object_enum(stmt: &Stmt) -> ExprRef {
             target,
             init_property: false,
             ..
-        } if matches!(target.kind, ExprKind::Member { .. }) => target.clone(),
+        } if matches!(
+            target.kind,
+            ExprKind::Member { .. } | ExprKind::Local { .. }
+        ) =>
+        {
+            target.clone()
+        }
         _ => any_expr(),
     };
     match stmt {
         Stmt::AssignLocal { reg, .. } => set_local_object(stmt, *reg),
         Stmt::Expr(e) => from_expr(e),
-        Stmt::Assign { target, .. } if matches!(target.kind, ExprKind::Member { .. }) => {
+        Stmt::Assign { target, .. }
+            if matches!(
+                target.kind,
+                ExprKind::Member { .. } | ExprKind::Local { .. }
+            ) =>
+        {
             target.clone()
+        }
+        Stmt::TempDecl { index, .. } | Stmt::TempAssign { index, .. } => {
+            Expr::new(ExprKind::Temp {
+                index: *index,
+                value: None,
+                dup_src: false,
+                dup: false,
+                set: false,
+                declaration: false,
+            })
         }
         _ => any_expr(),
     }

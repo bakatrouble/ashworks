@@ -5,7 +5,7 @@
 //! gate).
 
 use super::final_process_avm2::{
-    Avm2FinalCtx, stmt_assign_object_enum, stmt_assign_value, strip_not_coerced,
+    Avm2FinalCtx, stmt_assign_object_full, stmt_assign_value, strip_not_coerced,
 };
 use super::final_process_avm2_equal::expr_value_equals;
 use super::final_process_avm2_find::find_and_mark_next_stmt;
@@ -148,7 +148,7 @@ fn check_enumeration_loop_ir(
                     && expr_value_equals(index, &hn_index)
                     && let Some(second_stmt) = second
                 {
-                    var_name = Some(stmt_assign_object_enum(second_stmt));
+                    var_name = Some(stmt_assign_object_full(second_stmt));
                     drop_second = true;
                 }
             }
@@ -179,7 +179,7 @@ fn check_enumeration_loop_ir(
             let sti = body.remove(0);
             let gti = stmt_assign_value(&sti)
                 .map_or_else(|| stmt_to_expr_clone(&sti), |v| strip_not_coerced(&v));
-            (gti, stmt_assign_object_enum(&sti))
+            (gti, stmt_assign_object_full(&sti))
         };
         let mut collection: Option<ExprRef> = Some(hn_obj.clone());
         if let ExprKind::Local { reg, .. } = &hn_obj.kind {
