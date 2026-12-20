@@ -6,7 +6,7 @@
 //! Byte fidelity notes: the catalog replicates
 //! `CatalogWriter` structure with elements in recorded
 //! (parsed) order — first occurrence wins on duplicate keys —
-//! respelled through genco-xml (FLEX-32): intra-tag spellings are
+//! respelled through genco-xml: intra-tag spellings are
 //! normalized and attribute values XML-escaped, the parsed
 //! catalog identical (the golden-harness `canon_catalog`
 //! tag-spacing + element-run masks equate the spellings and
@@ -19,7 +19,7 @@
 //! in `fromDosTime`, and the catalog entry's DOS time from
 //! `Swc.save`'s `new Date()`) are NOT mirrored: both derive from
 //! the reproducible epoch / UTC conversion instead, so re-export
-//! is byte-identical across runs and zones (FLEX-8; the comparator
+//! is byte-identical across runs and zones (the comparator
 //! masks both fields against the reference).
 
 use std::collections::{HashMap, HashSet};
@@ -99,7 +99,7 @@ impl ExportArchive {
             } => {
                 // Recorded CEN order, first occurrence wins. No
                 // wall-clock millisecond field and no local-zone
-                // conversion (FLEX-8): the reference's `Calendar`
+                // conversion: the reference's `Calendar`
                 // jitter made re-export bytes run- and
                 // zone-dependent.
                 let mut seen: HashSet<&str> = HashSet::new();
@@ -136,7 +136,7 @@ fn walk_exploded(dir: &Path, prefix: &str, out: &mut Vec<(String, i64)>) {
         return;
     };
     // Canonical directory order: `readdir` sequence is filesystem
-    // dependent (FLEX-8 reproducibility).
+    // dependent (reproducibility).
     let mut entries: Vec<_> = entries.flatten().collect();
     entries.sort_by_key(std::fs::DirEntry::file_name);
     for entry in entries {

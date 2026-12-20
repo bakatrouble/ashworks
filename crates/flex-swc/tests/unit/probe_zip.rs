@@ -15,7 +15,7 @@
 //! bounded-stream dummy-byte arm, explicit-encoding `getString`,
 //! `ZipFileHolder` lazy open, and `TextFile` (`memory://` URLs,
 //! throwing `getInputStream`) have no Rust counterpart — recorded in
-//! `docs/workflow/probe-adaptation.md`.
+//! .
 
 use std::io::{Cursor, Write as _};
 

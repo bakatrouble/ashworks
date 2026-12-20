@@ -13,7 +13,7 @@
 //! [`chain_for`] (most-ancestral-first, direct base included) and
 //! [`dotted_super`] (single hop).
 //!
-//! Since FLEX-296 both maps project from the shared
+//! Since both maps project from the shared
 //! [`abc_core::catalog::ClassCatalog`].
 
 use std::collections::{HashMap, HashSet};

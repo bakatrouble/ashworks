@@ -1,4 +1,4 @@
-//! On-disk SWC catalog cache (FLEX-314 follow-up): default-on
+//! On-disk SWC catalog cache : default-on
 //! persistent layer under the process-wide memo in
 //! [`super::harvest`]. Directory resolution precedence and the
 //! silent-fallback policy live on [`resolve_catalog_cache_dir`];

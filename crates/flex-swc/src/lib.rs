@@ -1,7 +1,7 @@
 //! `flex-swc`: `flex2.compiler.swc.*` — `SwcArchive`,
 //! `SwcCache`, `SwcGroup`, catalog reader, digest, versions.
 //!
-//! Read-path spike: open `.swc` ZIPs, parse `catalog.xml`
+//! Read path: open `.swc` ZIPs, parse `catalog.xml`
 //! (libraries/scripts defs+deps, mod dates, versions, files), expose
 //! archive/cache/group lookup, verify `library.swf` via `flex-swf`.
 //! Write path: [`write`] ports `CatalogWriter` + `Swc.save` (catalog bytes,
@@ -97,7 +97,7 @@ pub use write::{
 /// Read misses on the resolved pool (order-preserving;
 /// `jobs == 1` = pool of one worker, `jobs == 0` = rayon
 /// default; pool-build failure panics immediately — no
-/// retry, no inline fallback, FLEX-253).
+/// retry, no inline fallback).
 /// (`cache` module's read seam; lives here for the layout cap.)
 pub(crate) fn read_misses(
     paths: &[std::path::PathBuf],
@@ -118,13 +118,13 @@ pub(crate) fn read_misses(
 }
 
 /// Process-wide rayon pool cache (mirrors the compiler-core
-/// slice-13 cache): one pool per thread count, reused across
+/// cache): one pool per thread count, reused across
 /// cache loads instead of a fresh build per `load_recursive`
-/// call (FLEX-266). Build failure panics immediately — no
-/// retry, no fallback, no inline (FLEX-253).
+/// call. Build failure panics immediately — no
+/// retry, no fallback, no inline.
 #[expect(
     clippy::expect_used,
-    reason = "FLEX-253: pool build failure is a hard internal error, never a retry or inline fallback"
+    reason = "pool build failure is a hard internal error, never a retry or inline fallback"
 )]
 fn cached_pool(threads: usize) -> std::sync::Arc<rayon::ThreadPool> {
     use std::collections::HashMap;
@@ -140,7 +140,7 @@ fn cached_pool(threads: usize) -> std::sync::Arc<rayon::ThreadPool> {
         rayon::ThreadPoolBuilder::new()
             .num_threads(threads)
             .build()
-            .expect("FLEX-253: thread pool build failed; refusing inline fallback"),
+            .expect("thread pool build failed; refusing inline fallback"),
     );
     if let Ok(mut map) = POOLS.lock() {
         map.insert(threads, Arc::clone(&pool));

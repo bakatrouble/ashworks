@@ -1,4 +1,4 @@
-//! End-to-end spike: ZIP → archive → catalog → cache → group lookup
+//! End-to-end: ZIP → archive → catalog → cache → group lookup
 //! → `library.swf` full Ruffle load.
 
 use std::io::{Cursor, Write as _};
@@ -26,7 +26,7 @@ fn end_to_end_fixture_swc() {
 
     // Archive layer.
     let archive =
-        SwcArchive::from_reader(Cursor::new(bytes.clone()), "spike.swc".to_string()).unwrap();
+        SwcArchive::from_reader(Cursor::new(bytes.clone()), "test.swc".to_string()).unwrap();
     let catalog = archive.parse_catalog().unwrap();
     assert_eq!(catalog.script_count(), 1);
     assert_eq!(catalog.def_count(), 1);
@@ -35,9 +35,9 @@ fn end_to_end_fixture_swc() {
     assert!(mem.is_compressed());
 
     // Cache + group layers (via a temp file so mtime logic runs).
-    let dir = std::env::temp_dir().join("flex_swc_spike");
+    let dir = std::env::temp_dir().join("flex_swc_test");
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("spike.swc");
+    let path = dir.join("test.swc");
     std::fs::write(&path, &bytes).unwrap();
     let mut cache = SwcCache::new();
     let locs = cache.load_path(&path).unwrap();

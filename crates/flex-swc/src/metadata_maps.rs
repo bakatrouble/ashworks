@@ -1,6 +1,6 @@
 //! Class-level metadata maps harvested from compiled SWC
 //! libraries: script-trait metadata values and presence by
-//! dotted class name. Since FLEX-296 these project from the
+//! dotted class name. Since these project from the
 //! shared [`abc_core::catalog::ClassCatalog`] script-metadata
 //! record (one decompress/parse/decode per image).
 

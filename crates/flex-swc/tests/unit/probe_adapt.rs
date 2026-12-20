@@ -35,7 +35,7 @@ fn features_flag_setters_round_trip() {
 fn versions_fields_round_trip() {
     // `Versions.setFlexVersion/setFlexBuild/setMinimumVersion` +
     // `getMinimumVersionString` (string form; the packed-int getter
-    // has no Rust equivalent — recorded in probe-adaptation.md).
+    // has no Rust equivalent).
     let versions = Versions {
         flex_version: Some("4.16.1".to_string()),
         flex_build: Some("build1".to_string()),
@@ -87,8 +87,7 @@ fn script_fields_round_trip() {
     // `SwcScript(library, name, defs, deps, modtime, signatureChecksum)`
     // accessors `getName/getLastModified/getSignatureChecksum` and the
     // definition iterator (defs). The bytecode-attach arm
-    // (`setCompilationUnit`) has no Rust equivalent — see
-    // probe-adaptation.md.
+    // (`setCompilationUnit`) has no Rust equivalent.
     let script = SwcScript {
         name: "lib/Foo".to_string(),
         modtime: 0,

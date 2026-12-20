@@ -2,7 +2,7 @@
 //! assembly — the `SwcCache.export` tail (`CatalogWriter` + `Swc.save`).
 //!
 //! The catalog is built through genco-xml in the spaced style
-//! (FLEX-32 respell): element/attribute order matches Java
+//! (respell): element/attribute order matches Java
 //! `CatalogWriter`, intra-tag spacing is normalized (the
 //! golden-harness `canon_catalog` mask equates the spellings).
 //! Script order and per-type dependency order are the caller's
@@ -127,7 +127,7 @@ pub fn render(input: &CatalogInput<'_>) -> String {
 /// Compile date for the `Metadata` RDF: the reproducible epoch
 /// (`SOURCE_DATE_EPOCH` or `0`) rendered MEDIUM-US — never the wall
 /// clock, so identical inputs stay byte-identical across runs/days
-/// (FLEX-8; the reference stamps today, masked by the comparator).
+/// (the reference stamps today, masked by the comparator).
 fn current_metadata_date() -> String {
     super::dostime::medium_date(super::dostime::repro_epoch_millis())
 }
@@ -198,7 +198,7 @@ pub fn library_swf_with_payloads(
         num_frames: 1,
     };
     let metadata = library_metadata_xml();
-    // Reproducible epoch, never the wall clock (FLEX-8).
+    // Reproducible epoch, never the wall clock.
     let compilation_date = u64::try_from(super::dostime::repro_epoch_millis()).unwrap_or(0);
     let mut tags: Vec<Tag<'_>> = vec![
         Tag::FileAttributes(
@@ -296,7 +296,7 @@ fn zip_entries(catalog: &[u8], swf: &[u8], extra: &[(String, Vec<u8>)]) -> Vec<u
     {
         let mut zip = zip::ZipWriter::new(&mut out);
         // Fixed DOS stamp from the reproducible epoch: the zip
-        // crate's default is the current instant (FLEX-8).
+        // crate's default is the current instant.
         let options = zip::write::SimpleFileOptions::default()
             .compression_method(zip::CompressionMethod::Deflated)
             .last_modified_time(super::dostime::zip_date_time(

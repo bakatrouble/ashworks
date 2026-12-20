@@ -15,7 +15,7 @@
 //! `probe_resid.rs`). Directory/write-only archive types, the
 //! packed minimum-version getter, `SwcFile` `$`-names and the
 //! zip extra-field write API have no Rust equivalents — recorded
-//! in `docs/workflow/probe-adaptation.md`.
+//! in.
 
 use std::io::Cursor;
 

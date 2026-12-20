@@ -159,14 +159,14 @@ fn rendered_catalog_round_trips_through_reader() {
     assert_eq!(catalog.files["assets/data.txt"].modtime, 3);
 }
 
-/// Byte-shape pin (FLEX-32 genco respell, user decision
+/// Byte-shape pin (genco respell, user decision
 /// 2026-12-16): the rendered bytes are the genco-xml spaced
 /// form (normalized `encoding="utf-8"` declaration, one space
 /// before `/>`, no trailing spaces); the Java `CatalogWriter`
 /// spellings the pre-respell writer emitted are kept in
 /// [`OLD_BYTES`] below and the structure-equivalence test
 /// proves the two forms carry identical XML structure.
-/// See `docs/workflow/swc-gencode.md`.
+/// See.
 #[test]
 fn render_output_bytes_are_pinned() {
     let components = [CatalogComponent {
@@ -295,11 +295,11 @@ fn respelled_output_matches_old_bytes_structure() {
     );
 }
 
-/// Escaping pin (FLEX-32 genco respell): attribute values are
+/// Escaping pin (genco respell): attribute values are
 /// XML-escaped by genco-xml on emit (`&` → `&amp;`), where the
 /// pre-respell builders interpolated them raw (invalid XML for
 /// values containing `&`/`<`/`"`). The parsed attribute value
-/// is unchanged; see `docs/workflow/swc-gencode.md`.
+/// is unchanged; .
 #[test]
 fn render_escapes_attribute_values() {
     let special = CatalogScript {

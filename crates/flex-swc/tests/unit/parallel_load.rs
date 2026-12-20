@@ -1,10 +1,10 @@
-//! Slice-1 parallel SWC loading (FLEX-1) at `jobs = 4`: directory
+//! Slice-1 parallel SWC loading at `jobs = 4`: directory
 //! loads leave input-ordered cache state (locations, evictions,
 //! catalogs) and first-error reporting — reads may finish in any
 //! order, insertion is in input order. (The jobs=1-vs-jobs=4
-//! equality asserts were cut by FLEX-261.) No timing assertions
+//! equality asserts were cut by.) No timing assertions
 //! (wall clock is reported by the manual runs in
-//! `docs/workflow/parallelize.md`, never gated).
+//! , never gated).
 
 use std::io::{Cursor, Write as _};
 use std::path::{Path, PathBuf};

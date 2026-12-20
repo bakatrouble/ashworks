@@ -118,7 +118,7 @@ pub struct SwcContext {
     loaded: usize,
     /// Memoized `library.swf` parses. `Arc<RwLock<…>>` (not
     /// `RefCell`) so the context stays `Send + Sync` for the
-    /// parallel-pipeline slices (FLEX-1): reads dominate, the parse
+    /// parallel-pipeline slices: reads dominate, the parse
     /// runs outside the lock, and clones share the memo (values are
     /// immutable once parsed).
     index_cache: Arc<RwLock<HashMap<(String, String), LibrarySwfIndex>>>,

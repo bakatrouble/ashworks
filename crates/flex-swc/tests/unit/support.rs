@@ -50,7 +50,7 @@ pub(crate) const SAMPLE: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 /// Intra-tag spacing and inter-element whitespace are dropped, so
 /// the Java-spelled and genco-spelled renderings of one catalog
 /// compare equal here iff their structure is identical
-/// (FLEX-32 genco respell proof).
+/// (genco respell proof).
 pub(crate) fn catalog_canonical_events(xml: &str) -> Vec<String> {
     use quick_xml::events::Event;
     fn attrs<'a>(

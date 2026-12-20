@@ -1,7 +1,7 @@
-//! `SwcCache` spike — load + memoize SWCs by path/mtime. Mirrors the two-level idea from
+//! `SwcCache` — load + memoize SWCs by path/mtime. Mirrors the two-level idea from
 //! `flex2.compiler.swc.SwcCache` (per-SWC LRU + directory scan) at small scope: whole-
 //! `catalog.xml` parse on load, mtime staleness check; eviction/RSL handling stay future work.
-//! Directory/bulk loads honor `jobs` (FLEX-1 slices 1/3a): reads may run on a rayon pool, but
+//! Directory/bulk loads honor `jobs` (slices 1/3a): reads may run on a rayon pool, but
 //! insertion — eviction, returned order, first-error reporting — stays in input order.
 
 use std::collections::{HashMap, HashSet};

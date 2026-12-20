@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use flex_swc::{SwcArchive, SwcCache, SwcCatalog, SwcGroup};
 
 fn sdk_root() -> PathBuf {
-    // `FLEX_SDK_BIN` override, else the shared locator (FLEX-268).
+    // `FLEX_SDK_BIN` override, else the shared locator.
     std::env::var("FLEX_SDK_BIN").map_or_else(
         |_| golden_harness::reference_sdk::reference_sdk_home_lossy().join("frameworks"),
         PathBuf::from,

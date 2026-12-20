@@ -52,7 +52,7 @@ fn writer_files_keep_recorded_order_first_occurrence_wins() {
 
 #[test]
 fn dos_roundtrip_is_zone_consistent() {
-    // UTC interpretation (FLEX-8): round-trips identically in any
+    // UTC interpretation: round-trips identically in any
     // local zone — 2024-01-02 03:04:10 packed, plus DOS_TIME_MIN.
     for dos in [0x5822_4205, 0x0021_0000, 0x2100] {
         let epoch = dos_to_epoch_millis(dos);
@@ -100,13 +100,13 @@ fn ordered_parse_and_render_matches_catalog_writer() {
     );
 }
 
-/// Byte-shape pins for the re-export writer (FLEX-32 genco
+/// Byte-shape pins for the re-export writer (genco
 /// respell): the genco form writes the normalized declaration
 /// and a single space before `/>` on digest lines; the
 /// structure-equivalence test below proves the old Java
 /// spellings carried the same catalog. The golden harness
 /// hashes the normalized catalog, whose tag-spacing mask
-/// equates the two spellings; see `docs/workflow/swc-gencode.md`.
+/// equates the two spellings; .
 #[test]
 fn export_render_spelling_pins() {
     let catalog = parse_catalog_ordered(MINI).expect("parse");
@@ -264,7 +264,7 @@ fn metadata_blocks_merge_in_recorded_order() {
 
 #[test]
 fn assemble_archive_is_byte_identical_across_runs() {
-    // FLEX-8: library ProductInfo/Metadata stamps and ZIP DOS times
+    // library ProductInfo/Metadata stamps and ZIP DOS times
     // derive from the reproducible epoch, never the wall clock.
     let build = || {
         flex_swc::assemble_archive(

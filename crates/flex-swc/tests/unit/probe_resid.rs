@@ -66,8 +66,7 @@ fn catalog_bad_long_attribute_is_rejected() {
     // `new Long(str)`, surfacing a NumberFormatException for
     // non-numeric mod text. The Rust reader rejects the same input
     // as `CatalogError::BadInt` naming element/attr/value (the
-    // message text itself is a Rust-side shape — recorded in
-    // probe-adaptation.md).
+    // message text itself is a Rust-side shape).
     let xml = catalog_with(
         "<libraries><library path=\"library.swf\">\
          <script name=\"a/B\" mod=\"abc\" /></library></libraries>",

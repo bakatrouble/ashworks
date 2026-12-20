@@ -2,7 +2,7 @@
 //! definition values (`mx.core.mx_internal` → its URI), `[SkinPart]`
 //! members per class, and interface class names. All read the same
 //! lazily built [`abc_core::catalog::ClassCatalog`] over one
-//! `library.swf` (FLEX-296); first entry wins when the driver
+//! `library.swf`; first entry wins when the driver
 //! merges maps across libraries.
 
 use std::collections::{HashMap, HashSet};

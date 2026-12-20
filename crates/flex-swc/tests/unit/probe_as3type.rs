@@ -8,7 +8,7 @@
 //! `lookup_def`/`checksum_of`/`files`/`resource_bundle` queries.
 //! The timestamp-sum `checksum()`, the include-only file map, the
 //! component iterator and the OEM script accessors have no Rust
-//! equivalent (recorded in `docs/workflow/probe-adaptation.md`).
+//! equivalent (recorded).
 
 use std::path::PathBuf;
 

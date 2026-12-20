@@ -1,7 +1,7 @@
 //! Shared `catalog.xml` emission primitives for the two
 //! builders (`catalog::render` fresh-compile and
 //! `render::render_export_catalog` re-export), respelled
-//! through genco-xml (FLEX-32; user decision 2026-12-16).
+//! through genco-xml (user decision 2026-12-16).
 //!
 //! Every element is a genco-xml `Element`/`EmptyElement` item
 //! formatted with the spaced style (`empty_element_space`,

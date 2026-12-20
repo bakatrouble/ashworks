@@ -4,7 +4,7 @@
 //! A SWC is a ZIP holding at minimum `catalog.xml` (+ usually
 //! `library.swf`). `SwcArchive::open` loads entries into memory (lazy
 //! per-entry reads are future work); `parse_catalog` and
-//! `verify_library_swf` are the spike read path.
+//! `verify_library_swf` are the read path.
 
 use std::collections::HashMap;
 use std::io::Read;

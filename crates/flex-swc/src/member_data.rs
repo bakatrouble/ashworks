@@ -1,6 +1,6 @@
 //! Per-type member-return harvest: declared method/getter return
 //! base names and implemented-interface edges for every compiled
-//! library type (classes and interfaces). Since FLEX-296 these
+//! library type (classes and interfaces). Since these
 //! project from the shared [`abc_core::catalog::ClassCatalog`].
 
 use std::collections::HashMap;

@@ -8,7 +8,7 @@ use flex_swc::{
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-/// Located reference SWC (shared locator, FLEX-268) or a canonical
+/// Located reference SWC (shared locator) or a canonical
 /// visible skip.
 fn sdk_swc(rel: &str, context: &str) -> Option<PathBuf> {
     let home = golden_harness::reference_sdk::reference_sdk_home_or_skip(context)?;

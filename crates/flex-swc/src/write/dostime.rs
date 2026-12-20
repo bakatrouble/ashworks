@@ -1,6 +1,6 @@
 //! DOS date/time <-> epoch-millis conversion and the reproducible
 //! build epoch (`SOURCE_DATE_EPOCH`, reproducible-builds audit
-//! FLEX-8).
+//!).
 //!
 //! Conversion is UTC: DOS stamps in archives this port writes are
 //! derived from the reproducible epoch, and stamps read back from

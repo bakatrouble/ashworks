@@ -24,7 +24,7 @@ pub fn persist_export(
 ) -> Result<(), ExportError> {
     match archive {
         ExportArchive::Zip { entries, .. } => {
-            // Reproducible epoch, never the wall clock (FLEX-8): the
+            // Reproducible epoch, never the wall clock: the
             // reference stamps the catalog entry with `new Date()`.
             let now = crate::write::dostime::repro_epoch_millis();
             let mut zip_entries: Vec<(String, i64, Vec<u8>)> = Vec::with_capacity(files.len());
