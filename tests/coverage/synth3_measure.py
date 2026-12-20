@@ -1,4 +1,4 @@
-"""Coverage-only synth3 lane runner.
+"""Coverage-only synth3 script runner.
 
 Stages each case in tests/coverage/cases/synth3/, runs the reference
 tool under the JaCoCo agent, optionally runs the Rust port CLI with

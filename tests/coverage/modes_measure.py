@@ -6,7 +6,7 @@ baseline exec, and reports line/branch deltas for the application-build-mode
 target classes (module/preloader codegen, multi-source/library path handling,
 resource bundles/locale and the compiler driver).  Optionally runs the stock
 Rust ashworks-compat (mxmlc/compc) with identical arguments and records the divergence
-(port gaps are recorded, never fixed by this lane).
+(port gaps are recorded, never fixed by this script).
 
 No fingerprints, masks, divergence tables, area indexes or blessed corpus
 files are read or written; cases are coverage inputs only.
@@ -52,7 +52,7 @@ CLASS_JARS = [
 SRC_ROOTS = ["compiler", "swfutils", "fxgutils", "asc", "debugger"]
 
 # Class-level filter: the application-build-mode surface.  Shared with the
-# optimizer lane at the file level (PreLink/CompilerAPI), but the case inputs
+# optimizer script at the file level (PreLink/CompilerAPI), but the case inputs
 # here are disjoint feature-mode workflows (modules, AIR, include-libraries,
 # external-library-path, RSL/static-link, resource bundles/locale, diagnostics).
 TARGET_RE = re.compile(

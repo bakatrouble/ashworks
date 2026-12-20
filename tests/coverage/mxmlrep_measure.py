@@ -37,8 +37,8 @@ JACOCO = pathlib.Path(
 JAVA = os.environ.get("JAVA_COV", "/usr/lib/jvm/java-8-openjdk/jre/bin/java")
 WRAPPER = ROOT / "tests/coverage/mxmlc-jacoco.sh"
 DEFAULT_CASES = ROOT / "tests/coverage/cases/mxmlrep"
-# Baseline is the post-mxmlgen-lane merged exec (reach baseline + the 39
-# mxmlgen cases), so this lane's delta measures only the new mxmlrep cases.
+# Baseline is the post-mxmlgen merged exec (reach baseline + the 39
+# mxmlgen cases), so this script's delta measures only the new mxmlrep cases.
 DEFAULT_BASELINE_EXEC = pathlib.Path.home() / "tmp/mxmlgencov-postrebase/merged.exec"
 DEFAULT_BASELINE_XML = pathlib.Path.home() / "tmp/mxmlgencov-postrebase/report.xml"
 DEFAULT_REACH_TSV = pathlib.Path.home() / "tmp/covtool/reach-work/reach.tsv"

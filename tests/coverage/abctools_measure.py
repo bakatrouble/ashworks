@@ -1,4 +1,4 @@
-"""Coverage-only macromedia.abc tooling lane: reference JaCoCo exec + Rust port gaps.
+"""Coverage-only macromedia.abc tooling script: reference JaCoCo exec + Rust port gaps.
 
 Stages each case in tests/coverage/cases/abctools/, runs the reference Java ABC
 tooling under the JaCoCo agent (stock ``macromedia.abc.Printer`` / ``Optimizer``

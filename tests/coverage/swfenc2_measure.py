@@ -3,7 +3,7 @@
 Stages each case in tests/coverage/cases/swfenc2/, runs the reference Java SWF
 encoding path under the JaCoCo agent (a javac probe over TagEncoder, or the
 stock flash.swf.tools.SwfxPrinter -encode tool), merges the case execs with the
-before-exec (the reach baseline plus the first encoder lane's cases), and
+before-exec (the reach baseline plus the first encoder script's cases), and
 reports the class-level line deltas for the encoder families plus the toolkit
 reachable in-scope delta.  Optionally records a Rust swf-inspect structural
 dump for each input SWF; there is no Rust equivalent of the Java TagEncoder
@@ -12,7 +12,7 @@ API, so the gap is only noted, never fixed.
 No fingerprints, masks, divergence tables or corpus harness files are read or
 written; cases are coverage inputs only.
 
-The before-exec is produced by regenerating the first encoder lane:
+The before-exec is produced by regenerating the first encoder script:
 
     python3 tests/coverage/swfenc_measure.py --out ~/tmp/swfenc2cov-before
 
@@ -284,7 +284,7 @@ def main() -> int:
 
     execs = [p for p in exec_root.glob("*.exec") if p.is_file() and p.stat().st_size > 0]
     if not args.baseline_exec.is_file():
-        raise SystemExit(f"baseline exec not found: {args.baseline_exec} (regenerate the first encoder lane first)")
+        raise SystemExit(f"baseline exec not found: {args.baseline_exec} (regenerate the first encoder script first)")
     before_exec = args.out / "before.exec"
     shutil.copy2(args.baseline_exec, before_exec)
     report(before_exec, args.out / "before.csv", args.out / "before.xml")

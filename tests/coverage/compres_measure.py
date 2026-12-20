@@ -51,7 +51,7 @@ CLASS_JARS = [
 SRC_ROOTS = ["compiler", "swfutils", "fxgutils", "asc", "debugger"]
 
 # Residual in-scope target classes. Disjoint from the active long-tail,
-# real-world and util/config lanes and from all documented target files.
+# real-world and util/config scripts and from all documented target files.
 TARGET_RE = re.compile(
     r"(flex2\.compiler\.as3\.genext\.GenerativeClassInfo|"
     r"flex2\.compiler\.i18n\.(I18nUtils|PropertyTranslationFormat)|"

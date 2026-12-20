@@ -10,8 +10,8 @@ merged XML) against the committed toolkit so the reachable in-scope delta is
 reproducible. No fingerprints, masks, divergence tables or corpus harness
 files are read or written; cases are coverage inputs only.
 
-This lane is disjoint from the rep/text-generation lane (mxmlrep) and from
-the ASC semantics/codegen, CSS/theme/config and media-transcoding lanes.
+This script is disjoint from the rep/text-generation script (mxmlrep) and from
+the ASC semantics/codegen, CSS/theme/config and media-transcoding scripts.
 Its baseline is the raw reach exec (~/tmp/reach/merged.exec), so every delta
 below is attributable to the mxmlbuilder cases alone.
 
@@ -42,8 +42,8 @@ JACOCO = pathlib.Path(
 JAVA = os.environ.get("JAVA_COV", "/usr/lib/jvm/java-8-openjdk/jre/bin/java")
 WRAPPER = ROOT / "tests/coverage/mxmlc-jacoco.sh"
 DEFAULT_CASES = ROOT / "tests/coverage/cases/mxmlbuilder"
-# Baseline is the raw reach exec, so this lane's delta measures only the new
-# mxmlbuilder cases (the rep/text-gen lane's coverage is not in this baseline).
+# Baseline is the raw reach exec, so this script's delta measures only the new
+# mxmlbuilder cases (the rep/text-gen script's coverage is not in this baseline).
 DEFAULT_BASELINE_EXEC = pathlib.Path.home() / "tmp/reach/merged.exec"
 DEFAULT_BASELINE_XML = pathlib.Path.home() / "tmp/reach/merged.xml"
 DEFAULT_REACH_TSV = pathlib.Path.home() / "tmp/covtool/reach-work/reach.tsv"

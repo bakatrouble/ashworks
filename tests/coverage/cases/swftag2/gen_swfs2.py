@@ -4,8 +4,8 @@
 # requires-python = ">=3.11"
 # ///
 Writes uncompressed FWS files whose tag streams drive the decode* methods that
-remained missed in ~/tmp/reach/missed-reachable.tsv after the first swftag
-lane. Bodies are minimal but structurally consistent so the Java decoders
+remained missed in ~/tmp/reach/missed-reachable.tsv after the
+first swftag script. Bodies are minimal but structurally consistent so the Java decoders
 enter their tag-specific branches. No fixture/fingerprint files are touched.
 """
 from __future__ import annotations

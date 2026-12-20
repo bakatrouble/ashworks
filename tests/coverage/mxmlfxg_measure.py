@@ -9,7 +9,7 @@ FXG text/RichText/SAX/type-helper paths (FXGException, TypeHelper,
 FXGSAXScanner, GraphicNode, dom.text/*, dom.richtext/*).
 
 Optionally runs a port ashworks-compat (mxmlc) with identical arguments and records the
-divergence (port gaps are recorded, never fixed by this lane). No
+divergence (port gaps are recorded, never fixed by this script). No
 fingerprints, masks, divergence tables, area indexes or blessed corpus files
 are read or written; cases are coverage inputs only.
 

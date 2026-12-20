@@ -221,7 +221,7 @@ def main() -> int:
         if port:
             # Run in the same staged workdir with the same argument paths as
             # the reference so stdout/stderr normalize identically (the
-            # mxmlgen/asceval lane pattern).
+            # mxmlgen/asceval script pattern).
             prc, pso, pse = run([str(port), *([tool] if port.stem == "ashworks-compat" else []), *port_argv], work,
                                 {"FLEX_HOME": str(FLEX_HOME), "LC_ALL": "C"})
             _, pso_sha = normalize(pso, work)

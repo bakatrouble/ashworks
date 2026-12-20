@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Regenerate the checked-in ABC fixtures for the abctools coverage lane.
+# Regenerate the checked-in ABC fixtures for the abctools
+# coverage script.
 #
 # asc.jar needs an .abc import providing the builtin definitions (Object, int,
 # ...). The stock SDK ships playerglobal.swc, not playerglobal.abc, so this

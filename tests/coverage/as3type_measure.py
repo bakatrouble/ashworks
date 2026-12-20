@@ -4,9 +4,9 @@ Stages each case in tests/coverage/cases/as3type/, runs the reference
 compiler or a javac probe under the JaCoCo agent, merges the case execs with
 the reachability baseline exec and reports line/branch deltas for the residual
 AS3 compiler analysis, reflection, extension, i18n, media and font paths that
-remain uncovered after the other coverage lanes.
+remain uncovered after the other coverage scripts.
 
-Scope (deliberately disjoint from the active lanes):
+Scope (deliberately disjoint from the active scripts):
   * flex2.compiler.as3.reflect.{NodeMagic,As3Class}
   * flex2.compiler.as3.{HostComponentExtension,InheritanceEvaluator,
       AbstractSyntaxTreeUtil,BytecodeEmitter,EmbedUtil,CodeFragmentLogAdapter}
@@ -19,10 +19,10 @@ Scope (deliberately disjoint from the active lanes):
   * flex2.compiler.media.{AbstractTranscoder,SoundTranscoder}
 
 It never touches flex2.compiler.swc / Source / SourcePath / AbcCompiler / io
-(SWC API lane), flash.swf / flash.util (SWF lane), flex2.compiler.util /
+(SWC API script), flash.swf / flash.util (SWF script), flex2.compiler.util /
 ExtensionManager / WebTierAPI / EmbedEvaluator / ManagedFirstPassEvaluator
-(compiler-util lane), or the graphics / binding / css / media / i18n cases
-owned by other lanes.
+(compiler-util script), or the graphics / binding / css / media / i18n cases
+owned by other scripts.
 
 No fingerprints, masks, divergence tables, area indexes or blessed corpus
 files are read or written; cases are coverage inputs only.

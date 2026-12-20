@@ -1,4 +1,4 @@
-"""Coverage-only synthetic source-input lane runner (synth1).
+"""Coverage-only synthetic source-input script runner (synth1).
 
 Stages each case in tests/coverage/cases/synth1/, runs the reference
 mxmlc/compc/asc stock CLI under the JaCoCo agent, optionally runs the

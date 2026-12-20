@@ -5,7 +5,7 @@ compiler or a javac probe under the JaCoCo agent, merges the case execs with
 the reachability baseline exec and reports line/branch deltas for the Flash
 graphics (AWT-to-SWF), SVG transcoding, SWF shape-builder and FXG DOM/parser
 families.  Optionally runs a port ashworks-compat (mxmlc) with identical arguments and
-records the divergence (port gaps are recorded, never fixed by this lane).
+records the divergence (port gaps are recorded, never fixed by this script).
 
 Tools supported (same conventions as fxgi18n_measure.py):
   * ``mxmlc``       - package-form MXML host embedding an FXG graphic, or a
@@ -59,8 +59,8 @@ SRC_ROOTS = ["compiler", "swfutils", "fxgutils", "asc", "debugger"]
 
 # Class-level filter: Flash AWT-to-SWF graphics, SVG transcoding, SWF
 # shape/builder types and the FXG DOM + parser families.  Deliberately
-# excludes flex2.compiler.media (media-transcoding lane), flex2.compiler.mxml
-# (MXML builder lane) and flash.swf.tools (SWF-tools lane).
+# excludes flex2.compiler.media (media-transcoding script), flex2.compiler.mxml
+# (MXML builder script) and flash.swf.tools (SWF-tools script).
 TARGET_RE = re.compile(
     r"(flash\.graphics|flash\.svg|flash\.swf\.builder|"
     r"com\.adobe\.internal\.fxg\.dom(\.|$))"

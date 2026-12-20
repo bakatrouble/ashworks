@@ -5,7 +5,7 @@ or a javac probe under the JaCoCo agent, merges the case execs with the
 reachability baseline exec and reports line/branch deltas for the FXG
 transcoder + localization families.  Optionally runs a port ashworks-compat (mxmlc) with
 identical arguments and records the divergence (port gaps are recorded, never
-fixed by this lane).
+fixed by this script).
 
 Two tools are supported:
   * ``mxmlc``       - package-form MXML host that embeds an ``fxg.views.*``

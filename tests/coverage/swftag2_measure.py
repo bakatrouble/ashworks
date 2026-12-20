@@ -7,7 +7,7 @@ files are read or written; cases are coverage inputs only.
 
 The "before" baseline is a JaCoCo report rendered from --baseline-exec-dir
 (default ~/tmp/reach, i.e. the reach snapshot's merged.exec). The "after"
-report merges that baseline with this lane's case execs, so the printed delta
+report merges that baseline with this script's case execs, so the printed delta
 is the contribution of this pass alone.
 
 # /// script

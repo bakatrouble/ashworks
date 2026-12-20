@@ -12,7 +12,7 @@ and records port exit/stdout/stderr gaps for cases whose tool has a Rust
 counterpart (mxmlc only).
 
 No Rust behavior, fingerprints, masks, divergence tables, corpus harness
-files or other lanes' cases are read or written; cases are coverage inputs
+files or other scripts' cases are read or written; cases are coverage inputs
 only.
 
 # /// script

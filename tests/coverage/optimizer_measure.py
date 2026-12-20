@@ -4,7 +4,7 @@ Stages each case in tests/coverage/cases/optimizer/, runs the reference mxmlc
 under the JaCoCo agent, merges the case execs with the reachability baseline
 exec, and reports line/branch deltas for the optimizer/PreLink/link-report
 target files.  Optionally runs a port ashworks-compat (mxmlc) with identical arguments and
-records the divergence (port gaps are recorded, never fixed by this lane).
+records the divergence (port gaps are recorded, never fixed by this script).
 
 No fingerprints, masks, divergence tables, area indexes or blessed corpus
 files are read or written; cases are coverage inputs only.

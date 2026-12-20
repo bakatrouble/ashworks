@@ -4,8 +4,7 @@ Area inputs the reference never ships: small generated programs that cover
 Java compiler lines the blessed corpus misses. Nine areas (`as3`,
 `cli-config`, `css-media`, `link-swc`, `mutation`, `mxml`, `i18n`, `theme`,
 `optimizer`), 580 cases total. Reference fingerprints are read-only; the port is measured against
-them. Details per area: `docs/workflow/fabricated-<area>.md`; latest
-headline: `docs/workflow/fabricated-parity.md`.
+them. Details per area live with each area's generator.
 
 ## CI-ready commands
 

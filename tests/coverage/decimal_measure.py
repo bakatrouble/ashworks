@@ -10,7 +10,7 @@ for the decimal/numeric families, and records port exit/stdout/stderr gaps for
 cases whose tool has a Rust counterpart.
 
 No Rust behavior, fingerprints, masks, divergence tables, corpus harness files
-or other lanes' cases are read or written; cases are coverage inputs only.
+or other scripts' cases are read or written; cases are coverage inputs only.
 
 # /// script
 # requires-python = ">=3.11"

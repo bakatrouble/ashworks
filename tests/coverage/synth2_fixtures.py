@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate the synthetic binary/asset fixtures for the synth2 coverage lane.
+"""Regenerate the synthetic binary/asset fixtures for the synth2 coverage script.
 
 Writes small deterministic inputs under tests/coverage/cases/synth2/_assets/:
 tag-diverse SWFs (shapes/bits/fonts/text/buttons/media/sprite modes), hand

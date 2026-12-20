@@ -37,8 +37,8 @@ DEFAULT_REACH_TSV = pathlib.Path.home() / "tmp/covtool/reach-work/reach.tsv"
 DEFAULT_PREVIOUS = pathlib.Path.home() / "tmp/covtool/reach/summary.json"
 TOOLKIT = common.ROOT / "tests/coverage/coverage_toolkit.py"
 
-# Residual long-tail files swept by this lane. Deliberately disjoint from the
-# active MXML DOM/FXG-text, SWC/ASC-residual and io/SWF/FXG lanes.
+# Residual long-tail files swept by this script. Deliberately disjoint from the
+# active MXML DOM/FXG-text, SWC/ASC-residual and io/SWF/FXG scripts.
 TARGET_RE = re.compile(
     r"(flex2\.compiler\.as3\.(SignatureExtension|StyleEvaluator|"
     r"genext\.GenerativeClassInfo|reflect\.MetaData|binding\.ClassInfo|"

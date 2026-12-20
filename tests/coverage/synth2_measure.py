@@ -1,4 +1,4 @@
-"""Coverage-only synthetic binary/asset input runner (synth2 lane).
+"""Coverage-only synthetic binary/asset input runner (synth2 script).
 
 Stages each case in tests/coverage/cases/synth2/, runs the reference
 mxmlc/compc (stock CLI wrappers, as in tests/coverage/measure.sh) under the
