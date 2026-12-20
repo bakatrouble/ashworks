@@ -281,16 +281,32 @@ pub fn emit_outputs(
         return Flow::Continue;
     }
 
+    // Number nodes at the emit boundary (FLEX-341): the merged
+    // program splices included files' statements (per-file ids
+    // collide), and ident facts key by NodeId. Numbering is
+    // idempotent on single-file programs.
+    let mut numbered = merged.clone();
+    asc_frontend::visit::number_nodes(&mut numbered);
+    let facts = {
+        let mut resolver = asc_frontend::semantics::Resolver::new();
+        resolver.add_source("", &numbered);
+        resolver.lowering(None, None)
+    };
+
     // Emit through the abc emitter directly (asc-alone: no
     // playerglobal chains, trace kept, file-private rank 0).
     let mut emitter = abc::Emitter::new();
+    emitter.set_import_facts(facts.imports);
+    emitter.set_class_facts(facts.classes);
+    emitter.set_namespace_facts(facts.namespaces);
+    emitter.set_ident_facts(facts.ident_uses);
     emitter.set_strict(flags.use_static_semantics);
     emitter.set_debug(flags.emit_debug_info);
     emitter.set_debug_ops(flags.emit_debug_info);
     emitter.set_omit_trace(false);
     emitter.set_file_private_rank(Some(0));
     emitter.set_source_name(Some(file_name.to_string()));
-    let mut bytes = match emitter.emit_program_with(merged, None) {
+    let mut bytes = match emitter.emit_program_with(&numbered, None) {
         Ok(_) => emitter.finish(),
         Err(error) => {
             let row = DiagRow::unpositioned(None, error.to_string());
