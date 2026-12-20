@@ -181,6 +181,7 @@ impl<S: Syntax> Printer<'_, S> {
             ExprKind::Default => quote!(default),
             ExprKind::Empty => Toks::new(),
             ExprKind::Opaque { rendered, .. } => quote!($(&**rendered)),
+            ExprKind::Filter { object, predicate } => self.filter(object, predicate),
             ExprKind::Call { .. }
             | ExprKind::CallMethod { .. }
             | ExprKind::New { .. }

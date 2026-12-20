@@ -116,6 +116,10 @@ fn assign_pops_children(
         | ExprKind::FindProperty { name }
         | ExprKind::Delete { target: name }
         | ExprKind::CheckFilter { object: name } => assign_pops_expr(name, targets, seen),
+        ExprKind::Filter { object, predicate } => {
+            assign_pops_expr(object, targets, seen);
+            assign_pops_expr(predicate, targets, seen);
+        }
         ExprKind::SuperMember { prefix, name } => {
             if let Some(p) = prefix {
                 assign_pops_expr(p, targets, seen);
@@ -273,6 +277,40 @@ fn assign_pops_stmt_inner(
             if let Some(v) = value {
                 assign_pops_expr(v, targets, seen);
             }
+        }
+        Stmt::If { cond, .. } | Stmt::ForIn { expr: cond, .. } => {
+            assign_pops_expr(cond, targets, seen);
+        }
+        Stmt::While { cond, .. }
+        | Stmt::UniversalLoop { cond, .. }
+        | Stmt::DoWhile { cond, .. } => {
+            for c in cond {
+                assign_pops_expr(c, targets, seen);
+            }
+        }
+        Stmt::For {
+            init, cond, step, ..
+        } => {
+            for c in init {
+                assign_pops_expr(c, targets, seen);
+            }
+            assign_pops_expr(cond, targets, seen);
+            for c in step {
+                assign_pops_expr(c, targets, seen);
+            }
+        }
+        Stmt::Switch {
+            scrutinee, cases, ..
+        } => {
+            assign_pops_expr(scrutinee, targets, seen);
+            for case in cases {
+                for v in &mut case.values {
+                    assign_pops_expr(v, targets, seen);
+                }
+            }
+        }
+        Stmt::With { target, .. } => {
+            assign_pops_expr(target, targets, seen);
         }
         _ => {}
     }

@@ -1,17 +1,12 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Structural value equality for the AVM2
-//! final-process segments (Java
-//! `objectsValueEquals` over item `equals` as ported
-//! in the legacy Rust items): per-kind recursion
-//! mirroring the legacy `item_equals` overrides for
-//! the shapes these segments compare (locals by
-//! register only, set-locals by register + value,
-//! binaries by operator + sides). Legacy
-//! `TemporaryItem` has no `item_equals` override, so
-//! any comparison reaching a temp node is false,
-//! exactly as the legacy port evaluated it over
-//! cloned items (the chained-assignment and
-//! enumeration matches depend on this).
+//! final-process segments (Java `objectsValueEquals`
+//! over item `equals`): per-kind recursion mirroring
+//! the legacy `item_equals` overrides (locals by
+//! register only, binaries by operator + sides).
+//! Legacy `TemporaryItem` has no `item_equals`
+//! override, so comparisons reaching a temp node are
+//! false, as the legacy port evaluated over clones.
 
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -219,6 +214,16 @@ fn eq_inner(a: &ExprRef, b: &ExprRef, seen: &mut HashSet<Pair>) -> bool {
                 index: ib,
             },
         ) => eq_inner(ba, bb, seen) && eq_inner(ia, ib, seen),
+        (
+            ExprKind::Filter {
+                object: oa,
+                predicate: pa,
+            },
+            ExprKind::Filter {
+                object: ob,
+                predicate: pb,
+            },
+        ) => eq_inner(oa, ob, seen) && eq_inner(pa, pb, seen),
         (ExprKind::Paren(ea), ExprKind::Paren(eb))
         | (ExprKind::Delete { target: ea }, ExprKind::Delete { target: eb })
         | (ExprKind::CheckFilter { object: ea }, ExprKind::CheckFilter { object: eb })

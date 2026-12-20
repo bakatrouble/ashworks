@@ -205,6 +205,10 @@ pub fn children(expr: &Expr) -> Vec<ExprRef> {
             }
         }
         ExprKind::CheckFilter { object } => push(object),
+        ExprKind::Filter { object, predicate } => {
+            push(object);
+            push(predicate)
+        }
         ExprKind::Temp { value, .. } => {
             if let Some(v) = value {
                 push(v);
@@ -267,10 +271,8 @@ pub fn children(expr: &Expr) -> Vec<ExprRef> {
 
 /// Whether any child (or the node itself) has a side effect
 /// (Java `hasSideEffect` overrides; calls/assignments are
-/// hardcoded `true` upstream). A local read is free even
-/// when its `computed` defining expression is effectful:
-/// upstream `visit()` does not descend into
-/// `LocalRegAVM2Item.computedValue`.
+/// hardcoded `true` upstream). Local reads are free even
+/// with effectful `computed` (upstream `visit()` skips it).
 #[must_use]
 pub fn has_side_effect(expr: &Expr) -> bool {
     match &expr.kind {

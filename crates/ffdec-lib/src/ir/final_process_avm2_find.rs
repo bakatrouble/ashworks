@@ -273,6 +273,8 @@ fn find_and_mark_next_expr(
             }
         }
         ExprKind::CheckFilter { object } => find_and_mark_next_expr(object, hn_obj, hn_index),
+        ExprKind::Filter { object, predicate } => find_and_mark_next_expr(object, hn_obj, hn_index)
+            .or_else(|| find_and_mark_next_expr(predicate, hn_obj, hn_index)),
         ExprKind::GetVariable { name, computed } => {
             if let Some(found) = find_and_mark_next_expr(name, hn_obj, hn_index) {
                 return Some(found);

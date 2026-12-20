@@ -22,6 +22,13 @@ impl<S: Syntax> Printer<'_, S> {
         Self::group_if(wrap, self.expr(base))
     }
 
+    /// E4X filtered descendants: `object.(predicate)`.
+    pub(super) fn filter(&self, object: &ExprRef, predicate: &ExprRef) -> Toks<S> {
+        let object_t = self.expr(object);
+        let predicate_t = self.expr(predicate);
+        quote!($object_t.($predicate_t))
+    }
+
     /// `§§name(args)` pseudo-call used for opcodes with no AS form.
     pub(super) fn pseudo_call(name: &'static str, args: &[Toks<S>]) -> Toks<S> {
         S::call(&quote!($(static_literal(name))), args)

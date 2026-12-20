@@ -141,6 +141,7 @@ pub fn return_type_name(expr: &Expr) -> Option<String> {
         | ExprKind::Descendants { .. }
         | ExprKind::Next { .. }
         | ExprKind::CheckFilter { .. }
+        | ExprKind::Filter { .. }
         | ExprKind::GetVariable { .. }
         | ExprKind::Swap
         | ExprKind::Default

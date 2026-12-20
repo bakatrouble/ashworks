@@ -18,16 +18,13 @@ pub enum ExprKind {
         reg: i32,
         computed: Option<ExprRef>,
         ty: Option<TypeExpr>,
-        /// Declaration type (prints `var name:ty`).
         declared_ty: Option<TypeExpr>,
     },
     /// `this` (display resolved by the naming pass).
     This {
         /// Rendered text (`this` or `<Class>.this`).
         display: Rc<str>,
-        /// Class-name last segment (basic-object eval).
         class_last: Option<Rc<str>>,
-        /// Basic-object flag.
         basic_object: bool,
         /// Return type.
         ty: Option<TypeExpr>,
@@ -287,15 +284,15 @@ pub enum ExprKind {
         /// Object expression.
         object: ExprRef,
     },
+    /// E4X filtered descendants (`object.(predicate)`).
+    Filter { object: ExprRef, predicate: ExprRef },
     /// Temp reference (`_temp_N`) / duplicate (`§§dup`).
     Temp {
         index: i32,
         value: Option<ExprRef>,
         dup_src: bool,
         dup: bool,
-        /// Set-temporary flavour (`SetTemporaryItem` expr).
         set: bool,
-        /// Declaration form (own flag or handle-pass mark).
         declaration: bool,
     },
     /// AS2 variable read (name item prints bare).

@@ -278,6 +278,10 @@ fn walk_expr_children(kind: &mut ExprKind, level: i32, ctx: &mut As2FinalCtx<'_>
             }
         }
         ExprKind::CheckFilter { object } => walk_expr_bodies(object, level, ctx),
+        ExprKind::Filter { object, predicate } => {
+            walk_expr_bodies(object, level, ctx);
+            walk_expr_bodies(predicate, level, ctx);
+        }
         ExprKind::GetVariable { name, computed } => {
             walk_expr_bodies(name, level, ctx);
             if let Some(c) = computed {

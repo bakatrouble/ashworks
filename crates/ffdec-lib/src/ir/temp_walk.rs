@@ -253,6 +253,7 @@ pub fn has_side_effect_memo<S: std::hash::BuildHasher>(
         | ExprKind::Next { .. }
         | ExprKind::HasNext { .. }
         | ExprKind::CheckFilter { .. }
+        | ExprKind::Filter { .. }
         | ExprKind::GetVariable { .. }
         | ExprKind::Paren(_)
         | ExprKind::IncAmt { .. }
