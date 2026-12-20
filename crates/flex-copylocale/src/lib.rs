@@ -1,5 +1,5 @@
 //! `copylocale-cli`: `bin/copylocale` equivalent — port of
-//! `flex2.tools.CopyLocale` (FLEX-36 slice 3).
+//! `flex2.tools.CopyLocale`.
 //!
 //! Copies a source locale's `.properties` trees under
 //! `{application.home}/frameworks/projects/<project>/bundles/`
@@ -9,8 +9,7 @@
 //! buffer: exactly two positional arguments, no help or
 //! version handling, and exit 0 on every handled path —
 //! only the reference's uncaught NPEs exit 1 (their JVM
-//! stack traces are reproduced verbatim; see
-//! `docs/workflow/small-tools.md`).
+//! stack traces are reproduced verbatim).
 
 pub mod compile;
 pub mod copy;
