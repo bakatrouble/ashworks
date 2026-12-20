@@ -77,6 +77,13 @@ impl Graph {
         let mut visited: Vec<GraphPartRef> = Vec::new();
         let ret_cell = stmt_list_new();
         {
+            // Nested prints (newfunction renders) budget
+            // against this graph's own size; see
+            // `BudgetSessionGuard`.
+            let _budget_session =
+                crate::graph::graph_target_item::target_base::BudgetSessionGuard::enter(
+                    all_parts.len(),
+                );
             let mut cx = PrintCx {
                 has_empty_stack_pops: &has_empty_stack_pops,
                 found_gotos: &mut gotos,
