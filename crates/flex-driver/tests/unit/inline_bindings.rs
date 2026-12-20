@@ -176,7 +176,7 @@ const PNG_1X1: &[u8] = &[
 
 #[test]
 fn leading_slash_embed_resolves_under_source_path_root() {
-    //  embed lane: `EmbedUtil.java:60-72` resolves
+    //  Embed handling: `EmbedUtil.java:60-72` resolves
     // leading-slash embed sources against the owning source's
     // path root (the SourcePath entry containing the file), then
     // the SourcePath dirs. Arcade skins embed
