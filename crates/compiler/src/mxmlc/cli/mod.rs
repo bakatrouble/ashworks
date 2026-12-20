@@ -49,6 +49,7 @@ pub mod component_warn;
 pub mod config_args;
 pub mod diagnostics;
 pub mod drive;
+pub mod drive_errors;
 pub mod drive_keep_config;
 pub mod drive_post;
 pub mod driver;

@@ -27,6 +27,7 @@ const DRIVER_KNOBS: &[&str] = &[
     "jobs",
     "link-report",
     "load-config",
+    "max-errors",
     "project",
     "target",
     "version",

@@ -192,6 +192,7 @@ pub(crate) fn compile_scripts(
         warnings: config.compiler.show_actionscript_warnings.value,
         source_overlays: sources.overlays.clone(),
         jobs: request.args.effective_jobs(),
+        max_errors: args.diagnostics_extras.effective_max_errors(),
         ..CompileConfig::default()
     };
     let mut bench = NullBenchmark;
@@ -220,11 +221,12 @@ pub(crate) fn compile_scripts(
         Ok(input) => input,
         Err(error) => {
             let doc_text = doc_file_text(request, package, doc_qname);
-            return Err(super::drive::map_driver_error(
+            return Err(super::drive_errors::map_driver_error(
                 &error,
                 target,
                 &doc_text,
                 Vec::new(),
+                args.diagnostics_extras.effective_max_errors(),
                 stdout,
                 stderr,
             ));

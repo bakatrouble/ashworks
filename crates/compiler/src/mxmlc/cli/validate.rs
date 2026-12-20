@@ -67,6 +67,9 @@ pub(crate) fn validate_cli(
     if let Some(err) = check_jobs(args) {
         return Err(err.line());
     }
+    if let Some(err) = check_max_errors(args) {
+        return Err(err.line());
+    }
     if let Some(err) = check_rsl_domain(args) {
         return Err(err.line());
     }
@@ -259,6 +262,19 @@ fn check_jobs(args: &MxmlcArgs) -> Option<CliError> {
     super::jobs_flag::jobs_error(raw).map(|body| CliError {
         source: "command line".to_string(),
         body,
+    })
+}
+
+/// Port-only `--max-errors` cap: any non-negative integer (`0` =
+/// unlimited); anything else is a config error.
+fn check_max_errors(args: &MxmlcArgs) -> Option<CliError> {
+    let raw = args.diagnostics_extras.max_errors.as_deref()?;
+    if raw.trim().parse::<usize>().is_ok() {
+        return None;
+    }
+    Some(CliError {
+        source: "command line".to_string(),
+        body: format!("variable max-errors specifies illegal value '{raw}'"),
     })
 }
 

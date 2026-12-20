@@ -26,6 +26,7 @@ pub const JAVA_LONG_FLAGS: &[&str] = &[
     "link-report",
     "diagnostics-format",
     "diagnostics-output",
+    "max-errors",
     "debug",
     "optimize",
     "strict",

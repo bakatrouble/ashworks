@@ -29,6 +29,13 @@ pub struct DiagnosticsExtras {
     /// Structured diagnostics file (default stdout; json/sarif only).
     #[flex(compat = "diagnostics-output", value_name = "filename")]
     pub diagnostics_output: Option<PathBuf>,
+
+    /// Error cap (port-only `--max-errors=<n>`): absent keeps the
+    /// reference cap (`CompilerAPI.tooManyErrors`, errorCount > 100
+    /// stops the compile); `0` lifts it (every unit is attempted
+    /// and every error surfaces); any other value replaces the cap.
+    #[flex(compat = "max-errors", value_name = "n")]
+    pub max_errors: Option<String>,
 }
 
 impl DiagnosticsExtras {
@@ -42,5 +49,22 @@ impl DiagnosticsExtras {
     #[must_use]
     pub fn is_watch_mode(&self) -> bool {
         self.watch.unwrap_or(false)
+    }
+
+    /// Effective driver error cap: absent = 100 (the reference
+    /// `tooManyErrors` cap), `0` = unlimited, otherwise the parsed
+    /// value. An invalid value falls back to 100 here; the CLI
+    /// validation dress-rejects it before compiling.
+    #[must_use]
+    pub fn effective_max_errors(&self) -> usize {
+        match self
+            .max_errors
+            .as_deref()
+            .and_then(|raw| raw.trim().parse::<usize>().ok())
+        {
+            None => 100,
+            Some(0) => usize::MAX,
+            Some(n) => n,
+        }
     }
 }

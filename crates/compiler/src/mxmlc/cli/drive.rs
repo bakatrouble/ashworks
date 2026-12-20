@@ -6,11 +6,8 @@ use std::process::ExitCode;
 
 use ash_driver::{Benchmark, Driver, LinkInput, SwcAdapter};
 use ash_prelink::prelink::DependencyPreLink;
-use ash_resolve::{
-    CompileConfig, CompileError, Source, SubCompiler, SubCompilerFailureKind, SymbolTable,
-};
+use ash_resolve::{CompileConfig, Source, SubCompiler, SymbolTable};
 
-use super::diagnostics;
 use super::framework;
 use super::stage::Staged;
 
@@ -144,6 +141,7 @@ pub(crate) fn run_driver(
         incremental_source_path: cache_source_path.clone(),
         source_overlays: request.overlays.cloned().unwrap_or_default(),
         jobs: request.args.effective_jobs(),
+        max_errors: request.args.diagnostics_extras.effective_max_errors(),
         ..CompileConfig::default()
     };
     let mut driver = Driver::new(
@@ -179,7 +177,15 @@ pub(crate) fn run_driver(
             for warning in &driver.warnings {
                 let _ = writeln!(stderr, "{warning}\n");
             }
-            let mapped = map_driver_error(&error, target, text, pre_probe, stdout, stderr);
+            let mapped = super::drive_errors::map_driver_error(
+                &error,
+                target,
+                text,
+                pre_probe,
+                request.args.diagnostics_extras.effective_max_errors(),
+                stdout,
+                stderr,
+            );
             // Lint pass is per-unit in the reference: warnings for
             // clean sibling units still print (after the error), the
             // errored target unit's warnings stay suppressed
@@ -259,118 +265,6 @@ fn count_roots(roots: &[Source]) -> usize {
         .iter()
         .filter(|r| r.mime == ash_resolve::mime::AS || r.mime == ash_resolve::mime::MXML)
         .count()
-}
-
-/// Map a driver failure to reference-shaped stderr (component-type split,
-/// prolog rejection, base-class fold, ASC diagnostics) with the matching
-/// exit code.
-pub(crate) fn map_driver_error(
-    error: &CompileError,
-    target: &str,
-    text: &str,
-    pre_probe: Vec<String>,
-    stdout: &mut dyn std::fmt::Write,
-    stderr: &mut dyn std::fmt::Write,
-) -> ExitCode {
-    // Pre-rendered diagnostics (CSS / `[Embed]` / ASC syntax) print
-    // verbatim with the reference exit rule (`Error:` count mod 256).
-    if let CompileError::ReportedDiagnostics { body, errors, .. } = error {
-        // `CompilerAPI.tooManyErrors` (errorCount > 100,
-        // `flex2/compiler/CompilerAPI.java:4851`): info line on
-        // stdout after the diagnostics.
-        if *errors > 100 {
-            let _ = writeln!(stdout, "Encountered too many errors!");
-        }
-        let _ = write!(stderr, "{body}");
-        return ExitCode::from(u8::try_from(errors % 256).unwrap_or(u8::MAX));
-    }
-    let message = error.to_string();
-    // `flex-mxml` codegen aborts on the first unresolvable component
-    // while the reference reports every use site (`gfx-tags-tests`:
-    // 3 errors, exit 3). The pre-driver probe already phrases each
-    // site in the reference's per-case shape, so when it covers the
-    // failing component the probe lines alone are emitted;
-    // otherwise the driver's message is kept and the probe appends
-    // the remaining sites.
-    if let Some(name) = diagnostics::component_type_name(&message) {
-        let type_marker = format!(": {name}.");
-        let tag_marker = format!(":{name}>");
-        let (hits, rest): (Vec<String>, Vec<String>) = pre_probe
-            .into_iter()
-            .partition(|line| line.contains(&type_marker) || line.contains(&tag_marker));
-        let mut site_errors = if hits.is_empty() {
-            vec![format!("{target}: Error: {message}")]
-        } else {
-            hits
-        };
-        site_errors.extend(rest);
-        // Reference blocks are blank-line separated, no trailing
-        // blank (`B1\n\nB2\n`).
-        let _ = writeln!(stderr, "{}", site_errors.join("\n\n"));
-        return ExitCode::from(u8::try_from(site_errors.len() % 256).unwrap_or(u8::MAX));
-    }
-    // Xerces `ContentIllegalInProlog` (`XMLDocumentScannerMMImpl.java:879`),
-    // carried as a structured sub-compiler failure kind. The offending first
-    // line and caret are rendered exactly as the reference prints them.
-    if matches!(
-        error,
-        CompileError::SubCompilerFailed {
-            kind: SubCompilerFailureKind::PrologRejected,
-            ..
-        }
-    ) {
-        let first = text.lines().next().unwrap_or("");
-        let _ = writeln!(
-            stderr,
-            "{target}(1): col: 1 Error: Content is not allowed in prolog.\n\n{first}\n^"
-        );
-        return ExitCode::from(1);
-    }
-    // `flex-mxml` root-tag rejection mirrors
-    // `InterfaceCompiler.BaseClassNotFound` (no excerpt, no column
-    // — the reference prints one line).
-    if let Some(detail) = diagnostics::base_class_error(&message) {
-        let _ = writeln!(stderr, "{target}: Error: {detail}");
-        return ExitCode::from(1);
-    }
-    // `asc-frontend` usage analysis aborts the driver on the first
-    // failing phase with that phase's strict-method errors and
-    // unresolved imports joined into one message; the reference
-    // reports method errors as `file(line): col:` blocks with
-    // excerpts + carets first, then each import as its own
-    // `Definition ... could not be found.` error (exit == count).
-    // Excerpts for non-target files (sibling sources the failing unit
-    // pulled) are read off disk relative to the invocation
-    // directory, falling back to the target's own directory.
-    let file_text = |path: &str| -> Option<String> {
-        if path == target {
-            return Some(text.to_string());
-        }
-        if let Ok(body) = std::fs::read_to_string(path) {
-            return Some(body);
-        }
-        let base = std::path::Path::new(path)
-            .file_name()
-            .and_then(|name| name.to_str())?;
-        let sibling = std::path::Path::new(target).parent()?.join(base);
-        std::fs::read_to_string(sibling).ok()
-    };
-    if let Some((body, count)) =
-        super::asc_blocks::render_asc_diagnostics(target, &message, text, &file_text)
-    {
-        // Same cumulative cap as the pre-rendered branch above:
-        // `CompilerAPI.tooManyErrors` (`errorCount > 100`,
-        // `CompilerAPI.java:4851`) logs the info line on stdout.
-        if count > 100 {
-            let _ = writeln!(stdout, "Encountered too many errors!");
-        }
-        let _ = write!(stderr, "{body}");
-        return ExitCode::from(u8::try_from(count % 256).unwrap_or(u8::MAX));
-    }
-    // Import-only messages are handled by `render_asc_diagnostics`
-    // above (same bytes as the old per-import loop).
-    let _ = writeln!(stderr, "{target}: Error: {message}");
-    ExitCode::from(1)
 }
 
 /// Pre-driver rejections: root-level character data in MXML documents
