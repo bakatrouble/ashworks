@@ -24,9 +24,30 @@ impl Resolver {
             .packages
             .values()
             .any(|symbols| symbols.namespaces.contains_key(&use_.path));
+        // A namespace definition lives in its declaring package
+        // (`package mx.core { namespace mx_internal; }` is
+        // `mx.core.mx_internal`): the bare use name also tries
+        // the scope-package qualification, mirroring the
+        // reference's `findDefinition` pull by qualified name.
+        let qualified = {
+            let pkg = self.scopes[use_.scope.0]
+                .package
+                .clone()
+                .unwrap_or_default();
+            if pkg.is_empty() {
+                None
+            } else {
+                Some(super::util::qualify(Some(&pkg), &use_.path))
+            }
+        };
         if known
             || is_external(&use_.path)
-            || catalog.is_some_and(|c| c.has_definition(&normalize_qname(&use_.path)))
+            || catalog.is_some_and(|c| {
+                c.has_definition(&normalize_qname(&use_.path))
+                    || qualified
+                        .as_deref()
+                        .is_some_and(|q| c.has_definition(&normalize_qname(q)))
+            })
         {
             return;
         }
