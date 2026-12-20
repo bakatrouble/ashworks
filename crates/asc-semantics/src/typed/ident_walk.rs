@@ -260,6 +260,15 @@ impl Walker {
         self.frames.last().is_some_and(|f| f.map.contains_key(name))
     }
 
+    /// Whether the innermost frame already carries a typed entry
+    /// for `name` (FLEX-344: an entry without a declared type — an
+    /// untyped parameter — still adopts a typed var seed).
+    pub(crate) fn frame_has_typed(&self, name: &str) -> bool {
+        self.frames
+            .last()
+            .is_some_and(|f| f.map.get(name).is_some_and(|b| b.declared.is_some()))
+    }
+
     /// Declaration-point insert mirroring `gen_var_decl`: only a
     /// non-`*` annotation overwrites the entry; untyped/`*`
     /// redeclarations never clear it. Script frames never insert.

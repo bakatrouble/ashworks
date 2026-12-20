@@ -6,6 +6,7 @@ use asc_parser::visit::Visit;
 mod dxns;
 mod empty;
 mod hoisted;
+mod probes;
 
 pub(super) use dxns::last_dxns_before_ctor;
 use empty::stmt_is_empty;

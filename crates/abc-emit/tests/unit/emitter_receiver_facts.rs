@@ -187,6 +187,36 @@ fn untyped_redeclare() {
 }
 
 #[test]
+fn untyped_first_redeclare() {
+    // FLEX-344: uses before/between the declarations read the
+    // slot-global final typeref in facts and derivation alike.
+    dual_run(
+        "package p { public class T { public function m():void {\n\
+             w.paint(); var w; w.paint(); var w:Widget; w.paint();\n\
+         } } }",
+    );
+}
+
+#[test]
+fn untyped_first_redeclare_captured() {
+    dual_run(
+        "package p { public class T { public function m():void {\n\
+             var g = function():void { w.paint(); };\n\
+             var w; var w:Widget; w.paint(); g();\n\
+         } } }",
+    );
+}
+
+#[test]
+fn untyped_param_typed_var() {
+    dual_run(
+        "package p { public class T { public function m(w):void {\n\
+             w.paint(); var w:Widget; w.paint();\n\
+         } } }",
+    );
+}
+
+#[test]
 fn bare_member_receivers() {
     dual_run(
         "package p { public class T {\n\

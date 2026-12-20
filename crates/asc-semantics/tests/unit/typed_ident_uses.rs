@@ -143,6 +143,48 @@ fn script_vars_are_not_recorded() {
 }
 
 #[test]
+fn untyped_first_redeclare_adopts_typed_seed() {
+    // FLEX-344 slot-global final typeref: uses before, between and
+    // after the declarations all read the first non-null typeref.
+    let lowering =
+        lowering_of("function f():void { w.paint(); var w; w.paint(); var w:Widget; w.paint(); }");
+    let w = uses_named(&lowering, "w");
+    assert_eq!(w.len(), 3, "{w:?}");
+    for use_ in &w {
+        assert_eq!(declared_head(use_).as_deref(), Some("Widget"));
+        assert_eq!(use_.site, IdentSite::Local);
+    }
+}
+
+#[test]
+fn untyped_first_redeclare_activation_and_captured() {
+    let lowering = lowering_of(
+        "function f():void {\n\
+             var g = function():void { w.paint(); };\n\
+             var w; var w:Widget; w.paint(); g();\n\
+         }",
+    );
+    let w = uses_named(&lowering, "w");
+    assert_eq!(w.len(), 2, "{w:?}");
+    // Captured use (nested fn defined before the typed declaration)
+    // and the direct activation-slot use both read the final typeref.
+    assert_eq!(declared_head(w[0]).as_deref(), Some("Widget"));
+    assert_eq!(w[0].site, IdentSite::Captured);
+    assert_eq!(declared_head(w[1]).as_deref(), Some("Widget"));
+    assert_eq!(w[1].site, IdentSite::Activation);
+}
+
+#[test]
+fn untyped_param_adopts_typed_var() {
+    let lowering = lowering_of("function f(w):void { w.paint(); var w:Widget; w.paint(); }");
+    let w = uses_named(&lowering, "w");
+    assert_eq!(w.len(), 2, "{w:?}");
+    for use_ in &w {
+        assert_eq!(declared_head(use_).as_deref(), Some("Widget"));
+    }
+}
+
+#[test]
 fn activation_frame_var_site() {
     let lowering = lowering_of(
         "function f():void {\n\

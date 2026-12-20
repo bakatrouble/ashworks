@@ -22,21 +22,62 @@ fn push_seed(
     }
 }
 
-fn seed_bindings(out: &mut Vec<SeedEntry>, seen: &mut HashSet<String>, bindings: &[A::VarBinding]) {
+/// Typed-only var seed (FLEX-344): the slot-global final typeref is
+/// the first non-`*` typeref per name, so an untyped/`*` declaration
+/// neither seeds nor occupies the name — a later typed redeclaration
+/// still seeds from frame entry.
+fn seed_bindings_typed(
+    out: &mut Vec<SeedEntry>,
+    seen: &mut HashSet<String>,
+    bindings: &[A::VarBinding],
+) {
     for b in bindings {
-        push_seed(out, seen, b.name.as_str(), b.id, b.ty.as_ref(), false);
+        if b.ty.as_ref().is_some_and(|t| !t.is_star()) && seen.insert(b.name.to_string()) {
+            out.push((b.name.to_string(), b.id, b.ty.clone(), false));
+        }
     }
 }
 
-/// First-declared `var` types in encounter order (register-mode
-/// hoisted seeds, mirroring `collect_hoisted_vars` scope:
-/// function-scoped vars/for/for-in bindings, nested function and
-/// class bodies excluded).
+/// Activation-mode typed var seed: like [`seed_bindings_typed`], but
+/// an untyped/`*` *parameter* slot also adopts the first typed var
+/// typeref (the reference slot is per-name, `FlowAnalyzer.java`
+/// `ParameterNode` `:4176` + compatible redeclaration `:3439-3446`).
+/// Function-declaration occupation and already-typed slots block.
+fn seed_bindings_act(
+    out: &mut Vec<SeedEntry>,
+    seen: &mut HashSet<String>,
+    bindings: &[A::VarBinding],
+) {
+    for b in bindings {
+        let Some(ty) = b.ty.as_ref().filter(|t| !t.is_star()) else {
+            continue;
+        };
+        let name = b.name.as_str();
+        if !seen.insert(name.to_string()) {
+            let adoptable = !out
+                .iter()
+                .any(|(n, _, _, is_param)| n == name && !*is_param)
+                && out.iter().any(|(n, _, t, is_param)| {
+                    n == name && *is_param && t.as_ref().is_none_or(|pt| pt.is_star())
+                });
+            if !adoptable {
+                continue;
+            }
+        }
+        out.push((name.to_string(), b.id, Some(ty.clone()), false));
+    }
+}
+
+/// First typed (non-`*`) `var` types in encounter order
+/// (register-mode hoisted seeds, mirroring `collect_hoisted_vars`
+/// scope and its first-non-null adoption, FLEX-344: function-scoped
+/// vars/for/for-in bindings, nested function and class bodies
+/// excluded).
 pub(crate) fn collect_first_var_tys(stmts: &[A::Stmt]) -> Vec<SeedEntry> {
     fn walk(stmts: &[A::Stmt], out: &mut Vec<SeedEntry>, seen: &mut HashSet<String>) {
         for s in stmts {
             match &s.kind {
-                A::StmtKind::Var(v) => seed_bindings(out, seen, &v.bindings),
+                A::StmtKind::Var(v) => seed_bindings_typed(out, seen, &v.bindings),
                 A::StmtKind::Block(ss) => walk(ss, out, seen),
                 A::StmtKind::If {
                     then_branch,
@@ -56,13 +97,13 @@ pub(crate) fn collect_first_var_tys(stmts: &[A::Stmt]) -> Vec<SeedEntry> {
                 }
                 A::StmtKind::For { init, body, .. } => {
                     if let Some(A::ForInit::Var(v)) = init {
-                        seed_bindings(out, seen, &v.bindings);
+                        seed_bindings_typed(out, seen, &v.bindings);
                     }
                     walk(std::slice::from_ref(body), out, seen);
                 }
                 A::StmtKind::ForIn { binding, body, .. } => {
                     if let A::ForInBinding::Var(v) = binding {
-                        seed_bindings(out, seen, &v.bindings);
+                        seed_bindings_typed(out, seen, &v.bindings);
                     }
                     walk(std::slice::from_ref(body), out, seen);
                 }
@@ -94,9 +135,11 @@ pub(crate) fn collect_first_var_tys(stmts: &[A::Stmt]) -> Vec<SeedEntry> {
 }
 
 /// Activation-slot seeds in slot order (params, then top-level
-/// bindings, then nested bindings in encounter order; first
-/// declaration wins; named function declarations occupy their
-/// name with no type), mirroring `collect_act_slots`.
+/// bindings, then nested bindings in encounter order; first typed
+/// declaration wins per name — untyped vars adopt later typed
+/// redeclarations and untyped params adopt typed vars, FLEX-344;
+/// named function declarations occupy their name with no type),
+/// mirroring `collect_act_slots`.
 #[expect(
     clippy::match_same_arms,
     reason = "phase-1 binding arms share the seed-bindings body by shape"
@@ -108,7 +151,7 @@ pub(crate) fn collect_act_slot_tys(params: &[A::Param], body: &[A::Stmt]) -> Vec
     fn walk(stmts: &[A::Stmt], out: &mut Vec<SeedEntry>, seen: &mut HashSet<String>) {
         for s in stmts {
             match &s.kind {
-                A::StmtKind::Var(v) => seed_bindings(out, seen, &v.bindings),
+                A::StmtKind::Var(v) => seed_bindings_act(out, seen, &v.bindings),
                 A::StmtKind::Function(f) => {
                     if let Some(n) = &f.name {
                         occupy(seen, n.as_str());
@@ -133,13 +176,13 @@ pub(crate) fn collect_act_slot_tys(params: &[A::Param], body: &[A::Stmt]) -> Vec
                 }
                 A::StmtKind::For { init, body, .. } => {
                     if let Some(A::ForInit::Var(v)) = init {
-                        seed_bindings(out, seen, &v.bindings);
+                        seed_bindings_act(out, seen, &v.bindings);
                     }
                     walk(std::slice::from_ref(body), out, seen);
                 }
                 A::StmtKind::ForIn { binding, body, .. } => {
                     if let A::ForInBinding::Var(v) = binding {
-                        seed_bindings(out, seen, &v.bindings);
+                        seed_bindings_act(out, seen, &v.bindings);
                     }
                     walk(std::slice::from_ref(body), out, seen);
                 }
@@ -180,7 +223,7 @@ pub(crate) fn collect_act_slot_tys(params: &[A::Param], body: &[A::Stmt]) -> Vec
     // Phase 1: top-level bindings only.
     for s in body {
         match &s.kind {
-            A::StmtKind::Var(v) => seed_bindings(&mut out, &mut seen, &v.bindings),
+            A::StmtKind::Var(v) => seed_bindings_act(&mut out, &mut seen, &v.bindings),
             A::StmtKind::Function(f) => {
                 if let Some(n) = &f.name {
                     occupy(&mut seen, n.as_str());
@@ -189,11 +232,11 @@ pub(crate) fn collect_act_slot_tys(params: &[A::Param], body: &[A::Stmt]) -> Vec
             A::StmtKind::For {
                 init: Some(A::ForInit::Var(v)),
                 ..
-            } => seed_bindings(&mut out, &mut seen, &v.bindings),
+            } => seed_bindings_act(&mut out, &mut seen, &v.bindings),
             A::StmtKind::ForIn {
                 binding: A::ForInBinding::Var(v),
                 ..
-            } => seed_bindings(&mut out, &mut seen, &v.bindings),
+            } => seed_bindings_act(&mut out, &mut seen, &v.bindings),
             _ => {}
         }
     }

@@ -28,6 +28,23 @@ pub(super) fn collect_act_slots(params: &[A::Param], body: &[A::Stmt]) -> Vec<Ac
         bindings: &[A::VarBinding],
     ) {
         for b in bindings {
+            // Slot-global final typeref (FLEX-344): an existing slot
+            // (var, for/for-in, or parameter) whose typeref is absent
+            // or `*` adopts the first later non-`*` typeref, mirroring
+            // the reference slot model (`FlowAnalyzer.java:3352`
+            // creation, `:3439-3446` compatible redeclaration). Slot
+            // order and allocation are unchanged (first declaration
+            // still creates the slot); function-declaration slots
+            // never adopt.
+            if seen.contains(&b.name)
+                && let Some(slot) = out.iter_mut().find(|s| s.name == b.name)
+                && !slot.is_fn
+                && slot.ty.as_ref().is_none_or(|t| t.is_star())
+                && b.ty.as_ref().is_some_and(|t| !t.is_star())
+            {
+                slot.ty = b.ty.clone();
+                continue;
+            }
             push(
                 out,
                 seen,
@@ -75,35 +92,13 @@ pub(super) fn collect_act_slots(params: &[A::Param], body: &[A::Stmt]) -> Vec<Ac
                 | A::StmtKind::With { body, .. } => walk(std::slice::from_ref(body), out, seen),
                 A::StmtKind::For { init, body, .. } => {
                     if let Some(A::ForInit::Var(v)) = init {
-                        for b in &v.bindings {
-                            push(
-                                out,
-                                seen,
-                                ActSlot {
-                                    name: b.name,
-                                    ty: b.ty.clone(),
-                                    is_fn: false,
-                                    is_rest: false,
-                                },
-                            );
-                        }
+                        push_bindings(out, seen, &v.bindings);
                     }
                     walk(std::slice::from_ref(body), out, seen);
                 }
                 A::StmtKind::ForIn { binding, body, .. } => {
                     if let A::ForInBinding::Var(v) = binding {
-                        for b in &v.bindings {
-                            push(
-                                out,
-                                seen,
-                                ActSlot {
-                                    name: b.name,
-                                    ty: b.ty.clone(),
-                                    is_fn: false,
-                                    is_rest: false,
-                                },
-                            );
-                        }
+                        push_bindings(out, seen, &v.bindings);
                     }
                     walk(std::slice::from_ref(body), out, seen);
                 }

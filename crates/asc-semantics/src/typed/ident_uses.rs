@@ -6,12 +6,14 @@
 //! semantics walks the same scopes for diagnostics. This walker
 //! publishes, for every `Ident` expression, the declared type the
 //! emitter's table holds at that point, replicating its seeding
-//! rules exactly (frame-entry first-declaration seeds, typed
-//! declarations overwrite, untyped redeclarations never clear,
-//! catch/script bindings unseeded — see the design doc §1/§7 for
-//! the ASC comparison). Flow narrowing from assignments is never
-//! applied. Unresolved names fall back to the enclosing class's
-//! member declaration (bare-member shape), then to no binding.
+//! rules exactly (frame-entry first-non-null seeds — an untyped
+//! first declaration adopts a later typed redeclaration's typeref,
+//! FLEX-344 — typed declarations overwrite, untyped redeclarations
+//! never clear, catch/script bindings unseeded — see the design
+//! doc §1/§7 for the ASC comparison). Flow narrowing from
+//! assignments is never applied. Unresolved names fall back to
+//! the enclosing class's member declaration (bare-member shape),
+//! then to no binding.
 //!
 //! S1 is additive evidence: the emitter does not consume these
 //! facts yet. The dual-run tests compare them against the

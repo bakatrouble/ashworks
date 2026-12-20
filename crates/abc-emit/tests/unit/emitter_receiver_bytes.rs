@@ -46,6 +46,16 @@ fn facts_bytes_match_derivation_on_shapes() {
         "package p { public class T { public function m():void {\n\
              var w:Widget; var w; w.paint();\n\
          } } }",
+        "package p { public class T { public function m():void {\n\
+             w.paint(); var w; w.paint(); var w:Widget; w.paint();\n\
+         } } }",
+        "package p { public class T { public function m():void {\n\
+             var g = function():void { w.paint(); };\n\
+             var w; var w:Widget; w.paint(); g();\n\
+         } } }",
+        "package p { public class T { public function m(w):void {\n\
+             w.paint(); var w:Widget; w.paint();\n\
+         } } }",
         "package p { public class T {\n\
              public var field:Widget;\n\
              public function get g():Gadget { return null; }\n\

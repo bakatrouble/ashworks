@@ -66,7 +66,9 @@ impl Walker {
             }
         } else {
             for (name, node, ty, _) in collect_first_var_tys(&body) {
-                if !self.frame_contains(&name)
+                // First typed seed wins; an untyped entry (e.g. an
+                // untyped parameter, FLEX-344) still adopts it.
+                if !self.frame_has_typed(&name)
                     && let Some(ty) = declared_ty(ty.as_ref())
                 {
                     self.insert(&name, Some(node), Some(ty), IdentSite::Local);

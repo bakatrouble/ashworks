@@ -183,6 +183,17 @@ impl super::super::Emitter<'_> {
     pub(in crate::emitter) fn declare_hoisted(fr: &mut Frame, hoisted: &[HoistedVar]) {
         for h in hoisted {
             if fr.locals.contains_key(&h.name) {
+                // Already bound (parameter): the register exists, but
+                // an untyped parameter slot still adopts the first
+                // typed redeclaration's typeref (FLEX-344 slot-global
+                // final typeref), so seed it when the parameter pass
+                // left no type behind.
+                if !fr.local_types.contains_key(&h.name)
+                    && let Some(ty) = &h.ty
+                    && !ty.is_star()
+                {
+                    fr.local_types.insert(h.name, ty.clone());
+                }
                 continue;
             }
             fr.declare(&h.name);
