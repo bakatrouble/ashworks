@@ -135,7 +135,8 @@ impl AscAdapter {
         // `resolveImportStatements` running against the SWC context — plus
         // the member tables for SWC-defined bases, mirroring the
         // reference's ABC-backed inheritance checks.
-        let tables = ash_resolve::resolve::AbcMemberTables::new(symbols.snapshot_arc(), &self.abc);
+        let tables = ash_resolve::resolve::AbcMemberTables::new(symbols.snapshot_arc(), &self.abc)
+            .with_source_path(self.source_path.as_ref());
         // Thin-config compiles (no SWC seeds for the generated
         // factory's bare framework references) provision minimal
         // stub definitions for the resolution check only, mirroring
@@ -152,7 +153,8 @@ impl AscAdapter {
                     self.source_path.as_ref(),
                 );
                 let tables =
-                    ash_resolve::resolve::AbcMemberTables::new(augmented.snapshot_arc(), &self.abc);
+                    ash_resolve::resolve::AbcMemberTables::new(augmented.snapshot_arc(), &self.abc)
+                        .with_source_path(self.source_path.as_ref());
                 resolver.finish_with_catalog(Some(&catalog), Some(&tables))
             }
             None => resolver.finish_with_catalog(Some(&catalog), Some(&tables)),

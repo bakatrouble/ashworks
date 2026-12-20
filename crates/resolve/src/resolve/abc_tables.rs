@@ -194,12 +194,26 @@ impl AbcCache {
 pub struct AbcMemberTables<'a> {
     index: std::sync::Arc<crate::SymbolIndex>,
     cache: &'a AbcCache,
+    source_path: Option<&'a crate::SourcePath>,
 }
 
 impl<'a> AbcMemberTables<'a> {
     #[must_use]
     pub fn new(index: std::sync::Arc<crate::SymbolIndex>, cache: &'a AbcCache) -> Self {
-        Self { index, cache }
+        Self {
+            index,
+            cache,
+            source_path: None,
+        }
+    }
+
+    /// Attach the compile's source path: definition lookup then
+    /// follows Java `findDefinition` precedence (`CompilerAPI.java:
+    /// 3230-3268`) — staged source, sourcepath first-hit, SWC.
+    #[must_use]
+    pub fn with_source_path(mut self, source_path: Option<&'a crate::SourcePath>) -> Self {
+        self.source_path = source_path;
+        self
     }
 
     /// Defining SWC location plus the canonical dotted definition for
@@ -209,13 +223,14 @@ impl<'a> AbcMemberTables<'a> {
     pub fn owner_def(&self, qname: &str) -> Option<(String, String)> {
         self.index.owner_def(&ash_ids::QName::parse_any(qname))
     }
-}
 
-impl ClassCatalog for AbcMemberTables<'_> {
-    fn class_view(&self, qname: &str) -> Option<ClassView> {
-        let dotted = qname.replace(':', ".");
-        let (location, canonical) = self.owner_def(&dotted)?;
-        let path = Path::new(&location);
+    /// Class view from one defining location: sibling source units
+    /// (`.as`/`.mxml`) answer from their own parsed tables, SWC
+    /// locations from their catalog traits. `None` when the location
+    /// does not provide `canonical` (the `adjustDefinitionName`
+    /// mismatch arm).
+    fn view_from(&self, location: &str, canonical: &str) -> Option<ClassView> {
+        let path = Path::new(location);
         if !path.is_file() {
             return None;
         }
@@ -226,17 +241,17 @@ impl ClassCatalog for AbcMemberTables<'_> {
             .and_then(|ext| ext.to_str())
             .map(str::to_ascii_lowercase);
         if matches!(extension.as_deref(), Some("as" | "mxml")) {
-            return self.cache.with_source(&location, &canonical, |tables| {
-                tables.class_view(&canonical)
-            });
+            return self
+                .cache
+                .with_source(location, canonical, |tables| tables.class_view(canonical));
         }
         if extension.as_deref() != Some("swc") {
             return None;
         }
-        let classes = self.cache.classes_for(&location);
-        let stored = classes.get(&canonical)?;
+        let classes = self.cache.classes_for(location);
+        let stored = classes.get(canonical)?;
         Some(ClassView {
-            qname: canonical,
+            qname: canonical.to_string(),
             base: stored.base.clone(),
             interfaces: stored.interfaces.clone(),
             members: stored
@@ -250,6 +265,52 @@ impl ClassCatalog for AbcMemberTables<'_> {
             is_dynamic: stored.is_dynamic,
             partial_traits: false,
         })
+    }
+}
+
+impl ClassCatalog for AbcMemberTables<'_> {
+    fn class_view(&self, qname: &str) -> Option<ClassView> {
+        let dotted = qname.replace(':', ".");
+        let parsed = ash_ids::QName::parse_any(&dotted);
+        let canonical = parsed.dotted().to_string();
+        let exact = self.index.lookup(&parsed).map(|source| source.to_string());
+        let is_swc = |location: &str| {
+            Path::new(location)
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("swc"))
+        };
+        // Java `findDefinition` precedence (`CompilerAPI.java:3230-3268`):
+        // staged sources first, then the source path (first directory
+        // hit whose file declares the QName — `adjustDefinitionName`,
+        // `SourcePathBase.java:423-440`), then the SWC context. A
+        // staged SWC registration therefore yields to a sourcepath
+        // file, exactly as the reference pulls the source unit in
+        // preference to the catalog entry.
+        if let Some(location) = &exact
+            && !is_swc(location)
+            && let Some(view) = self.view_from(location, &canonical)
+        {
+            return Some(view);
+        }
+        if let Some(source_path) = self.source_path
+            && let Some(source) = source_path.resolve_source(&dotted)
+            && let Some(view) = self.view_from(&source.name, &canonical)
+        {
+            return Some(view);
+        }
+        if let Some(location) = &exact
+            && let Some(view) = self.view_from(location, &canonical)
+        {
+            return Some(view);
+        }
+        // Any-package suffix fallback over the registered definitions
+        // (exact misses only; the arms above already tried the exact
+        // location).
+        if exact.is_some() {
+            return None;
+        }
+        let (location, canonical) = self.owner_def(&dotted)?;
+        self.view_from(&location, &canonical)
     }
 
     fn resolve_class(&self, package_hint: Option<&str>, short: &str) -> Option<ClassView> {
