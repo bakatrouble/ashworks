@@ -274,8 +274,7 @@ fn write_body(
     w.write_u30(0); // activation traits
 }
 
-/// Unique scratch path under the shared `/tmp/opencode` convention,
-/// falling back to the process temp dir.
+/// Unique scratch path under the process temp dir.
 #[must_use]
 pub fn temp_path(name: &str) -> PathBuf {
     std::env::temp_dir().join(format!("swf-inspect-test-{}-{name}", std::process::id()))
