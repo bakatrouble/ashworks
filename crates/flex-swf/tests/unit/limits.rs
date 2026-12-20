@@ -76,8 +76,8 @@ fn abc_forged_pool_counts_rejected() {
 }
 
 #[test]
-fn non_swf_corpus_bytes_rejected_flex321() {
-    // FLEX-321 corpus container rejects: HTML pages, a gzipped
+fn non_swf_corpus_bytes_rejected() {
+    // Non-SWF corpus container rejects: HTML pages, a gzipped
     // HTML 404, a ZIP archive stub (holds XML), encrypted blobs,
     // and a 1-byte file, all saved as `.swf`. Java FFDec rejects
     // the same representatives (`error.swf.invalid` /

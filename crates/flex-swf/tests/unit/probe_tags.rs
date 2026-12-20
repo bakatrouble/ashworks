@@ -26,7 +26,7 @@
 //!   `DefineSceneAndFrameLabelData` payload,
 //!   `DefineFontAlignZones` (font id, CSM hint, zone table).
 //!
-//! Divergences recorded in `docs/workflow/probe-adaptation.md`:
+//! Divergences:
 //! `ZoneRecord.equals` is identity-based in Java (`super.equals` is
 //! `Object` identity) while the Rust `FontAlignZone` derives value
 //! equality; `DefineSceneAndFrameLabelData.equals` compares its

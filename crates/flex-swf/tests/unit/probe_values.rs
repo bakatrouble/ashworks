@@ -18,8 +18,8 @@
 //! `ClipActions`, `KerningRecord`, `GradientRecord`), reached through
 //! the same encode/decode pipeline `flex-swf` wraps. Object-identity
 //! rules (`ZoneRecord.equals`, see `probe_tags`) and
-//! `RandomAccessBuffer` have no Rust counterpart; they are recorded in
-//! `docs/workflow/probe-adaptation.md`, not asserted here.
+//! `RandomAccessBuffer` have no Rust counterpart; they are not
+//! asserted here.
 
 use swf::{ClipAction, ClipActions, ClipEventFlag, Color, GradientRecord, KerningRecord, Twips};
 

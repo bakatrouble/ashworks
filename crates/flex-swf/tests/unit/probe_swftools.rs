@@ -31,7 +31,7 @@
 //!   label (`ActionEncoder.waitForFrame:476-484`); the Rust model
 //!   stores that final skip count directly.
 //!
-//! Recorded in `docs/workflow/probe-adaptation.md`, not asserted:
+//! Not asserted here:
 //! the `TagList` type/`toString` form, the `ActionHandler`
 //! no-op visitor API, the `ActionFactory` instance surface
 //! (`setLine`/`setRegister`/`setAction`/`getLabel`,
