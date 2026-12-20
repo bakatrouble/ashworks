@@ -3,6 +3,7 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.NewActivationAVM2Item`
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -82,9 +83,7 @@ impl GraphTargetItem for NewActivationAvm2Item {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
-        out.append("§§newactivation()");
-        ItemTokens::As3(out)
+        ItemTokens::As3(quote!($(genco::tokens::static_literal("§§newactivation"))()))
     }
 
     fn has_return_value(&self) -> bool {

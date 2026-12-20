@@ -10,6 +10,7 @@
 //! as `LocalRegAVM2Item`); a missing `constantsAvm2`
 //! (Java NPE) yields an empty name.
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -143,13 +144,11 @@ impl GraphTargetItem for GetSlotAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
         let name = self.get_name_as_str(local_data);
         // Java GetSlotAVM2Item.appendTo (:88):
         // getSrcData().localName = name.
         self.base().src_data_mut().local_name = Some(name.clone());
-        out.append(&name);
-        ItemTokens::As3(out)
+        ItemTokens::As3(quote!($(&name)))
     }
 
     fn has_return_value(&self) -> bool {

@@ -10,6 +10,7 @@
 //! `NewArray`/`NewObject` empty-literal compile-time
 //! cases likewise wait for those items).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -144,18 +145,9 @@ impl GraphTargetItem for GetPropertyAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
-        out.append(
-            format_property_tokens(
-                self.object.as_ref(),
-                self.property_name.as_ref(),
-                local_data,
-                self.is_static,
-                self.null_condition,
-            )
-            .into_as3(),
-        );
-        ItemTokens::As3(out)
+        ItemTokens::As3(
+            quote!($(format_property_tokens( self.object.as_ref(), self.property_name.as_ref(), local_data, self.is_static, self.null_condition, ) .into_as3())),
+        )
     }
 
     fn is_compile_time(&self) -> bool {

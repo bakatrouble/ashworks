@@ -3,6 +3,7 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.FindPropertyAVM2Item`
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -83,11 +84,9 @@ impl GraphTargetItem for FindPropertyAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
-        out.append("§§findproperty(");
-        out.append(self.property_name.tokens(local_data).into_as3());
-        out.append(")");
-        ItemTokens::As3(out)
+        ItemTokens::As3(
+            quote!($(genco::tokens::static_literal("§§findproperty"))($(self.property_name.tokens(local_data).into_as3()))),
+        )
     }
 
     fn has_return_value(&self) -> bool {

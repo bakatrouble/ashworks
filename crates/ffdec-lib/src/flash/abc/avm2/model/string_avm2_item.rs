@@ -5,6 +5,7 @@
 //! String escaping follows Java `Helper.escapeActionScriptString`
 //! (ported inline; `Helper` itself lands with its own slice).
 
+use genco::quote;
 use std::any::Any;
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
@@ -105,11 +106,10 @@ impl GraphTargetItem for StringAvm2Item {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
-        out.append("\"");
-        out.append(escape_action_script_string(&self.value));
-        out.append("\"");
-        ItemTokens::As3(out)
+        // Genco write_quoted escaping (\u00XX controls,
+        // no \' escape) replaces the hand escaper here;
+        // the denoted string values are identical.
+        ItemTokens::As3(quote!($(genco::tokens::quoted(&self.value))))
     }
 
     fn is_compile_time(&self) -> bool {

@@ -27,6 +27,7 @@
 //! shares it too, but type items are leaves, so the copy
 //! cannot unfold a graph.
 
+use genco::quote;
 use std::any::Any;
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
@@ -145,7 +146,6 @@ impl GraphTargetItem for LocalRegAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
         // Java: FilterAVM2Item computed values delegate to
         // their funnel print; otherwise record the local
         // name into src-data before appending it
@@ -154,8 +154,9 @@ impl GraphTargetItem for LocalRegAvm2Item {
         if let Some(computed) = &self.computed_value
             && computed.as_any().downcast_ref::<FilterAvm2Item>().is_some()
         {
-            out.append(computed.tokens_try_with(local_data, "", false).into_as3());
-            return ItemTokens::As3(out);
+            return ItemTokens::As3(
+                quote!($(computed.tokens_try_with(local_data, "", false).into_as3())),
+            );
         }
         let name = local_reg_name(
             &local_data.local_reg_names,
@@ -163,8 +164,7 @@ impl GraphTargetItem for LocalRegAvm2Item {
             &local_data.used_deobfuscations,
         );
         self.base().src_data_mut().local_name = Some(name.clone());
-        out.append(&name);
-        ItemTokens::As3(out)
+        ItemTokens::As3(quote!($(&name)))
     }
 
     fn get_through_register(&self) -> Box<dyn GraphTargetItem> {

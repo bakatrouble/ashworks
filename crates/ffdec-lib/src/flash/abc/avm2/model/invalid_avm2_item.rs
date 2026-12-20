@@ -3,6 +3,7 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.InvalidAVM2Item`
 //! (`toSource` has no Java counterpart here; registered as an `ExitItem`.)
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -73,15 +74,9 @@ impl GraphTargetItem for InvalidAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
-        out.append("§§invalid(");
-        out.append(
-            super::string_avm2_item::StringAvm2Item::new(None, None, self.reason.clone())
-                .tokens(local_data)
-                .into_as3(),
-        );
-        out.append(")");
-        ItemTokens::As3(out)
+        ItemTokens::As3(
+            quote!($(genco::tokens::static_literal("§§invalid"))($(super::string_avm2_item::StringAvm2Item::new(None, None, self.reason.clone()).tokens(local_data).into_as3()))),
+        )
     }
 
     fn has_side_effect(&self) -> bool {

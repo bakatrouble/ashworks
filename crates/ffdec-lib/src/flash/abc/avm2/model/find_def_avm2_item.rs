@@ -3,6 +3,7 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.FindDefAVM2Item`
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -81,7 +82,6 @@ impl GraphTargetItem for FindDefAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
         // Java FindDefAVM2Item.appendTo: namespace name
         // chain printed printable. Documented deviation
         // (6e-95): the port LocalData carries no SWF
@@ -89,7 +89,7 @@ impl GraphTargetItem for FindDefAvm2Item {
         // the used-deobfuscations set is cloned because
         // appendTo takes &LocalData (tracking writes are
         // discarded, reads observe existing entries).
-        if let Some(constants) = local_data.constants_avm2.as_deref()
+        let text: Option<String> = if let Some(constants) = local_data.constants_avm2.as_deref()
             && let Some((_, name_index)) = constants.multiname_namespace(self.property_name_index)
             && name_index != 0
         {
@@ -97,9 +97,11 @@ impl GraphTargetItem for FindDefAvm2Item {
                 &constants.get_string(name_index),
             ));
             let mut used = local_data.used_deobfuscations.clone();
-            out.append(chain.to_printable_string(&mut used, None, true));
-        }
-        ItemTokens::As3(out)
+            Some(chain.to_printable_string(&mut used, None, true))
+        } else {
+            None
+        };
+        ItemTokens::As3(quote!($text))
     }
 
     fn has_return_value(&self) -> bool {

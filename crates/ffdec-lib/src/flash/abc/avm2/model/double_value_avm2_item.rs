@@ -3,6 +3,7 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.DoubleValueAVM2Item`
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
+use genco::quote;
 use std::any::Any;
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
@@ -81,9 +82,7 @@ impl GraphTargetItem for DoubleValueAvm2Item {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
-        out.append(number_to_string(self.value));
-        ItemTokens::As3(out)
+        ItemTokens::As3(quote!($(number_to_string(self.value))))
     }
 
     fn is_compile_time(&self) -> bool {

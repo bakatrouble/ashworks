@@ -6,6 +6,7 @@
 //! ecma `ObjectType` port lands — Java returns an empty
 //! `ObjectType` whose `toString` is `[object <class>]`).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -79,7 +80,6 @@ impl GraphTargetItem for ThisAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
         if self.show_class_name
             && let Some(class_name) = &self.class_name
         {
@@ -92,29 +92,22 @@ impl GraphTargetItem for ThisAvm2Item {
                 // swf, true) + ".this" (ThisAVM2Item.java:117);
                 // SWF is None + cloned used set (FindDef doc).
                 let mut used = local_data.used_deobfuscations.clone();
-                out.append(format!(
-                    "{}.this",
-                    class_name.to_printable_string(&mut used, None, true)
-                ));
-                return ItemTokens::As3(out);
+                let printed = class_name.to_printable_string(&mut used, None, true);
+                return ItemTokens::As3(quote!($(printed).this));
             }
             // Java: printIdentifier(swf, used, true, last)
             // (ThisAVM2Item.java:119).
             let mut used = local_data.used_deobfuscations.clone();
-            out.append(
-                crate::flash::identifiers_deobfuscation::print::print_identifier(
-                    None,
-                    &mut used,
-                    true,
-                    class_name.get_last(),
-                    &[],
-                ),
+            let printed = crate::flash::identifiers_deobfuscation::print::print_identifier(
+                None,
+                &mut used,
+                true,
+                class_name.get_last(),
+                &[],
             );
-            out.append(".this");
-            return ItemTokens::As3(out);
+            return ItemTokens::As3(quote!($(printed).this));
         }
-        out.append("this");
-        ItemTokens::As3(out)
+        ItemTokens::As3(quote!(this))
     }
 
     fn get_result(&self) -> Option<EcmaValue> {

@@ -3,6 +3,7 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.UnparsedAVM2Item`
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -79,9 +80,7 @@ impl GraphTargetItem for UnparsedAvm2Item {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
-        out.append(&self.value);
-        ItemTokens::As3(out)
+        ItemTokens::As3(quote!($(&self.value)))
     }
 
     fn has_return_value(&self) -> bool {

@@ -5,6 +5,7 @@
 //! `getResult` returns the `Float4` object — landed
 //!  via `EcmaValue::Float4`.)
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -93,22 +94,19 @@ impl GraphTargetItem for Float4ValueAvm2Item {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
-        // Java: spaceBeforeCallParenthesis(precedence)
-        // with precedence 0 and the shipped-default
-        // formatting (no space) — see sibling items.
-        out.append("float4(");
-        for (index, part) in self.value.iter().enumerate() {
-            if index > 0 {
-                out.append(",");
-            }
-            out.append(crate::flash::ecma::number_to_string(f64::from(*part)));
-            if part.is_finite() {
-                out.append("f");
-            }
-        }
-        out.append(")");
-        ItemTokens::As3(out)
+        let parts: Vec<genco_lang_as3::Tokens> = self
+            .value
+            .iter()
+            .map(|part| {
+                let suffix: Option<genco_lang_as3::Tokens> = if part.is_finite() {
+                    Some(quote!(f))
+                } else {
+                    None
+                };
+                quote!($(crate::flash::ecma::number_to_string(f64::from(*part)))$suffix)
+            })
+            .collect();
+        ItemTokens::As3(quote!(float4($(for part in parts join (,) => $part))))
     }
 
     fn get_result(&self) -> Option<crate::flash::EcmaValue> {

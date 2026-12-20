@@ -3,6 +3,7 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.DecLocalAVM2Item`
 //! (see `inc_local_avm2_item` for the shared notes).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -80,15 +81,12 @@ impl GraphTargetItem for DecLocalAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
         let name = local_reg_name(
             &local_data.local_reg_names,
             self.reg_index,
             &local_data.used_deobfuscations,
         );
-        out.append(&name);
-        out.append("--");
-        ItemTokens::As3(out)
+        ItemTokens::As3(quote!($(&name)--))
     }
 
     fn has_side_effect(&self) -> bool {

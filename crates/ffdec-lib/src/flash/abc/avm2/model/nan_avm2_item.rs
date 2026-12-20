@@ -3,6 +3,7 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.NanAVM2Item`
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -74,9 +75,7 @@ impl GraphTargetItem for NanAvm2Item {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
-        out.append("NaN");
-        ItemTokens::As3(out)
+        ItemTokens::As3(quote!(NaN))
     }
 
     fn has_return_value(&self) -> bool {

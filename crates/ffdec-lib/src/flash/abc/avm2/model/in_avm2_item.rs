@@ -3,6 +3,7 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.InAVM2Item`
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -92,11 +93,9 @@ impl GraphTargetItem for InAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
-        out.append(self.object.tokens(local_data).into_as3());
-        out.append(" in ");
-        out.append(self.collection.tokens(local_data).into_as3());
-        ItemTokens::As3(out)
+        ItemTokens::As3(
+            quote!($(self.object.tokens(local_data).into_as3()) in $(self.collection.tokens(local_data).into_as3())),
+        )
     }
 
     fn has_return_value(&self) -> bool {

@@ -4,6 +4,7 @@
 //! (no `toSource` in Java; register naming uses the
 //! documented `localRegName` stand-ins).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -81,15 +82,12 @@ impl GraphTargetItem for IncLocalAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
         let name = local_reg_name(
             &local_data.local_reg_names,
             self.reg_index,
             &local_data.used_deobfuscations,
         );
-        out.append(&name);
-        out.append("++");
-        ItemTokens::As3(out)
+        ItemTokens::As3(quote!($(&name)++))
     }
 
     fn has_side_effect(&self) -> bool {
