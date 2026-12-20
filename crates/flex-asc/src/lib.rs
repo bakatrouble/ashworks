@@ -1,8 +1,6 @@
 //! `flex-asc`: the `bin/asc` ActionScript-to-ABC compiler
-//! library — port of `macromedia.asc.embedding.Main`
-//! (FLEX-36 slice 4), extracted from `flex-sdk-cli`'s `asc`
-//! module in FLEX-322 (cli C4' of
-//! `docs/workflow/arch-review-cli.md` sections 3.7/4).
+//! library — port of `macromedia.asc.embedding.Main`,
+//! extracted from `flex-sdk-cli`'s `asc` module.
 //!
 //! The library is argv-free. Callers hand it a typed
 //! [`Options`] snapshot per filespec:
@@ -11,7 +9,7 @@
 //! (keep scanning, or stop with this code); [`run`] is the
 //! whole-job entry on the `flex-cli-kit` contract
 //! ([`Invocation`] in, [`ExitCode`] out) for embedders such
-//! as the modern `flex asc` front end (FLEX-308): each
+//! as the modern `flex asc` front end: each
 //! `(filespec, options)` job compiles in order with the
 //! options snapshot taken for it, and the first
 //! `Flow::Stop` ends the run with that code.
@@ -29,8 +27,7 @@
 //! `compile_file` incrementally in scan order instead of
 //! handing over one up-front job list.
 //!
-//! Behavior map and gaps: `docs/workflow/small-tools.md`
-//! and `docs/workflow/asc-followups.md`. The `-f` flow-graph
+//! The `-f` flow-graph
 //! flag is accepted and prints nothing (no emitter-call port
 //! exists in `asc-frontend`); compile errors exit 0 on the
 //! legacy binary, help/missing-filespec/crash paths exit 1

@@ -106,8 +106,7 @@ pub fn asc_code_number(code: AscCode) -> Option<i32> {
 }
 
 /// Message-keyed codes for diagnostics whose `AscCode` is uncoded
-/// (the common syntax/namespace shapes; see the gap note in
-/// `docs/workflow/small-tools.md`).
+/// (the common syntax/namespace shapes).
 #[must_use]
 pub fn message_code(message: &str) -> Option<i32> {
     if message.starts_with("Syntax error: expecting") {
@@ -169,7 +168,7 @@ pub fn render_standard(row: &DiagRow, err: &mut dyn std::fmt::Write) {
     }
 }
 
-/// Sanity handler block (`ERROR:   file = base(ln:col)` …). The
+/// Sanity handler block (`ERROR: file = base(ln:col)` …). The
 /// reference `mesg` carries `code=…; arg1=…; arg2=…; arg3=…` from
 /// `Context.error` (`Context.java:261`); parser syntax errors are
 /// formatted with only arg1/arg2 (`expecting X before Y` token

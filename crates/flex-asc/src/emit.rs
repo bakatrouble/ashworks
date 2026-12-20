@@ -281,7 +281,7 @@ pub fn emit_outputs(
         return Flow::Continue;
     }
 
-    // Number nodes at the emit boundary (FLEX-341): the merged
+    // Number nodes at the emit boundary: the merged
     // program splices included files' statements (per-file ids
     // collide), and ident facts key by NodeId. Numbering is
     // idempotent on single-file programs.

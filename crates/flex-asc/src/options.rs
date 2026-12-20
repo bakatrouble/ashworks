@@ -17,11 +17,10 @@ pub struct Options {
     pub show_machinecode: bool,
     pub show_linenums: bool,
     pub show_bytes: bool,
-    /// `-f`: **gated** — the reference prints the `FlowAnalyzer`
-    /// flow graph to stdout (`FlowGraphEmitter.java:498-509`);
-    /// no emitter-call port exists in `asc-frontend`, so the flag
-    /// is accepted and prints nothing (see
-    /// `docs/workflow/asc-followups.md`).
+    /// `-f`: accepted silently — the reference prints the
+    /// `FlowAnalyzer` flow graph to stdout
+    /// (`FlowGraphEmitter.java:498-509`); no emitter-call port
+    /// exists in `asc-frontend`, so the flag prints nothing.
     pub show_flow: bool,
     pub emit_debug_info: bool,
     pub emit_doc_info: bool,

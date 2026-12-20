@@ -2,7 +2,7 @@
 //! options parsing and uncompressed `FWS` movie writing.
 //!
 //! Two deliberate interop divergences from the Java writer (see
-//! `docs/workflow/small-tools.md`): the `DoABC` tag carries a
+//!): the `DoABC` tag carries a
 //! proper flags/name prefix instead of raw ABC bytes, and the
 //! debug tags use neutral values (reserved word `0`, zeroed
 //! DebugID) instead of Java's hard-coded `0x1975`/UUID bytes —

@@ -14,7 +14,7 @@
 //!
 //! Resolution pools are per program group (each `-import`ed
 //! program alone; the main program with its `-in` includes
-//! spliced in), plus explicit `import` names, which reach
+//! spliced), plus explicit `import` names, which reach
 //! definitions in imported programs (`FlowAnalyzer` imported
 //! names). Short names resolve in the same package, else the
 //! global (empty) package.

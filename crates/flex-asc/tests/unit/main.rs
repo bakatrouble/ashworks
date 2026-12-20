@@ -1,4 +1,4 @@
-//! `flex-asc` library entry tests (FLEX-322): the argv-free
+//! `flex-asc` library entry tests: the argv-free
 //! kit contract — typed `(filespec, Options)` jobs in,
 //! `ExitCode` out — exercised directly, without the legacy
 //! binary's argv grammar. The grammar/exit-code surface
@@ -14,7 +14,7 @@ use flex_asc::Options;
 use flex_cli_kit::{ExitCode, Invocation};
 
 /// Temp directory removed on drop (runtime lookup only —
-/// no compile-time-baked checkout paths, FLEX-262).
+/// no compile-time-baked checkout paths).
 struct TempDir {
     path: PathBuf,
 }
