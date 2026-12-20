@@ -14,8 +14,7 @@ name = "unit"
 path = "tests/unit/main.rs"
 
 [dependencies]
-# Pretty diagnostics renderer (FLEX-325 spike verdict:
-# docs/workflow/pretty-diagnostics-spike.md). Single-member
+# Pretty diagnostics renderer. Single-member
 # external, so it stays in this manifest (dep-policy).
 annotate-snippets = "0.12"
 rayon = { workspace = true }

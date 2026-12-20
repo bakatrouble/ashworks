@@ -8,7 +8,7 @@
 //!   byte-identical to the pre-kit tools). Legacy binaries
 //!   keep this shape forever; nothing here changes it.
 //! - `Pretty`: rustc-style source snippets (the modern
-//!   `flex` CLI default, FLEX-325), rendered by
+//!   `flex` CLI default), rendered by
 //!   `annotate-snippets` from the diagnostic's byte-offset
 //!   labels; color only when the reporter was built with
 //!   color enabled (terminal + no `NO_COLOR`, see
@@ -61,7 +61,7 @@ impl Severity {
 /// (the Java console logger terminates `log` output with a
 /// blank line on the paths the small tools use; other tools
 /// print bare lines — the record says which shape applies),
-/// plus the optional pretty-rendering payload (FLEX-325):
+/// plus the optional pretty-rendering payload:
 /// a stable `code`, `notes`, byte-offset `labels` with
 /// sources, and a file/line/column `location` for records
 /// that carry a position without source text.
@@ -297,7 +297,7 @@ pub fn render_short(diagnostic: &Diagnostic) -> String {
 
 /// Render one diagnostic in `format` (pretty color per
 /// `color`), without a trailing newline. This is the
-/// reusable library entry point (FLEX-324's `flex-as2`
+/// reusable library entry point (the `flex-as2`
 /// diagnostics render through it without a `Reporter`).
 #[must_use]
 pub fn render_diagnostic(diagnostic: &Diagnostic, format: ReportFormat, color: bool) -> String {

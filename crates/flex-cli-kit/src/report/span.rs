@@ -1,5 +1,5 @@
 //! Byte-offset spans and labeled spans: the payload a
-//! diagnostic carries for pretty rendering (FLEX-325).
+//! diagnostic carries for pretty rendering.
 
 /// A byte-offset span into a label's source text (the shape
 /// `asc-parser`'s `Span { offset, len }` and token-index →

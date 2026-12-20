@@ -5,7 +5,7 @@
 //! simple option-row renderer for getopt-style tools
 //! (`fontswf`). The engine is the shared implementation
 //! behind the `digest` and `swcdepends` help surfaces
-//! (FLEX-302); per-tool variation (variable schema, alias
+//!; per-tool variation (variable schema, alias
 //! resolution, ordering, syntax texts) is table data plus
 //! the two closures on [`HelpTable`], never forked loops.
 

@@ -1,5 +1,5 @@
 //! Small text/path helpers the legacy tools each carried
-//! their own copy of (FLEX-302 deletes the duplicates):
+//! their own copy of (the duplicates are deleted):
 //! OS error text without Rust's ` (os error N)` suffix (the
 //! Java `IOException` message shape), and the
 //! `File.getAbsolutePath` string shape (cwd-joined when

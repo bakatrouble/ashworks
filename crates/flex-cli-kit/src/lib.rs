@@ -1,6 +1,5 @@
 //! `flex-cli-kit`: the shared runtime every command-line tool
-//! in this workspace is built on (FLEX-302, cli C1 of
-//! `docs/workflow/arch-review-cli.md` section 3.3).
+//! in this workspace is built on.
 //!
 //! One tool signature ([`Invocation`] in, [`ExitCode`] out),
 //! one exit-code vocabulary with the Java-compatible numbers,

@@ -4,7 +4,7 @@
 //!   dash-stripped values, de-duplicated in first-seen order,
 //!   the empty set becoming `{"help"}`.
 //! - The port-only `-jobs[=<n>]` switch value semantics
-//!   (shared verbatim by `mxmlc` and `compc` since FLEX-302;
+//!   (shared verbatim by `mxmlc` and `compc`;
 //!   the setting *definition* still lives on each tool's
 //!   derive group, this module owns the value rules around
 //!   it — the bare-flag `auto` sentinel, the resolved worker

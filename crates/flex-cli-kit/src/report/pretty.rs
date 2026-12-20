@@ -1,5 +1,5 @@
 //! Pretty rendering via `annotate-snippets` (picked over
-//! ariadne/miette in `docs/workflow/pretty-diagnostics-spike.md`):
+//! ariadne/miette):
 //! byte-range spans, display-width carets, plain vs styled
 //! renderer as the color switch. Labels whose span does not
 //! fit their source (out of range, off a char boundary, or
