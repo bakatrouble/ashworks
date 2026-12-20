@@ -22,7 +22,8 @@ uv = "0.14.0"
 prek = "0.5.5"
 
 [env]
-# No incremental caches: lane target dirs otherwise grow to 100+ GB and
+# No incremental caches: worktree target dirs otherwise grow to
+# 100+ GB and
 # have filled /home (see AGENTS.md "Disk"). Stable for every user of
 # this repo; override per-invocation with CARGO_INCREMENTAL=1 if wanted.
 CARGO_INCREMENTAL = "0"
