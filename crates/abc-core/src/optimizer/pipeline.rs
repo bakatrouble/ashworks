@@ -3,7 +3,7 @@
 //! emit+verify fallback, then canonical encode.
 //!
 //! Slice 17 runs the body loop on the resolved pool at every
-//! `jobs` (the slice-15 pattern; `1` = pool of one worker):
+//! `jobs` (the pattern; `1` = pool of one worker):
 //! each body's outcome is a pure function of the shared
 //! pool/model, precomputed on the pool and replayed in body
 //! order (aggregation, skip order/cap, first fatal error
@@ -198,7 +198,7 @@ pub(super) fn run_pipeline(
     selection: PassSelection,
     jobs: usize,
 ) -> Result<(Vec<u8>, OptimizeStats), IrError> {
-    // FLEX-253 (superseding): always the pool path (jobs==1
+    //  (superseding): always the pool path (jobs==1
     // = pool of one worker; encode/replay stays in order).
     let pool = crate::merge::resolve_pool(jobs, irs.len());
     run_pipeline_parallel(abc, irs, selection, &pool)
@@ -207,7 +207,7 @@ pub(super) fn run_pipeline(
 /// One body's remap (slice 19): clone, remap
 /// exception/instruction operands through `plan`, validate —
 /// a pure function of the plan and this IR, executed on the
-/// resolved pool at every `jobs` (FLEX-253).
+/// resolved pool at every `jobs`.
 fn remap_one_ir(plan: &PoolPlan, minor: u16, ir: &IrMethod) -> Result<IrMethod, IrError> {
     let mut ir = ir.clone();
     for e in &mut ir.exceptions {
@@ -231,7 +231,7 @@ fn remap_one_ir(plan: &PoolPlan, minor: u16, ir: &IrMethod) -> Result<IrMethod, 
 }
 
 /// Bodies remap on the resolved pool (slice 19; every
-/// `jobs`, FLEX-253), collect in body order, and the first
+/// `jobs`), collect in body order, and the first
 /// error in body order surfaces exactly as serial.
 pub(super) fn pool_remap_irs_with_jobs(
     plan: &PoolPlan,

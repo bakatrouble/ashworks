@@ -98,7 +98,7 @@ fn scope_join_merges_to_shallower() {
 
 #[test]
 fn newcatch_pushes_one_scope() {
-    // try: pushnull; throw   handler: newcatch 0; popscope; pop; pop; returnvoid
+    // try: pushnull; throw handler: newcatch 0; popscope; pop; pop; returnvoid
     // Handler entry (operand 1, scope 0): newcatch -> (2, 1),
     // popscope -> (2, 0), pop x2 -> (0, 0).
     let mut b = body(vec![0x20, 0x03, 0x5a, 0, 0x1d, 0x29, 0x29, 0x47], 2, 1, 1);

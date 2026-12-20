@@ -1,5 +1,5 @@
 //! Stage 5 reachability analysis for tree shaking (see
-//! `docs/workflow/optimizer-stage5.md` for the root/hazard model).
+//!  for the root/hazard model).
 //!
 //! The analysis is deliberately conservative and whole-file: it
 //! either proves a closed set of classes unreachable (returned as a
@@ -32,8 +32,7 @@ pub const SKIP_OVERLAP: &str = "overlapping definition windows unsupported";
 pub const SKIP_CANDIDATE_REJECTED: &str =
     "removal candidate rejected at emit/verify; file unchanged";
 /// Stage 5b movie-shape blocks: the SWF/movie around this ABC is
-/// provably not a closed world, so no roots are passed at all
-/// (see `docs/workflow/optimizer-stage5b.md`).
+/// provably not a closed world, so no roots are passed at all.
 pub const SKIP_NOT_CLOSED_RSL: &str = "movie is not a closed world: dynamic RSL loading present";
 pub const SKIP_NOT_CLOSED_LOADER: &str = "movie is not a closed world: loader frame present";
 pub const SKIP_NOT_CLOSED_REGISTRATION: &str =
@@ -137,8 +136,7 @@ pub fn analyze(abc: &Abc, irs: &[IrMethod], roots: Option<&[String]>) -> ShakeDe
 /// see `super::reach_par` — monotone transfers, unique least
 /// fixpoint, identical plan/report). The hazard/bounds
 /// prelude stays serial in both paths; the `nclass <= 1`
-/// remainder below runs on the resolved pool (FLEX-253:
-/// always pool, never inline).
+/// remainder below runs on the resolved pool (/// always pool, never inline).
 #[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
@@ -173,7 +171,7 @@ pub fn analyze_with_jobs(
     if let Some(decision) = super::reach_par::analyze_parallel(abc, irs, &names, roots, jobs) {
         return decision;
     }
-    // FLEX-253: the serial keep fixpoint below runs on the
+    // the serial keep fixpoint below runs on the
     // resolved pool (never inline).
     let pool = crate::merge::resolve_pool(jobs, nclass);
     pool.install(move || {

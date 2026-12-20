@@ -1,4 +1,4 @@
-//! Lazy per-`library.swf` class catalog (FLEX-274 item 1 / FLEX-296):
+//! Lazy per-`library.swf` class catalog (item 1 /):
 //! base/interfaces, merged members with signatures and
 //! getter/setter pairing, member details, class-level and
 //! per-trait metadata, package functions and namespace values —

@@ -304,7 +304,7 @@ pub fn cleanup_output(bytes: &[u8]) -> PoolCleanupOutcome {
 }
 
 /// [`cleanup_output`] with a worker cap (slice 19) for its
-/// per-body internals: IR decode (slice-18 mechanism), IR
+/// per-body internals: IR decode (mechanism), IR
 /// remap, and identity re-emit precompute on the resolved
 /// pool at every `jobs` and collect in body order. Liveness analysis,
 /// unified remap/pool rebuild, encode and whole-file
@@ -350,7 +350,7 @@ pub fn cleanup_output_with_jobs(bytes: &[u8], jobs: usize) -> PoolCleanupOutcome
 /// moved from `super::pipeline` for the layout cap): on the
 /// resolved pool at every `jobs`, collect in body order, first
 /// error in body order — the caller collapses any error to
-/// the same bounded skip (FLEX-253: always pool).
+/// the same bounded skip (always pool).
 pub(super) fn emit_bodies(
     new_abc: &Abc,
     irs: &[IrMethod],

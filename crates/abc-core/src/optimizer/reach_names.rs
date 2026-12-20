@@ -1,5 +1,5 @@
 //! Stage 5 pool-name resolution helpers for reachability
-//! (see `super::reach` and `docs/workflow/optimizer-stage5.md`).
+//! (see `super::reach` and).
 
 use crate::constant_pool::{ConstantPool, Multiname};
 

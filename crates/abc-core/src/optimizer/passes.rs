@@ -1,6 +1,6 @@
 //! Stage 3 optimizer passes: conservative, independently testable
 //! transformations on the stage 1–2 IR (see
-//! `docs/workflow/optimizer-passes.md` for the full contract).
+//!  for the full contract).
 //!
 //! Every pass validates its input with [`validate`], refuses (skips) a
 //! body it cannot prove safe instead of guessing, and rebuilds +

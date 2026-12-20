@@ -1,6 +1,6 @@
 //! Pool-cleanup analysis: compute the live constant-pool indices of
 //! one ABC file and the remap that drops every unreferenced entry
-//! (see `docs/workflow/optimizer-passes.md` § Pool cleanup).
+//! (see  § Pool cleanup).
 //!
 //! The analysis is deliberately conservative and whole-file: it
 //! either returns a [`PoolPlan`] (old→new index maps per family plus

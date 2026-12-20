@@ -1,6 +1,6 @@
 //! Constant-branch simplification: a literal value feeding a
 //! conditional branch whose outcome is provable (see
-//! `docs/workflow/optimizer-passes.md` § Constant-branch
+//!  § Constant-branch
 //! simplification).
 //!
 //! Two shapes, both replaced in place (same instruction indices,

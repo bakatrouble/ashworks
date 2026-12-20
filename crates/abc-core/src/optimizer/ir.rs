@@ -1,7 +1,7 @@
 //! Stage 1–2 optimizer IR: explicit method-body CFG decoded from the
 //! existing ABC reader, plus the invariants passes will rely on.
 //!
-//! Contract (see `docs/workflow/optimizer-ir.md`): observable behavior
+//! Contract: observable behavior
 //! only, conservative, opt-in, and never emit partially transformed
 //! invalid code. This stage has **no transformations**: decode→emit is
 //! semantically identical (branch/exception offsets and header counts
@@ -180,7 +180,7 @@ pub struct BasicBlock {
     pub successors: Vec<Edge>,
     pub reachable: bool,
     pub frame: BlockFrame,
-    /// Exception indices whose `[from, to)` range covers any
+    /// Exception indices whose `[from,)` range covers any
     /// instruction of this block.
     pub covering_exceptions: Vec<u32>,
 }

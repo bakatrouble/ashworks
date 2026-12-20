@@ -24,14 +24,14 @@
 //! form with an `Unavailable` outcome, while the plain
 //! [`OptimizeConfig::optimize`] stays loud.
 //!
-//! `docs/workflow/optimizer-ir.md` is the supported-surface
+//!  is the supported-surface
 //! inventory for the `ir` submodule: it decodes method bodies into
 //! an explicit CFG (basic blocks, exception edges, stack/scope
 //! frames) and re-emits them with recomputed offsets/headers.
 //!
 //! ## Stage 3 passes (this module's `passes` submodule)
 //!
-//! `docs/workflow/optimizer-passes.md` documents the conservative
+//!  documents the conservative
 //! passes: `nop` removal, redundant-jump simplification (threading +
 //! unconditional jump-to-next removal; never conditional removal or
 //! inversion), and unreachable-block elimination. Each pass validates
@@ -44,7 +44,7 @@
 //!
 //! ## Pure-pop elimination (explicit opt-in per-body pass)
 //!
-//! `docs/workflow/optimizer-passes.md` § Pure-pop elimination
+//!  § Pure-pop elimination
 //! documents the first reachable dead-expression step
 //! ([`pure_pop::remove_pure_pops`]): a closed-list effect-free
 //! producer (constant push / local load) immediately followed by
@@ -61,7 +61,7 @@
 //!
 //! ## Stage 4 integration (opt-in reporting + pass selection)
 //!
-//! `docs/workflow/optimizer-stage4.md` documents the explicit
+//!  documents the explicit
 //! opt-in contract: [`OptimizeConfig`] carries a bounded
 //! [`PassSelection`]; [`OptimizeReport`] truthfully separates
 //! requested vs effective mode (`outcome`/`effective_mode()`),
@@ -73,7 +73,7 @@
 //!
 //! ## Stage 5 tree shaking (reachability + conservative removal)
 //!
-//! `docs/workflow/optimizer-stage5.md` documents the root/hazard
+//!  documents the root/hazard
 //! model. [`reach::analyze`] proves classes unreachable only under
 //! caller-supplied closed-world roots ([`file::optimize_abc_with_roots`]);
 //! without roots the pass skips with a recorded reason, bytes
@@ -81,7 +81,7 @@
 //!
 //! ## Stage 5b SWF reachability roots (movie plumbing)
 //!
-//! `docs/workflow/optimizer-stage5b.md` documents the
+//!  documents the
 //! `mxmlc` movie layer supplying SWF roots through
 //! [`OptimizeConfig::optimize_reported_with_roots`] — only for
 //! provably closed single-unit movies; otherwise the bounded
@@ -89,7 +89,7 @@
 //!
 //! ## Pool cleanup (opt-in whole-file pass)
 //!
-//! `docs/workflow/optimizer-passes.md` § Pool cleanup documents the
+//!  § Pool cleanup documents the
 //! conservative constant-pool pass ([`pool_live::analyze`] +
 //! `pool_apply::apply`): live indices computed over the whole ABC,
 //! unreferenced entries dropped, every site remapped through
@@ -133,7 +133,7 @@ pub use selection::{OptimizePass, PassSelection, UnknownOptimizePass};
 
 /// Optimizer switch. Default off (byte pass-through): the compiler
 /// default stays off until the plan's rollout gates are met (see
-/// `docs/workflow/optimizer-stage4.md`). `enabled: true` is an
+///). `enabled: true` is an
 /// explicit per-call opt-in with a bounded pass selection.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct OptimizeConfig {
@@ -234,7 +234,7 @@ impl OptimizeConfig {
     }
 
     /// Reported form of [`Self::optimize`] (stage 4 contract, see
-    /// `docs/workflow/optimizer-stage4.md`): never presents a
+    ///): never presents a
     /// requested-but-unavailable optimizer as success.
     ///
     /// - Disabled: input bytes unchanged, `NotRequested` report.

@@ -71,7 +71,7 @@ pub fn decode_abc_ir(bytes: &[u8]) -> Result<(Abc, Vec<IrMethod>), IrError> {
 /// body's method-table floor — precomputes on the resolved
 /// merge pool at every `jobs` (`1` = pool of one worker).
 /// Results collect in body order and the first error in body
-/// order surfaces, exactly as serial (FLEX-253: always pool).
+/// order surfaces, exactly as serial (always pool).
 pub(super) fn decode_abc_ir_with_jobs(
     bytes: &[u8],
     jobs: usize,

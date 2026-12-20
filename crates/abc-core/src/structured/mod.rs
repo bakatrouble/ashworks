@@ -2,7 +2,7 @@
 //! methods, metadata, instances/classes, scripts, and method
 //! bodies with wire indices unmapped (the file's own indices).
 //!
-//! Since FLEX-296 the canonical model is [`crate::model`] (typed
+//! Since the canonical model is [`crate::model`] (typed
 //! index newtypes, one decoder, semantic round trip). These types
 //! keep their historical `u32` fields for the `ffdec-lib` consumer
 //! and convert to/from the unified model in [`convert`];

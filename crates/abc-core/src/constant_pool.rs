@@ -248,7 +248,7 @@ impl ConstantPool {
 
     /// Canonical re-encode (minimal `u30`s, raw string/double bytes).
     /// mxmlc emits minimal forms via `writeU32`, so real files re-encode
-    /// byte-identically (see spike report). Empty int/uint/double pools
+    /// byte-identically. Empty int/uint/double pools
     /// encode as count `0` (no dummy entry); populated pools count the
     /// index-0 dummy like everything else.
     pub fn encode(&self, w: &mut Writer) {

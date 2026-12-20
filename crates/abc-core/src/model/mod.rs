@@ -1,4 +1,4 @@
-//! The unified decoded ABC model (FLEX-274 item 1 / FLEX-296).
+//! The unified decoded ABC model (item 1 /).
 //!
 //! One decoder ([`decode`]) and one encoder ([`encode`]) own the whole
 //! ABC layout: header, constant pool, methods, metadata,

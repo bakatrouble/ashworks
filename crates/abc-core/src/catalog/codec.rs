@@ -1,5 +1,5 @@
 //! Binary codec for [`ClassCatalog`] (encode side): the on-disk
-//! cache form shared across compiler processes (FLEX-314). Layout:
+//! cache form shared across compiler processes. Layout:
 //! magic + schema version, then classes, package functions,
 //! namespace values and script metadata, all little-endian with
 //! length-prefixed UTF-8 strings. The decode side lives in

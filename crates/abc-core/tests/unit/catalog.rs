@@ -1,4 +1,4 @@
-//! ClassCatalog tests (FLEX-296): build from a hand-built model,
+//! ClassCatalog tests: build from a hand-built model,
 //! check base/members/details/meta projections.
 
 use abc_core::catalog::{ClassCatalog, NsKindFact};

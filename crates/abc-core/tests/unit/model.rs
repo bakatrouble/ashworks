@@ -1,4 +1,4 @@
-//! Unified model tests (FLEX-296): typed decode, semantic
+//! Unified model tests: typed decode, semantic
 //! decode->encode->decode equality, spans.
 
 use abc_core::constant_pool::{C_PACKAGE_NS, C_QNAME};
@@ -122,7 +122,7 @@ fn skim_counts_matches_decode() {
 }
 
 /// Semantic round trip over every real ABC payload in the bin
-/// SDK SWCs (FLEX-296 proof): decode -> encode -> decode equal
+/// SDK SWCs (proof): decode -> encode -> decode equal
 /// for each payload. Skips when no SDK is configured/found.
 #[test]
 #[expect(

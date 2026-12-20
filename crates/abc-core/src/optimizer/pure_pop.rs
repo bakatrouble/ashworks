@@ -1,6 +1,6 @@
 //! Pure-pop elimination: remove a provably effect-free producer
 //! instruction immediately followed by `pop` (see
-//! `docs/workflow/optimizer-passes.md` § Pure-pop elimination).
+//!  § Pure-pop elimination).
 //!
 //! This is the first *reachable* dead-expression step: the value a
 //! pure producer pushes is discarded by the very next instruction,

@@ -1,7 +1,7 @@
 //! Legacy `structured` view <-> unified [`crate::model`] conversion.
 //!
 //! The `structured` types keep their historical `u32` index fields
-//! for the `ffdec-lib` consumer (concurrent FLEX-282 lane); all
+//! for the `ffdec-lib` consumer (a concurrent consumer); all
 //! decoding/encoding goes through the one unified model reader.
 
 use super::{Abc, Class, Exception, Instance, Metadata, Method, MethodBody, Script, Trait};

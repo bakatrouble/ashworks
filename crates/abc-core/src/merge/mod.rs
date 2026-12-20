@@ -217,7 +217,7 @@ pub fn merge_abcs(inputs: &[&[u8]], options: &MergeOptions) -> Result<Vec<u8>, M
     // precompute concurrently and emit consumes them in the
     // original order — byte-identical output, first error in
     // body order surfaces during emit exactly as serial.
-    // FLEX-253 (superseding): bodies always precompute on
+    //  (superseding): bodies always precompute on
     // the resolved pool (`jobs == 1` = pool of one worker;
     // zero bodies = trivial empty install) — never inline.
     let total_bodies: usize = merger.files.iter().map(|f| f.bodies.len()).sum();
@@ -264,7 +264,7 @@ pub fn merge_abcs(inputs: &[&[u8]], options: &MergeOptions) -> Result<Vec<u8>, M
 /// default via `num_threads(0)`; otherwise `jobs` capped
 /// at the item count, minimum 1). Every seam in this crate
 /// executes on this pool at every `jobs`/`threads` value —
-/// there is no sequential fallback path (FLEX-253,
+/// there is no sequential fallback path (
 /// superseding directive: pool of exactly the resolved
 /// count, `1` = pool of one worker, tiny/empty inputs
 /// included; cached pools amortize the install).
@@ -274,11 +274,11 @@ pub(crate) fn resolve_pool(jobs: usize, len: usize) -> std::sync::Arc<rayon::Thr
 }
 
 /// Process-wide rayon pool cache (slice 15, mirrors the
-/// compiler-core slice-13 cache): merge calls previously
+/// compiler-core cache): merge calls previously
 /// had no pool at all; caching by thread count avoids a
 /// fresh build per merge. Build failure panics
 /// immediately with a clear message — no retry, no
-/// fallback, no inline (FLEX-253 superseding directive:
+/// fallback, no inline (superseding directive:
 /// pool executor or panic; ffdec-lib's Builder+inline
 /// pattern differs for its explicit 256MiB-stack workers).
 pub(crate) fn cached_pool(threads: usize) -> std::sync::Arc<rayon::ThreadPool> {
@@ -299,11 +299,11 @@ pub(crate) fn cached_pool(threads: usize) -> std::sync::Arc<rayon::ThreadPool> {
 
 #[expect(
     clippy::expect_used,
-    reason = "FLEX-253: pool build failure is a hard internal error, never a retry or inline fallback"
+    reason = "pool build failure is a hard internal error, never a retry or inline fallback"
 )]
 fn build_pool(threads: usize) -> rayon::ThreadPool {
     rayon::ThreadPoolBuilder::new()
         .num_threads(threads)
         .build()
-        .expect("FLEX-253: thread pool build failed; refusing inline fallback")
+        .expect("thread pool build failed; refusing inline fallback")
 }

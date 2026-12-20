@@ -1,6 +1,6 @@
 //! Constant folding: literal int arithmetic/comparisons whose
 //! result is provable without any type/coercion reasoning (see
-//! `docs/workflow/optimizer-passes.md` § Constant folding).
+//!  § Constant folding).
 //!
 //! A fold fires only when every operand is a literal int push
 //! (`pushbyte`/`pushshort`/`pushint`) in the same reachable basic

@@ -1,5 +1,5 @@
 //! `abc-core`: `macromedia.abc` codec (the `abc` crate split in
-//! FLEX-288; the AS3 AST -> ABC emitter lives in `abc-emit`).
+//! ; the AS3 AST -> ABC emitter lives in `abc-emit`).
 //!
 //! Constant-pool + full-file section-walk decode with round-trip
 //! re-encode, the structured model, `merge`, the `optimizer`, and

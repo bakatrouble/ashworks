@@ -4,7 +4,7 @@
 //! Ruffle AVM2 reader plus our own byte-exact round-trip.
 //!
 //! A trimmed copy of the shared builders lives in
-//! `crates/abc-emit/tests/unit/merge_support.rs` (FLEX-288 split);
+//! `crates/abc-emit/tests/unit/merge_support.rs` (split);
 //! keep the shared builders in sync by hand.
 
 use abc_core::constant_pool::ConstantPool;

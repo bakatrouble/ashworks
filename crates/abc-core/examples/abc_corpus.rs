@@ -1,4 +1,4 @@
-//! ABC spike runner: extract every `DoAbc`/`DoAbc2` payload from real SWF
+//! ABC corpus runner: extract every `DoAbc`/`DoAbc2` payload from real SWF
 //! binaries (standalone `*.swf` + `*.swf` entries inside `*.swc` zips) and
 //! decode→encode round-trip each one with the `abc` crate.
 //!
@@ -200,7 +200,7 @@ fn analyze_payloads(payloads: &[Payload]) -> CorpusStats {
 }
 
 fn report_corpus(payloads: &[Payload], stats: &CorpusStats) {
-    println!("ABC spike round-trip (ours: decode pool + walk, re-encode)");
+    println!("ABC corpus round-trip (ours: decode pool + walk, re-encode)");
     println!(
         "  swf files: {}, swc files: {}, unreadable: {}",
         stats.swf_count, stats.swc_count, stats.unreadable
