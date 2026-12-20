@@ -13,7 +13,6 @@
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::number_context::NumberContext;
 use crate::flash::ecma::number_to_string;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph::print_state::format_address;
 use crate::graph::graph_source_item::GraphSourceItem;
@@ -235,18 +234,18 @@ impl Avm2Instruction {
     /// adaptation; Java reads them from localData).
     pub fn to_string_into(
         &self,
-        writer: &mut GraphTextWriter,
+        out: &mut genco_lang_as3::Tokens,
         constants: &Avm2ConstantPool,
         fully_qualified_names: &[DottedChain],
     ) {
-        writer.append(&format!(
+        out.append(format!(
             "{} {:<30}{}",
             format_address(self.get_address()),
             byte_arr_to_string(&self.get_bytes()),
             self.definition.name
         ));
-        writer.append(&self.get_params(constants, fully_qualified_names));
-        writer.append(&self.get_asm_comment());
+        out.append(self.get_params(constants, fully_qualified_names));
+        out.append(self.get_asm_comment());
     }
 }
 

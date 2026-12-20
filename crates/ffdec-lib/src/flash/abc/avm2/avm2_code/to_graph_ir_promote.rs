@@ -16,7 +16,6 @@ use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2Item;
 use crate::flash::abc::types::assigned_value::AssignedValueIr;
 use crate::flash::abc::types::convert_data::TraitKey;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::local_data::LocalData;
 use crate::ir::{Expr, ExprKind, ExprRef, Stmt};
@@ -152,11 +151,10 @@ pub(super) fn rename_function_ref(
         *method_index,
         None,
     );
-    let mut writer = GraphTextWriter::new();
-    item.append_to(&mut writer, ld);
+    let rendered = item.tokens(ld).render_as3();
     Some(Expr::at(
         ExprKind::FunctionRef {
-            display: Rc::from(writer.as_str()),
+            display: Rc::from(rendered.as_str()),
             name: Rc::from(new_name),
             method_index: *method_index,
             script_index: *script_index,

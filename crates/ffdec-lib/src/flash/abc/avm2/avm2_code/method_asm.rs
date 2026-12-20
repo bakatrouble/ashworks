@@ -70,16 +70,16 @@ pub fn method_to_asm_source(
     method: &Method,
     abc: &Abc,
     constants: &Avm2ConstantPool,
-    writer: &mut GraphTextWriter,
+    out: &mut genco_lang_as3::Tokens,
 ) {
-    writer.append("name ");
+    out.append("name ");
     if method.name == 0 {
-        writer.append("null");
+        out.append("null");
     } else {
         let name = constants.get_string(i32::try_from(method.name).unwrap_or(0));
-        writer.append(&format!("\"{}\"", escape_action_script_string(&name)));
+        out.append(format!("\"{}\"", escape_action_script_string(&name)));
     }
-    writer.new_line();
+    out.push();
     let flags: [(u8, &str, HighlightSpecialType); 8] = [
         (32, "NATIVE", HighlightSpecialType::FlagNative),
         (8, "HAS_OPTIONAL", HighlightSpecialType::FlagHasOptional),
@@ -100,52 +100,52 @@ pub fn method_to_asm_source(
     ];
     for (bit, label, _kind) in flags {
         if method.flags & bit == bit {
-            writer.append("flag ");
-            writer.append(label);
-            writer.new_line();
+            out.append("flag ");
+            out.append(label);
+            out.push();
         }
     }
     for param_type in &method.params {
-        writer.append("param ");
-        writer.append(&multiname_to_string(
+        out.append("param ");
+        out.append(multiname_to_string(
             constants,
             i32::try_from(*param_type).unwrap_or(0),
             &[],
         ));
-        writer.new_line();
+        out.push();
     }
     if method.flags & 128 != 0 {
         for param_name in &method.param_names {
-            writer.append("paramname ");
+            out.append("paramname ");
             if *param_name == 0 {
-                writer.append("null");
+                out.append("null");
             } else {
-                writer.append("\"");
-                writer.append(&constants.get_string(i32::try_from(*param_name).unwrap_or(0)));
-                writer.append("\"");
+                out.append("\"");
+                out.append(constants.get_string(i32::try_from(*param_name).unwrap_or(0)));
+                out.append("\"");
             }
-            writer.new_line();
+            out.push();
         }
     }
     if method.flags & 8 != 0 {
         for (value_index, kind) in &method.optional {
-            writer.append("optional ");
-            writer.append(&value_kind_to_asm_string(
+            out.append("optional ");
+            out.append(value_kind_to_asm_string(
                 constants,
                 abc,
                 *value_index,
                 *kind,
             ));
-            writer.new_line();
+            out.push();
         }
     }
-    writer.append("returns ");
-    writer.append(&multiname_to_string(
+    out.append("returns ");
+    out.append(multiname_to_string(
         constants,
         i32::try_from(method.return_type).unwrap_or(0),
         &[],
     ));
-    writer.new_line();
+    out.push();
 }
 
 /// Printable parameter name (Java `MethodInfo.getParamStr`).

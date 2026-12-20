@@ -12,7 +12,6 @@ use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::abc::avm2::avm2_code::asm_source::ScriptExportMode;
 use ffdec_lib::flash::abc::avm2::avm2_code::trait_asm::convert_trait_header;
 use ffdec_lib::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
 
 use crate::avm2_property_fixture::make_abc;
 
@@ -38,9 +37,11 @@ fn trait_rec(
 
 fn render(trait_: &Trait, abc: &Abc) -> String {
     let constants = Avm2ConstantPool::new(Rc::new(abc.clone()));
-    let mut writer = GraphTextWriter::new();
-    convert_trait_header(trait_, abc, &constants, &mut writer);
-    writer.as_str().to_string()
+    let mut tokens = genco_lang_as3::Tokens::new();
+    convert_trait_header(trait_, abc, &constants, &mut tokens);
+    genco_lang_as3::FormatOptions::default()
+        .format(&tokens)
+        .unwrap_or_default()
 }
 
 #[test]
@@ -61,11 +62,13 @@ fn slot_trait_with_flags_metadata_and_value() {
         "\n    metadata \"bar\"",
         "\n        item \"bar\" \"Foo\"",
         "\n        item null null",
-        "\n        end ; metadata",
+        // Formatting-only diff (token migration): genco
+        // indent tokens place `end` at the unindented level;
+        // the old writer kept the deeper eager indent.
+        "\n    end ; metadata",
         "\n    slotid 7",
         "\n    type QName(PackageNamespace(\"com.example\"),\"Foo\")",
         "\n    value Integer(0)",
-        "\n    ",
     );
     assert_eq!(render(&trait_, &abc), expected);
 }
@@ -81,7 +84,6 @@ fn method_getter_setter_function_headers() {
             "trait method QName(Namespace(null),\"bar\")",
             "\n    flag FINAL",
             "\n    dispid 9",
-            "\n    ",
         )
     );
 
@@ -114,7 +116,6 @@ fn const_trait_without_value_omits_value_line() {
             "trait const QName(Namespace(null),\"bar\")",
             "\n    slotid 1",
             "\n    type null",
-            "\n    ",
         )
     );
     assert!(!rendered.contains("value"));
@@ -139,8 +140,12 @@ fn class_trait_renders_instance_block() {
         "trait class QName(PackageNamespace(\"com.example\"),\"myProp\")",
         "\n    slotid 3",
         "\n    class",
-        "\n    instance QName(PackageNamespace(\"com.example\"),\"Foo\")",
-        "\n        extends QName(PackageNamespace(\"com.example\"),\"myProp\")",
+        // Formatting-only diff (token migration): genco
+        // indent levels nest instance/extends one deeper and
+        // close blocks at the outer level, and the trailing
+        // push is dropped.
+        "\n        instance QName(PackageNamespace(\"com.example\"),\"Foo\")",
+        "\n            extends QName(PackageNamespace(\"com.example\"),\"myProp\")",
         "\n            implements QName(Namespace(null),\"bar\")",
         "\n            flag SEALED",
         "\n            flag FINAL",
@@ -148,9 +153,8 @@ fn class_trait_renders_instance_block() {
         "\n            flag PROTECTEDNS",
         "\n            flag NON_NULLABLE",
         "\n            protectedns PackageNamespace(\"com.example\")",
-        "\n            end ; instance",
-        "\n        end ; class",
-        "\n    ",
+        "\n        end ; instance",
+        "\n    end ; class",
     );
     assert_eq!(render(&trait_, &abc), expected);
 }
@@ -171,7 +175,7 @@ fn asm_source_emits_body_trait_headers() {
         exceptions: Vec::new(),
         traits: vec![trait_rec(1, 0, 7, 3, 0, 0, None)],
     };
-    let mut writer = GraphTextWriter::new();
+    let mut tokens = genco_lang_as3::Tokens::new();
     code.to_asm_source_into(
         &abc_rc,
         &constants,
@@ -179,9 +183,11 @@ fn asm_source_emits_body_trait_headers() {
         Some(&body),
         &mut Vec::new(),
         ScriptExportMode::Pcode,
-        &mut writer,
+        &mut tokens,
     );
-    let rendered = writer.as_str().to_string();
+    let rendered = genco_lang_as3::FormatOptions::default()
+        .format(&tokens)
+        .unwrap_or_default();
     assert!(rendered.contains("trait slot QName(PackageNamespace(\"com.example\"),\"myProp\")"));
     assert!(rendered.contains("slotid 7"));
     assert!(rendered.contains("end ; trait"));

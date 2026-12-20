@@ -171,7 +171,6 @@ pub mod new_class_ins {
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
     use crate::flash::abc::avm2::model::unparsed_avm2_item::UnparsedAvm2Item;
-    use crate::flash::helpers::graph_text_writer::GraphTextWriter;
     use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
     use crate::graph::model::set_temporary_item::SetTemporaryItem;
 
@@ -212,9 +211,7 @@ pub mod new_class_ins {
             // the printing local data with class_index set.
             let mut local_data = ctx.local_data.clone();
             local_data.class_index = cls_index;
-            let mut writer = GraphTextWriter::new();
-            obj.append_to(&mut writer, &local_data);
-            let base_type = writer.as_str().to_string();
+            let base_type = obj.tokens(&local_data).render_as3();
 
             let class_name = ctx
                 .local_data

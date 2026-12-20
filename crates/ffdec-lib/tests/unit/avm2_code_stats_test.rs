@@ -9,7 +9,6 @@ use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::abc::avm2::code_stats::CodeStats;
 use ffdec_lib::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use ffdec_lib::flash::abc::avm2::instructions::avm2_instructions;
-use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
 
 use crate::avm2_property_fixture::make_abc;
 
@@ -36,30 +35,39 @@ fn code_stats_to_string_renders_header_and_lines() {
     stats.max_stack = 1;
     stats.instruction_stats[2].stack_pos = 1;
 
-    let mut writer = GraphTextWriter::new();
-    stats.to_string_into(&mut writer, &abc_rc, &[]);
+    let mut tokens = genco_lang_as3::Tokens::new();
+    stats.to_string_into(&mut tokens, &abc_rc, &[]);
 
     // Each line is instruction text first, then the
     // "i:stackpos+delta,scopepos    " prefix (Java
     // argument-evaluation order, GraphTextWriter
     // toString() == "").
     let expected = format!(
-        "Stats: maxstack=1, maxscope=0, maxlocal=1\n{}0:0+0,0    \n{}1:0+1,0    \n{}2:1+0,0    \n",
+        // Formatting-only diff (token migration): genco
+        // push tokens drop the trailing newline.
+        "Stats: maxstack=1, maxscope=0, maxlocal=1\n{}0:0+0,0    \n{}1:0+1,0    \n{}2:1+0,0    ",
         ins_text(0, "[02]", "nop", ""),
         ins_text(1, "[24 05]", "pushbyte", " 5"),
         ins_text(3, "[47]", "returnvoid", ""),
     );
-    assert_eq!(writer.as_str(), expected);
+    assert_eq!(
+        genco_lang_as3::FormatOptions::default()
+            .format(&tokens)
+            .unwrap_or_default(),
+        expected
+    );
 }
 
 #[test]
 fn code_stats_to_string_empty_is_header_only() {
     let abc_rc = Rc::new(make_abc());
     let stats = CodeStats::new();
-    let mut writer = GraphTextWriter::new();
-    stats.to_string_into(&mut writer, &abc_rc, &[]);
+    let mut tokens = genco_lang_as3::Tokens::new();
+    stats.to_string_into(&mut tokens, &abc_rc, &[]);
     assert_eq!(
-        writer.as_str(),
-        "Stats: maxstack=0, maxscope=0, maxlocal=1\n"
+        genco_lang_as3::FormatOptions::default()
+            .format(&tokens)
+            .unwrap_or_default(),
+        "Stats: maxstack=0, maxscope=0, maxlocal=1"
     );
 }

@@ -14,7 +14,6 @@ use ash_abc_core::structured::{Abc, Method, MethodBody};
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::instructions::multiname_render::multiname_to_string;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph::print_state::format_address;
 use crate::graph::graph_source_item::GraphSourceItem;
 
@@ -56,17 +55,17 @@ fn bytes_to_hex_string(bytes: &[u8]) -> String {
 
 /// Java `Helper.byteArrayToHex(writer, data, 8, 8,
 /// false, false)` (no address prefix, no char column).
-fn byte_array_to_hex(writer: &mut GraphTextWriter, data: &[u8]) {
+fn byte_array_to_hex(out: &mut genco_lang_as3::Tokens, data: &[u8]) {
     let bytes_per_row = 8usize;
     for (row, chunk) in data.chunks(bytes_per_row).enumerate() {
         if row > 0 {
-            writer.new_line();
+            out.push();
         }
         for byte in chunk {
-            writer.append(&format!("{byte:02x} "));
+            out.append(format!("{byte:02x} "));
         }
     }
-    writer.new_line();
+    out.push();
 }
 
 impl Avm2Code {
@@ -75,7 +74,7 @@ impl Avm2Code {
     #[must_use]
     pub fn to_asm_source(&self, abc: &Rc<Abc>) -> String {
         let constants = Avm2ConstantPool::new(abc.clone());
-        let mut writer = GraphTextWriter::new();
+        let mut out = genco_lang_as3::Tokens::new();
         self.to_asm_source_into(
             abc,
             &constants,
@@ -83,9 +82,11 @@ impl Avm2Code {
             None,
             &mut Vec::new(),
             ScriptExportMode::Pcode,
-            &mut writer,
+            &mut out,
         );
-        writer.as_str().to_string()
+        genco_lang_as3::FormatOptions::default()
+            .format(&out)
+            .unwrap_or_default()
     }
 
     /// Java `toASMSource` writer form.
@@ -103,124 +104,124 @@ impl Avm2Code {
         body: Option<&MethodBody>,
         output_map: &mut Vec<i32>,
         export_mode: ScriptExportMode,
-        writer: &mut GraphTextWriter,
+        out: &mut genco_lang_as3::Tokens,
     ) {
         if let Some(method) = info {
-            writer.append("method");
+            out.append("method");
             if INDENT_AS3_PCODE {
-                writer.indent();
+                out.indent();
             }
-            writer.new_line();
-            super::method_asm::method_to_asm_source(method, abc, constants, writer);
+            out.push();
+            super::method_asm::method_to_asm_source(method, abc, constants, out);
         }
-        writer.new_line();
+        out.push();
 
         let important_offsets: HashSet<i64> = self.get_important_offsets(body, true);
         if let Some(body) = body {
-            writer.append("body");
+            out.append("body");
             if INDENT_AS3_PCODE {
-                writer.indent();
+                out.indent();
             }
-            writer.new_line();
-            writer.append("maxstack ");
-            writer.append_int(i32::try_from(body.max_stack).unwrap_or(i32::MAX));
-            writer.new_line();
-            writer.append("localcount ");
-            writer.append_int(i32::try_from(body.max_locals).unwrap_or(i32::MAX));
-            writer.new_line();
-            writer.append("initscopedepth ");
-            writer.append_int(i32::try_from(body.init_scope_depth).unwrap_or(i32::MAX));
-            writer.new_line();
-            writer.append("maxscopedepth ");
-            writer.append_int(i32::try_from(body.max_scope_depth).unwrap_or(i32::MAX));
-            writer.new_line();
+            out.push();
+            out.append("maxstack ");
+            out.append((i32::try_from(body.max_stack).unwrap_or(i32::MAX)).to_string());
+            out.push();
+            out.append("localcount ");
+            out.append((i32::try_from(body.max_locals).unwrap_or(i32::MAX)).to_string());
+            out.push();
+            out.append("initscopedepth ");
+            out.append((i32::try_from(body.init_scope_depth).unwrap_or(i32::MAX)).to_string());
+            out.push();
+            out.append("maxscopedepth ");
+            out.append((i32::try_from(body.max_scope_depth).unwrap_or(i32::MAX)).to_string());
+            out.push();
             for trait_ in &body.traits {
-                super::trait_asm::convert_trait_header(trait_, abc, constants, writer);
+                super::trait_asm::convert_trait_header(trait_, abc, constants, out);
                 if INDENT_AS3_PCODE {
-                    writer.unindent();
+                    out.unindent();
                 }
-                writer.append("end ; trait");
-                writer.new_line();
+                out.append("end ; trait");
+                out.push();
             }
         }
 
-        writer.new_line();
-        writer.append("code");
+        out.push();
+        out.append("code");
         if INDENT_AS3_PCODE {
-            writer.indent();
+            out.indent();
         }
-        writer.new_line();
+        out.push();
         let mut ip: i32 = 0;
         let mark_offsets = self.code.len() <= LIMIT_OFFSET_MATCHING;
 
         match export_mode {
             ScriptExportMode::Hex => {
-                writer.append("#hexdata");
-                writer.new_line();
-                writer.new_line();
-                byte_array_to_hex(writer, &self.get_bytes());
+                out.append("#hexdata");
+                out.push();
+                out.push();
+                byte_array_to_hex(out, &self.get_bytes());
             }
             ScriptExportMode::Pcode | ScriptExportMode::PcodeHex => {
                 for instruction in &self.code {
                     let addr = instruction.get_address();
                     if export_mode == ScriptExportMode::PcodeHex {
-                        writer.append("; ");
-                        writer.append(&bytes_to_hex_string(&instruction.get_bytes()));
-                        writer.new_line();
+                        out.append("; ");
+                        out.append(bytes_to_hex_string(&instruction.get_bytes()));
+                        out.push();
                     }
                     if SHOW_ALL_ADDRESSES || important_offsets.contains(&addr) {
                         let label = format!("ofs{}:", format_address(addr));
                         if LABEL_ON_SEPARATE_LINE && INDENT_AS3_PCODE {
-                            writer.unindent();
-                            writer.unindent();
-                            writer.unindent();
+                            out.unindent();
+                            out.unindent();
+                            out.unindent();
                         }
-                        writer.append(&label);
+                        out.append(&label);
                         if LABEL_ON_SEPARATE_LINE {
-                            writer.new_line();
+                            out.push();
                             if INDENT_AS3_PCODE {
-                                writer.indent();
-                                writer.indent();
-                                writer.indent();
+                                out.indent();
+                                out.indent();
+                                out.indent();
                             }
                         }
                     }
                     if !instruction.is_ignored() {
                         let _ = mark_offsets;
-                        writer.append(&instruction.to_string_no_address(constants, &[]));
-                        writer.new_line();
+                        out.append(instruction.to_string_no_address(constants, &[]));
+                        out.push();
                         output_map.push(ip);
                     }
                     ip += 1;
                 }
             }
             ScriptExportMode::Constants => {
-                writer.append("Constant export mode is not supported.");
-                writer.new_line();
+                out.append("Constant export mode is not supported.");
+                out.push();
             }
         }
         if INDENT_AS3_PCODE {
-            writer.unindent();
+            out.unindent();
         }
-        writer.append("end ; code");
-        writer.new_line();
+        out.append("end ; code");
+        out.push();
         if let Some(body) = body {
             for exception in &body.exceptions {
-                writer.append("try");
-                writer.append(" from ");
-                writer.append("ofs");
-                writer.append(&format_address(
+                out.append("try");
+                out.append(" from ");
+                out.append("ofs");
+                out.append(format_address(
                     self.nearest_address(i64::from(exception.from_offset)),
                 ));
-                writer.append(" to ");
-                writer.append("ofs");
-                writer.append(&format_address(
+                out.append(" to ");
+                out.append("ofs");
+                out.append(format_address(
                     self.nearest_address(i64::from(exception.to_offset)),
                 ));
-                writer.append(" target ");
-                writer.append("ofs");
-                writer.append(&format_address(i64::from(exception.target_offset)));
-                writer.append(" type ");
+                out.append(" target ");
+                out.append("ofs");
+                out.append(format_address(i64::from(exception.target_offset)));
+                out.append(" type ");
                 let type_text = if exception.type_name == 0 {
                     "null".to_string()
                 } else {
@@ -230,8 +231,8 @@ impl Avm2Code {
                         &[],
                     )
                 };
-                writer.append(&type_text);
-                writer.append(" name ");
+                out.append(&type_text);
+                out.append(" name ");
                 let name_text = if exception.variable_name == 0 {
                     "null".to_string()
                 } else {
@@ -241,22 +242,22 @@ impl Avm2Code {
                         &[],
                     )
                 };
-                writer.append(&name_text);
-                writer.append(" end");
-                writer.new_line();
+                out.append(&name_text);
+                out.append(" end");
+                out.push();
             }
             if INDENT_AS3_PCODE {
-                writer.unindent();
+                out.unindent();
             }
-            writer.append("end ; body");
-            writer.new_line();
+            out.append("end ; body");
+            out.push();
         }
         if info.is_some() {
             if INDENT_AS3_PCODE {
-                writer.unindent();
+                out.unindent();
             }
-            writer.append("end ; method");
-            writer.new_line();
+            out.append("end ; method");
+            out.push();
         }
     }
 

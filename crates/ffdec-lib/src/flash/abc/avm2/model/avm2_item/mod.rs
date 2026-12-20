@@ -50,7 +50,6 @@ pub const AS3_QNAME_OBFUSCATED_PROPS_IN_SQUARE_BRACKETS: bool = false;
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::instruction_set_at;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::model::local_data::LocalData;
@@ -177,9 +176,7 @@ pub trait Avm2Item: GraphTargetItem {
 #[must_use]
 pub(crate) fn render_item_empty(item: &dyn GraphTargetItem) -> String {
     let local_data = LocalData::new();
-    let mut writer = GraphTextWriter::new();
-    item.append_to(&mut writer, &local_data);
-    writer.as_str().to_string()
+    item.tokens(&local_data).render_as3()
 }
 
 /// Creates an instruction (Java static `ins`): operands

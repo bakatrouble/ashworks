@@ -26,7 +26,6 @@ use crate::flash::abc::avm2::instructions::asm_render::escape_pcode_string;
 use crate::flash::abc::avm2::instructions::multiname_render::{
     multiname_to_string, namespace_to_string,
 };
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 
 use super::method_asm::value_kind_to_asm_string;
 
@@ -54,50 +53,50 @@ pub fn convert_trait_header(
     trait_: &Trait,
     abc: &Abc,
     constants: &Avm2ConstantPool,
-    writer: &mut GraphTextWriter,
+    out: &mut genco_lang_as3::Tokens,
 ) {
     match trait_.tag() {
         TRAIT_METHOD => {
-            convert_common_header_flags("method", trait_, abc, constants, writer);
-            writer.new_line();
-            writer.append("dispid ");
-            writer.append(&trait_.slot_or_disp.to_string());
-            writer.new_line();
+            convert_common_header_flags("method", trait_, abc, constants, out);
+            out.push();
+            out.append("dispid ");
+            out.append(trait_.slot_or_disp.to_string());
+            out.push();
         }
         TRAIT_GETTER => {
-            convert_common_header_flags("getter", trait_, abc, constants, writer);
-            writer.new_line();
-            writer.append("dispid ");
-            writer.append(&trait_.slot_or_disp.to_string());
-            writer.new_line();
+            convert_common_header_flags("getter", trait_, abc, constants, out);
+            out.push();
+            out.append("dispid ");
+            out.append(trait_.slot_or_disp.to_string());
+            out.push();
         }
         TRAIT_SETTER => {
-            convert_common_header_flags("setter", trait_, abc, constants, writer);
-            writer.new_line();
-            writer.append("dispid ");
-            writer.append(&trait_.slot_or_disp.to_string());
-            writer.new_line();
+            convert_common_header_flags("setter", trait_, abc, constants, out);
+            out.push();
+            out.append("dispid ");
+            out.append(trait_.slot_or_disp.to_string());
+            out.push();
         }
         TRAIT_FUNCTION => {
-            convert_common_header_flags("function", trait_, abc, constants, writer);
-            writer.new_line();
-            writer.append("slotid ");
-            writer.append(&trait_.slot_or_disp.to_string());
-            writer.new_line();
+            convert_common_header_flags("function", trait_, abc, constants, out);
+            out.push();
+            out.append("slotid ");
+            out.append(trait_.slot_or_disp.to_string());
+            out.push();
         }
         TRAIT_CLASS => {
-            convert_common_header_flags("class", trait_, abc, constants, writer);
-            writer.new_line();
-            writer.append("slotid ");
-            writer.append(&trait_.slot_or_disp.to_string());
-            writer.new_line();
-            writer.append("class");
-            writer.new_line();
-            writer.indent();
-            convert_class_instance_header(trait_, abc, constants, writer);
-            writer.unindent();
-            writer.append("end ; class");
-            writer.new_line();
+            convert_common_header_flags("class", trait_, abc, constants, out);
+            out.push();
+            out.append("slotid ");
+            out.append(trait_.slot_or_disp.to_string());
+            out.push();
+            out.append("class");
+            out.push();
+            out.indent();
+            convert_class_instance_header(trait_, abc, constants, out);
+            out.unindent();
+            out.append("end ; class");
+            out.push();
         }
         TRAIT_SLOT | TRAIT_CONST => {
             let kind_name = if trait_.tag() == TRAIT_CONST {
@@ -105,27 +104,27 @@ pub fn convert_trait_header(
             } else {
                 "slot"
             };
-            convert_common_header_flags(kind_name, trait_, abc, constants, writer);
-            writer.new_line();
-            writer.append("slotid ");
-            writer.append(&trait_.slot_or_disp.to_string());
-            writer.new_line();
-            writer.append("type ");
-            writer.append(&multiname_to_string(
+            convert_common_header_flags(kind_name, trait_, abc, constants, out);
+            out.push();
+            out.append("slotid ");
+            out.append(trait_.slot_or_disp.to_string());
+            out.push();
+            out.append("type ");
+            out.append(multiname_to_string(
                 constants,
                 i32::try_from(trait_.type_or_target).unwrap_or(0),
                 &[],
             ));
-            writer.new_line();
+            out.push();
             if trait_.value_kind != 0 {
-                writer.append("value ");
-                writer.append(&value_kind_to_asm_string(
+                out.append("value ");
+                out.append(value_kind_to_asm_string(
                     constants,
                     abc,
                     trait_.value,
                     trait_.value_kind,
                 ));
-                writer.new_line();
+                out.push();
             }
         }
         _ => {}
@@ -138,7 +137,7 @@ fn convert_class_instance_header(
     trait_: &Trait,
     abc: &Abc,
     constants: &Avm2ConstantPool,
-    writer: &mut GraphTextWriter,
+    out: &mut genco_lang_as3::Tokens,
 ) {
     let Some(instance) = usize::try_from(trait_.type_or_target)
         .ok()
@@ -146,29 +145,29 @@ fn convert_class_instance_header(
     else {
         return;
     };
-    writer.append("instance ");
-    writer.append(&multiname_to_string(
+    out.append("instance ");
+    out.append(multiname_to_string(
         constants,
         i32::try_from(instance.name).unwrap_or(0),
         &[],
     ));
-    writer.new_line();
-    writer.indent();
-    writer.append("extends ");
-    writer.append(&multiname_to_string(
+    out.push();
+    out.indent();
+    out.append("extends ");
+    out.append(multiname_to_string(
         constants,
         i32::try_from(instance.super_name).unwrap_or(0),
         &[],
     ));
-    writer.new_line();
+    out.push();
     for iface in &instance.interfaces {
-        writer.append("implements ");
-        writer.append(&multiname_to_string(
+        out.append("implements ");
+        out.append(multiname_to_string(
             constants,
             i32::try_from(*iface).unwrap_or(0),
             &[],
         ));
-        writer.new_line();
+        out.push();
     }
     let flags: [(u8, &str); 5] = [
         (CLASS_SEALED, "SEALED"),
@@ -179,22 +178,22 @@ fn convert_class_instance_header(
     ];
     for (bit, label) in flags {
         if instance.flags & bit == bit {
-            writer.append("flag ");
-            writer.append(label);
-            writer.new_line();
+            out.append("flag ");
+            out.append(label);
+            out.push();
         }
     }
     if instance.flags & CLASS_PROTECTEDNS == CLASS_PROTECTEDNS {
-        writer.append("protectedns ");
-        writer.append(&namespace_to_string(
+        out.append("protectedns ");
+        out.append(namespace_to_string(
             constants,
             i32::try_from(instance.protected_ns).unwrap_or(0),
         ));
-        writer.new_line();
+        out.push();
     }
-    writer.unindent();
-    writer.append("end ; instance");
-    writer.new_line();
+    out.unindent();
+    out.append("end ; instance");
+    out.push();
 }
 
 /// Java `Trait.convertCommonHeaderFlags`.
@@ -203,86 +202,90 @@ fn convert_common_header_flags(
     trait_: &Trait,
     abc: &Abc,
     constants: &Avm2ConstantPool,
-    writer: &mut GraphTextWriter,
+    out: &mut genco_lang_as3::Tokens,
 ) {
-    writer.append("trait ");
-    writer.append(trait_type);
-    writer.append(" ");
-    writer.append(&multiname_to_string(
+    out.append("trait ");
+    out.append(trait_type);
+    out.append(" ");
+    out.append(multiname_to_string(
         constants,
         i32::try_from(trait_.name).unwrap_or(0),
         &[],
     ));
     if INDENT_AS3_PCODE {
-        writer.indent();
+        out.indent();
     }
     if trait_.is_final() {
-        writer.new_line();
-        writer.append("flag ");
-        writer.append("FINAL");
+        out.push();
+        out.append("flag ");
+        out.append("FINAL");
     }
     if trait_.is_override() {
-        writer.new_line();
-        writer.append("flag ");
-        writer.append("OVERRIDE");
+        out.push();
+        out.append("flag ");
+        out.append("OVERRIDE");
     }
     if trait_.has_metadata() {
-        writer.new_line();
-        writer.append("flag ");
-        writer.append("METADATA");
+        out.push();
+        out.append("flag ");
+        out.append("METADATA");
     }
     if trait_.kind & 0x08 != 0 {
-        writer.new_line();
-        writer.append("flag ");
-        writer.append("0x8");
+        out.push();
+        out.append("flag ");
+        out.append("0x8");
     }
     if trait_.has_metadata() {
         let metadata_indexes: Vec<u32> = trait_.metadata.clone().unwrap_or_default();
         for m in metadata_indexes {
-            writer.new_line();
-            writer.append("metadata ");
-            writer.append("\"");
+            out.push();
+            out.append("metadata ");
+            out.append("\"");
             let metadata_name_index = usize::try_from(m)
                 .ok()
                 .and_then(|index| abc.metadata.get(index))
                 .map_or(0, |metadata| metadata.name);
-            writer.append(&escape_pcode_string(
+            out.append(escape_pcode_string(
                 &constants.get_string(i32::try_from(metadata_name_index).unwrap_or(0)),
             ));
-            writer.append("\"");
+            out.append("\"");
             if INDENT_AS3_PCODE {
-                writer.indent();
+                out.indent();
             }
-            writer.new_line();
+            out.push();
             if let Some(metadata) = usize::try_from(m)
                 .ok()
                 .and_then(|index| abc.metadata.get(index))
             {
                 for (key, val) in metadata.keys.iter().zip(metadata.values.iter()) {
-                    writer.append("item ");
-                    append_metadata_value(constants, *key, writer);
-                    writer.append(" ");
-                    append_metadata_value(constants, *val, writer);
-                    writer.new_line();
+                    out.append("item ");
+                    append_metadata_value(constants, *key, out);
+                    out.append(" ");
+                    append_metadata_value(constants, *val, out);
+                    out.push();
                 }
             }
             if INDENT_AS3_PCODE {
-                writer.unindent();
+                out.unindent();
             }
-            writer.append("end ; metadata");
+            out.append("end ; metadata");
         }
     }
 }
 
 /// Metadata item operand (Java inline null/quoted arms).
-fn append_metadata_value(constants: &Avm2ConstantPool, index: u32, writer: &mut GraphTextWriter) {
+fn append_metadata_value(
+    constants: &Avm2ConstantPool,
+    index: u32,
+    out: &mut genco_lang_as3::Tokens,
+) {
     if index == 0 {
-        writer.append("null");
+        out.append("null");
     } else {
-        writer.append("\"");
-        writer.append(&escape_pcode_string(
+        out.append("\"");
+        out.append(escape_pcode_string(
             &constants.get_string(i32::try_from(index).unwrap_or(0)),
         ));
-        writer.append("\"");
+        out.append("\"");
     }
 }

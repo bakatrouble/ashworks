@@ -12,7 +12,6 @@ use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::avm2_code::stats::ins_stack_delta;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::dotted_chain::DottedChain;
 
 /// Per-instruction statistics (Java
@@ -128,33 +127,33 @@ impl CodeStats {
     /// not ported (never read after the loop).
     pub fn to_string_into(
         &self,
-        writer: &mut GraphTextWriter,
+        out: &mut genco_lang_as3::Tokens,
         abc: &Rc<Abc>,
         fully_qualified_names: &[DottedChain],
     ) {
-        writer.append(&format!(
+        out.append(format!(
             "Stats: maxstack={}, maxscope={}, maxlocal={}",
             self.max_stack, self.max_scope, self.max_local
         ));
-        writer.new_line();
+        out.push();
         let constants = Avm2ConstantPool::new(abc.clone());
         for (i, stats) in self.instruction_stats.iter().enumerate() {
             let delta = ins_stack_delta(&stats.ins, Some(abc));
-            let mut ins_writer = GraphTextWriter::new();
+            let mut ins_tokens = genco_lang_as3::Tokens::new();
             stats
                 .ins
-                .to_string_into(&mut ins_writer, &constants, fully_qualified_names);
-            writer.append(ins_writer.as_str());
+                .to_string_into(&mut ins_tokens, &constants, fully_qualified_names);
+            out.append(ins_tokens);
             let delta_text = if delta >= 0 {
                 format!("+{delta}")
             } else {
                 format!("{delta}")
             };
-            writer.append(&format!(
+            out.append(format!(
                 "{i}:{}{delta_text},{}    ",
                 stats.stack_pos, stats.scope_pos
             ));
-            writer.new_line();
+            out.push();
         }
     }
 }
