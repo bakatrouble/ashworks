@@ -93,6 +93,47 @@ pub(crate) fn reset_work_counters() {
     PATH_STEPS.with(|c| c.set(0));
 }
 
+thread_local! {
+    /// Active `printGraph` nesting depth on this thread
+    /// (0 = outside print; counters only meaningful inside).
+    pub(crate) static PRINT_DEPTH: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// Per-body work budgets for `printGraph` (FLEX-247):
+/// Java aliases items (O(1) per level); the owned-box
+/// port deep-clones subtrees and re-walks reachability
+/// per branch (measured: 413M clones on a corpus body
+/// vs a legit max of ~250k). Exceeding either budget
+/// raises the same typed failure as the Java depth
+/// guard (`Graph.java:4748`) instead of grinding past
+/// the corpus timeout.
+const PRINT_CLONE_BUDGET: u64 = 2_000_000;
+/// FLEX-333: raised from 5M when closure builds started
+/// charging their bitset words (units changed). Calibration
+/// under the word-charging accounting: legit large bodies
+/// complete at ~5.6M charged steps in ~3s (Whol137 bodies
+/// 398/1064, corpus run idx 158); pathological bodies run
+/// to ~40M/17s (Strange-District body 0, run idx 1870) and
+/// abort typed at this bound in ~10s instead of grinding
+/// to completion. 12M keeps ~2x headroom over the legit
+/// calibration point.
+const PRINT_PATH_BUDGET: u64 = 12_000_000;
+
+/// Raises the typed budget failure once either per-body
+/// work budget is spent (checked at the `printGraph` loop
+/// top and inside the reachability walks, whose single
+/// call can otherwise burn seconds between loop tops —
+/// FLEX-333). No-op outside an active print.
+pub(crate) fn check_print_budget() {
+    if PRINT_DEPTH.with(std::cell::Cell::get) == 0 {
+        return;
+    }
+    assert!(
+        cloned_items() <= PRINT_CLONE_BUDGET && path_steps() <= PRINT_PATH_BUDGET,
+        "printGraph work budget exceeded (FLEX-247)."
+    );
+}
+
 impl Clone for TargetBase {
     /// Java `clone()` shares sub-objects; the wrapped value is
     /// `Rc`-shared the same way (FLEX-250), other fields are

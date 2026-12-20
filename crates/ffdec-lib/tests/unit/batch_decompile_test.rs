@@ -125,12 +125,8 @@ fn panic_message_describes_non_string_payloads() {
 #[test]
 fn batch_seam_drops_invalid_jump_targets() {
     fn s24(offset: i32) -> [u8; 3] {
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "s24 store keeps the low 24 bits"
-        )]
-        let v = offset as u32;
-        [v as u8, (v >> 8) as u8, (v >> 16) as u8]
+        let bytes = offset.cast_unsigned().to_le_bytes();
+        [bytes[0], bytes[1], bytes[2]]
     }
     let mut abc = synthetic_abc();
     // pushbyte 1; pushbyte 0; ifeq -> -10000 (invalid);

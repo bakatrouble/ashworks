@@ -21,9 +21,12 @@
 //! Java per-source cache/walk unchanged.
 //!
 //! Accounting: one path step per effective node in the
-//! built region (one node visit, as in a walk); bitset
-//! unions are the closure's per-edge work, mirroring how
-//! walk accounting counts node pops rather than edges.
+//! built region (one node visit, as in a walk) plus one
+//! per backing word of the built sets — the DP unions a
+//! word row per edge, so word totals track true build
+//! cost (FLEX-333; node-only charging let ~9k builds burn
+//! ~20s inside a nominal budget). Aborted builds charge
+//! collected nodes only (no DP ran).
 
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -243,9 +246,19 @@ impl Graph {
                 }
             }
         }
-        add_path_steps(u64::try_from(nodes.len()).unwrap_or(u64::MAX));
         let by_node = closure_sets(&direct, &adjacency, &external, existing, &nodes);
         let words = by_node.values().map(PartBitSet::word_count).sum();
+        // Charge the bitset DP work actually done (FLEX-333):
+        // `closure_sets` unions one backing-word row per
+        // edge, so a build's true cost scales with its word
+        // total, not its node count — charging nodes alone
+        // let thousands of builds burn ~20s inside a ~230-step
+        // charge. Aborted builds above charged collected
+        // nodes only (region collection, no DP ran).
+        add_path_steps(
+            u64::try_from(nodes.len()).unwrap_or(u64::MAX)
+                + u64::try_from(words).unwrap_or(u64::MAX),
+        );
         if words > MAX_CLOSURE_WORDS_PER_CONTEXT {
             return None;
         }

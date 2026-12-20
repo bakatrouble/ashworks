@@ -132,6 +132,10 @@ impl Graph {
                 }
             };
             crate::graph::graph_target_item::target_base::add_path_steps(1);
+            // Abort mid-walk once the print budget is spent
+            // (FLEX-333): one call can otherwise burn far past
+            // the budget between `printGraph` loop-top checks.
+            crate::graph::graph_target_item::target_base::check_print_budget();
             let current = match head {
                 Head::Part(part) => part,
                 Head::Pop => {

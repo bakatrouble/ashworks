@@ -27,27 +27,13 @@ use crate::graph::graph::loop_local_data::LoopLocalData;
 use crate::graph::graph::print_stack_ref::StackRef;
 use crate::graph::graph::print_state::{PrintCx, PrintState};
 use crate::graph::graph_part::GraphPartRef;
+use crate::graph::graph_target_item::target_base::{PRINT_DEPTH, check_print_budget};
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::print_arena::{
     StmtList, sl_extend_plain, sl_len, sl_push, sl_snapshot, stmt_list_new,
 };
 use crate::ir::{Expr, ExprKind, Lit, Stmt};
-
-thread_local! {
-    static PRINT_DEPTH: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
-}
-
-/// Per-body work budgets for `printGraph` (FLEX-247):
-/// Java aliases items (O(1) per level); the owned-box
-/// port deep-clones subtrees and re-walks reachability
-/// per branch (measured: 413M clones on a corpus body
-/// vs a legit max of ~250k). Exceeding either budget
-/// raises the same typed failure as the Java depth
-/// guard (`Graph.java:4748`) instead of grinding past
-/// the corpus timeout.
-const PRINT_CLONE_BUDGET: u64 = 2_000_000;
-const PRINT_PATH_BUDGET: u64 = 5_000_000;
 
 struct PrintBudgetGuard;
 
@@ -110,12 +96,7 @@ impl Graph {
         let mut stack_ref = StackRef::Borrowed(stack_in);
 
         'loop_print_graph: loop {
-            assert!(
-                crate::graph::graph_target_item::target_base::cloned_items() <= PRINT_CLONE_BUDGET
-                    && crate::graph::graph_target_item::target_base::path_steps()
-                        <= PRINT_PATH_BUDGET,
-                "printGraph work budget exceeded (FLEX-247)."
-            );
+            check_print_budget();
             // Java `Graph.java:4748`:
             // `throw new TranslateException("printGraph max recursion level reached.")`.
             // Panicking here surfaces as a typed

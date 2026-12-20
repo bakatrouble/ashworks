@@ -120,6 +120,10 @@ pub fn has_path_to(
 
     'looptodo: while let Some(this_part) = todo.pop() {
         add_path_steps(1);
+        // Abort mid-walk once the print budget is spent
+        // (FLEX-333): one call can otherwise burn far past
+        // the budget between `printGraph` loop-top checks.
+        crate::graph::graph_target_item::target_base::check_print_budget();
         let Some(tpart) = gr.check_part(local_data, prev, &this_part) else {
             continue;
         };
