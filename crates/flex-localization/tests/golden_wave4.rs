@@ -1,8 +1,8 @@
 //! Wave 4 goldens: long tail — `da`, `fi`, `nb`, `sv`.
 //!
-//! Same harness as waves 1–3 (shared compiler key + CLI-error parity key;
-//! reference runs via `-Duser.language=<lang>` + `mxmlc_<locale>.jar`; see
-//! `docs/workflow/spike-l10n.md` §CLI parity).
+//! Same harness as waves 1-3 (shared compiler key + CLI-error
+//! parity key; reference runs via `-Duser.language=<lang>` +
+//! `mxmlc_<locale>.jar`).
 
 use flex_localization::{
     DA_BUNDLE_COUNT, DA_ENTRY_COUNT, FI_BUNDLE_COUNT, FI_ENTRY_COUNT, NB_BUNDLE_COUNT,

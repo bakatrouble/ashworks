@@ -2,7 +2,7 @@
 //! instantiates every nested `ConfigurationException` class and
 //! drives `getMessage()` with and without a `LocalizationManager`.
 //! The Rust port has no `ConfigurationException` type hierarchy
-//! (see `docs/workflow/probe-adaptation.md`, util slice gaps), so
+//! (recorded as gaps), so
 //! what can be asserted at behavior level is the localized text
 //! each class resolves to — the English templates in
 //! `ConfigurationException_en.properties` — formatted with the same

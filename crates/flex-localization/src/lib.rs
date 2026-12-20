@@ -76,7 +76,7 @@ pub mod toolkit {
 
 /// Look up the English template for a fully-qualified `<bundle>.<key>`
 /// (e.g. `"compiler.css.CssCompiler.InvalidComponentName"`).
-/// Returns `None` for unknown keys — the spike equivalent of a missing
+/// Returns `None` for unknown keys — the equivalent of a missing
 /// `ILocalizedText` before the `en` fallback.
 #[must_use]
 pub fn lookup_en(key: &str) -> Option<&'static str> {
@@ -145,7 +145,7 @@ fn lookup_en_inner(key: &str) -> Option<&'static str> {
 ///   then `$${` → `${` at the end),
 /// - missing parameters substitute as `""`,
 /// - an unterminated `${` leaves the remainder untouched (Java returns
-///   `null` there; keeping the tail is the documented spike deviation).
+///   `null` there; keeping the tail is the documented deviation).
 #[must_use]
 pub fn format_template(template: &str, params: &[(&str, &str)]) -> String {
     let mut text = template.to_owned();

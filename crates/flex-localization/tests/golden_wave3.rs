@@ -4,7 +4,7 @@
 //! `format_template` nested-`${}` passes and `$${` escaping on non-Latin
 //! text), plus the shared compiler key and the CLI-error parity key (same
 //! reference-run method as wave 1: `-Duser.language=<lang>` +
-//! `mxmlc_<locale>.jar`; see `docs/workflow/spike-l10n.md` §CLI parity).
+//! `mxmlc_<locale>.jar`).
 
 use flex_localization::{
     KO_BUNDLE_COUNT, KO_ENTRY_COUNT, RU_BUNDLE_COUNT, RU_ENTRY_COUNT, ZH_CN_BUNDLE_COUNT,

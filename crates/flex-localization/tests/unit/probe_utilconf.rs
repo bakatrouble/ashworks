@@ -6,8 +6,8 @@
 //!
 //! The timing/memory API itself (`benchmark`, `benchmark2`,
 //! `startTime`/`stopTime`, `getMemoryUsageInBytes`) has no Rust
-//! equivalent beyond the driver's label marks — recorded in
-//! `docs/workflow/probe-adaptation.md`, utilconf slice. The
+//! equivalent beyond the driver's label marks — recorded as a
+//! gap. The
 //! `AbstractLogger` level names and `CompilerMessage` shapes are
 //! already covered in `probe_util_messages.rs`/`probe_logger.rs`
 //! (flex-compiler-core) and not re-tested.

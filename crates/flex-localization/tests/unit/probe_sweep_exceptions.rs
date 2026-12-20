@@ -10,7 +10,7 @@
 //! `TranscoderException` texts are already covered in
 //! `probe_as3type.rs` and are not repeated here; the missing
 //! hierarchy and the `KeepGeneratedSignatureFileWritingFailed` key
-//! are recorded in `docs/workflow/probe-adaptation.md`.
+//! are recorded as gaps.
 
 use flex_localization::format_en;
 

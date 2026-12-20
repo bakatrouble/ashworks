@@ -4,7 +4,7 @@
 //! The Rust port carries these messages in error enums
 //! (`flex-swc` archive/catalog/digest faults) and in this catalog;
 //! the Java-side accessor surface (`getLevel`/`setPath`/…) has no
-//! Rust counterpart (recorded in `docs/workflow/probe-adaptation.md`).
+//! Rust counterpart (recorded as a gap).
 
 use flex_localization::format_en;
 

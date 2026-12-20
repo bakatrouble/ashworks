@@ -3,7 +3,7 @@
 //! through `flex2/compiler_en.properties:162-167`. (The analyzer
 //! *logic* that raises them has no Rust equivalent —
 //! `flex-mxml/src/lib.rs` states "No builders, no analyzers yet";
-//! recorded in `docs/workflow/probe-adaptation.md`.)
+//! recorded as a gap.)
 
 use flex_localization::lookup_en;
 

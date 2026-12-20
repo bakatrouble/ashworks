@@ -5,8 +5,7 @@
 //! `ThreadLocalToolkit` locale slot of `logger-probe`.
 //!
 //! As in `probe_exceptions.rs`, the Rust port has no corresponding
-//! exception/logger type hierarchy (see
-//! `docs/workflow/probe-adaptation.md`, util slice gaps), so the
+//! exception/logger type hierarchy (recorded as gaps), so the
 //! assertions cover the localized texts each class resolves to,
 //! formatted with the field values the probes pass.
 

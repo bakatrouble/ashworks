@@ -9,8 +9,7 @@
 //! `TranscoderException` texts `EmbedUtil` logs
 //! (`EmbedUtil.java:214,228,296-302`). The adapter/logger logic
 //! itself (line offset `-1`, column/source dropping, warning and
-//! error counting) has no Rust type — recorded as a gap in
-//! `docs/workflow/probe-adaptation.md`.
+//! error counting) has no Rust type — recorded as a gap.
 
 use flex_localization::{format_en, lookup_en};
 
