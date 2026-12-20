@@ -10,8 +10,9 @@
 //! first declaration adopts a later typed redeclaration's typeref,
 //! FLEX-344 — typed declarations overwrite, untyped redeclarations
 //! never clear, catch parameters seeded at the Catch site
-//! (FLEX-342), script bindings unseeded — see the design doc
-//! §1/§7 for the ASC comparison). Flow narrowing from
+//! (FLEX-342), script vars seeded into the script frame
+//! (FLEX-343, `$init` uses only) — see the design doc §1/§7 for
+//! the ASC comparison). Flow narrowing from
 //! assignments is never applied. Unresolved names fall back to
 //! the enclosing class's member declaration (bare-member shape),
 //! then to no binding.
@@ -81,9 +82,20 @@ impl Resolver {
                 pkg,
             }
         }
+        fn pkg_stmts(pkg: &A::Package) -> Vec<&A::Stmt> {
+            pkg.items
+                .iter()
+                .filter_map(|item| match item {
+                    A::PackageItem::Stmt(stmt) => Some(&**stmt),
+                    A::PackageItem::Import(_) => None,
+                })
+                .collect()
+        }
         fn walk_package(walker: &mut Walker, pkg: &A::Package) {
             let pkg_uri = pkg.name.unwrap_or_default().to_string();
             walker.frames.push(script_frame(pkg_uri));
+            let seeds = pkg_stmts(pkg);
+            walker.seed_script_vars(&seeds);
             for item in &pkg.items {
                 if let A::PackageItem::Stmt(stmt) = item {
                     walker.walk_stmt(stmt);
@@ -105,6 +117,9 @@ impl Resolver {
             if absorb {
                 let pkg_uri = prog.packages[0].name.unwrap_or_default().to_string();
                 walker.frames.push(script_frame(pkg_uri));
+                let mut seeds = pkg_stmts(&prog.packages[0]);
+                seeds.extend(prog.statements.iter());
+                walker.seed_script_vars(&seeds);
                 for item in &prog.packages[0].items {
                     if let A::PackageItem::Stmt(stmt) = item {
                         walker.walk_stmt(stmt);
@@ -119,6 +134,8 @@ impl Resolver {
                     walk_package(&mut walker, pkg);
                 }
                 walker.frames.push(script_frame(String::new()));
+                let seeds: Vec<&A::Stmt> = prog.statements.iter().collect();
+                walker.seed_script_vars(&seeds);
                 for stmt in &prog.statements {
                     walker.walk_stmt(stmt);
                 }

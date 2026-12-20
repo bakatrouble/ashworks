@@ -168,13 +168,26 @@ fn hoisted_seed_visible_before_decl() {
 }
 
 #[test]
-fn script_vars_are_not_recorded() {
+fn script_vars_are_seeded() {
+    // FLEX-343: typed script vars seed the script frame, so $init
+    // uses read the declared type at the Local site.
     let lowering = lowering_of("var top:Widget;\ntop.go();");
     let top = uses_named(&lowering, "top");
     assert_eq!(top.len(), 1, "{top:?}");
-    assert_eq!(declared_head(top[0]), None);
-    assert_eq!(top[0].site, IdentSite::None);
-    assert_eq!(top[0].binding, None);
+    assert_eq!(declared_head(top[0]).as_deref(), Some("Widget"));
+    assert_eq!(top[0].site, IdentSite::Local);
+    assert!(top[0].binding.is_some());
+}
+
+#[test]
+fn script_untyped_first_redeclare() {
+    let lowering = lowering_of("var top; top.go(); var top:Widget; top.go();");
+    let top = uses_named(&lowering, "top");
+    assert_eq!(top.len(), 2, "{top:?}");
+    for use_ in &top {
+        assert_eq!(declared_head(use_).as_deref(), Some("Widget"));
+        assert_eq!(use_.site, IdentSite::Local);
+    }
 }
 
 #[test]

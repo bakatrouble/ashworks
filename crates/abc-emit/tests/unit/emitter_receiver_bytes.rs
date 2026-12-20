@@ -84,6 +84,7 @@ fn facts_bytes_match_derivation_on_shapes() {
              var x = true ? w : null;\n\
          } } }",
         "var top:Widget;\ntop.go();",
+        "var top; top.go(); var top:Widget; top.go();",
     ] {
         dual_run_bytes(src);
     }

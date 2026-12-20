@@ -88,6 +88,14 @@ impl super::super::Emitter<'_> {
                 metadata: None,
             });
             *slot_id += 1;
+            // Declaration-point typeref (FLEX-343), mirroring
+            // `gen_var_decl`: a non-`*` annotation overwrites the
+            // entry-seeded type for later `$init` uses.
+            if let Some(ty) = &b.ty
+                && !ty.is_star()
+            {
+                frame.local_types.insert(b.name, ty.clone());
+            }
             // Runtime initializer: `global.name = init`.
             self.dbg_set_line(frame, b.span.line);
             self.dbg_flush(frame);

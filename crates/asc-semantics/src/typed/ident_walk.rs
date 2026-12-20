@@ -254,8 +254,8 @@ impl Walker {
     }
 
     /// Whether the innermost frame is a script frame (script-level
-    /// bindings are never seeded — the emitter's script frame
-    /// carries no `local_types` entries).
+    /// function/namespace names are not recorded; script `var`s are
+    /// seeded into the script frame like any frame's vars, FLEX-343).
     pub(crate) fn in_script_frame(&self) -> bool {
         self.frames
             .last()
@@ -266,9 +266,8 @@ impl Walker {
         self.frames.last().is_some_and(|f| f.map.contains_key(name))
     }
 
-    /// Whether the innermost frame already carries a typed entry
-    /// for `name` (FLEX-344: an entry without a declared type — an
-    /// untyped parameter — still adopts a typed var seed).
+    /// Whether the innermost frame carries a typed entry for
+    /// `name` (FLEX-344: untyped param entries still adopt seeds).
     pub(crate) fn frame_has_typed(&self, name: &str) -> bool {
         self.frames
             .last()
@@ -277,14 +276,30 @@ impl Walker {
 
     /// Declaration-point insert mirroring `gen_var_decl`: only a
     /// non-`*` annotation overwrites the entry; untyped/`*`
-    /// redeclarations never clear it. Script frames never insert.
+    /// redeclarations never clear it. Script frames insert too
+    /// (FLEX-343: `emit_script_var` seeds `$init` receivers).
     pub(crate) fn insert_var(&mut self, b: &A::VarBinding) {
-        if self.in_script_frame() {
-            return;
-        }
         if let Some(ty) = declared_ty(b.ty.as_ref()) {
             let site = self.var_site();
             self.insert(b.name.as_str(), Some(b.id), Some(ty), site);
+        }
+    }
+
+    /// Script-frame entry seeds (FLEX-343): first non-`*` typeref
+    /// per name over direct `var` items, mirroring `emit_script`.
+    /// Nested-function uses keep the member/none fallback.
+    pub(crate) fn seed_script_vars(&mut self, stmts: &[&A::Stmt]) {
+        for s in stmts {
+            if let A::StmtKind::Var(v) = &s.kind {
+                for b in &v.bindings {
+                    if !self.frame_contains(b.name.as_str())
+                        && let Some(ty) = declared_ty(b.ty.as_ref())
+                    {
+                        let site = self.var_site();
+                        self.insert(b.name.as_str(), Some(b.id), Some(ty), site);
+                    }
+                }
+            }
         }
     }
 

@@ -298,6 +298,11 @@ fn script_level_receiver() {
     dual_run("var top:Widget;\ntop.go();");
 }
 
+#[test]
+fn script_untyped_first_redeclare() {
+    dual_run("var top; top.go(); var top:Widget; top.go();");
+}
+
 pub(super) fn collect_as_files(dir: &std::path::Path, out: &mut Vec<PathBuf>) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
