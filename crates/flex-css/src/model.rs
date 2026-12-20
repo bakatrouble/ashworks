@@ -65,9 +65,10 @@ pub struct StyledSelector {
     /// Compiled form, filled once `@namespace` prefixes are all known
     /// (second pass in [`crate::parse_stylesheet`]). `None` when the
     /// selector was rejected as unsupported. The name is legacy
-    /// (pre-FLEX-52 `parcel_selectors` era): `flex-compiler-core`
+    /// (`parcel_selectors` era): `flex-compiler-core`
     /// constructs `StyledSelector` literals with it, so the rename to
-    /// match the `selectors` type waits for a lane owning that crate.
+    /// match the `selectors` type waits until that crate is next
+    /// touched.
     pub parcel: Option<selectors::parser::Selector<crate::selector::FlexSelector>>,
 }
 

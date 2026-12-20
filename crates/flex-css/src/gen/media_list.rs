@@ -11,7 +11,7 @@ pub fn escape_media_list(queries: &[String]) -> String {
 
 /// The same Batik-rendered media query text without the AS-source
 /// escaping: the genco emitters quote it with
-/// `genco::tokens::quoted`, which owns the escaping (FLEX-284).
+/// `genco::tokens::quoted`, which owns the escaping.
 #[must_use]
 pub fn render_media_list(queries: &[String]) -> String {
     let joined = queries.join(" and ");

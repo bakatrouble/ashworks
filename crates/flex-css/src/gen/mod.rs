@@ -2,16 +2,16 @@
 //! `flex2.compiler.css` Velocity templates (`StyleDef.vm`, `StyleModule.vm`,
 //! `StyleLibrary.vm`, `FontFaceRules.vm`).
 //!
-//! Decision record: `docs/workflow/spike-templates.md` — hand-rolled emitters
-//! over typed IR structs, no template engine. Each emitter owns its bytes via
+//! Hand-rolled emitters over typed IR structs, no template
+//! engine. Each emitter owns its bytes via
 //! explicit `Emitter` calls; Velocity's incidental blank lines are **not**
 //! reproduced, only the semantic content and statement order.
 //!
-//! FLEX-284: the emitters now build genco-as3 `Tokens` (structured items +
+//! The emitters now build genco-as3 `Tokens` (structured items +
 //! `quote!` templates, [`emit`] module) and render once; the old `String`
 //! emitter is deleted. Remaining carrier text (`StylePropIr.value` AS
 //! fragments, parsed by embed/import collection) interpolates as raw
-//! tokens; see the inventory in `docs/workflow/mxml-gencode.md`.
+//! tokens.
 //!
 //! Java mapping: `StyleModule.extractStyles` grouping is reused through
 //! [`crate::group_by_subject`]; [`build_style_defs`] turns those buckets into

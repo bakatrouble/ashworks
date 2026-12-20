@@ -5,7 +5,7 @@
 //! string, which the `length != 0` guard short-circuits).
 //!
 //! The probe's other half, `StyleParserErrorTranslator.getUserFriendlyErrror`,
-//! has no Rust equivalent (see `docs/workflow/probe-adaptation.md`).
+//! has no Rust equivalent.
 
 use flex_css::value::named_color;
 

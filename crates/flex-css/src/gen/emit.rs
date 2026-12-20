@@ -1,5 +1,5 @@
 //! Genco-as3 token emitter (`embedText` parity) shared by the four
-//! templates (FLEX-284 migration, FLEX-231 pattern): emitters build
+//! templates (migration, pattern): emitters build
 //! [`Tokens`] and render once at [`Emitter::finish`]; the old
 //! `String` buffer emitter is deleted.
 //!
@@ -8,15 +8,14 @@
 //! [`LineMapping`] generation lines stay exact. The genco formatter
 //! collapses consecutive empty pushes, so a blank line is a
 //! single-space token: it renders as a whitespace-only line (the
-//! accepted formatting-only delta, recorded in
-//! `docs/workflow/mxml-gencode.md`), keeping the line count.
+//! accepted formatting-only delta), keeping the line count.
 //!
 //! Dynamic lines are built with structured items (`ImportDirective`,
 //! `VariableItem`) or `genco::quote!` templates interpolating
 //! identifiers, numbers, pre-rendered value fragments
 //! (`StylePropIr.value` carrier text) and [`quoted`] string
 //! literals. Purely literal template lines and comments are raw
-//! tokens ([`raw`]), per the FLEX-231 raw-fragment precedent.
+//! tokens ([`raw`]), per the raw-fragment precedent.
 
 use genco::quote;
 use genco::tokens::quoted as quoted_lit;
