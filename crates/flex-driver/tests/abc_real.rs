@@ -2,11 +2,13 @@
 //! the Ruffle AVM2 reader, and structural counts (methods/classes/traits)
 //! are diffed against the ABC the binary SDK baked into the blessed SWFs.
 //!
-//! * 42-sample sweep: skipped (green) when `/home/user/tmp/flex-samples/as3`
+//! * 42-sample sweep: skipped (green) when the samples dir
+//!   (`$FLEX_SAMPLES_AS3`, else `$HOME/tmp/flex-samples/as3`)
 //!   is absent, mirroring `abc`'s `corpus_emit_ruffle`.
 //! * Blessed sweep: in-repo sources (`apache-flex-sdk-4.16.1-src`) staged by
 //!   basename into scratch, compiled through the real driver adapters.
-//! * Diff report: `/tmp/opencode/abc_diff.tsv` (per-case ours vs blessed
+//! * Diff report: `$FLEX_ABC_DIFF_REPORT` (else
+//!   `abc_diff.tsv` under the temp dir; per-case ours vs blessed
 //!   method/class/trait counts), refreshed on every run.
 
 #![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
@@ -27,8 +29,19 @@ fn sdk_src() -> PathBuf {
 fn blessed_cases() -> PathBuf {
     golden_harness::corpus::blessed_dir().join("cases")
 }
-const SAMPLES: &str = "/home/user/tmp/flex-samples/as3";
-const REPORT: &str = "/tmp/opencode/abc_diff.tsv";
+fn samples_dir() -> PathBuf {
+    PathBuf::from(std::env::var("FLEX_SAMPLES_AS3").unwrap_or_else(|_| {
+        format!(
+            "{}/tmp/flex-samples/as3",
+            std::env::var("HOME").unwrap_or_default()
+        )
+    }))
+}
+
+fn report_path() -> PathBuf {
+    std::env::var_os("FLEX_ABC_DIFF_REPORT")
+        .map_or_else(|| std::env::temp_dir().join("abc_diff.tsv"), PathBuf::from)
+}
 
 /// `(methods, classes, traits)` per the Ruffle AVM2 reader.
 fn ruffle_counts(bytes: &[u8]) -> (usize, usize, usize) {
@@ -106,7 +119,7 @@ fn blessed_counts(swf_path: &Path) -> (usize, usize, usize, usize) {
 
 #[test]
 fn samples_emit_ruffle_clean_abc_through_adapters() {
-    let dir = Path::new(SAMPLES);
+    let dir = samples_dir();
     if !dir.is_dir() {
         return;
     }
@@ -247,8 +260,11 @@ fn blessed_cases_emit_ruffle_clean_abc_with_diff_report() {
             "{case}\t{methods}\t{classes}\t{traits}\t{tags}\t{b_methods}\t{b_classes}\t{b_traits}"
         ));
     }
-    std::fs::create_dir_all("/tmp/opencode").expect("scratch dir");
-    std::fs::write(REPORT, rows.join("\n") + "\n").expect("diff report");
+    let report = report_path();
+    if let Some(parent) = report.parent() {
+        std::fs::create_dir_all(parent).expect("scratch dir");
+    }
+    std::fs::write(&report, rows.join("\n") + "\n").expect("diff report");
 }
 
 /// Debug probe (kept as a test so it runs in CI): for `basic-loader`, whose
