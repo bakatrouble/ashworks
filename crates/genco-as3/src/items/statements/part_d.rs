@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped item modules (conditional_block_item, switch_item, try_item) — FLEX-264 S4 shard of
+//! Grouped item modules (conditional_block_item, switch_item, try_item) —  shard of
 //! `items::statements`; each inline module is one former per-item file.
 
 pub mod conditional_block_item {

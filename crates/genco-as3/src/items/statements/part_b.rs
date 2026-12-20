@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped item modules (empty_item, standalone_block_item, super_call_item, throw_item, while_item, for_item, for_in_item) — FLEX-264 S4 shard of
+//! Grouped item modules (empty_item, standalone_block_item, super_call_item, throw_item, while_item, for_item, for_in_item) —  shard of
 //! `items::statements`; each inline module is one former per-item file.
 
 pub mod empty_item {

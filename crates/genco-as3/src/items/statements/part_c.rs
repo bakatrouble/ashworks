@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped item modules (do_while_item, break_item, continue_item, labeled_item, with_item, default_xml_namespace_item) — FLEX-264 S4 shard of
+//! Grouped item modules (do_while_item, break_item, continue_item, labeled_item, with_item, default_xml_namespace_item) —  shard of
 //! `items::statements`; each inline module is one former per-item file.
 
 pub mod do_while_item {

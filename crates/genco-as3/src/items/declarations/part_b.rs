@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped item modules (namespace_item, use_namespace_item, include_item, import_directive_item, use_pragma_item) — FLEX-264 S4 shard of
+//! Grouped item modules (namespace_item, use_namespace_item, include_item, import_directive_item, use_pragma_item) —  shard of
 //! `items::declarations`; each inline module is one former per-item file.
 
 pub mod namespace_item {

@@ -32,7 +32,7 @@ pub type Config = FormatOptions;
 /// Genco token stream formatted as ActionScript 3.
 pub type Tokens = genco::Tokens<As3>;
 
-// Registration table (FLEX-264 S4): one macro entry per item type;
+// Registration table: one macro entry per item type;
 // each delegates to the type's ItemFormat::format_item.
 macro_rules! lang_items {
     ($($name:ident),+ $(,)?) => {

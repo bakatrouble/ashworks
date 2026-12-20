@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped item modules (xml_text_item, type_operator_item, comma_item, regex_item, qualified_index_item, apply_type_item) — FLEX-264 S4 shard of
+//! Grouped item modules (xml_text_item, type_operator_item, comma_item, regex_item, qualified_index_item, apply_type_item) —  shard of
 //! `items::expressions`; each inline module is one former per-item file.
 
 pub mod xml_text_item {

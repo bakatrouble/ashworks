@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Grouped item modules (expression_item, binary_item, call_item, array_item, group_item, prefix_item, postfix_item) — FLEX-264 S4 shard of
+//! Grouped item modules (expression_item, binary_item, call_item, array_item, group_item, prefix_item, postfix_item) —  shard of
 //! `items::expressions`; each inline module is one former per-item file.
 
 pub mod expression_item {
