@@ -6,7 +6,8 @@
 """Keep-generated diff: ours vs the reference `mxmlc -keep` output.
 
 Compares `tests/snapshots/gen/blessed/<case>.as` against the reference
-`*-generated.as` under ``--keep-dir`` (default ``/tmp/opencode/keep``,
+`*-generated.as` under ``--keep-dir`` (default ``keep`` under
+the temp dir,
 populated from the binary SDK — never checked into the repo) with
 ``diff -U0``.
 
@@ -66,7 +67,10 @@ def mask(text: str) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--keep-dir", default="/tmp/opencode/keep")
+    ap.add_argument(
+        "--keep-dir",
+        default=os.path.join(os.environ.get("TMPDIR", "/tmp"), "keep"),
+    )
     ap.add_argument(
         "--snap-dir",
         default=os.path.join(

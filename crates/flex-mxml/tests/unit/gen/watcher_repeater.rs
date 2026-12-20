@@ -6,7 +6,7 @@
 //! under the item watcher. `currentIndex` writes nothing and
 //! consumes three orphan array-element watcher ids.
 //!
-//! Destination-aware since the repeater main-codegen lane: the
+//! Destination-aware in the repeater main codegen: the
 //! repeater shape only applies while the destination sits inside
 //! that repeater (`BindingExpression.getRepeaterLevel`,
 //! `:766-792`); outside destinations walk the plain property
