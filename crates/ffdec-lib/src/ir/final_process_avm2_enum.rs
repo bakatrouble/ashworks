@@ -38,6 +38,14 @@ pub(super) fn enumeration_recheck(list: &mut Vec<Stmt>, ctx: &mut Avm2FinalCtx<'
             (obj, index, ctx.expr_addr(&cond[0]))
         };
         if is_filtered_chain(&hn_obj) {
+            // Java `checkLoop` filtered branch: the loop
+            // is consumed into a direct filter assignment.
+            if let Some(next) =
+                super::final_process_avm2_filter::try_convert_filtered(list, i, &hn_obj, &hn_index)
+            {
+                i = next;
+                continue;
+            }
             i += 1;
             continue;
         }
