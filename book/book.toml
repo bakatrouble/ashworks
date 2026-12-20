@@ -5,6 +5,10 @@ description = "User documentation for ashworks, a Rust toolchain compatible with
 language = "en"
 text-direction = "ltr"
 
+[output.html]
+git-repository-url = "https://github.com/bakatrouble/ashworks"
+edit-url-template = "https://github.com/bakatrouble/ashworks/edit/master/book/{path}"
+
 [build]
 build-dir = "book"
 create-missing = false

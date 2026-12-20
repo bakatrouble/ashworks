@@ -12,6 +12,12 @@ It started as a port of the Apache Flex SDK 4.16.1 compiler and tools
 and still speaks the same command-line language, so existing build
 scripts keep working.
 
+Documentation is published at
+[bakatrouble.github.io/ashworks](https://bakatrouble.github.io/ashworks/).
+Source and issues live at
+[github.com/bakatrouble/ashworks](https://github.com/bakatrouble/ashworks)
+([issues](https://github.com/bakatrouble/ashworks/issues)).
+
 ## What you get
 
 - **Compilers.** `mxmlc` and `compc` for applications and libraries,
@@ -51,7 +57,8 @@ included.
 
 ## Install
 
-Install any package straight from the git repository — Rust 1.100
+Install any package straight from the
+[git repository](https://github.com/bakatrouble/ashworks) — Rust 1.100
 or newer and a C compiler are required (a few dependencies build
 bundled C libraries, such as zlib):
 
@@ -80,8 +87,9 @@ That makes `mxmlc`, `compc`, `amxmlc`, `acompc`, `asc`, `asdoc`,
 update an installed package, repeat its `cargo install` command
 with `--force`; remove one with `cargo uninstall <package>`.
 Installing does not include a Flex framework directory (see
-Compatibility above). See [Install and build](book/src/install.md)
-for details.
+Compatibility above). See
+[Install and build](https://bakatrouble.github.io/ashworks/install.html)
+for details (source: [`book/src/install.md`](book/src/install.md)).
 
 ## Build
 
@@ -138,7 +146,9 @@ application and a library.
 
 ## Documentation
 
-User documentation is an mdBook in [`book/`](book/). Start with the
+User documentation is published at
+[bakatrouble.github.io/ashworks](https://bakatrouble.github.io/ashworks/);
+its sources are an mdBook in [`book/`](book/). Start with the
 [introduction](book/src/introduction.md), or build it:
 
 ```sh

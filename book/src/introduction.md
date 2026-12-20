@@ -8,6 +8,13 @@ port of the Apache Flex SDK 4.16.1 compiler and related utilities,
 and the tools shipped from this repository keep that command-line
 surface.
 
+This book is published at
+[bakatrouble.github.io/ashworks](https://bakatrouble.github.io/ashworks/);
+its sources live in the
+[ashworks repository](https://github.com/bakatrouble/ashworks)
+alongside the tools, where issues can be reported
+([issues](https://github.com/bakatrouble/ashworks/issues)).
+
 The port targets the same command-line surface and the same
 user-visible behaviour as the Java tools (diagnostics, exit codes,
 SWF/SWC output that other tools can consume). It does **not** promise

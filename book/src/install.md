@@ -1,7 +1,8 @@
 # Install and build
 
 The tools can be installed with `cargo install` straight from the
-git repository, or built from a checkout of it (next section).
+[git repository](https://github.com/bakatrouble/ashworks), or built
+from a checkout of it (next section).
 
 ## Install with `cargo install`
 
@@ -129,7 +130,9 @@ ashworks-compat mxmlc --flexlib "$FLEX_HOME/frameworks" -output Hello.swf Hello.
 ## Build this book
 
 The book sources live in `book/` (`book.toml`, `src/SUMMARY.md`,
-`src/**`). With [mdBook](https://github.com/rust-lang/mdBook)
+`src/**`) and are published at
+[bakatrouble.github.io/ashworks](https://bakatrouble.github.io/ashworks/).
+With [mdBook](https://github.com/rust-lang/mdBook)
 installed (this book was built with mdBook 0.5.4):
 
 ```sh
