@@ -6,7 +6,7 @@ members = [
     "crates/abc-emit",
     "crates/transplant-lib",
     "bin/transplant",
-    "bin/verify",
+    "crates/verify",
     "crates/asc-frontend",
     "crates/asc-parser",
     "crates/as2",
@@ -155,7 +155,7 @@ ash-xfl = { path = "crates/xfl" }
 ash-xfl-compile = { path = "crates/xfl-compile" }
 ffdec-lib = { path = "crates/ffdec-lib" }
 ash-inspect = { path = "crates/inspect" }
-ash-verify = { path = "bin/verify" }
+ash-verify = { path = "crates/verify" }
 ash-transplant-lib = { path = "crates/transplant-lib" }
 ash-lsp = { path = "crates/lsp" }
 golden-harness = { path = "test/golden-harness" }
