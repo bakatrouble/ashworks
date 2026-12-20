@@ -125,9 +125,8 @@ impl SetSlotAvm2Item {
     pub fn get_name_as_str(&self, local_data: &LocalData) -> String {
         match self.slot_name_index {
             None => {
-                let mut writer = GraphTextWriter::new();
-                self.slot_object.append_to(&mut writer, local_data);
-                format!("{}.§§slot[{}]", writer.as_str(), self.slot_index)
+                let object = self.slot_object.tokens(local_data).render_as3();
+                format!("{object}.§§slot[{}]", self.slot_index)
             }
             Some(index) => match &local_data.constants_avm2 {
                 Some(constants) => constants.multiname_get_name(
@@ -142,10 +141,10 @@ impl SetSlotAvm2Item {
         }
     }
 
-    /// Appends the slot name (Java `getName`).
-    pub fn get_name(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        let name = self.get_name_as_str(local_data);
-        writer.append(&name);
+    /// Slot name tokens (Java `getName`).
+    #[must_use]
+    pub fn name_tokens(&self, local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens {
+        crate::graph::item_tokens::ItemTokens::literal_as3(&self.get_name_as_str(local_data))
     }
 
     /// The corresponding get-slot item (Java

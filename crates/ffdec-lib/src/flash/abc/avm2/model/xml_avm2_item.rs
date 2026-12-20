@@ -11,9 +11,9 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -133,7 +133,8 @@ impl GraphTargetItem for XmlAvm2Item {
         }
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
         let mut in_attribute = false;
         let mut in_opening_tag = false;
         if self.parts.len() == 1
@@ -145,8 +146,8 @@ impl GraphTargetItem for XmlAvm2Item {
             // (parser slice pending) and falls back to
             // `new XML("...")` when invalid; the port
             // takes the valid path.
-            writer.append(&handled);
-            return;
+            out.append(&handled);
+            return ItemTokens::As3(out);
         }
         for index in 0..self.parts.len() {
             let part = &self.parts[index];
@@ -171,7 +172,7 @@ impl GraphTargetItem for XmlAvm2Item {
                     text.remove(0);
                 }
                 let handled = handle_single_xml(&text, &mut in_attribute, &mut in_opening_tag);
-                writer.append(&handled);
+                out.append(&handled);
             } else if part
                 .as_any()
                 .downcast_ref::<EscapeXElemAvm2Item>()
@@ -181,13 +182,14 @@ impl GraphTargetItem for XmlAvm2Item {
                     .downcast_ref::<EscapeXAttrAvm2Item>()
                     .is_some()
             {
-                part.append_to(writer, local_data);
+                out.append(part.tokens(local_data).into_as3());
             } else {
-                writer.append("{");
-                part.append_to(writer, local_data);
-                writer.append("}");
+                out.append("{");
+                out.append(part.tokens(local_data).into_as3());
+                out.append("}");
             }
         }
+        ItemTokens::As3(out)
     }
 
     fn has_return_value(&self) -> bool {

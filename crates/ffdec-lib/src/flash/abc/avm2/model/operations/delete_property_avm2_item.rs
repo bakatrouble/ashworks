@@ -10,16 +10,16 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_UNARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
-use super::super::avm2_item::{Avm2ItemBase, format_property, objects_hash_code};
+use super::super::avm2_item::{Avm2ItemBase, format_property_tokens, objects_hash_code};
 
 /// Delete-property item (Java `DeletePropertyAVM2Item`).
 #[derive(Debug)]
@@ -125,19 +125,23 @@ impl GraphTargetItem for DeletePropertyAvm2Item {
         }
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        writer.append("delete ");
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
+        out.append("delete ");
         match &self.property_name {
-            Some(property_name) => format_property(
-                writer,
-                self.object.as_ref(),
-                property_name.as_ref(),
-                local_data,
-                self.is_static,
-                false,
+            Some(property_name) => out.append(
+                format_property_tokens(
+                    self.object.as_ref(),
+                    property_name.as_ref(),
+                    local_data,
+                    self.is_static,
+                    false,
+                )
+                .into_as3(),
             ),
-            None => self.object.append_to(writer, local_data),
+            None => out.append(self.object.tokens(local_data).into_as3()),
         }
+        ItemTokens::As3(out)
     }
 
     fn has_return_value(&self) -> bool {

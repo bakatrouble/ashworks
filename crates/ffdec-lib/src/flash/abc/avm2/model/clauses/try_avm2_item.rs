@@ -12,10 +12,10 @@
 
 use std::any::Any;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::block::{Block, collect_breaks, collect_continues};
-use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase, append_block};
+use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::model::local_data::LocalData;
@@ -225,13 +225,17 @@ impl GraphTargetItem for TryAvm2Item {
         }
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        writer.append("try");
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
+        out.append("try");
         let try_commands: &[Box<dyn GraphTargetItem>] = self.try_commands.as_deref().unwrap_or(&[]);
-        append_block(None, writer, local_data, try_commands);
+        out.append(
+            crate::graph::graph_target_item::block_tokens(local_data, try_commands, None)
+                .into_as3(),
+        );
         for (index, exception) in self.catch_exceptions.iter().enumerate() {
-            writer.new_line();
-            writer.append("catch(");
+            out.push();
+            out.append("catch(");
             let mut local_name = exception_var_name(exception, local_data);
             if local_name.is_empty() {
                 local_name.clone_from(&self.fin_catch_name);
@@ -239,22 +243,29 @@ impl GraphTargetItem for TryAvm2Item {
             // Java TryAVM2Item (:162-164): hilightSpecial
             // TRY_NAME (with HighlightData) + TRY_TYPE;
             // spans dropped port-wide, text kept (6e-103).
-            writer.append(&local_name);
-            writer.append(":");
+            out.append(&local_name);
+            out.append(":");
             let type_name = exception_type_name(exception, local_data);
-            writer.append(&type_name);
-            writer.append(")");
+            out.append(&type_name);
+            out.append(")");
             let empty: &[Box<dyn GraphTargetItem>] = &[];
             let commands = self.catch_commands.get(index).map_or(empty, Vec::as_slice);
-            append_block(None, writer, local_data, commands);
+            out.append(
+                crate::graph::graph_target_item::block_tokens(local_data, commands, None)
+                    .into_as3(),
+            );
         }
         let finally_empty: &[Box<dyn GraphTargetItem>] = &[];
         let finally_commands = self.finally_commands.as_deref().unwrap_or(finally_empty);
         if self.catch_exceptions.is_empty() || !finally_commands.is_empty() {
-            writer.new_line();
-            writer.append("finally");
-            append_block(None, writer, local_data, finally_commands);
+            out.push();
+            out.append("finally");
+            out.append(
+                crate::graph::graph_target_item::block_tokens(local_data, finally_commands, None)
+                    .into_as3(),
+            );
         }
+        ItemTokens::As3(out)
     }
 
     fn needs_semicolon(&self) -> bool {

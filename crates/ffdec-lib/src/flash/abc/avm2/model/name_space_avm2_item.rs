@@ -5,11 +5,11 @@
 
 use super::string_avm2_item::escape_action_script_string;
 use crate::flash::abc::avm2::avm2_constant_pool::KIND_NAMESPACE;
+use crate::graph::item_tokens::ItemTokens;
 use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -80,16 +80,17 @@ impl GraphTargetItem for NameSpaceAvm2Item {
         &mut self.avm2.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
         if self.namespace_index == 0 {
-            writer.append("*");
-            return;
+            out.append("*");
+            return ItemTokens::As3(out);
         }
         let Some(constants) = local_data.constants_avm2.as_deref() else {
             // Java dereferences the pool unconditionally
             // (NPE); the port renders an empty namespace.
-            writer.append("new Namespace(\"\")");
-            return;
+            out.append("new Namespace(\"\")");
+            return ItemTokens::As3(out);
         };
         let raw_name = constants.namespace_raw_name(self.namespace_index);
         let mut chain =
@@ -116,19 +117,20 @@ impl GraphTargetItem for NameSpaceAvm2Item {
                     &[],
                 );
                 if !identifier.is_empty() {
-                    writer.append(&identifier);
-                    return;
+                    out.append(&identifier);
+                    return ItemTokens::As3(out);
                 }
             }
         }
         // Java: "new Namespace" + spaceBeforeCallParenthesis(1)
         // + "(" (NameSpaceAVM2Item.java:75; hook is a no-op
         // at shipped formatting defaults, 6e-101).
-        writer.append("new Namespace");
-        writer.append("(");
-        writer.append("\"");
-        writer.append(&escape_action_script_string(&raw_name));
-        writer.append("\")");
+        out.append("new Namespace");
+        out.append("(");
+        out.append("\"");
+        out.append(escape_action_script_string(&raw_name));
+        out.append("\")");
+        ItemTokens::As3(out)
     }
 
     fn has_return_value(&self) -> bool {

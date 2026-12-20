@@ -7,8 +7,8 @@
 
 use std::any::Any;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -89,17 +89,18 @@ impl GraphTargetItem for ClassAvm2Item {
         &mut self.avm2.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
         if let Some(chain) = &self.class_name_as_str {
             // Java ClassAVM2Item.appendTo
             // (ClassAVM2Item.java:70): fqn → printable
             // chain, else printable last segment.
             let mut used = local_data.used_deobfuscations.clone();
             if local_data.fully_qualified_names.contains(chain) {
-                writer.append(&chain.to_printable_string(&mut used, None, true));
+                out.append(chain.to_printable_string(&mut used, None, true));
             } else {
-                writer.append(
-                    &crate::flash::identifiers_deobfuscation::print::print_identifier(
+                out.append(
+                    crate::flash::identifiers_deobfuscation::print::print_identifier(
                         None,
                         &mut used,
                         true,
@@ -108,7 +109,7 @@ impl GraphTargetItem for ClassAvm2Item {
                     ),
                 );
             }
-            return;
+            return ItemTokens::As3(out);
         }
         if let Some(index) = self.class_name_index
             && let Some(constants) = local_data.constants_avm2.as_deref()
@@ -120,8 +121,9 @@ impl GraphTargetItem for ClassAvm2Item {
                 false,
                 true,
             );
-            writer.append(&name);
+            out.append(&name);
         }
+        ItemTokens::As3(out)
     }
 
     fn get_result_as_boolean(&self) -> bool {

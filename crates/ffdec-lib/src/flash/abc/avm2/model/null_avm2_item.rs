@@ -8,9 +8,9 @@ use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -58,8 +58,10 @@ impl GraphTargetItem for NullAvm2Item {
         &mut self.avm2.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
-        writer.append("null");
+    fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
+        out.append("null");
+        ItemTokens::As3(out)
     }
 
     fn is_compile_time(&self) -> bool {

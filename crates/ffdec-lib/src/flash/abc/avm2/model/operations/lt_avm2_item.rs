@@ -11,10 +11,10 @@ use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::flash::ecma::ecma_compare;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_RELATIONAL, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::binary_op::BinaryOp;
 use crate::graph::model::binary_op_item::BinaryOpItemBase;
 use crate::graph::model::local_data::LocalData;
@@ -103,8 +103,10 @@ impl GraphTargetItem for LtAvm2Item {
         self.binary_base().needed_sources(self)
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        self.bin.append_binary_to(writer, local_data);
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
+        out.append(self.bin.tokens_binary(local_data).into_as3());
+        ItemTokens::As3(out)
     }
 
     fn is_compile_time(&self) -> bool {

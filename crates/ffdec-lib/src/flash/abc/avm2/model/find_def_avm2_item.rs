@@ -7,8 +7,8 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -80,7 +80,8 @@ impl GraphTargetItem for FindDefAvm2Item {
         &mut self.avm2.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
         // Java FindDefAVM2Item.appendTo: namespace name
         // chain printed printable. Documented deviation
         // (6e-95): the port LocalData carries no SWF
@@ -96,8 +97,9 @@ impl GraphTargetItem for FindDefAvm2Item {
                 &constants.get_string(name_index),
             ));
             let mut used = local_data.used_deobfuscations.clone();
-            writer.append(&chain.to_printable_string(&mut used, None, true));
+            out.append(chain.to_printable_string(&mut used, None, true));
         }
+        ItemTokens::As3(out)
     }
 
     fn has_return_value(&self) -> bool {

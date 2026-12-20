@@ -7,9 +7,9 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -91,10 +91,12 @@ impl GraphTargetItem for InAvm2Item {
         visitor.visit(self.collection.as_ref());
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        self.object.append_to(writer, local_data);
-        writer.append(" in ");
-        self.collection.append_to(writer, local_data);
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
+        out.append(self.object.tokens(local_data).into_as3());
+        out.append(" in ");
+        out.append(self.collection.tokens(local_data).into_as3());
+        ItemTokens::As3(out)
     }
 
     fn has_return_value(&self) -> bool {

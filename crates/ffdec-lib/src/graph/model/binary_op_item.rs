@@ -109,6 +109,35 @@ impl BinaryOpItemBase {
         ret
     }
 
+    /// Token-tree form of [`Self::append_binary_to`] (Java
+    /// `BinaryOpItem.appendTo` parenthesis rules).
+    #[must_use]
+    pub fn tokens_binary(&self, local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens {
+        use crate::graph::item_tokens::ItemTokens;
+        let precedence = self.base.precedence;
+        let mut acc = ItemTokens::empty(local_data.is_as3());
+        let left_precedence = self.left_side.get_precedence();
+        if left_precedence > precedence && left_precedence != NOPRECEDENCE {
+            acc.push_literal("(");
+            acc = acc.concat(self.left_side.tokens(local_data));
+            acc.push_literal(")");
+        } else {
+            acc = acc.concat(self.left_side.tokens(local_data));
+        }
+        acc.push_literal(" ");
+        acc.push_literal(&self.operator);
+        acc.push_literal(" ");
+        let right_precedence = self.right_side.get_precedence();
+        if right_precedence >= precedence && right_precedence != NOPRECEDENCE {
+            acc.push_literal("(");
+            acc = acc.concat(self.right_side.tokens(local_data));
+            acc.push_literal(")");
+        } else {
+            acc = acc.concat(self.right_side.tokens(local_data));
+        }
+        acc
+    }
+
     /// Java `appendTo` parenthesis rules (left: `>` wraps, right:
     /// `>=` wraps, `NOPRECEDENCE` never wraps).
     pub fn append_binary_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {

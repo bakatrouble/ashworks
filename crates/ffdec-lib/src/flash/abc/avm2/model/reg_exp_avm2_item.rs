@@ -13,8 +13,8 @@ use std::fmt::Write as _;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -124,26 +124,28 @@ impl GraphTargetItem for RegExpAvm2Item {
         &mut self.avm2.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
+    fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
         if let Some(escaped) = escape_reg_exp_string(&self.pattern)
             && !escaped.is_empty()
             && !escaped.starts_with('*')
         {
-            writer.append("/");
-            writer.append(&escaped);
-            writer.append("/");
-            writer.append(&self.modifier);
-            return;
+            out.append("/");
+            out.append(&escaped);
+            out.append("/");
+            out.append(&self.modifier);
+            return ItemTokens::As3(out);
         }
-        writer.append("new RegExp(\"");
-        writer.append(&escape_action_script_string(&self.pattern));
-        writer.append("\"");
+        out.append("new RegExp(\"");
+        out.append(escape_action_script_string(&self.pattern));
+        out.append("\"");
         if !self.modifier.is_empty() {
-            writer.append(",\"");
-            writer.append(&self.modifier);
-            writer.append("\"");
+            out.append(",\"");
+            out.append(&self.modifier);
+            out.append("\"");
         }
-        writer.append(")");
+        out.append(")");
+        ItemTokens::As3(out)
     }
 
     fn is_compile_time(&self) -> bool {

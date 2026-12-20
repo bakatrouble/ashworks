@@ -13,10 +13,10 @@
 use std::any::Any;
 
 use crate::flash::abc::avm2::instructions::set_type_ins::handle_set_coerce;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -152,7 +152,8 @@ impl GraphTargetItem for DeclarationAvm2Item {
         clippy::too_many_lines,
         reason = "single Java method port (DeclarationAVM2Item.appendTo branches)"
     )]
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
         let assignment_any = self.assignment.as_any();
         if let Some(local_reg) = assignment_any.downcast_ref::<LocalRegAvm2Item>() {
             let local_name = local_reg_name(
@@ -167,19 +168,19 @@ impl GraphTargetItem for DeclarationAvm2Item {
                 src_data.declaration = true;
                 src_data.reg_index = local_reg.reg_index;
             }
-            writer.append("var ");
-            writer.append(&local_name);
+            out.append("var ");
+            out.append(&local_name);
             if let Some(type_item) = &self.type_item
                 && type_is_bounded(type_item.as_ref())
             {
                 self.base().src_data_mut().declared_type =
                     Some(declared_type_of(Some(type_item.as_ref())));
-                writer.append(":");
-                type_item.append_try(writer, local_data);
+                out.append(":");
+                out.append(type_item.tokens_try_with(local_data, "", false).into_as3());
             } else {
                 self.base().src_data_mut().declared_type = Some(DottedChain::all());
             }
-            return;
+            return ItemTokens::As3(out);
         }
         if let Some(get_slot) = assignment_any.downcast_ref::<GetSlotAvm2Item>() {
             // Java DeclarationAVM2Item (:127-133).
@@ -188,19 +189,19 @@ impl GraphTargetItem for DeclarationAvm2Item {
                 src_data.local_name = Some(get_slot.get_name_as_str(local_data));
                 src_data.declaration = true;
             }
-            writer.append("var ");
-            get_slot.get_name(writer, local_data);
+            out.append("var ");
+            out.append(get_slot.name_tokens(local_data).into_as3());
             if let Some(type_item) = &self.type_item
                 && type_is_bounded(type_item.as_ref())
             {
                 self.base().src_data_mut().declared_type =
                     Some(declared_type_of(Some(type_item.as_ref())));
-                writer.append(":");
-                type_item.append_try(writer, local_data);
+                out.append(":");
+                out.append(type_item.tokens_try_with(local_data, "", false).into_as3());
             } else {
                 self.base().src_data_mut().declared_type = Some(DottedChain::all());
             }
-            return;
+            return ItemTokens::As3(out);
         }
         if let Some(set_local) = assignment_any.downcast_ref::<SetLocalAvm2Item>() {
             let local_name = local_reg_name(
@@ -216,24 +217,27 @@ impl GraphTargetItem for DeclarationAvm2Item {
                 src_data.reg_index = set_local.reg_index;
                 src_data.declared_type = Some(declared_type_of(self.type_item.as_deref()));
             }
-            writer.append("var ");
-            writer.append(&local_name);
-            writer.append(":");
+            out.append("var ");
+            out.append(&local_name);
+            out.append(":");
             if let Some(type_item) = &self.type_item {
-                type_item.append_try(writer, local_data);
+                out.append(type_item.tokens_try_with(local_data, "", false).into_as3());
             }
             if self.show_value
                 && let Some(value) = set_local.get_value()
             {
-                writer.append(" = ");
+                out.append(" = ");
                 // Java: SetTypeIns.handleSetCoerce(val, type).
-                handle_set_coerce(
-                    value.clone_box(),
-                    self.type_item.as_ref().map(|item| item.clone_box()),
-                )
-                .to_string_with(writer, local_data, "", false);
+                out.append(
+                    handle_set_coerce(
+                        value.clone_box(),
+                        self.type_item.as_ref().map(|item| item.clone_box()),
+                    )
+                    .tokens_try_with(local_data, "", false)
+                    .into_as3(),
+                );
             }
-            return;
+            return ItemTokens::As3(out);
         }
         if let Some(set_slot) = assignment_any.downcast_ref::<SetSlotAvm2Item>() {
             // Java DeclarationAVM2Item (:163-169).
@@ -243,24 +247,27 @@ impl GraphTargetItem for DeclarationAvm2Item {
                 src_data.declaration = true;
                 src_data.declared_type = Some(declared_type_of(self.type_item.as_deref()));
             }
-            writer.append("var ");
-            set_slot.get_name(writer, local_data);
-            writer.append(":");
+            out.append("var ");
+            out.append(set_slot.name_tokens(local_data).into_as3());
+            out.append(":");
             if let Some(type_item) = &self.type_item {
-                type_item.append_try(writer, local_data);
+                out.append(type_item.tokens_try_with(local_data, "", false).into_as3());
             }
             if self.show_value
                 && let Some(value) = set_slot.get_value()
             {
-                writer.append(" = ");
+                out.append(" = ");
                 // Java: SetTypeIns.handleSetCoerce(val, type).
-                handle_set_coerce(
-                    value.clone_box(),
-                    self.type_item.as_ref().map(|item| item.clone_box()),
-                )
-                .to_string_with(writer, local_data, "", false);
+                out.append(
+                    handle_set_coerce(
+                        value.clone_box(),
+                        self.type_item.as_ref().map(|item| item.clone_box()),
+                    )
+                    .tokens_try_with(local_data, "", false)
+                    .into_as3(),
+                );
             }
-            return;
+            return ItemTokens::As3(out);
         }
         if let Some(set_property) = assignment_any.downcast_ref::<SetPropertyAvm2Item>() {
             let resolved_name = set_property
@@ -277,10 +284,10 @@ impl GraphTargetItem for DeclarationAvm2Item {
                 src_data.declaration = true;
                 src_data.declared_type = Some(declared_type_of(self.type_item.as_deref()));
             }
-            writer.append("var ");
+            out.append("var ");
             let mut used = local_data.used_deobfuscations.clone();
-            writer.append(
-                &crate::flash::identifiers_deobfuscation::print::print_identifier(
+            out.append(
+                crate::flash::identifiers_deobfuscation::print::print_identifier(
                     None,
                     &mut used,
                     true,
@@ -288,30 +295,37 @@ impl GraphTargetItem for DeclarationAvm2Item {
                     &[],
                 ),
             );
-            writer.append(":");
+            out.append(":");
             if let Some(type_item) = &self.type_item {
-                type_item.append_try(writer, local_data);
+                out.append(type_item.tokens_try_with(local_data, "", false).into_as3());
             }
             if self.show_value
                 && let Some(value) = set_property.get_value()
             {
-                writer.append(" = ");
+                out.append(" = ");
                 // Java: SetTypeIns.handleSetCoerce(val, type).
-                handle_set_coerce(
-                    value.clone_box(),
-                    self.type_item.as_ref().map(|item| item.clone_box()),
-                )
-                .to_string_with(writer, local_data, "", false);
+                out.append(
+                    handle_set_coerce(
+                        value.clone_box(),
+                        self.type_item.as_ref().map(|item| item.clone_box()),
+                    )
+                    .tokens_try_with(local_data, "", false)
+                    .into_as3(),
+                );
             }
-            return;
+            return ItemTokens::As3(out);
         }
-        writer.append("var ");
-        self.assignment
-            .to_string_with(writer, local_data, "", false);
-        writer.append(":");
+        out.append("var ");
+        out.append(
+            self.assignment
+                .tokens_try_with(local_data, "", false)
+                .into_as3(),
+        );
+        out.append(":");
         if let Some(type_item) = &self.type_item {
-            type_item.append_try(writer, local_data);
+            out.append(type_item.tokens_try_with(local_data, "", false).into_as3());
         }
+        ItemTokens::As3(out)
     }
 
     fn has_return_value(&self) -> bool {

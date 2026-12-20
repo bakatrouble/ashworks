@@ -23,9 +23,9 @@ use std::rc::Rc;
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -128,19 +128,20 @@ impl GraphTargetItem for GetLexAvm2Item {
         &mut self.avm2.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
         if let Some(package_property) =
             get_lexical_package_property_name(self.multiname_index, local_data)
         {
             // Java GetLexAVM2Item.appendTo (:99):
             // getSrcData().localName = packageProperty.
             self.base().src_data_mut().local_name = Some(package_property.clone());
-            writer.append(&package_property);
-            return;
+            out.append(&package_property);
+            return ItemTokens::As3(out);
         }
         let Some(constants) = &local_data.constants_avm2 else {
-            writer.append(&self.full_property_name.to_raw_string());
-            return;
+            out.append(self.full_property_name.to_raw_string());
+            return ItemTokens::As3(out);
         };
         let (local_name, mut custom_ns) = constants.multiname_get_name_and_custom_namespace(
             self.multiname_index,
@@ -214,11 +215,12 @@ impl GraphTargetItem for GetLexAvm2Item {
                     &ns_name,
                     &[],
                 );
-                writer.append(&identifier);
-                writer.append("::");
+                out.append(&identifier);
+                out.append("::");
             }
         }
-        writer.append(&local_name);
+        out.append(&local_name);
+        ItemTokens::As3(out)
     }
 
     fn has_return_value(&self) -> bool {

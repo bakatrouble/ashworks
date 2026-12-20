@@ -10,15 +10,15 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 
-use super::avm2_item::{Avm2Item, Avm2ItemBase, append_get_definition_by_name, objects_hash_code};
+use super::avm2_item::{Avm2Item, Avm2ItemBase, get_definition_by_name_tokens, objects_hash_code};
 use super::call_avm2_item::CallAvm2Item;
 use super::call_method_avm2_item::CallMethodAvm2Item;
 use super::call_property_avm2_item::CallPropertyAvm2Item;
@@ -107,14 +107,15 @@ impl GraphTargetItem for ConstructAvm2Item {
         }
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
         let object_any = self.object.as_ref().as_any();
         if object_any.downcast_ref::<NewFunctionAvm2Item>().is_some() {
-            writer.append("new ");
-            self.object.append_to(writer, local_data);
-            return;
+            out.append("new ");
+            out.append(self.object.tokens(local_data).into_as3());
+            return ItemTokens::As3(out);
         }
-        writer.append("new ");
+        out.append("new ");
         let object_is_call = object_any.downcast_ref::<CallAvm2Item>().is_some()
             || object_any.downcast_ref::<CallPropertyAvm2Item>().is_some()
             || object_any.downcast_ref::<CallMethodAvm2Item>().is_some()
@@ -127,17 +128,19 @@ impl GraphTargetItem for ConstructAvm2Item {
                 .as_ref()
                 .as_any()
                 .downcast_ref::<FullMultinameAvm2Item>()
+            && let Some(definition) = get_definition_by_name_tokens(fm, local_data)
         {
-            is_get_definition = append_get_definition_by_name(writer, fm, local_data);
+            out.append(definition.into_as3());
+            is_get_definition = true;
         }
         if !is_get_definition {
             let parenthesize = self.object.get_precedence() > PRECEDENCE_PRIMARY || object_is_call;
             if parenthesize {
-                writer.append("(");
+                out.append("(");
             }
-            self.object.append_to(writer, local_data);
+            out.append(self.object.tokens(local_data).into_as3());
             if parenthesize {
-                writer.append(")");
+                out.append(")");
             }
         }
         // Java ConstructAVM2Item.appendTo (:121-124):
@@ -149,16 +152,17 @@ impl GraphTargetItem for ConstructAvm2Item {
             .downcast_ref::<super::init_vector_avm2_item::InitVectorAvm2Item>()
             .is_some()
         {
-            return;
+            return ItemTokens::As3(out);
         }
-        writer.append("(");
+        out.append("(");
         for (i, arg) in self.args.iter().enumerate() {
             if i > 0 {
-                writer.append(",");
+                out.append(",");
             }
-            arg.append_to(writer, local_data);
+            out.append(arg.tokens(local_data).into_as3());
         }
-        writer.append(")");
+        out.append(")");
+        ItemTokens::As3(out)
     }
 
     fn has_side_effect(&self) -> bool {

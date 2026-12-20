@@ -4,50 +4,49 @@
 //! `getDefinitionByName` form shared by
 //! `ConstructAVM2Item` / `ConstructPropAVM2Item`.
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 
-/// Appends the `getDefinitionByName` construct form
-/// when the multiname is a runtime-name multiname with
-/// a single namespace (Java `ConstructAVM2Item` /
+/// Token-tree `getDefinitionByName` construct form when
+/// the multiname is a runtime-name multiname with a
+/// single namespace (Java `ConstructAVM2Item` /
 /// `ConstructPropAVM2Item` `isGetDefinition` branch);
-/// returns whether the form was printed. A missing
+/// `None` when the form does not apply (returns whether
+/// the form was printed in the writer version). A missing
 /// runtime name item (Java NPE) prints nothing extra.
-pub(crate) fn append_get_definition_by_name(
-    writer: &mut GraphTextWriter,
+pub(crate) fn get_definition_by_name_tokens(
     fm: &crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item,
     local_data: &LocalData,
-) -> bool {
+) -> Option<ItemTokens> {
     use ash_abc_core::constant_pool::Multiname;
 
     if fm.multiname_index <= 0 {
-        return false;
+        return None;
     }
-    let Some(constants) = &local_data.constants_avm2 else {
-        return false;
-    };
+    let constants = local_data.constants_avm2.as_deref()?;
     let Some(Multiname::MultinameL { ns_set }) = constants.get_multiname(fm.multiname_index) else {
-        return false;
+        return None;
     };
     if constants
         .namespace_set(i32::try_from(*ns_set).unwrap_or(i32::MAX))
         .len()
         != 1
     {
-        return false;
+        return None;
     }
-    writer.append("(");
+    let mut out = genco_lang_as3::Tokens::new();
+    out.append("(");
     if local_data.fully_qualified_names.iter().any(|qualified| {
         *qualified
             == crate::graph::dotted_chain::DottedChain::parse_no_suffix(Some(
                 "flash.utils.getDefinitionByName",
             ))
     }) {
-        writer.append("flash.utils.getDefinitionByName");
+        out.append("flash.utils.getDefinitionByName");
     } else {
-        writer.append("getDefinitionByName");
+        out.append("getDefinitionByName");
     }
-    writer.append("(");
+    out.append("(");
     if let Some((_, name_index)) = constants.multiname_single_namespace(fm.multiname_index) {
         let nname = if name_index == 0 {
             String::new()
@@ -57,18 +56,18 @@ pub(crate) fn append_get_definition_by_name(
                 .to_raw_string()
         };
         if !nname.is_empty() {
-            writer.append("\"");
-            writer.append(
-                &crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string(
+            out.append("\"");
+            out.append(
+                crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string(
                     &nname,
                 ),
             );
-            writer.append("\"+\".\"+");
+            out.append("\"+\".\"+");
         }
     }
     if let Some(name) = &fm.name {
-        name.append_to(writer, local_data);
+        out.append(name.tokens(local_data).into_as3());
     }
-    writer.append("))");
-    true
+    out.append("))");
+    Some(ItemTokens::As3(out))
 }

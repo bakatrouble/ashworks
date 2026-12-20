@@ -9,8 +9,8 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -92,21 +92,23 @@ impl GraphTargetItem for Float4ValueAvm2Item {
         &mut self.avm2.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
+    fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
         // Java: spaceBeforeCallParenthesis(precedence)
         // with precedence 0 and the shipped-default
         // formatting (no space) — see sibling items.
-        writer.append("float4(");
+        out.append("float4(");
         for (index, part) in self.value.iter().enumerate() {
             if index > 0 {
-                writer.append(",");
+                out.append(",");
             }
-            writer.append(&crate::flash::ecma::number_to_string(f64::from(*part)));
+            out.append(crate::flash::ecma::number_to_string(f64::from(*part)));
             if part.is_finite() {
-                writer.append("f");
+                out.append("f");
             }
         }
-        writer.append(")");
+        out.append(")");
+        ItemTokens::As3(out)
     }
 
     fn get_result(&self) -> Option<crate::flash::EcmaValue> {

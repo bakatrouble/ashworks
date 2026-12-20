@@ -16,16 +16,16 @@ use std::rc::Rc;
 use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::flash::ecma::{EcmaType, ecma_type_of};
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
-use super::avm2_item::{Avm2Item, Avm2ItemBase, format_property, objects_hash_code};
+use super::avm2_item::{Avm2Item, Avm2ItemBase, format_property_tokens, objects_hash_code};
 use super::find_property_avm2_item::FindPropertyAvm2Item;
 use super::full_multiname_avm2_item::FullMultinameAvm2Item;
 
@@ -143,15 +143,19 @@ impl GraphTargetItem for GetPropertyAvm2Item {
         visitor.visit(self.property_name.as_ref());
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        format_property(
-            writer,
-            self.object.as_ref(),
-            self.property_name.as_ref(),
-            local_data,
-            self.is_static,
-            self.null_condition,
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
+        out.append(
+            format_property_tokens(
+                self.object.as_ref(),
+                self.property_name.as_ref(),
+                local_data,
+                self.is_static,
+                self.null_condition,
+            )
+            .into_as3(),
         );
+        ItemTokens::As3(out)
     }
 
     fn is_compile_time(&self) -> bool {

@@ -148,10 +148,7 @@ pub fn method_to_asm_source(
     writer.new_line();
 }
 
-/// Printable parameter name (Java `MethodInfo.getParamStr`,
-/// MethodInfo.java:358-361: debug/param names print via
-/// `IdentifiersDeobfuscation.printIdentifier`; the SWF map
-/// lookup degrades to the scratch-set form here).
+/// Printable parameter name (Java `MethodInfo.getParamStr`).
 fn printable_param_name(name: &str) -> String {
     let mut used: std::collections::HashSet<String> = std::collections::HashSet::new();
     crate::flash::identifiers_deobfuscation::print::print_identifier(
@@ -195,8 +192,7 @@ pub fn return_type_raw(
     constants.multiname_get_name(index, &HashSet::new(), fully_qualified_names, false, true)
 }
 
-/// Writes the return type (Java
-/// `getReturnTypeStr`).
+/// Writes the return type (Java `getReturnTypeStr`).
 pub fn write_return_type_str(
     writer: &mut GraphTextWriter,
     constants: &Avm2ConstantPool,
@@ -205,6 +201,20 @@ pub fn write_return_type_str(
 ) {
     let rname = return_type_raw(constants, method, fully_qualified_names);
     writer.append(&rname);
+}
+
+/// Token-tree return type (see [`write_return_type_str`]).
+#[must_use]
+pub fn return_type_str_tokens(
+    constants: &Avm2ConstantPool,
+    method: &Method,
+    fully_qualified_names: &[DottedChain],
+) -> crate::graph::item_tokens::ItemTokens {
+    crate::graph::item_tokens::ItemTokens::literal_as3(&return_type_raw(
+        constants,
+        method,
+        fully_qualified_names,
+    ))
 }
 
 /// One parameter signature fragment (name/type/default).
@@ -299,19 +309,15 @@ pub fn method_param_specs(
     specs
 }
 
-/// Writes the parameter list (Java
-/// `getParamStr`). Highlight declaration data
-/// is dropped (port-wide); Configuration
-/// stand-ins at assumed shipped defaults
-/// (`paramNamesEnable`, debug names on).
-pub fn write_param_str(
-    writer: &mut GraphTextWriter,
+/// Parameter-list tokens (Java `getParamStr`).
+pub fn param_str_tokens(
     constants: &Avm2ConstantPool,
     abc: &Rc<Abc>,
     method: &Method,
     body: Option<&MethodBody>,
     fully_qualified_names: &[DottedChain],
-) {
+) -> crate::graph::item_tokens::ItemTokens {
+    let mut out = genco_lang_as3::Tokens::new();
     let debug_names: HashMap<i32, String> = body.map_or_else(HashMap::new, |method_body| {
         let code = Avm2Code::from_code_bytes(&method_body.code, Some(method_body));
         code.get_local_reg_names_from_debug(abc, method_body.max_locals.cast_signed())
@@ -320,7 +326,7 @@ pub fn write_param_str(
 
     for (index, param_type) in method.params.iter().enumerate() {
         if index > 0 {
-            writer.append(", ");
+            out.append(", ");
         }
         let reg = i32::try_from(index + 1).unwrap_or(i32::MAX);
         let param_name = printable_param_name(&if has_debug {
@@ -339,10 +345,10 @@ pub fn write_param_str(
         } else {
             format!("param{}", index + 1)
         });
-        writer.append(&param_name);
-        writer.append(":");
+        out.append(&param_name);
+        out.append(":");
         if *param_type == 0 {
-            writer.append("*");
+            out.append("*");
         } else {
             let type_name = constants.multiname_get_name(
                 i32::try_from(*param_type).unwrap_or(0),
@@ -351,29 +357,43 @@ pub fn write_param_str(
                 false,
                 true,
             );
-            writer.append(&type_name);
+            out.append(&type_name);
         }
         if method.flags & FLAG_HAS_OPTIONAL != 0 && !method.optional.is_empty() {
             let offset = method.params.len().saturating_sub(method.optional.len());
             if index >= offset
                 && let Some((value_index, kind)) = method.optional.get(index - offset)
             {
-                writer.append(" = ");
+                out.append(" = ");
                 let rendered = value_kind_as_string(constants, abc, *value_index, *kind);
-                writer.append(&rendered);
+                out.append(&rendered);
             }
         }
     }
     if method.flags & FLAG_NEED_REST != 0 {
         if !method.params.is_empty() {
-            writer.append(", ");
+            out.append(", ");
         }
-        writer.append("... ");
+        out.append("... ");
         let rest_reg = i32::try_from(method.params.len() + 1).unwrap_or(i32::MAX);
         let rest_name = debug_names
             .get(&rest_reg)
             .cloned()
             .unwrap_or_else(|| String::from("rest"));
-        writer.append(&printable_param_name(&rest_name));
+        out.append(printable_param_name(&rest_name));
     }
+    crate::graph::item_tokens::ItemTokens::As3(out)
+}
+
+/// Writer wrapper over [`param_str_tokens`] (transitional).
+pub fn write_param_str(
+    writer: &mut GraphTextWriter,
+    constants: &Avm2ConstantPool,
+    abc: &Rc<Abc>,
+    method: &Method,
+    body: Option<&MethodBody>,
+    fully_qualified_names: &[DottedChain],
+) {
+    let tokens = param_str_tokens(constants, abc, method, body, fully_qualified_names);
+    writer.append(&tokens.render_as3());
 }

@@ -26,7 +26,6 @@ use ash_abc_core::structured::Abc;
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
@@ -184,9 +183,7 @@ impl FullMultinameAvm2Item {
         local_data.constants_avm2 = Some(constants_rc.clone());
         let constants_ref: &Avm2ConstantPool = &constants_rc;
         let cname = if let Some(name) = &self.name {
-            let mut writer = GraphTextWriter::new();
-            name.append_to(&mut writer, &local_data);
-            writer.as_str().to_string()
+            name.tokens(&local_data).render_as3()
         } else {
             let used: HashSet<String> = HashSet::new();
             constants_ref.multiname_get_name(
@@ -199,9 +196,7 @@ impl FullMultinameAvm2Item {
         };
         let mut cns = String::new();
         if let Some(namespace) = &self.namespace {
-            let mut writer = GraphTextWriter::new();
-            namespace.append_to(&mut writer, &local_data);
-            cns = writer.as_str().to_string();
+            cns = namespace.tokens(&local_data).render_as3();
         } else {
             let ns_index = constants_ref.multiname_namespace_index(self.multiname_index);
             if ns_index != 0
@@ -318,8 +313,8 @@ impl GraphTargetItem for FullMultinameAvm2Item {
         }
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        self.append_to_full(writer, local_data, false, None, false);
+    fn tokens(&self, local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens {
+        self.tokens_full(local_data, false, None, false)
     }
 
     fn has_return_value(&self) -> bool {

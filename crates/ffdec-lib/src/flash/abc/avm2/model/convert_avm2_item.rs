@@ -10,9 +10,9 @@ use std::rc::Rc;
 
 use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -110,11 +110,12 @@ impl GraphTargetItem for ConvertAvm2Item {
         }
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
         // Same for CoerceAVM2Item (upstream note).
         let mut display_convert = true;
         let Some(value) = self.get_value() else {
-            return;
+            return ItemTokens::As3(out);
         };
         let value_return_type = value.return_type();
         let type_name = render_item_empty(self.type_item.as_ref());
@@ -166,13 +167,14 @@ impl GraphTargetItem for ConvertAvm2Item {
             _ => {}
         }
         if display_convert {
-            self.type_item.append_to(writer, local_data);
-            writer.append("(");
+            out.append(self.type_item.tokens(local_data).into_as3());
+            out.append("(");
         }
-        value.append_to(writer, local_data);
+        out.append(value.tokens(local_data).into_as3());
         if display_convert {
-            writer.append(")");
+            out.append(")");
         }
+        ItemTokens::As3(out)
     }
 
     fn get_not_coerced(&self) -> Box<dyn GraphTargetItem> {

@@ -10,9 +10,9 @@ use std::collections::HashSet;
 use crate::flash::abc::avm2::avm2_constant_pool::{
     Avm2ConstantPool, KIND_NAMESPACE, namespace_kind_to_prefix,
 };
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 
 use super::FullMultinameAvm2Item;
@@ -33,37 +33,37 @@ impl FullMultinameAvm2Item {
         clippy::too_many_lines,
         reason = "Java appendTo overload kept whole (single algorithm)"
     )]
-    pub fn append_to_full(
+    pub fn tokens_full(
         &self,
-        writer: &mut GraphTextWriter,
         local_data: &LocalData,
         after_dot: bool,
         parent_type: Option<&dyn GraphTargetItem>,
         _is_static: bool,
-    ) {
+    ) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
         let constants = local_data.constants_avm2.as_deref();
         if self.is_runtime_name_attribute(constants) {
-            writer.append("@");
+            out.append("@");
         }
         if let Some(namespace) = &self.namespace {
-            namespace.append_to(writer, local_data);
-            writer.append("::");
+            out.append(namespace.tokens(local_data).into_as3());
+            out.append("::");
         }
         if let Some(name) = &self.name {
-            writer.append("[");
+            out.append("[");
             // Java has separate IntegerValueAVM2Item /
             // other branches with identical bodies.
-            name.append_to(writer, local_data);
-            writer.append("]");
-            return;
+            out.append(name.tokens(local_data).into_as3());
+            out.append("]");
+            return ItemTokens::As3(out);
         }
         let Some(constants) = constants else {
             // Java dereferences constantsAvm2 here (NPE);
             // the port falls back to the out-of-range form.
-            writer.append("§§multiname(");
-            writer.append_int(self.multiname_index);
-            writer.append(")");
-            return;
+            out.append("§§multiname(");
+            out.append(self.multiname_index.to_string());
+            out.append(")");
+            return ItemTokens::As3(out);
         };
         let fully_qualified_names: &[DottedChain] = if after_dot {
             &[]
@@ -76,8 +76,8 @@ impl FullMultinameAvm2Item {
                 && let Some(package_property) =
                     get_lexical_package_property_name(self.multiname_index, local_data)
             {
-                writer.append(&package_property);
-                return;
+                out.append(&package_property);
+                return ItemTokens::As3(out);
             }
             let used_empty: HashSet<String> = HashSet::new();
             let simple_name = constants.multiname_get_name(
@@ -88,8 +88,8 @@ impl FullMultinameAvm2Item {
                 false,
             );
             if simple_name == "*" {
-                writer.append("*");
-                return;
+                out.append("*");
+                return ItemTokens::As3(out);
             }
             let is_attribute = constants.multiname_is_attribute(self.multiname_index);
             let namespace_suffix = constants.multiname_namespace_suffix(self.multiname_index);
@@ -184,15 +184,15 @@ impl FullMultinameAvm2Item {
                             &ns_name,
                             &[],
                         );
-                    writer.append(&identifier);
-                    writer.append("::");
+                    out.append(&identifier);
+                    out.append("::");
                 } else if is_ambiguous.is_some()
                     && let Some((kind, _)) =
                         constants.multiname_single_namespace(self.multiname_index)
                     && let Some(prefix) = namespace_kind_to_prefix(kind)
                 {
-                    writer.append(prefix);
-                    writer.append("::");
+                    out.append(prefix);
+                    out.append("::");
                 }
             }
             if !is_attribute
@@ -201,24 +201,25 @@ impl FullMultinameAvm2Item {
                 && AS3_QNAME_OBFUSCATED_PROPS_IN_SQUARE_BRACKETS
             {
                 if is_valid_as3_name(&local_name) {
-                    writer.append(&local_name);
+                    out.append(&local_name);
                 } else if is_unsigned_decimal(&local_name) {
-                    writer.append("[");
-                    writer.append(&local_name);
-                    writer.append("]");
+                    out.append("[");
+                    out.append(&local_name);
+                    out.append("]");
                 } else {
-                    writer.append("[\"");
-                    writer.append(&escape_action_script_string(&local_name));
-                    writer.append("\"]");
+                    out.append("[\"");
+                    out.append(escape_action_script_string(&local_name));
+                    out.append("\"]");
                 }
             } else {
-                writer.append(&local_name);
+                out.append(&local_name);
             }
         } else {
-            writer.append("§§multiname(");
-            writer.append_int(self.multiname_index);
-            writer.append(")");
+            out.append("§§multiname(");
+            out.append(self.multiname_index.to_string());
+            out.append(")");
         }
+        ItemTokens::As3(out)
     }
 }
 

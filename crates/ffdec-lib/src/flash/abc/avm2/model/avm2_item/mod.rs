@@ -35,8 +35,8 @@ pub mod get_definition;
 pub mod identity;
 pub(crate) mod objects_hash_code_module;
 
-pub use format_property::{format_property, get_lexical_package_property_name};
-pub(crate) use get_definition::append_get_definition_by_name;
+pub use format_property::{format_property_tokens, get_lexical_package_property_name};
+pub(crate) use get_definition::get_definition_by_name_tokens;
 pub use identity::{items_are_identical, must_stay_intact1, must_stay_intact2};
 
 /// Whether obfuscated QName properties print in square

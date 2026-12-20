@@ -7,9 +7,9 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -124,14 +124,18 @@ impl GraphTargetItem for WithAvm2Item {
         visitor.visit(self.scope.as_ref());
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
         // Java: formatting.spaceBeforeParenthesesWithParentheses
         // gates a space before "(" — shipped default
         // false (CodeFormatting), no plain-core hook.
-        writer.append("with(");
-        self.scope.append_to(writer, local_data);
-        writer.append(")");
-        writer.start_block();
+        out.append("with(");
+        out.append(self.scope.tokens(local_data).into_as3());
+        out.append(")");
+        out.append("{");
+        out.indent();
+        out.push();
+        ItemTokens::As3(out)
     }
 
     fn needs_new_line(&self) -> bool {

@@ -183,15 +183,14 @@ pub(super) fn convert_member_like(
             whole.get_line(),
         );
     }
-    // Display via append_to_full(after_dot=true) — the
+    // Display via tokens_full(after_dot=true) — the
     // formatProperty non-empty context.
     let parent_type = object.return_type();
     let display = {
-        let mut writer = crate::flash::helpers::graph_text_writer::GraphTextWriter::new();
         let mut ld = ctx.ld().clone();
         ld.generated_namespaces = Some(ctx.gen_ns.clone());
-        full.append_to_full(&mut writer, &ld, true, Some(parent_type.as_ref()), false);
-        writer.as_str().to_string()
+        full.tokens_full(&ld, true, Some(parent_type.as_ref()), false)
+            .render_as3()
     };
     ctx.report.name_captured += 1;
     let dot = !(full.name.is_some() && full.namespace.is_none() && !is_attribute);

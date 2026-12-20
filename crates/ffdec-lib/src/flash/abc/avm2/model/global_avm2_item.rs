@@ -10,8 +10,8 @@ use std::rc::Rc;
 use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::flash::ecma::object_type::ObjectType;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -76,8 +76,10 @@ impl GraphTargetItem for GlobalAvm2Item {
         &mut self.avm2.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
-        writer.append("global");
+    fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
+        out.append("global");
+        ItemTokens::As3(out)
     }
 
     fn get_result(&self) -> Option<EcmaValue> {

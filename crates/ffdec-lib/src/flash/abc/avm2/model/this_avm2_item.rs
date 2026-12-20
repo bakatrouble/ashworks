@@ -10,9 +10,9 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -78,7 +78,8 @@ impl GraphTargetItem for ThisAvm2Item {
         &mut self.avm2.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
         if self.show_class_name
             && let Some(class_name) = &self.class_name
         {
@@ -91,17 +92,17 @@ impl GraphTargetItem for ThisAvm2Item {
                 // swf, true) + ".this" (ThisAVM2Item.java:117);
                 // SWF is None + cloned used set (FindDef doc).
                 let mut used = local_data.used_deobfuscations.clone();
-                writer.append(&format!(
+                out.append(format!(
                     "{}.this",
                     class_name.to_printable_string(&mut used, None, true)
                 ));
-                return;
+                return ItemTokens::As3(out);
             }
             // Java: printIdentifier(swf, used, true, last)
             // (ThisAVM2Item.java:119).
             let mut used = local_data.used_deobfuscations.clone();
-            writer.append(
-                &crate::flash::identifiers_deobfuscation::print::print_identifier(
+            out.append(
+                crate::flash::identifiers_deobfuscation::print::print_identifier(
                     None,
                     &mut used,
                     true,
@@ -109,10 +110,11 @@ impl GraphTargetItem for ThisAvm2Item {
                     &[],
                 ),
             );
-            writer.append(".this");
-            return;
+            out.append(".this");
+            return ItemTokens::As3(out);
         }
-        writer.append("this");
+        out.append("this");
+        ItemTokens::As3(out)
     }
 
     fn get_result(&self) -> Option<EcmaValue> {

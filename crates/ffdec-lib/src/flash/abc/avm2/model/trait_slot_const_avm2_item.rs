@@ -7,10 +7,10 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -169,7 +169,8 @@ impl GraphTargetItem for TraitSlotConstAvm2Item {
         }
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
         // Java TraitSlotConstAVM2Item.appendTo (:89-135):
         // visibility gate, then the trait declaration via
         // Trait.toString with a fabricated ConvertData
@@ -178,7 +179,7 @@ impl GraphTargetItem for TraitSlotConstAvm2Item {
         // startMethod marker calls have no plain-core
         // writer hooks (dropped, port-wide).
         let Some(abc) = &local_data.abc else {
-            return;
+            return ItemTokens::As3(out);
         };
         let pool = crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool::new(abc.clone());
         let name_index = i32::try_from(self.trait_.name).unwrap_or(0);
@@ -197,7 +198,7 @@ impl GraphTargetItem for TraitSlotConstAvm2Item {
             ) == "_skinParts"
             && pool.multiname_simple_namespace_kind(name_index) == 5;
         if hide_skin_parts {
-            return;
+            return ItemTokens::As3(out);
         }
         let mut convert_data = crate::flash::abc::types::convert_data::ConvertData::new();
         if let Some(value) = &self.assigned_value {
@@ -231,8 +232,9 @@ impl GraphTargetItem for TraitSlotConstAvm2Item {
             empty_index = crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing::new();
             &empty_index
         };
+        let mut slot_writer = crate::flash::helpers::graph_text_writer::GraphTextWriter::new();
         crate::flash::abc::types::traits::trait_convert::slot_const_to_string(
-            writer,
+            &mut slot_writer,
             abc,
             indexing,
             &self.trait_,
@@ -244,6 +246,8 @@ impl GraphTargetItem for TraitSlotConstAvm2Item {
             inside_interface,
             &local_data.fully_qualified_names,
         );
+        out.append(slot_writer.as_str());
+        ItemTokens::As3(out)
     }
 
     fn needs_semicolon(&self) -> bool {

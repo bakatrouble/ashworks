@@ -16,7 +16,7 @@ use ffdec_lib::flash::abc::avm2::avm2_constant_pool::{
 };
 use ffdec_lib::flash::abc::avm2::model::apply_type_avm2_item::ApplyTypeAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::avm2_item::{
-    Avm2Item, format_property, items_are_identical, must_stay_intact1, must_stay_intact2,
+    Avm2Item, format_property_tokens, items_are_identical, must_stay_intact1, must_stay_intact2,
 };
 use ffdec_lib::flash::abc::avm2::model::find_property_avm2_item::FindPropertyAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
@@ -141,6 +141,20 @@ fn full_multiname_printing_and_top_level() {
     assert!(!plain.compare_same(&FullMultinameAvm2Item::new_no_name(
         true, None, None, 2, None
     )));
+}
+
+/// Writer-shaped shim over `format_property_tokens` for
+/// the assertions below (the token funnel is the API now).
+fn format_property(
+    writer: &mut GraphTextWriter,
+    object: &dyn GraphTargetItem,
+    property: &dyn GraphTargetItem,
+    local_data: &ffdec_lib::graph::model::local_data::LocalData,
+    is_static: bool,
+    null_condition: bool,
+) {
+    let tokens = format_property_tokens(object, property, local_data, is_static, null_condition);
+    writer.append(&tokens.render_as3());
 }
 
 #[test]

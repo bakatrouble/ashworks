@@ -8,17 +8,18 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::avm2_item::{
-    Avm2Item, Avm2ItemBase, append_get_definition_by_name, format_property, objects_hash_code,
+    Avm2Item, Avm2ItemBase, format_property_tokens, get_definition_by_name_tokens,
+    objects_hash_code,
 };
 use super::full_multiname_avm2_item::FullMultinameAvm2Item;
 
@@ -118,35 +119,41 @@ impl GraphTargetItem for ConstructPropAvm2Item {
         }
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        writer.append("new ");
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
+        out.append("new ");
         let mut is_get_definition = false;
         if let Some(fm) = self
             .property_name
             .as_ref()
             .as_any()
             .downcast_ref::<FullMultinameAvm2Item>()
+            && let Some(definition) = get_definition_by_name_tokens(fm, local_data)
         {
-            is_get_definition = append_get_definition_by_name(writer, fm, local_data);
+            out.append(definition.into_as3());
+            is_get_definition = true;
         }
         if !is_get_definition {
-            format_property(
-                writer,
-                self.object.as_ref(),
-                self.property_name.as_ref(),
-                local_data,
-                self.is_static,
-                false,
+            out.append(
+                format_property_tokens(
+                    self.object.as_ref(),
+                    self.property_name.as_ref(),
+                    local_data,
+                    self.is_static,
+                    false,
+                )
+                .into_as3(),
             );
         }
-        writer.append("(");
+        out.append("(");
         for (i, arg) in self.args.iter().enumerate() {
             if i > 0 {
-                writer.append(",");
+                out.append(",");
             }
-            arg.append_to(writer, local_data);
+            out.append(arg.tokens(local_data).into_as3());
         }
-        writer.append(")");
+        out.append(")");
+        ItemTokens::As3(out)
     }
 
     fn has_side_effect(&self) -> bool {

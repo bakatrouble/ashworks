@@ -11,10 +11,10 @@ use std::rc::Rc;
 
 use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_ADDITIVE, TargetBase, objects_value_equals,
 };
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -88,7 +88,8 @@ impl GraphTargetItem for IncrementAvm2Item {
         &mut self.avm2.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
         let integer = self.is_integer();
         let value = self.get_value();
         let value_type_is_int = value.is_some_and(|value| {
@@ -100,26 +101,27 @@ impl GraphTargetItem for IncrementAvm2Item {
                 .is_some_and(|type_item| type_item.type_eq(&TypeItem::int()))
         });
         if integer {
-            writer.append("int(");
+            out.append("int(");
         }
         match value {
             Some(value) if integer && !value_type_is_int => {
-                writer.append("int(");
-                value.append_to(writer, local_data);
-                writer.append(")");
+                out.append("int(");
+                out.append(value.tokens(local_data).into_as3());
+                out.append(")");
             }
             Some(value) if value.get_precedence() > PRECEDENCE_ADDITIVE => {
-                writer.append("(");
-                value.append_to(writer, local_data);
-                writer.append(")");
+                out.append("(");
+                out.append(value.tokens(local_data).into_as3());
+                out.append(")");
             }
-            Some(value) => value.append_to(writer, local_data),
+            Some(value) => out.append(value.tokens(local_data).into_as3()),
             None => {}
         }
-        writer.append(" + 1");
+        out.append(" + 1");
         if integer {
-            writer.append(")");
+            out.append(")");
         }
+        ItemTokens::As3(out)
     }
 
     fn is_compile_time(&self) -> bool {

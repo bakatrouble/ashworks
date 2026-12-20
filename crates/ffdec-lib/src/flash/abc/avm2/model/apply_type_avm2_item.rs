@@ -10,11 +10,11 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -102,13 +102,14 @@ impl GraphTargetItem for ApplyTypeAvm2Item {
         }
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        self.object.append_to(writer, local_data);
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
+        out.append(self.object.tokens(local_data).into_as3());
         if !self.params.is_empty() {
-            writer.append(".<");
+            out.append(".<");
             for (i, param) in self.params.iter().enumerate() {
                 if i > 0 {
-                    writer.append(",");
+                    out.append(",");
                 }
                 if param
                     .as_ref()
@@ -116,13 +117,14 @@ impl GraphTargetItem for ApplyTypeAvm2Item {
                     .downcast_ref::<NullAvm2Item>()
                     .is_some()
                 {
-                    writer.append("*");
+                    out.append("*");
                 } else {
-                    param.append_to(writer, local_data);
+                    out.append(param.tokens(local_data).into_as3());
                 }
             }
-            writer.append(">");
+            out.append(">");
         }
+        ItemTokens::As3(out)
     }
 
     fn has_return_value(&self) -> bool {

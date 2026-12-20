@@ -69,7 +69,12 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     fn base_mut(&mut self) -> &mut TargetBase;
 
     /// Appends this item to the writer (Java abstract `appendTo`).
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData);
+    /// Transitional default renders [`Self::tokens`] into the
+    /// writer; deleted with the writer in the final slice.
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        let tokens = self.tokens(local_data);
+        writer.append(&tokens.render_as3());
+    }
 
     /// Token tree of this item (bridge via `append_to` until migrated).
     fn tokens(&self, local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens {

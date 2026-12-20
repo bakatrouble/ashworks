@@ -11,10 +11,10 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{
     GraphTargetItem, NOPRECEDENCE, TargetBase, objects_value_equals,
 };
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::exit_item::ExitItem;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -76,11 +76,13 @@ impl GraphTargetItem for ReturnValueAvm2Item {
         &mut self.avm2.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        writer.append("return ");
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
+        out.append("return ");
         if let Some(value) = self.get_value() {
-            value.append_to(writer, local_data);
+            out.append(value.tokens(local_data).into_as3());
         }
+        ItemTokens::As3(out)
     }
 
     fn has_side_effect(&self) -> bool {

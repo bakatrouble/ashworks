@@ -12,10 +12,10 @@ use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_MULTIPLICATIVE, PRECEDENCE_PRIMARY, TargetBase,
 };
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::integer_value_type_item::IntegerValueTypeItem;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -163,8 +163,10 @@ impl GraphTargetItem for IntegerValueAvm2Item {
         &mut self.avm2.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
-        writer.append(&self.formatted.clone());
+    fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
+        out.append(self.formatted.as_str());
+        ItemTokens::As3(out)
     }
 
     fn is_compile_time(&self) -> bool {

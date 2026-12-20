@@ -13,15 +13,15 @@ use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::set_type_ins::handle_set_coerce;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_ASSIGNMENT, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::unbounded_type_item::UnboundedTypeItem;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
-use super::avm2_item::{Avm2Item, Avm2ItemBase, format_property};
+use super::avm2_item::{Avm2Item, Avm2ItemBase, format_property_tokens};
 use super::clauses::assignment_avm2_item::AssignmentAvm2Item;
 use super::clauses::declaration_avm2_item::DeclarationAvm2Item;
 use super::get_property_avm2_item::GetPropertyAvm2Item;
@@ -205,34 +205,45 @@ impl GraphTargetItem for SetPropertyAvm2Item {
         }
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        format_property(
-            writer,
-            self.object.as_ref(),
-            self.property_name.as_ref(),
-            local_data,
-            self.is_static,
-            false,
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
+        out.append(
+            format_property_tokens(
+                self.object.as_ref(),
+                self.property_name.as_ref(),
+                local_data,
+                self.is_static,
+                false,
+            )
+            .into_as3(),
         );
         if let Some(compound_operator) = &self.compound_operator {
-            writer.append(" ");
-            writer.append(compound_operator);
-            writer.append("= ");
+            out.append(" ");
+            out.append(compound_operator);
+            out.append("= ");
             if let Some(compound_value) = &self.compound_value {
-                compound_value.to_string_with(writer, local_data, "", false);
+                out.append(
+                    compound_value
+                        .tokens_try_with(local_data, "", false)
+                        .into_as3(),
+                );
             }
-            return;
+            return ItemTokens::As3(out);
         }
-        writer.append(" = ");
+        out.append(" = ");
         if let Some(value) = self.get_value() {
             // Java SetTypeIns.handleSetCoerce(value, type).toString
             // (2-arg funnel).
-            handle_set_coerce(
-                value.clone_box(),
-                self.type_item.as_ref().map(|t| t.clone_box()),
-            )
-            .to_string_with(writer, local_data, "", false);
+            out.append(
+                handle_set_coerce(
+                    value.clone_box(),
+                    self.type_item.as_ref().map(|t| t.clone_box()),
+                )
+                .tokens_try_with(local_data, "", false)
+                .into_as3(),
+            );
         }
+        ItemTokens::As3(out)
     }
 
     fn has_side_effect(&self) -> bool {

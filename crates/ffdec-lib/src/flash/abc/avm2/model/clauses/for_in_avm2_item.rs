@@ -11,11 +11,11 @@ use std::rc::Rc;
 
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::block::{Block, collect_breaks, collect_continues};
 use crate::graph::graph_source_item::GraphSourceItem;
-use crate::graph::graph_target_item::{GraphTargetItem, TargetBase, append_block};
+use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::loop_::LoopRef;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
@@ -194,20 +194,29 @@ impl GraphTargetItem for ForInAvm2Item {
         visitor.visit(self.expression.as_ref());
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
         let loop_id = self.loop_base.loop_id();
         if self.label_used.get() {
-            writer.append("loop");
-            writer.append_long(loop_id);
-            writer.append(":");
-            writer.new_line();
+            out.append("loop");
+            out.append(loop_id.to_string());
+            out.append(":");
+            out.push();
         }
-        writer.append("for");
-        writer.append("(");
-        self.expression.append_to(writer, local_data);
-        writer.append(")");
+        out.append("for");
+        out.append("(");
+        out.append(self.expression.tokens(local_data).into_as3());
+        out.append(")");
         let commands: &[Box<dyn GraphTargetItem>] = self.commands.as_deref().unwrap_or(&[]);
-        append_block(Some(self.expression.as_ref()), writer, local_data, commands);
+        out.append(
+            crate::graph::graph_target_item::block_tokens(
+                local_data,
+                commands,
+                Some(self.expression.as_ref()),
+            )
+            .into_as3(),
+        );
+        ItemTokens::As3(out)
     }
 
     fn needs_semicolon(&self) -> bool {

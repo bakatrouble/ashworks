@@ -32,8 +32,8 @@ use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -144,7 +144,8 @@ impl GraphTargetItem for LocalRegAvm2Item {
         &mut self.avm2.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
         // Java: FilterAVM2Item computed values delegate to
         // their funnel print; otherwise record the local
         // name into src-data before appending it
@@ -153,8 +154,8 @@ impl GraphTargetItem for LocalRegAvm2Item {
         if let Some(computed) = &self.computed_value
             && computed.as_any().downcast_ref::<FilterAvm2Item>().is_some()
         {
-            computed.to_string_with(writer, local_data, "", false);
-            return;
+            out.append(computed.tokens_try_with(local_data, "", false).into_as3());
+            return ItemTokens::As3(out);
         }
         let name = local_reg_name(
             &local_data.local_reg_names,
@@ -162,7 +163,8 @@ impl GraphTargetItem for LocalRegAvm2Item {
             &local_data.used_deobfuscations,
         );
         self.base().src_data_mut().local_name = Some(name.clone());
-        writer.append(&name);
+        out.append(&name);
+        ItemTokens::As3(out)
     }
 
     fn get_through_register(&self) -> Box<dyn GraphTargetItem> {

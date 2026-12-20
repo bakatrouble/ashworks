@@ -7,9 +7,9 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -164,17 +164,23 @@ impl GraphTargetItem for InitVectorAvm2Item {
         }
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        writer.append("<");
-        self.subtype.append_try(writer, local_data);
-        writer.append(">[");
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
+        out.append("<");
+        out.append(
+            self.subtype
+                .tokens_try_with(local_data, "", false)
+                .into_as3(),
+        );
+        out.append(">[");
         for (index, argument) in self.arguments.iter().enumerate() {
             if index > 0 {
-                writer.append(",");
+                out.append(",");
             }
-            argument.append_try(writer, local_data);
+            out.append(argument.tokens_try_with(local_data, "", false).into_as3());
         }
-        writer.append("]");
+        out.append("]");
+        ItemTokens::As3(out)
     }
 
     fn has_return_value(&self) -> bool {

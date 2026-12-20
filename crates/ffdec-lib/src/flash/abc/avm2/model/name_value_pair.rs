@@ -7,11 +7,11 @@
 use std::any::Any;
 
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{
     GraphTargetItem, NOPRECEDENCE, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::ternar_op_item::TernarOpItem;
 use crate::graph::simple_value::SimpleValue;
@@ -111,7 +111,8 @@ impl GraphTargetItem for NameValuePair {
         }
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
         let not_coerced = self.name.get_not_coerced();
         let needs_parents = not_coerced
             .as_ref()
@@ -120,7 +121,7 @@ impl GraphTargetItem for NameValuePair {
             .is_none()
             && !is_number_value(not_coerced.as_ref());
         if needs_parents {
-            writer.append("(");
+            out.append("(");
         }
         // Java NameValuePair.appendTo (:63-66): a
         // ConvertAVM2Item name typed STRING unwraps to
@@ -140,22 +141,23 @@ impl GraphTargetItem for NameValuePair {
             })
             .and_then(|convert| convert.get_value());
         match unwrapped {
-            Some(inner) => inner.append_to(writer, local_data),
-            None => self.name.append_to(writer, local_data),
+            Some(inner) => out.append(inner.tokens(local_data).into_as3()),
+            None => out.append(self.name.tokens(local_data).into_as3()),
         }
         if needs_parents {
-            writer.append(")");
+            out.append(")");
         }
-        writer.append(":");
+        out.append(":");
         match self.get_value() {
             Some(value) if value.as_any().downcast_ref::<TernarOpItem>().is_some() => {
-                writer.append("(");
-                value.append_to(writer, local_data);
-                writer.append(")");
+                out.append("(");
+                out.append(value.tokens(local_data).into_as3());
+                out.append(")");
             }
-            Some(value) => value.append_to(writer, local_data),
+            Some(value) => out.append(value.tokens(local_data).into_as3()),
             None => {}
         }
+        ItemTokens::As3(out)
     }
 
     fn has_side_effect(&self) -> bool {

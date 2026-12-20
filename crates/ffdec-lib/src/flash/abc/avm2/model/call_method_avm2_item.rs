@@ -9,12 +9,12 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::dotted_chain::java_string_hash;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -111,7 +111,8 @@ impl GraphTargetItem for CallMethodAvm2Item {
         }
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
         if self.receiver.get_precedence() > PRECEDENCE_PRIMARY
             || self
                 .receiver
@@ -120,22 +121,23 @@ impl GraphTargetItem for CallMethodAvm2Item {
                 .downcast_ref::<IntegerValueAvm2Item>()
                 .is_some()
         {
-            writer.append("(");
-            self.receiver.append_to(writer, local_data);
-            writer.append(")");
+            out.append("(");
+            out.append(self.receiver.tokens(local_data).into_as3());
+            out.append(")");
         } else {
-            self.receiver.append_to(writer, local_data);
+            out.append(self.receiver.tokens(local_data).into_as3());
         }
-        writer.append(".");
-        writer.append(&self.method_name);
-        writer.append("(");
+        out.append(".");
+        out.append(&self.method_name);
+        out.append("(");
         for (i, argument) in self.arguments.iter().enumerate() {
             if i > 0 {
-                writer.append(",");
+                out.append(",");
             }
-            argument.append_to(writer, local_data);
+            out.append(argument.tokens(local_data).into_as3());
         }
-        writer.append(")");
+        out.append(")");
+        ItemTokens::As3(out)
     }
 
     fn has_side_effect(&self) -> bool {

@@ -5,9 +5,9 @@
 
 use std::any::Any;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -90,24 +90,30 @@ impl GraphTargetItem for PackageAvm2Item {
 
     fn visit_children_no_block(&self, _visitor: &mut dyn GraphTargetVisitorInterface) {}
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
         // Java PackageAVM2Item.appendTo (:52-55):
         // appendNoHilight("package") + appendNoHilight(" " +
         // printable name) (appendNoHilight landed 6e-101;
         // SWF None + cloned used set — see FindDef doc).
-        writer.append("package");
+        out.append("package");
         if !self.package_name.is_empty() {
             let chain = crate::graph::dotted_chain::DottedChain::parse_with_suffix(Some(
                 &self.package_name,
             ));
             let mut used = local_data.used_deobfuscations.clone();
             let printed = format!(" {}", chain.to_printable_string(&mut used, None, true));
-            writer.append(&printed);
+            out.append(&printed);
         }
-        writer.start_block();
-        crate::graph::graph::Graph::graph_to_string(&self.items, writer, local_data);
-        writer.end_block();
-        writer.new_line();
+        out.append("{");
+        out.indent();
+        out.push();
+        out.append(crate::graph::graph::Graph::graph_to_tokens(&self.items, local_data).into_as3());
+        out.unindent();
+        out.push();
+        out.append("}");
+        out.push();
+        ItemTokens::As3(out)
     }
 
     fn has_return_value(&self) -> bool {

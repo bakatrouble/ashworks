@@ -9,8 +9,8 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -82,9 +82,11 @@ impl GraphTargetItem for DecimalValueAvm2Item {
         &mut self.avm2.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
-        // Java: writer.append(value.toActionScriptString()).
-        writer.append(&self.value.to_action_script_string());
+    fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
+        // Java: out.append(value.toActionScriptString()).
+        out.append(self.value.to_action_script_string());
+        ItemTokens::As3(out)
     }
 
     fn get_result(&self) -> Option<crate::flash::EcmaValue> {

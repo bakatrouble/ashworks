@@ -12,11 +12,11 @@ use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::flash::abc::avm2::parser::script::namespace_item::NamespaceItem;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -126,23 +126,25 @@ impl GraphTargetItem for GetDescendantsAvm2Item {
         }
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
         if self.object.get_precedence() > PRECEDENCE_PRIMARY {
-            writer.append("(");
-            self.object.append_to(writer, local_data);
-            writer.append(")");
+            out.append("(");
+            out.append(self.object.tokens(local_data).into_as3());
+            out.append(")");
         } else {
-            self.object.append_to(writer, local_data);
+            out.append(self.object.tokens(local_data).into_as3());
         }
-        writer.append("..");
+        out.append("..");
         match &self.multiname {
-            Some(multiname) => multiname.append_to(writer, local_data),
+            Some(multiname) => out.append(multiname.tokens(local_data).into_as3()),
             None => {
                 if let Some(name_str) = &self.name_str {
-                    writer.append(name_str);
+                    out.append(name_str);
                 }
             }
         }
+        ItemTokens::As3(out)
     }
 
     fn has_return_value(&self) -> bool {

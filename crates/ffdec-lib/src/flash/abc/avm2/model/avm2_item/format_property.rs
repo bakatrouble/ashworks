@@ -31,8 +31,8 @@ use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2I
 use crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
 use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY};
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::type_item::TypeItem;
 
@@ -164,14 +164,14 @@ fn get_shadowed_trait_qualifier(
     clippy::too_many_lines,
     reason = "Java formatProperty kept whole (single algorithm)"
 )]
-pub fn format_property(
-    writer: &mut GraphTextWriter,
+pub fn format_property_tokens(
     object: &dyn GraphTargetItem,
     property_name: &dyn GraphTargetItem,
     local_data: &LocalData,
     is_static: bool,
     null_condition: bool,
-) {
+) -> ItemTokens {
+    let mut out = genco_lang_as3::Tokens::new();
     let mut empty = through_duplicate_ref(object)
         .as_any()
         .downcast_ref::<FindPropertyAvm2Item>()
@@ -211,21 +211,20 @@ pub fn format_property(
     }
 
     if !empty {
+        let object_tokens = object.tokens(local_data);
         if object.get_precedence() > PRECEDENCE_PRIMARY
             || object
                 .as_any()
                 .downcast_ref::<IntegerValueAvm2Item>()
                 .is_some()
         {
-            writer.append("(");
-            object.append_to(writer, local_data);
-            writer.append(")");
+            out.append("(");
+            out.append(object_tokens.into_as3());
+            out.append(")");
+        } else if object_tokens.renders_empty() {
+            empty = true;
         } else {
-            let writer_length = writer.get_length();
-            object.append_to(writer, local_data);
-            if writer_length == writer.get_length() {
-                empty = true;
-            }
+            out.append(object_tokens.into_as3());
         }
     }
 
@@ -246,28 +245,34 @@ pub fn format_property(
             parent_type = Some(TypeItem::from_chain(chain));
         }
         if let Some(qualifier) = get_shadowed_trait_qualifier(local_data, effective_name) {
-            writer.append(&qualifier);
-            writer.append(".");
+            out.append(&qualifier);
+            out.append(".");
         }
         match effective_name
             .as_any()
             .downcast_ref::<FullMultinameAvm2Item>()
         {
-            Some(full) => full.append_to_full(
-                writer,
-                local_data,
-                false,
-                parent_type
-                    .as_ref()
-                    .map(|item| item as &dyn GraphTargetItem),
-                is_static,
-            ),
+            Some(full) => {
+                out.append(
+                    full.tokens_full(
+                        local_data,
+                        false,
+                        parent_type
+                            .as_ref()
+                            .map(|item| item as &dyn GraphTargetItem),
+                        is_static,
+                    )
+                    .into_as3(),
+                );
+            }
             // Java casts here; unreachable when `empty`
             // came from a findproperty chain. Defensive
             // plain printing where Java would throw.
-            None => effective_name.append_to(writer, local_data),
+            None => {
+                out.append(effective_name.tokens(local_data).into_as3());
+            }
         }
-        return;
+        return ItemTokens::As3(out);
     }
 
     if let Some(full) = effective_name
@@ -323,12 +328,12 @@ pub fn format_property(
             // this.xmlNamespace. A QName keeps the runtime
             // namespace and also works for attribute
             // assignment and deletion.
-            writer.append(operator);
-            writer.append("@[new QName(");
-            namespace.append_to(writer, local_data);
-            writer.append(",");
+            out.append(operator);
+            out.append("@[new QName(");
+            out.append(namespace.tokens(local_data).into_as3());
+            out.append(",");
             if let Some(name_item) = &full.name {
-                name_item.append_to(writer, local_data);
+                out.append(name_item.tokens(local_data).into_as3());
             } else {
                 let name_index =
                     constants.map_or(-1, |pool| pool.multiname_name_index(multiname_index));
@@ -339,10 +344,14 @@ pub fn format_property(
                     std::cmp::Ordering::Equal => "*".to_string(),
                     std::cmp::Ordering::Less => String::new(),
                 };
-                StringAvm2Item::new(None, None, text).append_to(writer, local_data);
+                out.append(
+                    StringAvm2Item::new(None, None, text)
+                        .tokens(local_data)
+                        .into_as3(),
+                );
             }
-            writer.append(")]");
-            return;
+            out.append(")]");
+            return ItemTokens::As3(out);
         }
 
         if is_valid_name {
@@ -350,23 +359,21 @@ pub fn format_property(
                 // x[name] needs no dot, but x.ns::[name]
                 // and x.@[name] do.
                 if full.namespace.is_some() || is_attribute {
-                    writer.append(operator);
+                    out.append(operator);
                 }
             } else {
-                writer.append(operator);
+                out.append(operator);
             }
         }
-        full.append_to_full(
-            writer,
-            local_data,
-            true,
-            Some(return_type.as_ref()),
-            is_static,
+        out.append(
+            full.tokens_full(local_data, true, Some(return_type.as_ref()), is_static)
+                .into_as3(),
         );
-        return;
+        return ItemTokens::As3(out);
     }
 
-    writer.append("[");
-    effective_name.append_to(writer, local_data);
-    writer.append("]");
+    out.append("[");
+    out.append(effective_name.tokens(local_data).into_as3());
+    out.append("]");
+    ItemTokens::As3(out)
 }

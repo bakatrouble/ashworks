@@ -28,9 +28,9 @@ use std::rc::Rc;
 use ash_abc_core::structured::Abc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::dotted_chain::java_string_hash;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::scope_stack::ScopeStack;
 use crate::graph::simple_value::SimpleValue;
@@ -231,12 +231,13 @@ impl GraphTargetItem for NewFunctionAvm2Item {
         &mut self.avm2.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
         if local_data.seen_methods.contains(&self.method_index) {
-            writer.append("undefined /* recursive function reference (id=");
-            writer.append_int(self.method_index);
-            writer.append(") */");
-            return;
+            out.append("undefined /* recursive function reference (id=");
+            out.append(self.method_index.to_string());
+            out.append(") */");
+            return ItemTokens::As3(out);
         }
         // Java NewFunctionAVM2Item.appendTo (:114-144):
         // header via MethodInfo.getParamStr /
@@ -249,34 +250,40 @@ impl GraphTargetItem for NewFunctionAvm2Item {
             .abc
             .methods
             .get(usize::try_from(self.method_index).unwrap_or(usize::MAX));
-        writer.append("function");
+        out.append("function");
         if !self.function_name.is_empty() {
-            writer.append(" ");
-            writer.append(&self.function_name);
+            out.append(" ");
+            out.append(&self.function_name);
         }
-        writer.append("(");
+        out.append("(");
         let pool =
             crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool::new(self.abc.clone());
         if let (Some(method), Some(body)) = (method, body_rc.as_deref()) {
-            crate::flash::abc::avm2::avm2_code::method_asm::write_param_str(
-                writer,
-                &pool,
-                &self.abc,
-                method,
-                Some(body),
-                &local_data.fully_qualified_names,
+            out.append(
+                crate::flash::abc::avm2::avm2_code::method_asm::param_str_tokens(
+                    &pool,
+                    &self.abc,
+                    method,
+                    Some(body),
+                    &local_data.fully_qualified_names,
+                )
+                .into_as3(),
             );
         }
-        writer.append("):");
+        out.append("):");
         if let Some(method) = method {
-            crate::flash::abc::avm2::avm2_code::method_asm::write_return_type_str(
-                writer,
-                &pool,
-                method,
-                &local_data.fully_qualified_names,
+            out.append(
+                crate::flash::abc::avm2::avm2_code::method_asm::return_type_str_tokens(
+                    &pool,
+                    method,
+                    &local_data.fully_qualified_names,
+                )
+                .into_as3(),
             );
         }
-        writer.start_block();
+        out.append("{");
+        out.indent();
+        out.push();
         if let Some(body) = &body_rc {
             let empty_index;
             let indexing = if let Some(index) = &local_data.abc_index {
@@ -294,8 +301,9 @@ impl GraphTargetItem for NewFunctionAvm2Item {
                 self.nested_items(body, indexing, local_data, &mut seen, &call_stack, &path);
             // Java toString classIndex is localData.classIndex
             // (:138), not the item field used by convert above.
+            let mut body_writer = crate::flash::helpers::graph_text_writer::GraphTextWriter::new();
             crate::flash::abc::types::method_body::write_method_body_items_full(
-                writer,
+                &mut body_writer,
                 &self.abc,
                 body,
                 &items,
@@ -309,8 +317,12 @@ impl GraphTargetItem for NewFunctionAvm2Item {
                 local_data.heuristic_local_names,
                 local_data.deobfuscation_mode,
             );
+            out.append(body_writer.as_str());
         }
-        writer.end_block();
+        out.unindent();
+        out.push();
+        out.append("}");
+        ItemTokens::As3(out)
     }
 
     fn is_empty(&self) -> bool {

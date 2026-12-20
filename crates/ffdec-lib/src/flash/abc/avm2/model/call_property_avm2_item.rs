@@ -9,16 +9,16 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
-use super::avm2_item::{Avm2Item, Avm2ItemBase, format_property, objects_hash_code};
+use super::avm2_item::{Avm2Item, Avm2ItemBase, format_property_tokens, objects_hash_code};
 
 /// Call-property item (Java `CallPropertyAVM2Item`).
 #[derive(Debug)]
@@ -128,23 +128,27 @@ impl GraphTargetItem for CallPropertyAvm2Item {
         }
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        format_property(
-            writer,
-            self.receiver.as_ref(),
-            self.property_name.as_ref(),
-            local_data,
-            self.is_static,
-            false,
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
+        out.append(
+            format_property_tokens(
+                self.receiver.as_ref(),
+                self.property_name.as_ref(),
+                local_data,
+                self.is_static,
+                false,
+            )
+            .into_as3(),
         );
-        writer.append("(");
+        out.append("(");
         for (i, argument) in self.arguments.iter().enumerate() {
             if i > 0 {
-                writer.append(",");
+                out.append(",");
             }
-            argument.append_to(writer, local_data);
+            out.append(argument.tokens(local_data).into_as3());
         }
-        writer.append(")");
+        out.append(")");
+        ItemTokens::As3(out)
     }
 
     fn has_side_effect(&self) -> bool {
