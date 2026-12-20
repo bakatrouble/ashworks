@@ -1,6 +1,6 @@
 //! MXML `<fx:Script>` compile-surface checks: script signatures,
 //! fields, bodies and casts report in the reference line-only
-//! shape (`{path}({line}):  Error: …`, no column/caret), probed
+//! shape (`{path}({line}): Error: …`, no column/caret), probed
 //! against the binary SDK.
 
 use std::process::ExitCode;

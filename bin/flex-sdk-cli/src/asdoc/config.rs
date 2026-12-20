@@ -1,4 +1,4 @@
-//! Legacy `asdoc` argv `+token` scan (FLEX-305): split
+//! Legacy `asdoc` argv `+token` scan: split
 //! `+name[=value]` / `++name[=value]` token definitions out
 //! of the raw argv before clap parsing. Token
 //! context/expansion and `-load-config` layering live in

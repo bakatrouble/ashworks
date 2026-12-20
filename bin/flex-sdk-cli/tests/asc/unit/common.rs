@@ -52,14 +52,13 @@ pub fn run_port(cwd: &Path, args: &[&str]) -> RunResult {
     }
 }
 
-/// Real binary SDK checkout (shared locator, FLEX-268:
-/// `$FLEX_HOME`, else `$HOME/Applications/apache-flex-sdk-4.16.1-bin`).
+/// Real binary SDK checkout (shared locator, /// `$FLEX_HOME`, else `$HOME/Applications/apache-flex-sdk-4.16.1-bin`).
 #[must_use]
 pub fn reference_sdk() -> Option<PathBuf> {
     golden_harness::reference_sdk::reference_sdk_home().filter(|home| home.join("bin/asc").exists())
 }
 
-/// [`reference_sdk`] with the canonical visible skip (FLEX-268).
+/// [`reference_sdk`] with the canonical visible skip.
 #[must_use]
 pub fn reference_sdk_or_skip() -> Option<PathBuf> {
     golden_harness::reference_sdk::or_skip(reference_sdk(), "asc probe_compare")

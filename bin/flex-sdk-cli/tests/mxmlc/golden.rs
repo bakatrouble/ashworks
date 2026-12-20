@@ -14,7 +14,7 @@ fn exe() -> PathBuf {
 }
 
 fn fixture() -> PathBuf {
-    // FLEX-289: the fixture moved with the mxmlc unit tests to
+    // the fixture moved with the mxmlc unit tests to
     // flex-compiler; this binary-level test resolves it from the
     // workspace root.
     golden_harness::corpus::workspace_root()
@@ -84,13 +84,9 @@ fn missing_file_spec_exits_two_as_must_specify_target() {
 
 #[test]
 fn missing_explicit_load_config_exits_two() {
-    let out = run(&[
-        "--load-config",
-        "/nonexistent-spike-config.xml",
-        "Main.mxml",
-    ]);
+    let out = run(&["--load-config", "/nonexistent-config.xml", "Main.mxml"]);
     // Reference exits 1: `command line: Error: unable to open
-    // '/nonexistent-spike-config.xml'` (binary SDK, direct probe).
+    // '/nonexistent-config.xml'` (binary SDK, direct probe).
     assert_eq!(out.status.code(), Some(1));
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(stderr.contains("unable to open"), "stderr was: {stderr}");
@@ -206,7 +202,7 @@ fn tempfile_dir() -> PathBuf {
     // per-call atomic counter.
     static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-    let dir = std::env::temp_dir().join(format!("mxmlc-spike-golden-{}-{n}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("mxmlc-golden-{}-{n}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("create temp dir");
     dir
 }

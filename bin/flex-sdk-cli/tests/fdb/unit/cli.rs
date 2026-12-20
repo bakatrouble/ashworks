@@ -1,6 +1,6 @@
 //! Adapter-level tests: `processArgs` argv grammar and the
 //! banner/`(fdb)`-prompt EOF path of
-//! [`flex_sdk_cli::fdb::run`] (FLEX-305).
+//! [`flex_sdk_cli::fdb::run`].
 
 use std::process::ExitCode;
 

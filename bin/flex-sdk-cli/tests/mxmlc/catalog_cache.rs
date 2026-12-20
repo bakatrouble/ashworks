@@ -1,4 +1,4 @@
-//! Default-on SWC catalog disk cache (FLEX-314 follow-up): real
+//! Default-on SWC catalog disk cache (follow-up): real
 //! `mxmlc` subprocess compiles against the reference SDK with
 //! the cache env controlled per child. Covers default-on
 //! write/read under `XDG_CACHE_HOME`, `FLEX_CATALOG_CACHE=off`
@@ -25,7 +25,7 @@ fn exe() -> PathBuf {
     golden_harness::corpus::bin_exe("CARGO_BIN_EXE_ashworks-compat")
 }
 
-/// Reference SDK home, or a visible skip (FLEX-268 protocol).
+/// Reference SDK home, or a visible skip (protocol).
 fn sdk_home() -> Option<PathBuf> {
     golden_harness::reference_sdk::reference_sdk_home_or_skip("catalog_cache_disk")
 }
@@ -42,7 +42,7 @@ fn scratch(name: &str) -> PathBuf {
 }
 
 /// One compile of `TinyMain.as` in `dir`; `envs` are layered over
-/// a cleaned cache-env base (inherited gate env must not leak in).
+/// a cleaned cache-env base (inherited gate env must not leak).
 fn compile(dir: &Path, sdk: &Path, envs: &[(&str, &str)]) -> Vec<u8> {
     std::fs::write(dir.join("TinyMain.as"), TINY_AS).expect("write fixture");
     let mut command = Command::new(exe());

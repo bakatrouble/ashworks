@@ -1,4 +1,4 @@
-//! FLEX-235 synthetic equivalence: level-synchronous parallel
+//!  synthetic equivalence: level-synchronous parallel
 //! BFS closure preserves the serial discovery sequence, and
 //! parallel SWC loads replay merges/errors in entry order.
 //! Both trees are wide enough (>= 8-wide levels / >= 8 SWC

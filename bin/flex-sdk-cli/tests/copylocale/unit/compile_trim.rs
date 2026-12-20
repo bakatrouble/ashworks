@@ -10,7 +10,7 @@ use crate::common::{
 };
 
 fn sdk_or_skip() -> Option<std::path::PathBuf> {
-    // Canonical visible skip (FLEX-268): common::reference_sdk_or_skip
+    // Canonical visible skip: common::reference_sdk_or_skip
     // logs `SKIP reference SDK absent` when the SDK is not located.
     crate::common::reference_sdk_or_skip()
 }

@@ -1,5 +1,5 @@
 //! Tool-name dispatch for the `ashworks-compat` multicall
-//! binary (FLEX-347): the single thin `[[bin]]` main calls
+//! binary: the single thin `[[bin]]` main calls
 //! [`run_multicall`], which picks the tool by invoked program
 //! name (argv[0] file stem, `.exe` stripped) or by an explicit
 //! first argument, and forwards the remaining argv exactly.
@@ -7,11 +7,10 @@
 //! entry, preserving argv and exit-code semantics exactly.
 //!
 //! Only legacy-compatible Apache Flex SDK tools are served
-//! here. `asformat`/`aslint` are not Apache SDK tools; since
-//! FLEX-301 they are thin mains in the modern `flex-fmt-cli`
-//! crate over the `flex-format`/`flex-lint` libraries (see
-//! `docs/workflow/arch-review-cli.md` section 3.7). Since
-//! FLEX-302 `digest`/`fontswf`/`swcdepends` are thin mains in
+//! here. `asformat`/`aslint` are not Apache SDK tools; they
+//! are thin mains in the modern `flex-fmt-cli` crate over the
+//! `flex-format`/`flex-lint` libraries. `digest`/`fontswf`/
+//! `swcdepends` are thin mains in
 //! `flex-small-cli` over library crates on the
 //! `flex-cli-kit` contract; none of them route through this
 //! dispatch.
@@ -23,7 +22,7 @@ use std::process::ExitCode;
 use flex_cli_kit::Invocation;
 
 /// The multicall binary's Cargo name (the single constant to
-/// rename under FLEX-345 if the provisional name changes).
+/// rename under if the provisional name changes).
 pub const MULTICALL_NAME: &str = "ashworks-compat";
 
 /// Classic tool names served by the multicall binary, in
@@ -95,7 +94,7 @@ impl std::io::Write for FmtIo<'_> {
 /// it names a tool; otherwise accept the explicit
 /// first-argument form (`ashworks-compat <tool> ...`,
 /// `ashworks-compat install-links ...`). `exe` is the running
-/// binary's path (the target `install-links` links to).
+/// binary's path (the target `install-links` links).
 /// Unknown invocations print the usage listing and exit 2.
 pub fn run_multicall(
     argv0: &std::ffi::OsStr,
@@ -330,7 +329,7 @@ fn create_link(exe: &Path, link: &Path, copy: bool) -> std::io::Result<()> {
     Ok(())
 }
 
-/// S0 measurement hook (design section 6): with `FLEX_IDS_STATS`
+/// Interner-stats hook: with `FLEX_IDS_STATS`
 /// set in the environment, print the process-wide `flex-ids`
 /// interner footprint (`distinct_count`/`arena_bytes`) to `err`
 /// after the tool ran. Unset (the norm), this prints nothing and

@@ -1,4 +1,4 @@
-//! Legacy `copylocale` adapter (FLEX-302): the copy phase
+//! Legacy `copylocale` adapter: the copy phase
 //! lives in the `flex-copylocale` library (kit signature);
 //! this module wires its in-process bundle compile to the
 //! legacy `compc` pipeline, which still speaks the
@@ -25,7 +25,7 @@ impl std::fmt::Write for IoFmt<'_> {
 /// Run `copylocale` over the invocation: the library copy
 /// phase with `compc` as its bundle compiler, plus the
 /// dispatch's `FLEX_IDS_STATS` post-run hook (preserved
-/// from the pre-FLEX-302 dispatch wiring).
+/// from the dispatch wiring).
 pub fn run(inv: &mut Invocation<'_>) -> ExitCode {
     let mut compc =
         |args: &[String], out: &mut dyn std::io::Write, err: &mut dyn std::io::Write| {

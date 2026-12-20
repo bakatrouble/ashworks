@@ -3,7 +3,7 @@
 //! with honest rejections for the kinds the reference rejects.
 //!
 //! Hermetic: tiny inline fixtures only, no SDK checkout needed. The full
-//! 50-case blessed matrix lives in `docs/workflow/e2e-status.md`.
+//! 50-case blessed matrix lives in.
 
 #![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
 
@@ -15,7 +15,7 @@ fn exe() -> PathBuf {
 }
 
 fn fixture() -> PathBuf {
-    // FLEX-289: the fixture moved with the mxmlc unit tests to
+    // the fixture moved with the mxmlc unit tests to
     // flex-compiler; this binary-level test resolves it from the
     // workspace root.
     golden_harness::corpus::workspace_root()

@@ -1,4 +1,4 @@
-//! SWC merge replay (FLEX-235): serial merge of pure harvests
+//! SWC merge replay: serial merge of pure harvests
 //! in entry order — first-super-wins member tables, locations
 //! in entry order, lowest-index error wins.
 

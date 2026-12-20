@@ -66,7 +66,7 @@ fn compare_case(sdk: &Path, tag: &str, args: (&str, &str), setup: impl Fn(&Path)
     setup(&port_fixture.path);
 
     // Reference (JVM) and port runs use disjoint fixtures, so they
-    // run concurrently instead of back-to-back (FLEX-311).
+    // run concurrently instead of back-to-back.
     let ((ref_code, ref_out, ref_err), port) = std::thread::scope(|scope| {
         let reference = scope.spawn(|| run_reference(sdk, &ref_fixture.path, args.0, args.1));
         let port = run_port(&port_fixture.path, &[args.0, args.1]);

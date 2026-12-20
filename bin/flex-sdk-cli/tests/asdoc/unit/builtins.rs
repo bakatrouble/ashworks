@@ -3,7 +3,7 @@
 //! not, `Function`/`Vector.<T>` are checked special cases,
 //! `Class` receivers report plain call errors only. Shapes
 //! probed against the binary SDK 4.16.1 (see
-//! `docs/workflow/asdoc.md` §7); runtime-loaded SWC tables
+//!); runtime-loaded SWC tables
 //! override the embedded tables per type.
 
 use std::process::ExitCode;

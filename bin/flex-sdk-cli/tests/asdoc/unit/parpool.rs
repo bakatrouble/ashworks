@@ -1,4 +1,4 @@
-//! `ParPool` fan-out (FLEX-235): indexed mapping preserves
+//! `ParPool` fan-out: indexed mapping preserves
 //! input order at any thread count; tiny batches stay correct
 //! on a wide pool; `ASDOC_THREADS` value parsing.
 
@@ -29,7 +29,7 @@ fn tiny_batches_stay_correct_on_wide_pool() {
 
 #[test]
 fn threads1_map_runs_on_pool_of_one_worker_not_the_caller() {
-    // FLEX-253: `threads == 1` (and tiny batches) map on a
+    // `threads == 1` (and tiny batches) map on a
     // pool of one worker, never inline on the caller thread.
     let caller = std::thread::current().id();
     let pool = ParPool::with_threads(1);

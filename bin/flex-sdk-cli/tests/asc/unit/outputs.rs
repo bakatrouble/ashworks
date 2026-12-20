@@ -143,7 +143,7 @@ fn doc_xml_for_plain_var() {
 }
 
 /// `doc_xml` escapes attribute values (genco migration,
-/// FLEX-32 follow-up 4): a string-literal default containing
+///): a string-literal default containing
 /// a quote and `&` previously produced malformed XML; the
 /// document now parses and the decoded value round-trips.
 #[test]

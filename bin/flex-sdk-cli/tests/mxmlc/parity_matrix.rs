@@ -1,4 +1,4 @@
-//! Blessed-case parity matrices (FLEX-311): every compiling case's
+//! Blessed-case parity matrices: every compiling case's
 //! output SWF compared tag-by-tag against
 //! `tests/blessed/cases/<case>/output.swf` (the former
 //! `swf_parity_matrix`), and its `-link-report` diffed against
@@ -35,8 +35,8 @@ use std::path::{Path, PathBuf};
 use golden_harness::parity_compile::{CaseTally, check_case};
 
 // SWF parity pins, measured 2026-12-19 on the 277-case compiling
-// corpus (docs/workflow/spike-linker.md §12,
-// docs/workflow/swf-parity-divergence.md): byte-identical 0/277,
+// corpus (§12,
+//): byte-identical 0/277,
 // tag-stream 277/277, allow-listed 276/277, divergent exactly
 // DIVERGENT_PIN (fxg-compile-tests ExportAssets random names).
 // Update deliberately only, with the doc updated to match — any new
@@ -54,7 +54,7 @@ const DIVERGENT_PIN: &[&str] = &["fxg-compile-tests"];
 const ALLOW_LISTED_ATTRS: &[&str] = &["optimizedsize"];
 
 // Link-report parity floors, measured 2026-12-10 (see
-// docs/workflow/spike-linker.md). Raise deliberately only, with the
+//). Raise deliberately only, with the
 // doc updated to match.
 const EXACT_FLOOR: usize = 0;
 const STRUCTURAL_FLOOR: usize = 0;
@@ -199,22 +199,19 @@ fn print_and_assert(cases: &[String], tallies: Vec<CaseTally>) {
     pin_sorted.sort();
     assert_eq!(
         divergent_sorted, pin_sorted,
-        "divergent set moved: update DIVERGENT_PIN + docs/workflow/spike-linker.md"
+        "divergent set moved: update DIVERGENT_PIN"
     );
     // Pins fail on ANY count change — update deliberately with the doc.
     assert_eq!(
         byte_identical, BYTE_PIN,
-        "byte-identical pin moved: update BYTE_PIN + docs/workflow/spike-linker.md"
+        "byte-identical pin moved: update BYTE_PIN"
     );
-    assert_eq!(
-        tag_stream, TAG_PIN,
-        "tag-stream pin moved: update TAG_PIN + docs/workflow/spike-linker.md"
-    );
+    assert_eq!(tag_stream, TAG_PIN, "tag-stream pin moved: update TAG_PIN");
     assert_eq!(
         allow_listed, ALLOW_PIN,
-        "allow-listed pin moved: update ALLOW_PIN + docs/workflow/spike-linker.md"
+        "allow-listed pin moved: update ALLOW_PIN"
     );
-    // Ratchets (measured 2026-12-10, see docs/workflow/spike-linker.md):
+    // Ratchets (measured 2026-12-10):
     // no regressions below these floors; raise deliberately only.
     assert!(
         structural >= STRUCTURAL_FLOOR,
@@ -228,7 +225,7 @@ fn print_and_assert(cases: &[String], tallies: Vec<CaseTally>) {
 
 #[test]
 fn swf_and_link_report_parity_matrix() {
-    // Locate-only via the shared rule (FLEX-268): the located home
+    // Locate-only via the shared rule: the located home
     // is passed into the port subprocess env explicitly by the
     // compile helper; the test process env is never mutated.
     let Some(flex_home) = golden_harness::reference_sdk::reference_sdk_path_or_skip(

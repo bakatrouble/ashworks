@@ -71,8 +71,7 @@ fn toplevel_xml_escapes_cdata_breakout() {
 /// reference-probed attribute values (entity-decoded), and
 /// descriptions/tags ride as CDATA. Spelling deltas from the
 /// genco migration (trailing-space normalization, `"`/`\t`/
-/// newline attribute escaping) are invisible at this level —
-/// see `docs/workflow/asdoc-gencode.md`.
+/// newline attribute escaping) are invisible at this level.
 #[test]
 fn toplevel_xml_dom_shape_matches_reference_records() {
     use std::collections::BTreeMap;

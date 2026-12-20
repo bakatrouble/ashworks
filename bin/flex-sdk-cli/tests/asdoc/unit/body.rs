@@ -1,7 +1,7 @@
 //! Body-stage compilation fidelity: variable declarations, casts,
 //! `new`, static/root/dynamic member access, nested literals and
 //! labels inside method bodies, probed against the reference
-//! binary (see `docs/workflow/asdoc.md` §7). Shapes that the
+//! binary. Shapes that the
 //! reference does not check (member access on `super`, on
 //! `Object`/`*` receivers, bare idents inside `with`) are pinned
 //! as successes here.

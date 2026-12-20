@@ -1,4 +1,4 @@
-//! `ashworks-compat` multicall tests (FLEX-347): the eight
+//! `ashworks-compat` multicall tests: the eight
 //! legacy tools are reached through links named after the
 //! classic tool (created by `install-links`) or through the
 //! explicit `ashworks-compat <tool>` form, with each tool's

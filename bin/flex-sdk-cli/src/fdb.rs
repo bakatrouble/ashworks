@@ -1,4 +1,4 @@
-//! Legacy `fdb` adapter (FLEX-305, cli C4'): the debugger
+//! Legacy `fdb` adapter: the debugger
 //! logic — protocol, session transport, command tables and
 //! execution — lives in the `flex-fdb` library crate
 //! (including `repl::Repl`, one front end over
@@ -8,7 +8,7 @@
 //! `-ide`, `-lang <tag>`, bare URI ⇒ synthetic `run <uri>`
 //! line), the startup banner, `.fdbinit` loading (cwd after
 //! `$HOME`; pushed so `$HOME` runs first), stdin wiring and
-//! the process exit code. See `docs/workflow/fdb.md` for
+//! the process exit code. See for
 //! the wire protocol and the `GATE-LIVE-PLAYER` gate.
 
 use std::io::BufRead as _;
@@ -97,7 +97,7 @@ pub fn run(
     state.connect_port = startup.connect_port;
 
     // Input order (DebugCLI.main stack discipline): $HOME/.fdbinit,
-    // then ./.fdbinit (only when cwd != $HOME), then synthetic
+    // then./.fdbinit (only when cwd != $HOME), then synthetic
     // `run <uri>` lines from argv, then the keyboard stream.
     let mut queued: Vec<String> = Vec::new();
     if let Some(home) = home_dir()

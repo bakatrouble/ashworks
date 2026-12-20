@@ -1,4 +1,4 @@
-//! Legacy `asdoc` argv grammar (FLEX-305): clap parsing
+//! Legacy `asdoc` argv grammar: clap parsing
 //! over normalized Java spellings into the library's
 //! typed config (`flex_asdoc::args::AsdocArgs`), plus the
 //! `-version`/`-help` presence triggers the reference

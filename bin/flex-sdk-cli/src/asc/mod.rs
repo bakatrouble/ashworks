@@ -1,4 +1,4 @@
-//! Legacy `asc` adapter (FLEX-322, cli C4'): the compiler
+//! Legacy `asc` adapter: the compiler
 //! pipeline — per-filespec compile, resolve, ABC/SWF/doc
 //! emission — lives in the `flex-asc` library crate behind
 //! `flex_asc::compile::compile_file`. This module is the
@@ -6,7 +6,7 @@
 //! grammar, the reference help text ([`help`]), the
 //! missing-value/empty-token crash traces, and exit-code
 //! rendering. Port of `macromedia.asc.embedding.Main`
-//! (FLEX-36 slice 4), preserved verbatim.
+//! , preserved verbatim.
 //!
 //! A single-pass argv scan mirrors `Main.main`: switches mutate
 //! one flag set, each filespec compiles immediately with the
@@ -16,7 +16,7 @@
 //! exit 0; help, missing filespec, and the uncaught-crash shapes
 //! (missing flag values, directory inputs, `-swf` number parsing,
 //! empty `-o2` optimizer configs) exit 1. See
-//! `docs/workflow/small-tools.md` for the behavior map and gaps.
+//!  for the behavior map and gaps.
 
 pub mod help;
 

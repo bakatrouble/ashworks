@@ -1,7 +1,7 @@
 //! Reference help text for the legacy `asc` binary
 //! (`Main.handleFile` do_help branch;
 //! `Version.getVersion()/getBuild()` = `1.0` / `20171115`).
-//! Owned by the adapter since the FLEX-322 extraction: the
+//! Owned by the adapter since the extraction: the
 //! `flex-asc` library has no CLI surface of its own.
 
 /// The `asc` usage text printed on every help path.

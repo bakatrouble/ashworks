@@ -2,7 +2,7 @@
 //! error count as exit code; the externally-visible-definition
 //! count rule for source-path files; unresolved surface references
 //! abort in header/signature/field stage order. Shapes probed
-//! against the reference binary (see `docs/workflow/asdoc.md` §7).
+//! against the reference binary.
 
 use std::process::ExitCode;
 

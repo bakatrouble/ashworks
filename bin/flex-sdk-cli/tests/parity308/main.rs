@@ -1,8 +1,8 @@
-//! FLEX-308 cross-adapter parity matrix: the legacy
+//!  cross-adapter parity matrix: the legacy
 //! adapters in this crate (`asc`, `asdoc`, `fdb`,
 //! `copylocale` — the tools whose modern front ends live in
 //! `flex-cli` and cannot be imported from there, per the
-//! FLEX-306 dependency-direction rule) against the modern
+//!  dependency-direction rule) against the modern
 //! `flex` subcommands over the same libraries, on twin
 //! fixtures. Exit codes, streams (paths/sizes masked) and
 //! produced artifacts must match semantically. The small
@@ -303,7 +303,7 @@ fn locale_compare(tag: &str, make_src: bool) {
         "de_DE".to_string(),
         "--flexlib".to_string(),
         sdk_modern.display().to_string(),
-        // Legacy-parity pin (FLEX-325): modern `flex`
+        // Legacy-parity pin: modern `flex`
         // defaults to pretty/short diagnostics.
         "--diagnostics-format=text".to_string(),
     ]);

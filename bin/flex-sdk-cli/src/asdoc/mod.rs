@@ -1,4 +1,4 @@
-//! Legacy `asdoc` adapter (FLEX-305, cli C4'): the
+//! Legacy `asdoc` adapter: the
 //! documentation pipeline — config layering, validation,
 //! SWC loading, selection/extraction and output emission —
 //! lives in the `flex-asdoc` library crate behind
@@ -9,7 +9,7 @@
 //! ([`help`]), and rendering the library's
 //! `flex_asdoc::Outcome` to the reference stderr shapes
 //! and exit codes. Behavior map and Java citations live
-//! in `docs/workflow/asdoc.md`.
+//! in.
 
 pub mod args;
 pub(crate) mod clap_args;

@@ -1,4 +1,4 @@
-//! FLEX-204 follow-up compile surfaces: `-import .abc` name
+//!  follow-up compile surfaces: `-import .abc` name
 //! registration and the `-f` flow-graph gate pin (split from
 //! `compile.rs` for the layout cap; assertions unchanged).
 
