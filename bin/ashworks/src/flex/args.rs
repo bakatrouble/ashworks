@@ -68,11 +68,12 @@ pub enum Command {
     ConvertConfig(ConvertConfigArgs),
     /// Format ActionScript 3/MXML source files (the
     /// `flex-format` library runner; same options as the
-    /// standalone `asformat` binary).
+    /// former standalone `asformat` binary).
+    #[command(visible_alias = "format")]
     Fmt(FmtArgs),
     /// Lint ActionScript 3/MXML source files (the
     /// `flex-lint` library runner; same options as the
-    /// standalone `aslint` binary).
+    /// former standalone `aslint` binary).
     Lint(LintArgs),
     /// Print shell completions for `ashworks` to stdout.
     Completions(CompletionsArgs),
@@ -81,9 +82,11 @@ pub enum Command {
     Digest(DigestArgs),
     /// Convert a font face to a standalone font SWF (the
     /// legacy `fontswf` tool; `flex-fontswf` library).
+    #[command(visible_alias = "fontswf")]
     Font(FontArgs),
     /// List SWC-to-SWC dependencies (the legacy `swcdepends`
     /// tool; `flex-swc-deps` library).
+    #[command(visible_alias = "swcdepends")]
     Deps(DepsArgs),
     /// Copy a source locale's resource bundles to a
     /// destination locale (the legacy `copylocale` tool;

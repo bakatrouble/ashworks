@@ -51,8 +51,6 @@ members = [
     "crates/inspect",
     "bin/ashworks-compat",
     "bin/ashworks",
-    "bin/ashworks-fmt",
-    "bin/ashworks-small",
     "test/bench-suite",
 ]
 

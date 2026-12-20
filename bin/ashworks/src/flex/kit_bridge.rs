@@ -123,6 +123,22 @@ pub(crate) fn capture_kit(
     )
 }
 
+/// Interner-stats hook the former standalone `digest` /
+/// `fontswf` / `swcdepends` / `asformat` / `aslint` binaries
+/// applied after every run: with `FLEX_IDS_STATS` set, print
+/// the process-wide `flex-ids` interner footprint to `err`.
+/// Unset (the norm), it prints nothing.
+pub(crate) fn report_ids_stats(err: &mut dyn std::fmt::Write) {
+    if std::env::var_os("FLEX_IDS_STATS").is_some() {
+        let _ = writeln!(
+            err,
+            "flex-ids stats: distinct_symbols={} arena_bytes={}",
+            flex_ids::symbol::distinct_count(),
+            flex_ids::symbol::arena_bytes()
+        );
+    }
+}
+
 /// Write one compact JSON document (plus trailing newline) to
 /// stdout — the `--json` modes' replacement for the tool's own
 /// stdout text (stderr diagnostics are forwarded separately,

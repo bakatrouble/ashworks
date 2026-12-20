@@ -18,13 +18,13 @@
 //! (`rsl_file`, `swc_path`, `signed`, `updated`, `swc_location`);
 //! stderr diagnostics forward verbatim.
 //!
-//! Unrepresented on the modern surface (listed explicitly,
-//! never silently dropped): the `-help` keyword search and
-//! `-version` triggers (clap `--help`/`--version` instead; the
-//! version line names the `ashworks` binary), `+token` definitions,
-//! `-variable+=` append spellings, dotted flag spellings
-//! (`-digest.swc-path`), and space-separated boolean values
-//! (`-signed false` — use `--signed=false`).
+//! Legacy argv (single-dash or dotted spellings, `+token`
+//! definitions, `-help`/`-version` triggers, space-separated
+//! boolean values) is forwarded verbatim to the library by
+//! [`run_legacy`] whenever `is_legacy_argv` detects legacy forms (`flex::legacy`), so
+//! the former standalone `digest` binary's full surface
+//! keeps working under this subcommand; the modern GNU
+//! spellings above parse here as before.
 
 use std::process::ExitCode;
 
@@ -79,9 +79,34 @@ fn legacy_argv(args: &DigestArgs) -> Vec<String> {
     translated
 }
 
+/// Run legacy `digest` argv verbatim over the `flex-digest`
+/// library (the former standalone binary's exact surface,
+/// in legacy diagnostics rendering).
+pub(crate) fn run_legacy(
+    argv: &[String],
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+    diag: super::diag_render::ModernDiag,
+) -> ExitCode {
+    let code = kit_bridge::run_kit(flex_digest::run, argv, stdout, stderr, diag);
+    kit_bridge::report_ids_stats(stderr);
+    code
+}
+
 /// Run `ashworks digest`: delegate to the `flex-digest` library
 /// over the translated legacy argv.
 pub(crate) fn run(
+    args: &DigestArgs,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+    diag: super::diag_render::ModernDiag,
+) -> ExitCode {
+    let code = run_modern(args, stdout, stderr, diag);
+    kit_bridge::report_ids_stats(stderr);
+    code
+}
+
+fn run_modern(
     args: &DigestArgs,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,

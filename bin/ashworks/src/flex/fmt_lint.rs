@@ -1,30 +1,31 @@
 //! `ashworks fmt` / `ashworks lint` delegation: the
 //! clap subcommands in [`super::args`] translate to the
 //! argv-free library runners (`flex_format::format_run` /
-//! `flex_lint::lint_run`) with the standalone
+//! `flex_lint::lint_run`) with the former standalone
 //! `asformat`/`aslint` flag surface unchanged, so help
 //! text, config layering, per-file output ordering and
-//! exit codes are single-sourced in the libraries (the
-//! standalone binaries in `bin/ashworks-fmt` delegate to
-//! the same runners).
+//! exit codes are single-sourced in the libraries. The
+//! standalone binaries are gone; these subcommands are
+//! the only front ends.
 //!
 //! The runners take `std::io::Write` writers; `flex::run`
 //! takes `fmt::Write` writers (the pipeline facade shape),
-//! so [`super::kit_bridge::FmtWriter`] bridges them. Stdin mode (`-`) reads the process stdin inside
-//! the library runners, exactly as the standalone binaries
-//! do; `flex::run` has no injected-stdin surface (matching
-//! its compile delegation).
+//! so [`super::kit_bridge::FmtWriter`] bridges them. Stdin mode (`-`) reads the process stdin on the
+//! production path; [`run_fmt_with_stdin_in_dir`] /
+//! [`run_lint_with_stdin_in_dir`] are the injected-stdin /
+//! config-dir seams the test tree drives (the former
+//! standalone adapters' `run_with_stdin[_in_dir]` shape).
 
 use std::io::Write as _;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::Args as ClapArgs;
 
 use super::kit_bridge::FmtWriter;
 
-/// `ashworks fmt` arguments: the standalone `asformat` flag
-/// surface verbatim (see `flex_fmt_cli::cli`), translated to
+/// `ashworks fmt` arguments: the former `asformat` flag
+/// surface verbatim, translated to
 /// `flex_format::format_run::FormatRunParams` by
 /// [`run_fmt`]. Compilation is never involved; the
 /// project layer never applies. (Defined here since
@@ -82,8 +83,8 @@ pub struct FmtArgs {
     pub paths: Vec<PathBuf>,
 }
 
-/// `ashworks lint` arguments: the standalone `aslint` flag
-/// surface verbatim (see `flex_fmt_cli::lint_cli`), translated
+/// `ashworks lint` arguments: the former `aslint` flag
+/// surface verbatim, translated
 /// to `flex_lint::lint_run::LintRunParams` by [`run_lint`].
 /// Compilation is never involved; the project layer never
 /// applies. (Defined here since; `args::LintArgs`
@@ -133,14 +134,10 @@ pub struct LintArgs {
     pub json: bool,
 }
 
-/// Run `ashworks fmt`: delegate to the `flex-format` library
-/// runner with the standalone `asformat` options.
-pub(crate) fn run_fmt(
-    args: &FmtArgs,
-    stdout: &mut dyn std::fmt::Write,
-    stderr: &mut dyn std::fmt::Write,
-) -> ExitCode {
-    let params = flex_format::format_run::FormatRunParams {
+/// `ashworks fmt` arguments to library parameters (the
+/// former standalone adapter's conversion, verbatim).
+fn fmt_params(args: &FmtArgs) -> flex_format::format_run::FormatRunParams {
+    flex_format::format_run::FormatRunParams {
         write_files: args.write_files,
         list_files: args.list_files,
         check: args.check,
@@ -153,17 +150,61 @@ pub(crate) fn run_fmt(
         skip_local_config_file: args.skip_local_config_file,
         threads: args.threads,
         paths: args.paths.clone(),
+    }
+}
+
+/// Run `ashworks fmt` with an injected stdin and local-config
+/// discovery directory (the former `asformat` adapter's
+/// seams; production goes through [`run_fmt`]).
+pub fn run_fmt_with_stdin_in_dir(
+    args: &FmtArgs,
+    stdin: &mut dyn std::io::Read,
+    stdout: &mut dyn std::io::Write,
+    stderr: &mut dyn std::io::Write,
+    config_dir: &Path,
+) -> ExitCode {
+    let params = fmt_params(args);
+    flex_format::format_run::run_with_stdin_in_dir(&params, stdin, stdout, stderr, config_dir)
+}
+
+/// Run `ashworks fmt`: delegate to the `flex-format` library
+/// runner with the former `asformat` options, the process
+/// stdin, and local discovery in the working directory.
+pub(crate) fn run_fmt(
+    args: &FmtArgs,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> ExitCode {
+    let mut stdin = std::io::stdin();
+    let code = {
+        let mut out = FmtWriter::new(stdout);
+        let mut err = FmtWriter::new(stderr);
+        let code = run_fmt_with_stdin_in_dir(args, &mut stdin, &mut out, &mut err, Path::new("."));
+        let _ = out.flush();
+        let _ = err.flush();
+        code
     };
-    let mut out = FmtWriter::new(stdout);
-    let mut err = FmtWriter::new(stderr);
-    let code = flex_format::format_run::run(&params, &mut out, &mut err);
-    let _ = out.flush();
-    let _ = err.flush();
+    super::kit_bridge::report_ids_stats(stderr);
     code
 }
 
+/// Run `ashworks lint` with an injected stdin and
+/// local-config discovery directory (the former `aslint`
+/// adapter's seams; the `--json` capture mode is not part
+/// of this seam). Production goes through [`run_lint`].
+pub fn run_lint_with_stdin_in_dir(
+    args: &LintArgs,
+    stdin: &mut dyn std::io::Read,
+    stdout: &mut dyn std::io::Write,
+    stderr: &mut dyn std::io::Write,
+    config_dir: &Path,
+) -> ExitCode {
+    let params = lint_params(args);
+    flex_lint::lint_run::run_with_stdin_in_dir(&params, stdin, stdout, stderr, config_dir)
+}
+
 /// Run `ashworks lint`: delegate to the `flex-lint` library
-/// runner with the standalone `aslint` options. `--json`
+/// runner with the former `aslint` options. `--json`
 /// captures the runner's stdout as diagnostic lines into one
 /// JSON document (stderr forwards verbatim).
 pub(crate) fn run_lint(
@@ -171,15 +212,18 @@ pub(crate) fn run_lint(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
-    if args.json {
-        return run_lint_json(args, stdout, stderr);
-    }
-    let params = lint_params(args);
-    let mut out = FmtWriter::new(stdout);
-    let mut err = FmtWriter::new(stderr);
-    let code = flex_lint::lint_run::run(&params, &mut out, &mut err);
-    let _ = out.flush();
-    let _ = err.flush();
+    let code = if args.json {
+        run_lint_json(args, stdout, stderr)
+    } else {
+        let mut stdin = std::io::stdin();
+        let mut out = FmtWriter::new(stdout);
+        let mut err = FmtWriter::new(stderr);
+        let code = run_lint_with_stdin_in_dir(args, &mut stdin, &mut out, &mut err, Path::new("."));
+        let _ = out.flush();
+        let _ = err.flush();
+        code
+    };
+    super::kit_bridge::report_ids_stats(stderr);
     code
 }
 

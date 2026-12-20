@@ -33,6 +33,7 @@ ash-lint = { workspace = true }
 ash-swc-deps = { workspace = true }
 ash-compiler = { workspace = true }
 ash-fdb = { workspace = true }
+ash-ids = { workspace = true }
 ash-inspect = { workspace = true }
 ash-verify = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
@@ -51,8 +52,11 @@ ash-copylocale = { workspace = true }
 ash-digest = { workspace = true }
 ash-fdb = { workspace = true }
 ash-fontswf = { workspace = true }
+ash-lint = { workspace = true }
+ash-swc = { workspace = true }
 ash-swc-deps = { workspace = true }
 ash-xfl = { workspace = true }
+golden-harness = { workspace = true }
 serde_json = { workspace = true }
 swf = { workspace = true }
 zip = { workspace = true, features = ["unreserved"] }

@@ -383,6 +383,7 @@ version = "0.1.0"
 dependencies = [
  "ash-cli-kit",
  "ash-swc",
+ "golden-harness",
 ]
 
 [[package]]
@@ -429,6 +430,7 @@ dependencies = [
  "ash-cli-kit",
  "ash-media",
  "ash-swf",
+ "golden-harness",
  "swf",
 ]
 
@@ -710,13 +712,16 @@ dependencies = [
  "ash-fdb",
  "ash-fontswf",
  "ash-format",
+ "ash-ids",
  "ash-inspect",
  "ash-lint",
+ "ash-swc",
  "ash-swc-deps",
  "ash-verify",
  "ash-xfl",
  "clap",
  "clap_complete",
+ "golden-harness",
  "serde",
  "serde_json",
  "swf",
@@ -751,36 +756,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "ashworks-fmt"
-version = "0.1.0"
-dependencies = [
- "ash-format",
- "ash-ids",
- "ash-lint",
- "clap",
-]
-
-[[package]]
 name = "ashworks-lsp"
 version = "0.1.0"
 dependencies = [
  "ash-lsp",
-]
-
-[[package]]
-name = "ashworks-small"
-version = "0.1.0"
-dependencies = [
- "ash-cli-kit",
- "ash-digest",
- "ash-fontswf",
- "ash-ids",
- "ash-media",
- "ash-swc",
- "ash-swc-deps",
- "golden-harness",
- "swf",
- "zip",
 ]
 
 [[package]]

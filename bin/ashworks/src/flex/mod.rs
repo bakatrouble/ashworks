@@ -14,12 +14,16 @@
 //! `ashworks convert-config` delegates to the pipeline's
 //! `--convert-config` converter. `ashworks fmt` / `ashworks lint`
 //! delegate to the `flex-format` / `flex-lint` library
-//! runners (see [`fmt_lint`]) with the standalone
+//! runners (see [`fmt_lint`]) with the former standalone
 //! `asformat`/`aslint` option surface. The remaining legacy
 //! tools are subcommands over their libraries since
 //! (`asc`/`doc`/`deps`/`digest`/`font`/`locale`/`debug`, each
 //! in its `tool_*` module; `--air` covers the AIR launcher
-//! variants on the compiler surface). When an `ashworks.toml` project
+//! variants on the compiler surface). Legacy argv for
+//! `digest`/`font`/`deps` forwards verbatim to the library
+//! (see [`legacy_forward`]), preserving the former
+//! standalone binaries' full flag surface under the
+//! subcommands. When an `ashworks.toml` project
 //! file is in play (explicit `--project` or auto-discovered),
 //! the [`project`] layer consumes it and compiles per target
 //! through the same pipeline (see that module for discovery,
@@ -35,6 +39,7 @@ pub mod fmt_lint;
 pub(crate) mod groups;
 pub(crate) mod groups_merge;
 pub(crate) mod kit_bridge;
+pub(crate) mod legacy;
 pub mod library_args;
 pub(crate) mod library_translate;
 pub mod project;
@@ -169,12 +174,40 @@ pub fn run_with_stdin(
     run_inner(raw, input, stdout, stderr)
 }
 
+/// Legacy-argv forwarding for the folded standalone tools
+/// (`digest` / `font` / `deps`): when the tokens after the
+/// subcommand use spellings the modern clap surface does
+/// not represent, the argv goes verbatim to the tool's
+/// library (the former binaries' exact surface, legacy
+/// diagnostics rendering) instead of a clap error. Modern
+/// invocations return `None` and parse as before.
+fn legacy_forward(
+    raw: &[String],
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> Option<ExitCode> {
+    let (subcommand, argv) = raw.split_first()?;
+    if !legacy::is_legacy_argv(subcommand, argv) {
+        return None;
+    }
+    let diag = diag_render::ModernDiag::passthrough(flex_cli_kit::color_enabled_for_stderr());
+    match subcommand.as_str() {
+        "digest" => Some(tool_digest::run_legacy(argv, stdout, stderr, diag)),
+        "font" | "fontswf" => Some(tool_font::run_legacy(argv, stdout, stderr, diag)),
+        "deps" | "swcdepends" => Some(tool_deps::run_legacy(argv, stdout, stderr, diag)),
+        _ => None,
+    }
+}
+
 fn run_inner(
     raw: &[String],
     input: &mut dyn Iterator<Item = String>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
+    if let Some(code) = legacy_forward(raw, stdout, stderr) {
+        return code;
+    }
     let parsed = match parse(raw) {
         Ok(parsed) => parsed,
         Err(error) => return render_clap_error(&error, stdout, stderr),

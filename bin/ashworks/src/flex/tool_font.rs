@@ -18,11 +18,13 @@
 //! `output`, `alias`, `mode`, `warnings`, `elapsed_ms`); the
 //! build warnings ride in the document instead of stderr.
 //!
-//! Unrepresented on the modern surface (listed explicitly):
-//! the `-aaa` space-separated boolean form (`-aaa false` —
-//! use `--advanced-anti-aliasing=false`), `--` spellings of
-//! the one-letter shorts (clap shorts cover them), and the
-//! legacy help text (clap `--help` instead).
+//! Legacy single-dash long spellings (`-bold`, `-alias`,
+//! `-aaa false`, `-help`) are forwarded verbatim to the
+//! library by [`run_legacy`] whenever `is_legacy_argv`
+//! detects them, so the former standalone `fontswf`
+//! binary's full surface keeps working under this
+//! subcommand; the modern spellings above parse here as
+//! before (clap `--help` included).
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -144,9 +146,34 @@ fn output_path(input: &str, args: &flex_fontswf::args::Args) -> PathBuf {
     }
 }
 
+/// Run legacy `fontswf` argv verbatim over the `flex-fontswf`
+/// library (the former standalone binary's exact surface,
+/// in legacy diagnostics rendering).
+pub(crate) fn run_legacy(
+    argv: &[String],
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+    diag: super::diag_render::ModernDiag,
+) -> ExitCode {
+    let code = kit_bridge::run_kit(flex_fontswf::run, argv, stdout, stderr, diag);
+    kit_bridge::report_ids_stats(stderr);
+    code
+}
+
 /// Run `ashworks font` over the typed library args (mirrors
 /// `flex_fontswf::run`; see module docs).
 pub(crate) fn run(
+    args: &FontArgs,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+    diag: super::diag_render::ModernDiag,
+) -> ExitCode {
+    let code = run_modern(args, stdout, stderr, diag);
+    kit_bridge::report_ids_stats(stderr);
+    code
+}
+
+fn run_modern(
     args: &FontArgs,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,

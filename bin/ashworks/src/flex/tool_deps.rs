@@ -17,10 +17,12 @@
 //!
 //! The rest of `SCHEMA` stays reachable through
 //! `--load-config` files exactly as on the legacy binary
-//! (the library parses the full schema from files); the
-//! variables not exposed as modern flags are enumerated by
-//! the parity test against `SCHEMA` itself, so the list
-//! cannot drift silently.
+//! (the library parses the full schema from files), and
+//! legacy argv forms of the whole schema are forwarded
+//! verbatim by [`run_legacy`] whenever `is_legacy_argv`
+//! detects them; the variables not exposed as modern flags
+//! are enumerated by the parity test against `SCHEMA`
+//! itself, so the list cannot drift silently.
 //!
 //! `--json` parses the dump (header / dependency / extern
 //! lines) into `{"swcs": [{"path", "dependencies":
@@ -278,9 +280,34 @@ fn parse_dump(stdout: &str) -> Option<Vec<serde_json::Value>> {
     Some(swcs)
 }
 
+/// Run legacy `swcdepends` argv verbatim over the
+/// `flex-swc-deps` library (the former standalone binary's
+/// exact surface, in legacy diagnostics rendering).
+pub(crate) fn run_legacy(
+    argv: &[String],
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+    diag: super::diag_render::ModernDiag,
+) -> ExitCode {
+    let code = kit_bridge::run_kit(flex_swc_deps::run, argv, stdout, stderr, diag);
+    kit_bridge::report_ids_stats(stderr);
+    code
+}
+
 /// Run `ashworks deps`: delegate to the `flex-swc-deps` library
 /// over the translated legacy argv.
 pub(crate) fn run(
+    args: &DepsArgs,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+    diag: super::diag_render::ModernDiag,
+) -> ExitCode {
+    let code = run_modern(args, stdout, stderr, diag);
+    kit_bridge::report_ids_stats(stderr);
+    code
+}
+
+fn run_modern(
     args: &DepsArgs,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
