@@ -15,11 +15,12 @@ use ash_compiler::mxmlc::cli::run;
 
 /// Built binary path. Cargo sets `CARGO_BIN_EXE_ashworks-compat` only
 /// for tests in the package that owns the bin; since
-/// these tests live in `flex-compiler` (no bins), so the fallback
+/// these tests live in `ash-compiler` (no bins), so the fallback
 /// walks up from the test binary to the profile dir (`debug/` /
-/// `release/`) holding the `flex-sdk-cli` bins built alongside.
-/// Build the bins first (`cargo build -p ashworks-compat`) when
-/// running this suite on its own.
+/// `release/`) holding the `ashworks-compat` bin built alongside.
+/// Scoped nextest runs build that bin first (setup script in
+/// `.config/nextest.toml`); plain `cargo test` runs of this
+/// suite on their own need `cargo build -p ashworks-compat` first.
 pub(crate) fn exe() -> PathBuf {
     if let Ok(path) = std::env::var("CARGO_BIN_EXE_ashworks-compat") {
         return PathBuf::from(path);
@@ -37,8 +38,9 @@ pub(crate) fn exe() -> PathBuf {
         }
     }
     panic!(
-        "ashworks-compat binary not found above {}; build flex-sdk-cli bins first \
-         (cargo build -p ashworks-compat)",
+        "ashworks-compat binary not found above {}; build it first \
+         (cargo build -p ashworks-compat), or run via cargo nextest, \
+         which builds it automatically for this package",
         exe.display()
     );
 }

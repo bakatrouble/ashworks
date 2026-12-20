@@ -181,6 +181,9 @@ fn transplant_bin() -> PathBuf {
     if let Ok(p) = std::env::var("CARGO_BIN_EXE_ash-transplant") {
         return PathBuf::from(p);
     }
+    if let Ok(dir) = std::env::var("CARGO_TARGET_DIR") {
+        return PathBuf::from(dir).join("debug/ash-transplant");
+    }
     PathBuf::from(format!(
         "{}{}",
         manifest_dir().display(),

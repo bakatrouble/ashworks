@@ -1,3 +1,17 @@
+experimental = ["setup-scripts"]
+
+# Cross-package binaries: some tests spawn another package's
+# binary at run time (ash-compiler watch tests, the
+# golden-harness fabricated suite, the ash-transplant e2e), so a
+# scoped run like `cargo nextest run -p ash-compiler` must build
+# ashworks-compat first or those tests fail on a cold target.
+# The setup script builds it with the test profile (a no-op when
+# fresh) and publishes its path via $NEXTEST_ENV. Packages whose
+# tests use only their own binary (ashworks-compat, ashworks)
+# get CARGO_BIN_EXE_* from cargo directly and are not listed.
+[scripts.setup.build-ashworks-compat]
+command = { command-line = "scripts/nextest-setup-binaries.sh", relative-to = "workspace-root" }
+
 # nextest profile for workspace test runs: run the whole suite
 # even after a failure so one run reports every broken test
 # (mirrors --no-fail-fast).
@@ -7,6 +21,10 @@ fail-fast = false
 # test run indefinitely (a self-recursive helper once spun
 # 42 min before being killed by hand). 4 x 30s = 120s.
 slow-timeout = { period = "30s", terminate-after = 4 }
+
+[[profile.default.scripts]]
+filter = "package(=ash-compiler) + package(=golden-harness) + package(=ash-transplant)"
+setup = "build-ashworks-compat"
 
 # Known long tests get a looser cap instead of the default 120s.
 # (sample_xfl_round_trip is a long test; the override is
@@ -30,6 +48,10 @@ slow-timeout = { period = "60s", terminate-after = 10 }
 [profile.full]
 fail-fast = false
 slow-timeout = { period = "60s", terminate-after = 10 }
+
+[[profile.full.scripts]]
+filter = "package(=ash-compiler) + package(=golden-harness) + package(=ash-transplant)"
+setup = "build-ashworks-compat"
 
 [[profile.full.overrides]]
 filter = "test(sample_xfl_round_trip)"

@@ -6,9 +6,10 @@
 //! `DoABC2` is byte-identical (payload and short/long header form), the
 //! merged ABC re-parses, and verifier-lite passes.
 //!
-//! Guarded on `FLEX_HOME`: skips with a notice when unset (or when no
-//! `ashworks-compat` binary is built; the dev-loop script builds the release
-//! binaries first). Set `ASH_CLASSIC_BIN` to override binary discovery.
+//! Guarded on `FLEX_HOME`: skips with a notice when unset. The
+//! `ashworks-compat` binary is built by the nextest setup script
+//! (see `.config/nextest.toml`) for nextest runs; set
+//! `ASH_CLASSIC_BIN` to override binary discovery.
 
 #![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
 
@@ -28,18 +29,23 @@ fn locate_multicall() -> Option<PathBuf> {
     if let Ok(p) = std::env::var("ASH_CLASSIC_BIN") {
         return Some(PathBuf::from(p));
     }
-    let root = workspace_root();
-    [
-        root.join("target/release/ashworks-compat"),
-        root.join("target/debug/ashworks-compat"),
-    ]
-    .into_iter()
-    .find(|cand| cand.is_file())
+    let mut dirs = Vec::new();
+    if let Ok(dir) = std::env::var("CARGO_TARGET_DIR") {
+        dirs.push(PathBuf::from(dir));
+    }
+    dirs.push(workspace_root().join("target"));
+    dirs.iter()
+        .flat_map(|dir| [dir.join("release"), dir.join("debug")])
+        .map(|profile| profile.join("ashworks-compat"))
+        .find(|cand| cand.is_file())
 }
 
 fn transplant_bin() -> PathBuf {
     if let Ok(p) = std::env::var("CARGO_BIN_EXE_ash-transplant") {
         return PathBuf::from(p);
+    }
+    if let Ok(dir) = std::env::var("CARGO_TARGET_DIR") {
+        return PathBuf::from(dir).join("debug/ash-transplant");
     }
     workspace_root().join("target/debug/ash-transplant")
 }
