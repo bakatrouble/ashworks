@@ -156,10 +156,19 @@ pub(crate) fn qualifier_attrs<'a>(_ctx: &Ctx) -> BP<'a, Vec<ash_ids::Symbol>> {
         // identifier) qualifies the next token when it is a definition
         // keyword or another identifier on the same line — `Parser.java`
         // `parseAttributeList` swallows following identifiers. A line break
-        // is ASI: the identifier is a standalone expression instead.
-        let qualifies = matches!(cur.kind, TokenKind::Ident(_) | TokenKind::Star)
-            && !next.newline_before
-            && (definition_kw || matches!(next.kind, TokenKind::Ident(_) | TokenKind::Star));
+        // is ASI: the identifier is a standalone expression instead. A
+        // namespace-name attribute may also be followed by `static`
+        // (`mx_internal static var`, the framework idiom): the qualifier
+        // chain then consumes the `static` word as well.
+        let qualifies = matches!(
+            cur.kind,
+            TokenKind::Ident(_) | TokenKind::Star | TokenKind::KwStatic
+        ) && !next.newline_before
+            && (definition_kw
+                || matches!(
+                    next.kind,
+                    TokenKind::Ident(_) | TokenKind::Star | TokenKind::KwStatic
+                ));
         if qualifies {
             Ok(())
         } else {
