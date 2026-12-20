@@ -177,6 +177,11 @@ impl LoopDetector {
 
         let mut all_reachable: Vec<Vec<GraphPartRef>> = Vec::new();
         let mut all_out_reachable: Vec<GraphPartRef> = Vec::new();
+        // Key set alongside the ordered vec (Java set
+        // semantics): per-part linear scans over the
+        // accumulated reachable set are quadratic here.
+        let mut all_out_keys =
+            crate::graph::loop_detector::PartKeySet::from_parts(&all_out_reachable);
         for edge in considered_outside_edges {
             let out_part = &edge.to;
             if contains_part(&dead_end_out_parts, out_part) {
@@ -193,11 +198,14 @@ impl LoopDetector {
                 reachable = vec![out_part.clone()];
             }
             for part in &reachable {
-                part_set_insert(&mut all_out_reachable, part.clone());
+                if all_out_keys.insert(part) {
+                    all_out_reachable.push(part.clone());
+                }
             }
             all_reachable.push(reachable);
         }
-        all_out_reachable.retain(|part| !contains_part(exception_targets, part));
+        let exception_keys = crate::graph::loop_detector::PartKeySet::from_parts(exception_targets);
+        all_out_reachable.retain(|part| !exception_keys.contains(part));
 
         (all_out_reachable, all_reachable)
     }
