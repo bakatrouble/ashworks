@@ -186,7 +186,16 @@ impl<S: Syntax> Printer<'_, S> {
             }
             Stmt::TempDecl { header, value, .. } => {
                 let header: &str = header;
-                quote!($header$(self.try_expr(value, "", false)))
+                if matches!(value.kind, crate::ir::ExprKind::Empty) {
+                    // Nested-temp declaration copies carry the
+                    // placeholder empty value (Java null): print
+                    // the declaration without an initializer
+                    // instead of `var _temp_n:* = ;`.
+                    let bare = header.strip_suffix(" = ").unwrap_or(header);
+                    quote!($bare)
+                } else {
+                    quote!($header$(self.try_expr(value, "", false)))
+                }
             }
             Stmt::TempAssign { index, value } => {
                 quote!(_temp_$(*index) = $(self.value_or_empty(value.as_ref())))

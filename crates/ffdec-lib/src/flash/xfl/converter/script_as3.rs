@@ -243,7 +243,7 @@ pub fn frame_scripts_from_pack(
         &[],
         false,
         TRAIT_INSTANCE_INITIALIZER,
-        Some(Vec::new()),
+        Some(instance.traits.clone()),
         &mut HashSet::new(),
         &HashSet::new(),
     );

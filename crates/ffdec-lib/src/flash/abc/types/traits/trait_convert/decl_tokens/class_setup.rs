@@ -76,7 +76,7 @@ pub(super) fn cached_initializers(
                     fully_qualified_names,
                     true,
                     TRAIT_CLASS_INITIALIZER,
-                    Some(Vec::new()),
+                    Some(class.traits.clone()),
                     &mut seen,
                     &used,
                 );
@@ -124,7 +124,7 @@ pub(super) fn cached_initializers(
                         fully_qualified_names,
                         false,
                         TRAIT_INSTANCE_INITIALIZER,
-                        Some(Vec::new()),
+                        Some(instance.traits.clone()),
                         &mut seen,
                         &used,
                     );

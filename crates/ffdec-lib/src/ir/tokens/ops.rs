@@ -214,6 +214,10 @@ impl<S: Syntax> Printer<'_, S> {
             )
         }
         let name = ty.as_str();
+        // UNKNOWN prints unbounded (Java `AVM2Code.java:2309`).
+        if name.contains("--UNKNOWN--") {
+            return "*".to_string();
+        }
         if let Some(open) = name.find('<')
             && name.ends_with('>')
         {

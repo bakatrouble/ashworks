@@ -130,7 +130,7 @@ pub fn class_trait_to_string(
                     fully_qualified_names,
                     true,
                     TRAIT_CLASS_INITIALIZER,
-                    Some(Vec::new()),
+                    Some(class.traits.clone()),
                     &mut seen,
                     &used,
                 );
@@ -174,7 +174,7 @@ pub fn class_trait_to_string(
                         fully_qualified_names,
                         false,
                         TRAIT_INSTANCE_INITIALIZER,
-                        Some(Vec::new()),
+                        Some(instance.traits.clone()),
                         &mut seen,
                         &used,
                     );
