@@ -1,6 +1,6 @@
 //! `abc`: facade re-exporting `abc-core` (codec, structured model,
 //! merge, optimizer, verify) and `abc-emit` (the AS3 AST -> ABC
-//! emitter) at their original public paths (split in FLEX-288).
+//! emitter) at their original public paths.
 //! New code should depend on `abc-core` and/or `abc-emit`
 //! directly; this crate exists so downstream `abc::...` paths keep
 //! working unchanged.
