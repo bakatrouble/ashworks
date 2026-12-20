@@ -13,6 +13,7 @@ Appends candidates to the same staging dir as mutate.py. Stdlib only.
 from __future__ import annotations
 
 import argparse
+import os
 import random
 from pathlib import Path
 
@@ -204,7 +205,7 @@ def build2(stage: Path) -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--stage", default="/tmp/opencode/mut-stage")
+    ap.add_argument("--stage", default=os.path.join(os.environ.get("TMPDIR", "/tmp"), "mut-stage"))
     args = ap.parse_args()
     stage = Path(args.stage)
     build(stage)

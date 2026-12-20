@@ -2,7 +2,7 @@
 # /// script
 # requires-python = ">=3.11"
 # ///
-"""Generate config-corpus round 15 candidates (FLEX-46).
+"""Generate config-corpus round 15 candidates.
 
 Driver-surface depth beyond rounds 1-13: services-config loading
 (ServicesDependenciesWrapper), runtime-shared-library-path file forms

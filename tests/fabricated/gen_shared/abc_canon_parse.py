@@ -139,7 +139,7 @@ def _normalize_debug_path(raw: bytes) -> bytes:
     # segment is the workdir slot — absolute as Java reconstructs from
     # the canonical source name (BytecodeEmitter.java:146-174), or the
     # literal "." the port emits for a cwd-relativized DebugFile
-    # (FLEX-8 reproducible naming; same semantic slot as Java's absolute
+    # (reproducible naming; same semantic slot as Java's absolute
     # cwd) — and is replaced by <WORKDIR>. The suffix (relative
     # segments + basename) is kept verbatim. A plain source path
     # (absolute, or cwd-relative `./...`) becomes

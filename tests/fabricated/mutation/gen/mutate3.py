@@ -12,6 +12,7 @@ JavaCC productions. Appends to the same staging dir. Stdlib only.
 from __future__ import annotations
 
 import argparse
+import os
 from pathlib import Path
 
 import sys
@@ -137,7 +138,7 @@ def build3(stage: Path) -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--stage", default="/tmp/opencode/mut-stage")
+    ap.add_argument("--stage", default=os.path.join(os.environ.get("TMPDIR", "/tmp"), "mut-stage"))
     args = ap.parse_args()
     stage = Path(args.stage)
     from mutate import build  # noqa: E402

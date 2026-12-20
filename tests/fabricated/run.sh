@@ -12,7 +12,7 @@
 # FLEX_HOME.
 # The Chumsky parser is the default; set ASC_PARSER=handwritten to run the
 # corpus against the handwritten oracle instead (forwarded to case children).
-# Report: /tmp/opencode/fabricated-report-<UTC stamp>-<pid>.jsonl by default
+# Report: fabricated-report-<UTC stamp>-<pid>.jsonl under the temp dir by default
 # (a new file per run, never overwritten); --report or FABRICATED_REPORT
 # overrides it.
 set -u
@@ -31,7 +31,7 @@ TIMEOUT="120"
 STRICT=""
 FILTER=""
 OLD_GOLDENS=""
-REPORT="/tmp/opencode/fabricated-report-$(date -u +%Y%m%dT%H%M%SZ)-$$.jsonl"
+REPORT="${TMPDIR:-/tmp}/fabricated-report-$(date -u +%Y%m%dT%H%M%SZ)-$$.jsonl"
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -52,7 +52,7 @@ export FLEX_HOME="${FLEX_HOME:-"$HOME/Applications/apache-flex-sdk-4.16.1-bin"}"
 # (children inherit the harness env; the compiler keys entries by SWC
 # content hash). A caller-set FLEX_CATALOG_CACHE_DIR wins; the disk
 # layer is otherwise default-on (FLEX_CATALOG_CACHE=off disables it).
-export FLEX_CATALOG_CACHE_DIR="${FLEX_CATALOG_CACHE_DIR-/tmp/opencode/fabricated-catalog-cache-$(date -u +%Y%m%dT%H%M%SZ)-$$}"
+export FLEX_CATALOG_CACHE_DIR="${FLEX_CATALOG_CACHE_DIR:-${TMPDIR:-/tmp}/fabricated-catalog-cache-$(date -u +%Y%m%dT%H%M%SZ)-$$}"
 export FABRICATED_JOBS="$JOBS"
 export FABRICATED_TIMEOUT_SECS="$TIMEOUT"
 export FABRICATED_REPORT="$REPORT"

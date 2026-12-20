@@ -12,7 +12,7 @@ CRLF/CR endings, deep nesting, huge identifiers/literals, empty files and
 binary garbage. Each invalid input aims at one specific diagnostic or
 recovery branch (recorded as `aim` in case.json).
 
-Writes candidate cases to a staging dir (default /tmp/opencode/mut-stage):
+Writes candidate cases to a staging dir (default $TMPDIR/mut-stage):
 <stage>/<id>/ with source bytes + case.json. Selection happens in select.py.
 Only the standard library is used. Seed: 20261206.
 """
@@ -20,6 +20,7 @@ Only the standard library is used. Seed: 20261206.
 from __future__ import annotations
 
 import argparse
+import os
 import json
 import random
 import re
@@ -345,7 +346,7 @@ def build(stage: Path) -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--stage", default="/tmp/opencode/mut-stage")
+    ap.add_argument("--stage", default=os.path.join(os.environ.get("TMPDIR", "/tmp"), "mut-stage"))
     args = ap.parse_args()
     stage = Path(args.stage)
     if stage.exists():

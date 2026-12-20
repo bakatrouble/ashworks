@@ -47,7 +47,7 @@ def main() -> int:
         if not cdir.is_dir() or (only and cdir.name not in only):
             continue
         meta = json.loads((cdir / "case.json").read_text(encoding="utf-8"))
-        work = Path(f"/tmp/opencode/mut-rebless/{cdir.name}")
+        work = Path(os.environ.get("TMPDIR", "/tmp")) / "mut-rebless" / cdir.name
         if work.exists():
             shutil.rmtree(work)
         work.mkdir(parents=True, exist_ok=True)

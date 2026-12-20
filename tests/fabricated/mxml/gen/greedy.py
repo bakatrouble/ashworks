@@ -65,7 +65,7 @@ def main() -> int:
     ap.add_argument("--cases", required=True)
     ap.add_argument("--out", required=True, help="kept-cases root")
     ap.add_argument("--baseline-xml", required=True)
-    ap.add_argument("--work", default="/tmp/opencode/mxml-select")
+    ap.add_argument("--work", default=os.path.join(os.environ.get("TMPDIR", "/tmp"), "mxml-select"))
     ap.add_argument("--flex-home", default=os.path.expanduser("~/Applications/apache-flex-sdk-4.16.1-bin"))
     ap.add_argument("--sdk-src", default=str(Path(__file__).resolve().parents[4] / "apache-flex-sdk-4.16.1-src"))
     args = ap.parse_args()

@@ -2,7 +2,7 @@
 # /// script
 # requires-python = ">=3.11"
 # ///
-"""Generate config-corpus round 14 candidates (FLEX-46).
+"""Generate config-corpus round 14 candidates.
 
 Targets the reachable-but-uncovered lines left after rounds 1-13 in
 flex2.compiler.config / flex2.compiler.common: ConfigurationBuffer

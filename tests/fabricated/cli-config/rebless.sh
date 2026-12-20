@@ -72,7 +72,7 @@ fail=0
 for cid in "${only[@]}"; do
   [ "$cid" = "cases.tsv" ] && continue
   [ -d "$CASES/$cid" ] || { echo "MISS $cid" >&2; continue; }
-  base="$(mktemp -d /tmp/opencode/rebless-XXXXXX)"
+  base="$(mktemp -d "${TMPDIR:-/tmp}/rebless-XXXXXX")"
   if run_one "$cid" "$base" >/dev/null 2>&1; then
     n=$((n + 1))
   else

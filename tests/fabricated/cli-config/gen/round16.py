@@ -2,7 +2,7 @@
 # /// script
 # requires-python = ">=3.11"
 # ///
-"""Generate config-corpus round 16 candidates (FLEX-46, wave 2).
+"""Generate config-corpus round 16 candidates (wave 2).
 
 Reachable lines still uncovered after wave 1: ServicesDependenciesWrapper
 (services-config parse + channel-class harvest), runtime-shared-library-path

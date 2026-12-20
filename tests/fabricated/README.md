@@ -72,8 +72,9 @@ never reworded into the port.
 ```sh
 # Full gates (bash-only): layout, fmt, clippy, nextest, fabricated
 # parity, then a zero-loss check against the baseline report. Every run
-# preserves its log and report under /tmp/opencode/gates-<run-id>/ and
-# links the newest report to /tmp/opencode/fabricated-report.jsonl.
+# preserves its log and report under a gates-<run-id> dir in
+# the temp directory and links the newest report to
+# fabricated-report.jsonl there.
 bash scripts/gates.sh
 
 # Merge a reviewed commit only after the full gate passes on the
@@ -81,8 +82,9 @@ bash scripts/gates.sh
 bash scripts/merge-stack.sh <commit>
 ```
 
-The baseline (`$FABRICATED_BASELINE`, default
-`/tmp/opencode/fabricated-baseline.jsonl`) is the report of the last
+The baseline (`$FABRICATED_BASELINE`, default a
+`fabricated-baseline.jsonl` in the temp dir) is the report of
+the last
 verified master. `scripts/check-parity.py BASELINE CURRENT` fails when a
 baseline-matching case diverges or disappears, and prints gains and
 divergence-kind changes. Seed or refresh it by copying a verified report
@@ -93,7 +95,7 @@ link-report divergences and records the first differing canonical line
 in the report's `link_divergence` field (verdicts unchanged):
 
 ```sh
-jq -r 'select(.kind=="link-report" and .link_divergence!="") | "\(.id)\t\(.link_divergence)"' /tmp/opencode/fabricated-report-<stamp>-<pid>.jsonl   # path printed by run.sh's report line; pass --report to choose it
+jq -r 'select(.kind=="link-report" and .link_divergence!="") | "\(.id)\t\(.link_divergence)"' fabricated-report.jsonl   # path printed by run.sh's report line; pass --report to choose it
 ```
 
 One report per multi-slice lane chunk carries: base and final commits,

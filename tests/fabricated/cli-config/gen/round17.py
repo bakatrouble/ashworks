@@ -2,7 +2,7 @@
 # /// script
 # requires-python = ">=3.11"
 # ///
-"""Generate config-corpus round 17 cases (FLEX-46 review follow-up).
+"""Generate config-corpus round 17 cases (review follow-up).
 
 Two driver-surface cases that pin external-library semantics without a
 file-name heuristic: a renamed copy of the player globals declared via

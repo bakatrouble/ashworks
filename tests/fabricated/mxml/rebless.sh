@@ -24,7 +24,7 @@ if [ "${#only[@]}" -eq 0 ]; then
 fi
 for cid in "${only[@]}"; do
   [ -d "$CASES/$cid" ] || { echo "MISS $cid" >&2; continue; }
-  work="$(mktemp -d /tmp/opencode/rebless-XXXXXX)"
+  work="$(mktemp -d "${TMPDIR:-/tmp}/rebless-XXXXXX")"
   if python3 "$GEN/fingerprint.py" --case "$CASES/$cid" --work "$work" --write \
       >/dev/null 2>&1; then
     n=$((n + 1))

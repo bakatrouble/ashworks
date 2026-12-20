@@ -91,7 +91,7 @@ def main() -> int:
     ap.add_argument("--cases", required=True)
     ap.add_argument("--out", required=True, help="kept-cases root")
     ap.add_argument("--baseline-xml", required=True)
-    ap.add_argument("--work", default="/tmp/opencode/cli-select")
+    ap.add_argument("--work", default=os.path.join(os.environ.get("TMPDIR", "/tmp"), "cli-select"))
     ap.add_argument("--flex-home",
                     default=os.path.expanduser("~/Applications/apache-flex-sdk-4.16.1-bin"))
     ap.add_argument("--sdk-src",

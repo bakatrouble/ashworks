@@ -38,7 +38,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from common import diag_sig, run_compile, sibling_stderrs  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[4]
-BASELINE_XML = Path("/tmp/opencode/cov/jacoco.xml")
+BASELINE_XML = Path(os.environ.get("TMPDIR", "/tmp")) / "cov" / "jacoco.xml"
 
 MXML_FILES = {"Parser.java", "TokenMgrError.java", "ParseException.java",
               "Token.java", "MxmlLogAdapter.java", "SourceCodeBuffer.java",
@@ -99,9 +99,9 @@ def report_xml(exec_path: Path, out_xml: Path, flex_home: str, sdk_src: str,
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--stage", default="/tmp/opencode/mut-stage")
+    ap.add_argument("--stage", default=os.path.join(os.environ.get("TMPDIR", "/tmp"), "mut-stage"))
     ap.add_argument("--cases", default=str(ROOT / "tests/fabricated/mutation/cases"))
-    ap.add_argument("--work", default="/tmp/opencode/mut-work")
+    ap.add_argument("--work", default=os.path.join(os.environ.get("TMPDIR", "/tmp"), "mut-work"))
     ap.add_argument("--flex-home", default=os.path.expanduser("~/Applications/apache-flex-sdk-4.16.1-bin"))
     ap.add_argument("--sdk-src", default=str(ROOT / "apache-flex-sdk-4.16.1-src"))
     ap.add_argument("--baseline-xml", default=str(BASELINE_XML))
