@@ -29,7 +29,7 @@
 //! opcodes (the scan stops at the first one, FFDec parity).
 //!
 //! Vendored-semantics reference:
-//! `ffdec-git/.../flash/abc/ABC.java` (`removeClass`,
+//! `flash/abc/ABC.java` (`removeClass`,
 //! `removeClassFromTraits`, `removeMethod`, `removeMethodFromTraits`,
 //! `pack`, `packMethods`) and `.../abc/types/ScriptInfo.java` (`delete`),
 //! `.../abc/types/MethodInfo.java` (`delete`), `.../traits/Traits.java`.
