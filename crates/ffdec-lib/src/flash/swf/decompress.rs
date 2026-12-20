@@ -8,9 +8,11 @@
 //! file-by-file port is deferred); the old-GFX
 //! re-read hack is not ported. The ZLib path
 //! keeps Java's partial-output-on-error
-//! semantics (see `inflate_limited`); LZMA and
-//! Harman decryption failures still return
-//! `Err`, matching Java's throws there.
+//! semantics (see `inflate_limited`); the LZMA
+//! path is bounded the same way (see
+//! `decode_lzma_stream`); Harman decryption
+//! failures still return `Err`, matching
+//! Java's throws there.
 
 use std::io::Read;
 
@@ -47,13 +49,39 @@ pub fn get_header_bytes(compression: SwfCompression, gfx: bool, encrypted: bool)
 }
 
 /// Decodes a raw LZMA1 stream (Java
-/// `decodeLZMAStream`): properties byte packs
-/// lc/lp/pb (`val % 9`, `val / 9 % 5`, `val / 45`),
-/// followed by the LE u32 dictionary size.
+/// `decodeLZMAStream`, SWF.java:3091-3099):
+/// properties byte packs lc/lp/pb (`val % 9`,
+/// `val / 9 % 5`, `val / 45`), followed by the LE
+/// u32 dictionary size, then `Decoder.Code(is,
+/// os, fileSize - 8)`.
+///
+/// The Java decoder loop runs while the output
+/// position is below `outSize` (`Decoder.java:213`
+/// in the 7-Zip LZMA jar) and returns success on
+/// the end marker (`rep0 == -1` break,
+/// `Decoder.java:286-310`) as well as on reaching
+/// `outSize`; it never requires the stream to
+/// terminate within the declared size. Some SWF
+/// writers encode trailing bytes past the
+/// declared `fileSize - 8` and/or an end marker
+/// after them, so a known-size reader that
+/// demands stream termination at the declared
+/// size rejects valid streams Java accepts. Hence
+/// the bounded loop below: an unknown-size reader
+/// (end marker allowed), 4096-byte reads (the
+/// `Helper.copyStream` chunk size, SWF.java:3189
+/// for the CWS branch) stopping at `limit` bytes
+/// out or at the reader's clean end; a decode
+/// error before either still fails (Java returns
+/// false on an invalid distance,
+/// `Decoder.java:297-301`), as does a truncated
+/// stream that ends neither way. Output is
+/// truncated at the declared payload size, as in
+/// `inflate_limited`.
 fn decode_lzma_stream(
     input: &[u8],
     properties: [u8; 5],
-    uncomp_size: u64,
+    limit: u64,
 ) -> Result<Vec<u8>, SwfOpenException> {
     let val = u32::from(properties[0]);
     let lc = val % 9;
@@ -62,12 +90,21 @@ fn decode_lzma_stream(
     let pb = remainder / 5;
     let dict_size =
         u32::from_le_bytes([properties[1], properties[2], properties[3], properties[4]]);
-    let mut reader = lzma_rust2::LzmaReader::new(input, uncomp_size, lc, lp, pb, dict_size, None)
+    let mut reader = lzma_rust2::LzmaReader::new(input, u64::MAX, lc, lp, pb, dict_size, None)
         .map_err(|_| SwfOpenException::new("LZMA:Incorrect stream properties"))?;
+    let limit = usize::try_from(limit).unwrap_or(usize::MAX);
     let mut out: Vec<u8> = Vec::new();
-    reader
-        .read_to_end(&mut out)
-        .map_err(|_| SwfOpenException::new("LZMA:Error in data stream"))?;
+    let mut buf = [0u8; 4096];
+    while out.len() < limit {
+        let want = buf.len().min(limit - out.len());
+        match reader.read(&mut buf[..want]) {
+            Ok(0) => break,
+            Ok(n) => out.extend_from_slice(&buf[..n]),
+            Err(_) => {
+                return Err(SwfOpenException::new("LZMA:Error in data stream"));
+            }
+        }
+    }
     Ok(out)
 }
 

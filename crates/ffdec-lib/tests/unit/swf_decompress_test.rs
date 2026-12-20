@@ -172,6 +172,52 @@ fn decompress_abc_lzma_fixture() {
     assert_eq!(out, lzma_expected());
 }
 
+/// ZWS stream encoding 1000 `A`s (raw LZMA1 via
+/// Python `lzma`, end marker present) but
+/// declaring a 900-byte payload: the declared
+/// bound cuts inside the encoder's final match,
+/// with valid stream bytes past it.
+const ZWS_BEYOND_LIMIT_BYTES: [u8; 35] = [
+    0x5a, 0x57, 0x53, 0x0d, 0x8c, 0x03, 0x00, 0x00, 0x12, 0x00, 0x00, 0x00, 0x5d, 0x00, 0x00, 0x10,
+    0x00, 0x00, 0x20, 0xef, 0xfb, 0xbf, 0xfe, 0xa3, 0xb0, 0xba, 0x6c, 0xaa, 0xf7, 0xff, 0xff, 0x9f,
+    0xec, 0x00, 0x00,
+];
+
+/// Same LZMA1 stream as `ZWS_BYTES` (160 bytes,
+/// end marker present) but declaring a 200-byte
+/// payload, so the end marker arrives before
+/// the declared bound.
+const ZWS_END_MARKER_EARLY_BYTES: [u8; 46] = [
+    0x5a, 0x57, 0x53, 0x0d, 0xd0, 0x00, 0x00, 0x00, 0x1d, 0x00, 0x00, 0x00, 0x5d, 0x00, 0x00, 0x10,
+    0x00, 0x00, 0x24, 0x19, 0x49, 0x98, 0x6f, 0x10, 0x0f, 0x06, 0x3e, 0xb5, 0x13, 0x0a, 0x48, 0xae,
+    0xc3, 0x3f, 0x7c, 0x5f, 0x22, 0xb3, 0xf3, 0x9c, 0xaf, 0xff, 0xfe, 0x72, 0x30, 0x00,
+];
+
+// Java `decodeLZMAStream` (SWF.java:3091-3099)
+// runs the 7-Zip decoder bounded by `fileSize - 8`
+// (`Decoder.java:213` loop guard) and accepts the
+// end marker (`Decoder.java:286-310`) at any
+// point, so stream bytes past the declared bound
+// and an early end marker are both fine; output
+// stops at the declared payload size.
+#[test]
+fn decompress_zws_stream_beyond_declared_limit_truncates() {
+    let (header, out) = decompress(&ZWS_BEYOND_LIMIT_BYTES, true).unwrap();
+    assert_eq!(header.compression, SwfCompression::Lzma);
+    assert_eq!(header.file_size, 908);
+    assert_eq!(&out[0..3], b"FWS");
+    assert_eq!(out.len(), 908);
+    assert!(out[8..].iter().all(|b| *b == b'A'));
+}
+
+#[test]
+fn decompress_zws_end_marker_before_declared_limit_ok() {
+    let (header, out) = decompress(&ZWS_END_MARKER_EARLY_BYTES, true).unwrap();
+    assert_eq!(header.compression, SwfCompression::Lzma);
+    assert_eq!(header.file_size, 208);
+    assert_eq!(&out[8..], &lzma_expected()[8..]);
+}
+
 #[test]
 fn decompress_harman_zws_round_trip() {
     let encrypted = ffdec_lib::flash::harman::harman_swf_encrypt::encrypt(&ZWS_BYTES).unwrap();
