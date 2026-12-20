@@ -324,26 +324,18 @@ fn export_as3_writes_as_files() {
 fn missing_file_exits_two() {
     let missing = temp_dir("missing").join("nope.swf");
     let missing_str = missing.display().to_string();
+    let nowhere = temp_dir("missing").join("ffdec-nowhere");
+    let nowhere_str = nowhere.display().to_string();
 
     let (code, _, stderr) = run(&["check", &missing_str]);
     assert_eq!(code, ExitCode::from(2));
     assert!(stderr.contains("cannot read"), "{stderr:?}");
 
-    let (code, _, stderr) = run(&[
-        "decompile",
-        &missing_str,
-        "--output",
-        "/tmp/opencode/ffdec-nowhere",
-    ]);
+    let (code, _, stderr) = run(&["decompile", &missing_str, "--output", &nowhere_str]);
     assert_eq!(code, ExitCode::from(2));
     assert!(stderr.contains("cannot read"), "{stderr:?}");
 
-    let (code, _, stderr) = run(&[
-        "export-as3",
-        &missing_str,
-        "--output",
-        "/tmp/opencode/ffdec-nowhere",
-    ]);
+    let (code, _, stderr) = run(&["export-as3", &missing_str, "--output", &nowhere_str]);
     assert_eq!(code, ExitCode::from(2));
     assert!(stderr.contains("cannot read"), "{stderr:?}");
 }
