@@ -91,12 +91,47 @@ fn use_before_decl_and_catch_sites() {
     assert_eq!(x[0].site, IdentSite::Activation);
     assert!(x[0].binding.is_some());
 
-    // Catch parameters are not seeded (mirroring the emitter).
+    // Catch parameters are seeded like parameters (FLEX-342).
     let e = uses_named(&lowering, "e");
     assert_eq!(e.len(), 1, "{e:?}");
+    assert_eq!(declared_head(e[0]).as_deref(), Some("Err"));
+    assert_eq!(e[0].site, IdentSite::Catch);
+    assert!(e[0].binding.is_some());
+}
+
+#[test]
+fn catch_shadow_and_restore() {
+    // An untyped catch parameter shadows the same-name local inside
+    // the handler; the local's type is restored after it.
+    let lowering = lowering_of(
+        "function f():void {\n\
+             var e:String;\n\
+             try { boom(); } catch (e) { e.go(); }\n\
+             e.toUpperCase();\n\
+         }",
+    );
+    let e = uses_named(&lowering, "e");
+    assert_eq!(e.len(), 2, "{e:?}");
     assert_eq!(declared_head(e[0]), None);
-    assert_eq!(e[0].site, IdentSite::None);
-    assert_eq!(e[0].binding, None);
+    assert_eq!(e[0].site, IdentSite::Catch);
+    assert!(e[0].binding.is_some());
+    assert_eq!(declared_head(e[1]).as_deref(), Some("String"));
+    assert_eq!(e[1].site, IdentSite::Activation);
+}
+
+#[test]
+fn catch_captured_in_nested_fn() {
+    let lowering = lowering_of(
+        "function f():void {\n\
+             try { boom(); } catch (e:Err) {\n\
+                 var g = function():void { e.go(); };\n\
+             }\n\
+         }",
+    );
+    let e = uses_named(&lowering, "e");
+    assert_eq!(e.len(), 1, "{e:?}");
+    assert_eq!(declared_head(e[0]).as_deref(), Some("Err"));
+    assert_eq!(e[0].site, IdentSite::Captured);
 }
 
 #[test]

@@ -180,6 +180,7 @@ impl super::super::Emitter<'_> {
                             asc_semantics::typed::IdentSite::Local
                                 | asc_semantics::typed::IdentSite::Param
                                 | asc_semantics::typed::IdentSite::Activation
+                                | asc_semantics::typed::IdentSite::Catch
                         ) =>
                     {
                         fact.declared.as_ref().map(A::TypeRef::head)

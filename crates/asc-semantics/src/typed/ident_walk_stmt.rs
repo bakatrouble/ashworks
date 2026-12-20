@@ -285,10 +285,25 @@ impl Walker {
             } => {
                 self.walk_stmt(body);
                 for catch in catches {
-                    // Catch parameters are not seeded by the
-                    // emitter (no local_types insert exists):
-                    // mirror that — no fact entry is recorded.
+                    // Catch parameters are seeded like parameters
+                    // (FLEX-342; `CatchClauseNode` ->
+                    // `ParameterNode` typeref in the reference): the
+                    // handler body resolves the parameter at the
+                    // Catch site, shadowing any same-name binding,
+                    // which is restored after the handler.
+                    let param = &catch.param;
+                    let saved = self.remove_binding(param.name.as_str());
+                    self.insert(
+                        param.name.as_str(),
+                        Some(param.id),
+                        declared_ty(param.ty.as_ref()),
+                        IdentSite::Catch,
+                    );
                     self.walk_stmt(&catch.body);
+                    self.remove_binding(param.name.as_str());
+                    if let Some(prev) = saved {
+                        self.insert(param.name.as_str(), prev.node, prev.declared, prev.site);
+                    }
                 }
                 if let Some(f) = finally {
                     self.walk_stmt(f);

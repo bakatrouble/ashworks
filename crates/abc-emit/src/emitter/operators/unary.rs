@@ -101,11 +101,17 @@ impl super::super::Emitter<'_> {
                             asc_semantics::typed::IdentSite::Local
                                 | asc_semantics::typed::IdentSite::Param
                                 | asc_semantics::typed::IdentSite::Activation
+                                | asc_semantics::typed::IdentSite::Catch
                                 | asc_semantics::typed::IdentSite::Captured
                         ) =>
                     {
                         fact.declared.clone()
                     }
+                    // Catch derivation (FLEX-342): inside a handler
+                    // only the seeded/removed `local_types` entry
+                    // counts; slot/captured fallbacks would read the
+                    // shadowed binding.
+                    _ if fr.is_catch_param(name) => fr.local_types.get(name).cloned(),
                     _ => fr
                         .local_types
                         .get(name)

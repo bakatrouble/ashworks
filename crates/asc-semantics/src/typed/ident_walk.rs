@@ -222,6 +222,12 @@ impl Walker {
         }
     }
 
+    /// Remove and return the innermost frame's binding for `name`
+    /// (catch-parameter save/restore around handler bodies).
+    pub(crate) fn remove_binding(&mut self, name: &str) -> Option<BindingInfo> {
+        self.frame_mut().map.remove(name)
+    }
+
     pub(crate) fn var_site(&self) -> IdentSite {
         if self.frames.last().is_some_and(|f| f.activation) {
             IdentSite::Activation

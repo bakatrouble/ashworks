@@ -159,6 +159,24 @@ impl super::super::Emitter<'_> {
             } else {
                 scope_push(fr);
             }
+            // Catch-parameter typeref (FLEX-342): the reference
+            // evaluates the catch parameter like any parameter and
+            // records its typeref on the slot (`FlowAnalyzer.java`
+            // `CatchClauseNode.evaluate` `:2088` ->
+            // `ParameterNode.evaluate` `:4176` `slot.setTypeRef`),
+            // so typed catch receivers resolve statically. Seed it
+            // into `local_types` for the handler body (an untyped
+            // catch still shadows a same-name local's type); the
+            // saved entry is restored afterwards.
+            let saved_catch_ty = param.map(|p| {
+                let saved = fr.local_types.remove(&p.name);
+                if let Some(ty) = &p.ty
+                    && !ty.is_star()
+                {
+                    fr.local_types.insert(p.name, ty.clone());
+                }
+                (p.name, saved)
+            });
             match body_kind {
                 ClauseBody::Stmt(stmt) => {
                     // Abrupt exits out of the handler tear this scope
@@ -168,6 +186,16 @@ impl super::super::Emitter<'_> {
                     let r = self.gen_stmt(fr, stmt);
                     fr.catch_depth -= 1;
                     fr.catch_temps.pop();
+                    if let Some((name, saved)) = saved_catch_ty {
+                        match saved {
+                            Some(ty) => {
+                                fr.local_types.insert(name, ty);
+                            }
+                            None => {
+                                fr.local_types.remove(&name);
+                            }
+                        }
+                    }
                     r?;
                 }
                 ClauseBody::Throw => {

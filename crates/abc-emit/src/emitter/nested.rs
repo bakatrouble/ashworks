@@ -13,7 +13,10 @@ use asc_parser::visit::Visit;
 /// `with` body or `catch` handler within the current function — the
 /// reference scope chain carries a `WithBuilder`/`CatchBuilder` scope
 /// there (`FlowAnalyzer` snapshots the chain for hoisted functions),
-/// so a nested function's `init_scope` counts them.
+/// so a nested function's `init_scope` counts them. The fourth element
+/// is the enclosing catch-parameter stack (name, declared type),
+/// innermost last, so a closure defined in a handler resolves a
+/// typed catch receiver through the capture stack (FLEX-342).
 ///
 /// Formerly the hand `collect_stmt`/`collect_expr` recursion with
 /// `depth`/`extra` threaded as parameters; now a `Visit` (FLEX-291 S1)
@@ -22,11 +25,24 @@ use asc_parser::visit::Visit;
     clippy::too_many_lines,
     reason = "visitor struct + impls nested in the entry fn, mirroring the scan-family layout"
 )]
-pub(super) fn collect_nested_tagged(stmts: &[A::Stmt]) -> Vec<(A::FunctionDef, bool, u32)> {
+pub(super) fn collect_nested_tagged(
+    stmts: &[A::Stmt],
+) -> Vec<(
+    A::FunctionDef,
+    bool,
+    u32,
+    Vec<(asc_parser::Symbol, Option<A::TypeRef>)>,
+)> {
     struct NestedScan {
-        out: Vec<(A::FunctionDef, bool, u32)>,
+        out: Vec<(
+            A::FunctionDef,
+            bool,
+            u32,
+            Vec<(asc_parser::Symbol, Option<A::TypeRef>)>,
+        )>,
         depth: u32,
         extra: u32,
+        catch_params: Vec<(asc_parser::Symbol, Option<A::TypeRef>)>,
     }
 
     impl NestedScan {
@@ -85,7 +101,8 @@ pub(super) fn collect_nested_tagged(stmts: &[A::Stmt]) -> Vec<(A::FunctionDef, b
             match &s.kind {
                 A::StmtKind::Function(f) => {
                     if self.depth == 0 {
-                        self.out.push((f.clone(), false, self.extra));
+                        self.out
+                            .push((f.clone(), false, self.extra, self.catch_params.clone()));
                     }
                 }
                 A::StmtKind::Block(ss) => {
@@ -177,7 +194,10 @@ pub(super) fn collect_nested_tagged(stmts: &[A::Stmt]) -> Vec<(A::FunctionDef, b
                     self.visit_stmt(body);
                     for c in catches {
                         self.extra += 1;
+                        self.catch_params
+                            .push((c.param.name, c.param.ty.clone().filter(|t| !t.is_star())));
                         self.visit_stmt(&c.body);
+                        self.catch_params.pop();
                         self.extra -= 1;
                     }
                     if let Some(f) = finally {
@@ -218,7 +238,8 @@ pub(super) fn collect_nested_tagged(stmts: &[A::Stmt]) -> Vec<(A::FunctionDef, b
         fn visit_expr(&mut self, e: &'ast A::Expr) {
             match &e.kind {
                 A::ExprKind::Function(f) => {
-                    self.out.push(((**f).clone(), true, self.extra));
+                    self.out
+                        .push(((**f).clone(), true, self.extra, self.catch_params.clone()));
                 }
                 A::ExprKind::Array(items)
                 | A::ExprKind::Paren(items)
@@ -296,6 +317,7 @@ pub(super) fn collect_nested_tagged(stmts: &[A::Stmt]) -> Vec<(A::FunctionDef, b
         out: Vec::new(),
         depth: 0,
         extra: 0,
+        catch_params: Vec::new(),
     };
     for s in stmts {
         scan.visit_stmt(s);

@@ -259,6 +259,30 @@ fn catch_receiver() {
 }
 
 #[test]
+fn catch_shadow_receiver() {
+    // FLEX-342: an untyped catch parameter shadows the same-name
+    // local's type inside the handler (both layers agree).
+    dual_run(
+        "package p { public class T { public function m():void {\n\
+             var e:String;\n\
+             try { go(); } catch (e) { e.paint(); }\n\
+             e.toUpperCase();\n\
+         } } }",
+    );
+}
+
+#[test]
+fn catch_capture_receiver() {
+    // A closure defined in a typed catch handler resolves the
+    // catch receiver as captured-typed in both layers.
+    dual_run(
+        "package p { public class T { public function m():void {\n\
+             try { go(); } catch (e:Err) { var g = function():void { e.go(); }; g(); }\n\
+         } } }",
+    );
+}
+
+#[test]
 fn ternary_branch_heads() {
     dual_run(
         "package p { public class T { public function m():void {\n\

@@ -9,8 +9,9 @@
 //! rules exactly (frame-entry first-non-null seeds — an untyped
 //! first declaration adopts a later typed redeclaration's typeref,
 //! FLEX-344 — typed declarations overwrite, untyped redeclarations
-//! never clear, catch/script bindings unseeded — see the design
-//! doc §1/§7 for the ASC comparison). Flow narrowing from
+//! never clear, catch parameters seeded at the Catch site
+//! (FLEX-342), script bindings unseeded — see the design doc
+//! §1/§7 for the ASC comparison). Flow narrowing from
 //! assignments is never applied. Unresolved names fall back to
 //! the enclosing class's member declaration (bare-member shape),
 //! then to no binding.

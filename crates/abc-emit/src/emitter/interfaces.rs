@@ -238,7 +238,7 @@ impl super::Emitter<'_> {
         let nested = super::nested::collect_nested_tagged(stmts);
         let mut pending = Vec::with_capacity(nested.len());
         self.fn_depth += 1;
-        for (n, is_expr, extra) in &nested {
+        for (n, is_expr, extra, catch_params) in &nested {
             let region = self.region_path();
             let key = nested_key(&region, n);
             // Named function expressions capture an extra scope for the
@@ -248,7 +248,18 @@ impl super::Emitter<'_> {
             // with/catch scopes at the definition site).
             let named_extra = u32::from(*is_expr && n.name.is_some());
             let fn_scope = scope + extra + named_extra;
+            // Enclosing catch parameters join the capture stack below
+            // the nested function's own declared layer (FLEX-342), so
+            // receiver resolution inside the closure sees the typed
+            // catch binding in the derivation path as well.
+            self.cap_scopes.push(
+                catch_params
+                    .iter()
+                    .map(|(name, ty)| (*name, ty.clone(), false))
+                    .collect(),
+            );
             let mi = self.emit_function(n, key.as_deref(), fn_scope, *is_expr)?;
+            self.cap_scopes.pop();
             pending.push((key, mi, false));
         }
         self.fn_depth -= 1;

@@ -74,6 +74,12 @@ fn facts_bytes_match_derivation_on_shapes() {
              try { go(); } catch (e:Err) { e.go(); }\n\
          } } }",
         "package p { public class T { public function m():void {\n\
+             var e:String; try { go(); } catch (e) { e.paint(); } e.toUpperCase();\n\
+         } } }",
+        "package p { public class T { public function m():void {\n\
+             try { go(); } catch (e:Err) { var g = function():void { e.go(); }; g(); }\n\
+         } } }",
+        "package p { public class T { public function m():void {\n\
              var w:Widget;\n\
              var x = true ? w : null;\n\
          } } }",

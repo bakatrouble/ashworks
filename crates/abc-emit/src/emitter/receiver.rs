@@ -85,7 +85,7 @@ impl super::Emitter<'_> {
     pub(super) fn fact_local_type(&self, e: &A::Expr) -> Option<Option<A::TypeRef>> {
         let fact = self.fact_for(e.id)?;
         match fact.site {
-            IdentSite::Local | IdentSite::Param | IdentSite::Activation => {
+            IdentSite::Local | IdentSite::Param | IdentSite::Activation | IdentSite::Catch => {
                 Some(fact.declared.clone())
             }
             _ => None,
@@ -147,7 +147,10 @@ impl super::Emitter<'_> {
                     Some(fact)
                         if matches!(
                             fact.site,
-                            IdentSite::Local | IdentSite::Param | IdentSite::Activation
+                            IdentSite::Local
+                                | IdentSite::Param
+                                | IdentSite::Activation
+                                | IdentSite::Catch
                         ) =>
                     {
                         fact.declared
@@ -161,7 +164,10 @@ impl super::Emitter<'_> {
                             .is_some_and(|t| t.is_name("Function"))
                         {
                             true
-                        } else if fr.locals.contains_key(id) || fr.act_slot_map.contains_key(id) {
+                        } else if fr.locals.contains_key(id)
+                            || fr.act_slot_map.contains_key(id)
+                            || fr.is_catch_param(id)
+                        {
                             false
                         } else {
                             match self
@@ -229,27 +235,46 @@ impl super::Emitter<'_> {
         // Ident facts first (FLEX-341 S2): a recorded declared type
         // is the emitter's own derivation by construction; absent
         // facts keep the derivation below (incl. its member and
-        // library fallbacks).
-        let result = self
+        // library fallbacks). A catch-site fact is authoritative
+        // (FLEX-342): the catch parameter shadows same-name locals
+        // for the handler body, so an untyped catch never falls
+        // through to the shadowed binding's type.
+        let catch_declared = self
             .fact_for(base.id)
-            .and_then(|fact| fact.declared.clone())
-            .or_else(|| fr.local_types.get(id).cloned())
-            .or_else(|| {
-                fr.act_slot_list
-                    .iter()
-                    .find(|s| &s.name == id)
-                    .and_then(|s| s.ty.clone())
+            .filter(|fact| fact.site == IdentSite::Catch)
+            .map(|fact| fact.declared.clone());
+        // Facts-less derivation mirrors the shadowing: inside a
+        // handler the seeded (or removed) `local_types` entry is the
+        // whole answer — activation-slot and captured fallbacks
+        // belong to the shadowed binding, not the catch parameter.
+        let catch_derived =
+            catch_declared.is_none() && self.fact_for(base.id).is_none() && fr.is_catch_param(id);
+        let result = if catch_derived {
+            fr.local_types.get(id).cloned()
+        } else {
+            catch_declared.unwrap_or_else(|| {
+                self.fact_for(base.id)
+                    .and_then(|fact| fact.declared.clone())
+                    .or_else(|| fr.local_types.get(id).cloned())
+                    .or_else(|| {
+                        fr.act_slot_list
+                            .iter()
+                            .find(|s| &s.name == id)
+                            .and_then(|s| s.ty.clone())
+                    })
+                    .or_else(|| match self.captured_var(id) {
+                        Some((Some(t), _)) => Some(t),
+                        _ => None,
+                    })
+                    // Bare class member (implicit `this`): its declared
+                    // value type drives receiver resolution
+                    // (`_v.push(…)` on a `Vector.<Array>` field,
+                    // `_m.moduleFactory` on an interface-typed field,
+                    // `styleManager.initProtoChainRoots()` on an
+                    // inherited getter).
+                    .or_else(|| self.member_value_type(id, base.span))
             })
-            .or_else(|| match self.captured_var(id) {
-                Some((Some(t), _)) => Some(t),
-                _ => None,
-            })
-            // Bare class member (implicit `this`): its declared value
-            // type drives receiver resolution (`_v.push(…)` on a
-            // `Vector.<Array>` field, `_m.moduleFactory` on an
-            // interface-typed field, `styleManager.initProtoChainRoots()`
-            // on an inherited getter).
-            .or_else(|| self.member_value_type(id, base.span));
+        };
         self.trace_recv(RecvLookup {
             node: base.id,
             name: id.as_str().to_string(),
