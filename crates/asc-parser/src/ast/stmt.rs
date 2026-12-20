@@ -192,6 +192,20 @@ pub enum StmtKind {
     /// `ParseError` instead of recovering). Mirrors `ErrorNode` /
     /// `ListErrorNode` as statements.
     Error(String),
+    /// Opaque rendered statement text (decompiler `Stmt::Text` /
+    /// `ScriptEnd` / `CapturedDecl`): one complete rendered
+    /// statement without its trailing `;` (statement termination is
+    /// canonicalized by the printer, as for every statement). A
+    /// printer emits the text verbatim. Only synthesized / lowered
+    /// trees carry it — the parser never emits it, and compiled
+    /// passes ignore it.
+    RawText(String),
+    /// Standalone `//` comment line (decompiler `Stmt::Comment`):
+    /// the full comment text including the `//` prefix. Parsed
+    /// source comments live in the trivia side table instead; this
+    /// kind exists only in synthesized / lowered trees so a comment
+    /// with no following node (end of body) stays representable.
+    Comment(String),
 }
 
 /// `for` initializer: either a `var` binding or an expression.

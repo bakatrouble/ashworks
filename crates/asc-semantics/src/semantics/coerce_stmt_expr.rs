@@ -19,10 +19,22 @@ impl CoerceVisitor<'_, '_> {
             | ExprKind::Str(_)
             | ExprKind::Regex { .. }
             | ExprKind::Error(_)
+            | ExprKind::Undefined
+            | ExprKind::NaN
+            | ExprKind::DecimalNaN
+            | ExprKind::Decimal(_)
+            | ExprKind::RawText(_)
             | ExprKind::This
             | ExprKind::Super
             | ExprKind::Ident(_)
             | ExprKind::Qualified(_) => {}
+            // Pseudo-call args still collect/coerce-check; the §§
+            // name itself is not a callee use.
+            ExprKind::PseudoCall { args, .. } => {
+                for arg in args {
+                    self.visit_expr(arg);
+                }
+            }
             ExprKind::Xml { parts, .. } => {
                 for part in parts {
                     if let ash_asc_parser::ast::XmlPart::Expr(inner) = part {

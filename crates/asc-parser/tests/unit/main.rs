@@ -33,6 +33,7 @@ mod parser_typing;
 mod probe_input_buffer;
 mod probe_nodes;
 mod recovery_cascades;
+mod synthetic_forms;
 mod trivia_audit;
 mod user_namespace_attrs;
 mod visit_numbering;

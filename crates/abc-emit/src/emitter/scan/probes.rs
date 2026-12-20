@@ -72,6 +72,11 @@ impl<'ast> Visit<'ast> for BranchProbe {
                     self.visit_expr(x);
                 }
             }
+            A::ExprKind::PseudoCall { args, .. } => {
+                for x in args {
+                    self.visit_expr(x);
+                }
+            }
             A::ExprKind::Assign { target, value, .. } => {
                 self.visit_expr(target);
                 self.visit_expr(value);
@@ -97,6 +102,11 @@ impl<'ast> Visit<'ast> for BranchProbe {
             | A::ExprKind::Number(_)
             | A::ExprKind::Str(_)
             | A::ExprKind::Regex { .. }
+            | A::ExprKind::Undefined
+            | A::ExprKind::NaN
+            | A::ExprKind::DecimalNaN
+            | A::ExprKind::Decimal(_)
+            | A::ExprKind::RawText(_)
             | A::ExprKind::Error(_)
             | A::ExprKind::This
             | A::ExprKind::Super
@@ -151,6 +161,11 @@ impl<'ast> Visit<'ast> for FilterProbe {
                     self.visit_expr(x);
                 }
             }
+            A::ExprKind::PseudoCall { args, .. } => {
+                for x in args {
+                    self.visit_expr(x);
+                }
+            }
             A::ExprKind::Assign { target, value, .. } => {
                 self.visit_expr(target);
                 self.visit_expr(value);
@@ -189,6 +204,11 @@ impl<'ast> Visit<'ast> for FilterProbe {
             | A::ExprKind::Number(_)
             | A::ExprKind::Str(_)
             | A::ExprKind::Regex { .. }
+            | A::ExprKind::Undefined
+            | A::ExprKind::NaN
+            | A::ExprKind::DecimalNaN
+            | A::ExprKind::Decimal(_)
+            | A::ExprKind::RawText(_)
             | A::ExprKind::Error(_)
             | A::ExprKind::This
             | A::ExprKind::Super

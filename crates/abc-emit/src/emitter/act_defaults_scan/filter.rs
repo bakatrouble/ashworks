@@ -120,6 +120,8 @@ pub(in super::super) fn filter_default_names(
                 | A::StmtKind::NamespaceDef { .. }
                 | A::StmtKind::UsePragma(_)
                 | A::StmtKind::BinaryDef(_)
+                | A::StmtKind::RawText(_)
+                | A::StmtKind::Comment(_)
                 | A::StmtKind::Error(_) => {}
             }
         }

@@ -13,8 +13,8 @@ use super::frame::Frame;
 use ash_abc_core::op::{
     OP_ASTYPE, OP_ASTYPELATE, OP_COERCE, OP_CONSTRUCT, OP_CONVERT_O, OP_CONVERT_S,
     OP_FINDPROPSTRICT, OP_GETGLOBALSCOPE, OP_GETPROPERTY, OP_GETSLOT, OP_HASNEXT, OP_INSTANCEOF,
-    OP_ISTYPELATE, OP_NEWARRAY, OP_NEWOBJECT, OP_POP, OP_PUSHFALSE, OP_PUSHNULL, OP_PUSHSTRING,
-    OP_PUSHTRUE, OP_PUSHUNDEFINED,
+    OP_ISTYPELATE, OP_NEWARRAY, OP_NEWOBJECT, OP_POP, OP_PUSHFALSE, OP_PUSHNAN, OP_PUSHNULL,
+    OP_PUSHSTRING, OP_PUSHTRUE, OP_PUSHUNDEFINED,
 };
 use ash_asc_parser::ast as A;
 
@@ -81,7 +81,26 @@ impl super::Emitter<'_> {
                 self.gen_value(fr, &it.index)?;
                 fr.op0(OP_HASNEXT, -1);
             }
-            A::ExprKind::Error(_) => fr.op0(OP_PUSHUNDEFINED, 1),
+            // Synthesized-only kinds (never parser output): opaque
+            // text and `undefined` push undefined; NaN flavours push
+            // NaN (the decimal-kind distinction survives only on a
+            // printer path, never in compiled output); decimal text
+            // rides the number ladder; pseudo-call args evaluate for
+            // side effects, then the `§§` result reads as undefined.
+            A::ExprKind::Error(_) | A::ExprKind::RawText(_) | A::ExprKind::Undefined => {
+                fr.op0(OP_PUSHUNDEFINED, 1)
+            }
+            A::ExprKind::NaN | A::ExprKind::DecimalNaN => fr.op0(OP_PUSHNAN, 1),
+            A::ExprKind::Decimal(raw) => self.gen_number(fr, raw, e.span)?,
+            A::ExprKind::PseudoCall { args, .. } => {
+                for arg in args {
+                    self.gen_value(fr, arg)?;
+                }
+                for _ in args {
+                    fr.op0(OP_POP, -1);
+                }
+                fr.op0(OP_PUSHUNDEFINED, 1);
+            }
             A::ExprKind::Array(items) => {
                 for it in items {
                     self.gen_value(fr, it)?;

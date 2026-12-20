@@ -33,6 +33,8 @@ pub fn walk_stmt_mut<V: VisitMut + ?Sized>(v: &mut V, node: &mut Stmt) {
         | StmtKind::UseNamespace { .. }
         | StmtKind::Break { .. }
         | StmtKind::Continue { .. }
+        | StmtKind::RawText(_)
+        | StmtKind::Comment(_)
         | StmtKind::Error(_) => {}
         StmtKind::Expr(expr) | StmtKind::Throw(expr) | StmtKind::DefaultXmlNamespace(expr) => {
             v.visit_expr(expr);

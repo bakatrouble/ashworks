@@ -23,9 +23,19 @@ fn zero_expr(e: &mut A::Expr) {
         | A::ExprKind::Str(_)
         | A::ExprKind::Regex { .. }
         | A::ExprKind::Error(_)
+        | A::ExprKind::Undefined
+        | A::ExprKind::NaN
+        | A::ExprKind::DecimalNaN
+        | A::ExprKind::Decimal(_)
+        | A::ExprKind::RawText(_)
         | A::ExprKind::Ident(_)
         | A::ExprKind::This
         | A::ExprKind::Super => {}
+        A::ExprKind::PseudoCall { args, .. } => {
+            for arg in args {
+                zero_expr(arg);
+            }
+        }
         A::ExprKind::Xml { parts, .. } => {
             for part in parts {
                 if let A::XmlPart::Expr(inner) = part {
@@ -179,6 +189,8 @@ pub(crate) fn zero_stmt(stmt: &mut A::Stmt) {
         | A::StmtKind::UsePragma(_)
         | A::StmtKind::Class(_)
         | A::StmtKind::Interface(_)
+        | A::StmtKind::RawText(_)
+        | A::StmtKind::Comment(_)
         | A::StmtKind::Error(_) => {}
         A::StmtKind::Expr(e) | A::StmtKind::Throw(e) | A::StmtKind::DefaultXmlNamespace(e) => {
             zero_expr(e);

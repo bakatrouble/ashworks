@@ -79,6 +79,8 @@ pub(super) fn scan_stmt(stmt: &Stmt, hints: &mut SourceHints) {
         | StmtKind::Include(_)
         | StmtKind::UsePragma(_)
         | StmtKind::BinaryDef(_)
+        | StmtKind::RawText(_)
+        | StmtKind::Comment(_)
         | StmtKind::Error(_)
         | StmtKind::UseNamespace { .. } => {}
         StmtKind::Var(def) => {
@@ -215,8 +217,14 @@ pub(super) fn scan_expr(expr: &Expr, hints: &mut SourceHints) {
         | ExprKind::Regex { .. }
         | ExprKind::This
         | ExprKind::Super
+        | ExprKind::Undefined
+        | ExprKind::NaN
+        | ExprKind::DecimalNaN
+        | ExprKind::Decimal(_)
+        | ExprKind::RawText(_)
         | ExprKind::Error(_)
         | ExprKind::Ident(_) => {}
+        ExprKind::PseudoCall { args, .. } => scan_exprs(args, hints),
         ExprKind::Qualified(qualified) => scan_qualified(qualified, hints),
         ExprKind::Member { base, selector } => {
             if let Some(segments) = chain_segments(expr) {

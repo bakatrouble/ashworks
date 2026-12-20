@@ -6,6 +6,7 @@ use ash_asc_parser::visit::Visit;
 use std::collections::HashSet;
 
 mod filter;
+mod flags_probe;
 mod flip_filter;
 mod idents;
 mod probes;
@@ -196,6 +197,8 @@ pub(super) fn try_default_names(body: &[A::Stmt], declared: &HashSet<Symbol>) ->
                 | A::StmtKind::UsePragma(_)
                 | A::StmtKind::BinaryDef(_)
                 | A::StmtKind::Return { expr: None, .. }
+                | A::StmtKind::RawText(_)
+                | A::StmtKind::Comment(_)
                 | A::StmtKind::Error(_) => {}
             }
         }
@@ -229,6 +232,11 @@ pub(super) fn try_default_names(body: &[A::Stmt], declared: &HashSet<Symbol>) ->
                 }
                 A::ExprKind::Call { callee, args } | A::ExprKind::New { callee, args } => {
                     self.visit_expr(callee);
+                    for a in args {
+                        self.visit_expr(a);
+                    }
+                }
+                A::ExprKind::PseudoCall { args, .. } => {
                     for a in args {
                         self.visit_expr(a);
                     }
@@ -285,6 +293,11 @@ pub(super) fn try_default_names(body: &[A::Stmt], declared: &HashSet<Symbol>) ->
                 | A::ExprKind::Number(_)
                 | A::ExprKind::Str(_)
                 | A::ExprKind::Regex { .. }
+                | A::ExprKind::Undefined
+                | A::ExprKind::NaN
+                | A::ExprKind::DecimalNaN
+                | A::ExprKind::Decimal(_)
+                | A::ExprKind::RawText(_)
                 | A::ExprKind::Error(_)
                 | A::ExprKind::This
                 | A::ExprKind::Super

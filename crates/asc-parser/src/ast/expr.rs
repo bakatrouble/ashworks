@@ -126,6 +126,40 @@ pub enum ExprKind {
     /// Error-recovery placeholder for expressions. Mirrors
     /// `IdentifierErrorNode`.
     Error(String),
+    /// `undefined` literal (decompiler `Lit::Undefined`). Source
+    /// `undefined` parses as an identifier resolved against the
+    /// builtin global; this kind exists only in synthesized /
+    /// lowered trees, where it compiles to `pushundefined`.
+    Undefined,
+    /// `NaN` (number flavour; decompiler `Lit::NaN`, prints `NaN`).
+    NaN,
+    /// `NaN` (decimal flavour; decompiler `Lit::DecimalNaN`, prints
+    /// `NaN`). Kept distinct from [`NaN`](Self::NaN) so lowering
+    /// preserves the ABC constant kind; both print identically.
+    DecimalNaN,
+    /// Decimal literal (decompiler `Lit::Decimal`): the printed
+    /// decimal text, verbatim. Distinct from [`Number`](Self::Number)
+    /// (double/int flavours) so the decimal constant kind survives
+    /// lowering.
+    Decimal(String),
+    /// `§§name(args)` pseudo-call for opcodes with no AS form
+    /// (decompiler `§§findproperty`, `§§nextname`, `§§nextvalue`,
+    /// `§§hasnext`, `§§checkfilter`, `§§dup`, `§§dupsrc`, `§§swap`,
+    /// `§§pop`, `§§push`, `§§goto`, `§§strict`, `§§enumerate`,
+    /// `§§enumeration`, `§§any`, `§§invalid`, …). `name` carries the
+    /// full `§§…` spelling, which cannot reparse as an identifier;
+    /// a printer emits it verbatim. Only synthesized / lowered
+    /// trees carry it — the parser never emits it.
+    PseudoCall {
+        name: String,
+        args: Vec<Expr>,
+    },
+    /// Opaque rendered expression text (decompiler
+    /// `ExprKind::Opaque` escape hatch): a printer emits the text
+    /// verbatim, so lowering must render it at its final precedence.
+    /// Semantic and emitter passes treat it as an opaque value
+    /// (`undefined`); only synthesized / lowered trees carry it.
+    RawText(String),
     /// `[a, b]`. Mirrors `LiteralArrayNode`.
     Array(Vec<Expr>),
     /// `{k: v}`. Mirrors `LiteralObjectNode` + `LiteralFieldNode`.

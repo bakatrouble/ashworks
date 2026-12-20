@@ -44,6 +44,10 @@ impl super::super::Emitter<'_> {
             A::ExprKind::Null
                 | A::ExprKind::Bool(_)
                 | A::ExprKind::Number(_)
+                | A::ExprKind::Undefined
+                | A::ExprKind::NaN
+                | A::ExprKind::DecimalNaN
+                | A::ExprKind::Decimal(_)
                 | A::ExprKind::Str(_)
                 | A::ExprKind::Ident(_)
                 | A::ExprKind::This

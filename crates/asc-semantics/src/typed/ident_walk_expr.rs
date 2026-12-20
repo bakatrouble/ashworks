@@ -55,8 +55,18 @@ impl Walker {
             | A::ExprKind::Str(_)
             | A::ExprKind::Regex { .. }
             | A::ExprKind::Error(_)
+            | A::ExprKind::Undefined
+            | A::ExprKind::NaN
+            | A::ExprKind::DecimalNaN
+            | A::ExprKind::Decimal(_)
+            | A::ExprKind::RawText(_)
             | A::ExprKind::This
             | A::ExprKind::Super => {}
+            A::ExprKind::PseudoCall { args, .. } => {
+                for a in args {
+                    self.walk_expr(a);
+                }
+            }
             A::ExprKind::Function(f) => self.walk_function(f, true),
             A::ExprKind::Array(items)
             | A::ExprKind::Paren(items)

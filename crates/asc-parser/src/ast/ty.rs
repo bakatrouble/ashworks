@@ -45,6 +45,13 @@ pub enum TypeKind {
     Void,
     /// Error recovery (the parser's empty placeholder type).
     Error,
+    /// Pre-rendered type text the structured kinds cannot
+    /// represent (decompiler typeless / multiname-derived forms:
+    /// runtime namespaces, computed name parts). Printed verbatim
+    /// by [`TypeRef::qualified`]/[`TypeRef::head`]/
+    /// [`TypeRef::printed`]; only synthesized / lowered trees
+    /// carry it — the parser never emits it.
+    Raw(String),
 }
 
 impl TypeRef {
@@ -89,6 +96,12 @@ impl TypeRef {
     #[must_use]
     pub const fn error(span: Span) -> Self {
         Self::new(TypeKind::Error, span)
+    }
+
+    /// Pre-rendered type text (see [`TypeKind::Raw`]).
+    #[must_use]
+    pub fn raw(text: impl Into<String>, span: Span) -> Self {
+        Self::new(TypeKind::Raw(text.into()), span)
     }
 
     #[must_use]
@@ -249,6 +262,7 @@ impl TypeRef {
             TypeKind::Any => "*".to_string(),
             TypeKind::Void => "void".to_string(),
             TypeKind::Error => String::new(),
+            TypeKind::Raw(text) => text.clone(),
         }
     }
 
@@ -262,6 +276,7 @@ impl TypeRef {
             TypeKind::Any => "*".to_string(),
             TypeKind::Void => "void".to_string(),
             TypeKind::Error => String::new(),
+            TypeKind::Raw(text) => text.clone(),
         }
     }
 
@@ -288,6 +303,7 @@ impl TypeRef {
             TypeKind::Any => "*".to_string(),
             TypeKind::Void => "void".to_string(),
             TypeKind::Error => String::new(),
+            TypeKind::Raw(text) => text.clone(),
         };
         if self.nullable {
             out.push('?');

@@ -61,6 +61,11 @@ impl<'ast> Visit<'ast> for IdentCollector<'_> {
                     self.visit_expr(a);
                 }
             }
+            A::ExprKind::PseudoCall { args, .. } => {
+                for a in args {
+                    self.visit_expr(a);
+                }
+            }
             A::ExprKind::Binary { left, right, .. } => {
                 self.visit_expr(left);
                 self.visit_expr(right);
@@ -71,6 +76,11 @@ impl<'ast> Visit<'ast> for IdentCollector<'_> {
             | A::ExprKind::Number(_)
             | A::ExprKind::Str(_)
             | A::ExprKind::Regex { .. }
+            | A::ExprKind::Undefined
+            | A::ExprKind::NaN
+            | A::ExprKind::DecimalNaN
+            | A::ExprKind::Decimal(_)
+            | A::ExprKind::RawText(_)
             | A::ExprKind::Error(_)
             | A::ExprKind::This
             | A::ExprKind::Super
@@ -157,6 +167,11 @@ impl<'ast> Visit<'ast> for PredicateProbe<'_> {
                     self.visit_expr(x);
                 }
             }
+            A::ExprKind::PseudoCall { args, .. } => {
+                for x in args {
+                    self.visit_expr(x);
+                }
+            }
             A::ExprKind::Assign { target, value, .. } => {
                 self.visit_expr(target);
                 self.visit_expr(value);
@@ -195,6 +210,11 @@ impl<'ast> Visit<'ast> for PredicateProbe<'_> {
             | A::ExprKind::Number(_)
             | A::ExprKind::Str(_)
             | A::ExprKind::Regex { .. }
+            | A::ExprKind::Undefined
+            | A::ExprKind::NaN
+            | A::ExprKind::DecimalNaN
+            | A::ExprKind::Decimal(_)
+            | A::ExprKind::RawText(_)
             | A::ExprKind::Error(_)
             | A::ExprKind::This
             | A::ExprKind::Super

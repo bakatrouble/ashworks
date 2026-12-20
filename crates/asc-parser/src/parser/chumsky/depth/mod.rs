@@ -166,12 +166,22 @@ fn push_expr<'a>(stack: &mut Stack<'a>, e: &'a Expr, d: u32) {
             push!(E(value));
             push!(T(ty));
         }
+        ExprKind::PseudoCall { args, .. } => {
+            for a in args {
+                push!(E(a));
+            }
+        }
         ExprKind::Null
         | ExprKind::Bool(_)
         | ExprKind::Number(_)
         | ExprKind::Str(_)
         | ExprKind::Regex { .. }
         | ExprKind::Error(_)
+        | ExprKind::Undefined
+        | ExprKind::NaN
+        | ExprKind::DecimalNaN
+        | ExprKind::Decimal(_)
+        | ExprKind::RawText(_)
         | ExprKind::Ident(_)
         | ExprKind::This
         | ExprKind::Super => {}
@@ -360,6 +370,8 @@ fn push_stmt<'a>(stack: &mut Stack<'a>, s: &'a Stmt, d: u32) {
         | StmtKind::UseNamespace { .. }
         | StmtKind::UsePragma(_)
         | StmtKind::BinaryDef(_)
+        | StmtKind::RawText(_)
+        | StmtKind::Comment(_)
         | StmtKind::Error(_) => {}
     }
 }

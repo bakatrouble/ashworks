@@ -341,9 +341,19 @@ fn vars_expr(
         | ExprKind::Str(_)
         | ExprKind::Regex { .. }
         | ExprKind::Ident(_)
+        | ExprKind::Undefined
+        | ExprKind::NaN
+        | ExprKind::DecimalNaN
+        | ExprKind::Decimal(_)
+        | ExprKind::RawText(_)
         | ExprKind::This
         | ExprKind::Super
         | ExprKind::Error(_) => {}
+        ExprKind::PseudoCall { args, .. } => {
+            for arg in args {
+                vars_expr(opts, out, suppressions, arg, after);
+            }
+        }
     }
 }
 

@@ -215,6 +215,8 @@ impl<'ast> Visit<'ast> for CaptureScan<'_> {
             | A::StmtKind::Labeled { .. }
             | A::StmtKind::NamespaceDef { .. }
             | A::StmtKind::Return { expr: None, .. }
+            | A::StmtKind::RawText(_)
+            | A::StmtKind::Comment(_)
             | A::StmtKind::Error(_) => {}
         }
     }
@@ -261,6 +263,11 @@ impl<'ast> Visit<'ast> for CaptureScan<'_> {
                     self.visit_expr(a);
                 }
             }
+            A::ExprKind::PseudoCall { args, .. } => {
+                for a in args {
+                    self.visit_expr(a);
+                }
+            }
             A::ExprKind::Assign { target, value, .. } => {
                 self.visit_expr(target);
                 self.visit_expr(value);
@@ -301,6 +308,11 @@ impl<'ast> Visit<'ast> for CaptureScan<'_> {
             | A::ExprKind::Number(_)
             | A::ExprKind::Str(_)
             | A::ExprKind::Regex { .. }
+            | A::ExprKind::Undefined
+            | A::ExprKind::NaN
+            | A::ExprKind::DecimalNaN
+            | A::ExprKind::Decimal(_)
+            | A::ExprKind::RawText(_)
             | A::ExprKind::Error(_)
             | A::ExprKind::This
             | A::ExprKind::Super

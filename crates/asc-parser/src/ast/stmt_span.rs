@@ -22,6 +22,8 @@ impl Stmt {
             | StmtKind::Include(_)
             | StmtKind::UsePragma(_)
             | StmtKind::BinaryDef(_)
+            | StmtKind::RawText(_)
+            | StmtKind::Comment(_)
             | StmtKind::Error(_) => Span::default(),
             StmtKind::Expr(expr) | StmtKind::Throw(expr) | StmtKind::DefaultXmlNamespace(expr) => {
                 expr.span

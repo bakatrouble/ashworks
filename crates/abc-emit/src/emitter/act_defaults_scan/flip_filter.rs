@@ -14,7 +14,7 @@ use ash_asc_parser::ast as A;
 use ash_asc_parser::visit::Visit;
 use std::collections::HashSet;
 
-use super::probes::expr_flags;
+use super::flags_probe::expr_flags;
 
 /// Flip-state visitor (former hand `walk_stmt`/`scan_expr`/
 /// `process_binding` recursion): the walk depth becomes
@@ -234,6 +234,8 @@ impl<'ast> Visit<'ast> for Flip {
             | A::StmtKind::UsePragma(_)
             | A::StmtKind::BinaryDef(_)
             | A::StmtKind::Return { expr: None, .. }
+            | A::StmtKind::RawText(_)
+            | A::StmtKind::Comment(_)
             | A::StmtKind::Error(_) => {}
         }
     }
@@ -279,6 +281,8 @@ fn stmt_is_empty(s: &A::Stmt) -> bool {
                 | A::StmtKind::NamespaceDef { .. }
                 | A::StmtKind::UsePragma(_)
                 | A::StmtKind::BinaryDef(_)
+                | A::StmtKind::RawText(_)
+                | A::StmtKind::Comment(_)
                 | A::StmtKind::Error(_) => {
                     self.empty = false;
                 }

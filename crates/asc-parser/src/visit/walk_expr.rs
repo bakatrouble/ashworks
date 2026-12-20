@@ -14,9 +14,19 @@ pub fn walk_expr<'ast, V: Visit<'ast> + ?Sized>(v: &mut V, node: &'ast Expr) {
         | ExprKind::Str(_)
         | ExprKind::Regex { .. }
         | ExprKind::Error(_)
+        | ExprKind::Undefined
+        | ExprKind::NaN
+        | ExprKind::DecimalNaN
+        | ExprKind::Decimal(_)
+        | ExprKind::RawText(_)
         | ExprKind::This
         | ExprKind::Super
         | ExprKind::Ident(_) => {}
+        ExprKind::PseudoCall { args, .. } => {
+            for arg in args {
+                v.visit_expr(arg);
+            }
+        }
         ExprKind::Xml { parts, .. } => {
             for part in parts {
                 v.visit_xml_part(part);

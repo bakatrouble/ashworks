@@ -19,9 +19,19 @@ impl AstLinter<'_> {
             | ExprKind::Str(_)
             | ExprKind::Regex { .. }
             | ExprKind::Ident(_)
+            | ExprKind::Undefined
+            | ExprKind::NaN
+            | ExprKind::DecimalNaN
+            | ExprKind::Decimal(_)
+            | ExprKind::RawText(_)
             | ExprKind::This
             | ExprKind::Super
             | ExprKind::Error(_) => {}
+            ExprKind::PseudoCall { args, .. } => {
+                for arg in args {
+                    self.visit_expr(arg);
+                }
+            }
             ExprKind::Xml { parts, .. } => {
                 for part in parts {
                     self.visit_xml_part(part);

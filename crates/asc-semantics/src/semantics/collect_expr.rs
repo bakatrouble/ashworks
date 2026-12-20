@@ -24,7 +24,17 @@ impl CollectVisitor<'_> {
             | ExprKind::Str(_)
             | ExprKind::Regex { .. }
             | ExprKind::Error(_)
+            | ExprKind::Undefined
+            | ExprKind::NaN
+            | ExprKind::DecimalNaN
+            | ExprKind::Decimal(_)
+            | ExprKind::RawText(_)
             | ExprKind::This => {}
+            ExprKind::PseudoCall { args, .. } => {
+                for a in args {
+                    self.collect_expr(a);
+                }
+            }
             ExprKind::Super => self.resolver.note_super_expr(file, scope, expr),
             ExprKind::Xml { parts, .. } => {
                 for p in parts {

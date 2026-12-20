@@ -22,7 +22,11 @@ pub fn lower_leaf(expr: &A::Expr) -> Result<Vec<Instr>> {
         A::ExprKind::Bool(b) => Instr::PushBool(*b),
         A::ExprKind::Number(raw) => return lower_number(raw, expr.span),
         A::ExprKind::Str(s) => Instr::PushString(s.clone()),
-        A::ExprKind::Error(_) => Instr::PushUndefined,
+        A::ExprKind::Error(_) | A::ExprKind::RawText(_) | A::ExprKind::Undefined => {
+            Instr::PushUndefined
+        }
+        A::ExprKind::NaN | A::ExprKind::DecimalNaN => Instr::PushNan,
+        A::ExprKind::Decimal(raw) => return lower_number(raw, expr.span),
         // `this`/`super` both load register 0 in the direct path
         // (`ExprKind::This | Super => fr.getlocal(0)`).
         A::ExprKind::This | A::ExprKind::Super => Instr::GetLocal(0),
@@ -53,6 +57,12 @@ fn kind_tag(kind: &A::ExprKind) -> &'static str {
         A::ExprKind::ToObject(_) => "to-object",
         A::ExprKind::Iterator(_) => "iterator",
         A::ExprKind::Error(_) => "error",
+        A::ExprKind::Undefined => "undefined",
+        A::ExprKind::NaN => "nan",
+        A::ExprKind::DecimalNaN => "decimal-nan",
+        A::ExprKind::Decimal(_) => "decimal",
+        A::ExprKind::PseudoCall { .. } => "pseudo-call",
+        A::ExprKind::RawText(_) => "raw-text",
         A::ExprKind::Array(_) => "array",
         A::ExprKind::Object(_) => "object",
         A::ExprKind::Function(_) => "function",

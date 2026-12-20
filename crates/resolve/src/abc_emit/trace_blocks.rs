@@ -158,6 +158,8 @@ fn stmt_blocks(stmt: &A::Stmt) -> bool {
         | A::StmtKind::Continue { .. }
         | A::StmtKind::UseNamespace { .. }
         | A::StmtKind::UsePragma(_)
+        | A::StmtKind::RawText(_)
+        | A::StmtKind::Comment(_)
         | A::StmtKind::Error(_) => false,
         A::StmtKind::SuperCall { args, .. } => args.iter().any(expr_blocks),
         A::StmtKind::With { target, body } => expr_blocks(target) || stmt_blocks(body),
@@ -201,9 +203,15 @@ fn expr_blocks(expr: &A::Expr) -> bool {
         | A::ExprKind::Str(_)
         | A::ExprKind::Regex { .. }
         | A::ExprKind::Error(_)
+        | A::ExprKind::Undefined
+        | A::ExprKind::NaN
+        | A::ExprKind::DecimalNaN
+        | A::ExprKind::Decimal(_)
+        | A::ExprKind::RawText(_)
         | A::ExprKind::Ident(_)
         | A::ExprKind::This
         | A::ExprKind::Super => false,
+        A::ExprKind::PseudoCall { args, .. } => args.iter().any(expr_blocks),
         A::ExprKind::Xml { parts, .. } => parts.iter().any(|part| match part {
             A::XmlPart::Text(_) | A::XmlPart::Raw(_) => false,
             A::XmlPart::Expr(e) => expr_blocks(e),

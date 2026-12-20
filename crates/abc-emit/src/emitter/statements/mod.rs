@@ -160,6 +160,8 @@ impl super::Emitter<'_> {
             | A::StmtKind::UsePragma(_)
             | A::StmtKind::BinaryDef(_)
             | A::StmtKind::Empty
+            | A::StmtKind::RawText(_)
+            | A::StmtKind::Comment(_)
             | A::StmtKind::Error(_) => Ok(()),
         }
     }

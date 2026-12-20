@@ -207,6 +207,8 @@ impl<'ast> Visit<'ast> for DxnsScan {
             | A::StmtKind::SuperCall { .. }
             | A::StmtKind::NamespaceDef { .. }
             | A::StmtKind::Return { expr: None, .. }
+            | A::StmtKind::RawText(_)
+            | A::StmtKind::Comment(_)
             | A::StmtKind::Error(_) => {}
         }
     }
@@ -240,6 +242,11 @@ impl<'ast> Visit<'ast> for DxnsScan {
             }
             A::ExprKind::Call { callee, args } | A::ExprKind::New { callee, args } => {
                 self.visit_expr(callee);
+                for a in args {
+                    self.visit_expr(a);
+                }
+            }
+            A::ExprKind::PseudoCall { args, .. } => {
                 for a in args {
                     self.visit_expr(a);
                 }
@@ -284,6 +291,11 @@ impl<'ast> Visit<'ast> for DxnsScan {
             | A::ExprKind::Number(_)
             | A::ExprKind::Str(_)
             | A::ExprKind::Regex { .. }
+            | A::ExprKind::Undefined
+            | A::ExprKind::NaN
+            | A::ExprKind::DecimalNaN
+            | A::ExprKind::Decimal(_)
+            | A::ExprKind::RawText(_)
             | A::ExprKind::Error(_)
             | A::ExprKind::This
             | A::ExprKind::Super

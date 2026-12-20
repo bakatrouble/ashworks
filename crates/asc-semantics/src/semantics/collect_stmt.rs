@@ -163,6 +163,8 @@ impl CollectVisitor<'_> {
             | StmtKind::Include(_)
             | StmtKind::UsePragma(_)
             | StmtKind::BinaryDef(_)
+            | StmtKind::RawText(_)
+            | StmtKind::Comment(_)
             | StmtKind::Error(_) => {}
             StmtKind::Expr(e) | StmtKind::Throw(e) | StmtKind::DefaultXmlNamespace(e) => {
                 self.collect_expr(e);

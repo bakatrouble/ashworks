@@ -34,6 +34,8 @@ pub fn walk_stmt<'ast, V: Visit<'ast> + ?Sized>(v: &mut V, node: &'ast Stmt) {
         | StmtKind::UseNamespace { .. }
         | StmtKind::Break { .. }
         | StmtKind::Continue { .. }
+        | StmtKind::RawText(_)
+        | StmtKind::Comment(_)
         | StmtKind::Error(_) => {}
         StmtKind::Expr(expr) | StmtKind::Throw(expr) | StmtKind::DefaultXmlNamespace(expr) => {
             v.visit_expr(expr);

@@ -166,6 +166,8 @@ fn strip_stmt(stmt: &mut A::Stmt, in_with: bool) {
         | A::StmtKind::UseNamespace { .. }
         | A::StmtKind::UsePragma(_)
         | A::StmtKind::BinaryDef(_)
+        | A::StmtKind::RawText(_)
+        | A::StmtKind::Comment(_)
         | A::StmtKind::Error(_) => {}
     }
 }
@@ -356,8 +358,18 @@ fn strip_expr(expr: &mut A::Expr, in_with: bool) {
         | A::ExprKind::Str(_)
         | A::ExprKind::Regex { .. }
         | A::ExprKind::Error(_)
+        | A::ExprKind::Undefined
+        | A::ExprKind::NaN
+        | A::ExprKind::DecimalNaN
+        | A::ExprKind::Decimal(_)
+        | A::ExprKind::RawText(_)
         | A::ExprKind::Ident(_)
         | A::ExprKind::This
         | A::ExprKind::Super => {}
+        A::ExprKind::PseudoCall { args, .. } => {
+            for arg in args {
+                strip_expr(arg, false);
+            }
+        }
     }
 }
