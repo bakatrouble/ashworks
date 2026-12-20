@@ -1,4 +1,4 @@
-//! WebSocket wire types for `flex debug --ws` (FLEX-312):
+//! WebSocket wire types for `flex debug --ws`:
 //! request/response/event envelopes, per-method params and
 //! results, and the frame/variable views clients render.
 //!
@@ -6,7 +6,7 @@
 //! correlation `id` and a `method`; responses echo both;
 //! events are `seq`-numbered by the server. The serde shapes
 //! here are the AsyncAPI source of truth (see
-//! `docs/workflow/debug-ws.md`); dispatch decodes `params`
+//!); dispatch decodes `params`
 //! per method from the raw frame (and reports
 //! `invalid_params` against the right method) on top of the
 //! envelope-level untagged-union parse.
@@ -201,7 +201,7 @@ pub struct EventEnvelope {
 }
 
 /// Unsolicited event names (wire form keeps the dotted
-/// `player.connected` style from the FLEX-312 proposal).
+/// `player.connected` style from the proposal).
 /// @openapi
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum EventName {

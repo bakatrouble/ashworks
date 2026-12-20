@@ -1,5 +1,5 @@
 // Build script for `flex-fdb`: generates the AsyncAPI 3
-// document for `flex debug --ws` (FLEX-312) with oas-forge
+// document for `flex debug --ws` with oas-forge
 // from the `@asyncapi` / `@channel` / `@openapi` doc comments
 // on the `ws_*` types, writing `OUT_DIR/asyncapi.json` (the
 // library exposes it as `flex_fdb::ASYNCAPI_JSON`).

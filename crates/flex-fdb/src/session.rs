@@ -331,7 +331,7 @@ fn write_and_count(writer: &mut TcpStream, message: &Message) -> Result<(), Bind
 /// interleaved messages are stashed in `pending` in arrival order.
 /// Frame assembly goes through `partial`, so a deadline expiring
 /// mid-frame keeps the partial bytes for the next wait instead of
-/// desyncing the stream (FLEX-300). A fatal socket error (EOF
+/// desyncing the stream. A fatal socket error (EOF
 /// included) ends the wait immediately, as before.
 fn wait_for(
     reader: &mut TcpStream,

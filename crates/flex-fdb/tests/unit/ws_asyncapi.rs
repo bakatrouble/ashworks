@@ -1,4 +1,4 @@
-//! AsyncAPI drift check (FLEX-312): the checked-in
+//! AsyncAPI drift check: the checked-in
 //! `crates/flex-fdb/asyncapi.json` must match the document
 //! `oas-forge` generates from the current `ws_*` doc
 //! comments at build time. Regenerate with

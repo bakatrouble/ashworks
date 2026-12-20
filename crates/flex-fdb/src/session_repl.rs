@@ -11,7 +11,7 @@
 //! `yesNoQuery` (`y` confirms, anything else prints
 //! `Not confirmed.`).
 //!
-//! Gated (named, slice 5): player-process launching for
+//! Gated (named): player-process launching for
 //! `run <url>` / `fdb <url>` — no Flash Player launcher exists in
 //! this build, so the target is recorded and the reference banner
 //! printed before reporting the gate. Halted-only commands
@@ -275,7 +275,7 @@ impl Repl<'_> {
 
     /// Commands needing a halted player: offline and running-player
     /// states keep their reference messages; halted decoding is
-    /// slice 5 (printed gate, never a silent stub).
+    /// (printed gate, never a silent stub).
     pub(crate) fn dispatch_halted_only(&mut self) {
         let Some(session) = &self.session else {
             self.no_session();

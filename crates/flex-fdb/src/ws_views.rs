@@ -1,4 +1,4 @@
-//! Client-render views for `flex debug --ws` (FLEX-312):
+//! Client-render views for `flex debug --ws`:
 //! stack frames, loaded scripts, and variables, converted
 //! from the `flex-fdb` session/variable types. `text` fields
 //! reuse the REPL renderings (`variables::format_value`,

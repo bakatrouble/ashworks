@@ -1,4 +1,4 @@
-//! Minimal independent WebSocket client for the FLEX-312
+//! Minimal independent WebSocket client for the
 //! integration tests: hand-rolled handshake and server-frame
 //! parsing (the library's client-frame encoder is reused for
 //! sending, its decoder is not — the point is an independent

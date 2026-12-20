@@ -14,14 +14,14 @@ name = "unit-fdb"
 path = "tests/unit/main.rs"
 
 [build-dependencies]
-# Build-time AsyncAPI generation from doc comments (FLEX-312);
+# Build-time AsyncAPI generation from doc comments;
 # no runtime dependency. Latest 0.2.x, MSRV 1.89 <= workspace floor.
 oas-forge = "0.2"
 
 [dependencies]
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
-# RFC 6455 Sec-WebSocket-Accept digest (FLEX-312); already in
+# RFC 6455 Sec-WebSocket-Accept digest; already in
 # the lock graph transitively via zip, now a direct dep.
 sha1 = "0.11"
 

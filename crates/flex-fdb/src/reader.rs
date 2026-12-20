@@ -172,7 +172,7 @@ fn read_frame(input: &mut PayloadReader<'_>) -> FrameInfo {
 /// which has no read timeout) loses any frame it has partially
 /// read when a wait expires mid-frame, and every following read
 /// then desyncs — payload bytes reparse as a header and the
-/// squelch probe reports a spurious bad version (FLEX-300).
+/// squelch probe reports a spurious bad version.
 /// `PartialFrame` instead keeps the incomplete frame's bytes
 /// buffered across waits: a deadline expiry returns `Ok(None)`
 /// with the partial frame retained, the next wait resumes assembly

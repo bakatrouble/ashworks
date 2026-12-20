@@ -1,5 +1,5 @@
-//! HTTP upgrade handshake parsing for `flex debug --ws`
-//! (FLEX-312): header-block reading, request-head parsing
+//! HTTP upgrade handshake parsing for `flex debug --ws`:
+//! header-block reading, request-head parsing
 //! (query token / lastSeq, upgrade headers), and the
 //! constant-time token comparison.
 

@@ -1,4 +1,4 @@
-//! Session-event handling for `flex debug --ws` (FLEX-312):
+//! Session-event handling for `flex debug --ws`:
 //! converting DJAPI [`SessionEvent`]s to wire events and the
 //! request/response pump (`await_response`, `wait_for_halt`)
 //! mirroring the REPL discipline.

@@ -1,5 +1,5 @@
-//! Loopback WebSocket server for `flex debug --ws`
-//! (FLEX-312): HTTP upgrade handshake with optional token
+//! Loopback WebSocket server for `flex debug --ws`:
+//! HTTP upgrade handshake with optional token
 //! auth, a single-active-connection slot, `?lastSeq` replay
 //! on reconnect, and the serve loop that polls the socket,
 //! the bind channel, and the player session events.

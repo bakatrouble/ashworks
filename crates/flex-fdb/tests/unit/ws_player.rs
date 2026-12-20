@@ -1,4 +1,4 @@
-//! Scripted loopback fake Flash Player for FLEX-312 tests:
+//! Scripted loopback fake Flash Player for tests:
 //! answers the DJAPI `bind()` handshake, registers one script,
 //! halts at a known frame, and replies to the request shapes
 //! the WS dispatch sends (`InSetBreakpoint`, `InFrame`,

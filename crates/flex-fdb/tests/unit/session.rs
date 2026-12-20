@@ -12,7 +12,7 @@ fn short_timeouts() -> Timeouts {
     // ever waits it out in full. Under full-gate CPU load a mock
     // player thread can be starved well past a few hundred ms
     // between reading a handshake message and answering it, and a
-    // spurious squelch timeout then fails the bind (FLEX-300).
+    // spurious squelch timeout then fails the bind.
     Timeouts {
         response: Duration::from_secs(2),
         get_var: Duration::from_millis(400),
@@ -32,7 +32,7 @@ fn spawn_player(answer_squelch: bool) -> (u16, std::thread::JoinHandle<Vec<u32>>
         let (mut stream, _) = listener.accept().expect("accept");
         // Mirror the client side's NODELAY (`Session::bind`): without
         // it, Nagle + delayed ACK inflate every handshake round-trip
-        // by ~40ms on loopback (measured 41ms × 10 in bind; FLEX-300).
+        // by ~40ms on loopback (measured 41ms × 10 in bind;).
         stream.set_nodelay(true).expect("nodelay");
         stream
             .set_read_timeout(Some(Duration::from_secs(5)))
@@ -235,7 +235,7 @@ fn mock_player_sees_documented_option_values() {
 
 #[test]
 fn bind_tolerates_option_reply_dripped_across_the_timeout() {
-    // Regression (FLEX-300): the last InOption frame arrives in two
+    // Regression: the last InOption frame arrives in two
     // pieces straddling the 600ms response timeout below. That option
     // wait times out mid-frame; the bytes already read must survive
     // into the squelch wait, or the squelch probe reads the leftover

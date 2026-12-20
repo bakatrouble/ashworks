@@ -1,4 +1,4 @@
-//! RFC 6455 subset codec for `flex debug --ws` (FLEX-312):
+//! RFC 6455 subset codec for `flex debug --ws`:
 //! the upgrade accept key, client-frame decoding (masking
 //! required, 16/64-bit lengths, fragmentation reassembly in
 //! [`MessageAssembler`]), and unmasked server-frame encoding.

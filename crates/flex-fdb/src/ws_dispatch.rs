@@ -1,4 +1,4 @@
-//! Request dispatch for `flex debug --ws` (FLEX-312):
+//! Request dispatch for `flex debug --ws`:
 //! breakpoint, execution-control, stack, variable, evaluate,
 //! and set-variable methods over [`Handler`]'s session.
 //!

@@ -1,4 +1,4 @@
-//! Per-server debug state for `flex debug --ws` (FLEX-312):
+//! Per-server debug state for `flex debug --ws`:
 //! the player session, script/frame tables, client
 //! breakpoint table, and the `seq`-numbered event replay
 //! ring. The handler converts [`SessionEvent`]s to wire

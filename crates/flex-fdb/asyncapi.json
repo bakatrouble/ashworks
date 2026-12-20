@@ -266,7 +266,7 @@
           "player.exited",
           "error"
         ],
-        "description": "Unsolicited event names (wire form keeps the dotted `player.connected` style from the FLEX-312 proposal)."
+        "description": "Unsolicited event names (wire form keeps the dotted `player.connected` style from the proposal)."
       },
       "EventPayload": {
         "anyOf": [

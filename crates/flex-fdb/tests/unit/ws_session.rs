@@ -1,4 +1,4 @@
-//! `flex debug --ws` integration flows (FLEX-312): real WS
+//! `flex debug --ws` integration flows: real WS
 //! server on an ephemeral loopback port, raw-socket WS
 //! client, scripted fake player (`ws_player.rs`).
 
