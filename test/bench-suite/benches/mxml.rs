@@ -36,7 +36,7 @@ fn bench_mxml(c: &mut Criterion) {
 
     // Optional real-corpus input when the SDK source tree is present;
     // probed once here and skipped (not failed) when generation is
-    // outside the spike subset.
+    // outside the supported subset.
     let hello_path =
         bench_suite::sdk_src("frameworks/tests/basicTests/spark/views/HelloWorld.mxml");
     if let Ok(src) = std::fs::read_to_string(&hello_path) {
