@@ -1,12 +1,11 @@
 //! `flex-source`: the two-method source-provider seam shared by
 //! the AS3 compile path (`asc-semantics` embedders/tests,
-//! `flex-lsp`) and the AS2 frontend (`flex-as2`) — FLEX-332
-//! (item R7 of `docs/workflow/rascal-vs-flex-architecture.md`).
+//! `flex-lsp`) and the AS2 frontend (`flex-as2`).
 //!
 //! The trait and the filesystem implementation are derived from
 //! Rascal 0.3.6 (`crates/rascal/src/provider.rs`, commit
 //! `3f1a80c85dcc657cf4a67b72754b9c7869a6d9c5`), moved verbatim
-//! from `flex-as2`'s port (`provider.rs`, FLEX-324) so both
+//! from `flex-as2`'s port (`provider.rs`) so both
 //! frontends implement and consume one definition instead of a
 //! second, look-alike design. Copyright (c) 2025 Nathan Adams,
 //! licensed under the Apache License, Version 2.0; see the
@@ -117,7 +116,7 @@ impl SourceProvider for FileSystemSourceProvider {
 }
 
 /// In-memory provider over a `path -> text` map: the
-/// tempdir-free test/embedding impl (FLEX-332). Paths are exact
+/// tempdir-free test/embedding impl. Paths are exact
 /// string keys — no normalization, matching how the drivers
 /// label compilation units.
 #[derive(Debug, Clone, Default)]
