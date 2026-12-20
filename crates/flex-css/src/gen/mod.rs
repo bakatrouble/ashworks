@@ -33,7 +33,7 @@
 //!   qualified ActionScript class name, which needs the compiler's namespace
 //!   table (out of scope for this crate).
 //! - `embedText` line mappings are recorded as [`LineMapping`]s (permanent vs
-//!   compile-only chosen at the call site, per spike-templates rule (b)).
+//!   compile-only chosen at the call site).
 //!   Only `StyleModule.vm` / `StyleLibrary.vm` use `embedText`; `StyleDef.vm`
 //!   interpolates values without mappings, as in the template.
 

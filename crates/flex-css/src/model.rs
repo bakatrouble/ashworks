@@ -1,4 +1,4 @@
-//! Data model for the Flex CSS subset spike.
+//! Data model for the Flex CSS subset.
 //!
 //! Mirrors the Java side (`flash.css.StyleSheet` / `Rule` / `StyleRule` /
 //! `MediaRule` / `FontFaceRule` / `StyleDeclaration`, plus
@@ -37,7 +37,7 @@ pub enum Rule {
     Style(StyleRule),
     Media(MediaRule),
     FontFace(FontFaceRule),
-    /// `@import "x";` — recorded, never fetched (spike scope).
+    /// `@import "x";` — recorded, never fetched (subset scope).
     Import(String),
     /// `@charset` is consumed by the tokenizer per CSS spec; anything else
     /// unknown is kept here so callers can see what was skipped.
