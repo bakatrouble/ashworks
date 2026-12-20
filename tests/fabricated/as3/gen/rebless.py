@@ -19,7 +19,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from compile_all import canon, canon_lines, swf_abc_sha256, swf_tags  # noqa: E402
 from common import main_class_name  # noqa: E402
 
-FLEX_HOME = os.environ.get("FLEX_HOME", "/home/user/Applications/apache-flex-sdk-4.16.1-bin")
+FLEX_HOME = os.environ.get("FLEX_HOME", os.path.expanduser("~/Applications/apache-flex-sdk-4.16.1-bin"))
 
 
 def load_index(root: pathlib.Path) -> list[dict]:

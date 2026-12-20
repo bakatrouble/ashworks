@@ -27,7 +27,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from common import canon_lines, canon_link, swf_abc_sha256, swf_tags  # noqa: E402
 import generate  # noqa: E402
 
-FLEX_HOME = os.environ.get("FLEX_HOME", "/home/user/Applications/apache-flex-sdk-4.16.1-bin")
+FLEX_HOME = os.environ.get("FLEX_HOME", os.path.expanduser("~/Applications/apache-flex-sdk-4.16.1-bin"))
 
 
 def run_case(src, argv, main, work, case_id=None):

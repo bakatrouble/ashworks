@@ -90,7 +90,7 @@ def emit(out_dir: pathlib.Path) -> list[dict]:
         add(f"theme-v-style-{name}-00", files)
 
     # Spark built-in theme sheet via -theme (already matching).
-    flex = "/home/user/Applications/apache-flex-sdk-4.16.1-bin"
+    flex = str(pathlib.Path.home() / "Applications" / "apache-flex-sdk-4.16.1-bin")
     spark = f"{flex}/frameworks/themes/Spark/spark.css"
     halo = f"{flex}/frameworks/themes/Halo/halo.swc"
     for name, app in (("spark", BUTTON_APP), ("mx", MX_APP), ("states", STATES_APP)):
@@ -180,7 +180,7 @@ def emit(out_dir: pathlib.Path) -> list[dict]:
         add(f"theme-v-skin2-{name}-00", files)
 
     # Built-in theme with stateful/mx apps (theme harvest + skin codegen).
-    flex = "/home/user/Applications/apache-flex-sdk-4.16.1-bin"
+    flex = str(pathlib.Path.home() / "Applications" / "apache-flex-sdk-4.16.1-bin")
     spark = f"{flex}/frameworks/themes/Spark/spark.css"
     halo = f"{flex}/frameworks/themes/Halo/halo.swc"
     for name, app, theme in (

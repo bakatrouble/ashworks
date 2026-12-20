@@ -52,7 +52,7 @@ def mask_gen_names(s: str) -> str:
 
 
 ROOT = Path(__file__).resolve().parents[4]
-FLEX_HOME_DEFAULT = "/home/user/Applications/apache-flex-sdk-4.16.1-bin"
+FLEX_HOME_DEFAULT = os.path.expanduser("~/Applications/apache-flex-sdk-4.16.1-bin")
 WRAP = ROOT / "tests/coverage/mxmlc-jacoco.sh"
 
 TAG_NAMES = {

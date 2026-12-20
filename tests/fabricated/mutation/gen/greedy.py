@@ -102,7 +102,7 @@ def main() -> int:
     ap.add_argument("--stage", default="/tmp/opencode/mut-stage")
     ap.add_argument("--cases", default=str(ROOT / "tests/fabricated/mutation/cases"))
     ap.add_argument("--work", default="/tmp/opencode/mut-work")
-    ap.add_argument("--flex-home", default="/home/user/Applications/apache-flex-sdk-4.16.1-bin")
+    ap.add_argument("--flex-home", default=os.path.expanduser("~/Applications/apache-flex-sdk-4.16.1-bin"))
     ap.add_argument("--sdk-src", default=str(ROOT / "apache-flex-sdk-4.16.1-src"))
     ap.add_argument("--baseline-xml", default=str(BASELINE_XML))
     args = ap.parse_args()

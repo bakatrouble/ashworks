@@ -37,7 +37,7 @@ def main() -> int:
     ap.add_argument("--ids", default="",
                     help="comma-separated case ids (default: all)")
     ap.add_argument("--flex-home",
-                    default="/home/user/Applications/apache-flex-sdk-4.16.1-bin")
+                    default=os.path.expanduser("~/Applications/apache-flex-sdk-4.16.1-bin"))
     args = ap.parse_args()
     flex_home = os.environ.get("FLEX_HOME", args.flex_home)
     cases = ROOT / "tests/fabricated/mutation/cases"

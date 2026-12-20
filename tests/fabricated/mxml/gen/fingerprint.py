@@ -269,7 +269,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--case", required=True)
     ap.add_argument("--work", required=True)
-    ap.add_argument("--flex-home", default="/home/user/Applications/apache-flex-sdk-4.16.1-bin")
+    ap.add_argument("--flex-home", default=os.path.expanduser("~/Applications/apache-flex-sdk-4.16.1-bin"))
     ap.add_argument("--write", action="store_true", help="write expect.json into the case dir")
     args = ap.parse_args()
     fp = compile_case(Path(args.case), Path(args.work), args.flex_home)

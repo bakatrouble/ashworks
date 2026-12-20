@@ -30,7 +30,7 @@ import generate2  # noqa: E402
 import generate3  # noqa: E402
 import generate4  # noqa: E402
 
-FLEX_HOME = os.environ.get("FLEX_HOME", "/home/user/Applications/apache-flex-sdk-4.16.1-bin")
+FLEX_HOME = os.environ.get("FLEX_HOME", os.path.expanduser("~/Applications/apache-flex-sdk-4.16.1-bin"))
 
 
 def run_case(src, argv, main, work, case_id=None):

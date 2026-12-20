@@ -46,7 +46,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-export FLEX_HOME="${FLEX_HOME:-/home/user/Applications/apache-flex-sdk-4.16.1-bin}"
+export FLEX_HOME="${FLEX_HOME:-"$HOME/Applications/apache-flex-sdk-4.16.1-bin"}"
 # Warm cross-process SWC catalog cache (FLEX-314): one fresh cache dir
 # per run, shared by every case subprocess through env inheritance
 # (children inherit the harness env; the compiler keys entries by SWC

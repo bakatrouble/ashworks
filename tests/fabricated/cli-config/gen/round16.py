@@ -182,7 +182,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--out", required=True)
     ap.add_argument("--flex-home",
-                    default="/home/user/Applications/apache-flex-sdk-4.16.1-bin")
+                    default=os.path.expanduser("~/Applications/apache-flex-sdk-4.16.1-bin"))
     args = ap.parse_args()
     n = emit(Path(args.out), args.flex_home)
     print(f"round16: wrote {n} cases to {args.out}")

@@ -46,7 +46,7 @@ def mask_gen_names(s: str) -> str:
 
 SEED = 20261211
 
-FLEX_HOME = os.environ.get("FLEX_HOME", "/home/user/Applications/apache-flex-sdk-4.16.1-bin")
+FLEX_HOME = os.environ.get("FLEX_HOME", os.path.expanduser("~/Applications/apache-flex-sdk-4.16.1-bin"))
 JAVA_COV = os.environ.get("JAVA_COV", "/usr/lib/jvm/java-8-openjdk/jre/bin/java")
 JACOCO_HOME = os.environ.get("JACOCO_HOME", os.path.expanduser("~/tmp/coverage/jacoco-0.8.16"))
 JACOCO_AGENT = os.environ.get("JACOCO_AGENT", os.path.join(JACOCO_HOME, "lib", "jacocoagent.jar"))

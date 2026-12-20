@@ -39,7 +39,7 @@ sys.path.insert(0, sys.argv[3])
 from common import compile_case, default_command
 import os
 case_dir, base, flex = Path(sys.argv[1]), Path(sys.argv[2]), None
-flex = os.environ.get("FLEX_HOME", "/home/user/Applications/apache-flex-sdk-4.16.1-bin")
+flex = os.environ.get("FLEX_HOME", os.path.expanduser("~/Applications/apache-flex-sdk-4.16.1-bin"))
 fps = []
 for tag in ("a", "b", "c"):
     work = base / tag

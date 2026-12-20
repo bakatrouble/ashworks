@@ -6,7 +6,7 @@ set -u
 DEST="${1:?usage: compc-jacoco.sh <exec-destfile> [compc args...]}"
 shift
 
-FLEX_HOME="${FLEX_HOME:-/home/user/Applications/apache-flex-sdk-4.16.1-bin}"
+FLEX_HOME="${FLEX_HOME:-"$HOME/Applications/apache-flex-sdk-4.16.1-bin"}"
 export FLEX_HOME
 PLAYERGLOBAL_HOME="${PLAYERGLOBAL_HOME:-$FLEX_HOME/frameworks/libs/player}"
 export PLAYERGLOBAL_HOME

@@ -34,7 +34,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
-FLEX_HOME = "/home/user/Applications/apache-flex-sdk-4.16.1-bin"
+FLEX_HOME = os.path.expanduser("~/Applications/apache-flex-sdk-4.16.1-bin")
 SDK_SRC = ROOT / "apache-flex-sdk-4.16.1-src"
 JACOCO_HOME = Path.home() / "tmp/coverage/jacoco-0.8.16"
 JAVA_COV = "/usr/lib/jvm/java-8-openjdk/jre/bin/java"
@@ -207,7 +207,7 @@ def uncovered_lines(xml_path: Path) -> dict[str, list[int]]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--work", default="/home/user/tmp/cov-gramerrors")
+    ap.add_argument("--work", default=os.path.expanduser("~/tmp/cov-gramerrors"))
     ap.add_argument("--jobs", type=int, default=8)
     args = ap.parse_args()
     work = Path(args.work)

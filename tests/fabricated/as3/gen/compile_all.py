@@ -49,7 +49,7 @@ def mask_gen_names(s: str) -> str:
     return s
 
 
-FLEX_HOME = os.environ.get("FLEX_HOME", "/home/user/Applications/apache-flex-sdk-4.16.1-bin")
+FLEX_HOME = os.environ.get("FLEX_HOME", os.path.expanduser("~/Applications/apache-flex-sdk-4.16.1-bin"))
 REPO = pathlib.Path(__file__).resolve().parents[4]
 WRAP = REPO / "tests" / "coverage" / "mxmlc-jacoco.sh"
 JAVA_COV = os.environ.get("JAVA_COV", "/usr/lib/jvm/java-8-openjdk/jre/bin/java")

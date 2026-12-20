@@ -93,9 +93,9 @@ def main() -> int:
     ap.add_argument("--baseline-xml", required=True)
     ap.add_argument("--work", default="/tmp/opencode/cli-select")
     ap.add_argument("--flex-home",
-                    default="/home/user/Applications/apache-flex-sdk-4.16.1-bin")
+                    default=os.path.expanduser("~/Applications/apache-flex-sdk-4.16.1-bin"))
     ap.add_argument("--sdk-src",
-                    default="/home/user/dev/flex-sdk-rs/apache-flex-sdk-4.16.1-src")
+                    default=str(Path(__file__).resolve().parents[4] / "apache-flex-sdk-4.16.1-src"))
     args = ap.parse_args()
 
     flex_home = os.environ.get("FLEX_HOME", args.flex_home)
@@ -113,7 +113,7 @@ def main() -> int:
     cases_dir = Path(args.cases)
     out_dir = Path(args.out)
     work_root = Path(args.work)
-    wrap = Path("/home/user/dev/flex-sdk-rs/tests/coverage/mxmlc-jacoco.sh")
+    wrap = Path(__file__).resolve().parents[4] / "tests/coverage/mxmlc-jacoco.sh"
 
     ids = sorted(p.name for p in cases_dir.iterdir() if p.is_dir())
     kept: list[tuple[str, int, int]] = []  # (id, new_lines, new_branches)
