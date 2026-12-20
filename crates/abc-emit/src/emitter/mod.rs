@@ -392,7 +392,7 @@ pub struct Emitter<'a> {
     /// the emission in progress (`None` = AST scan).
     facts: Option<import_facts::EmitFacts>,
     active_facts: Option<import_facts::EmitFacts>,
-    /// Test-only receiver-lookup trace (FLEX-341 S1 dual-run); off by default.
+    /// Test-only receiver-lookup trace (dual-run); off by default.
     trace_lookups: std::cell::Cell<bool>,
     lookup_log: std::cell::RefCell<Vec<receiver::RecvLookup>>,
 }

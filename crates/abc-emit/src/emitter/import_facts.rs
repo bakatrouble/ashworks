@@ -1,4 +1,4 @@
-//! Facts-driven import tables (FLEX-330, R5 imports slice).
+//! Facts-driven import tables (R5 imports slice).
 //!
 //! When the driver supplies the semantics lowering's import facts
 //! (see [`super::Emitter::set_import_facts`]), the package/script

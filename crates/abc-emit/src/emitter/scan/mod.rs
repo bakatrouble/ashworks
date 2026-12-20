@@ -34,7 +34,7 @@ pub(super) fn scan_body_flags(stmts: &[A::Stmt]) -> (bool, bool, bool, bool) {
 
 /// Activation-trigger scanner: records nesting and top-level `arguments`
 /// uses while walking statements and expressions. Formerly the hand
-/// `stmt`/`expr` recursion; now a `Visit` (FLEX-291 S1) — the `depth`
+/// `stmt`/`expr` recursion; now a `Visit`  — the `depth`
 /// threaded through the old signatures (incremented only inside filter
 /// predicates) is a field.
 #[expect(

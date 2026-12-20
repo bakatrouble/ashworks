@@ -10,7 +10,7 @@
 //! bounded invocation, and trace parsing live in
 //! `super::ruffle_harness`: a `--headless`-capable (vendored)
 //! binary runs display-free, otherwise the desktop binary runs
-//! windowed under a display (see `docs/workflow/optimizer-passes.md`
+//! windowed under a display (see
 //! for the Xvfb recipe). Without the gate (or without the binary)
 //! it returns immediately.
 

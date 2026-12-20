@@ -249,7 +249,7 @@ impl super::Emitter<'_> {
             let named_extra = u32::from(*is_expr && n.name.is_some());
             let fn_scope = scope + extra + named_extra;
             // Enclosing catch parameters join the capture stack below
-            // the nested function's own declared layer (FLEX-342), so
+            // the nested function's own declared layer, so
             // receiver resolution inside the closure sees the typed
             // catch binding in the derivation path as well.
             self.cap_scopes.push(

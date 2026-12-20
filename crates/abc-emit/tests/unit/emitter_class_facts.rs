@@ -1,5 +1,5 @@
 //! Dual-run proof for facts-driven same-file class tables
-//! (FLEX-330, R5 classes slice): emission with the semantics
+//! (R5 classes slice): emission with the semantics
 //! lowering's class facts must be byte-identical to the AST-scan
 //! fallback across inheritance, interface receivers, dynamic
 //! classes, typed receivers, user-namespace members, nested
@@ -190,7 +190,7 @@ fn duplicate_definition_first_wins_matches_scan() {
 
 #[test]
 fn census_from_facts_rows_match_expected() {
-    // Cross-unit census from facts (FLEX-330 cross_refs slice):
+    // Cross-unit census from facts (cross_refs slice):
     // packaged definitions only, member names as a set, printed
     // base heads — the rows the former AST-walk census produced.
     let src = r"

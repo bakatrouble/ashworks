@@ -1,10 +1,10 @@
-//! Slice-17 parallel optimizer pipeline + slice-18 parallel
-//! per-body IR decode + slice-19 parallel pool-cleanup
+//! Slice-17 parallel optimizer pipeline + parallel
+//! per-body IR decode + parallel pool-cleanup
 //! internals, exercised at `jobs = 8`: transformed candidate
 //! bodies, unchanged fallback bodies, pool-cleanup Applied
 //! path, tree-shaking selections, unavailable input, and a
 //! body-decode error surface. (The jobs=1-vs-jobs=8 output
-//! equality asserts were cut by FLEX-261: both sides run the
+//! equality asserts were cut by both sides run the
 //! same pool code by construction.)
 
 use abc_core::optimizer::file::optimize_abc_with_root_set_jobs;

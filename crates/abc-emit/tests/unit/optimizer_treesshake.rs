@@ -1,6 +1,6 @@
 //! Stage 5 tree-shaking tests: reachability roots, hazard blocks,
 //! positive removal only under explicit closed-world roots, and
-//! whole-file fallback. See `docs/workflow/optimizer-stage5.md`.
+//! whole-file fallback. See.
 
 use abc_core::optimizer::file::{OptimizeStats, optimize_abc_with, optimize_abc_with_roots};
 use abc_core::structured::decode_abc;

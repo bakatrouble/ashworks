@@ -1,5 +1,5 @@
-//! Dual-run proof for facts-driven namespace side tables
-//! (FLEX-341 S0): emission with the semantics lowering's class +
+//! Dual-run proof for facts-driven namespace side tables:
+//! emission with the semantics lowering's class +
 //! namespace facts must be byte-identical to the AST-scan fallback,
 //! across top-level literal/no-init definitions, class-body
 //! defaults, duplicate definitions and non-literal shapes.

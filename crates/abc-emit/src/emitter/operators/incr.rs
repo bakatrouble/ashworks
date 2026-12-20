@@ -24,7 +24,7 @@ use asc_parser::ast as A;
 impl super::super::Emitter<'_> {
     /// Whether `e` is an `int` local (register): typed increments use
     /// `increment_i`/`decrement_i`, everything else the generic opcode.
-    /// Ident facts first for local-site targets (FLEX-341 S3).
+    /// Ident facts first for local-site targets.
     pub(super) fn is_int_local(&self, fr: &Frame, e: &A::Expr) -> bool {
         let A::ExprKind::Ident(name) = &e.kind else {
             return false;

@@ -1,4 +1,4 @@
-//! FLEX-329 R4 first slice: fabricated-corpus dual-run sweep for
+//!  R4 first slice: fabricated-corpus dual-run sweep for
 //! the symbolic `Instr` IR (split from `instr_ir.rs` for the
 //! 400-line layout gate; shared helpers live there).
 

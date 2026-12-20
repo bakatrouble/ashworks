@@ -1,5 +1,5 @@
 //! Expression probes for the filter-touch scan (split from `filter.rs`
-//! for the line cap; FLEX-291 S1).
+//! for the line cap;).
 
 use asc_parser::ast as A;
 use asc_parser::visit::Visit;
@@ -258,7 +258,7 @@ pub(super) fn stmt_is_empty(s: &A::Stmt) -> bool {
 }
 
 /// `(has_filter, has_ternary)` probe for an expression, nested
-/// function bodies excluded (former hand `expr_flags`, FLEX-291 S1).
+/// function bodies excluded (former hand `expr_flags`).
 #[derive(Default)]
 pub(super) struct FlagsProbe {
     has_filter: bool,

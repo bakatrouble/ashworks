@@ -4,7 +4,7 @@ use asc_parser::ast as A;
 use asc_parser::visit::Visit;
 
 /// Enclosing catch-parameter stack (name, declared type),
-/// innermost last (FLEX-342).
+/// innermost last.
 pub(super) type CatchParamStack = Vec<(asc_parser::Symbol, Option<A::TypeRef>)>;
 
 /// Directly-nested functions of a body (declarations and expressions),
@@ -20,10 +20,10 @@ pub(super) type CatchParamStack = Vec<(asc_parser::Symbol, Option<A::TypeRef>)>;
 /// so a nested function's `init_scope` counts them. The fourth element
 /// is the enclosing catch-parameter stack (name, declared type),
 /// innermost last, so a closure defined in a handler resolves a
-/// typed catch receiver through the capture stack (FLEX-342).
+/// typed catch receiver through the capture stack.
 ///
 /// Formerly the hand `collect_stmt`/`collect_expr` recursion with
-/// `depth`/`extra` threaded as parameters; now a `Visit` (FLEX-291 S1)
+/// `depth`/`extra` threaded as parameters; now a `Visit`
 /// with both as fields, saved/restored at the old parameter boundaries.
 #[expect(
     clippy::too_many_lines,

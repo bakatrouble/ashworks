@@ -1,4 +1,4 @@
-//! FLEX-329 R4 first slice: symbolic `Instr` IR dual-run tests.
+//!  R4 first slice: symbolic `Instr` IR dual-run tests.
 //!
 //! For each leaf case: (1) old path — parse `return <leaf>;` in a
 //! `:*` method, emit through the public emitter, decode with the

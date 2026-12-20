@@ -120,7 +120,7 @@ impl super::super::Emitter<'_> {
         // The reference tracker restores the try body's end depth at
         // the join (a nested `finally`'s phantom survives an outer
         // catch-only), and the `finally` shape leaves one extra slot
-        // (the marker the `lookupswitch` pop never accounts for) per
+        // (the marker the `lookupswitch` pop never accounts) per
         // `finally`, accumulating across nested/sibling `finally`s.
         let body_end_depth = fr.cur_depth;
         fr.asm.bind(l_try_end);
@@ -159,7 +159,7 @@ impl super::super::Emitter<'_> {
             } else {
                 scope_push(fr);
             }
-            // Catch-parameter typeref (FLEX-342): the reference
+            // Catch-parameter typeref: the reference
             // evaluates the catch parameter like any parameter and
             // records its typeref on the slot (`FlowAnalyzer.java`
             // `CatchClauseNode.evaluate` `:2088` ->

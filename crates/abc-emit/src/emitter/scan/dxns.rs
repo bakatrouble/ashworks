@@ -35,7 +35,7 @@ fn is_ctor_def(m: &A::Stmt, class: &str) -> bool {
 }
 
 /// `Visit` form of the former hand `stmt`/`expr` recursion
-/// (FLEX-291 S1); `fn_stack` clones keep the origin function defs.
+/// ; `fn_stack` clones keep the origin function defs.
 struct DxnsScan {
     last: Option<(A::Expr, A::FunctionDef)>,
     fn_stack: Vec<A::FunctionDef>,

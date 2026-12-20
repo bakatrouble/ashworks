@@ -17,7 +17,7 @@ use std::collections::HashSet;
 use super::probes::expr_flags;
 
 /// Flip-state visitor (former hand `walk_stmt`/`scan_expr`/
-/// `process_binding` recursion, FLEX-291 S1): the walk depth becomes
+/// `process_binding` recursion): the walk depth becomes
 /// a field incremented across block/switch boundaries as before.
 struct Flip {
     pre_candidates: Vec<Symbol>,

@@ -24,7 +24,7 @@ fn lexical_normalize(path: &std::path::Path) -> std::path::PathBuf {
 
 /// `DebugFile` operand: the plain source path — absolutized, `.`
 /// components dropped, then cwd-relativized (`./…`) when under the
-/// working directory (FLEX-8 reproducible naming below). The
+/// working directory (reproducible naming below). The
 /// reference `BytecodeEmitter.DebugFile` `;;` / `;<rel>;` splice
 /// (`BytecodeEmitter.java:146-174`) is not reproduced — the recorded
 /// relative path (`_relative_path`, kept in the plumbing) no longer
@@ -43,7 +43,7 @@ pub(super) fn build_debug_file_name(src: Option<&str>, _relative_path: Option<&s
         }
     };
     let abs = lexical_normalize(&abs);
-    // Reproducible builds (FLEX-8): a source under the working
+    // Reproducible builds: a source under the working
     // directory is named relative to it (`./…`), never with the
     // machine's absolute cwd — the same inputs compiled from a
     // different checkout path must yield identical ABC bytes. The

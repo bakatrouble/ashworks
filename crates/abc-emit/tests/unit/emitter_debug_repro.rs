@@ -1,9 +1,9 @@
-//! Reproducible `DebugFile` naming (FLEX-8).
+//! Reproducible `DebugFile` naming.
 
 use abc_core::UnifiedAbc;
 use abc_emit::Emitter;
 
-/// Reproducible builds (FLEX-8): a source under the working
+/// Reproducible builds: a source under the working
 /// directory gets a cwd-relative `DebugFile` (`./…`), never the
 /// machine's absolute checkout path; sources outside the cwd keep
 /// their absolute form (see the `/work/pkg` case above).

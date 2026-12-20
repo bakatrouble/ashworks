@@ -36,7 +36,7 @@ use super::probes::{contains_branch, contains_filter_expr};
 ///
 /// Formerly the hand `walk` recursion with `in_flow`/`leaked` threaded
 /// as parameters; now a `Visit` whose branch arms save/restore the
-/// fields at exactly the old parameter boundaries (FLEX-291 S1).
+/// fields at exactly the old parameter boundaries.
 #[expect(
     clippy::too_many_lines,
     reason = "exhaustive hoisted-var walk mirroring the reference scope collection"
@@ -56,7 +56,7 @@ pub(in crate::emitter) fn collect_hoisted_vars(stmts: &[A::Stmt]) -> Vec<Hoisted
                     // or a repeated `for` initializer) forces the entry default
                     // too: the reference re-marks the slot as needing init.
                     h.force_default = true;
-                    // Slot-global final typeref (FLEX-344): the reference
+                    // Slot-global final typeref: the reference
                     // slot carries the first non-null compatible typeref
                     // (`FlowAnalyzer.java` `VariableBindingNode` slot
                     // creation `:3352`, compatible redeclaration

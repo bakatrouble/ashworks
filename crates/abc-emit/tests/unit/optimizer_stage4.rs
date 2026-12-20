@@ -315,7 +315,7 @@ fn selected_unchanged_output_is_idempotent() {
     assert_eq!(report2.nops_removed, 0);
 }
 
-/// Metrics (recorded in `docs/workflow/optimizer-stage4.md`; this
+/// Metrics (recorded in; this
 /// test only asserts the shrink on the nop/dead-heavy fixture and
 /// prints the numbers for the doc on `--nocapture` runs).
 #[test]

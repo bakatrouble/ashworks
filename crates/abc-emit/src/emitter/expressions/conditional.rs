@@ -78,7 +78,7 @@ impl super::super::Emitter<'_> {
     /// Convert one ternary branch to the common type — skipped when the
     /// branch is itself a ternary of the same type (its own branches
     /// already converted; the reference emits no redundant coercion).
-    /// Plain locals and literals always convert (`c ? x : 1` with `x:int`
+    /// Plain locals and literals always convert (`c ? x: 1` with `x:int`
     /// still emits `getlocal; convert_i`).
     fn convert_branch(&mut self, fr: &mut Frame, branch: &A::Expr, common: &A::TypeRef) {
         // Unwrap a single-element parenthesization so that a parenthesized

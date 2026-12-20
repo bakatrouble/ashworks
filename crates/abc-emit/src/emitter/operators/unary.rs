@@ -107,7 +107,7 @@ impl super::super::Emitter<'_> {
                     {
                         fact.declared.clone()
                     }
-                    // Catch derivation (FLEX-342): inside a handler
+                    // Catch derivation: inside a handler
                     // only the seeded/removed `local_types` entry
                     // counts; slot/captured fallbacks would read the
                     // shadowed binding.

@@ -28,7 +28,7 @@ pub(super) fn collect_act_slots(params: &[A::Param], body: &[A::Stmt]) -> Vec<Ac
         bindings: &[A::VarBinding],
     ) {
         for b in bindings {
-            // Slot-global final typeref (FLEX-344): an existing slot
+            // Slot-global final typeref: an existing slot
             // (var, for/for-in, or parameter) whose typeref is absent
             // or `*` adopts the first later non-`*` typeref, mirroring
             // the reference slot model (`FlowAnalyzer.java:3352`

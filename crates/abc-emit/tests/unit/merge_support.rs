@@ -4,7 +4,7 @@
 //! Ruffle AVM2 reader plus our own byte-exact round-trip.
 //!
 //! Trimmed copy of `crates/abc-core/tests/unit/merge_support.rs`
-//! (FLEX-288 split): only the builders this suite's
+//! (split): only the builders this suite's
 //! `merge_peephole` / `probe_decimal` tests use. Keep the shared
 //! builders in sync by hand.
 

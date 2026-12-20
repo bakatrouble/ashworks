@@ -1,4 +1,4 @@
-//! Dual-run proof for receiver ident facts (FLEX-341 S1,
+//! Dual-run proof for receiver ident facts (
 //! evidence only): every traced emitter receiver lookup
 //! (`receiver_declared_type`, `receiver_is_function`,
 //! `branch_type_name` ident arm) must equal the semantics
@@ -188,7 +188,7 @@ fn untyped_redeclare() {
 
 #[test]
 fn untyped_first_redeclare() {
-    // FLEX-344: uses before/between the declarations read the
+    // uses before/between the declarations read the
     // slot-global final typeref in facts and derivation alike.
     dual_run(
         "package p { public class T { public function m():void {\n\
@@ -260,7 +260,7 @@ fn catch_receiver() {
 
 #[test]
 fn catch_shadow_receiver() {
-    // FLEX-342: an untyped catch parameter shadows the same-name
+    // an untyped catch parameter shadows the same-name
     // local's type inside the handler (both layers agree).
     dual_run(
         "package p { public class T { public function m():void {\n\

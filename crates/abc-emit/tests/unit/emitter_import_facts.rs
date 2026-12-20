@@ -1,4 +1,4 @@
-//! Dual-run proof for facts-driven import tables (FLEX-330, R5
+//! Dual-run proof for facts-driven import tables (R5
 //! imports slice): emission with the semantics lowering's import
 //! facts must be byte-identical to the AST-scan fallback, across
 //! packaged, absorbed, statements-only, multi-package and

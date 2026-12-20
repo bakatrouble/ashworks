@@ -207,7 +207,7 @@ pub(super) fn read_texts(work: &Path) -> Vec<(String, String)> {
     out
 }
 
-/// Defined/referenced censuses of one program, from semantics facts (FLEX-341).
+/// Defined/referenced censuses of one program, from semantics facts.
 fn program_censuses(
     prog: &asc_parser::ast::Program,
 ) -> (Vec<flex_ids::QName>, HashSet<flex_ids::QName>) {

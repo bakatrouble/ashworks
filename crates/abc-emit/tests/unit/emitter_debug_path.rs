@@ -1,6 +1,6 @@
 //! `DebugFile` operand shape: the plain source path for every
 //! source-name shape (absolute pass-through outside the cwd,
-//! relative sources absolutized then cwd-relativized per FLEX-8,
+//! relative sources absolutized then cwd-relativized ,
 //! `.` components dropped) — never a `;`-spliced reconstruction,
 //! with or without a recorded source-relative directory.
 
@@ -51,7 +51,7 @@ fn debug_file_operand_is_plain_absolutized_path() {
         "/work/pkg/Widget.as"
     );
     // Relative sources absolutize against the current directory,
-    // drop `.` components, then cwd-relativize (FLEX-8).
+    // drop `.` components, then cwd-relativize.
     let expected = "./pkg/Widget.as";
     assert_eq!(debug_file_operand("pkg/Widget.as", Some("pkg")), expected);
     assert_eq!(debug_file_operand("./pkg/./Widget.as", None), expected);

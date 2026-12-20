@@ -9,7 +9,7 @@ use asc_parser::ast as A;
 use asc_semantics::typed::{IdentSite, IdentUse};
 
 /// Which receiver lookup produced a [`RecvLookup`] (test-only
-/// dual-run trace, FLEX-341 S1).
+/// dual-run trace).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RecvKind {
     /// `receiver_declared_type` result (normalized qualified print;
@@ -49,7 +49,7 @@ impl super::Emitter<'_> {
 
     /// Supply the per-point ident facts of the next single-program
     /// emission (see [`Emitter::set_import_facts`]): the lowering's
-    /// `ident_uses` for exactly that program (FLEX-341 S2). Receiver
+    /// `ident_uses` for exactly that program. Receiver
     /// lookups consult them by node id when present; absent facts
     /// (or unnumbered nodes, whose shared id 0 never keys) keep the
     /// existing derivation.
@@ -232,11 +232,11 @@ impl super::Emitter<'_> {
         let A::ExprKind::Ident(id) = &base.kind else {
             return None;
         };
-        // Ident facts first (FLEX-341 S2): a recorded declared type
+        // Ident facts first: a recorded declared type
         // is the emitter's own derivation by construction; absent
         // facts keep the derivation below (incl. its member and
         // library fallbacks). A catch-site fact is authoritative
-        // (FLEX-342): the catch parameter shadows same-name locals
+        //: the catch parameter shadows same-name locals
         // for the handler body, so an untyped catch never falls
         // through to the shadowed binding's type.
         let catch_declared = self

@@ -1,5 +1,5 @@
 //! Empty-block predicate for the try-activation trigger
-//! (split from `scan/mod.rs` for the line cap; FLEX-291 S1).
+//! (split from `scan/mod.rs` for the line cap;).
 
 use asc_parser::ast as A;
 use asc_parser::visit::Visit;

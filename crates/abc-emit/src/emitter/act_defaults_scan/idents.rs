@@ -1,5 +1,5 @@
 //! Declared-identifier collectors for the filter-touch scan (split
-//! from `filter.rs` for the line cap; FLEX-291 S1).
+//! from `filter.rs` for the line cap;).
 
 use asc_parser::Symbol;
 use asc_parser::ast as A;

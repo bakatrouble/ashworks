@@ -1,5 +1,4 @@
-//! Symbolic instruction IR (R4 first slice, FLEX-329; see
-//! `docs/workflow/rascal-vs-flex-architecture.md` section 10, item R4).
+//! Symbolic instruction IR.
 //!
 //! Rascal's codegen emits a symbolic action list and encodes it in a
 //! separate pass (`as2_codegen.rs`, `swf.rs` `ActionEncoder` in

@@ -10,7 +10,7 @@ use std::collections::HashSet;
 /// flags those slots `needsInit` (`usedBeforeInitialized`).
 ///
 /// Formerly the hand `walk_stmts`/`walk_stmt`/`walk_expr` recursion
-/// (FLEX-291 S1): `declared`/`init`/`out` are visitor fields and
+///: `declared`/`init`/`out` are visitor fields and
 /// statement lists walk in `(stmt_span, index)` order exactly as the
 /// hand `walk_stmts` sorted them.
 #[expect(

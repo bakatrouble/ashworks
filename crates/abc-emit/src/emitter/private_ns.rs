@@ -10,7 +10,7 @@ impl super::Emitter<'_> {
     /// so only the unoptimized ABC size observes the string. The rank
     /// is driver-supplied verbatim ([`Emitter::set_file_private_rank`]:
     /// the unit's index in sorted source-name order, see
-    /// `docs/workflow/file-private-namespaces.md`); emission without a
+    ///); emission without a
     /// driver rank defaults to `0`.
     pub(super) fn file_private_ns(&mut self) -> u32 {
         if let Some(ns) = self.file_private_ns {

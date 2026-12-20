@@ -20,7 +20,7 @@ pub(super) use use_before_decl::use_before_decl_names;
 ///
 /// Formerly the hand `refs_stmts`/`refs_expr`/`refs_headers` recursion
 /// with a `collect` flag and a fresh accumulator per `try` region;
-/// now a `Visit` (FLEX-291 S1): `collect` is a field flipped inside
+/// now a `Visit`: `collect` is a field flipped inside
 /// try regions, and the per-region accumulators are a stack (each
 /// region's set merges declared-filtered into its parent on exit,
 /// exactly as the hand walk extended the caller's `out`).

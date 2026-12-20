@@ -26,7 +26,7 @@ pub(super) fn captured_var_names(body: &[A::Stmt], declared: &HashSet<Symbol>) -
 const CAP_INSIDE: &str = "\0cap-inside";
 
 /// `Visit` form of the former hand `cap_stmts`/`cap_expr` recursion
-/// (FLEX-291 S1): the shadow set threaded through the old signatures
+///: the shadow set threaded through the old signatures
 /// is a stack (cloned+extended per nested function, popped on exit).
 struct CaptureScan<'a> {
     declared: &'a HashSet<Symbol>,

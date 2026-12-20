@@ -1,4 +1,4 @@
-//! Instance-initializer block ordering (FLEX-28 gap 6):
+//! Instance-initializer block ordering (gap 6):
 //! bare class-body blocks are static initializers evaluated in
 //! `$cinit` (`CodeGenerator.java:4443-4446` evaluates
 //! `node.statements` at class creation), and every class of a

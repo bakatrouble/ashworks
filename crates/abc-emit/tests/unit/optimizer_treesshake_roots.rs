@@ -1,6 +1,6 @@
 //! Stage 5b tree-shaking root-supply tests: reported API
 //! (`TreeShakeRoots` states) and the PostLink-merged dance
-//! shape. See `docs/workflow/optimizer-stage5b.md`; the
+//! shape. See; the
 //! reachability/hazard core tests live in
 //! `optimizer_treesshake.rs`.
 

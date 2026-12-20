@@ -30,7 +30,7 @@
 //!
 //! Formerly the hand `walk_stmt`/`walk_expr`/`walk_function`
 //! recursion threading the sticky flag as return values; now a
-//! `Visit` (FLEX-291 S1) with the flag as a field — nested-function
+//! `Visit`  with the flag as a field — nested-function
 //! visits save/restore it (result dropped), top-level function
 //! visits let it propagate, exactly as the hand walk decided.
 

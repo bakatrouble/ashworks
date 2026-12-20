@@ -168,7 +168,7 @@ impl super::Emitter<'_> {
         self.dynamic_classes.clear();
         self.namespace_values.clear();
         self.class_ns_defs.clear();
-        // Facts arm (FLEX-330 classes, FLEX-341 namespaces): class
+        // Facts arm (classes, namespaces): class
         // tables from the semantics index; namespace side tables
         // from namespace facts when supplied (their class-body
         // rows ride on the class facts), else the AST scan. The

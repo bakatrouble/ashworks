@@ -59,7 +59,7 @@ impl super::super::Emitter<'_> {
                 // in `local_types`). Activation-slot targets store
                 // straight to the slot (scope pushed by the caller).
                 // Typed/untyped local conversion (fact-first via
-                // `convert_local`, FLEX-341 S3); activation-slot
+                // `convert_local`); activation-slot
                 // targets store straight to the slot (scope pushed
                 // by the caller).
                 self.convert_local(fr, e);

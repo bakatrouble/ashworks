@@ -101,7 +101,7 @@ fn good_lookupswitch_stacked_cases() {
 
 #[test]
 fn good_catch_handler() {
-    // try: pushbyte 1; throw   handler: newcatch 0 (exception index); pop; returnvoid
+    // try: pushbyte 1; throw handler: newcatch 0 (exception index); pop; returnvoid
     let mut b = body(vec![0x24, 1, 0x03, 0x5a, 0, 0x29, 0x47], 2, 1);
     b.exceptions = vec![ExceptionEntry {
         from: 0,

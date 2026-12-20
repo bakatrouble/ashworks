@@ -130,7 +130,7 @@ impl super::Emitter<'_> {
 
     /// Convert the stack top for a store into a typed local (no-op for
     /// untyped/dynamic locals and unknown names). Ident facts first
-    /// for local-site targets (FLEX-341 S3); derivation otherwise.
+    /// for local-site targets; derivation otherwise.
     pub(super) fn convert_local(&mut self, fr: &mut Frame, target: &A::Expr) {
         let A::ExprKind::Ident(name) = &target.kind else {
             return;

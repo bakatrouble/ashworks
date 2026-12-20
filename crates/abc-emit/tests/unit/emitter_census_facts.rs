@@ -1,4 +1,4 @@
-//! Facts-driven name censuses (FLEX-341, section 4):
+//! Facts-driven name censuses:
 //! `defined_classes_from_facts` and `Lowering::referenced` against
 //! hand-derived expectations over packaged, outside-package,
 //! duplicate, qualified, trace-call and closure shapes. The

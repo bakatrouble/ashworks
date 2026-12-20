@@ -22,8 +22,7 @@
 //! Int/Uint/Double`), so classification is asserted there, plus
 //! pool placement for literals too large for the ladders.
 //! `decimalValue()` / ES4 decimal constants and `NaN` literal text
-//! (`"NaN"` toString) have no Rust counterpart — recorded in
-//! `docs/workflow/probe-adaptation.md`.
+//! (`"NaN"` toString) have no Rust counterpart.
 
 use swf::avm2::types::DefaultValue;
 

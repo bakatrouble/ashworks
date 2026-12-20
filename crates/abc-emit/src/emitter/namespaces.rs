@@ -182,7 +182,7 @@ impl<'a> super::Emitter<'a> {
 
     /// File-private namespace rank for this unit: its index in the
     /// driver's sorted source-name order (see
-    /// `docs/workflow/file-private-namespaces.md`). Used verbatim in
+    ///). Used verbatim in
     /// the `<basename>$<rank>` namespace name; `None` (standalone
     /// emission) keeps `0`.
     pub fn set_file_private_rank(&mut self, rank: Option<u32>) {

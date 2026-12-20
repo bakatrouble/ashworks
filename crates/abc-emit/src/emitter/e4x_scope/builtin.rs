@@ -182,7 +182,7 @@ impl super::super::Emitter<'_> {
         const INT_METHODS: [&str; 3] = ["toLocaleString", "toString", "valueOf"];
         // Static members on the builtin classes themselves
         // (`String.fromCharCode(…)`): the receiver is the class value.
-        // Typed-bound receivers (ident facts first, FLEX-341 S3)
+        // Typed-bound receivers (ident facts first)
         // are values, never the class.
         let typed_bound = match self.fact_local_type(base) {
             Some(declared) => declared.is_some(),

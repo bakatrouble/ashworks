@@ -29,7 +29,7 @@ pub struct ClassCensus {
 }
 
 /// Package-level classes/interfaces a program defines, from
-/// semantics class facts (FLEX-341, censuses slice): the
+/// semantics class facts (censuses slice): the
 /// package-scoped subset of the facts, in fact order. Replaces the
 /// former AST-walk `refs::defined_classes`.
 #[must_use]
@@ -41,7 +41,7 @@ pub fn defined_classes_from_facts(facts: &[ClassFact]) -> Vec<flex_ids::QName> {
         .collect()
 }
 
-/// Census rows from semantics class facts (FLEX-330, R5
+/// Census rows from semantics class facts (R5
 /// cross_refs slice): packaged definitions only
 /// (outside-`package` definitions never enter the cross-unit
 /// census), in fact order. Replaces the former AST-walk census.

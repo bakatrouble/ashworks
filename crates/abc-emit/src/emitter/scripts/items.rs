@@ -57,12 +57,12 @@ impl super::super::Emitter<'_> {
         (chain_mns, base_mn)
     }
 
-    /// Seed script-var typerefs into the `$init` frame (FLEX-343):
+    /// Seed script-var typerefs into the `$init` frame:
     /// the reference evaluates script-level vars through the same
     /// `VariableBindingNode` slot path as any var
     /// (`FlowAnalyzer.java:3180`), so typed script-var receivers
     /// resolve statically. First non-`*` typeref per name wins
-    /// (slot-global, FLEX-344); `emit_script_var` overwrites at
+    /// (slot-global); `emit_script_var` overwrites at
     /// each declaration point like `gen_var_decl`.
     pub(super) fn seed_script_var_types(frame: &mut Frame, items: &[A::Stmt]) {
         for stmt in items {
@@ -110,7 +110,7 @@ impl super::super::Emitter<'_> {
                 metadata: None,
             });
             *slot_id += 1;
-            // Declaration-point typeref (FLEX-343), mirroring
+            // Declaration-point typeref, mirroring
             // `gen_var_decl`: a non-`*` annotation overwrites the
             // entry-seeded type for later `$init` uses.
             if let Some(ty) = &b.ty

@@ -124,7 +124,7 @@ impl super::super::Emitter<'_> {
         let simple = |base: &str| Some(A::TypeRef::simple(base.to_string(), span));
         // Typed-bound callee (a typed local/param value, never a
         // conversion): ident facts first for local-site facts
-        // (FLEX-341 S3), frame table otherwise.
+        // , frame table otherwise.
         let typed_bound = match self.fact_local_type(callee) {
             Some(declared) => declared.is_some(),
             None => matches!(&callee.kind, A::ExprKind::Ident(n) if fr.local_types.contains_key(n)),

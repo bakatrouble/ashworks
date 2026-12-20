@@ -185,7 +185,7 @@ impl super::super::Emitter<'_> {
             if fr.locals.contains_key(&h.name) {
                 // Already bound (parameter): the register exists, but
                 // an untyped parameter slot still adopts the first
-                // typed redeclaration's typeref (FLEX-344 slot-global
+                // typed redeclaration's typeref (slot-global
                 // final typeref), so seed it when the parameter pass
                 // left no type behind.
                 if !fr.local_types.contains_key(&h.name)
