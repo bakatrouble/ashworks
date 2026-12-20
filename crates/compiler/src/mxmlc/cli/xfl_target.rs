@@ -94,24 +94,12 @@ fn publish_movie_config(
     }
 }
 
-/// Remap every symbol's `DefineSprite` id in place, from
-/// the synthetic root id 101 (document id 0 stays fixed).
-fn remap_sprite_ids(tags: &mut Vec<swf::Tag<'_>>) -> HashMap<u16, u16> {
-    let mut remap = HashMap::new();
-    for (index, id) in ash_xfl_compile::defined_sprite_ids(tags)
-        .into_iter()
-        .enumerate()
-    {
-        remap.insert(id, 101 + u16::try_from(index).unwrap_or(u16::MAX));
-    }
-    for tag in tags {
-        if let swf::Tag::DefineSprite(sprite) = tag
-            && let Some(new_id) = remap.get(&sprite.id)
-        {
-            sprite.id = *new_id;
-        }
-    }
-    remap
+/// Renumber every character id coherently (sprites dense from
+/// the synthetic root id 101, displaced non-sprites above the
+/// sprite range; document id 0 stays fixed) and rewrite every
+/// reference through the same map. See `xfl_renumber`.
+fn renumber_tag_ids(tags: &mut Vec<swf::Tag<'_>>) -> Option<HashMap<u16, u16>> {
+    super::xfl_renumber::renumber_tags(tags)
 }
 
 /// Authored AS3Strict override from the publish profile:
@@ -268,10 +256,14 @@ pub(crate) fn compile_xfl_target(
         return ExitCode::from(1);
     };
 
-    // Java's generated ids are not stable across packages; remap every
-    // symbol's `DefineSprite` id and its registration record identically,
-    // starting at the synthetic root id 101 (document id 0 stays fixed).
-    let remap = remap_sprite_ids(&mut tags);
+    // Java's generated ids are not stable across packages; renumber
+    // every character id coherently (sprites dense from the synthetic
+    // root id 101, all references rewritten identically; document
+    // id 0 stays fixed). Overflow gates instead of colliding.
+    let Some(remap) = renumber_tag_ids(&mut tags) else {
+        let _ = writeln!(stderr, "{target}: Error: XFL character id space overflow");
+        return ExitCode::from(1);
+    };
     let records = ash_xfl_compile::remap_registration_records(
         &ash_xfl_compile::registration_records(&tags, &classes),
         |id| remap.get(&id).copied().unwrap_or(id),
