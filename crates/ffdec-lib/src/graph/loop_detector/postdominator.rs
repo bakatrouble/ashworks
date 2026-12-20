@@ -128,10 +128,29 @@ fn compute_post_dominators(successors: &Successors) -> (Vec<PartBitSet>, Vec<Vec
         }
     }
 
+    // Version stamps skip nodes whose successors are
+    // unchanged since their last computation: `updated`
+    // is a pure function of the successor sets, so a
+    // skip reproduces the Java sweep's no-change visit
+    // exactly (same sets read, same update moments).
+    let mut versions = vec![0u64; parts_len];
+    let mut computed: Vec<Vec<u64>> = next_indices
+        .iter()
+        .map(|nexts| vec![u64::MAX; nexts.len()])
+        .collect();
+
     loop {
         let mut changed = false;
         for i in 0..parts_len {
             let next = &next_indices[i];
+            if next
+                .iter()
+                .zip(computed[i].iter())
+                .all(|(succ, seen)| versions[*succ] == *seen)
+            {
+                continue;
+            }
+            computed[i] = next.iter().map(|succ| versions[*succ]).collect();
             let mut updated = PartBitSet::new();
             if let Some(first) = next.first() {
                 updated.clone_from(&post_dominators[*first]);
@@ -141,6 +160,7 @@ fn compute_post_dominators(successors: &Successors) -> (Vec<PartBitSet>, Vec<Vec
             }
             updated.set(i);
             if updated != post_dominators[i] {
+                versions[i] += 1;
                 let mut order = vec![i];
                 if let Some(first) = next.first() {
                     for candidate in post_dominator_order[*first].clone() {
