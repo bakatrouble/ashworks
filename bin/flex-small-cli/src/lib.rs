@@ -1,7 +1,6 @@
 //! `flex-small-cli`: thin mains for the small legacy tools
-//! (`digest`, `fontswf`, `swcdepends`) extracted in FLEX-302
-//! (cli C1; see `docs/workflow/arch-review-cli.md` sections
-//! 3.3/3.4/3.7 and the `flex-fmt-cli` precedent).
+//! (`digest`, `fontswf`, `swcdepends`), following the
+//! `flex-fmt-cli` precedent.
 //!
 //! The tool logic lives in the `flex-digest`, `flex-fontswf`
 //! and `flex-swc-deps` library crates on the shared
@@ -13,7 +12,7 @@
 //! in-process bundle compile still runs the legacy `compc`
 //! pipeline, so its binary stays in `flex-sdk-cli` as a thin
 //! adapter over the `flex-copylocale` library until the
-//! `compc` kit port (cli C4').
+//! `compc` kit port.
 
 use flex_cli_kit::{ExitCode, Invocation};
 
@@ -38,11 +37,11 @@ pub fn run_swcdepends(inv: &mut Invocation<'_>) -> ExitCode {
     code
 }
 
-/// S0 measurement hook (design section 6): with
+/// Interner-stats hook: with
 /// `FLEX_IDS_STATS` set in the environment, print the
 /// process-wide `flex-ids` interner footprint to `err`.
 /// This mirrors the hook `flex-sdk-cli`'s dispatch applied
-/// to every tool before the FLEX-302 extraction; unset
+/// to every tool before the extraction; unset
 /// (the norm), it prints nothing and compiled behavior is
 /// unchanged.
 fn report_ids_stats(err: &mut dyn std::io::Write) {

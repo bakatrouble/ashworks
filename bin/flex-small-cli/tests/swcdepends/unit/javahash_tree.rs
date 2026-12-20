@@ -1,5 +1,5 @@
 //! Java 8 bin treeification in the `swcdepends` `JavaHashMap`
-//! simulation (FLEX-32 follow-up): treeify on the 9th insertion
+//! simulation: treeify on the 9th insertion
 //! into an 8-node bin at capacity >= 64 (resize instead below),
 //! linked-order tree iteration with root splices, structural
 //! untreeify on removal, <= 6 untreeify on resize split.

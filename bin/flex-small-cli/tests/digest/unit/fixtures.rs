@@ -115,7 +115,7 @@ pub fn write_rsl(dir: &Path) -> PathBuf {
 }
 
 /// The release SDK `digest` launcher, when present in this
-/// environment (shared locator, FLEX-268: `$FLEX_HOME`, else
+/// environment (shared locator, `$FLEX_HOME`, else
 /// `$HOME/Applications/apache-flex-sdk-4.16.1-bin`).
 #[must_use]
 pub fn reference_tool() -> Option<PathBuf> {
@@ -151,7 +151,7 @@ pub fn try_read_entries(path: &Path) -> Option<Vec<EntrySnap>> {
 /// millisecond field at wall-clock time (Java runs differ in those
 /// digits — proven by back-to-back reference runs) and converts
 /// through the local zone; the port converts DOS as UTC for
-/// reproducibility (FLEX-8), shifting the value by the zone
+/// reproducibility, shifting the value by the zone
 /// offset. Everything else compares raw.
 #[must_use]
 pub fn mask_file_mods(catalog: &str) -> String {

@@ -2,7 +2,7 @@
 //! fixtures (Roboto TTF/glyf, Lato OTF/CFF). Oracle for the
 //! parse assertions: the `swf` reader plus the consumer lookup
 //! rule of `MovieTranscoder.extractDefineFont` (tag name =
-//! alias, bold/italic flags) — see `docs/workflow/fontswf.md`.
+//! alias, bold/italic flags) — .
 
 use std::path::PathBuf;
 

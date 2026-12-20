@@ -109,7 +109,7 @@ pub fn catalog_with(scripts_xml: &str) -> String {
 }
 
 /// The reference `bin/swcdepends` launcher, when present
-/// (shared locator, FLEX-268: `$FLEX_HOME`, else
+/// (shared locator, `$FLEX_HOME`, else
 /// `$HOME/Applications/apache-flex-sdk-4.16.1-bin`).
 #[must_use]
 pub fn reference_tool() -> Option<PathBuf> {
@@ -176,7 +176,7 @@ pub fn compare(args: &[&str], cwd: &Path) -> bool {
 }
 
 /// [`compare`] over a fixed-fixture arg loop on a dynamic work queue
-/// (scoped threads, FLEX-311): each compare spawns the reference JVM
+/// (scoped threads): each compare spawns the reference JVM
 /// plus the port binary, so a sequential loop is wall-bound on JVM
 /// startup. Results come back in arg order; callers assert in order
 /// exactly as the serial loop did. Only for loops whose fixture is
@@ -214,7 +214,7 @@ pub fn compare_all(arg_sets: &[Vec<&str>], cwd: &Path) -> Vec<bool> {
 
 /// Like [`compare`], but `None` when the reference was absent
 /// (skipped): dependent side-effect asserts must not run then
-/// (FLEX-268: `golden_project_config_and_dirs` asserted the
+/// (`golden_project_config_and_dirs` asserted the
 /// generated dir after a skipped compare).
 #[must_use]
 pub fn compare_ran(args: &[&str], cwd: &Path) -> Option<bool> {

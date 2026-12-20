@@ -172,7 +172,7 @@ fn sort_element_runs(lines: &[&str]) -> Vec<String> {
     out
 }
 
-/// Catalog mask (FLEX-32 genco respell): Java-spelled and
+/// Catalog mask (genco respell): Java-spelled and
 /// genco-spelled catalogs mask equal; a content change (here a
 /// renamed def) still differs.
 #[test]

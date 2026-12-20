@@ -230,7 +230,7 @@ fn golden_project_config_and_dirs() {
     .expect("foo-config");
     // Side-effect asserts below depend on a real reference+port
     // run: when the reference is absent the compare skips (None)
-    // and the whole dependent block skips too (FLEX-268).
+    // and the whole dependent block skips too.
     let compared = compare_ran(
         &[
             "-load-config=empty.xml",

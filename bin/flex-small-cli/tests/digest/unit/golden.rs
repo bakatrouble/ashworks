@@ -265,7 +265,7 @@ fn golden_readonly_zip_clean_diagnostic() {
     }
     assert_eq!(outcomes[0].code, outcomes[1].code);
     assert_eq!(outcomes[0].stdout, outcomes[1].stdout);
-    // Intentional divergence (FLEX-107 S1): the reference prints a
+    // Intentional divergence: the reference prints a
     // JDK stack trace for the tmp-open failure; ours prints one
     // clean line naming the tmp path. Exit code and stdout stay
     // identical; only the stderr text shape changed.
