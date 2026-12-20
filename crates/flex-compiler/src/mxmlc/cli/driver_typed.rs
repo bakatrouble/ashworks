@@ -1,5 +1,5 @@
-//! Typed-entry driver seam (FLEX-304): the post-parse path minus
-//! argv parsing (see `docs/workflow/compile-api-spike.md` §3).
+//! Typed-entry driver seam: the post-parse path minus
+//! argv parsing.
 
 use std::process::ExitCode;
 

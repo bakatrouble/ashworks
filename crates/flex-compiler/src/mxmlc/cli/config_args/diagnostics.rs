@@ -16,13 +16,13 @@ use flex_config_derive::FlexConfig;
 #[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]
 pub struct DiagnosticsExtras {
     /// Check only (port-only): full diagnostics, no SWF/link/output
-    /// writes (see `docs/workflow/check-mode.md`).
+    /// writes.
     #[flex(compat = "check", value_name = "bool")]
     pub check: Option<bool>,
 
     /// Watch mode (port-only `--watch`): compile once, then poll the
     /// watched inputs and recompile on change until interrupted
-    /// (see `docs/workflow/incremental.md`, "Watch mode").
+    /// ("Watch mode").
     #[flex(compat = "watch", value_name = "bool")]
     pub watch: Option<bool>,
 

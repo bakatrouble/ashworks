@@ -320,7 +320,7 @@ fn properties_bundles_compile_through_i18n_slot() {
     // not compiled in — the reference behaves the same (binary SDK: same
     // input shape compiles clean with no `core_properties` script in the
     // link report). Referenced bundles (`[ResourceBundle("core")]`) are a
-    // separate linkage gap, tracked as a blocker in `docs/workflow/e2e-status.md`.
+    // separate linkage gap, tracked as a blocker.
     let xml = std::fs::read_to_string(report).expect("link-report written");
     assert!(!xml.contains("en_US$core_properties"), "{xml}");
 }

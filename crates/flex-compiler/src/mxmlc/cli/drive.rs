@@ -104,7 +104,7 @@ pub(crate) fn run_driver(
     );
     let swc_adapter = SwcAdapter::new();
     let mut symbols = symbols;
-    // Persistent per-unit cache (slice 1): opt-in via
+    // Persistent per-unit cache: opt-in via
     // `--incremental-cache-dir`; `None` keeps the clean pipeline.
     let (cache_dir, cache_options) = super::cache_wire::cache_settings(
         request,
@@ -339,7 +339,7 @@ fn map_driver_error(
     // excerpts + carets first, then each import as its own
     // `Definition ... could not be found.` error (exit == count).
     // Excerpts for non-target files (sibling sources the failing unit
-    // pulled in) are read off disk relative to the invocation
+    // pulled) are read off disk relative to the invocation
     // directory, falling back to the target's own directory.
     let file_text = |path: &str| -> Option<String> {
         if path == target {

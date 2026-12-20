@@ -1,4 +1,4 @@
-//! Semantic differential tests (FLEX-22): every case under
+//! Semantic differential tests: every case under
 //! `tests/fixtures/ruffle-semantic/cases/<stem>/` (`Main.as` plus any
 //! sibling sources and an `expected.txt` trace file) is compiled with
 //! both the reference binary SDK `mxmlc` and this port's `mxmlc`
@@ -15,11 +15,11 @@
 //! selected binary is headless-capable (explicit
 //! `RUFFLE_HEADLESS`/`FLEXSDK_RUFFLE_HEADLESS`, else a `--help`
 //! probe — see `crate::ruffle_harness`) it runs display-less (no
-//! Xvfb; see `docs/workflow/ruffle-headless.md`); otherwise, when
+//! Xvfb;); otherwise, when
 //! no `DISPLAY` is set the harness spawns its own Xvfb (never
 //! `:99`-`:106`, killed by PID at test end) and a caller-provided
 //! `DISPLAY` is used as-is. See
-//! `docs/workflow/ruffle-semantic-tests.md`.
+//! .
 
 mod player;
 

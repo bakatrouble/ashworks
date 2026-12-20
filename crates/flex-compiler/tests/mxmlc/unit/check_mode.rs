@@ -1,7 +1,7 @@
 //! `--check` parity tests: same-dir normal vs check runs through
 //! [`flex_compiler::mxmlc::cli::run`]. Errors match stdout/stderr/exit exactly;
 //! successes match stderr/exit modulo the output-progress line.
-//! See `docs/workflow/check-mode.md` for exceptions.
+//! See for exceptions.
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;

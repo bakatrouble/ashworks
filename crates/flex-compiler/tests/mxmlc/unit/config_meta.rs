@@ -34,7 +34,7 @@ fn metadata_ids_equal_command_arg_ids() {
     assert_eq!(metadata.len(), all_ids.len());
 }
 
-// FLEX-310 phase 0: derive-emitted OptionDef rows must agree
+//  phase 0: derive-emitted OptionDef rows must agree
 // with FieldMeta on every shared fact, in the same order.
 #[test]
 fn option_defs_agree_with_all_metadata() {
@@ -131,7 +131,7 @@ fn only_flexlib_claims_env() {
 #[test]
 fn compat_command_carries_java_spellings() {
     let command = MxmlcArgs::compat_command();
-    // Collapsed pairs (FLEX-161) carry one spelling as the long and
+    // Collapsed pairs carry one spelling as the long and
     // the leaf as a clap alias; accept either surface.
     let mut spellings: BTreeSet<String> = BTreeSet::new();
     for arg in command.get_arguments() {

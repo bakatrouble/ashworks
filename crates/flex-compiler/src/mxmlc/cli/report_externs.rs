@@ -8,7 +8,7 @@ use std::collections::HashSet;
 /// Reference `Optimizer.optimize(bytes).size()` for one script: the
 /// frame merge of a single input (debug info and all metadata stripped,
 /// peephole on — mirroring `macromedia.abc.Optimizer.optimize`, which the
-/// link report sizes with). Falls back to the raw length when the input
+/// link report sizes). Falls back to the raw length when the input
 /// is not mergeable (empty stubs never reach here).
 pub(crate) fn optimized_size(abc: &[u8]) -> u64 {
     if abc.is_empty() {

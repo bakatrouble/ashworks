@@ -1,7 +1,7 @@
-//! `--watch` lifecycle tests for `compc` (slice 2): initial
+//! `--watch` lifecycle tests for `compc`: initial
 //! parity with a non-watch run, rebuild on source edits, idle
 //! stability, broken-edit recovery, interrupt exit codes, and
-//! `-directory` mode. Contract: `docs/workflow/incremental.md`,
+//! `-directory` mode. Contract: ,
 //! "Watch mode".
 
 use std::process::Command;
@@ -262,7 +262,7 @@ fn directory_mode_rebuilds_and_stays_idle() {
     assert_eq!(status.code(), Some(0), "SIGINT exits 0 after good rebuild");
 }
 
-/// Watch slice 4 refresh: root sources are re-seeded at each
+/// Watch refresh: root sources are re-seeded at each
 /// baseline refresh. A new `-include-sources` member created in a
 /// tree outside the scanned source-paths joins the build (and
 /// the watched files) after the rebuild its sibling edit causes;

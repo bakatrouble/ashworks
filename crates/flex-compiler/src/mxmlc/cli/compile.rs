@@ -38,10 +38,10 @@ pub(crate) struct CompileRequest<'a> {
     /// Per-invocation shared immutable loads (multi-target mode);
     /// `None` keeps the legacy per-compile loads untouched.
     pub(crate) shared: Option<&'a std::sync::Mutex<super::shared_loads::SharedLoads>>,
-    /// Typed-entry in-memory artifact capture (FLEX-316);
+    /// Typed-entry in-memory artifact capture;
     /// `None` = legacy disk writes (argv entries, watch mode).
     pub(crate) sink: Option<&'a crate::compile_api::ArtifactSink>,
-    /// Unsaved-buffer overlays by path (FLEX-316 slice 3);
+    /// Unsaved-buffer overlays by path;
     /// `None` = every source reads from disk (argv/watch paths).
     pub(crate) overlays: Option<&'a std::collections::BTreeMap<std::path::PathBuf, String>>,
 }
@@ -65,7 +65,7 @@ pub(crate) fn compile_target(
         return ExitCode::from(1);
     };
 
-    // Unsaved-buffer overlay for the target itself (slice 3):
+    // Unsaved-buffer overlay for the target itself:
     // the buffer text stands in for the disk read; the driver
     // applies the same map to every other file-backed source.
     let overlaid = request

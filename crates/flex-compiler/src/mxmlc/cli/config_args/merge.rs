@@ -2,7 +2,7 @@
 //! defaults < `flex-config.xml` < TOML < env < CLI. defaults <
 //! file < CLI is the existing `flex-config` order
 //! (`FlexConfig::resolve`); file < TOML < CLI is the existing
-//! `flex.toml` project order (`docs/workflow/toml-project.md`); env
+//! `flex.toml` project order; env
 //! sits between TOML and CLI (today only `FLEX_HOME` for `flexlib`).
 //! Per-group merge/env methods are derive-generated; this module
 //! composes them over the concrete `MxmlcArgs` groups (which is why
@@ -15,7 +15,7 @@ use super::mxmlc_args::MxmlcArgs;
 
 /// Layer `upper` over `base` in place, group by group (each group's
 /// merge is derive-generated: lists concatenate/unions — except the
-/// `locale` fields, which replace like Java plain layers, FLEX-163 —
+/// `locale` fields, which replace like Java plain layers, —
 /// scalars replace when set, bool flags OR; `file_specs` replaces
 /// when the upper layer names any).
 pub fn merge_over(base: &mut MxmlcArgs, upper: &MxmlcArgs) {

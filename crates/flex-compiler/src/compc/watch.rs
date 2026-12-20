@@ -1,5 +1,5 @@
-//! Port-only `--watch` mode for library builds (FLEX-4 watch
-//! slice 2; contract in `docs/workflow/incremental.md`, "Watch
+//! Port-only `--watch` mode for library builds (watch
+//! ; contract in , "Watch
 //! mode"). Same contract family as `mxmlc` watch, over the
 //! shared `flex_driver::watch` polling engine: iteration 1
 //! is a normal run, rebuilds print only what one compile prints
@@ -99,7 +99,7 @@ pub(crate) fn run_watch_loop(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
-    // Spec closure (watch slice 4): each baseline refresh
+    // Spec closure (watch): each baseline refresh
     // re-resolves roots, so root sources created mid-watch (e.g.
     // under an `-include-sources` tree outside the scanned
     // source-paths) join the watched files after the rebuild

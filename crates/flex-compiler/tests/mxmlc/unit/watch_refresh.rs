@@ -1,9 +1,9 @@
-//! Per-iteration watched-set refresh tests (watch slice 4),
+//! Per-iteration watched-set refresh tests (watch),
 //! project mode: a source-path directory gained mid-watch via a
 //! `flex.toml` edit joins the watched set after the rebuild that
 //! edit triggered — edits inside it are ignored before adoption,
 //! honored after, and adoption itself rebuilds exactly once.
-//! Contract: `docs/workflow/incremental.md`, "Watch mode".
+//! Contract: , "Watch mode".
 
 use std::path::Path;
 use std::time::Duration;
@@ -127,7 +127,7 @@ fn project_source_path_gain_mid_watch_is_adopted() {
     );
 }
 
-/// Slice-5 backend parity: a burst of 10 rapid writes settles
+/// backend parity: a burst of 10 rapid writes settles
 /// into exactly one rebuild carrying the final content, under
 /// either backend (default native on unix; polling via env).
 #[test]
@@ -173,7 +173,7 @@ fn burst_of_rapid_writes_settles_to_one_rebuild() {
     assert_eq!(status.code(), Some(0));
 }
 
-/// Slice-5 backend parity: deleting the watched source tree is
+/// backend parity: deleting the watched source tree is
 /// one failed iteration (diagnostics, still alive), recreating
 /// it rebuilds successfully — same as the polling engine.
 #[test]

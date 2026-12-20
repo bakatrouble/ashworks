@@ -1,11 +1,11 @@
 //! `flex.toml` serde types (see `schema` for parsing/validation and
-//! `docs/workflow/toml-project.md` for the full schema reference).
+//!  for the full schema reference).
 
 use serde::Deserialize;
 
 /// One `[[target]]` kind. `application` is the default when `kind` is
 /// omitted. Applications compile through the `mxmlc` driver;
-/// libraries route through `compc` (see `docs/workflow/toml-project.md`).
+/// libraries route through `compc`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum TargetKind {

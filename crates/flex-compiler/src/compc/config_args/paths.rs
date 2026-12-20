@@ -7,7 +7,7 @@
 //! with single-value arity (`-library-path` alone even rejects
 //! there) and resolved accessors merge them main-first /
 //! short-wins — so this group stays per-consumer (see
-//! `docs/workflow/config-crate.md`).
+//!).
 
 use flex_config_derive::FlexConfig;
 
@@ -60,7 +60,7 @@ pub struct LibraryPaths {
     pub source_path: Vec<String>,
 
     /// Locales (Java `-compiler.locale`). Layer merge replaces
-    /// (Java plain-layer rule, FLEX-163).
+    /// (Java plain-layer rule).
     #[flex(
         compat = "compiler.locale",
         gnu = "locale",

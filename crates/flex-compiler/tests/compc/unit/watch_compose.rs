@@ -1,8 +1,8 @@
-//! `--watch` composition tests for `compc` (slice 2): the
+//! `--watch` composition tests for `compc`: the
 //! watch-specific rejections (structured diagnostics, `--check`),
 //! the flags compc does not define (unknown-variable parse errors,
 //! exactly as non-watch), flag spellings, bare-token behavior, and
-//! `--watch=false`. Contract: `docs/workflow/incremental.md`.
+//! `--watch=false`. Contract.
 
 use std::process::Command;
 

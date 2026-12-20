@@ -174,7 +174,7 @@ pub fn build(
     build_with_sink(args, config, roots, None, stdout, stderr)
 }
 
-/// [`build`] with the typed-entry artifact sink (FLEX-316):
+/// [`build`] with the typed-entry artifact sink:
 /// `Some` captures the primary output in memory instead of
 /// writing it; `None` is the legacy disk path.
 pub(crate) fn build_with_sink(

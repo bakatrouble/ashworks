@@ -6,7 +6,7 @@
 //! `flex_config::defs::{OutputFile, TargetPlayer}`; `-link-report` stays
 //! per-consumer because `mxmlc`'s `Option<PathBuf>` rejects an
 //! empty `--link-report=` value while `Option<String>` accepts
-//! it (slice-3a probe evidence, pinned in `config_parse`).
+//! it (a probe evidence, pinned in `config_parse`).
 
 use flex_config_derive::FlexConfig;
 

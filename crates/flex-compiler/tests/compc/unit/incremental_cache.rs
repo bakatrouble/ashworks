@@ -1,11 +1,11 @@
-//! `--incremental-cache-dir` equivalence tests (slice 2, Gap 6):
+//! `--incremental-cache-dir` equivalence tests (Gap 6):
 //! the port-only flag shares `mxmlc`'s spelling/semantics and
 //! the shared core hook. A one-class library built clean,
 //! cold-cached, and warm must carry identical ABC payloads and
 //! catalogs (volatile `mod`/digest stamps masked, the same masking
 //! the parity comparators apply); omitting the flag must leave the
 //! pipeline byte-identical and never touch a cache directory. See
-//! `docs/workflow/incremental.md`.
+//! .
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -218,7 +218,7 @@ fn body_edit_invalidates_through_the_cache() {
 
 #[test]
 fn omit_trace_flip_invalidates_through_the_cache() {
-    // FLEX-4 inc4: `AscAdapter.omit_trace_statements` changes
+    //  inc4: `AscAdapter.omit_trace_statements` changes
     // `generate` output, so the compc options fingerprint must
     // carry it (mxmlc's already does). Cold-cache with traces
     // kept, then flip to the default (stripped): the warm run

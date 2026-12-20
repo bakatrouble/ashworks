@@ -1,5 +1,5 @@
-//! In-memory artifact capture for the typed entry (FLEX-316
-//! slice 1): the driver seam between the pipelines' emit tails
+//! In-memory artifact capture for the typed entry (
+//!): the driver seam between the pipelines' emit tails
 //! and `compile_typed` (see `compile_api.rs`).
 
 use std::path::{Path, PathBuf};

@@ -72,7 +72,7 @@ pub(crate) fn probe_package_qualification(
 /// reference linkables (`dump` emits no `themes/` script), so
 /// they are excluded here; local `pre` comes from the unit's own ABC
 /// (`InstanceInfo` extends/implements, with bare-base/import pairing as
-/// fallback) — see `docs/workflow/spike-linker.md`.
+/// fallback) — .
 /// Shared inputs for [`emit_link_report`]: the linked units plus the
 /// framework context, locale/theme inputs, and the traversal sets that
 /// feed `external-defs`.

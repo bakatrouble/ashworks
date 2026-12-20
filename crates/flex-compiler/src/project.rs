@@ -198,7 +198,7 @@ impl Project {
     }
 
     /// Typed application groups equivalent to [`Project::argv`]
-    /// (FLEX-304: no argv round-trip on the `extra_args`-free path).
+    /// (no argv round-trip on the `extra_args`-free path).
     #[must_use]
     pub(crate) fn application_args(&self) -> MxmlcArgs {
         let mut args = MxmlcArgs::default();

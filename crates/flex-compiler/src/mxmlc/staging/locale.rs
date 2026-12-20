@@ -71,7 +71,7 @@ pub fn locale_bundle_sources(
         let Some(cached) = libpath.cache_location(location) else {
             continue;
         };
-        // Sorted entry order (FLEX-8): `entries` is a HashMap — its
+        // Sorted entry order: `entries` is a HashMap — its
         // iteration order is per-process random, and the tie rule
         // below (`>=` keeps the first load) would pick different
         // bundle texts on equal `mod` stamps across runs.

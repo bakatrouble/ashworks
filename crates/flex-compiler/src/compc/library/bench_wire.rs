@@ -1,4 +1,4 @@
-//! Benchmark session wiring for the library build (FLEX-74 §10):
+//! Benchmark session wiring for the library build (§10):
 //! the tolerant `-benchmark` reading, the shared
 //! `TimingBenchmark`/`NullBenchmark` session (`Compc.java:136-162`
 //! boundaries), and the stdout drain/tail helpers.

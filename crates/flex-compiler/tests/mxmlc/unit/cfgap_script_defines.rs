@@ -1,4 +1,4 @@
-//! FLEX-38 cfgaps e2e pins through the public `cli::run`: MXML
+//!  cfgaps e2e pins through the public `cli::run`: MXML
 //! `<Script>` bodies parse under the compile's `-define` set
 //! (item 5), and non-`CONFIG` namespaces work end to end
 //! (item 3). Reference behavior probed against mxmlc 4.16.1.

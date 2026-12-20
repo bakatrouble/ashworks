@@ -2,7 +2,7 @@
 //! fans out at `jobs > 1` (file reads per unit concurrent,
 //! ordered collect). End-to-end compiled SWFs (masked
 //! digest) and the missing-file error surface pinned at
-//! jobs=8. (jobs=1 equality asserts cut by FLEX-261.)
+//! jobs=8. (jobs=1 equality asserts are not repeated here.)
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;

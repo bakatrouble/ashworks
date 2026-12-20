@@ -34,7 +34,7 @@
 //! comparator, not a process runner, and `abc` does not
 //! dev-depend on it). Keep the two copies in sync by hand.
 //! The white-box unit tests for the private helpers live only
-//! in the original `abc` copy — FLEX-170: this copy carries
+//! in the original `abc` copy — this copy carries
 //! no duplicate tests, only the helpers its own harness calls.
 
 use std::collections::HashMap;

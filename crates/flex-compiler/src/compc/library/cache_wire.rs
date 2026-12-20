@@ -1,7 +1,7 @@
-//! Persistent-cache wiring for the payload compile (slice 2):
+//! Persistent-cache wiring for the payload compile:
 //! the opt-in `--incremental-cache-dir` plus the adapter-options
 //! fingerprint hashed into every cache key. Same spelling and
-//! semantics as `mxmlc` (see `docs/workflow/incremental.md`),
+//! semantics as `mxmlc` ,
 //! including the check-mode exclusion: check mode never reads or
 //! writes the cache (diagnostics-only contract).
 
@@ -11,7 +11,7 @@ use crate::compc::args::CompcArgs;
 use crate::compc::config::Config;
 
 /// Driver config for `compile_payloads`: the previous
-/// `CompileConfig::default()` pipeline plus the jobs knob (FLEX-1)
+/// `CompileConfig::default()` pipeline plus the jobs knob
 /// and the two cache fields. With the cache flag absent the cache
 /// hook stays inert and the pipeline is byte-identical to before.
 pub(super) fn driver_config(args: &CompcArgs, config: &Config) -> CompileConfig {

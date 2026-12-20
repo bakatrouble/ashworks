@@ -1,4 +1,4 @@
-//! `-benchmark` structure tests (FLEX-74 §10): real Java-format
+//! `-benchmark` structure tests (§10): real Java-format
 //! timings. Structure only — line shapes, Java order, digit-ms
 //! values, non-decreasing running totals. No wall-clock assertion.
 
@@ -36,7 +36,7 @@ fn mask_ms(text: &str) -> String {
 /// `<digits>ms` timing token. Path tokens (containing `/` or `\`)
 /// are skipped: run-time-resolved fixture paths may contain the
 /// substring `ms` (e.g. a `wt-javaisms` worktree) without being
-/// timings (FLEX-268).
+/// timings.
 fn assert_ms_token_shapes(lines: &[&str]) {
     for line in lines {
         for token in line.split_whitespace() {
@@ -69,7 +69,7 @@ fn assert_subsequence(lines: &[&str], prefixes: &[&str], stdout: &str) {
 
 #[test]
 fn benchmark_details_output_structure() {
-    // Real Java-format timings (FLEX-74 §10): structure only — line
+    // Real Java-format timings (§10): structure only — line
     // shapes, Java order, digit-ms values, non-decreasing running
     // totals. No wall-clock value is ever asserted.
     let dir = scratch("bench-details");
@@ -159,7 +159,7 @@ fn benchmark_details_output_structure() {
 
 #[test]
 fn benchmark_config_file_layer_and_cli_precedence() {
-    // File layer (FLEX-74 slice 12): <benchmark>/<benchmark-compiler-details>
+    // File layer: <benchmark>/<benchmark-compiler-details>
     // in a --load-config file enable details output with no CLI
     // benchmark flags; CLI args win over file values in both
     // directions (Java `Configuration` layering).

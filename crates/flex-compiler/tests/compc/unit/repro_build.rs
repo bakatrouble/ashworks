@@ -1,10 +1,10 @@
-//! Double-build determinism (FLEX-8): the same sources staged
+//! Double-build determinism: the same sources staged
 //! twice with different file mtimes must produce byte-identical
 //! `catalog.xml` and `library.swf`. Covers the catalog `mod`
 //! stamps, the library ProductInfo/Metadata stamps, and the
 //! DebugFile directory segment in one sweep. (The run/cwd/TZ/jobs
 //! dimensions are covered by the audit probes in
-//! `docs/workflow/reproducible-builds.md` — an in-process test
+//!  — an in-process test
 //! cannot vary cwd or pid safely.)
 
 use std::path::{Path, PathBuf};

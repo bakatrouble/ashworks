@@ -1,4 +1,4 @@
-//! `-benchmark` output wiring (FLEX-74 §10): real Java-format
+//! `-benchmark` output wiring (§10): real Java-format
 //! timings around the payload compile + export. Structure only —
 //! line shapes in Java order and digit-ms values; no wall-clock
 //! assertion. The `Files:` count depends on the hermetic driver
@@ -88,8 +88,7 @@ fn assert_subsequence(lines: &[&str], prefixes: &[&str], stdout: &str) {
 /// True when some non-path whitespace token is a `<digits>ms`
 /// timing token. Path tokens (containing `/` or `\`) never count:
 /// run-time-resolved fixture paths may contain the substring `ms`
-/// (e.g. a `wt-javaisms` worktree) without being timings
-/// (FLEX-268).
+/// (e.g. a `wt-javaisms` worktree) without being timings.
 fn has_timing_token(text: &str) -> bool {
     text.split_whitespace().any(|token| {
         !token.contains('/')

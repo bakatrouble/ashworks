@@ -19,7 +19,7 @@ pub struct MovieLinkInputs<'a> {
     pub optimize: bool,
     /// Stage 4 explicit ABC-optimizer opt-in: when `Some`, each
     /// merged frame ABC is run through it before SWF embed (see
-    /// `docs/workflow/optimizer-stage4.md`). `None` (the default
+    ///). `None` (the default
     /// everywhere, including a resolved `compiler.optimize=true`)
     /// keeps merge output byte-identical.
     pub optimizer: Option<abc::OptimizeConfig>,

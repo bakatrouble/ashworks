@@ -64,7 +64,7 @@ fn locale_bundle_winner_comes_from_catalog_modtime_not_filename() {
     std::fs::remove_dir_all(&flexlib).ok();
 }
 
-/// Slice-3a locale bulk load at `jobs=4` — count (corrupt
+/// Locale bulk load at `jobs=4` — count (corrupt
 /// skipped, generated/uppercase included, hits count on
 /// re-load), locations order, and staged bundle sources.
 #[test]

@@ -1,5 +1,5 @@
-//! `compiler.allow-source-path-overlap` end-to-end (FLEX-74
-//! slice 9): parsed value reaches `SourcePath.allow_overlap`;
+//! `compiler.allow-source-path-overlap` end-to-end (
+//!): parsed value reaches `SourcePath.allow_overlap`;
 //! true suppresses ClasspathOverlap collection/display
 //! (`SourcePath.java:300`), false (default) displays it.
 

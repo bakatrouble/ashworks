@@ -54,7 +54,7 @@ impl MxmlcArgs {
         out
     }
 
-    /// Slice-2 (FLEX-316) group->`CliOverrides` mapping, split
+    /// group->`CliOverrides` mapping, split
     /// from `cli_overrides` for the line cap.
     fn fill_slice2_overrides(&self, out: &mut CliOverrides) {
         out.compress = self.compiler.compiler_compress;

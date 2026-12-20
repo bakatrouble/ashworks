@@ -1,7 +1,7 @@
-//! `--watch` lifecycle tests (slice 1): initial-compile parity,
+//! `--watch` lifecycle tests: initial-compile parity,
 //! rebuild on source-path edits, idle stability, broken-edit
 //! recovery, and interrupt exit codes. Contract:
-//! `docs/workflow/incremental.md`, "Watch mode".
+//! , "Watch mode".
 
 use std::process::Command;
 use std::time::Duration;

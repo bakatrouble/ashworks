@@ -140,7 +140,7 @@ pub struct RuntimeHomes {
 /// `{flexlib}/libs/player` (the port's documented hermetic deviation —
 /// Java leaves the token verbatim); unresolved air home stays the
 /// literal `{airHome}` token (Java parity: the shipped SDK has no
-/// `airglobal.swc` under flexlib until an AIR SDK is merged in).
+/// `airglobal.swc` under flexlib until an AIR SDK is merged).
 #[must_use]
 pub fn resolve_runtime_homes(
     flexlib: &str,

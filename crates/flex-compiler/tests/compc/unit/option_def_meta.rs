@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! FLEX-310 phase 0/1: derive-emitted `OptionDef` rows for the
+//!  phase 0/1: derive-emitted `OptionDef` rows for the
 //! compc phase-1 groups (`Toggles`, `Invocation`) agree with
 //! `FieldMeta`, and the TOML interpreter over those rows matches
 //! the generated serde surface.

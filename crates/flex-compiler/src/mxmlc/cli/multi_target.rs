@@ -2,13 +2,13 @@
 //! targets (`--target=<source>[=<output>]`, repeatable), sharing the
 //! immutable loads (resolved config, namespace manifests, theme
 //! resolution, the assembled SWC libpath, link-side framework inputs)
-//! instead of paying them per compile. See `docs/workflow/multi-target.md`
+//! instead of paying them per compile. See
 //! for the full semantics; this module owns the spec types, the
 //! per-invocation shared-load cache, CLI validation, and the run loop
 //! with Java-style exit-code aggregation (exit == total `Error:`
 //! count across targets, modulo the OS byte width). Application
 //! targets compile on the cached movie pool at every `jobs`
-//! (`1` = pool of one worker; FLEX-1 slice 40, FLEX-253: always
+//! (`1` = pool of one worker; , always
 //! pool, never the caller thread); per-target stdout/stderr
 //! buffers are collected indexed by spec position and replayed
 //! in argv order, so outputs, diagnostics order and the exit
@@ -198,7 +198,7 @@ pub(crate) fn validate_target_specs(
 /// targets count one error each and are skipped.
 ///
 /// Compiles always execute on the resolved cached pool
-/// (FLEX-253: no caller-thread path at any `jobs`): with at
+/// (no caller-thread path at any `jobs`): with at
 /// least two application targets and no kept-generated-sources
 /// writes they run concurrently (slice 40; the indexed collect
 /// makes replay order = argv order regardless of completion
@@ -263,8 +263,7 @@ pub(crate) fn run_targets(
     ExitCode::from(u8::try_from(total_errors % 256).unwrap_or(u8::MAX))
 }
 
-/// Execution shape for the multi-target loop (FLEX-253:
-/// always a pool executor — there is no caller-thread path
+/// Execution shape for the multi-target loop (/// always a pool executor — there is no caller-thread path
 /// and no admission decline). Concurrent `par_iter` execution
 /// requires more than one application target and no
 /// kept-generated-sources writes (those land in a shared
@@ -322,7 +321,7 @@ fn capped_workers(jobs: usize, applications: usize) -> (usize, usize) {
 /// `args.effective_jobs()` off the per-target `CompileRequest`,
 /// so this one clone bounds all nested pools for the target.
 /// Output-invariant: jobs only changes scheduling, never
-/// collection order (slice-40 argument unchanged).
+/// collection order (argument unchanged).
 fn divided_jobs_args(args: &MxmlcArgs, inner: usize) -> MxmlcArgs {
     let mut divided = args.clone();
     divided.compiler.jobs = Some(inner.to_string());

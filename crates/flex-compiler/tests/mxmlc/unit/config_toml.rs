@@ -61,7 +61,7 @@ fn toml_keys_use_flex_spellings() {
         "TOML:\n{text}"
     );
     // The project-subset keys match `flex.toml` COMPILER_KEYS names
-    // (docs/workflow/toml-project.md option table).
+    // (option table).
     let back: MxmlcArgs = toml::from_str(&text).expect("deserialize");
     assert_eq!(back.paths.source_path, vec!["src".to_string()]);
     assert_eq!(back.target_player.target_player.as_deref(), Some("27.0"));

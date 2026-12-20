@@ -1,12 +1,12 @@
-//! Alias-pair equivalence matrix for `compc` (FLEX-161): `compc`
+//! Alias-pair equivalence matrix for `compc`: `compc`
 //! already single-homes each variable (leaf compat + dotted clap
 //! alias, or dotted compat + leaf alias); this pins that both
 //! spellings (`-x`, `--x`, `-compiler.x`, `--compiler.x`) land on
 //! the one field, dual single-set spellings reject, dual list
 //! spellings append in argv order, and the held missing spellings
 //! (`-l`/`-sp`/`-el`, `compiler.theme`, `compiler.as3`,
-//! `compiler.strict`) keep their slice-3a reject behavior (Java
-//! accepts them — probes C1-C13 in `docs/workflow/config-crate.md`;
+//! `compiler.strict`) keep their a reject behavior (Java
+//! accepts them — probes C1-C13 in;
 //! adding fields to `compc` is a feature slice, not this collapse).
 
 use flex_compiler::compc::args::CompcArgs;
@@ -104,7 +104,7 @@ fn list_pairs_append_argv_order() {
     assert_eq!(parsed.namespaces, ["u1,m1", "u2,m2"]);
 }
 
-/// Held spellings keep slice-3a rejects (see module doc); unknown
+/// Held spellings keep a rejects (see module doc); unknown
 /// spellings reject unchanged.
 #[test]
 fn held_spellings_unchanged() {

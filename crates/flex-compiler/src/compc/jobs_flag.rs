@@ -1,6 +1,6 @@
 //! Port-only `-jobs[=<n>]` / `--jobs[=<n>]` / `-j[=<n>]` worker-count
-//! switch (compile-pipeline parallelization, FLEX-1; see
-//! `docs/workflow/parallelize.md`). Java `compc` has no such variable
+//! switch (compile-pipeline parallelization; see
+//!). Java `compc` has no such variable
 //! — the launcher table in `crate::compc::args::JAVA_LONG_FLAGS`
 //! (transcribed from the reference `compc` spellings) lists none —
 //! so this follows the `mxmlc` port-only precedent exactly: like
@@ -13,7 +13,7 @@
 //! compiler-toggle home — the same driver-knob placement as
 //! `mxmlc`'s `Compiler::jobs`); the value semantics (bare-flag
 //! `auto` sentinel, resolved worker count, reference-shaped
-//! validation) live in `flex_cli_kit::flags` since FLEX-302 —
+//! validation) live in `flex_cli_kit::flags` since  —
 //! this module re-exports them under the historical names and
 //! keeps the `CompcArgs` accessor. Semantics: absent = `1`
 //! (the exact serial baseline); a bare flag =

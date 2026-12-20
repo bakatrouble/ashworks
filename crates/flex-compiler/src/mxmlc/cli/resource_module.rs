@@ -90,7 +90,7 @@ pub(crate) fn generate_resource_module(bundles: &[String], locales: &[String]) -
         .join("Flex")
         .join("GeneratedResourceModules");
     let _ = std::fs::create_dir_all(&dir);
-    // Deterministic stem (FLEX-8): FNV-1a over the bundle/locale
+    // Deterministic stem: FNV-1a over the bundle/locale
     // inputs — the pid suffix made the generated class name (and
     // its DebugFile basename) differ on every run. Input-derived
     // identity also keeps concurrent compiles collision-free.

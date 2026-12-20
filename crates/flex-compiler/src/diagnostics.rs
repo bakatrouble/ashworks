@@ -6,7 +6,7 @@
 //! field-for-field. `code` stays `None` on this path: by the time text
 //! reaches the CLI writer the typed ASC codes have been flattened
 //! away, and codes are never invented by matching message text (see
-//! `docs/workflow/flex13-library-api.md`).
+//!).
 
 use flex_driver::structdiag::{DiagnosticRecord, Severity as RecordSeverity};
 
@@ -61,16 +61,16 @@ pub struct Diagnostic {
     /// failures the `flex-compiler.*` code (see `Diagnostics`).
     pub code: Option<String>,
     /// Byte-offset span `(start, end)` into `file`'s source,
-    /// when the typed source carried one (FLEX-325; the
+    /// when the typed source carried one (the
     /// text-parsed path leaves it `None` — line/column only).
     pub byte_span: Option<(usize, usize)>,
 }
 
 /// Parse captured pipeline stderr text into facade
 /// diagnostics (the header grammar of
-/// `docs/workflow/structured-diagnostics.md`). Used by the
+///). Used by the
 /// modern `flex` front end to re-render compatibility-pipeline
-/// output in pretty/short form (FLEX-325) on the paths where
+/// output in pretty/short form on the paths where
 /// no structured `Diagnostics` value is at hand.
 #[must_use]
 pub fn parse_text_diagnostics(text: &str) -> Vec<Diagnostic> {

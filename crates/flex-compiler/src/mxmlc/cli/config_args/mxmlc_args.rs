@@ -8,12 +8,12 @@
 //! behavior is unchanged; the `*_value` resolved accessors on the
 //! groups perform the merges `cli_overrides` does. Collapsing
 //! alias pairs into single fields is a later migration (see
-//! `docs/workflow/config-crate.md`).
+//!).
 
 use clap::{CommandFactory, Parser};
 use serde::{Deserialize, Serialize};
 
-/// `mxmlc` command-line surface (unified definition, FLEX-152).
+/// `mxmlc` command-line surface (unified definition).
 /// Help names, usage and disabled built-ins mirror `mxmlc`'s `Args`;
 /// single-dash Java spellings are accepted via
 /// [`flex_config::normalize::normalize_java_flags`] in [`parse_compat`].

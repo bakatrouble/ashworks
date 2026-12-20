@@ -1,8 +1,8 @@
-//! `--watch` composition tests (slice 1; project pairings moved
-//! to `watch_project` in slice 3): every rejected pairing exits
+//! `--watch` composition tests (project pairings moved
+//! to `watch_project`): every rejected pairing exits
 //! 1 before compiling, watch with neither target nor project is
 //! rejected, and `--watch=false` is a normal compile. Contract:
-//! `docs/workflow/incremental.md`, "Watch mode".
+//! , "Watch mode".
 
 use std::process::Command;
 
@@ -45,7 +45,7 @@ fn composition_rejections_exit_before_compiling() {
             "--watch requires exactly one file-spec",
             false,
         ),
-        // `--watch` + `--project` is supported since slice 3 (see
+        // `--watch` + `--project` is supported since (see
         // `watch_project`); its composition rejections live there.
         (
             vec!["--watch".into(), "--diagnostics-format=json".into()],
@@ -75,8 +75,7 @@ fn composition_rejections_exit_before_compiling() {
 #[test]
 fn watch_without_target_or_discovered_project_is_rejected() {
     // No file-spec and no discoverable flex.toml: the single-target
-    // watch validation rejects before any config load (slice 1
-    // shape, unchanged by slice 3 project support).
+    // watch validation rejects before any config load (// shape, unchanged by project support).
     let dir = scratch("notarget");
     std::fs::create_dir_all(dir.join("frameworks")).ok();
     let args = vec![

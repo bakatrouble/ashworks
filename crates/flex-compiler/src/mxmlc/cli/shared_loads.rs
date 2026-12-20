@@ -75,7 +75,7 @@ pub(crate) fn lock_shared(shared: &Mutex<SharedLoads>) -> MutexGuard<'_, SharedL
 }
 
 // `FrameworkInputs`/`SharedLoads` are shared across targets by
-// `Arc`/`Mutex` (FLEX-1 slice 39, follow-up item 6): keep them
+// `Arc`/`Mutex` (follow-up item 6): keep them
 // `Send + Sync` so a future parallel multi-target loop can hand a
 // `CompileRequest` (which borrows `&Mutex<SharedLoads>`) to worker
 // threads. Compile-time checked; a new non-`Sync` field fails here.

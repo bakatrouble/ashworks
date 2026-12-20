@@ -1,8 +1,8 @@
-//! Project-mode `--watch` tests (slice 3): explicit `--project`
+//! Project-mode `--watch` tests: explicit `--project`
 //! and auto-discovered `flex.toml` watch loops over the ordinary
 //! project runner. Spawned-binary, exact-PID signals, bounded
-//! output waits (same harness as slice 1). Contract:
-//! `docs/workflow/incremental.md`, "Watch mode".
+//! output waits (same harness as). Contract:
+//! , "Watch mode".
 
 use std::fmt::Write as _;
 use std::path::Path;
@@ -66,7 +66,7 @@ fn frame_rate(dir: &Path, swf: &str) -> f32 {
 /// across three 100 ms polls (bounded at 10 s): the broken
 /// iteration's full diagnostic block has landed and the engine
 /// has registered it as `last`. Replaces fixed settle sleeps
-/// (slice-6 addendum): no output exists to poll for during the
+/// (addendum): no output exists to poll for during the
 /// registration window itself, so count stability is the proxy.
 fn wait_error_count_stable(child: &mut WatchChild) -> usize {
     let start = Instant::now();

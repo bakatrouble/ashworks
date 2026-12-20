@@ -93,7 +93,7 @@ pub fn load_flexlib_catalogs(flexlib: &str) -> Vec<CatalogScript> {
     let Ok(entries) = std::fs::read_dir(&libs) else {
         return Vec::new();
     };
-    // Canonical scan order (FLEX-8): `readdir` sequence is
+    // Canonical scan order: `readdir` sequence is
     // filesystem dependent and would order the closure candidates.
     let mut paths: Vec<PathBuf> = entries.flatten().map(|e| e.path()).collect();
     paths.sort();

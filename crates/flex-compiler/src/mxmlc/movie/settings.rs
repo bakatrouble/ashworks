@@ -160,7 +160,7 @@ fn sanitize(name: &str) -> String {
 ///   over `<Base>`, file stem as base).
 /// - MXML root whose compilation unit carries a `loaderClass` (the
 ///   generated `[Frame(factoryClass=…)]` name, or the inherited factory
-///   base it was derived from) → loader frame over that class. This is
+///   base it was derived) → loader frame over that class. This is
 ///   Java's general rule, not a root-tag check:
 ///   `DocumentBuilder.generateLoaderInfo` (`DocumentBuilder.java:
 ///   1253-1273`) generates `_Class_<base>` iff the superclass's

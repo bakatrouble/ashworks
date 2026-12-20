@@ -75,7 +75,7 @@ const JAVA_LONG_FLAGS: &[&str] = &[
     "incremental-cache-dir",
     "watch",
     "check",
-    // Port-only (FLEX-1), like the shared `diagnostics-*` extensions
+    // Port-only, like the shared `diagnostics-*` extensions
     // above; mirrors `mxmlc`'s `-jobs` (whose spelling the
     // multi-char rule in `normalize_with_flags` would reach
     // regardless — listed here for completeness).

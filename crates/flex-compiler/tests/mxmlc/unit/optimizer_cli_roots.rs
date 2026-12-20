@@ -2,7 +2,7 @@
 //! through `link_movie_reported` and the CLI compile pipeline
 //! (positive removal, hazard/loader/unmerged blocks, malformed
 //! fallback, gated Ruffle differential). Shared helpers live in
-//! `optimizer_cli.rs`. See `docs/workflow/optimizer-stage5b.md`.
+//! `optimizer_cli.rs`. See.
 
 use std::collections::HashSet;
 

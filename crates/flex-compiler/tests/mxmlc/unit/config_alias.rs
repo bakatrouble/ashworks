@@ -1,12 +1,12 @@
-//! Alias-pair collapse matrix (FLEX-161): every collapsed
+//! Alias-pair collapse matrix: every collapsed
 //! variable parses identically via each spelling (`-compiler.x`,
 //! `--compiler.x`, `-x`, `--x`); dual *single-set* spellings reject
 //! (Java `IllegalMultipleSet`, `ConfigurationBuffer.java:304-307`;
 //! probes P1/P12/P13b/P20/P22/P23/P30-P32 in
-//! `docs/workflow/config-crate.md`); dual *list* spellings append
+//!); dual *list* spellings append
 //! in argv order (Java `allowMultiple`, probes P5/P6/P16/P17).
 //! Held spellings (`-l` folding, `-sp`/`-el`, deep-dotted leaves)
-//! keep their slice-3a behavior, pinned below.
+//! keep their a behavior, pinned below.
 
 use flex_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
 
@@ -177,7 +177,7 @@ fn leaf_and_dotted_completions() {
     assert_eq!(parsed.paths.source_path_values(), vec!["src"]);
 }
 
-/// Held spellings keep slice-3a behavior (FLEX-161 held pairs):
+/// Held spellings keep a behavior (held pairs):
 /// `-l` records into its own unread field; explicit `-sp`/`-el`
 /// and deep-dotted leaves (`-flash-type`, `-services`) still
 /// reject. Unknown spellings reject unchanged.

@@ -77,10 +77,10 @@ pub fn run(
     )
 }
 
-/// Typed-entry body (FLEX-304): the structured-diagnostics wrap
+/// Typed-entry body: the structured-diagnostics wrap
 /// plus [`run_parsed`], minus argv parsing and the version/help
 /// early exits (the facade rejects those before calling).
-/// `sink` captures the primary output in memory (FLEX-316);
+/// `sink` captures the primary output in memory;
 /// `None` keeps the legacy disk writes.
 pub(crate) fn run_parsed_typed(
     args: &args::CompcArgs,

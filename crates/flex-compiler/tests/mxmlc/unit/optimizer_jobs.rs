@@ -2,7 +2,7 @@
 //! optimizer-on (and pool-cleanup Applied) SWF ABC payloads and
 //! reports at jobs=8 through `MovieLinkInputs.jobs`, pinned
 //! absolutely (verify + transformation/report asserts).
-//! (jobs=1-vs-jobs=8 equality asserts cut by FLEX-261.)
+//! (jobs=1-vs-jobs=8 equality asserts are not repeated here.)
 //! Fixtures/helpers live in `optimizer_cli.rs` (dead-code unit).
 
 use std::collections::HashSet;

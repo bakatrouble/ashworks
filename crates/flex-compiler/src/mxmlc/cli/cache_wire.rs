@@ -1,6 +1,6 @@
-//! Persistent-cache wiring for one compile (slice 1): the opt-in
+//! Persistent-cache wiring for one compile: the opt-in
 //! directory flag plus the adapter-options fingerprint hashed into
-//! every cache key. See `docs/workflow/incremental.md` for the key
+//! every cache key. See for the key
 //! contract and the exclusions (check mode, kept generated sources).
 
 use std::path::PathBuf;
@@ -11,7 +11,7 @@ use super::compile::CompileRequest;
 
 /// Cache directory for this compile, or `None` when disabled.
 /// Check mode never reads or writes the cache (its contract is
-/// diagnostics-only; see `docs/workflow/check-mode.md`).
+/// diagnostics-only;).
 pub(crate) fn cache_settings(
     request: &CompileRequest<'_>,
     strict: bool,

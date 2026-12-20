@@ -15,7 +15,7 @@ use crate::compc::order;
 use crate::compc::roots::Roots;
 
 /// Catalog `mod` stamp for an on-disk origin: the reproducible
-/// epoch (`SOURCE_DATE_EPOCH` or `0`, FLEX-8). The reference stamps
+/// epoch (`SOURCE_DATE_EPOCH` or `0`). The reference stamps
 /// the origin file's mtime (`LocalFile.java:129-132`), but an mtime
 /// is a checkout artifact (fresh copies differ per machine/run),
 /// so identical inputs would not stay byte-identical; the
@@ -27,7 +27,7 @@ pub(crate) fn file_modtime(path: &Path) -> i64 {
 }
 
 /// Stamp for generated (in-memory) sources: the reproducible epoch
-/// (`SOURCE_DATE_EPOCH` or `0`, FLEX-8). The reference stamps the
+/// (`SOURCE_DATE_EPOCH` or `0`). The reference stamps the
 /// generation instant (`io/TextFile.java:30-33` via
 /// `CompcPreLink.java:396-401`); that made every compc run differ.
 pub(crate) fn generated_modtime() -> i64 {

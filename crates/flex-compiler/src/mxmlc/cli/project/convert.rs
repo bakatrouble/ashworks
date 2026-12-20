@@ -1,7 +1,7 @@
 //! `--convert-config` entry point (port-only): layered
 //! `flex-config.xml` documents -> one `flex.toml` document, written
 //! to `--output` (stdout when absent). See
-//! `docs/workflow/toml-project.md`, "Converter".
+//! , "Converter".
 //!
 //! Surface (minimal port-only spellings, no Java counterpart):
 //! `--convert-config=<xml>` repeatable (layered in order),

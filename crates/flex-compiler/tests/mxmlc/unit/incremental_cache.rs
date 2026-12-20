@@ -1,9 +1,9 @@
-//! `--incremental-cache-dir` equivalence tests (slice 1): a
+//! `--incremental-cache-dir` equivalence tests: a
 //! multi-file AS fixture compiled clean, cold-cached, and warm must
 //! produce identical SWFs (masked-tag oracle, the same volatile
 //! fields the parity comparators canonicalize), and body/API edits
 //! must invalidate exactly like a clean compile. See
-//! `docs/workflow/incremental.md`.
+//! .
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;

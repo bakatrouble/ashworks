@@ -7,11 +7,11 @@
 //! `build.rs` scripts, and tests embed the compiler without shelling
 //! out. [`compile_argv`] is the argv-level seam for existing argv
 //! consumers; [`compile_typed`] runs the pipelines directly from
-//! parsed config groups (FLEX-304, `docs/workflow/compile-api-spike.md`).
+//! parsed config groups .
 //!
 //! Inventory, design rationale, consumer wiring, and the remaining
 //! decisions (LSP full-compile context, watch seam, typed codes on
-//! the text path) live in `docs/workflow/flex13-library-api.md`.
+//! the text path) live in.
 
 pub mod as2;
 pub mod compc;

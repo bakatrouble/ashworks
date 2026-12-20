@@ -2,7 +2,7 @@
 //! assemble computes (framework closure, `[SWF(...)]` gates, RSL
 //! progress, `CompiledAsAComponent` warnings), without the movie
 //! link or any output write. Extracted from `assemble` for the
-//! layout cap; see `docs/workflow/check-mode.md` for the phase map
+//! layout cap; see for the phase map
 //! and the link/write-phase exceptions.
 
 use std::process::ExitCode;
@@ -34,7 +34,7 @@ pub(crate) fn print_component_warnings(
 /// codes from embed collection, framework closure, `[SWF(...)]`
 /// gates, RSL progress and component warnings are identical to a
 /// full compile; link-only and write-only failures are the documented
-/// exceptions (see `docs/workflow/check-mode.md`).
+/// exceptions.
 pub(crate) fn validate_only(
     driven: &Driven,
     request: &CompileRequest<'_>,

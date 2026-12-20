@@ -3,10 +3,10 @@
 //! canonical dotted spelling, `gnu` = Java leaf alias); dual
 //! spellings append in argv order, as in Java
 //! (`ConfigurationBuffer.java:291-315`, allow-multiple infos).
-//! `-l` stays a separate recorded-but-unread field (FLEX-161 held
+//! `-l` stays a separate recorded-but-unread field (held
 //! pair: folding it into `compiler_library_path` would change
 //! staging-read semantics, not just parse shape; see
-//! `docs/workflow/config-crate.md`).
+//!).
 
 use flex_config_derive::FlexConfig;
 
@@ -28,7 +28,7 @@ pub struct Paths {
     /// Locales (repeatable, comma-separated); expands `{locale}` in
     /// paths and loads `locale/<locale>` RB SWCs.
     /// Java `-compiler.locale`, alias `-locale`. Layer merge
-    /// replaces (Java plain-layer rule, FLEX-163).
+    /// replaces (Java plain-layer rule).
     #[flex(
         compat = "compiler.locale",
         gnu = "locale",
@@ -75,7 +75,7 @@ pub struct Paths {
 
     /// Library-path short alias (Java `-l`, alias for
     /// `compiler.library-path`). Recorded; staging reads the long
-    /// spelling only (held FLEX-161 pair, see module doc).
+    /// spelling only (held pair, see module doc).
     #[flex(
         short = 'l',
         gnu = "l",

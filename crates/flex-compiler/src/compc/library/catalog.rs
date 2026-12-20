@@ -37,7 +37,7 @@ fn compile_unit(source_name: &str, path: &Path) -> Result<Unit, String> {
 
 /// Compile every root in roots order on the resolved pool
 /// at every `jobs` (`1` = pool of one worker; empty roots =
-/// trivial empty install). (FLEX-253: always pool, never
+/// trivial empty install). (always pool, never
 /// inline; pool-build failure panics immediately.)
 pub(super) fn compile_units(roots: &[RootSource], jobs: usize) -> Result<Vec<Unit>, String> {
     let pool = crate::build_pool(crate::resolve_threads(jobs, roots.len()));

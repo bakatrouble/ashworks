@@ -1,8 +1,8 @@
-//! FLEX-316 slice-2 gap guard: every compiler-affecting (`A`)
+//! Gap guard: every compiler-affecting (`A`)
 //! canonical in the live mxmlc `OptionDef` table must be typed
 //! in `flex_config::FlexConfig` (via `TYPED_CANONICALS`), driving
 //! the field list from the table instead of a hand-kept roster.
-//! The `B`-category driver knobs (spike §2) stay front-end state
+//! The `B`-category driver knobs stay front-end state
 //! by design and are listed here as the explicit exception set.
 
 use std::collections::BTreeSet;

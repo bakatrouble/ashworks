@@ -1,4 +1,4 @@
-//! `compc` setting definitions (FLEX-152 slice 3a): derive-based
+//! `compc` setting definitions: derive-based
 //! config groups flattened into [`ClapArgs`], composing the shared
 //! `flex_config::defs` groups (invocation tokens, output core,
 //! structured diagnostics — fields identical in both CLIs) with

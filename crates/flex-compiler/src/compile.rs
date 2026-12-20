@@ -10,9 +10,9 @@
 //! success path. Unbounded modes (watch) are out of contract
 //! here: they never terminate and need live writers, so they stay
 //! on the direct `cli::run` entries (see
-//! `docs/workflow/flex13-library-api.md`).
+//!).
 //!
-//! Emission split (FLEX-316 slice 1): `compile_typed` captures
+//! Emission split: `compile_typed` captures
 //! primary artifacts in memory through the driver sink seam and
 //! writes nothing; this facade's `compile`/`compile_argv` keep
 //! the legacy on-disk writes (their consumers read the files)

@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<!-- Minimal spike fixture: covered-subset slice of frameworks/flex-config.xml. -->
+<!-- Minimal fixture: covered-subset slice of frameworks/flex-config.xml. -->
 <flex-config>
    <target-player>27.0</target-player>
    <swf-version>38</swf-version>

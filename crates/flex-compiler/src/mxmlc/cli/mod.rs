@@ -33,7 +33,7 @@
 //! `Error:` lines. Compiled-unit ABC bytes are still the linker's minimal
 //! placeholder (the `abc` encoder plugs into `generate` later) and asset
 //! tags are still stubs, so SWF payload bytes and link-report structure do
-//! NOT match the reference — see `docs/workflow/e2e-status.md` for the
+//! NOT match the reference — see for the
 //! per-case matrix.
 
 pub mod adapters;

@@ -3,8 +3,8 @@
 //! check path, libraries via the `compc` runner with its port-only
 //! `--check`), nothing is written, and aggregation stays the
 //! project loop's fail-fast with the first failure's exit code
-//! verbatim. Contract: `docs/workflow/toml-project.md` ("Check
-//! mode") and `docs/workflow/check-mode.md`.
+//! verbatim. Contract: ("Check
+//! mode") and.
 
 use std::path::{Path, PathBuf};
 

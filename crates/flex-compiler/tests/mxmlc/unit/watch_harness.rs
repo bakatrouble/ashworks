@@ -4,7 +4,7 @@
 //! binary, drive it by exact-PID signals (`kill <pid>` only; the
 //! child handle's own `kill` for cleanup), and bound every wait by
 //! output with a deadline — no sleeps except bounded idle checks.
-//! Contract: `docs/workflow/incremental.md`, "Watch mode".
+//! Contract: , "Watch mode".
 
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 use flex_compiler::mxmlc::cli::run;
 
 /// Built binary path. Cargo sets `CARGO_BIN_EXE_ashworks-compat` only
-/// for tests in the package that owns the bin; since FLEX-289
+/// for tests in the package that owns the bin; since
 /// these tests live in `flex-compiler` (no bins), so the fallback
 /// walks up from the test binary to the profile dir (`debug/` /
 /// `release/`) holding the `flex-sdk-cli` bins built alongside.
@@ -139,7 +139,7 @@ pub(crate) fn swf_dump(dir: &Path) -> Vec<String> {
 }
 
 /// Clean reference compile through the in-process entry point
-/// (same code the binary forwards to); returns the masked dump
+/// (same code the binary forwards); returns the masked dump
 /// and removes the SWF so watcher state is undisturbed.
 pub(crate) fn clean_dump(dir: &Path) -> Vec<String> {
     let args = fixture_args(dir, &[]);
@@ -285,7 +285,7 @@ impl WatchChild {
         // pipes EOF once buffered chunks are delivered, but a single
         // try_recv snapshot races pump-thread scheduling under load
         // (exit code observed, banner delivered, stderr still in
-        // flight — the watch_compose flake, FLEX-276). Drain until
+        // flight — the watch_compose flake). Drain until
         // both channels disconnect instead (EOF + queue empty).
         let start = Instant::now();
         loop {
@@ -329,7 +329,7 @@ fn pump(mut stream: impl std::io::Read + Send + 'static) -> Receiver<String> {
     rx
 }
 
-/// Output-bounded hang deadline (slice 6 addendum): polls for
+/// Output-bounded hang deadline (addendum): polls for
 /// expected output, so the value only binds on true hangs or
 /// box starvation (the lead gate failed these at 20s under
 /// workspace-nextest contention; isolated runs pass in <1s).

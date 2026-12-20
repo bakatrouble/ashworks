@@ -64,7 +64,7 @@ pub(crate) fn build_local_scripts(
         } else {
             unit.source_name.clone()
         };
-        // Local-unit `mod`: the reproducible epoch (FLEX-8) — a
+        // Local-unit `mod`: the reproducible epoch — a
         // source file's mtime is a checkout artifact and made the
         // report differ per copy. Bundle files keep their input
         // catalog `mod` (input-derived, already deterministic).

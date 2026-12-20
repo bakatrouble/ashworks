@@ -19,7 +19,7 @@ use crate::mxmlc::movie;
 /// resolved shared movie pool at every `jobs` (`1` = pool of
 /// one worker) and collects in unit order — the first staging
 /// error in unit order surfaces exactly as serial (slice 25;
-/// FLEX-253: always pool, never inline).
+/// always pool, never inline).
 pub(crate) fn link_units(
     driven: &Driven,
     target: &str,
@@ -253,7 +253,7 @@ pub(crate) fn validate_movie(
         .and_then(|unit| unit.loader_class.as_deref())
         .filter(|value| !value.is_empty());
     let bootstrap = movie::settings::infer_bootstrap(mime, text, &root_class, target, root_loader);
-    // `flex-config.xml` ships swf-version 38; fall back to the spike default.
+    // `flex-config.xml` ships swf-version 38; fall back to the default.
     let swf_version: u8 = config.swf_version.value.parse().unwrap_or(14);
     // `MetadataConfiguration`: config `<metadata>` defaults overlaid by the
     // `-metadata.*` / `-raw-metadata` command line (`-raw-metadata` wins).

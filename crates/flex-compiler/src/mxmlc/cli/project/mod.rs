@@ -5,14 +5,14 @@
 //! with generated compc argv. One invocation per target, sequentially.
 //! `--target <name>` (repeatable) selects named targets in project
 //! mode only; `--check` composes per target through each target's
-//! own runner (see `docs/workflow/toml-project.md`, "Check mode").
+//! own runner ("Check mode").
 //!
 //! Precedence (highest last): baked-in defaults < `flex-config.xml`
 //! layers (`-load-config` files, then `<target>-config.xml`) < project
 //! `[compiler]` / per-target options < explicit CLI flags. List-valued
 //! options concatenate across the project/CLI boundary (Java list-merge
 //! semantics); scalar options are replaced by the CLI. See
-//! `docs/workflow/toml-project.md`.
+//! .
 
 pub mod argv;
 pub mod compc;
@@ -120,7 +120,7 @@ pub fn maybe_run_project(
     let explicit = explicit_scalars(&normalized);
     let base = strip_project_flag(&normalized);
     let tokens = reconstruct_tokens(custom_tokens);
-    // Watch mode (slice 3): loop the whole project body over the
+    // Watch mode: loop the whole project body over the
     // shared polling engine. Each iteration re-reads the project
     // file and re-runs every selected target through the ordinary
     // runner (with `--watch` stripped from the recursive argv, so
@@ -135,7 +135,7 @@ pub fn maybe_run_project(
             return Some(code);
         }
         let iter_base = watch_proj::strip_watch_flag(&base);
-        // Spec closure (watch slice 4): refreshed per baseline.
+        // Spec closure (watch): refreshed per baseline.
         return Some(flex_driver::watch::run_watch(
             || {
                 watch_proj::project_watch_spec(

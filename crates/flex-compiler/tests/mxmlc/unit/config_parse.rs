@@ -1,6 +1,6 @@
-//! `MxmlcArgs` parse tests (FLEX-152 slices 2/3a): definitions live in
+//! `MxmlcArgs` parse tests (slices 2/3a): definitions live in
 //! `mxmlc`/`flex-config` and are the *only* definition, so the
-//! slice-1 argv-matrix equivalence expectations are pinned directly
+//! argv-matrix equivalence expectations are pinned directly
 //! against `MxmlcArgs::parse_compat`. Driver-level byte behavior
 //! (exit codes, stderr) is covered by the `cli_*` suites.
 
@@ -22,7 +22,7 @@ fn parse_err(raw: &[&str]) {
     );
 }
 
-/// The slice-1 equivalence matrix, minus its old-`Args` oracle:
+/// The equivalence matrix, minus its old-`Args` oracle:
 /// every row must still accept (values spot-checked below) —
 /// a dropped/misspelled definition shows up as a rejection here.
 const ACCEPT_CASES: &[&[&str]] = &[
@@ -115,7 +115,7 @@ const ACCEPT_CASES: &[&[&str]] = &[
     ],
     &["-optimizer.passes=nop-removal", "Main.mxml"],
     // Dual *single-set* spellings (`--keep` +
-    // `--compiler.keep-generated-actionscript`) now reject (FLEX-161;
+    // `--compiler.keep-generated-actionscript`) now reject (
     // pinned in `config_alias` / `matrix_rejects`).
     &["--define=NS::x,1", "--compiler.define=NS::y,2", "Main.mxml"],
     &[
@@ -135,7 +135,7 @@ const ACCEPT_CASES: &[&[&str]] = &[
         "--compiler.show-binding-warnings",
         "Main.mxml",
     ],
-    // Dual show-deprecation spellings now reject (FLEX-161; see
+    // Dual show-deprecation spellings now reject (see
     // `config_alias`).
     &["--incremental-cache-dir=/tmp/cache", "Main.mxml"],
     &["-jobs=4", "Main.mxml"],
@@ -158,7 +158,7 @@ fn matrix_accepts() {
 fn matrix_rejects() {
     // Unknown, duplicate, missing value, bad bool/format. The two
     // former quirks (`-library-path=x`, `-compiler.theme=x.css`)
-    // now accept via the leaf/dotted aliases (FLEX-161; Java
+    // now accept via the leaf/dotted aliases (Java
     // accepts both) — see `config_alias`.
     for raw in [
         &["--nope=1", "Main.mxml"][..],
@@ -181,7 +181,7 @@ fn matrix_rejects() {
 
 #[test]
 fn jobs_spellings_and_effective_values() {
-    // Port-only `-jobs` (FLEX-1; Compiler group): absent = 1,
+    // Port-only `-jobs` (Compiler group): absent = 1,
     // bare = available parallelism, explicit = the value.
     // Range validation is the driver's (see `jobs_equivalence`).
     let absent = parse_ok(&["Main.mxml"]);
@@ -246,7 +246,7 @@ fn bools_bare_equals_and_resolved_accessors() {
             .debug_value(),
         Some(false)
     );
-    // Dual single-set spellings reject (FLEX-161; Java
+    // Dual single-set spellings reject (Java
     // `IllegalMultipleSet`). Formerly "short spelling wins".
     parse_err(&["--debug=false", "--compiler.debug=true", "Main.mxml"]);
     parse_err(&[
@@ -261,7 +261,7 @@ fn bools_bare_equals_and_resolved_accessors() {
         vec!["NS::y,2".to_string(), "NS::x,1".to_string()]
     );
     // locale: spellings merge in argv order via split_multi (Java
-    // `cfgLocale` merge); occurrence fallback feeds the FLEX-163 fold.
+    // `cfgLocale` merge); occurrence fallback feeds the fold.
     let parsed = parse_ok(&[
         "--compiler.locale=ja_JP",
         "--locale=en_US,fr_FR",

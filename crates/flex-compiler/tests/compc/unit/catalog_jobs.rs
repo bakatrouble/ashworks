@@ -1,8 +1,8 @@
-//! Slice-13 catalog-loop seam (FLEX-1) at `-jobs=32`: the
+//! catalog-loop seam at `-jobs=32`: the
 //! parse-based catalog build (`library::build` per-root
 //! `compile_unit`) honors `-jobs` like the driver compile —
 //! normalized catalog produced, first error in roots order.
-//! (jobs=1 identity + timing prints cut by FLEX-261.)
+//! (jobs=1 identity + timing prints are not repeated here.)
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, UNIX_EPOCH};

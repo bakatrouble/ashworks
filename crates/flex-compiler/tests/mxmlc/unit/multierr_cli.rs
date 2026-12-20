@@ -1,4 +1,4 @@
-//! Multi-error recovery at the CLI surface (FLEX-7 slice 1): the
+//! Multi-error recovery at the CLI surface: the
 //! cumulative `errorCount > 100` cap (`CompilerAPI.java:4851-4853`)
 //! logs `Encountered too many errors!` on stdout for semantic
 //! diagnostics too, not just pre-rendered syntax blocks — probed

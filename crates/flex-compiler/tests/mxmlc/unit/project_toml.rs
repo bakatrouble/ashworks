@@ -46,10 +46,9 @@ fn compile_one_argv_is_the_equivalent_flag_invocation() {
     );
 }
 
-/// FLEX-74 slice 15: `[compiler] benchmark` /
+/// `[compiler] benchmark` /
 /// `benchmark-compiler-details` merge (target wins) and render as
-/// CLI scalars in the target argv (slice 13's project-mode drop
-/// closed); absent fields render nothing.
+/// CLI scalars in the target argv; absent fields render nothing.
 #[test]
 fn benchmark_fields_merge_and_render_in_argv() {
     let text = "\

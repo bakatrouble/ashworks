@@ -4,7 +4,7 @@
 //! Exercises the prelink SWC metadata harvest path (parallel
 //! per-file reads at jobs > 1) end to end: masked catalog,
 //! ABC payloads, stdout/stderr and exit pinned absolutely.
-//! (Cross-jobs equality asserts cut by FLEX-261.)
+//! (Cross-jobs equality asserts are not repeated here.)
 
 use std::process::ExitCode;
 

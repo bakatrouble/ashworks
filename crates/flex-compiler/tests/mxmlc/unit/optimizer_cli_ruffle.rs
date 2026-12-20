@@ -2,7 +2,7 @@
 //! compile, malformed-unit fallback, and the gated Ruffle
 //! differential through `link_movie_reported`. Shared link
 //! fixtures live in `optimizer_cli_roots.rs`. See
-//! `docs/workflow/optimizer-stage5b.md`.
+//! .
 
 use std::collections::HashSet;
 
@@ -121,7 +121,7 @@ fn run_ruffle(swf: &[u8], tag_name: &str) -> Vec<String> {
 /// `FLEXSDK_RUFFLE_ORACLE=1` like the abc-crate oracle; a
 /// `--headless`-capable binary runs display-free, a stock binary
 /// windowed under a display (see
-/// `docs/workflow/optimizer-stage5b.md` for the Xvfb recipe).
+///  for the Xvfb recipe).
 #[test]
 fn ruffle_differential_link_tree_shaking() {
     if std::env::var("FLEXSDK_RUFFLE_ORACLE").as_deref() != Ok("1") {

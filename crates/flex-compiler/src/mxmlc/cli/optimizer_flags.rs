@@ -18,7 +18,7 @@
 //! with `-optimizer.passes=…` it is a configuration error (the
 //! selection would otherwise be silently ignored). Unknown pass
 //! names are likewise a bounded configuration error. See
-//! `docs/workflow/optimizer-stage4.md`.
+//! .
 //!
 //! Stage 5 adds `tree-shaking` to the selectable names. Stage 5b
 //! plumbs SWF reachability roots through the link layer
@@ -30,12 +30,12 @@
 //! recorded not-closed reason and a stderr warning, and ABC
 //! bytes stay unchanged. The pass is never part of the `ALL`
 //! selection `-optimizer.optimize=true` implies. See
-//! `docs/workflow/optimizer-stage5.md` and
-//! `docs/workflow/optimizer-stage5b.md`.
+//!  and
+//! .
 //!
 //! The per-body `pure-pop` pass (effect-free producer + `pop`
 //! removal) is likewise selectable by name only, never part of
-//! `ALL`; see `docs/workflow/optimizer-passes.md`.
+//! `ALL`; .
 
 use abc::{OptimizeConfig, PassSelection};
 

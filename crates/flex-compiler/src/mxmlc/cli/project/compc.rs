@@ -1,4 +1,4 @@
-//! Library targets -> `compc` argv (slice 2): the compc-supported
+//! Library targets -> `compc` argv: the compc-supported
 //! subset of the project flags plus output and the
 //! `-include-classes` root, run in-process via `crate::compc::run`.
 
@@ -12,7 +12,7 @@ use super::resolve::TargetConfig;
 /// plus compc-only roots a user may pass. Mxmlc-only options (theme,
 /// RSL bindings, defines, frames, movie defaults, dump-config, …)
 /// are dropped for library compiles instead of failing compc's
-/// parser (see `docs/workflow/toml-project.md`, Limitations).
+/// parser (Limitations).
 const COMPC_FLAGS: &str = "load-config target-player debug compiler.debug strict \
     source-path compiler.source-path library-path compiler.library-path \
     external-library-path compiler.external-library-path locale compiler.locale \

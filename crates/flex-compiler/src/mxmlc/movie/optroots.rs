@@ -2,7 +2,7 @@
 //! from the movie structures the link already computes, plus the
 //! conservative closed-world gate that decides whether those
 //! roots may be passed to the ABC optimizer at all (see
-//! `docs/workflow/optimizer-stage5b.md`).
+//!).
 //!
 //! Root model (grounded in `movie::link::link_movie_reported`):
 //! the SWF around a frame ABC reaches AS definitions only

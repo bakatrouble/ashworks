@@ -1,4 +1,4 @@
-//! Typed-API equivalence tests (FLEX-304): `compile_typed`
+//! Typed-API equivalence tests: `compile_typed`
 //! matches the argv and `Project` paths on hermetic fixtures
 //! (exit code, diagnostics, captured text, output bytes).
 
@@ -82,7 +82,7 @@ fn typed_application_matches_argv_and_project_paths() {
     assert_swf(&typed.artifacts[0].bytes);
     assert!(
         !typed_out.exists(),
-        "typed compile must not write the output to disk (FLEX-316)"
+        "typed compile must not write the output to disk"
     );
     assert_eq!(typed.exit_code, 0);
     assert!(!typed.check_only);
@@ -147,7 +147,7 @@ fn typed_library_matches_argv_path() {
     assert_eq!(&typed.artifacts[0].bytes[..4], b"PK\x03\x04");
     assert!(
         !dir.join("lib.swc").exists(),
-        "typed library compile must not write the output to disk (FLEX-316)"
+        "typed library compile must not write the output to disk"
     );
 
     let legacy_argv: Vec<String> = vec![

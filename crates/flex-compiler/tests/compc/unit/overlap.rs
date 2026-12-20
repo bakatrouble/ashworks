@@ -1,5 +1,5 @@
-//! ClasspathOverlap display in the compc payload harvest
-//! (FLEX-74 slice 9): `Driver.warnings` surface on the build
+//! ClasspathOverlap display in the compc payload harvest:
+//! `Driver.warnings` surface on the build
 //! stderr channel (`CompilerAPI.java:1449-1452` position inside
 //! `compile`), suppressed when `allow_source_path_overlap` is set.
 

@@ -1,7 +1,7 @@
 //! Stage 5b SWF reachability-root extraction + closed-world
 //! gate tests (`movie::optroots`): document class, `SymbolClass`,
 //! `ExportAssets`, frame entries, combined set, and every
-//! not-closed shape. See `docs/workflow/optimizer-stage5b.md`.
+//! not-closed shape. See.
 
 use flex_compiler::mxmlc::movie::optroots::{
     ClosedWorldShape, SwfReachabilityRoots, closed_world_roots,

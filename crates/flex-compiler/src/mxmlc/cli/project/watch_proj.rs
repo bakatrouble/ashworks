@@ -1,4 +1,4 @@
-//! Project-mode `--watch` support (watch slice 3): recursive
+//! Project-mode `--watch` support (watch): recursive
 //! argv hygiene and the watched set. The loop itself lives in
 //! `maybe_run_project` over the shared `flex-compiler-core::watch`
 //! engine; each iteration re-reads and re-parses the project file

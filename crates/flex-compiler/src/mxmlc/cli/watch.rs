@@ -1,5 +1,5 @@
-//! Port-only `--watch` mode (slice 1 of the FLEX-4 watch/server gap;
-//! see `docs/workflow/incremental.md`, "Watch mode").
+//! Port-only `--watch` mode (of the watch/server gap;
+//! , "Watch mode").
 //!
 //! Contract: the first compile is exactly the non-watch run (same
 //! stdout/stderr; the process exit code is only observable at the
@@ -16,7 +16,7 @@
 //!
 //! The polling/snapshot/debounce/signals engine lives in
 //! `flex_driver::watch` (shared with `compc` since
-//! watch slice 2); this module owns the mxmlc-side watched set
+//! watch); this module owns the mxmlc-side watched set
 //! (target plus resolved source-path directories), exclusions,
 //! and composition rules. With `--incremental-cache-dir` every
 //! rebuild goes through the existing cache hook; without it,
@@ -61,7 +61,7 @@ pub(crate) fn validate_watch_composition(
     }
 }
 
-/// Composition rules for project-mode `--watch` (slice 3): same
+/// Composition rules for project-mode `--watch`: same
 /// rejections as single-target watch, except the file-spec count
 /// rule flips — project mode legitimately runs with zero CLI
 /// file-specs (every `[[target]]`) or one (its target inherits
@@ -107,7 +107,7 @@ fn composition_message(parsed: &MxmlcArgs, exactly_one_file_spec: bool) -> Optio
 /// Config and flags are fixed for the process lifetime (the
 /// config loaded by the driver is reused every iteration); the
 /// spec closure re-derives the watched directories from that
-/// fixed config at each baseline refresh (watch slice 4), which
+/// fixed config at each baseline refresh (watch), which
 /// is a no-op here by construction — single-target source-path
 /// resolution has no re-read input. Only contents change.
 pub(crate) fn run_watch_loop(

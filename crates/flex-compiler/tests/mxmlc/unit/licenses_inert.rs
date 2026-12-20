@@ -1,4 +1,4 @@
-//! `-licenses.license` inertness pin (FLEX-74 slices 10/14, §9):
+//! `-licenses.license` inertness pin (slices 10/14, §9):
 //! Java threads `licenseMap` through `compile` into extensions
 //! and `getExtraSources` but never reads it in the licensed arm
 //! (`CompilerAPI.java:4316-4344` keys only on

@@ -1,6 +1,6 @@
 //! Catalog `mod` stamps: the reproducible epoch
 //! (`SOURCE_DATE_EPOCH` or `0`) for on-disk scripts, extra files and
-//! the generated root class (FLEX-8) — origin mtimes / generation
+//! the generated root class — origin mtimes / generation
 //! instants (`LocalFile.java:129-132`, `TextFile.java:30-33`) are
 //! checkout/run artifacts, so identical inputs would not stay
 //! byte-identical.
@@ -83,7 +83,7 @@ fn catalog_mod_stamps_disk_and_generated_sources() {
 
     let catalog = std::fs::read_to_string(out.join("catalog.xml")).unwrap();
     // Every stamp is the reproducible epoch, whatever the origin
-    // mtimes (set above to 1.7e9/1.6e9 secs) or the wall clock (FLEX-8).
+    // mtimes (set above to 1.7e9/1.6e9 secs) or the wall clock.
     let epoch = flex_swc::write::dostime::repro_epoch_millis();
     assert_eq!(
         mod_after(&catalog, "name=\"com/dir/Helper\" mod=\""),

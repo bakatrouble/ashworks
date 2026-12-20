@@ -1,7 +1,7 @@
 //! `compiler.omit-trace-statements` CLI surface for `mxmlc`: the
 //! canonical dotted spelling and the prefix-less alias both parse
 //! into one field, bare is true and never eats the file-spec, and
-//! giving both spellings rejects (FLEX-161; Java single-set).
+//! giving both spellings rejects (Java single-set).
 
 use flex_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
 

@@ -42,8 +42,8 @@ pub(crate) fn token_context(args: &MxmlcArgs, custom_tokens: &[(String, String)]
 
 /// Load one config file; missing *explicit* `--load-config` files are an
 /// error (`ConfigurationIOError`), while a missing *default* config path is
-/// a stderr warning with defaults kept (deviation: lets the spike run
-/// without an SDK checkout; see `docs/workflow/spike-config.md`).
+/// a stderr warning with defaults kept (deviation: lets the
+/// tool run without an SDK checkout).
 pub(crate) fn read_config_file(
     path: &str,
     explicit: bool,

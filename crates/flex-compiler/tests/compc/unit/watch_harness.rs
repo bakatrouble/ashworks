@@ -8,7 +8,7 @@ use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
 
 /// Built binary path. Cargo sets `CARGO_BIN_EXE_ashworks-compat` only
-/// for tests in the package that owns the bin; since FLEX-289
+/// for tests in the package that owns the bin; since
 /// these tests live in `flex-compiler` (no bins), so the fallback
 /// walks up from the test binary to the profile dir (`debug/` /
 /// `release/`) holding the `flex-sdk-cli` bins built alongside.
@@ -128,7 +128,7 @@ pub(crate) fn dir_payloads(out_dir: &Path) -> Option<Vec<(String, Vec<u8>)>> {
 }
 
 /// Clean reference compile (in-process runner, same code the
-/// binary forwards to): returns the archive payloads and removes
+/// binary forwards): returns the archive payloads and removes
 /// the SWC so watcher state is undisturbed.
 pub(crate) fn clean_payloads(dir: &Path) -> Vec<(String, Vec<u8>)> {
     let args = fixture_args(dir, &[]);
@@ -145,7 +145,7 @@ pub(crate) fn clean_payloads(dir: &Path) -> Vec<(String, Vec<u8>)> {
     // The in-process runner keeps the test binary's cwd, while
     // watch children run under `dir` — so the clean side's
     // DebugFile names carry the absolute scratch path where the
-    // watch side carries `./…` (FLEX-8 cwd-relative debug names).
+    // watch side carries `./…` (cwd-relative debug names).
     // Reduce the absolute prefix to `.` for the comparison.
     let needle = dir.to_string_lossy().into_owned().into_bytes();
     payloads
@@ -194,7 +194,7 @@ pub(crate) fn cache_entries(cache: &Path) -> usize {
     std::fs::read_dir(cache.join("entries")).map_or(0, std::iter::Iterator::count)
 }
 
-/// Output-bounded hang deadline (slice 6 addendum): polls for
+/// Output-bounded hang deadline (addendum): polls for
 /// expected output, so the value only binds on true hangs or
 /// box starvation (the lead gate failed these at 20s under
 /// workspace-nextest contention; isolated runs pass in <1s).

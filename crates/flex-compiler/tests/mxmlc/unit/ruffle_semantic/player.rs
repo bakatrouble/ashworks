@@ -5,7 +5,7 @@
 //! `RUFFLE_HEADLESS=1|0` (else legacy `FLEXSDK_RUFFLE_HEADLESS`)
 //! wins, otherwise `crate::ruffle_harness` probes the binary's
 //! `--help` once per process (see
-//! `docs/workflow/ruffle-headless.md`). Each run returns the
+//!). Each run returns the
 //! movie's `trace()` lines; the desktop run is quiescence-killed,
 //! the headless run exits on its own.
 

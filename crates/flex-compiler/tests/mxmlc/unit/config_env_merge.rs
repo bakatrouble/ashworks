@@ -1,7 +1,7 @@
 //! Env layer and layered merge: precedence
 //! defaults < flex-config.xml < TOML < env < CLI, with lists
 //! concatenating and scalars replacing (keep-as3-metadata unions;
-//! `locale` replaces, the Java plain-layer rule — FLEX-163).
+//! `locale` replaces, the Java plain-layer rule —).
 
 use flex_compiler::mxmlc::cli::config_args::merge::{apply_env, merge_over, resolved_flexlib};
 use flex_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
@@ -59,7 +59,7 @@ fn merge_lists_concat_scalars_replace() {
     merge_over(&mut base, &upper);
     // Locale is the Java plain-layer exception: the upper layer
     // replaces (no `+=` in the parsed fields; appends fold in
-    // `flex-config`, FLEX-163).
+    // `flex-config`).
     assert_eq!(base.paths.locale, vec!["ja_JP".to_string()]);
     assert_eq!(
         base.paths.source_path,

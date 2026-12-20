@@ -1,4 +1,4 @@
-//! `CompcArgs` parse matrix (FLEX-152 slice 3a): pins the current
+//! `CompcArgs` parse matrix: pins the current
 //! `compc` CLI behavior (accept + reject forms, compat spellings,
 //! `=`/space forms, list vars, help/version fields) against the
 //! public [`CompcArgs::parse`] entry point, so the migration onto

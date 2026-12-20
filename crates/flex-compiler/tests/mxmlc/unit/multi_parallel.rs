@@ -1,4 +1,4 @@
-//! Parallel multi-target loop (FLEX-1 slice 40): at `-jobs > 1`
+//! Parallel multi-target loop: at `-jobs > 1`
 //! application targets compile concurrently, but outputs,
 //! stdout/stderr replay and the exit aggregation stay in argv
 //! order (pinned absolutely at jobs=4/32). Shapes include a

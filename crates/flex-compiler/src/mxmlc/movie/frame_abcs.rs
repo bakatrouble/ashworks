@@ -106,7 +106,7 @@ fn optimize_blob(
 /// collects in frame order, and applies bytes/reports in
 /// frame order: identical SWF and reports at every jobs
 /// value. Every shape executes on the resolved pool
-/// (FLEX-253: `jobs == 1` = pool of one worker, never inline).
+/// (`jobs == 1` = pool of one worker, never inline).
 pub(crate) fn optimize_frames_jobs(
     loader: &mut Option<FrameAbcs>,
     merged: &mut FrameAbcs,
@@ -156,7 +156,7 @@ pub(crate) fn optimize_frames_jobs(
             return;
         }
     }
-    // FLEX-253: every other shape (merged, single-task) runs
+    // every other shape (merged, single-task) runs
     // its frame loop on the resolved pool, never inline.
     let pool = cached_pool(crate::resolve_threads(jobs, 1));
     pool.install(|| {
@@ -206,10 +206,10 @@ fn apply_outcomes(
 /// Process-wide rayon pool cache (mirrors the abc merge cache,
 /// slices 15/17): one pool per thread count for the movie
 /// unit-level fan-out. Build failure panics immediately —
-/// no retry, no fallback, no inline (FLEX-253).
+/// no retry, no fallback, no inline.
 #[expect(
     clippy::expect_used,
-    reason = "FLEX-253: pool build failure is a hard internal error, never a retry or inline fallback"
+    reason = "pool build failure is a hard internal error, never a retry or inline fallback"
 )]
 pub(crate) fn cached_pool(threads: usize) -> std::sync::Arc<rayon::ThreadPool> {
     use std::sync::{Arc, LazyLock, Mutex};
@@ -224,7 +224,7 @@ pub(crate) fn cached_pool(threads: usize) -> std::sync::Arc<rayon::ThreadPool> {
         rayon::ThreadPoolBuilder::new()
             .num_threads(threads)
             .build()
-            .expect("FLEX-253: thread pool build failed; refusing inline fallback"),
+            .expect("thread pool build failed; refusing inline fallback"),
     );
     if let Ok(mut map) = POOLS.lock() {
         map.insert(threads, Arc::clone(&pool));

@@ -8,7 +8,7 @@
 //! *same option*: a command-line publisher replaces the config publisher
 //! set while a command-line localized title is added next to the config
 //! `title` (`x-default`) in the same RDF map. `-raw-metadata` wins
-//! verbatim (`Configuration.getMetadata`: `metadata != null ? metadata :
+//! verbatim (`Configuration.getMetadata`: `metadata != null ? metadata:
 //! metadataConfiguration.toString()`).
 //!
 //! Render order and escaping mirror `MetadataConfiguration.toString`:

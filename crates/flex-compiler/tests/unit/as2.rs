@@ -1,4 +1,4 @@
-//! Typed AS2 compile API tests (FLEX-324 phase 4): script and
+//! Typed AS2 compile API tests (phase 4): script and
 //! class compiles through `flex_compiler::compile_as2`, plus
 //! structured-error mapping.
 
@@ -91,7 +91,7 @@ fn broken_script_maps_to_structured_diagnostics() {
 
 #[test]
 fn as2_error_byte_span_renders_pretty_with_snippet() {
-    // FLEX-325: the facade Diagnostic carries the AS2 byte span
+    // the facade Diagnostic carries the AS2 byte span
     // through, so the pretty reporter (flex-cli-kit) can render
     // the source snippet with a labeled caret — mirroring
     // bin/flex-cli's `to_kit_diagnostic` conversion.

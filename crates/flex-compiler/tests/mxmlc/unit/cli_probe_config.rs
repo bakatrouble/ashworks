@@ -17,7 +17,7 @@
 //!   (`file-specs`) and the `--` terminator. A sole `advanced`
 //!   keyword lists every variable in Java (`usage` lines 416-417) —
 //!   the port's topic dispatch has no sole-`advanced` body
-//!   (recorded gap in `docs/workflow/probe-adaptation.md`), so only
+//!   (recorded gap), so only
 //!   captured topic sets are asserted here.
 //!
 //! Rust equivalents are the `mxmlc` driver (define arity check

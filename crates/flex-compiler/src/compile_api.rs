@@ -1,8 +1,8 @@
-//! Typed compile API (FLEX-304): [`compile_typed`] runs the real
+//! Typed compile API: [`compile_typed`] runs the real
 //! pipelines from their parsed config groups — no argv strings, no
 //! stderr re-parsing beyond the shared text capture the facade
 //! already documents. Design, gap list and carve-outs:
-//! `docs/workflow/compile-api-spike.md`.
+//! .
 
 use std::path::PathBuf;
 
@@ -69,7 +69,7 @@ pub struct CompileRequest {
     /// (`Some` wins over the parsed-field fallback; `None` derives
     /// from the groups, the hand-built-request rule).
     pub locale_occurrences: Option<Vec<LocaleOccurrence>>,
-    /// Unsaved-buffer overlays (FLEX-316 slice 3): `(path, text)`
+    /// Unsaved-buffer overlays: `(path, text)`
     /// pairs whose text replaces the on-disk content for matching
     /// sources during the compile (the LSP project-check seam).
     /// Application compiles only — library requests with overlays
@@ -129,7 +129,7 @@ pub enum ArtifactKind {
 
 /// One output of a successful compile, in memory. The typed entry
 /// captures primary outputs through an [`ArtifactSink`] (no disk
-/// write, FLEX-316 slice 1); the legacy argv/disk entries keep the
+/// write); the legacy argv/disk entries keep the
 /// pipelines' disk writes and read the bytes back.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]

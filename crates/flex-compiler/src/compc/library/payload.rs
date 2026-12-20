@@ -43,7 +43,7 @@ pub(super) fn compile_payloads(
     if player_dir.is_dir() {
         dirs.push(player_dir);
     }
-    // Port-only `-jobs` (FLEX-1): the framework bulk load and the
+    // Port-only `-jobs`: the framework bulk load and the
     // driver hook below honor the same knob as `mxmlc`; the
     // libpath also carries it into per-path `load_one` dir scans.
     let jobs = args.effective_jobs();
