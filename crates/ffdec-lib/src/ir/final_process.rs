@@ -147,7 +147,7 @@ fn stmt_to_expr(stmt: &Stmt) -> Option<ExprRef> {
                 dup_src: false,
                 dup: false,
                 set: true,
-                declaration: true,
+                declaration: false,
             },
             stmt_line(stmt),
         )),

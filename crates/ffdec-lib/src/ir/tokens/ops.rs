@@ -153,11 +153,10 @@ impl<S: Syntax> Printer<'_, S> {
         let value = value.as_ref();
         if set {
             // `SetTemporaryItem` in expression position:
-            // declaration form (own flag or handle-pass
-            // marked set) unwraps the temp chain like the
-            // legacy dialect writer; plain form prints the
-            // assignment with the value as-is.
-            let declared = declaration || self.ctx.temp_declarations.contains(&index);
+            // declaration form (own flag only; the handle
+            // pass declares via stmt-level copies) unwraps
+            // the temp chain; plain form is the assignment.
+            let declared = declaration;
             if declared {
                 let header_rc = super::super::temp_walk::temp_decl_header(self.ctx.dialect, index);
                 let header: &str = &header_rc;
