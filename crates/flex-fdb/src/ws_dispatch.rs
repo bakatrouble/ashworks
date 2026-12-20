@@ -271,7 +271,7 @@ impl Handler {
         if scope == ScopeKind::ScopeChain {
             return Err(ErrorBody::new(
                 "unsupported",
-                "scopechain entries are not decoded by this build (REPL subset, see docs/workflow/fdb.md)",
+                "scopechain entries are not decoded by this build (REPL subset)",
             ));
         }
         self.ensure_halted()?;
