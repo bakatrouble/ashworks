@@ -106,12 +106,7 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
                 .as_any()
                 .downcast_ref::<DirectValueActionItem>()
                 .map_or_else(
-                    || {
-                        let mut w =
-                            crate::flash::helpers::graph_text_writer::GraphTextWriter::new();
-                        v.object_name.append_to(&mut w, ctx.ld());
-                        w.as_str().to_string()
-                    },
+                    || v.object_name.tokens(ctx.ld()).render_as2(),
                     |d| d.to_string_no_quotes(ctx.ld()),
                 ),
         );

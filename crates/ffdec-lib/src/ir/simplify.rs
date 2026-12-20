@@ -12,6 +12,7 @@
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
+use crate::graph::graph_target_item::GraphTargetItem;
 
 use super::eval::{self, EvalCtx};
 use super::query;
@@ -32,13 +33,9 @@ pub fn lit_from_value(value: &EcmaValue) -> Option<ExprRef> {
                 #[expect(clippy::cast_possible_truncation, reason = "range-checked above")]
                 let int = *number as i32;
                 let int_item = crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item::new(None, None, int);
-                let mut writer = crate::flash::helpers::graph_text_writer::GraphTextWriter::new();
-                crate::graph::graph_target_item::GraphTargetItem::append_to(
-                    &int_item,
-                    &mut writer,
-                    &crate::graph::model::local_data::LocalData::new(),
-                );
-                let formatted = writer.as_str().to_string();
+                let formatted = int_item
+                    .tokens(&crate::graph::model::local_data::LocalData::new())
+                    .render_as3();
                 let multiplicative =
                     crate::graph::graph_target_item::GraphTargetItem::get_precedence(&int_item)
                         == crate::graph::graph_target_item::PRECEDENCE_MULTIPLICATIVE;

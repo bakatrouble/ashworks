@@ -222,12 +222,7 @@ pub(super) fn convert_delete(ctx: &mut ConvertCtx<'_>, v: &DeleteActionItem, lin
                 .as_any()
                 .downcast_ref::<DirectValueActionItem>()
                 .map_or_else(
-                    || {
-                        let mut w =
-                            crate::flash::helpers::graph_text_writer::GraphTextWriter::new();
-                        v.property_name.append_to(&mut w, ctx.ld());
-                        w.as_str().to_string()
-                    },
+                    || v.property_name.tokens(ctx.ld()).render_as2(),
                     |d| d.to_string_no_quotes(ctx.ld()),
                 ),
             &[],

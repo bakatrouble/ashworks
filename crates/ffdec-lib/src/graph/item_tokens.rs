@@ -32,6 +32,12 @@ pub fn shared_is_as3(
     }
 }
 
+impl Default for ItemTokens {
+    fn default() -> Self {
+        Self::As3(As3Tokens::new())
+    }
+}
+
 /// Token tree of one graph target item, in either dialect.
 #[derive(Debug, Clone)]
 pub enum ItemTokens {

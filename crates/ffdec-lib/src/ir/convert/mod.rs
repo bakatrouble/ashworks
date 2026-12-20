@@ -14,7 +14,6 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::local_data::LocalData;
@@ -176,21 +175,17 @@ impl<'a> ConvertCtx<'a> {
     /// Renders an old item once (naming capture), carrying
     /// generated-namespace registrations forward.
     pub fn render_text(&mut self, item: &dyn GraphTargetItem) -> String {
-        let mut writer = GraphTextWriter::new();
         let mut ld = self.ld().clone();
         ld.generated_namespaces = Some(self.gen_ns.clone());
-        item.append_to(&mut writer, &ld);
-        writer.as_str().to_string()
+        item.tokens(&ld).render_as3()
     }
 
     /// Renders with the full `toString` funnel (offset
     /// frame; used where old code called `to_string_with`).
     pub fn render_try_text(&mut self, item: &dyn GraphTargetItem) -> String {
-        let mut writer = GraphTextWriter::new();
         let mut ld = self.ld().clone();
         ld.generated_namespaces = Some(self.gen_ns.clone());
-        item.to_string_with(&mut writer, &ld, "", false);
-        writer.as_str().to_string()
+        item.tokens_try_with(&ld, "", false).render_as3()
     }
 }
 

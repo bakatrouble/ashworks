@@ -22,11 +22,11 @@ use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::set_type_ins::handle_set_coerce;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_ASSIGNMENT, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -240,36 +240,44 @@ impl GraphTargetItem for SetSlotAvm2Item {
         }
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
         let local_name = self.get_name_as_str(local_data);
         if let Some(value) = self.get_value() {
-            let mut value_writer = GraphTextWriter::new();
-            value.append_to(&mut value_writer, local_data);
-            if local_name == value_writer.as_str() {
+            let rendered = value.tokens(local_data).render_as3();
+            if local_name == rendered {
                 // Assigning parameters to activation reg.
-                return;
+                return ItemTokens::As3(out);
             }
         }
-        writer.append(&local_name);
+        out.append(&local_name);
         if let Some(compound_operator) = &self.compound_operator {
-            writer.append(" ");
-            writer.append(compound_operator);
-            writer.append("= ");
+            out.append(" ");
+            out.append(compound_operator);
+            out.append("= ");
             if let Some(compound_value) = &self.compound_value {
-                compound_value.to_string_with(writer, local_data, "", false);
+                out.append(
+                    compound_value
+                        .tokens_try_with(local_data, "", false)
+                        .into_as3(),
+                );
             }
-            return;
+            return ItemTokens::As3(out);
         }
-        writer.append(" = ");
+        out.append(" = ");
         if let Some(value) = self.get_value() {
             // Java SetTypeIns.handleSetCoerce(value, type).toString
             // (2-arg funnel).
-            handle_set_coerce(
-                value.clone_box(),
-                self.type_item.as_ref().map(|t| t.clone_box()),
-            )
-            .to_string_with(writer, local_data, "", false);
+            out.append(
+                handle_set_coerce(
+                    value.clone_box(),
+                    self.type_item.as_ref().map(|t| t.clone_box()),
+                )
+                .tokens_try_with(local_data, "", false)
+                .into_as3(),
+            );
         }
+        ItemTokens::As3(out)
     }
 
     fn has_side_effect(&self) -> bool {

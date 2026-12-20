@@ -14,11 +14,11 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -142,12 +142,14 @@ impl GraphTargetItem for GetSlotAvm2Item {
         visitor.visit(self.slot_object.as_ref());
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut out = genco_lang_as3::Tokens::new();
         let name = self.get_name_as_str(local_data);
         // Java GetSlotAVM2Item.appendTo (:88):
         // getSrcData().localName = name.
         self.base().src_data_mut().local_name = Some(name.clone());
-        writer.append(&name);
+        out.append(&name);
+        ItemTokens::As3(out)
     }
 
     fn has_return_value(&self) -> bool {

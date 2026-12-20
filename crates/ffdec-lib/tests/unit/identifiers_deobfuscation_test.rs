@@ -8,7 +8,6 @@
 use std::collections::{HashMap, HashSet};
 
 use ffdec_lib::flash::abc::rename_type::RenameType;
-use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
 use ffdec_lib::flash::identifiers_deobfuscation::IdentifiersDeobfuscation;
 use ffdec_lib::flash::identifiers_deobfuscation::escape::{
     escape_o_identifier, unescape_o_identifier,
@@ -202,22 +201,22 @@ fn append_obfuscated_and_replacements_comment() {
     clear_cache();
     let swf = empty_swf();
     let mut used: HashSet<String> = HashSet::new();
-    let mut writer = GraphTextWriter::new();
-    append_obfuscated_identifier(Some(&swf), &mut used, "1bad", &mut writer);
-    assert_eq!(writer.as_str(), "§1bad§");
+    let mut tokens = ffdec_lib::graph::item_tokens::ItemTokens::empty(true);
+    append_obfuscated_identifier(Some(&swf), &mut used, "1bad", &mut tokens);
+    assert_eq!(tokens.render_as3(), "§1bad§");
     // Embed name appends the stem and records the map.
-    let mut writer2 = GraphTextWriter::new();
-    append_obfuscated_identifier(Some(&swf), &mut used, "foo$ab-3", &mut writer2);
-    assert_eq!(writer2.as_str(), "foo");
+    let mut tokens2 = ffdec_lib::graph::item_tokens::ItemTokens::empty(true);
+    append_obfuscated_identifier(Some(&swf), &mut used, "foo$ab-3", &mut tokens2);
+    assert_eq!(tokens2.render_as3(), "foo");
     assert_eq!(
         swf.obfuscated_identifier("foo$ab-3").as_deref(),
         Some("foo")
     );
     // Shipped default (autoDeobfuscateIdentifiers
     // false): no replacements comment is written.
-    let mut writer3 = GraphTextWriter::new();
-    write_current_script_replacements(&mut writer3, &used, &swf);
-    assert_eq!(writer3.as_str(), "");
+    let mut tokens3 = ffdec_lib::graph::item_tokens::ItemTokens::empty(true);
+    write_current_script_replacements(&mut tokens3, &used, &swf);
+    assert_eq!(tokens3.render_as3(), "");
 }
 
 #[test]

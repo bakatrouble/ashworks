@@ -10,7 +10,6 @@ use std::collections::{HashMap, HashSet};
 use crate::flash::action::as2::uninitialized_class_fields_detector::natural_compare;
 use crate::flash::action::model::random_number_action_item::java_random_next_int;
 use crate::flash::app_resources;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::flash::swf::Swf;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::doc_comment_item::DocCommentItem;
@@ -272,7 +271,7 @@ pub fn append_obfuscated_identifier(
     swf: Option<&Swf>,
     used: &mut HashSet<String>,
     text: &str,
-    writer: &mut GraphTextWriter,
+    out: &mut crate::graph::item_tokens::ItemTokens,
 ) {
     // ASC/Flex embed stem$md5-int: illegal hyphen,
     // not obfuscation — always use stem.
@@ -281,7 +280,7 @@ pub fn append_obfuscated_identifier(
     {
         used.insert(text.to_string());
         if let Some(existing) = swf_ref.obfuscated_identifier(text) {
-            writer.append(&existing);
+            out.push_literal(&existing);
         } else {
             let replacement = assign_deobfuscated_identifier(
                 text,
@@ -289,7 +288,7 @@ pub fn append_obfuscated_identifier(
                 SAFE_STRING_PREFIX,
             );
             swf_ref.put_obfuscated_identifier(text.to_string(), replacement.clone());
-            writer.append(&replacement);
+            out.push_literal(&replacement);
         }
         return;
     }
@@ -298,7 +297,7 @@ pub fn append_obfuscated_identifier(
     {
         used.insert(text.to_string());
         if let Some(existing) = swf_ref.obfuscated_identifier(text) {
-            writer.append(&existing);
+            out.push_literal(&existing);
         } else {
             let replacement = assign_deobfuscated_identifier(
                 text,
@@ -306,13 +305,13 @@ pub fn append_obfuscated_identifier(
                 SAFE_STRING_PREFIX,
             );
             swf_ref.put_obfuscated_identifier(text.to_string(), replacement.clone());
-            writer.append(&replacement);
+            out.push_literal(&replacement);
         }
         return;
     }
-    writer.append("\u{00A7}");
-    writer.append(&escape_o_identifier(text));
-    writer.append("\u{00A7}");
+    out.push_literal("\u{00A7}");
+    out.push_literal(&escape_o_identifier(text));
+    out.push_literal("\u{00A7}");
 }
 
 /// Writes the current-script replacement comment
@@ -325,7 +324,7 @@ pub fn append_obfuscated_identifier(
     reason = "Java Set<String> used-deobfuscations use the default hasher in the port"
 )]
 pub fn write_current_script_replacements(
-    writer: &mut GraphTextWriter,
+    out: &mut crate::graph::item_tokens::ItemTokens,
     used_deobfuscations: &HashSet<String>,
     swf: &Swf,
 ) {
@@ -336,7 +335,7 @@ pub fn write_current_script_replacements(
         return;
     }
     {
-        writer.new_line();
+        out.push();
         let mut comment_lines: Vec<String> = Vec::new();
         for obfuscated in used_deobfuscations {
             let Some(deobfuscated) = swf.obfuscated_identifier(obfuscated) else {
@@ -363,6 +362,7 @@ pub fn write_current_script_replacements(
             app_resources::translate("decompilationWarning.replacementsFollow"),
         );
         let lines: Vec<Option<String>> = comment_lines.into_iter().map(Some).collect();
-        DocCommentItem::from_lines(lines).append_to(writer, &LocalData::empty());
+        let doc = DocCommentItem::from_lines(lines).tokens(&LocalData::empty());
+        *out = std::mem::take(out).concat(doc);
     }
 }
