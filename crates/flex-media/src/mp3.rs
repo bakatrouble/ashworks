@@ -12,7 +12,7 @@
 //! header, `sampleCount = frames × samplesPerFrame`).
 //!
 //! This module replaces the hand-rolled tables with `nanomp3` 0.2, keeping
-//! Java-observable behavior (see `docs/workflow/spike-media-mp3.md`):
+//! Java-observable behavior:
 //!
 //! | Java step | `nanomp3` equivalent |
 //! |---|---|

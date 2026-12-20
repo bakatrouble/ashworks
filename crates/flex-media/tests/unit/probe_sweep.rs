@@ -11,7 +11,7 @@
 //! skin-class generation flags (`flex-as3` embed tests) and the
 //! `SkinClass.vm` emitter (`flex-mxml` skin tests). The Velocity
 //! `generateSource` entry points themselves have no Rust
-//! counterparts — recorded in `docs/workflow/probe-adaptation.md`.
+//! counterparts.
 
 use flex_media::transcoder::{EmbedContext, TranscoderKind};
 use flex_media::{EmbedRequest, EmbedTranscodeError, TranscodedAsset, transcode_embed};

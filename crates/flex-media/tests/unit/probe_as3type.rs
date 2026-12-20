@@ -5,8 +5,7 @@
 //! and the `CachedFontManager.createDefineFont` tag-version choice
 //! (`CachedFontManager.java:96-99`). Custom transcoder registration,
 //! `getAssociatedClass` for non-sound tags, `generateSource`/`clear`
-//! and the sync-scan `readFully` have no Rust equivalent (gap ledger
-//! in `docs/workflow/probe-adaptation.md`).
+//! and the sync-scan `readFully` have no Rust equivalent.
 
 use std::collections::HashMap;
 

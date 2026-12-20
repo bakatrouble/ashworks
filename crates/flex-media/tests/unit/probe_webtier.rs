@@ -52,7 +52,7 @@ fn font_transcoder_registers_the_java_five() {
     // `FontTranscoder.java:67` registers TTF, OTF, FONT, TTC and
     // DFONT (`MimeMappings.java:44-48`). The port additionally
     // accepts the historical `application/x-font-ttc` spelling —
-    // recorded in the util-slice gap ledger, not asserted here.
+    // recorded as a gap, not asserted here.
     let font_mimes = TranscoderKind::Font.mime_types();
     for mime in [
         "application/x-font-truetype",

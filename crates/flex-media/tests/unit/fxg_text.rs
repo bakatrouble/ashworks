@@ -1,4 +1,4 @@
-//! FXG text wrapper generation tests (slice G):
+//! FXG text wrapper generation tests:
 //! `fxg_text_wrappers` output (deterministic counter names,
 //! document-order attributes) against the reference
 //! `FlexFXG2SWFTranscoder.flexText` generation shape

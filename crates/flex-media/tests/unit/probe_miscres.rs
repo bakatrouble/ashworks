@@ -14,7 +14,7 @@
 //! finally-`Throwable` catch, close-throwing XML/data sources)
 //! have no Rust surface — Java streams have a `close()` the port's
 //! byte-slice inputs never perform; recorded in
-//! `docs/workflow/probe-adaptation.md`.
+//! .
 
 use flex_media::EmbedContext;
 use flex_media::transcoder::TranscoderKind;

@@ -13,8 +13,7 @@
 //! the DOM node `setAttribute` chains. Ranged/enum parsers warn
 //! and continue on newer-than-compiler documents in Java
 //! (`DefaultAttributeValue`, `FXGLog_en.properties:23`); the port
-//! suppresses the error and records no warning (see the
-//! follow-up doc section).
+//! suppresses the error and records no warning.
 
 mod check;
 mod graphic;

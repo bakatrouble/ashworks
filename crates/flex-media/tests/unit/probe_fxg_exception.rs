@@ -16,8 +16,7 @@
 //! resolved text (the bundle's `''{1}''` quoting due to literal
 //! quotes, `FXGException_en.properties:87`) and `line`/`col` are the
 //! same 1-based locator fields. The eight-constructor API, cause
-//! chain, locale overload, and `-1` defaults have no Rust equivalent
-//! (recorded in `docs/workflow/probe-adaptation.md`).
+//! chain, locale overload, and `-1` defaults have no Rust equivalent.
 
 use flex_media::fxg::validate_fxg;
 

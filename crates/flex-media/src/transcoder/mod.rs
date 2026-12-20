@@ -45,7 +45,7 @@ pub enum TranscoderKind {
     LosslessImage,
     /// `SoundTranscoder`: `audio/mpeg` (MP3 only, `format=2`, 2-byte skip
     /// header) → `DefineSound`. **Decided: `nanomp3` 0.2** (see
-    /// `docs/workflow/spike-media-mp3.md`); `id3` crate not needed
+    ///); `id3` crate not needed
     /// (`nanomp3::strip_tags` covers ID3v2/ID3v1/APEv2).
     Mp3Sound,
     /// `SVGTranscoder`: `image/svg`, `image/svg-xml` → `DefineSprite` via
@@ -135,7 +135,7 @@ impl TranscoderKind {
         match self {
             Self::Font => "ttf-parser + ab_glyph (font-kit for system lookup)",
             Self::Jpeg | Self::LosslessImage => "image 0.25 (jpeg/png features)",
-            Self::Mp3Sound => "nanomp3 0.2 (decided; symphonia rejected, see spike-media-mp3.md)",
+            Self::Mp3Sound => "nanomp3 0.2 (decided; symphonia rejected)",
             Self::Svg => "usvg 0.51 (resvg/tiny-skia only if raster needed)",
             Self::Fxg => "hand port (no candidate; flex-media vs flex-fxg TBD)",
             Self::Movie | Self::Data | Self::Pbj | Self::Skin => "hand port (no codec crate)",
@@ -144,8 +144,8 @@ impl TranscoderKind {
 
     /// SWF tag family the transcoder emits (spike hint for the linker).
     ///
-    /// Corrected per the `ImageTranscoder` survey (`spike-media-image.md`
-    /// §1): the *default* bitmap path emits the bare `DefineBits` tag —
+    /// Corrected per the `ImageTranscoder` survey: the *default*
+    /// bitmap path emits the bare `DefineBits` tag —
     /// the `DefineSprite` wrapper appears only for the scale-9
     /// (`buildSlicedSprite`) and `smoothing` (`buildSmoothingSprite`)
     /// attribute paths.

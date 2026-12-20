@@ -16,8 +16,8 @@
 //!   are Random draws).
 //! - Attribute emission is in document order, filtered by Type
 //!   property/style classification (see `super::textgen`).
-//! - Emission is genco-as3 items with crate-default formatting
-//!   (FLEX-232). Delta vs the hand-built wrapper (formatting-
+//! - Emission is genco-as3 items with crate-default formatting.
+//!   Delta vs the hand-built wrapper (formatting-
 //!   only, same AS3): spaced type colon; braces on the header
 //!   line, package contents indented; member blank lines
 //!   dropped; setter doc `/** */` becomes `//` lines; shader

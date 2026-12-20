@@ -179,8 +179,7 @@ fn fxg_rect_radius_attributes_validate() {
 /// Java `GroupNode.setAttribute` accepts the four scaleGrid
 /// distances and marks the grid defined (`GroupNode.java:141-162`);
 /// the Rust vocabulary carries them in `GROUP_ATTRS` (the
-/// scale-grid semantics themselves have no Rust DOM — recorded in
-/// probe-adaptation.md).
+/// scale-grid semantics themselves have no Rust DOM).
 #[test]
 fn fxg_group_scale_grid_attributes_validate() {
     let xml = format!(

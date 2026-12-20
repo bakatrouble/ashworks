@@ -18,8 +18,8 @@
 //! the stream for its dimensions, and keeps the bytes verbatim
 //! as the `DefineBitsJpeg2` payload. The decode-backed dimension
 //! read and the rejection of non-JPEG/degenerate inputs match
-//! the Java validation outcomes asserted here. Recorded in
-//! `docs/workflow/probe-adaptation.md`, not asserted: the
+//! the Java validation outcomes asserted here. Not asserted:
+//! the
 //! marker-walk `validate` itself (table-stream DB/C4-only rule,
 //! SOS/SOF presence on a structurally-walked but undecodable
 //! stream), the table/data `split` and SOS-interleaving `write`,

@@ -1,6 +1,6 @@
 //! Nested `<image>` SVG inlining (pre-parse preprocessor).
 //!
-//! Java rule (both-compiler probes, FLEX-31): Batik vectorizes a
+//! Java rule (both-compiler probes): Batik vectorizes a
 //! nested SVG document into the same graphics at the image's x/y.
 //! With an inner `viewBox`, the viewBox fits the image rect per
 //! `preserveAspectRatio` (probes: 30→50 scale 1.6667; `none` 60×30

@@ -1,6 +1,6 @@
 //! Unit tests for nested SVG `<image>` inlining (`flex_media::svg`).
 //!
-//! Java rules probed both-compiler (FLEX-31, dumps in
+//! Java rules probed both-compiler (dumps in
 //! `/tmp/opencode/fxgprobe/nest*`): inner SVG vectorizes into the
 //! same graphics. With an inner viewBox, the viewBox fits the
 //! image rect per `preserveAspectRatio`; without one, content

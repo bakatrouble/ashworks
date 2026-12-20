@@ -1,4 +1,4 @@
-//! FXG RichText img embed generation tests (FLEX-31):
+//! FXG RichText img embed generation tests:
 //! InlineGraphicElement vars + [Embed] class-buffer vars
 //! (FlexFXG2SWFTranscoder.java:987-1018,636-637), probed
 //! against reference keep-generated output.

@@ -196,7 +196,7 @@ fn collect_embed_images(
 }
 
 /// Root wrapper source (`FlexFXG2SWFTranscoder.java:140-180`),
-/// built with genco-as3 items (FLEX-284; sibling `text.rs` pattern).
+/// built with genco-as3 items (sibling `text.rs` pattern).
 fn graphic_class_source(root: &FxgNode, package: &str, class_name: &str) -> String {
     use genco::quote;
     use genco_as3::{ClassItem, FormatOptions, FunctionItem, PackageItem, SequenceItem, Tokens};

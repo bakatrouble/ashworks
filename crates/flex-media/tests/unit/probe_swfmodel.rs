@@ -3,7 +3,7 @@
 //!
 //! Pre-migration (`format_string` port of `StringUtils.java:
 //! 437-490`) the generated literal doubled a backslash except
-//! before `u`. FLEX-232 migrated push literals to genco-as3
+//! before `u`.  migrated push literals to genco-as3
 //! quoted strings, which always escape the backslash — the
 //! AS3 string value then equals the source text (the old
 //! single-`\u` form would be decoded or rejected by the AS
@@ -25,7 +25,7 @@ fn rich_text_view(span_text: &str) -> String {
     )
 }
 
-/// Post-migration (FLEX-232): a backslash before `u` doubles
+/// Post-migration: a backslash before `u` doubles
 /// like any other backslash, so the generated literal's AS3
 /// value is the literal source text `\u0041` (genco-as3
 /// quoted escaping), superseding the Java single-backslash

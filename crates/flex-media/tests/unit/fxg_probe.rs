@@ -28,7 +28,7 @@
 //! (`GradientGlowFilterNode` logs and drops the 16th entry), the
 //! `DefinitionNode` second-group/reserved-name throws, or
 //! `FlexLoggerAdapter` level routing — recorded in
-//! `docs/workflow/probe-adaptation.md`.
+//! .
 
 use flex_media::fxg::{FlexResourceResolver, fxg_to_swf_with_images, transcode_fxg, validate_fxg};
 
@@ -134,7 +134,7 @@ fn malformed_empty_and_versionless_documents_error() {
     // FXGSAXParser SAX exception arms: malformed and empty input.
     // (A merely unclosed document is a recorded gap: the Rust
     // validator accepts EOF with open elements — see
-    // docs/workflow/probe-adaptation.md.)
+    //)
     let malformed = validate_fxg(
         format!(
             "<Graphic xmlns=\"{NS}\" version=\"2.0\"><Rect width=\"1\" height=\"1\"></Graphic>"

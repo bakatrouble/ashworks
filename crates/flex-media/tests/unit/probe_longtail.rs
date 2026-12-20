@@ -38,7 +38,7 @@
 //! vocabulary selection and unknown-attr/element warnings
 //! (`fxg_probe.rs`), filters gated at transcode, the
 //! `SystemLogger`/`FXGLocalizationUtil`/mobile-handler registry
-//! surface (no Rust equivalents — probe-adaptation.md), SVG gzip
+//! surface (no Rust equivalents), SVG gzip
 //! sniffing (`svg.rs::svgz_gzip_input_parses`), and
 //! `parse_unicode_ranges` grammar (`font.rs`).
 
@@ -254,8 +254,8 @@ fn cdata_text_reaches_rich_text_wrapper() {
     );
     // Plain (non-CDATA) paragraph text reaches the same wrapper.
     // (Escaped entities `&lt;`/`&amp;` in text are stripped by
-    // the Rust text tree instead of decoded — a recorded gap in
-    // probe-adaptation.md, so no assertion is made for them.)
+    // the Rust text tree instead of decoded — a recorded gap,
+    // so no assertion is made for them.)
     let plain = concat!(
         "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\">",
         "<RichText><content><p>hello cdata</p></content></RichText></Graphic>"
