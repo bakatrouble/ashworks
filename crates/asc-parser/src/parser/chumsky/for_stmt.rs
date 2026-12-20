@@ -34,6 +34,27 @@ fn parse_expr_recovered<'a>(
     }
 }
 
+/// Parse a comma-separated expression list (classic-for init /
+/// cond / step take full Expressions in the reference grammar):
+/// a multi-item list folds to a `Paren` node, a single
+/// expression stays bare.
+fn parse_expr_list_recovered<'a>(
+    inp: &mut chumsky::input::InputRef<'a, '_, &'a [Token], SpikeExtra>,
+    expr: &BP<'a, Expr>,
+) -> Expr {
+    let first = parse_expr_recovered(inp, expr);
+    if !peek_map(inp, |t| matches!(t.kind, TokenKind::Comma)).unwrap_or(false) {
+        return first;
+    }
+    let span = first.span;
+    let mut items = vec![first];
+    while peek_map(inp, |t| matches!(t.kind, TokenKind::Comma)).unwrap_or(false) {
+        let _ = inp.parse(kind_is(&TokenKind::Comma));
+        items.push(parse_expr_recovered(inp, expr));
+    }
+    Expr::new(crate::ast::ExprKind::Paren(items), span)
+}
+
 /// Token-scan for-header dispatch (mirrors the hand parser's
 /// speculative binding + `in` check without speculative emits):
 /// true when a depth-0 `in` follows the binding-keyword/name/type
@@ -134,13 +155,13 @@ fn parse_classic_tail<'a>(
     let cond = if peek_map(inp, |t| matches!(t.kind, TokenKind::Semi)).unwrap_or(false) {
         None
     } else {
-        Some(parse_expr_recovered(inp, expr))
+        Some(parse_expr_list_recovered(inp, expr))
     };
     expect_skip(inp, &TokenKind::Semi);
     let step = if peek_map(inp, |t| matches!(t.kind, TokenKind::RParen)).unwrap_or(false) {
         None
     } else {
-        Some(parse_expr_recovered(inp, expr))
+        Some(parse_expr_list_recovered(inp, expr))
     };
     expect_skip(inp, &TokenKind::RParen);
     let body = inp.parse(stmt_b.clone())?;
@@ -204,7 +225,7 @@ fn classic_expr_rest<'a>(
     let init = if peek_map(inp, |t| matches!(t.kind, TokenKind::Semi)).unwrap_or(false) {
         None
     } else {
-        Some(parse_expr_recovered(inp, expr))
+        Some(parse_expr_list_recovered(inp, expr))
     };
     expect_skip(inp, &TokenKind::Semi);
     let (cond, step, body) = parse_classic_tail(inp, expr, stmt_b)?;

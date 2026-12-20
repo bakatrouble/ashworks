@@ -13,8 +13,30 @@ use crate::lexer::TokenKind;
 use chumsky::prelude::*;
 
 pub(crate) fn paren_expr<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Expr> {
+    // Condition positions take a full Expression in the
+    // reference grammar, commas included (`while (a, b)` is a
+    // ParenListExpressionNode): a comma-separated list folds to
+    // a `Paren` node, a single expression stays bare.
     expect_insert(ctx, TokenKind::LParen)
-        .ignore_then(expr)
+        .ignore_then(
+            expr.separated_by(kind_is(&TokenKind::Comma))
+                .collect::<Vec<_>>()
+                .map(|items| {
+                    if items.len() == 1 {
+                        items.into_iter().next().unwrap_or_else(|| {
+                            Expr::new(
+                                crate::ast::ExprKind::Error(String::new()),
+                                crate::lexer::Span::default(),
+                            )
+                        })
+                    } else {
+                        let span = items
+                            .first()
+                            .map_or_else(crate::lexer::Span::default, |first| first.span);
+                        Expr::new(crate::ast::ExprKind::Paren(items), span)
+                    }
+                }),
+        )
         .boxed()
 }
 
