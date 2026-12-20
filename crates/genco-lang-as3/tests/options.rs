@@ -225,3 +225,36 @@ fn space_after_type_colon_option_applies_to_annotations() {
     assert!(source.contains("function run(count: int = 1): void {"));
     assert!(source.contains("catch (error: Error) {"));
 }
+
+#[test]
+fn rows_layout_try_clauses_join_onto_brace_line_by_default() {
+    // A quote template laid out over rows puts `catch` on
+    // its own line; the formatter joins `} catch` (and
+    // `} finally`/`} else`) when `insert_new_line_else` is
+    // off, matching the statement items.
+    let body = quote! { { x(); } };
+    let catch_body = quote! { { y(); } };
+    let finally_body = quote! { { z(); } };
+    let catches: Vec<Tokens> = vec![quote!(catch (e:Error) $catch_body)];
+    let finally_toks: Option<Tokens> = Some(quote!(finally $finally_body));
+    let tokens: Tokens = quote! {
+        try {
+            $body
+        }
+        $(for catch in &catches => $catch)
+        $finally_toks
+    };
+    let joined = FormatOptions::default().format(&tokens).expect("format");
+    assert!(
+        joined.contains("} catch (e:Error) {"),
+        "catch joined: {joined}"
+    );
+    assert!(joined.contains("} finally {"), "finally joined: {joined}");
+
+    let split_options = FormatOptions {
+        insert_new_line_else: true,
+        ..FormatOptions::default()
+    };
+    let split = split_options.format(&tokens).expect("format");
+    assert!(split.contains("}\ncatch"), "catch split kept: {split}");
+}

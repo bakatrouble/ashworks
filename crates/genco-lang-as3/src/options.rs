@@ -126,7 +126,15 @@ impl FormatOptions {
             let mut formatter = writer.as_formatter(&fmt);
             tokens.format(&mut formatter, self, &())?;
         }
-        Ok(writer.into_inner())
+        let output = writer.into_inner();
+        // Quote templates lay clauses out over source rows;
+        // the formatter (not the item) owns the `} catch`
+        // joining, mirroring the item-level clause separator.
+        if self.insert_new_line_else {
+            Ok(output)
+        } else {
+            Ok(crate::clause_join::join_clause_lines(&output))
+        }
     }
 
     /// Format tokens as a file, honoring `insert-final-new-line`.

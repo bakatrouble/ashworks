@@ -19,6 +19,7 @@
 use core::fmt::Write as _;
 use genco::fmt;
 
+mod clause_join;
 mod items;
 use items::ItemFormat;
 mod options;
