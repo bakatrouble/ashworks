@@ -1,8 +1,12 @@
 # Introduction
 
-This book is the user documentation for the tools shipped from this
-repository: a Rust port of the Apache Flex SDK 4.16.1 compiler and
-related utilities.
+> Once there was a flash. Now all that's left is ash.
+
+This book is the user documentation for **ashworks**, a Rust
+toolchain for Adobe Flash and Apache Flex projects. It started as a
+port of the Apache Flex SDK 4.16.1 compiler and related utilities,
+and the tools shipped from this repository keep that command-line
+surface.
 
 The port targets the same command-line surface and the same
 user-visible behaviour as the Java tools (diagnostics, exit codes,
