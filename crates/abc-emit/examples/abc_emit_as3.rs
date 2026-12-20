@@ -4,7 +4,8 @@
 //!
 //! Run with:
 //! `cargo run -p abc-emit --example abc_emit_as3 [<dir>]`
-//! (defaults to `/home/user/tmp/flex-samples/as3`).
+//! (defaults to `$HOME/tmp/flex-samples/as3`; override with
+//! `FLEX_SAMPLES_AS3`).
 //!
 //! For each sample it prints one line:
 //! `name methods classes scripts bodies pool_entries bytes status`
@@ -14,7 +15,12 @@
 use std::path::{Path, PathBuf};
 
 fn default_dir() -> PathBuf {
-    PathBuf::from("/home/user/tmp/flex-samples/as3")
+    PathBuf::from(std::env::var("FLEX_SAMPLES_AS3").unwrap_or_else(|_| {
+        format!(
+            "{}/tmp/flex-samples/as3",
+            std::env::var("HOME").unwrap_or_default()
+        )
+    }))
 }
 
 /// First `<Script>` block of an MXML file (`<Script>`, `<mx:Script>` or

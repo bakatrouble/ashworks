@@ -284,7 +284,12 @@ fn packaged_debug_names_and_debugfile_splice() {
 
 #[test]
 fn corpus_emit_ruffle() {
-    let dir = std::path::PathBuf::from("/home/user/tmp/flex-samples/as3");
+    let dir = std::path::PathBuf::from(std::env::var("FLEX_SAMPLES_AS3").unwrap_or_else(|_| {
+        format!(
+            "{}/tmp/flex-samples/as3",
+            std::env::var("HOME").unwrap_or_default()
+        )
+    }));
     if !dir.is_dir() {
         return;
     }
