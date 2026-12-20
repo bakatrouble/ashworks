@@ -39,10 +39,10 @@ pub(super) fn collect_act_slots(params: &[A::Param], body: &[A::Stmt]) -> Vec<Ac
             if seen.contains(&b.name)
                 && let Some(slot) = out.iter_mut().find(|s| s.name == b.name)
                 && !slot.is_fn
-                && slot.ty.as_ref().is_none_or(|t| t.is_star())
+                && slot.ty.as_ref().is_none_or(A::TypeRef::is_star)
                 && b.ty.as_ref().is_some_and(|t| !t.is_star())
             {
-                slot.ty = b.ty.clone();
+                slot.ty.clone_from(&b.ty);
                 continue;
             }
             push(

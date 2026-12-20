@@ -63,10 +63,10 @@ pub(in crate::emitter) fn collect_hoisted_vars(stmts: &[A::Stmt]) -> Vec<Hoisted
                     // `:3439-3446`), so an untyped/`*` first declaration
                     // adopts a later typed declaration's type — entry
                     // defaults and receiver seeding both read it.
-                    if h.ty.as_ref().is_none_or(|t| t.is_star())
+                    if h.ty.as_ref().is_none_or(A::TypeRef::is_star)
                         && b.ty.as_ref().is_some_and(|t| !t.is_star())
                     {
-                        h.ty = b.ty.clone();
+                        h.ty.clone_from(&b.ty);
                     }
                     continue;
                 }

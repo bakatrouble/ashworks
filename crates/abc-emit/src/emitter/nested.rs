@@ -3,6 +3,10 @@
 use asc_parser::ast as A;
 use asc_parser::visit::Visit;
 
+/// Enclosing catch-parameter stack (name, declared type),
+/// innermost last (FLEX-342).
+pub(super) type CatchParamStack = Vec<(asc_parser::Symbol, Option<A::TypeRef>)>;
+
 /// Directly-nested functions of a body (declarations and expressions),
 /// in source order. Every expression position is walked: the reference
 /// builds nested methods before the enclosing body, so their indices and
@@ -27,22 +31,12 @@ use asc_parser::visit::Visit;
 )]
 pub(super) fn collect_nested_tagged(
     stmts: &[A::Stmt],
-) -> Vec<(
-    A::FunctionDef,
-    bool,
-    u32,
-    Vec<(asc_parser::Symbol, Option<A::TypeRef>)>,
-)> {
+) -> Vec<(A::FunctionDef, bool, u32, CatchParamStack)> {
     struct NestedScan {
-        out: Vec<(
-            A::FunctionDef,
-            bool,
-            u32,
-            Vec<(asc_parser::Symbol, Option<A::TypeRef>)>,
-        )>,
+        out: Vec<(A::FunctionDef, bool, u32, CatchParamStack)>,
         depth: u32,
         extra: u32,
-        catch_params: Vec<(asc_parser::Symbol, Option<A::TypeRef>)>,
+        catch_params: CatchParamStack,
     }
 
     impl NestedScan {

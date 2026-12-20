@@ -57,6 +57,28 @@ impl super::super::Emitter<'_> {
         (chain_mns, base_mn)
     }
 
+    /// Seed script-var typerefs into the `$init` frame (FLEX-343):
+    /// the reference evaluates script-level vars through the same
+    /// `VariableBindingNode` slot path as any var
+    /// (`FlowAnalyzer.java:3180`), so typed script-var receivers
+    /// resolve statically. First non-`*` typeref per name wins
+    /// (slot-global, FLEX-344); `emit_script_var` overwrites at
+    /// each declaration point like `gen_var_decl`.
+    pub(super) fn seed_script_var_types(frame: &mut Frame, items: &[A::Stmt]) {
+        for stmt in items {
+            if let A::StmtKind::Var(v) = &stmt.kind {
+                for b in &v.bindings {
+                    if !frame.local_types.contains_key(&b.name)
+                        && let Some(ty) = &b.ty
+                        && !ty.is_star()
+                    {
+                        frame.local_types.insert(b.name, ty.clone());
+                    }
+                }
+            }
+        }
+    }
+
     /// Script-level `var`: slot/const trait plus the runtime initializer.
     pub(super) fn emit_script_var(
         &mut self,

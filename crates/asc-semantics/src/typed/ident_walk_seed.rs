@@ -58,7 +58,7 @@ fn seed_bindings_act(
                 .iter()
                 .any(|(n, _, _, is_param)| n == name && !*is_param)
                 && out.iter().any(|(n, _, t, is_param)| {
-                    n == name && *is_param && t.as_ref().is_none_or(|pt| pt.is_star())
+                    n == name && *is_param && t.as_ref().is_none_or(A::TypeRef::is_star)
                 });
             if !adoptable {
                 continue;
