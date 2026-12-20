@@ -76,6 +76,66 @@ fn final_process_enumeration_recheck() {
 }
 
 #[test]
+fn final_process_enumeration_recheck_temp_first() {
+    // Dup-temp shape: body starts with a temp decl of the next
+    // value, then the loop variable assignment of the same next.
+    let next = || {
+        Expr::new(ExprKind::Next {
+            value: true,
+            index: local(0),
+            obj: local(1),
+            local_reg: None,
+        })
+    };
+    let mut list: Vec<Stmt> = vec![Stmt::While {
+        cond: vec![Expr::new(ExprKind::HasNext {
+            obj: Some(local(1)),
+            index: Some(local(0)),
+        })],
+        body: vec![
+            Stmt::TempDecl {
+                index: 4,
+                header: Rc::from("var _temp_4:* = "),
+                value: next(),
+            },
+            Stmt::Expr(Expr::new(ExprKind::AssignLocal {
+                reg: 2,
+                value: Some(next()),
+                compound_op: None,
+                compound_value: None,
+                ty: None,
+                hide_value: false,
+                declared_ty: None,
+            })),
+            Stmt::Expr(local(2)),
+        ],
+        label: None,
+        line: 0,
+        loop_id: 1,
+    }];
+    run(&mut list);
+    let Stmt::ForIn {
+        each, expr, body, ..
+    } = &list[0]
+    else {
+        panic!("temp-first while converted to for-each-in: {:?}", list[0]);
+    };
+    assert!(*each, "nextvalue converts to for-each-in");
+    let ExprKind::Binary { left, right, .. } = &expr.kind else {
+        panic!("for-in expression kept: {expr:?}");
+    };
+    assert!(
+        matches!(&left.kind, ExprKind::Local { reg: 2, .. }),
+        "loop variable is the assigned register: {left:?}"
+    );
+    assert!(
+        matches!(&right.kind, ExprKind::Local { reg: 1, .. }),
+        "collection is the hasnext object: {right:?}"
+    );
+    assert_eq!(body.len(), 1, "both next assignments dropped: {body:?}");
+}
+
+#[test]
 fn final_process_level0_returnvoid_trim() {
     let mut list: Vec<Stmt> = vec![Stmt::Expr(local(1)), Stmt::Return(None)];
     run(&mut list);

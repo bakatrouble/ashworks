@@ -102,8 +102,17 @@ fn check_enumeration_loop_ir(
         return loop_index;
     }
     // Direct-assignment branch.
+    let temp_value = |stmt: &Stmt| -> Option<(i32, ExprRef)> {
+        match stmt {
+            Stmt::TempDecl { index, value, .. } => Some((*index, value.clone())),
+            Stmt::TempAssign { index, value } => value.clone().map(|v| (*index, v)),
+            _ => None,
+        }
+    };
     let direct = {
-        let first_value = stmt_assign_value(&body[0]).map(|v| strip_not_coerced(&v));
+        let first_value = stmt_assign_value(&body[0])
+            .map(|v| strip_not_coerced(&v))
+            .or_else(|| temp_value(&body[0]).map(|(_, v)| strip_not_coerced(&v)));
         first_value.as_ref().and_then(|value| {
             if let ExprKind::Next {
                 value: is_value,
@@ -123,10 +132,55 @@ fn check_enumeration_loop_ir(
             restore_body(list, loop_index, body);
             return loop_index;
         }
-        let sti = body.remove(0);
-        let gti = stmt_assign_value(&sti)
-            .map_or_else(|| stmt_to_expr_clone(&sti), |v| strip_not_coerced(&v));
-        let var_name = stmt_assign_object_enum(&sti);
+        // Temp-first shape (dup of the next value): the loop
+        // variable is the following assignment of the same next
+        // (or of the temp read); drop both assignments.
+        let (gti, var_name) = if let Some((temp_index, temp_raw)) = temp_value(&body[0]) {
+            let gti = strip_not_coerced(&temp_raw);
+            let second = body.get(1);
+            let second_next =
+                second.and_then(|stmt| stmt_assign_value(stmt).map(|v| strip_not_coerced(&v)));
+            let mut var_name: Option<ExprRef> = None;
+            let mut drop_second = false;
+            if let Some(second_value) = &second_next {
+                if let ExprKind::Next { obj, index, .. } = &second_value.kind
+                    && expr_value_equals(obj, &hn_obj)
+                    && expr_value_equals(index, &hn_index)
+                    && let Some(second_stmt) = second
+                {
+                    var_name = Some(stmt_assign_object_enum(second_stmt));
+                    drop_second = true;
+                }
+            }
+            if var_name.is_none()
+                && let Some(second_value) = &second_next
+                && let ExprKind::Temp { index, .. } = &second_value.kind
+                && *index == temp_index
+            {
+                var_name = Some(second_value.clone());
+                drop_second = true;
+            }
+            if drop_second {
+                body.remove(1);
+            }
+            body.remove(0);
+            let var_name = var_name.unwrap_or_else(|| {
+                Expr::new(ExprKind::Temp {
+                    index: temp_index,
+                    value: None,
+                    dup_src: false,
+                    dup: false,
+                    set: false,
+                    declaration: false,
+                })
+            });
+            (gti, var_name)
+        } else {
+            let sti = body.remove(0);
+            let gti = stmt_assign_value(&sti)
+                .map_or_else(|| stmt_to_expr_clone(&sti), |v| strip_not_coerced(&v));
+            (gti, stmt_assign_object_enum(&sti))
+        };
         let mut collection: Option<ExprRef> = Some(hn_obj.clone());
         if let ExprKind::Local { reg, .. } = &hn_obj.kind {
             scan_dead_setlocals(
