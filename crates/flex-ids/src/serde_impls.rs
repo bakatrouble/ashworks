@@ -2,7 +2,7 @@
 //!
 //! The leaf stays std-only by default; the feature exists for
 //! consumers that persist typed unit metadata (the incremental
-//! cache payload in `flex-compiler-core`, FLEX-295 S5). Wire forms
+//! cache payload in `flex-compiler-core`). Wire forms
 //! are content strings: a `Symbol`/`PackageName` is its text, a
 //! `QName`/`NsQualifiedName` is the `(package, name)` pair as
 //! strings (exact round-trip, unlike the dotted rendering, which

@@ -1,6 +1,5 @@
 //! `PackageName`, `QName`, and `NsQualifiedName`: the one definition
-//! of a qualified name (design `docs/workflow/design-ids-visitor-facts.md`
-//! section 2).
+//! of a qualified name.
 //!
 //! The canonical in-memory form is `(package, name)` with the package
 //! a dotted path (`"mx.controls"`, `""` for the unnamed package).
@@ -258,7 +257,7 @@ impl QName {
     /// [`Self::parse_dotted`] for inputs that must contain a `.`
     /// separator: `None` iff the (colon-normalized) text has no
     /// `.`. This is the `asc-semantics` `split_dotted` port
-    /// (`semantics/core.rs`, pre-S0), whose callers skip bare names.
+    /// (`semantics/core.rs`), whose callers skip bare names.
     #[must_use]
     pub fn try_parse_dotted(text: &str) -> Option<Self> {
         let normalized: Cow<'_, str> = if text.contains(':') {

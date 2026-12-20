@@ -1,4 +1,4 @@
-//! Driver-assigned identity newtypes (design section 2).
+//! Driver-assigned identity newtypes.
 //!
 //! `FileId`/`UnitId` are assigned by the driver in input order;
 //! `NodeId` is unique within one file in parse order (numbered by a

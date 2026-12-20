@@ -3,7 +3,7 @@
 //! the vector special forms.
 //!
 //! Hand-rolled (fixed-seed LCG) instead of `proptest`: `flex-ids`
-//! is std-only by design (design section 2), and a seeded generator
+//! is std-only by design, and a seeded generator
 //! keeps failures reproducible without a dev-dependency.
 
 use flex_ids::{PackageName, QName, Symbol};

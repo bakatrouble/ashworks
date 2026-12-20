@@ -1,6 +1,5 @@
 //! `Symbol`: a 4-byte interned string backed by one process-wide
-//! append-only interner (design `docs/workflow/design-ids-visitor-facts.md`
-//! section 2.1, option A, user decision).
+//! append-only interner.
 //!
 //! The interner never frees strings: each distinct content is leaked
 //! once (`Box::leak`) into the arena and lives for the process
@@ -321,8 +320,8 @@ impl From<&Symbol> for String {
 }
 
 /// Number of distinct interned strings in this process so far.
-/// Test/debug hook for the S0 corpus measurement (design section 6,
-/// step S0): pair it with [`arena_bytes`] around a compilation.
+/// Test/debug hook for corpus measurement: pair it with
+/// [`arena_bytes`] around a compilation.
 #[must_use]
 pub fn distinct_count() -> usize {
     read(&interner().arena).len()

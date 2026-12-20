@@ -1,8 +1,8 @@
 //! `QName`/`PackageName`/`NsQualifiedName` tests.
 //!
-//! Ported assertions (S0): every case from
+//! Ported assertions: every case from
 //! `flex-swc/tests/unit/names.rs` and `flex-swc/tests/unit/probe_names.rs`
-//! (the `flex_swc::names` helpers deleted in step S0), the
+//! (the `flex_swc::names` helpers, since deleted), the
 //! `tocolon_matches_reference_fold` case from
 //! `flex-config/tests/unit/compat.rs`, and the split semantics of
 //! the three deleted `split_dotted` helpers. Java citations are to
@@ -30,7 +30,7 @@ fn parts(qname: QName) -> (String, String) {
 }
 
 /// From `flex-swc/tests/unit/names.rs::colon_dot_roundtrip`
-/// (`flex_swc::names::to_dot`/`to_colon`/`package_of`, deleted S0).
+/// (`flex_swc::names::to_dot`/`to_colon`/`package_of`, deleted).
 #[test]
 fn colon_dot_roundtrip() {
     assert_eq!(dotted_of("mx.controls:Button"), "mx.controls.Button");
@@ -45,7 +45,7 @@ fn colon_dot_roundtrip() {
 }
 
 /// From `flex-swc/tests/unit/names.rs::qname_splits`
-/// (`split_qname`/`normalize_def`, deleted S0).
+/// (`split_qname`/`normalize_def`, deleted).
 #[test]
 fn qname_splits() {
     assert_eq!(
@@ -99,7 +99,7 @@ fn split_qname_vector_form_splits_on_last_dot() {
 }
 
 /// From `flex-config/tests/unit/compat.rs::tocolon_matches_reference_fold`
-/// (`flex_config::compat::to_colon`, deleted S0).
+/// (`flex_config::compat::to_colon`, deleted).
 #[test]
 fn tocolon_matches_reference_fold() {
     assert_eq!(colon_of("com.example.One"), "com.example:One");
@@ -262,7 +262,7 @@ fn normalize_package_name_strips_internal() {
 }
 
 /// `ns::name` is not a package QName: `parse_any` keeps it whole
-/// as a bare local (the pre-S0 string helpers' behavior), and
+/// as a bare local (the earlier string helpers' behavior), and
 /// `NsQualifiedName` is the explicit typed split.
 #[test]
 fn ns_qualified_forms() {

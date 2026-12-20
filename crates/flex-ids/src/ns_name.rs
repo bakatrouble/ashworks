@@ -1,11 +1,11 @@
 //! `NsQualifiedName`: the explicit typed form of the AS3
-//! namespace-qualified written form `ns::name` (design section 2:
-//! special forms are explicit, not string conventions).
+//! namespace-qualified written form `ns::name` (special forms
+//! are explicit, not string conventions).
 //!
 //! This is deliberately separate from [`crate::QName`], which
 //! models package qualification only (`a.b:C` / `a.b.C`).
 //! [`crate::QName::parse_any`] keeps `ns::name` text whole as a
-//! bare local name (matching the pre-S0 string helpers); use
+//! bare local name (matching the earlier string helpers); use
 //! [`NsQualifiedName::parse`] to split qualifier from name.
 
 use crate::symbol::Symbol;

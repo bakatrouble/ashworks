@@ -12,8 +12,8 @@ path = "src/lib.rs"
 [features]
 # Manual Serialize/Deserialize for Symbol/PackageName/QName/ids
 # (src/serde_impls.rs). Off by default so the leaf stays std-only;
-# enabled by flex-compiler-core for the postcard cache payload
-# (FLEX-295 S5). serde itself is already an approved workspace dep.
+# enabled by flex-compiler-core for the postcard cache payload.
+# serde itself is already an approved workspace dep.
 serde = ["dep:serde"]
 
 [dependencies]
