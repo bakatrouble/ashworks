@@ -3,9 +3,8 @@
 //! (`GradientEntry`, `FillKind`, `ShapeEdge`,
 //! `ShapeInterior`); re-exported through
 //! `model` for the established import paths.
-//! (Split from `model.rs` for the 400-line
-//! layout gate; types identical to master's
-//! inline definitions plus lane=xfl's
+//! (Split from `model.rs` for the 400-line layout limit;
+//! types identical to the inline definitions plus the
 //! additive `FillKind::Bitmap` variant.)
 
 use crate::model::{Matrix2d, RawAttrs};

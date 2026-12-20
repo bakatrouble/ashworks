@@ -299,7 +299,7 @@ fn document_and_symbol_round_trip_through_writer() {
     // Symbol with linkage + scale grid + component payload.
     let symbol = roundtrip_symbol();
     assert!(symbol_to_xml(&symbol).contains("linkageClassName"));
-    let dir = PathBuf::from("/tmp/opencode/xfl-write-roundtrip");
+    let dir = std::env::temp_dir().join("xfl-write-roundtrip");
     let _ = std::fs::remove_dir_all(&dir);
     write_package_dir(
         &dir,
