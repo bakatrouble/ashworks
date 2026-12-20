@@ -30,8 +30,10 @@ pub(crate) enum BlockKind {
 /// unary chains, type nesting). The value is the largest debug
 /// test-thread-safe level measured against the 16 MiB worker stack;
 /// generated halo descriptor literals nest several expression levels
-/// per descriptor, so six-deep trees need the headroom above 32.
-pub(crate) const MAX_PARSE_DEPTH: u32 = 36;
+/// per descriptor, and decompiled lookupswitches emit nested-if
+/// chains ~26 deep, so the budget sits above 48 while bare-block
+/// nesting (two units per level) still trips the guard at 40.
+pub(crate) const MAX_PARSE_DEPTH: u32 = 76;
 /// Maximum steps in one iterative chain (postfix `.a.b…`, binary
 /// `a+b+…`): bounds left-deep AST spines so dropping or walking the
 /// tree cannot overflow either.

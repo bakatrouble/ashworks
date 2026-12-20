@@ -227,7 +227,7 @@ pub(crate) fn stmt_body<'a>(
         .then_ignore(expect_insert(ctx, TokenKind::RBrace))
         .map(|stmts| Stmt::new(StmtKind::Block(stmts)))
         .boxed();
-    let block = super::tokens::guarded(block);
+    let block = super::tokens::guarded_stmt(super::tokens::guarded(block));
     let empty = kind_is(&TokenKind::Semi)
         .to(Stmt::new(StmtKind::Empty))
         .boxed();
