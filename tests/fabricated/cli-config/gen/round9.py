@@ -13,6 +13,7 @@ Usage: uv run --script round9.py --out <staging-dir> --flex-home <path>
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
