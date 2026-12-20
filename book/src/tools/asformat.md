@@ -1,6 +1,6 @@
 # asformat — ActionScript formatter
 
-Cargo binary: `asformat` (in `flex-sdk-cli`). Formats AS3/MXML
+Cargo binary: `asformat` (in the `ashworks-fmt` package). Formats AS3/MXML
 source files. This is a clap tool: `asformat --help` prints:
 
 ```text

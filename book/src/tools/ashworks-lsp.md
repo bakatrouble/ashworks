@@ -1,10 +1,12 @@
-# flex-lsp — language server
+# ashworks-lsp — language server
 
-Cargo binary: `flex-lsp`. A stdio Language Server Protocol (LSP)
+Cargo binary: `ashworks-lsp`. A stdio Language Server Protocol (LSP)
 server for ActionScript 3 and MXML. It has no `--help`/`--version`
 surface: it speaks framed JSON-RPC on stdin/stdout, nothing logs to
 stdout, and with stdin empty/`--help` it exits 1 (no `shutdown` was
-received). Point your editor at the binary as the server command.
+received). Point your editor at the binary as the server command
+(Zed's extension launches `ashworks-lsp` by this name); it reports
+`serverInfo.name` as `ashworks-lsp`.
 
 ## Verified lifecycle
 
@@ -22,7 +24,7 @@ exit 0, with an `initialize` result whose capabilities include
 - `renameProvider: {prepareProvider: true}`
 - `documentFormattingProvider`, `documentRangeFormattingProvider`: true
 - `positionEncoding` negotiated at `initialize` (UTF-16 by default)
-- `serverInfo: {name: "flex-lsp", version: "0.1.0"}`
+- `serverInfo: {name: "ashworks-lsp", version: "0.1.0"}`
 
 `shutdown` answers `null` and arms exit 0; `exit`/EOF ends the loop
 (0 after `shutdown`, else 1). Requests before `initialize` are
@@ -43,4 +45,4 @@ tests cover the full protocol surface.
 `initialize`/`shutdown`/`exit` round-trip above, request-level
 behaviour (hover/completion/etc. over a live editor session) was
 not exercised for this book; rely on the crate's tests
-(`cargo nextest run -p flex-lsp`) for that surface.
+(`cargo nextest run -p ash-lsp`) for that surface.

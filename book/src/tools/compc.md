@@ -34,10 +34,10 @@ Executed against the built binary: exit 0, with the
 class from the [Quickstart](../quickstart.md).)
 
 Inspect the result with
-[`swf-inspect swc dump`](swf-inspect.md):
+[`ashworks inspect swc dump`](ashworks.md):
 
 ```sh
-swf-inspect swc dump lib.swc
+ashworks inspect swc dump lib.swc
 ```
 
 Verified output includes the archive entries (`catalog.xml`,
@@ -59,10 +59,10 @@ For the full option surface, use the equivalent modern command's
 generated help, which is built from the same definitions:
 
 ```sh
-flex library --help
+ashworks library --help
 ```
 
-Verified `flex library` options include `--output` (required),
+Verified `ashworks library` options include `--output` (required),
 `--source-path`, `--library-path`, `--external-library-path`,
 `--include-classes`, `--include-sources`, `--include-namespaces`,
 `--include-resource-bundles`, `--include-file`, `--include-libraries`,

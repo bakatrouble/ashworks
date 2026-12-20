@@ -25,7 +25,7 @@ Verified behaviour of this build, same as `compc`:
   banner and exit 0.
 - `acompc -version` prints the version banner and exits 0.
 
-For the option surface, see `flex library --help` as described on
+For the option surface, see `ashworks library --help` as described on
 the [compc](compc.md) page.
 
 ## Requirements

@@ -41,15 +41,15 @@ the output path and its size.
 Inspect the result:
 
 ```sh
-swf-inspect dump Hello.swf
-abc-verify Hello.swf
-ffdec check Hello.swf
+ashworks inspect dump Hello.swf
+ashworks verify Hello.swf
+ash-decompiler check Hello.swf
 ```
 
 Verified outputs include `tags: 10` and one ABC unit from
-`swf-inspect dump`, `findings: 0` from `abc-verify`, and
+`ashworks inspect dump`, `findings: 0` from `ashworks verify`, and
 `check: ok file=Hello.swf bytes=550 bodies=3 failures=0 warnings=0`
-from `ffdec check` (byte counts vary by build).
+from `ash-decompiler check` (byte counts vary by build).
 
 ## 2. An MXML application
 
@@ -97,20 +97,20 @@ Verified: exit 0, `Loading configuration file …`, then the
 `lib.swc` path and size. `-source-path` says where sources live and
 `-include-classes` names the classes to compile into the library.
 
-## 4. The modern `flex` command
+## 4. The modern `ashworks` command
 
-`flex build` runs the same compile pipeline as `mxmlc`:
+`ashworks build` runs the same compile pipeline as `mxmlc`:
 
 ```sh
-flex build --flexlib "$FLEX_HOME/frameworks" --output HelloFlex.swf Hello.as
-flex check --flexlib "$FLEX_HOME/frameworks" Hello.as
-flex library --flexlib "$FLEX_HOME/frameworks" \
+ashworks build --flexlib "$FLEX_HOME/frameworks" --output HelloFlex.swf Hello.as
+ashworks check --flexlib "$FLEX_HOME/frameworks" Hello.as
+ashworks library --flexlib "$FLEX_HOME/frameworks" \
              --source-path . --include-classes Greeter --output lib2.swc
 ```
 
-Verified: `flex build` and `flex library` print the same
+Verified: `ashworks build` and `ashworks library` print the same
 `Loading configuration file …` + output-path lines and exit 0;
-`flex check` prints only the `Loading configuration file …` line,
-writes no output, and exits 0. See [flex](tools/flex.md) for
-`flex.toml` projects, `dump-config`, `convert-config`, and shell
+`ashworks check` prints only the `Loading configuration file …` line,
+writes no output, and exits 0. See [ashworks](tools/ashworks.md) — the modern CLI for
+`ashworks.toml` projects, `dump-config`, `convert-config`, and shell
 completions.

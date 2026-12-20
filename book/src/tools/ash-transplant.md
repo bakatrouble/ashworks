@@ -1,12 +1,12 @@
-# abc-transplant — transplant recompiled ABC into an app SWF
+# ash-transplant — transplant recompiled ABC into an app SWF
 
-Cargo binary: `abc-transplant` (LGPL-3.0-or-later). For fast
+Cargo binary: `ash-transplant` (LGPL-3.0-or-later). For fast
 iteration: recompile changed classes, transplant their fresh ABC
 into the existing application SWF, and leave everything outside the
 touched `DoABC2` tags unchanged.
 
 ```text
-Usage: abc-transplant --app <APP.SWF> --main <NAME> -o <OUT.SWF> --replace <SWF[:CLASS]>
+Usage: ash-transplant --app <APP.SWF> --main <NAME> -o <OUT.SWF> --replace <SWF[:CLASS]>
 ```
 
 - `--app <APP.SWF>`: SWF to transplant into.
@@ -22,7 +22,7 @@ Usage: abc-transplant --app <APP.SWF> --main <NAME> -o <OUT.SWF> --replace <SWF[
 
 ```sh
 mxmlc --flexlib "$FLEX_HOME/frameworks" -output fresh.swf Greeter.as
-abc-transplant --app Hello.swf --main frame1 \
+ash-transplant --app Hello.swf --main frame1 \
                --replace fresh.swf:Greeter -o patched.swf
 ```
 
@@ -30,7 +30,7 @@ abc-transplant --app Hello.swf --main frame1 \
 Executed: exit 0, stdout
 `OK removed 0/0/0 added 1/1/4/4 out=patched.swf`, with per-file and
 phase timing lines on stderr. Verify the result with
-[`swf-inspect diff`](swf-inspect.md).
+[`ashworks inspect diff`](ashworks.md).
 
 ## Exit codes and the valve contract
 

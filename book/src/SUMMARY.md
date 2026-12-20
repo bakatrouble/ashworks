@@ -19,12 +19,10 @@
 - [fdb](tools/fdb.md)
 - [fontswf](tools/fontswf.md)
 - [swcdepends](tools/swcdepends.md)
-- [flex (modern CLI)](tools/flex.md)
-- [ffdec](tools/ffdec.md)
-- [swf-inspect / swc-inspect](tools/swf-inspect.md)
-- [abc-verify](tools/abc-verify.md)
-- [abc-transplant](tools/abc-transplant.md)
-- [flex-lsp](tools/flex-lsp.md)
+- [ashworks (modern CLI)](tools/ashworks.md)
+- [ash-decompiler](tools/ash-decompiler.md)
+- [ash-transplant](tools/ash-transplant.md)
+- [ashworks-lsp](tools/ashworks-lsp.md)
 
 ## Guides
 

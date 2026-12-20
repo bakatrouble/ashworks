@@ -20,8 +20,8 @@ are copied from the SDK sources.
 
 ## FFDec (JPEXS Free Flash Decompiler)
 
-The decompiler stack (`ffdec-lib`, the `ffdec` CLI and
-`abc-transplant`) is a port of the `ffdec_lib` library from the JPEXS
+The decompiler stack (`ffdec-lib`, the `ash-decompiler` CLI and
+`ash-transplant`) is a port of the `ffdec_lib` library from the JPEXS
 Free Flash Decompiler (FFDec). Because of that, these crates are
 licensed LGPL-3.0-or-later, not Apache-2.0. Many files cite the Java
 source they port.

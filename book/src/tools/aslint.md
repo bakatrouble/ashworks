@@ -1,6 +1,6 @@
 # aslint — ActionScript/MXML linter
 
-Cargo binary: `aslint` (in `flex-sdk-cli`). Lints AS3/MXML sources
+Cargo binary: `aslint` (in the `ashworks-fmt` package). Lints AS3/MXML sources
 with the Royale default-enabled ruleset. `aslint --help` prints:
 
 ```text

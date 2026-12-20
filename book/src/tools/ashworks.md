@@ -1,27 +1,29 @@
-# flex — the modern command line
+# ashworks — the modern command line
 
-Cargo binary: `flex` (version `0.1.0`). Compilation is delegated to
+Cargo binary: `ashworks` (version `0.1.0`). Compilation is delegated to
 the classic `mxmlc`/`compc` pipelines, so diagnostics, exit codes,
 and SWF output match an equivalent classic invocation.
 
 ```text
-$ flex --help
-Usage: flex <COMMAND>
+$ ashworks --help
+Usage: ashworks <COMMAND>
 Commands:
   build           Compile target(s) to SWF(s) (the mxmlc compile path)
   check           Run the full diagnostic pipeline without writing outputs
   dump-config     Write the effective configuration dump for an invocation
   library         Build a library (.swc) (the compc compile path)
-  convert-config  Convert layered flex-config.xml file(s) to flex.toml
-  completions     Print shell completions for flex to stdout
+  convert-config  Convert layered flex-config.xml file(s) to ashworks.toml
+  completions     Print shell completions for ashworks to stdout
+  inspect         Dump or semantically diff SWF/SWC files (magic-byte detection)
+  verify          Verify the ABC units inside SWF files
 ```
 
 ## Verified examples
 
 ```sh
-flex build --flexlib "$FLEX_HOME/frameworks" --output HelloFlex.swf Hello.as
-flex check --flexlib "$FLEX_HOME/frameworks" Hello.as
-flex library --flexlib "$FLEX_HOME/frameworks" \
+ashworks build --flexlib "$FLEX_HOME/frameworks" --output HelloFlex.swf Hello.as
+ashworks check --flexlib "$FLEX_HOME/frameworks" Hello.as
+ashworks library --flexlib "$FLEX_HOME/frameworks" \
              --source-path . --include-classes Greeter --output lib2.swc
 ```
 
@@ -30,7 +32,7 @@ plus the output path and size (exit 0); `check` prints only the
 `Loading …` line and writes nothing (exit 0).
 
 ```sh
-flex dump-config --flexlib "$FLEX_HOME/frameworks" \
+ashworks dump-config --flexlib "$FLEX_HOME/frameworks" \
                  --output dump.txt Hello.as
 ```
 
@@ -39,28 +41,28 @@ and then **proceeds to compile** (`Hello.swf` is written too) — the
 dump is an extra artifact, not a dry run.
 
 ```sh
-flex completions bash > flex.bash   # also: elvish, fish, powershell, zsh
+ashworks completions bash > ashworks.bash   # also: elvish, fish, powershell, zsh
 ```
 
-Verified: prints a `_flex()` completion function generated from the
+Verified: prints a `_ashworks()` completion function generated from the
 command-line definition.
 
 ```sh
-flex convert-config --convert-config "$FLEX_HOME/frameworks/flex-config.xml" \
+ashworks convert-config --convert-config "$FLEX_HOME/frameworks/flex-config.xml" \
                     --output converted.toml
 ```
 
 Verified on the bin SDK `flex-config.xml` (exit 0): variables that
-have no `flex.toml` representation are reported as warnings
+have no `ashworks.toml` representation are reported as warnings
 (`… Warning: unsupported configuration variable 'compiler.as3' is not
-representable in flex.toml and was omitted`) and a header comment in
+representable in ashworks.toml and was omitted`) and a header comment in
 the output records how many were omitted. `--convert-main` /
 `--convert-kind` name the single emitted `[[target]]`.
 
 ## Shared options
 
 `build`, `check`, `dump-config`, and `library` share the option
-surface — run `flex build --help` for the generated list. Groups:
+surface — run `ashworks build --help` for the generated list. Groups:
 
 - Environment/config: `--flexlib`, `--configname`, `--load-config`
   (repeatable), `--project`, `--no-project`.
@@ -75,12 +77,56 @@ surface — run `flex build --help` for the generated list. Groups:
   (`text|json|sarif`), `--diagnostics-output`, and `--target`
   (repeatable multi-target specs `<source>[=<output>]`).
 
-## Projects: flex.toml
+## Inspect: SWF/SWC dump and diff
 
-`flex build --project flex.toml` (or bare `flex build` in a
-directory whose `flex.toml` is discovered by walking up from the
+`ashworks inspect` merges the former `swf-inspect` and
+`swc-inspect` binaries (there are no separate inspect binaries).
+`dump`/`diff` auto-detect SWF vs SWC by magic bytes
+(`FWS`/`CWS`/`ZWS` vs `PK` zip); the explicit `swc` forms stay as
+aliases. `ashworks inspect --help` documents the full surface:
+
+```text
+ashworks inspect dump <file.swf> [--tags] [--abc] [--abc-symbolic] [--json]
+ashworks inspect diff <a.swf> <b.swf> [--json]
+ashworks inspect linked <report.xml> [--root <def>]...
+ashworks inspect linked <before.xml> <after.xml> [--root <def>]...
+ashworks inspect swc dump <file.swc> [--json]
+ashworks inspect swc diff <a.swc> <b.swc> [--json]
+```
+
+`dump` lists the tag stream and, for DoABC/DoAbc2, an ABC header
+summary plus per-method body sizes (`--tags`/`--abc` select one
+section, `--abc-symbolic` prints the order-independent symbolic
+rendering, `--json` the structured dump). `diff` compares two
+files semantically — volatile fields (ProductInfo build/date,
+Metadata `<dc:date>`, DebugId, EnableDebugger, file
+length/compression) are canonicalized first — and reports the
+first tag divergence plus, for differing ABC, the first differing
+method body. Exit 0 = equal/ok, 1 = different, 2 = error.
+`linked` analyzes a saved `-link-report` XML (why-linked chains,
+size rollups, and a before/after size delta with two files).
+
+## Verify: ABC verifier
+
+`ashworks verify <file.swf>...` merges the former `abc-verify`
+binary. Each finding prints as
+`<file>: unit <unit> tag <tag>: <check> — <detail>`, followed by a
+`findings: <n>` summary line. Exit codes: 0 = no findings,
+1 = findings present, 2 = error (no files named, unreadable input,
+or malformed SWF/ABC). Unlike the former binary,
+`ashworks verify --help` prints real help and exits 0.
+
+```console
+$ ashworks verify Hello.swf
+findings: 0
+```
+
+## Projects: ashworks.toml
+
+`ashworks build --project ashworks.toml` (or bare `ashworks build` in a
+directory whose `ashworks.toml` is discovered by walking up from the
 cwd) builds the declared targets. Precedence: explicit CLI flags
-beat `flex.toml`, which beats the `flex-config.xml` layers.
+beat `ashworks.toml`, which beats the `flex-config.xml` layers.
 `--no-project` disables auto-discovery (it is never forwarded to
 the pipeline).
 
@@ -130,11 +176,11 @@ output = "out/Hello.swf"
 
 ```sh
 mkdir -p out
-flex build --project flex.toml   # or just: flex build
+ashworks build --project ashworks.toml   # or just: ashworks build
 ```
 
 Executed: exit 0, `Loading configuration file …` + the `out/Hello.swf`
-path/size line; bare `flex build` in the same directory behaves
+path/size line; bare `ashworks build` in the same directory behaves
 identically (auto-discovery). Without the `mkdir -p out`, the same
 command fails with exit 2 and
 `Error: cannot write '…/out/Hello.swf': No such file or directory`
@@ -143,19 +189,19 @@ command fails with exit 2 and
 
 ## XFL projects
 
-`flex build` and `flex check` accept an XFL project as the
+`ashworks build` and `ashworks check` accept an XFL project as the
 target: a `.xfl`/`.fla` archive, or a loose directory carrying
-`DOMDocument.xml` (the shape `ffdec decompile` emits). Three
+`DOMDocument.xml` (the shape `ash-decompiler decompile` emits). Three
 ways to name it:
 
 ```sh
-flex build --output Tiny.swf path/to/Tiny.xfl   # archive or loose dir
-(cd path/to/Tiny.xfl && flex build)              # bare, inside the package dir
+ashworks build --output Tiny.swf path/to/Tiny.xfl   # archive or loose dir
+(cd path/to/Tiny.xfl && ashworks build)              # bare, inside the package dir
 ```
 
 Bare `build`/`check` inside an XFL directory compile that
-directory when no `flex.toml` is in play (a discovered
-`flex.toml` wins). In a project file, declare the target
+directory when no `ashworks.toml` is in play (a discovered
+`ashworks.toml` wins). In a project file, declare the target
 explicitly:
 
 ```toml
@@ -171,7 +217,7 @@ extension, or a directory containing `DOMDocument.xml`); other
 mains fail at the project layer with that diagnostic.
 `kind = "application"` with an XFL `main` also compiles (the
 pipeline detects XFL targets), but `xfl` is the declared form.
-`flex library` has no XFL input.
+`ashworks library` has no XFL input.
 
 Publish settings from the package apply to the SWF header and
 timeline generation: stage size, frame rate, and background
@@ -190,11 +236,11 @@ build; resolvable faces embed as authored. Non-library
 unresolved faces still error.
 
 Verified: a small timeline fixture (scripted symbol + shape)
-built with `flex build` runs under the vendored headless
+built with `ashworks build` runs under the vendored headless
 Ruffle (`ruffle --headless`): the frame-script `trace("hi")`
 prints and the movie goes quiescent (exit 0). The sample
-round-trip (`ffdec decompile` output -> `flex build`) is
-covered by a sample-gated equivalence test in `flex-cli`
+round-trip (`ash-decompiler decompile` output -> `ashworks build`) is
+covered by a sample-gated equivalence test in the `ashworks` CLI tests
 (header vs the original SWF, character-kind counts vs the
 reachable model, ABC decode) — it runs when the sample
 decompile is present on disk.

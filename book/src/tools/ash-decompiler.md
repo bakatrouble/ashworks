@@ -1,10 +1,10 @@
-# ffdec — SWF decompiler
+# ash-decompiler — SWF decompiler
 
-Cargo binary: `ffdec` (in `bin/ffdec-cli`, LGPL-3.0-or-later). A
-port of FFDec's `ffdec_lib` decompiler: `ffdec --help` prints:
+Cargo binary: `ash-decompiler` (in `bin/ffdec-cli`, LGPL-3.0-or-later). A
+port of FFDec's `ffdec_lib` decompiler: `ash-decompiler --help` prints:
 
 ```text
-Usage: ffdec <COMMAND>
+Usage: ash-decompiler <COMMAND>
 Commands:
   decompile   Decompile a SWF to a loose XFL project directory
   check       Validate a SWF by decompiling every ABC method body
@@ -16,13 +16,13 @@ Commands:
 On `Hello.swf` from the [Quickstart](../quickstart.md):
 
 ```console
-$ ffdec check Hello.swf
+$ ash-decompiler check Hello.swf
 check: ok file=Hello.swf bytes=550 bodies=3 failures=0 warnings=0
-$ ffdec check --json Hello.swf
+$ ash-decompiler check --json Hello.swf
 {"file":"Hello.swf","bytes":550,"status":"ok","bodies":3,"warnings":0,"warning_kinds":{},"failures":[]}
-$ ffdec export-as3 Hello.swf --output scripts
+$ ash-decompiler export-as3 Hello.swf --output scripts
 exported 1 AS3 file(s) to scripts
-$ ffdec decompile Hello.swf --output hello-xfl
+$ ash-decompiler decompile Hello.swf --output hello-xfl
 decompiled Hello.swf -> hello-xfl (timelines: 1, symbols: 0)
 ```
 
@@ -81,10 +81,10 @@ All exit 0. `check --json` emits exactly one JSON object line.
   (`decompile`, `export-as3`): deobfuscate code on export
   (bare flag = `remove-traps`). Opt-in; off by default.
 - Recompiling the emitted XFL back to SWF works with the modern
-  `flex` bin: `flex build <project.xfl>` (see [flex](flex.md),
+  `ashworks` bin: `ashworks build <project.xfl>` (see [ashworks](ashworks.md),
   "XFL projects"). Verified on a small timeline fixture (runs
   under headless Ruffle, frame-script trace observed) and on a
-  large sample decompile (equivalence test in `flex-cli`:
+  large sample decompile (equivalence test in the `ashworks` CLI tests:
   header vs the original SWF, character-kind counts vs the
   reachable model, ABC decode). Limits remain: static text in
   library fonts the compile host cannot resolve is dropped

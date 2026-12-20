@@ -35,8 +35,8 @@ from the target name (`<target>.swf`).
 
 The file-spec may also be an XFL project: a `.xfl`/`.fla`
 archive or a loose directory carrying `DOMDocument.xml` (the
-`ffdec decompile` output shape) compiles its timelines to SWF
-through the same pipeline; see [flex](flex.md), "XFL
+`ash-decompiler decompile` output shape) compiles its timelines to SWF
+through the same pipeline; see [ashworks](ashworks.md), "XFL
 projects", for the modern-front-end forms and publish-settings
 handling.
 
@@ -74,19 +74,19 @@ be bare `-name`, meaning `=true`, or `-name=false`; `-name=` clears):
 | `-compiler.external-library-path [...]` | Compile-against SWCs (type-check only) |
 | `-compiler.debug`, `-compiler.optimize`, `-compiler.strict` | Debug info, optimization, strict checking |
 | `-target-player <version>`, `-swf-version <int>` | Player / SWF version |
-| `-link-report <filename>` | Write a link report (for `swf-inspect linked`) |
+| `-link-report <filename>` | Write a link report (for `ashworks inspect linked`) |
 
-The full list is `-help list` output; the modern `flex` command
-exposes the same surface as `--flags` (see [flex](flex.md), whose
+The full list is `-help list` output; the modern `ashworks` command
+exposes the same surface as `--flags` (see [ashworks](ashworks.md), whose
 `build --help` is generated from the shared definitions).
 
 ## Port-only additions
 
-Verified in `flex build --help` (which forwards to this pipeline):
+Verified in `ashworks build --help` (which forwards to this pipeline):
 `-jobs` / `-j` (parallel workers; absent means 1, bare means
 available parallelism), `--incremental-cache-dir`,
 `--check` (diagnostics without writing outputs, also see
-`flex check`), `--watch`, `--dump-config`, `--convert-config`, and
+`ashworks check`), `--watch`, `--dump-config`, `--convert-config`, and
 `--diagnostics-format` / `--diagnostics-output` (`text` default,
 `json`, `sarif`). These have no Java counterpart.
 

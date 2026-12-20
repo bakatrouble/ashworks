@@ -26,7 +26,7 @@ digest -digest.swc-path lib-digest.swc -digest.rsl-file Hello.swf
 
 Executed against the built binary: exit 0, stdout
 `Digest information was updated in <absolute path to lib-digest.swc>`.
-Confirm with [`swf-inspect swc dump`](swf-inspect.md): the catalog
+Confirm with [`ashworks inspect swc dump`](ashworks.md): the catalog
 still lists one `digest SHA-256 signed=false value=…` line, now
 hashing `Hello.swf`.
 

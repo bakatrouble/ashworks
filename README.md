@@ -18,20 +18,20 @@ scripts keep working.
   plus the AIR variants `amxmlc` and `acompc`. Also `asc`, `asdoc`,
   `digest`, `swcdepends`, `copylocale`, `fontswf`, `fdb`, `asformat`
   and `aslint`.
-- **A modern CLI.** `flex` wraps the classic pipelines with
-  `flex.toml` projects, shell completions and rustc-style diagnostics
+- **A modern CLI.** `ashworks` wraps the classic pipelines with
+  `ashworks.toml` projects, shell completions and rustc-style diagnostics
   (source line, underlined span, notes), with `--json` and
   `--diagnostics-format` for tooling. Every legacy tool is also
-  reachable as a `flex` subcommand.
-- **A decompiler.** `ffdec` turns a SWF into a loose XFL project or
+  reachable as an `ashworks` subcommand.
+- **A decompiler.** `ash-decompiler` turns a SWF into a loose XFL project or
   plain AS3 sources. It is a port of the JPEXS FFDec library.
-- **An ActionScript 2 compiler.** The `flex-as2` crate compiles AS2
+- **An ActionScript 2 compiler.** The `ash-as2` crate compiles AS2
   to AVM1 SWFs. It is derived from the Rascal compiler.
-- **Editor and debugger support.** `flex-lsp` is a language server
-  for AS3 and MXML. `flex debug --ws` exposes the debugger over a
+- **Editor and debugger support.** `ashworks-lsp` is a language server
+  for AS3 and MXML. `ashworks debug --ws` exposes the debugger over a
   local WebSocket.
-- **Inspection utilities.** `swf-inspect`, `swc-inspect`,
-  `abc-verify` and `abc-transplant`.
+- **Inspection utilities.** `ashworks inspect` and `ashworks verify`
+  (subcommands), plus the `ash-transplant` binary.
 
 ## Compatibility
 
@@ -63,8 +63,8 @@ mise run test         # cargo nextest run --workspace --no-fail-fast
 Without mise, the plain cargo command builds the same package set:
 
 ```sh
-cargo build --release -p flex-sdk-cli -p flex-cli -p ffdec-cli \
-            -p swf-inspect-cli -p abc-verify -p abc-transplant-cli -p flex-lsp-cli
+cargo build --release -p ashworks-compat -p ashworks -p ash-decompiler \
+            -p ash-verify -p ash-transplant -p ashworks-lsp
 ```
 
 The binaries land in `target/release/`. The classic compilers are
@@ -94,7 +94,7 @@ ashworks-compat mxmlc --flexlib "$FLEX_HOME/frameworks" -output Hello.swf Hello.
 Or with the modern CLI:
 
 ```sh
-flex build --flexlib "$FLEX_HOME/frameworks" -o Hello.swf Hello.as
+ashworks build --flexlib "$FLEX_HOME/frameworks" -o Hello.swf Hello.as
 ```
 
 The [Quickstart](book/src/quickstart.md) also covers an MXML
@@ -134,8 +134,8 @@ are copied from the SDK sources.
 
 ### FFDec (JPEXS Free Flash Decompiler)
 
-The decompiler stack (`ffdec-lib`, the `ffdec` CLI and
-`abc-transplant`) is a port of the `ffdec_lib` library from the JPEXS
+The decompiler stack (`ffdec-lib`, the `ash-decompiler` CLI and
+`ash-transplant`) is a port of the `ffdec_lib` library from the JPEXS
 Free Flash Decompiler (FFDec). Because of that, these crates are
 licensed LGPL-3.0-or-later, not Apache-2.0. Many files cite the Java
 source they port.
@@ -155,8 +155,8 @@ Full notices are in `NOTICE`.
 
 ## License
 
-Apache-2.0, except the decompiler stack (`ffdec-lib`, the `ffdec`
-CLI and `abc-transplant`), which is LGPL-3.0-or-later because it
-ports JPEXS FFDec code. The `flex-as2` crate carries Apache-2.0
+Apache-2.0, except the decompiler stack (`ffdec-lib`, the `ash-decompiler`
+CLI and `ash-transplant`), which is LGPL-3.0-or-later because it
+ports JPEXS FFDec code. The `ash-as2` crate carries Apache-2.0
 headers and a notice for the Rascal code it derives from. See
 `LICENSE` and `NOTICE`.

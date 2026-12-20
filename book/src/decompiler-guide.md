@@ -1,7 +1,7 @@
 # Decompiler guide
 
-`ffdec` decompiles SWF files three ways (see the
-[ffdec](tools/ffdec.md) page for the verified hello-world outputs):
+`ash-decompiler` decompiles SWF files three ways (see the
+[ash-decompiler](tools/ash-decompiler.md) page for the verified hello-world outputs):
 `check` validates every ABC method body, `export-as3` writes plain
 `.as` sources, and `decompile` writes a loose XFL project
 directory (`DOMDocument.xml`, `PublishSettings.xml`,
@@ -26,7 +26,7 @@ it only affects readability of unnamed locals.
 ## Corpus-measured results
 
 A measurement over a large public Flash game archive corpus
-(22,689 `.swf` files) using `ffdec check` (container parse +
+(22,689 `.swf` files) using `ash-decompiler check` (container parse +
 every ABC method
 body, `--threads 4`, 60s per-file cap). Final tallies:
 
@@ -58,10 +58,10 @@ as new.
 
 ## Practical tips
 
-- Start with `ffdec check <file>` (add `--json` for machine
+- Start with `ash-decompiler check <file>` (add `--json` for machine
   consumption, `-v` for every sloppy-ABC warning) before a full
   decompile.
 - Use `--threads 1` for a deterministic single-threaded run when
   reproducing a failure; results are identical but timing differs.
-- Validate output with [`swf-inspect`](tools/swf-inspect.md) and
-  [`abc-verify`](tools/abc-verify.md) after recompiling.
+- Validate output with [`ashworks inspect`](tools/ashworks.md) and
+  [`ashworks verify`](tools/ashworks.md) after recompiling.

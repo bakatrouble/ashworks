@@ -50,5 +50,5 @@ SWCs (exact or suffix name match). Verified: with
 whose SWC did not match the filter, only the `Loading …` line was
 printed (exit 0).
 
-Use [`swf-inspect linked`](swf-inspect.md) instead when you need
+Use [`ashworks inspect linked`](ashworks.md) instead when you need
 per-script "why was this included" analysis of a link report.

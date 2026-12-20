@@ -7,8 +7,8 @@ The workspace requires Rust **1.100**
 checkout of this repository, build every shipped binary with:
 
 ```sh
-cargo build -p flex-sdk-cli -p flex-cli -p ffdec-cli \
-            -p swf-inspect-cli -p abc-verify -p abc-transplant-cli -p flex-lsp-cli
+cargo build -p ashworks-compat -p ashworks -p ash-decompiler \
+            -p ash-verify -p ash-transplant -p ashworks-lsp
 ```
 
 With [mise](https://mise.jdx.dev/) installed, `mise install`
@@ -25,10 +25,9 @@ produces, under `target/debug/`:
 |---|---|
 | `mxmlc`, `compc`, `amxmlc`, `acompc`, `asc`, `asdoc`, `copylocale`, `fdb` | `ashworks-compat` (multicall; see below) |
 | `asformat`, `aslint`, `digest`, `fontswf`, `swcdepends` | same name |
-| `flex` | `flex` |
-| `ffdec` | `ffdec` |
-| `swf-inspect`, `swc-inspect` | same name |
-| `abc-verify`, `abc-transplant`, `flex-lsp` | same name |
+| `ashworks` (incl. `inspect`/`verify` subcommands) | `ashworks` |
+| `ash-decompiler` | `ash-decompiler` |
+| `ash-transplant`, `ashworks-lsp` | same name |
 
 Add `--release` for optimized binaries. The debug and release
 binaries behave the same; only speed and size differ.
@@ -43,7 +42,7 @@ instead of symlinks); release archives already contain the
 links, named by their classic names.
 
 Licence note: the workspace is Apache-2.0, except the decompiler
-stack (`ffdec-lib`, the `ffdec` CLI, and `abc-transplant`), which is
+stack (`ffdec-lib`, the `ash-decompiler` CLI, and `ash-transplant`), which is
 LGPL-3.0-or-later because it ports JPEXS FFDec code. See the
 `LICENSE` files in those crates.
 
@@ -54,7 +53,7 @@ Flex SDK 4.16.1 installation (it holds `flex-config.xml`, the
 framework SWCs under `libs/`, and the player global under
 `libs/player/`).
 
-Resolution order for `--flexlib` (as printed by `flex build --help`):
+Resolution order for `--flexlib` (as printed by `ashworks build --help`):
 
 1. An explicit `--flexlib <path>` flag (the classic tools also accept
    the Java spelling `-flexlib=<path>` and the launcher token

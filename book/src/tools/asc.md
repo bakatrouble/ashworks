@@ -51,7 +51,7 @@ with
 on stderr. Treat `asc` as a component for embedding, testing the
 frontend, and inspecting parse/flow-graph output (`-p`, `-f`),
 rather than as a standalone application builder; use `mxmlc` or
-`flex build` for that. Note the observed exit code for the failure
+`ashworks build` for that. Note the observed exit code for the failure
 above was 0 in this build — check stderr/output files, not just the
 exit code, when scripting around `asc`.
 

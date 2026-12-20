@@ -21,13 +21,13 @@ See [Differences from the Java tools](differences-from-java.md).
   variants `amxmlc` / `acompc`.
 - Companion compiler tools: `asc`, `asdoc`, `digest`, `swcdepends`,
   `copylocale`, `fontswf`, `fdb`, `asformat`, `aslint`.
-- A modern `flex` command that wraps the classic pipelines and adds
-  `flex.toml` projects and shell completions.
-- `ffdec`, a SWF decompiler that emits a loose XFL project or plain
+- A modern `ashworks` command that wraps the classic pipelines and adds
+  `ashworks.toml` projects and shell completions.
+- `ash-decompiler`, a SWF decompiler that emits a loose XFL project or plain
   AS3 sources.
-- Inspection utilities: `swf-inspect` / `swc-inspect`, `abc-verify`,
-  `abc-transplant`.
-- `flex-lsp`, a stdio language server for editors.
+- Inspection utilities: `ashworks inspect` and `ashworks verify`
+  subcommands, plus `ash-transplant`.
+- `ashworks-lsp`, a stdio language server for editors.
 
 Each binary has its own page under
 [Tool reference](tools/mxmlc.md). The
