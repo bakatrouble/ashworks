@@ -1,6 +1,6 @@
 //! ABC summary: header, constant-pool census, method table and method
 //! bodies with byte ranges, from the unified decoded model
-//! (`abc::model::decode_with_spans`, FLEX-296) — structure from the
+//! (`abc::model::decode_with_spans`) — structure from the
 //! model, byte ranges from the decoder's span record.
 //!
 
