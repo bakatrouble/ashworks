@@ -75,9 +75,13 @@ impl TranslateStack {
         ld: &LocalData,
         dialect: Dialect,
     ) {
-        if self.connected_output.is_none() && self.connected_stmt_output.is_none() {
-            return;
-        }
+        // Java `finishBlock` early-returns only when
+        // `connectedOutput == null`. Every flip caller passes
+        // the explicit statement list Java passes beside a
+        // still-connected output (in Java the connected list
+        // aliases that list and stays set after `printGraph`
+        // returns; the flip restores the checkout instead),
+        // so the drain always runs for these callers.
         if self.do_no_push_items_to_output {
             let queue_boxes: Vec<Box<dyn GraphTargetItem>> = std::mem::take(&mut self.output_queue)
                 .into_iter()

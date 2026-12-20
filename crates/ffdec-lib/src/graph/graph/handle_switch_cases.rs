@@ -16,7 +16,7 @@ use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::Stmt;
-use crate::ir::print_arena::{sl_is_empty, sl_last, sl_push, sl_take_items};
+use crate::ir::print_arena::sl_take_items;
 
 impl Graph {
     /// Sorts case bodies by leadsTo (Java loopi phase).
@@ -160,9 +160,22 @@ impl Graph {
                 None,
                 0,
             );
+            let mut items = sl_take_items(&commands_cell);
+            // Java `handleSwitch`: `printGraph` has already
+            // drained leftover stack values into the case
+            // list (index-only stub bodies keep their
+            // `PushItem`), the synthetic break appends after
+            // them, and `finishBlock` then only splices the
+            // output queue. Drain first to match: the flip's
+            // `printGraph` stops without draining.
+            {
+                let ld = branch_cx.ir_ld();
+                let dialect = branch_cx.dialect();
+                sub_stack.finish_block_stmts(&mut items, true, &ld, dialect);
+            }
             if will_have_break
-                && !sl_is_empty(&commands_cell)
-                && let Some(last) = sl_last(&commands_cell)
+                && !items.is_empty()
+                && let Some(last) = items.last()
             {
                 let last_is_control = matches!(
                     last,
@@ -170,20 +183,16 @@ impl Graph {
                         | Stmt::Break { .. }
                         | Stmt::Goto { .. }
                         | Stmt::ScriptEnd(_)
-                ) || is_exit_stmt(&last);
+                ) || is_exit_stmt(last);
                 if !last_is_control {
-                    sl_push(
-                        &commands_cell,
-                        Stmt::Break {
-                            label: None,
-                            script_end_return: false,
-                            loop_id: current_loop.borrow().id,
-                        },
-                    );
+                    items.push(Stmt::Break {
+                        label: None,
+                        script_end_return: false,
+                        loop_id: current_loop.borrow().id,
+                    });
                 }
             }
-            self.make_all_commands_cmd(&branch_cx, &commands_cell, &mut sub_stack);
-            case_commands.push(sl_take_items(&commands_cell));
+            case_commands.push(items);
         }
         case_commands
     }

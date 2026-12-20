@@ -174,7 +174,7 @@ impl Avm2Graph {
             {
                 let ld = catch_cx.ir_ld();
                 let dialect = catch_cx.dialect();
-                st2.finish_block_stmts(&mut current_catch_commands, false, &ld, dialect);
+                st2.finish_block_stmts(&mut current_catch_commands, true, &ld, dialect);
             }
 
             let mut temp_exception_pos = 0usize;
