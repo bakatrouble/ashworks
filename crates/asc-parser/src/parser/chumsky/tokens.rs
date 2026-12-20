@@ -27,13 +27,15 @@ pub(crate) enum BlockKind {
 }
 
 /// Maximum live parser recursion (expression nesting, blocks, prefix
-/// unary chains, type nesting). The value is the largest debug
-/// test-thread-safe level measured against the 16 MiB worker stack;
-/// generated halo descriptor literals nest several expression levels
-/// per descriptor, and decompiled lookupswitches emit nested-if
-/// chains ~26 deep, so the budget sits above 48 while bare-block
-/// nesting (two units per level) still trips the guard at 40.
-pub(crate) const MAX_PARSE_DEPTH: u32 = 76;
+/// unary chains, type nesting). Decompiled lookupswitches emit
+/// nested-if chains where each level costs several recursion units,
+/// and real bodies reached the old 76 cap; the budget is now a
+/// deliberately generous 1024, matched by a 64 MiB parser worker
+/// stack (`driver::on_worker`) and the `stmt_depth` block bound in
+/// `guard.rs`. The guard stays hard: inputs past it produce the
+/// clean `input nested too deeply` error instead of a stack
+/// overflow. `MAX_AST_DEPTH` still bounds accepted AST size.
+pub(crate) const MAX_PARSE_DEPTH: u32 = 1024;
 /// Maximum steps in one iterative chain (postfix `.a.b…`, binary
 /// `a+b+…`): bounds left-deep AST spines so dropping or walking the
 /// tree cannot overflow either.

@@ -115,6 +115,42 @@ fn deep_descriptor_literal_parses() {
 }
 
 #[test]
+fn deep_nesting_clean_on_default_stack_thread() {
+    // Run deep adversarial nesting and a deep accepted program on a
+    // real thread with the platform default stack: no stack overflow
+    // in parsing (chumsky 64 MiB worker), AST checks, or drops here.
+    let handle = std::thread::Builder::new()
+        .name("deep-parse-default-stack".to_string())
+        .spawn(|| {
+            let parens = unit(&format!(
+                "var x:int = {}1{};",
+                "(".repeat(1100),
+                ")".repeat(1100)
+            ));
+            let err = parse(&parens).expect_err("past-cap parens rejected");
+            assert!(err.message.contains("too deeply"), "got {}", err.message);
+            let blocks = unit(&format!("{}{}", "{".repeat(1100), "}".repeat(1100)));
+            let err = parse(&blocks).expect_err("past-cap blocks rejected");
+            assert!(err.message.contains("too deeply"), "got {}", err.message);
+            // 100 nested ifs stay under the AST depth cap and parse.
+            let mut body = String::new();
+            for i in 0..100 {
+                body.push_str(&format!("if (a == {i}) {{ "));
+            }
+            body.push_str("trace(a);");
+            for _ in 0..100 {
+                body.push('}');
+            }
+            let accepted = parse(&unit(&body)).expect("nested ifs accepted");
+            drop(accepted);
+        })
+        .expect("spawn default-stack thread");
+    handle
+        .join()
+        .expect("default-stack thread completes cleanly");
+}
+
+#[test]
 fn moderate_nesting_still_parses() {
     // Below every cap (16 parens, 100 postfix steps, 100 binary terms,
     // 32 nested blocks/elements): valid-input behavior is unchanged.

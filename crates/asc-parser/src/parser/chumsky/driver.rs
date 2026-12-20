@@ -153,8 +153,9 @@ thread_local! {
         const { std::cell::RefCell::new(None) };
 }
 
-/// Run a parse on one reused 16 MiB-stack worker thread per caller
-/// thread. Boxed parsers wrap `Rc` and are built inside the job.
+/// Run a parse on one reused 64 MiB-stack worker thread per caller
+/// thread (sized for the 1024-level `MAX_PARSE_DEPTH` budget).
+/// Boxed parsers wrap `Rc` and are built inside the job.
 #[expect(
     clippy::expect_used,
     reason = "chumsky parse worker: spawn/channel failure is a hard internal error"
@@ -169,7 +170,7 @@ pub fn on_worker<T: Send + 'static>(job: impl FnOnce() -> T + Send + 'static) ->
                 mpsc::channel();
             std::thread::Builder::new()
                 .name("chumsky".to_string())
-                .stack_size(16 * 1024 * 1024)
+                .stack_size(64 * 1024 * 1024)
                 .spawn(move || {
                     while let Ok(job) = jobs_rx.recv() {
                         job();

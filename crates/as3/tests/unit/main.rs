@@ -16,6 +16,7 @@ mod lowering;
 mod managed;
 mod metadata;
 mod method_calls;
+mod parse_depth;
 mod pipeline;
 mod probe_as3type;
 mod probe_genext;

@@ -164,7 +164,7 @@ fn chumsky_check_attr_first_diag_matches_production() {
 fn chumsky_deep_inputs_error_cleanly() {
     // Deep nesting: guarded recursion must produce a clean error,
     // never a stack overflow (policy: untrusted input).
-    let deep_parens = format!("var x = {}1{};", "(".repeat(100), ")".repeat(100));
+    let deep_parens = format!("var x = {}1{};", "(".repeat(1100), ")".repeat(1100));
     let (_, errors) = ash_asc_parser::parser::chumsky::parse_program(&deep_parens);
     assert!(
         errors
@@ -172,15 +172,15 @@ fn chumsky_deep_inputs_error_cleanly() {
             .any(|e| e.message.contains("input nested too deeply")),
         "deep parens errors: {errors:?}"
     );
-    let deep_blocks = format!("package {{ {}x();{} }}", "{".repeat(40), "}".repeat(40));
+    let deep_blocks = format!("package {{ {}x();{} }}", "{".repeat(1100), "}".repeat(1100));
     let (_, errors) = ash_asc_parser::parser::chumsky::parse_unit(&deep_blocks);
     assert!(!errors.is_empty(), "deep blocks must error: {errors:?}");
     // Long binary chain: capped, error instead of deep-spine drop overflow.
     let chain = format!("var x = {};", vec!["a"; 1000].join("+"));
     let (_, errors) = ash_asc_parser::parser::chumsky::parse_program(&chain);
     assert!(!errors.is_empty(), "long chain must error cleanly");
-    // Long prefix-unary chain.
-    let unary = format!("var x = {}a;", "-".repeat(100));
+    // Long prefix-unary chain (past the 1024 parse-depth budget).
+    let unary = format!("var x = {}a;", "-".repeat(1100));
     let (_, errors) = ash_asc_parser::parser::chumsky::parse_program(&unary);
     assert!(!errors.is_empty(), "long unary chain must error cleanly");
 }

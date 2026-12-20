@@ -9,7 +9,7 @@ use ash_asc_parser::parser::{parse, parse_all};
 fn chumsky_depth_errors_preserve_prior_errors_and_resume() {
     let src = format!(
         "var bad = ; var deep = {}1; var after = 2;",
-        "!".repeat(100)
+        "!".repeat(1100)
     );
     let (program, errors) = ash_asc_parser::parser::chumsky::parse_program(&src);
     assert!(
@@ -33,7 +33,7 @@ fn chumsky_depth_errors_preserve_prior_errors_and_resume() {
 
 #[test]
 fn chumsky_direct_deep_expression_reports_depth() {
-    let src = format!("{}1", "!".repeat(100));
+    let src = format!("{}1", "!".repeat(1100));
     let (_, errors) = ash_asc_parser::parser::chumsky::parse_expr(&src);
     assert!(
         errors
@@ -46,10 +46,10 @@ fn chumsky_direct_deep_expression_reports_depth() {
 #[test]
 fn chumsky_depth_first_diagnostics_match_handwritten() {
     let inputs = [
-        format!("var x = {}1;", "!".repeat(100)),
-        format!("var x; x = {}1;", "x=".repeat(100)),
+        format!("var x = {}1;", "!".repeat(1100)),
+        format!("var x; x = {}1;", "x=".repeat(1100)),
         format!("var x = y{};", ".a".repeat(300)),
-        format!("var x:{}int{};", "Vector.<".repeat(100), ">".repeat(100)),
+        format!("var x:{}int{};", "Vector.<".repeat(1100), ">".repeat(1100)),
     ];
     for src in inputs {
         for src in [
