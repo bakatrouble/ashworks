@@ -56,13 +56,14 @@ pub trait Syntax: Lang<Config: Default, Item: Clone> + Sized {
     /// Comma-separated items.
     #[must_use]
     fn comma(items: &[Toks<Self>]) -> Toks<Self> {
-        quote!($(for item in items join (,) => $item))
+        quote!($(for item in items join (, ) => $item))
     }
 
     /// `cond ? then : else`.
     #[must_use]
     fn conditional(cond: &Toks<Self>, then_: &Toks<Self>, else_: &Toks<Self>) -> Toks<Self> {
-        quote!($cond ? $then_ : $else_)
+        // Operands grouped, as the genco conditional item does.
+        quote!(($cond) ? ($then_) : ($else_))
     }
 
     /// `(inner)`.
@@ -74,13 +75,15 @@ pub trait Syntax: Lang<Config: Default, Item: Clone> + Sized {
     /// `base[index]`.
     #[must_use]
     fn index(base: &Toks<Self>, index: &Toks<Self>) -> Toks<Self> {
-        quote!($base[$index])
+        // Base grouped, as the genco index item does.
+        quote!(($base)[$index])
     }
 
     /// `base.name`.
     #[must_use]
     fn member(base: &Toks<Self>, name: &str) -> Toks<Self> {
-        quote!($base.$name)
+        // Base grouped, as the genco member item does.
+        quote!(($base).$name)
     }
 
     /// `new callee(args)`.
@@ -92,7 +95,7 @@ pub trait Syntax: Lang<Config: Default, Item: Clone> + Sized {
     /// `{key: value, ...}` object literal.
     #[must_use]
     fn object(fields: &[(Toks<Self>, Toks<Self>)]) -> Toks<Self> {
-        quote!({ $(for (key, value) in fields join (, ) => $key: $value) })
+        quote!({$(for (key, value) in fields join (, ) => $key: $value)})
     }
 
     /// `operand op`.
@@ -104,14 +107,22 @@ pub trait Syntax: Lang<Config: Default, Item: Clone> + Sized {
     /// `op operand`.
     #[must_use]
     fn prefix(op: &str, operand: &Toks<Self>) -> Toks<Self> {
-        quote!($op$operand)
+        // Operand grouped and word operators keep their
+        // separator, as the genco prefix item does.
+        if matches!(op, "++" | "--") {
+            quote!($op$operand)
+        } else if matches!(op, "typeof" | "delete" | "void") {
+            quote!($op ($operand))
+        } else {
+            quote!($op($operand))
+        }
     }
 
     /// `break` with optional label.
     #[must_use]
     fn break_(label: Option<&str>) -> Toks<Self> {
         let suffix: Option<Toks<Self>> = label.map(|label| quote!($[' ']$label));
-        quote!(break$suffix)
+        quote!(break$suffix;)
     }
 
     /// `// text` comment (`//` cannot sit in template
@@ -125,7 +136,7 @@ pub trait Syntax: Lang<Config: Default, Item: Clone> + Sized {
     #[must_use]
     fn continue_(label: Option<&str>) -> Toks<Self> {
         let suffix: Option<Toks<Self>> = label.map(|label| quote!($[' ']$label));
-        quote!(continue$suffix)
+        quote!(continue$suffix;)
     }
 
     /// `do { body } while (cond);`.
@@ -154,9 +165,9 @@ pub trait Syntax: Lang<Config: Default, Item: Clone> + Sized {
         body: &Toks<Self>,
     ) -> Toks<Self> {
         if each {
-            quote!(for each $binding in $collection $body)
+            quote!(for each $binding in $collection { $body })
         } else {
-            quote!(for $binding in $collection $body)
+            quote!(for $binding in $collection { $body })
         }
     }
 
@@ -168,14 +179,20 @@ pub trait Syntax: Lang<Config: Default, Item: Clone> + Sized {
         step: &Toks<Self>,
         body: &Toks<Self>,
     ) -> Toks<Self> {
-        quote!(for ($init; $cond; $step) $body)
+        quote!(for ($init; $cond; $step) { $body })
     }
 
     /// `if (cond) { then } [else { else }]` (bodies are
     /// statement tokens, braced by the template).
     #[must_use]
     fn if_(cond: &Toks<Self>, then_: &Toks<Self>, else_: Option<&Toks<Self>>) -> Toks<Self> {
-        let else_toks: Option<Toks<Self>> = else_.map(|else_block| quote!(else $else_block));
+        let else_toks: Option<Toks<Self>> = else_.map(|else_block| {
+            quote! {
+                else {
+                    $else_block
+                }
+            }
+        });
         quote! {
             if ($cond) {
                 $then_
@@ -231,9 +248,11 @@ pub trait Syntax: Lang<Config: Default, Item: Clone> + Sized {
                 }
             })
             .collect();
+        // Case separator break is dynamic: iterations share
+        // one template row.
         quote! {
             switch ($value) {
-                $(for case in &case_toks => $case)
+                $(for case in &case_toks join ($['\r']) => $case)
             }
         }
     }
@@ -256,11 +275,11 @@ pub trait Syntax: Lang<Config: Default, Item: Clone> + Sized {
             .map(|catch| {
                 let header = Self::catch_header(catch.name, catch.ty);
                 let catch_body = catch.body;
-                quote!($header $catch_body)
+                quote!($header { $catch_body })
             })
             .collect();
         let finally_toks: Option<Toks<Self>> =
-            finally.map(|finally_block| quote!(finally $finally_block));
+            finally.map(|finally_block| quote!(finally { $finally_block }));
         quote! {
             try {
                 $body
