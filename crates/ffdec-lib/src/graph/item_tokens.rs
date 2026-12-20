@@ -1,0 +1,210 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Dialect-erased token tree returned by graph target items.
+//!
+//! Every item prints by producing genco tokens: AS3 items
+//! build `genco_lang_as3::Tokens`, AS2 items build
+//! `genco_lang_as2::Tokens`, and shared graph items dispatch
+//! on the print context (see `GraphTargetItem::tokens`).
+//! [`ItemTokens`] erases which dialect a tree belongs to so
+//! the object-safe `GraphTargetItem` trait can return it;
+//! composition converts a child tree into the parent's
+//! dialect (foreign trees render to text and re-enter as a
+//! literal, which preserves the source text), and output is
+//! formatted once at the end by the owning dialect's genco
+//! formatter with its default options.
+
+use genco::tokens::ItemStr;
+use genco_lang_as2::Tokens as As2Tokens;
+use genco_lang_as3::Tokens as As3Tokens;
+
+/// Token tree of one graph target item, in either dialect.
+#[derive(Debug, Clone)]
+pub enum ItemTokens {
+    /// AS3 token tree (`genco_lang_as3`).
+    As3(As3Tokens),
+    /// AS2 token tree (`genco_lang_as2`).
+    As2(As2Tokens),
+}
+
+impl ItemTokens {
+    /// Wraps an AS3 token tree.
+    #[must_use]
+    pub fn as3(tokens: As3Tokens) -> Self {
+        Self::As3(tokens)
+    }
+
+    /// Wraps an AS2 token tree.
+    #[must_use]
+    pub fn as2(tokens: As2Tokens) -> Self {
+        Self::As2(tokens)
+    }
+
+    /// A single AS3 literal fragment (raw source text).
+    #[must_use]
+    pub fn literal_as3(text: &str) -> Self {
+        let mut tokens = As3Tokens::new();
+        if !text.is_empty() {
+            tokens.append(ItemStr::from(text));
+        }
+        Self::As3(tokens)
+    }
+
+    /// A single AS2 literal fragment (raw source text).
+    #[must_use]
+    pub fn literal_as2(text: &str) -> Self {
+        let mut tokens = As2Tokens::new();
+        if !text.is_empty() {
+            tokens.append(ItemStr::from(text));
+        }
+        Self::As2(tokens)
+    }
+
+    /// Whether the tree holds no tokens (or only empty
+    /// literals): the item printed nothing.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        match self {
+            Self::As3(tokens) => tokens.is_empty(),
+            Self::As2(tokens) => tokens.is_empty(),
+        }
+    }
+
+    /// Converts the tree to AS3 tokens for splicing into an
+    /// AS3 parent. An AS2 tree is rendered to source text
+    /// and re-enters as one literal fragment.
+    #[must_use]
+    pub fn into_as3(self) -> As3Tokens {
+        match self {
+            Self::As3(tokens) => tokens,
+            Self::As2(tokens) => {
+                let text = genco_lang_as2::FormatOptions::default()
+                    .format(&tokens)
+                    .unwrap_or_default();
+                let mut out = As3Tokens::new();
+                if !text.is_empty() {
+                    out.append(ItemStr::from(text));
+                }
+                out
+            }
+        }
+    }
+
+    /// Converts the tree to AS2 tokens for splicing into an
+    /// AS2 parent (mirror of [`Self::into_as3`]).
+    #[must_use]
+    pub fn into_as2(self) -> As2Tokens {
+        match self {
+            Self::As2(tokens) => tokens,
+            Self::As3(tokens) => {
+                let text = genco_lang_as3::FormatOptions::default()
+                    .format(&tokens)
+                    .unwrap_or_default();
+                let mut out = As2Tokens::new();
+                if !text.is_empty() {
+                    out.append(ItemStr::from(text));
+                }
+                out
+            }
+        }
+    }
+
+    /// Renders the tree as AS3 source with the genco-as3
+    /// default options (an AS2 tree renders with its own
+    /// formatter; the source text is dialect-correct either
+    /// way for the mixed-tree fallback).
+    #[must_use]
+    pub fn render_as3(&self) -> String {
+        match self {
+            Self::As3(tokens) => genco_lang_as3::FormatOptions::default()
+                .format(tokens)
+                .unwrap_or_default(),
+            Self::As2(tokens) => genco_lang_as2::FormatOptions::default()
+                .format(tokens)
+                .unwrap_or_default(),
+        }
+    }
+
+    /// Renders the tree as AS2 source with the genco-as2
+    /// default options (mirror of [`Self::render_as3`]).
+    #[must_use]
+    pub fn render_as2(&self) -> String {
+        match self {
+            Self::As2(tokens) => genco_lang_as2::FormatOptions::default()
+                .format(tokens)
+                .unwrap_or_default(),
+            Self::As3(tokens) => genco_lang_as3::FormatOptions::default()
+                .format(tokens)
+                .unwrap_or_default(),
+        }
+    }
+
+    /// Empty tree in the given dialect.
+    #[must_use]
+    pub fn empty(as3: bool) -> Self {
+        if as3 {
+            Self::As3(As3Tokens::new())
+        } else {
+            Self::As2(As2Tokens::new())
+        }
+    }
+
+    /// Splices `other` after `self`, converting it into this
+    /// tree's dialect (see [`Self::into_as3`]).
+    #[must_use]
+    pub fn concat(mut self, other: Self) -> Self {
+        match &mut self {
+            Self::As3(tokens) => tokens.append(other.into_as3()),
+            Self::As2(tokens) => tokens.append(other.into_as2()),
+        }
+        self
+    }
+
+    /// Appends a raw literal fragment in this tree's dialect.
+    pub fn push_literal(&mut self, text: &str) {
+        if text.is_empty() {
+            return;
+        }
+        match self {
+            Self::As3(tokens) => {
+                tokens.append(ItemStr::from(text));
+            }
+            Self::As2(tokens) => {
+                tokens.append(ItemStr::from(text));
+            }
+        }
+    }
+
+    /// Appends a genco newline (push) in this tree's dialect.
+    pub fn push(&mut self) {
+        match self {
+            Self::As3(tokens) => tokens.push(),
+            Self::As2(tokens) => tokens.push(),
+        }
+    }
+
+    /// Appends a genco indent token in this tree's dialect.
+    pub fn indent(&mut self) {
+        match self {
+            Self::As3(tokens) => tokens.indent(),
+            Self::As2(tokens) => tokens.indent(),
+        }
+    }
+
+    /// Appends a genco unindent token in this tree's dialect.
+    pub fn unindent(&mut self) {
+        match self {
+            Self::As3(tokens) => tokens.unindent(),
+            Self::As2(tokens) => tokens.unindent(),
+        }
+    }
+
+    /// Whether the rendered text is empty (a tree holding
+    /// only layout tokens renders to nothing).
+    #[must_use]
+    pub fn renders_empty(&self) -> bool {
+        match self {
+            Self::As3(_) => self.render_as3().is_empty(),
+            Self::As2(_) => self.render_as2().is_empty(),
+        }
+    }
+}

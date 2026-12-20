@@ -80,6 +80,77 @@ fn apply_append<T: GraphTargetItem + ?Sized>(
     }
 }
 
+/// Whether the implicit-coerce wrap applies (Java
+/// `appendTry` 4-arg type check, GraphTargetItem.java:552-562).
+fn needs_coerce<T: GraphTargetItem + ?Sized>(
+    target: &T,
+    local_data: &LocalData,
+    implicit_coerce: &str,
+) -> bool {
+    !implicit_coerce.is_empty() && local_data.abc.is_some() && {
+        let return_type = target.return_type();
+        let unbounded = return_type
+            .as_any()
+            .downcast_ref::<UnboundedTypeItem>()
+            .is_some();
+        let return_type_str = return_type_name(return_type.as_ref());
+        !(unbounded
+            || implicit_coerce == return_type_str
+            || (NUMBER_TYPES.contains(&implicit_coerce)
+                && NUMBER_TYPES.contains(&return_type_str.as_str()))
+            || (implicit_coerce == "Boolean" && return_type_str != "Function"))
+    }
+}
+
+fn apply_tokens<T: GraphTargetItem + ?Sized>(
+    target: &T,
+    local_data: &LocalData,
+    no_parenthesis: bool,
+) -> crate::graph::item_tokens::ItemTokens {
+    if no_parenthesis {
+        target.tokens_no_parenthesis(local_data)
+    } else {
+        target.tokens(local_data)
+    }
+}
+
+/// Token-tree `appendTry` funnel (mirror of
+/// [`append_try_with`] over [`GraphTargetItem::tokens`]).
+pub(crate) fn try_with_tokens<T: GraphTargetItem + ?Sized>(
+    target: &T,
+    local_data: &LocalData,
+    implicit_coerce: &str,
+    no_parenthesis: bool,
+) -> crate::graph::item_tokens::ItemTokens {
+    let wrapped: Option<Box<dyn GraphTargetItem>> =
+        if needs_coerce(target, local_data, implicit_coerce) {
+            Some(Box::new(ConvertAvm2Item::new(
+                None,
+                None,
+                target.clone_box(),
+                Box::new(TypeItem::from_name(Some(implicit_coerce))),
+            )))
+        } else {
+            None
+        };
+    let simplified: Option<Box<dyn GraphTargetItem>> =
+        if !implicit_coerce.is_empty() && crate::flash::configuration::simplify_expressions() {
+            Some(match &wrapped {
+                Some(wrapped_item) => wrapped_item.simplify(implicit_coerce),
+                None => target.simplify(implicit_coerce),
+            })
+        } else {
+            None
+        };
+    if let Some(simplified) = &simplified {
+        apply_tokens(simplified.as_ref(), local_data, no_parenthesis)
+    } else if let Some(wrapped) = &wrapped {
+        apply_tokens(wrapped.as_ref(), local_data, no_parenthesis)
+    } else {
+        apply_tokens(target, local_data, no_parenthesis)
+    }
+}
+
 /// Full `appendTry` (Java GraphTargetItem.java:552-586):
 /// AS3 implicit-coerce insertion wraps the item in a
 /// `ConvertAVM2Item` when the declared target type is
@@ -94,29 +165,17 @@ pub(crate) fn append_try_with<T: GraphTargetItem + ?Sized>(
     implicit_coerce: &str,
     no_parenthesis: bool,
 ) {
-    let needs_coerce = !implicit_coerce.is_empty() && local_data.abc.is_some() && {
-        let return_type = target.return_type();
-        let unbounded = return_type
-            .as_any()
-            .downcast_ref::<UnboundedTypeItem>()
-            .is_some();
-        let return_type_str = return_type_name(return_type.as_ref());
-        !(unbounded
-            || implicit_coerce == return_type_str
-            || (NUMBER_TYPES.contains(&implicit_coerce)
-                && NUMBER_TYPES.contains(&return_type_str.as_str()))
-            || (implicit_coerce == "Boolean" && return_type_str != "Function"))
-    };
-    let wrapped: Option<Box<dyn GraphTargetItem>> = if needs_coerce {
-        Some(Box::new(ConvertAvm2Item::new(
-            None,
-            None,
-            target.clone_box(),
-            Box::new(TypeItem::from_name(Some(implicit_coerce))),
-        )))
-    } else {
-        None
-    };
+    let wrapped: Option<Box<dyn GraphTargetItem>> =
+        if needs_coerce(target, local_data, implicit_coerce) {
+            Some(Box::new(ConvertAvm2Item::new(
+                None,
+                None,
+                target.clone_box(),
+                Box::new(TypeItem::from_name(Some(implicit_coerce))),
+            )))
+        } else {
+            None
+        };
     let simplified: Option<Box<dyn GraphTargetItem>> =
         if !implicit_coerce.is_empty() && crate::flash::configuration::simplify_expressions() {
             Some(match &wrapped {

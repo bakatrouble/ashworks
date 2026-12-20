@@ -1,18 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Port (core) of `com.jpexs.decompiler.graph.GraphTargetItem`.
-//!
-//! Java: abstract class holding dialect/src/line-start/precedence
-//! state plus tree operations (`appendTo`, `simplify`, visitors,
-//! `toSource`, ...), subclassed by every `*Item`.
-//!
-//! Rust idiom: this module defines the [`GraphTargetItem`] trait
-//! and [`TargetBase`] (in `target_base.rs`). Implemented (Java
-//! defaults verified): precedence/accessors, `isEmpty`/
-//! `isCompileTime(Set)` false, `getMoreSrc`/`getNeededSources`,
-//! `visit` base semantics, recursive-visit/sub-item helpers, and
-//! the `toSource` family, `appendTry` coerce insertion
-//! (`append_try_coerce`, 6e-106) on the span-recording
-//! funnel (`append_try_with`/`defaults`).
+//! Port (core) of `com.jpexs.decompiler.graph.GraphTargetItem`:
+//! the [`GraphTargetItem`] trait (Java defaults verified).
+//! Tree operations (`appendTry`, visitors, `toSource`) delegate
+//! to the `defaults`/`helpers`/`append_try` submodules.
 
 use std::rc::Rc;
 
@@ -29,6 +19,7 @@ use crate::graph::source_generator::SourceGenerator;
 pub mod defaults;
 pub mod precedence;
 pub mod target_base;
+pub mod token_helpers;
 
 pub use precedence::*;
 
@@ -36,18 +27,13 @@ pub use target_base::TargetBase;
 
 /// Graph target item (Java abstract class `GraphTargetItem`).
 pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
-    /// Concrete type as `Any` (supports Java `getClass()` checks in
-    /// `equals`/`valueEquals` and downcasts to shared base structs).
+    /// Concrete type as `Any` (Java `getClass()` checks).
     fn as_any(&self) -> &dyn std::any::Any;
 
-    /// Concrete type as mutable `Any` (required: trait defaults
-    /// cannot unsized-cast `self`, as with `clone_box`).
+    /// Concrete type as mutable `Any`.
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any;
 
-    /// Whether this item has side effects (Java `hasSideEffect()`
-    /// default: no child reports one; container items override by
-    /// OR-ing their children's, as Java subclasses do via
-    /// `visit` + the static helper).
+    /// Whether this item has side effects (Java `hasSideEffect()`).
     fn has_side_effect(&self) -> bool {
         false
     }
@@ -67,15 +53,12 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
         self.item_equals(other)
     }
 
-    /// Whether this item is an `Rc`-shared carrier
-    /// (`SharedItem`; pushes skip the write-only
-    /// `outputPos` write for carriers).
+    /// Whether this item is an `Rc`-shared carrier (`SharedItem`).
     fn is_shared_carrier(&self) -> bool {
         false
     }
 
-    /// Shared pointee `Rc` for carrier flattening
-    /// (`as_any` forwards to the pointee).
+    /// Shared pointee `Rc` for carrier flattening.
     fn shared_inner_rc(&self) -> Option<Rc<dyn GraphTargetItem>> {
         None
     }
@@ -88,8 +71,47 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     /// Appends this item to the writer (Java abstract `appendTo`).
     fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData);
 
-    /// Whether this item has a return value (Java abstract
-    /// `hasReturnValue`).
+    /// Token tree of this item (bridge via `append_to` until migrated).
+    fn tokens(&self, local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens {
+        let mut writer = GraphTextWriter::new();
+        self.append_to(&mut writer, local_data);
+        crate::graph::item_tokens::ItemTokens::literal_as3(writer.as_str())
+    }
+
+    /// Token tree without parenthesis handling (Java `appendNoParenthesis`).
+    fn tokens_no_parenthesis(
+        &self,
+        local_data: &LocalData,
+    ) -> crate::graph::item_tokens::ItemTokens {
+        self.tokens(local_data)
+    }
+
+    /// Coerce-aware token funnel (Java `appendTry`, body in `defaults`).
+    fn tokens_try_with(
+        &self,
+        local_data: &LocalData,
+        implicit_coerce: &str,
+        no_parenthesis: bool,
+    ) -> crate::graph::item_tokens::ItemTokens {
+        defaults::try_with_tokens(self, local_data, implicit_coerce, no_parenthesis)
+    }
+
+    /// Coerce-aware token dispatch; default delegates to `tokens_try_with`.
+    fn tokens_try_coerce(
+        &self,
+        local_data: &LocalData,
+        implicit_coerce: &str,
+        no_parenthesis: bool,
+    ) -> crate::graph::item_tokens::ItemTokens {
+        self.tokens_try_with(local_data, implicit_coerce, no_parenthesis)
+    }
+
+    /// Token tree as Boolean (Java `toStringBoolean`).
+    fn tokens_bool(&self, local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens {
+        self.tokens_try_coerce(local_data, "Boolean", false)
+    }
+
+    /// Whether this item has a return value (Java `hasReturnValue`).
     fn has_return_value(&self) -> bool;
 
     /// Return type of this item (Java abstract `returnType`).
@@ -108,14 +130,12 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
         false
     }
 
-    /// Whether this item can be evaluated statically given the
-    /// dependency set (Java `isCompileTime(Set)`, default false).
+    /// Whether this item can be evaluated statically (Java `isCompileTime(Set)`).
     fn is_compile_time(&self) -> bool {
         false
     }
 
-    /// Java `isConvertedCompileTime(Set)` default: delegates to
-    /// `isCompileTime()`.
+    /// Java `isConvertedCompileTime(Set)` (delegates to `isCompileTime()`).
     fn is_converted_compile_time(&self) -> bool {
         self.is_compile_time()
     }
@@ -180,14 +200,12 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
         None
     }
 
-    /// Boolean static evaluation (Java `getResultAsBoolean`,
-    /// GraphTargetItem.java:760-762; body in `append_try.rs`).
+    /// Boolean static evaluation (Java `getResultAsBoolean`).
     fn get_result_as_boolean(&self) -> bool {
         append_try::result_as_boolean(self)
     }
 
-    /// String static evaluation (Java `getResultAsString`,
-    /// GraphTargetItem.java:751-753; body in `append_try.rs`).
+    /// String static evaluation (Java `getResultAsString`).
     fn get_result_as_string(&self) -> String {
         append_try::result_as_string(self)
     }
@@ -197,8 +215,7 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
         0
     }
 
-    /// Through non-compilable (default `this`; required here
-    /// because trait defaults cannot unsized-cast `self`).
+    /// Through non-compilable (default `this`).
     fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)>;
 
     /// Source line (Java `getLine()`).
@@ -252,19 +269,12 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
         self.append_to(writer, local_data);
     }
 
-    /// Appends with implicit-coerce handling (Java 2-arg
-    /// `appendTry`): delegates to the 4-arg funnel so
-    /// per-item `append_try_with` overrides fire.
+    /// Appends with implicit-coerce handling (Java 2-arg `appendTry`).
     fn append_try(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
         self.append_try_with(writer, local_data, "", false);
     }
 
-    /// Appends with implicit-coerce insertion (Java
-    /// `appendTry` 4-arg, GraphTargetItem.java:551-582):
-    /// default delegates to `append_try_with` (the
-    /// span-recording funnel in `defaults`). Items with
-    /// a Java `toString` override (e.g. `NotItem`
-    /// elision) override both hooks.
+    /// Appends with implicit-coerce insertion (Java `appendTry` 4-arg).
     fn append_try_coerce(
         &self,
         writer: &mut GraphTextWriter,
@@ -275,12 +285,7 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
         self.append_try_with(writer, local_data, implicit_coerce, no_parenthesis);
     }
 
-    /// Full `appendTry` funnel (body in `defaults`
-    /// submodule): AS3 coerce insertion +
-    /// optional simplify (inert at shipped default
-    /// false) + `appendTo`. The uncloned common path
-    /// matters: items carry `Cell` label flags Java
-    /// mutates on `this`.
+    /// Full `appendTry` funnel (body in `defaults`).
     fn append_try_with(
         &self,
         writer: &mut GraphTextWriter,
@@ -291,10 +296,7 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
         defaults::append_try_with(self, writer, local_data, implicit_coerce, no_parenthesis);
     }
 
-    /// Printing funnel (Java `toString` 4-arg): delegates
-    /// to the virtual `append_try_with` (the Java offset
-    /// frame only recorded highlight spans, which the
-    /// writer no longer carries).
+    /// Printing funnel (Java `toString` 4-arg).
     fn to_string_with(
         &self,
         writer: &mut GraphTextWriter,
@@ -305,17 +307,12 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
         self.append_try_with(writer, local_data, implicit_coerce, no_parenthesis);
     }
 
-    /// Printing entry without coerce (Java
-    /// `toString(writer, localData)`, :489-491).
+    /// Printing entry without coerce (Java `toString(writer, localData)`).
     fn to_string_entry(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
         self.to_string_with(writer, local_data, "", false);
     }
 
-    /// Appends as Boolean (Java final `toStringBoolean`,
-    /// GraphTargetItem.java:410-412; dispatches via the
-    /// `append_try_coerce` virtual in `append_try.rs` so
-    /// per-item overrides fire — the ONE definition,
-    /// 6e-106).
+    /// Appends as Boolean (Java final `toStringBoolean`).
     fn to_string_boolean(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
         append_try::to_string_boolean(self, writer, local_data);
     }
@@ -326,15 +323,11 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     }
 
     /// Simplify (Java `simplify(String)`).
-    /// owned core — exactly one clone
-    /// total (the pre-clone plus keep-path clone
-    /// deep-cloned every tree twice per simplify
-    /// call in deobfuscator execute walks).
     fn simplify(&self, implicit_coerce: &str) -> Box<dyn GraphTargetItem> {
         simplify_owned(self.clone_box(), implicit_coerce)
     }
 
-    /// Recursive visit (Java `visitRecursively`, identity by pointer).
+    /// Recursive visit (Java `visitRecursively`).
     fn visit_recursively(
         &self,
         visitor: &mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
@@ -355,8 +348,7 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
         helpers::get_all_sub_items(&*self.clone_box())
     }
 
-    /// All sub items recursively, identity-deduplicated (Java
-    /// `getAllSubItemsRecursively` returning a `Set`).
+    /// All sub items recursively, identity-deduplicated.
     fn get_all_sub_items_recursively(&self) -> Vec<Box<dyn GraphTargetItem>> {
         helpers::get_all_sub_items_recursively(&*self.clone_box())
     }
@@ -397,3 +389,4 @@ pub mod simplify;
 pub use helpers::{append_block, append_commands, objects_value_equals, to_string_semicoloned};
 pub use needed_sources::default_needed_sources;
 pub use simplify::{simplify_owned, simplify_something};
+pub use token_helpers::{block_tokens, commands_tokens, semicoloned_tokens};
