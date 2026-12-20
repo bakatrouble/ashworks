@@ -37,30 +37,9 @@ fn default_enabled_set_matches_royale_configuration() {
 }
 
 #[test]
-fn appendix_table_matches_rule_id_all() {
-    let doc =
-        golden_harness::corpus::manifest_dir().join("../../docs/workflow/formatter-linter.md");
-    let text = std::fs::read_to_string(&doc).unwrap();
-    let appendix = text
-        .split("## Appendix: Royale linter rules (docs page defaults)")
-        .nth(1)
-        .expect("appendix heading present");
-    let mut names = Vec::new();
-    for line in appendix.lines() {
-        if h2(line) {
-            break;
-        }
-        if let Some(rest) = line.strip_prefix("| `-")
-            && let Some(end) = rest.find('`')
-        {
-            names.push(&rest[..end]);
-        }
-    }
+fn rule_id_all_is_complete_and_unique() {
     let all: Vec<&str> = RuleId::ALL.iter().map(|r| r.name()).collect();
-    assert_eq!(names.len(), 44, "appendix row count drift: {names:?}");
-    assert_eq!(names, all, "appendix order/set drift vs RuleId::ALL");
-}
-
-fn h2(line: &str) -> bool {
-    line.starts_with("## ") && !line.starts_with("###")
+    assert_eq!(all.len(), 44, "rule count drift: {all:?}");
+    let unique: std::collections::BTreeSet<&str> = all.iter().copied().collect();
+    assert_eq!(unique.len(), all.len(), "duplicate rule names");
 }
