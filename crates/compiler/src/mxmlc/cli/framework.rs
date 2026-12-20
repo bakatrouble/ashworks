@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use ash_config::TokenContext;
-use ash_resolve::resolve::is_external_qname;
+use ash_resolve::resolve::{is_external_qname, is_primitive_type_name};
 use ash_resolve::{SwcLibpath, SymbolTable};
 
 use super::config_args::mxmlc_args::MxmlcArgs;
@@ -18,7 +18,10 @@ pub(crate) fn dep_satisfied(
     symbols: &SymbolTable,
     units: &[ash_resolve::CompilationUnit],
 ) -> bool {
-    if is_external_qname(dep) || symbols.lookup_str(dep).is_some() {
+    // Player top-level builtins (`TypeTable` primitives incl.
+    // `XML`/`XMLList`, defined in the empty package by
+    // playerglobal) never need a link unit.
+    if is_external_qname(dep) || is_primitive_type_name(dep) || symbols.lookup_str(dep).is_some() {
         return true;
     }
     // Defined by another unit in this compile.
