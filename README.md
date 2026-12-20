@@ -16,8 +16,10 @@ scripts keep working.
 
 - **Compilers.** `mxmlc` and `compc` for applications and libraries,
   plus the AIR variants `amxmlc` and `acompc`. Also `asc`, `asdoc`,
-  `digest`, `swcdepends`, `copylocale`, `fontswf`, `fdb`, `asformat`
-  and `aslint`.
+  `copylocale` and `fdb`, and — as `ashworks` subcommands — `fmt`,
+  `lint`, `digest`, `font` and `deps` (the former standalone
+  `asformat`, `aslint`, `digest`, `fontswf` and `swcdepends`
+  binaries; legacy spellings keep working under the subcommands).
 - **A modern CLI.** `ashworks` wraps the classic pipelines with
   `ashworks.toml` projects, shell completions and rustc-style diagnostics
   (source line, underlined span, notes), with `--json` and
@@ -64,7 +66,7 @@ Without mise, the plain cargo command builds the same package set:
 
 ```sh
 cargo build --release -p ashworks-compat -p ashworks -p ash-decompiler \
-            -p ash-verify -p ash-transplant -p ashworks-lsp
+            -p ash-transplant -p ashworks-lsp
 ```
 
 The binaries land in `target/release/`. The classic compilers are

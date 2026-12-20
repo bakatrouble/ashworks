@@ -37,7 +37,7 @@ tests cover the full protocol surface.
   and `<fx:Script>` fragments in `.mxml`; hover, definition,
   references, document/workspace symbols; member and bare-name
   completion; signature help; rename; whole-document and range
-  formatting via the shared `asformat` formatter.
+  formatting via the shared formatter (`ashworks fmt`).
 - `initializationOptions` may carry `swcPaths` (SWC-backed
   completion/hover) and `sourcePaths` (on-disk project context).
 

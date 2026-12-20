@@ -15,9 +15,9 @@
 //! pre-extraction code documented.
 //!
 //! [`format_run`] is the argv-free runner behind the
-//! standalone `asformat` binary (`bin/ashworks-fmt`) and
-//! `flex fmt` (`bin/ashworks`); those clap adapters own
-//! argv spellings, help text and exit-code rendering only.
+//! `ashworks fmt` subcommand (the former standalone
+//! `asformat` binary); its clap adapter owns argv
+//! spellings, help text and exit-code rendering only.
 //! `flex-lsp` consumes [`FormatOptions`]/[`format_source`]
 //! directly.
 

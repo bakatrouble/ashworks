@@ -1,27 +1,30 @@
 # digest — update an SWC catalog digest
 
-Cargo binary: `digest`. Recomputes the SHA-256 of a runtime-shared
-library (RSL) file and rewrites `catalog.xml` inside one SWC with
-the new digest for its `library.swf`.
+Cargo binary: `ashworks` (subcommand `digest`; formerly the
+standalone `digest` binary). Recomputes the SHA-256 of a
+runtime-shared library (RSL) file and rewrites `catalog.xml` inside
+one SWC with the new digest for its `library.swf`. Legacy argv
+forwards verbatim under the subcommand, and the modern GNU
+spellings (`ashworks digest --help` for the list) parse as well.
 
 ## Help
 
 Java-style interface (verified):
 
 ```sh
-digest -help syntax   # usage; default variable is digest.rsl-file
-digest -help list     # -digest.rsl-file, -digest.swc-path, -help, -version
-digest -version       # Version 4.16.1 build 20171115
+ashworks digest -help syntax   # usage; default variable is digest.rsl-file
+ashworks digest -help list     # -digest.rsl-file, -digest.swc-path, -help, -version
+ashworks digest -version       # Version 4.16.1 build 20171115
 ```
 
 ## Verified example
 
 Using the `lib.swc` from the [Quickstart](../quickstart.md) (operate
-on a copy — `digest` rewrites the SWC in place):
+on a copy — `ashworks digest` rewrites the SWC in place):
 
 ```sh
 cp lib.swc lib-digest.swc
-digest -digest.swc-path lib-digest.swc -digest.rsl-file Hello.swf
+ashworks digest -digest.swc-path lib-digest.swc -digest.rsl-file Hello.swf
 ```
 
 Executed against the built binary: exit 0, stdout

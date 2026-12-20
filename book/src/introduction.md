@@ -19,8 +19,10 @@ See [Differences from the Java tools](differences-from-java.md).
 
 - Application and library compilers: `mxmlc`, `compc`, and their AIR
   variants `amxmlc` / `acompc`.
-- Companion compiler tools: `asc`, `asdoc`, `digest`, `swcdepends`,
-  `copylocale`, `fontswf`, `fdb`, `asformat`, `aslint`.
+- Companion compiler tools: `asc`, `asdoc`, `copylocale`, `fdb`, and
+  the `ashworks` subcommands `fmt`, `lint`, `digest`, `font` and
+  `deps` (the former `asformat`, `aslint`, `digest`, `fontswf` and
+  `swcdepends` binaries).
 - A modern `ashworks` command that wraps the classic pipelines and adds
   `ashworks.toml` projects and shell completions.
 - `ash-decompiler`, a SWF decompiler that emits a loose XFL project or plain

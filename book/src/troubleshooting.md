@@ -42,7 +42,7 @@ you), then `--configname`/`--load-config`. See
 Use `--deobfuscate` or `--deobfuscate=<level>` (equals sign
 required for a value); see the [ash-decompiler](tools/ash-decompiler.md) page.
 
-**`fontswf` refuses a TrueType font with `-4`**
+**`ashworks font` refuses a TrueType font with `-4`**
 DefineFont4 (CFF) needs CFF outlines. Re-run with `-3` to embed
 as DefineFont3 (verified).
 

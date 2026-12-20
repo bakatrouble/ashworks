@@ -14,11 +14,11 @@
 //! and the golden harness keep invoking the classic names. The modern `flex` front end is its own
 //! crate, `ashworks` (`bin/ashworks`), which delegates here
 //! for compilation. `asformat`/`aslint` are not Apache SDK
-//! tools and do not live here: since they are thin
-//! mains in `flex-fmt-cli` (`bin/ashworks-fmt`) over the
+//! tools and do not live here: since they are the
+//! `ashworks fmt`/`ashworks lint` subcommands over the
 //! `flex-format`/`flex-lint` libraries. Since the
-//! small tools `digest`/`fontswf`/`swcdepends` are thin
-//! mains in `flex-small-cli` (`bin/ashworks-small`) over the
+//! small tools `digest`/`fontswf`/`swcdepends` are the
+//! `ashworks digest`/`font`/`deps` subcommands over the
 //! `flex-digest`/`flex-fontswf`/`flex-swc-deps` libraries on
 //! the `flex-cli-kit` contract, and `copylocale` is a thin
 //! adapter here over the `flex-copylocale` library (its

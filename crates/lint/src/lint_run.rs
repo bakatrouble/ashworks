@@ -1,7 +1,7 @@
 //! `aslint` runner (argv-free): the linter front end over
-//! typed parameters. The standalone `aslint` binary
-//! (`bin/ashworks-fmt`) and `flex lint` (`bin/ashworks`) are
-//! thin clap adapters that build [`LintRunParams`] and call
+//! typed parameters. The `ashworks lint` subcommand
+//! (the former standalone `aslint` binary) is the thin
+//! clap adapter that builds [`LintRunParams`] and calls
 //! [`run`]/[`run_with_stdin`] here, so argv spellings, help
 //! text, exit codes and output stay single-sourced in the
 //! adapter while all behaviour lives in this library.
@@ -28,7 +28,7 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-/// Typed `aslint` invocation parameters (the standalone
+/// Typed `aslint` invocation parameters (the former standalone
 /// binary's flag surface, without clap): rule selection,
 /// config loading, parsing-problem handling, worker
 /// threads, and the file paths (`-` = stdin).

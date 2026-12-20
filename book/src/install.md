@@ -8,7 +8,7 @@ checkout of this repository, build every shipped binary with:
 
 ```sh
 cargo build -p ashworks-compat -p ashworks -p ash-decompiler \
-            -p ash-verify -p ash-transplant -p ashworks-lsp
+            -p ash-transplant -p ashworks-lsp
 ```
 
 With [mise](https://mise.jdx.dev/) installed, `mise install`
@@ -24,8 +24,7 @@ produces, under `target/debug/`:
 | Binary (user name) | Cargo binary name |
 |---|---|
 | `mxmlc`, `compc`, `amxmlc`, `acompc`, `asc`, `asdoc`, `copylocale`, `fdb` | `ashworks-compat` (multicall; see below) |
-| `asformat`, `aslint`, `digest`, `fontswf`, `swcdepends` | same name |
-| `ashworks` (incl. `inspect`/`verify` subcommands) | `ashworks` |
+| `ashworks` (incl. `inspect`/`verify`/`fmt`/`lint`/`digest`/`font`/`deps` subcommands) | `ashworks` |
 | `ash-decompiler` | `ash-decompiler` |
 | `ash-transplant`, `ashworks-lsp` | same name |
 

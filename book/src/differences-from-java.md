@@ -16,11 +16,15 @@ exactly those fields — when comparing outputs, rather than `cmp`.
 
 ## Help surfaces differ per tool
 
-- clap tools (`ashworks`, `ash-decompiler`, `asformat`, `aslint`,
-  `ash-transplant`): `--help` prints generated help.
-- Java-interface tools (`mxmlc`, `amxmlc`, `asdoc`, `digest`,
-  `swcdepends`): `-help [syntax|list|advanced|aliases|details …]`
-  and `-version`; `--help` prints the keyword summary.
+- clap tools (`ashworks`, `ash-decompiler`, `ash-transplant`):
+  `--help` prints generated help.
+- Java-interface tools (`mxmlc`, `amxmlc`, `asdoc`):
+  `-help [syntax|list|advanced|aliases|details …]` and `-version`;
+  `--help` prints the keyword summary. The former standalone
+  `digest` / `swcdepends` / `fontswf` binaries now live under
+  `ashworks` (`digest` / `deps` / `font` subcommands): their
+  single-dash `-help`/`-version` forms forward verbatim to the
+  tool libraries, while `--help` prints the clap help.
 - `compc`/`acompc`: `-help`/`--help` print only the banner in this
   build (verified); use `ashworks library --help` for the option list.
 - `ashworks-lsp`, `copylocale`, `fdb`: no help flag at
@@ -36,7 +40,8 @@ completions; `-jobs` parallel compilation; `--check` / `--watch`;
 cache (`FLEX_CATALOG_CACHE=off` disables; see
 `configuration.md`); structured `--diagnostics-format`
 (json/sarif); `ash-decompiler` as a standalone decompiler CLI; and the
-`asformat`/`aslint` flag spellings, which follow the Apache Royale
+the `ashworks fmt`/`ashworks lint` flag spellings (the former
+`asformat`/`aslint` binaries), which follow the Apache Royale
 formatter/linter rather than any Flex SDK 4.16.1 tool (the Flex
 SDK tree ships no formatter/linter).
 

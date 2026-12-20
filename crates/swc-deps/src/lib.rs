@@ -1,4 +1,4 @@
-//! `swcdepends-cli`: `bin/swcdepends` equivalent — port of
+//! `ash-swc-deps`: the `ashworks deps` subcommand's library — port of
 //! `flex2.tools.SwcDependencies`.
 //!
 //! Lists SWC-to-SWC dependencies: the committed

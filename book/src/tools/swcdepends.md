@@ -1,18 +1,22 @@
 # swcdepends — SWC dependency dump
 
-Cargo binary: `swcdepends`. Prints the dependency graph of SWC
-libraries (which SWCs depend on which) without modifying inputs.
-It accepts the full `mxmlc` configuration surface, using it only to
-locate SWCs.
+Cargo binary: `ashworks` (subcommand `deps`, alias `swcdepends`;
+formerly the standalone `swcdepends` binary). Prints the
+dependency graph of SWC libraries (which SWCs depend on which)
+without modifying inputs. It accepts the full `mxmlc`
+configuration surface, using it only to locate SWCs: legacy
+argv forwards verbatim under the subcommand, and
+`ashworks deps --help` prints the clap help for the modern
+spelling subset.
 
 ## Help
 
 Java-style interface (verified):
 
 ```sh
-swcdepends -help syntax   # usage; no default variable
-swcdepends -help list     # includes -dependency.* variables (below)
-swcdepends -version       # Version 4.16.1 build 20171115
+ashworks deps -help syntax   # usage; no default variable
+ashworks deps -help list     # includes -dependency.* variables (below)
+ashworks deps -version       # Version 4.16.1 build 20171115
 ```
 
 Dependency-specific variables (from the verified `-help list`):
@@ -28,7 +32,7 @@ Dependency-specific variables (from the verified `-help list`):
 Point it at a flexlib:
 
 ```sh
-swcdepends +flexlib="$FLEX_HOME/frameworks"
+ashworks deps +flexlib="$FLEX_HOME/frameworks"
 ```
 
 Executed against the built binary: exit 0, stdout begins with

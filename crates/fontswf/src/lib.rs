@@ -1,4 +1,4 @@
-//! `fontswf-cli`: `bin/fontswf` equivalent — open replacement for
+//! `ash-fontswf`: the `ashworks font` subcommand's library — open replacement for
 //! the proprietary Adobe fontswf tool (`flex-fontkit.jar`, absent
 //! from the Apache SDK).
 //!

@@ -1,7 +1,7 @@
 //! `asformat` runner (argv-free): the formatter front end
-//! over typed parameters. The standalone `asformat` binary
-//! (`bin/ashworks-fmt`) and `flex fmt` (`bin/ashworks`) are
-//! thin clap adapters that build [`FormatRunParams`] and call
+//! over typed parameters. The `ashworks fmt` subcommand
+//! (the former standalone `asformat` binary) is the thin
+//! clap adapter that builds [`FormatRunParams`] and calls
 //! [`run`]/[`run_with_stdin`] here, so argv spellings, help
 //! text, exit codes and output stay single-sourced in the
 //! adapter while all behaviour lives in this library.
@@ -15,8 +15,8 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-/// Typed `asformat` invocation parameters (the standalone
-/// binary's flag surface, without clap): `--write-files`,
+/// Typed `asformat` invocation parameters (the former
+/// standalone binary's flag surface, without clap): `--write-files`,
 /// `--list-files`, `--check`, spacing options, config
 /// loading, worker threads, and the file paths (`-` = stdin).
 #[derive(Clone, Debug, Default)]

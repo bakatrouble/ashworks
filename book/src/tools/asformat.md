@@ -1,10 +1,11 @@
-# asformat — ActionScript formatter
+# ashworks fmt — ActionScript formatter (formerly asformat)
 
-Cargo binary: `asformat` (in the `ashworks-fmt` package). Formats AS3/MXML
-source files. This is a clap tool: `asformat --help` prints:
+Cargo binary: `ashworks` (subcommand `fmt`, alias `format`; formerly
+the standalone `asformat` binary). Formats AS3/MXML source files.
+This is a clap subcommand: `ashworks fmt --help` prints:
 
 ```text
-Usage: asformat [OPTIONS] <PATH>...
+Usage: ashworks fmt [OPTIONS] <PATH>...
   <PATH>...   .as/.mxml files or directories (recursive), or - for stdin
   -w, --write-files    write formatted output back to each file
   -l, --list-files     list files whose formatting differs
@@ -38,7 +39,7 @@ if (true) {
 }
 ```
 
-`asformat Fmt.as` prints (exit 0, file unchanged):
+`ashworks fmt Fmt.as` prints (exit 0, file unchanged):
 
 ```as3
 package {
@@ -52,7 +53,7 @@ package {
 }
 ```
 
-`asformat --check Fmt.as` exits 1 and prints nothing when the file
+`ashworks fmt --check Fmt.as` exits 1 and prints nothing when the file
 would change (verified on an unformatted one-line file).
 
 ## Behaviour notes (from --help and the formatter doc)

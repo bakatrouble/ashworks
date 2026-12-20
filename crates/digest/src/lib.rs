@@ -1,4 +1,4 @@
-//! `digest-cli`: `bin/digest` equivalent — port of
+//! `ash-digest`: the `ashworks digest` subcommand's library — port of
 //! `flex2.tools.DigestTool`.
 //!
 //! Given an RSL file and a SWC (or a directory holding SWCs),

@@ -15,9 +15,9 @@
 //! depends on this crate for that reuse, never the reverse.
 //!
 //! [`lint_run`] is the argv-free runner behind the
-//! standalone `aslint` binary (`bin/ashworks-fmt`) and
-//! `flex lint` (`bin/ashworks`); those clap adapters own
-//! argv spellings, help text and exit-code rendering only.
+//! `ashworks lint` subcommand (the former standalone
+//! `aslint` binary); its clap adapter owns argv
+//! spellings, help text and exit-code rendering only.
 
 pub mod error;
 pub mod lint;

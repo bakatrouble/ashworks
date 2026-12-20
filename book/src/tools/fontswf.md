@@ -1,11 +1,14 @@
 # fontswf — convert a font to a SWF
 
-Cargo binary: `fontswf`. An open replacement for Adobe's Font SWF
-Conversion Utility: it embeds a font face into a SWF that can be
-used via `@font-face { src: url("font.swf") }` or
-`[Embed(source="font.swf", symbol="<alias>")]`.
+Cargo binary: `ashworks` (subcommand `font`, alias `fontswf`;
+formerly the standalone `fontswf` binary). An open replacement
+for Adobe's Font SWF Conversion Utility: it embeds a font face
+into a SWF that can be used via `@font-face { src: url("font.swf") }` or
+`[Embed(source="font.swf", symbol="<alias>")]`. Legacy
+single-dash spellings forward verbatim under the subcommand;
+`ashworks font --help` prints the clap help.
 
-## Usage (from `fontswf --help`, verified)
+## Usage (from `ashworks font -help`, verified)
 
 ```text
 fontswf [options] <Font File>
@@ -19,17 +22,17 @@ fontswf [options] <Font File>
   -aaa, -advanced-anti-aliasing [true|false]  (DefineFont3 only, default true)
 ```
 
-Running with no font file prints the banner
-(`fontswf (open replacement for the Adobe Font SWF Conversion Utility)`),
-`Error: Missing font input path`, the usage above, and exits 1
-(verified).
+Running `ashworks font -help` prints the banner
+(`fontswf (open replacement for the Adobe Font SWF Conversion Utility)`)
+and the usage above, and exits 0. Running `ashworks font` with
+no font file is a clap usage error (exit 2).
 
 ## Verified examples
 
 TrueType-outlined font as DefineFont3 (verified, exit 0):
 
 ```console
-$ fontswf -3 -o font3.swf /path/to/SomeFont.ttf
+$ ashworks font -3 -o font3.swf /path/to/SomeFont.ttf
 fontswf (open replacement for the Adobe Font SWF Conversion Utility)
 
 Reading font from file:/path/to/SomeFont.ttf

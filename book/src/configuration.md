@@ -59,7 +59,7 @@ Parallelism spellings differ per tool family (all verified from
 | Tool | Flag | Semantics |
 |---|---|---|
 | `mxmlc` / `compc` / `ashworks` | `-j`, `--jobs[=<n>]` (port-only) | absent = 1 worker; bare/auto = available parallelism |
-| `asformat`, `aslint` | `--threads <N>` | 0/omitted = available parallelism capped at 16; 1 = sequential; results identical for every value |
+| `ashworks fmt`, `ashworks lint` | `--threads <N>` | 0/omitted = available parallelism capped at 16; 1 = sequential; results identical for every value |
 | `ash-decompiler` | `--threads <N>` | 0/omitted = available parallelism capped at 16; 1 = sequential |
 | `ashworks.toml` | `jobs` key | integer, numeric string, or `"auto"` |
 

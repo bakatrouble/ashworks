@@ -1,10 +1,11 @@
-# aslint — ActionScript/MXML linter
+# ashworks lint — ActionScript/MXML linter (formerly aslint)
 
-Cargo binary: `aslint` (in the `ashworks-fmt` package). Lints AS3/MXML sources
-with the Royale default-enabled ruleset. `aslint --help` prints:
+Cargo binary: `ashworks` (subcommand `lint`; formerly the standalone
+`aslint` binary). Lints AS3/MXML sources with the Royale
+default-enabled ruleset. `ashworks lint --help` prints:
 
 ```text
-Usage: aslint [OPTIONS] [PATH]...
+Usage: ashworks lint [OPTIONS] [PATH]...
   [PATH]...   .as/.mxml files or directories (recursive), or - (stdin, AS)
       --enable <RULE>    enable a rule (comma-separated, repeatable)
       --disable <RULE>   disable a rule (disables win over enables)
@@ -17,20 +18,20 @@ Usage: aslint [OPTIONS] [PATH]...
 
 ## Verified examples
 
-On the `Fmt.as` from the [asformat](asformat.md) page:
+On the `Fmt.as` from the [ashworks fmt](asformat.md) page:
 
 ```console
-$ aslint Fmt.as
+$ ashworks lint Fmt.as
 Fmt.as:4:5: no-if-boolean: Condition is always 'true'
 Fmt.as:5:1: empty-statement: Statement must not be empty
 ```
 
 Exit code 1 (findings). On a clean file (`Hello.as` from the
 Quickstart) it prints nothing and exits 0. Stdin works too:
-`aslint -` lints standard input as AS3 and reports findings as
+`ashworks lint -` lints standard input as AS3 and reports findings as
 `<stdin>:<line>:<col>: <rule>: <message>` (verified, exit 1).
 
-`aslint --list-rules` (verified) prints one `name: enabled|disabled`
+`ashworks lint --list-rules` (verified) prints one `name: enabled|disabled`
 line per rule. The eight default-enabled rules are:
 `empty-statement`, `no-duplicate-keys`, `no-if-boolean`,
 `no-leading-zero`, `no-sparse-array`, `no-with`, `unsafe-negation`,

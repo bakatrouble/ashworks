@@ -8,10 +8,10 @@
 //!
 //! Only legacy-compatible Apache Flex SDK tools are served
 //! here. `asformat`/`aslint` are not Apache SDK tools; they
-//! are thin mains in the modern `flex-fmt-cli` crate over the
-//! `flex-format`/`flex-lint` libraries. `digest`/`fontswf`/
-//! `swcdepends` are thin mains in
-//! `flex-small-cli` over library crates on the
+//! are the modern `ashworks fmt`/`ashworks lint` subcommands
+//! over the `flex-format`/`flex-lint` libraries.
+//! `digest`/`fontswf`/`swcdepends` are the `ashworks digest`/
+//! `font`/`deps` subcommands over library crates on the
 //! `flex-cli-kit` contract; none of them route through this
 //! dispatch.
 

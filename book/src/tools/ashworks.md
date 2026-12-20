@@ -121,6 +121,23 @@ $ ashworks verify Hello.swf
 findings: 0
 ```
 
+## Legacy-tool subcommands
+
+The former standalone `asformat`/`aslint`/`digest`/`fontswf`/
+`swcdepends` binaries live on as subcommands (no separate
+binaries): `ashworks fmt` (alias `format`), `ashworks lint`,
+`ashworks digest`, `ashworks font` (alias `fontswf`) and
+`ashworks deps` (alias `swcdepends`). `fmt`/`lint` take the
+standalone tools' clap flag surface verbatim. `digest`/`font`/
+`deps` take modern GNU spellings (each `--help` lists them,
+with `--json` modes beside them), and legacy argv — single-dash
+or dotted spellings, `+token` definitions, `-help`/`-version`
+triggers, the full `swcdepends` configuration surface —
+forwards verbatim to the tool libraries with the former
+binaries' output and exit codes. See the
+[fmt](asformat.md), [lint](aslint.md), [digest](digest.md),
+[fontswf](fontswf.md) and [swcdepends](swcdepends.md) pages.
+
 ## Projects: ashworks.toml
 
 `ashworks build --project ashworks.toml` (or bare `ashworks build` in a
