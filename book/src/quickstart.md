@@ -1,6 +1,7 @@
 # Quickstart
 
-You need the tools built (see [Install and build](install.md)) and a
+You need the tools built or installed (see
+[Install and build](install.md)) and a
 Flex framework directory. In the examples below, `mxmlc` means the
 `ashworks-compat` multicall binary invoked as `mxmlc` (through its
 `mxmlc` link — see `ashworks-compat install-links` — or explicitly

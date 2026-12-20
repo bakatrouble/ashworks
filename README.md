@@ -49,6 +49,40 @@ Compiling real applications needs a Flex framework directory
 with `--flexlib` or found through `FLEX_HOME`. The SDK itself is not
 included.
 
+## Install
+
+Install any package straight from the git repository — Rust 1.100
+or newer and a C compiler are required (a few dependencies build
+bundled C libraries, such as zlib):
+
+```sh
+cargo install --git https://github.com/bakatrouble/ashworks ashworks
+cargo install --git https://github.com/bakatrouble/ashworks ashworks-compat
+cargo install --git https://github.com/bakatrouble/ashworks ash-decompiler
+cargo install --git https://github.com/bakatrouble/ashworks ash-transplant
+cargo install --git https://github.com/bakatrouble/ashworks ashworks-lsp
+```
+
+Each command installs one binary into `~/.cargo/bin` under the
+package's own name: `ashworks` (with its `inspect`, `verify`, `fmt`,
+`lint`, `digest`, `font` and `deps` subcommands), `ashworks-compat`,
+`ash-decompiler`, `ash-transplant` or `ashworks-lsp`. After
+installing `ashworks-compat`, create the classic tool names next
+to it:
+
+```sh
+ashworks-compat install-links
+```
+
+That makes `mxmlc`, `compc`, `amxmlc`, `acompc`, `asc`, `asdoc`,
+`copylocale` and `fdb` available as links to the multicall binary
+(or invoke a tool explicitly as `ashworks-compat mxmlc ...`). To
+update an installed package, repeat its `cargo install` command
+with `--force`; remove one with `cargo uninstall <package>`.
+Installing does not include a Flex framework directory (see
+Compatibility above). See [Install and build](book/src/install.md)
+for details.
+
 ## Build
 
 You need Rust 1.100 or newer. With [mise](https://mise.jdx.dev/) the

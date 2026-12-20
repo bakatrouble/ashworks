@@ -1,5 +1,58 @@
 # Install and build
 
+The tools can be installed with `cargo install` straight from the
+git repository, or built from a checkout of it (next section).
+
+## Install with `cargo install`
+
+You need Rust **1.100** or newer (the workspace `rust-version`) and
+a C compiler: a few dependencies build bundled C libraries (for
+example zlib). Each binary is its own package, installed into
+`~/.cargo/bin` under the package's own name; install only the
+packages you need:
+
+```sh
+cargo install --git https://github.com/bakatrouble/ashworks ashworks
+cargo install --git https://github.com/bakatrouble/ashworks ashworks-compat
+cargo install --git https://github.com/bakatrouble/ashworks ash-decompiler
+cargo install --git https://github.com/bakatrouble/ashworks ash-transplant
+cargo install --git https://github.com/bakatrouble/ashworks ashworks-lsp
+```
+
+| Package | Installed binary | Notes |
+|---|---|---|
+| `ashworks` | `ashworks` | Modern CLI, incl. `inspect`/`verify`/`fmt`/`lint`/`digest`/`font`/`deps` subcommands |
+| `ashworks-compat` | `ashworks-compat` | Multicall binary for `mxmlc`, `compc`, `amxmlc`, `acompc`, `asc`, `asdoc`, `copylocale`, `fdb` (links below) |
+| `ash-decompiler` | `ash-decompiler` | LGPL-3.0-or-later (see the licence note below) |
+| `ash-transplant` | `ash-transplant` | LGPL-3.0-or-later |
+| `ashworks-lsp` | `ashworks-lsp` | Stdio language server for editors |
+
+The eight legacy tools are links to the one `ashworks-compat`
+multicall binary. After installing it, create the classic names
+next to the binary (`~/.cargo/bin` by default) with:
+
+```sh
+ashworks-compat install-links
+```
+
+`--dir <dir>` places the links elsewhere, `--copy` makes copies
+instead of symlinks. Invoking a link (or the explicit
+`ashworks-compat mxmlc ...` form) runs that tool.
+
+To update an installed package, repeat its `cargo install` command
+with `--force`; to remove one, use `cargo uninstall <package>`:
+
+```sh
+cargo install --git https://github.com/bakatrouble/ashworks ashworks --force
+cargo uninstall ashworks
+```
+
+Installing does not include a Flex framework directory: the
+compilers still need a flexlib via `--flexlib` or `FLEX_HOME` (see
+"Point the compilers at a Flex framework" below). Tagged releases
+also carry prebuilt archives with all five binaries and the
+classic-name links ready-made, attached by the release workflow.
+
 ## Build the tools from source
 
 The workspace requires Rust **1.100**
