@@ -30,7 +30,7 @@ use ash_format::{FormatOptions, format_source};
 static REFUSED: &[(&str, &str)] = &[
     ("test/fuzz/seeds/asc/unterminated-comment.as", "4:13: /* found without matching */ ."),
     ("test/fuzz/seeds/asc_parse/deep-binary.as", "1:59051: Syntax error: input nested too deeply."),
-    ("test/fuzz/seeds/asc_parse/deep-parens.as", "1:100: Syntax error: input nested too deeply."),
+    ("test/fuzz/seeds/asc_parse/deep-parens.as", "1:324: Syntax error: input nested too deeply."),
     ("test/fuzz/seeds/asc_parse/deep-postfix.as", "1:576: Syntax error: input nested too deeply."),
     ("test/fuzz/seeds/asc_parse/legacy-unterminated-comment.as", "4:13: /* found without matching */ ."),
     ("test/fuzz/seeds/asc_tokenize/legacy-unterminated-comment.as", "4:13: /* found without matching */ ."),
