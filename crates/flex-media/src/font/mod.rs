@@ -1,4 +1,4 @@
-//! Font embed spike: `TTF` → `DefineFont2`/`DefineFont3` glyph extraction.
+//! Font embed: `TTF` → `DefineFont2`/`DefineFont3` glyph extraction.
 //!
 //! Mirrors the Batik-manager half of `FontTranscoder` → `CachedFontManager` →
 //! `FontBuilder`: resolve a face, walk a charset, collect one outline +
@@ -8,8 +8,7 @@
 //! write→read round-tripped.
 //!
 //! `DefineFont4` (CFF) is intentionally out of scope: the Java SDK never
-//! builds it (decode + clone only), so there is no builder to mirror —
-//! see the spike doc for the coverage report.
+//! builds it (decode + clone only), so there is no builder to mirror.
 mod model;
 mod select;
 mod shapes;

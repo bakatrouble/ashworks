@@ -2,7 +2,7 @@
     clippy::cast_possible_truncation,
     reason = "DefineSound rate is 11025/22050/44100 by the probe match above; the u16 cast is exact"
 )]
-//! MP3 → `DefineSound` probe (spike decision: `nanomp3` 0.2).
+//! MP3 → `DefineSound` probe (decision: `nanomp3` 0.2).
 //!
 //! Ports `flex2.compiler.media.SoundTranscoder` (MP3-only, `audio/mpeg`):
 //! Java hand-rolls a frame-sync scan (`readFully`), a header parse with the

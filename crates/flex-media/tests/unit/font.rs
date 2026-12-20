@@ -17,7 +17,7 @@ fn sdk_roboto() -> Vec<u8> {
 /// Pack one extraction as `DefineFont2`/`DefineFont3`, write the tag and
 /// read it back: version, glyph count and layout must survive the trip.
 fn assert_font_tag_roundtrip(set: &FontGlyphSet) {
-    let name_holder = format!("{}.spike", set.family);
+    let name_holder = format!("{}.test", set.family);
     let name = SwfStr::from_utf8_str(&name_holder);
     for version in [2u8, 3u8] {
         let font = to_swf_font(set, name, version);

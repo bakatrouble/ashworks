@@ -4,7 +4,7 @@
     clippy::cast_possible_wrap,
     reason = "SWF bitmap/tag fields: premultiplied channels bounded by 255, dims guarded to u16, twips fit i32 for any decodable image"
 )]
-//! Image transcoders spike: JPEG → `DefineBitsJpeg2`, PNG → `DefineBitsLossless`.
+//! Image transcoders: JPEG → `DefineBitsJpeg2`, PNG → `DefineBitsLossless`.
 //!
 //! Mirrors `flex2.compiler.media.JPEGTranscoder` / `LosslessImageTranscoder`
 //! (via `ImageTranscoder.doTranscode`'s default `buildBitmap` path) plus the

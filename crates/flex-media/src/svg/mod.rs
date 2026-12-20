@@ -1,4 +1,4 @@
-//! SVG → SWF-shape prototype (spike; transcoder only, no linker changes).
+//! SVG → SWF-shape prototype (transcoder only, no linker changes).
 //!
 //! Replaces the Java path `SVGTranscoder` → Batik `SpriteTranscoder` → GVT
 //! paint on `SpriteGraphics2D` → `TagList` → `DefineSprite(framecount = 1)`.

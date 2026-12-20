@@ -74,7 +74,7 @@ pub enum TranscoderKind {
     Skin,
 }
 
-/// Pipeline order for the spike: fonts → images → MP3 → SVG → FXG,
+/// Pipeline order: fonts → images → MP3 → SVG → FXG,
 /// then passthrough kinds. Mirrors the order transcoders are consulted
 /// for `@Embed` / `[Embed]` MIME routing in `CompilerAPI`.
 pub const TRANSCODER_ORDER: &[TranscoderKind] = &[
@@ -142,7 +142,7 @@ impl TranscoderKind {
         }
     }
 
-    /// SWF tag family the transcoder emits (spike hint for the linker).
+    /// SWF tag family the transcoder emits (hint for the linker).
     ///
     /// Corrected per the `ImageTranscoder` survey: the *default*
     /// bitmap path emits the bare `DefineBits` tag —
