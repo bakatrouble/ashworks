@@ -1,7 +1,7 @@
 //! XFL package access: `.fla`/`.xfl` zip archives and loose folders.
 //!
-//! Zip entries are read eagerly into memory (phase-0 spike scope;
-//! phase 1 should stream). Folder packages read on demand and
+//! Zip entries are read eagerly into memory (subset scope;
+//! streaming is future work). Folder packages read on demand and
 //! reject `..`/absolute entry names.
 
 use crate::error::XflError;

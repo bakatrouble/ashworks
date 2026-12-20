@@ -1,4 +1,4 @@
-//! Package/parse failures for the XFL spike.
+//! Package/parse failures for XFL packages.
 
 use thiserror::Error;
 

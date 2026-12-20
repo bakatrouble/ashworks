@@ -1,7 +1,7 @@
 //! Env-gated corpus test over real Animate exports.
 //!
 //! Set `FLEX_XFL_CORPUS` to a directory holding loose `.xfl/`
-//! packages (the sdt-rewrite `mods/` tree during the spike). When
+//! packages (a local corpus `mods/` tree). When
 //! unset or missing the test passes trivially (skip-green), so repo
 //! CI never depends on machine-local corpus paths. Every check derives
 //! its expectation from the package's own source document: no fixture name
