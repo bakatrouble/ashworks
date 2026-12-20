@@ -2,7 +2,8 @@
 
 use ash_linker::RegistrationOutputs;
 use ash_xfl_compile::{
-    DocumentRegistration, RegistrationRecord, SymbolRegistration, remap_registration_records,
+    DocumentRegistration, LinkedRegistration, RegistrationRecord, SymbolRegistration,
+    remap_registration_records,
 };
 
 fn records() -> Vec<RegistrationRecord> {
@@ -53,6 +54,35 @@ fn remap_moves_symbol_ids_only_document_stays_zero() {
     let out = RegistrationOutputs::from_records(&remapped);
     assert_eq!(out.symbol_ids(), vec![201, 207]);
     assert_eq!(out.root_class.as_deref(), Some("RegPkg_fla.MainTimeline"));
+}
+
+#[test]
+fn linked_records_bind_without_extra_abc() {
+    // Binding-only linkage records bind SymbolClass ids while
+    // their ABCs ride the primary merged ABC (no extra DoAbc2).
+    let records = vec![
+        RegistrationRecord::Linked(LinkedRegistration {
+            class_name: "app.Widget".to_string(),
+            char_id: 55,
+        }),
+        RegistrationRecord::Document(DocumentRegistration {
+            class_name: "DT".to_string(),
+            char_id: 0,
+            abc: vec![7],
+        }),
+    ];
+    let out = RegistrationOutputs::from_records(&records);
+    let symbols: Vec<_> = out
+        .symbols
+        .iter()
+        .map(|s| (s.id, s.class_name.as_str()))
+        .collect();
+    assert_eq!(symbols, vec![(55, "app.Widget")]);
+    assert!(out.extra_abcs.is_empty());
+    assert_eq!(out.root_class.as_deref(), Some("DT"));
+    let remapped = remap_registration_records(&records, |id| id + 100);
+    let out = RegistrationOutputs::from_records(&remapped);
+    assert_eq!(out.symbol_ids(), vec![155]);
 }
 
 #[test]

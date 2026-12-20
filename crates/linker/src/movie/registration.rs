@@ -43,6 +43,15 @@ impl RegistrationOutputs {
                     out.extra_abcs
                         .push((symbol.class_name.clone(), symbol.abc.clone()));
                 }
+                RegistrationRecord::Linked(linked) => {
+                    // Binding only: the class definition rides
+                    // the primary merged ABC (driver-compiled
+                    // linkage class), never an extra DoAbc2.
+                    out.symbols.push(FlexSymbol {
+                        id: linked.char_id,
+                        class_name: linked.class_name.clone(),
+                    });
+                }
                 RegistrationRecord::Document(document) => {
                     // char_id == 0 by construction; root link emitted
                     // last by the tag writer, never as an extra ABC.
