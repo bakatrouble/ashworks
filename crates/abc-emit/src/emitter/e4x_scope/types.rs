@@ -111,6 +111,10 @@ impl super::super::Emitter<'_> {
     /// Static type of a call result: builtin-class method returns,
     /// E4X navigation calls, conversion calls, same-file slot-typed
     /// members; `None` when unknown.
+    #[expect(
+        clippy::cognitive_complexity,
+        reason = "one arm per callee shape mirroring the reference result-type tables"
+    )]
     fn call_result_type(
         &self,
         fr: &Frame,

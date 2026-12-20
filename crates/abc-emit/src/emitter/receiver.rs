@@ -78,6 +78,10 @@ impl super::Emitter<'_> {
     /// fact present at a Local/Param/Activation site, inner value
     /// the recorded declared type (`None` = untyped binding).
     /// `None` overall = no usable fact (keep the derivation).
+    #[expect(
+        clippy::option_option,
+        reason = "three states are load-bearing: no fact / untyped binding / typed binding"
+    )]
     pub(super) fn fact_local_type(&self, e: &A::Expr) -> Option<Option<A::TypeRef>> {
         let fact = self.fact_for(e.id)?;
         match fact.site {
