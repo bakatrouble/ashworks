@@ -13,7 +13,6 @@ use ffdec_lib::flash::abc::types::convert_data::ConvertData;
 use ffdec_lib::flash::abc::types::traits::trait_convert::{
     class_trait_to_string, write_class_header,
 };
-use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
 
 /// Strings: 1=pack 2=Foo 3=bar 4=Object 5=void
 /// 6=p1 7=clsVar. Multinames: 1=pack::Foo 2=bar
@@ -120,9 +119,9 @@ fn fixture_abc(instance_flags: u8) -> Rc<Abc> {
 fn class_header_and_body() {
     let abc = fixture_abc(0);
     let pool = Avm2ConstantPool::new(abc.clone());
-    let mut writer = GraphTextWriter::new();
-    write_class_header(&mut writer, &abc, &pool, &abc.instances[0], &[], &[]);
-    let header = writer.to_string();
+    let mut tokens = genco_lang_as3::Tokens::new();
+    write_class_header(&mut tokens, &abc, &pool, &abc.instances[0], &[], &[]);
+    let header = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
     // Flags 0 = nullable (CLASS_NON_NULLABLE clear):
     // no "!" marker (Java InstanceInfo.java:324-326).
     assert!(header.contains("class Foo"), "{header:?}");
@@ -140,9 +139,9 @@ fn class_header_and_body() {
         value_kind: 0,
         metadata: None,
     };
-    let mut writer = GraphTextWriter::new();
+    let mut tokens = genco_lang_as3::Tokens::new();
     class_trait_to_string(
-        &mut writer,
+        &mut tokens,
         &abc,
         &index,
         &class_trait,
@@ -151,7 +150,7 @@ fn class_header_and_body() {
         0,
         &[],
     );
-    let text = writer.to_string();
+    let text = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
     assert!(text.contains("var clsVar:Object;"), "{text:?}");
     assert!(text.contains("function Foo("), "{text:?}");
     assert!(text.contains("function bar(p1:Object) : void"), "{text:?}");
@@ -170,9 +169,9 @@ fn interface_class_no_ctor_no_bang() {
         value_kind: 0,
         metadata: None,
     };
-    let mut writer = GraphTextWriter::new();
+    let mut tokens = genco_lang_as3::Tokens::new();
     class_trait_to_string(
-        &mut writer,
+        &mut tokens,
         &abc,
         &index,
         &class_trait,
@@ -181,7 +180,7 @@ fn interface_class_no_ctor_no_bang() {
         0,
         &[],
     );
-    let text = writer.to_string();
+    let text = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
     assert!(text.contains("interface Foo"), "{text:?}");
     assert!(!text.contains("Foo!"), "{text:?}");
     assert!(!text.contains("function Foo("), "{text:?}");
@@ -194,9 +193,9 @@ fn non_nullable_class_header_has_bang() {
     // marker (InstanceInfo.java:324-326, :396-398).
     let abc = fixture_abc(0x10);
     let pool = Avm2ConstantPool::new(abc.clone());
-    let mut writer = GraphTextWriter::new();
-    write_class_header(&mut writer, &abc, &pool, &abc.instances[0], &[], &[]);
-    let header = writer.to_string();
+    let mut tokens = genco_lang_as3::Tokens::new();
+    write_class_header(&mut tokens, &abc, &pool, &abc.instances[0], &[], &[]);
+    let header = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
     assert!(header.contains("class Foo!"), "{header:?}");
     assert!(header.contains("dynamic"), "{header:?}");
 }
@@ -207,9 +206,9 @@ fn sealed_class_header_has_no_bang() {
     // plain sealed class, no marker, no dynamic.
     let abc = fixture_abc(0x01);
     let pool = Avm2ConstantPool::new(abc.clone());
-    let mut writer = GraphTextWriter::new();
-    write_class_header(&mut writer, &abc, &pool, &abc.instances[0], &[], &[]);
-    let header = writer.to_string();
+    let mut tokens = genco_lang_as3::Tokens::new();
+    write_class_header(&mut tokens, &abc, &pool, &abc.instances[0], &[], &[]);
+    let header = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
     assert!(header.contains("class Foo"), "{header:?}");
     assert!(!header.contains("Foo!"), "{header:?}");
     assert!(!header.contains("dynamic"), "{header:?}");

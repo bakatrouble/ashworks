@@ -29,7 +29,6 @@ use ffdec_lib::flash::abc::types::convert_data::ConvertData;
 use ffdec_lib::flash::abc::types::traits::trait_convert::{
     class_trait_to_string, trait_get_method_infos,
 };
-use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
 use ffdec_lib::flash::helpers::graph_text_writer::TRAIT_UNKNOWN;
 use ffdec_lib::flash::search::MethodId;
 
@@ -171,9 +170,9 @@ fn render_class(abc: &Rc<Abc>) -> String {
         value_kind: 0,
         metadata: None,
     };
-    let mut writer = GraphTextWriter::new();
+    let mut tokens = genco_lang_as3::Tokens::new();
     class_trait_to_string(
-        &mut writer,
+        &mut tokens,
         abc,
         &index,
         &class_trait,
@@ -182,7 +181,7 @@ fn render_class(abc: &Rc<Abc>) -> String {
         0,
         &[],
     );
-    writer.to_string()
+    ffdec_lib::ir::tokens::tokens_to_string(&tokens)
 }
 
 #[test]

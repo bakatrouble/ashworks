@@ -15,11 +15,9 @@ use std::rc::Rc;
 
 use ash_abc_core::structured::{Abc, MethodBody, Trait};
 
-use crate::flash::abc::avm2::avm2_code::method_asm::{write_param_str, write_return_type_str};
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::dotted_chain::DottedChain;
 
 /// Instance flag bit (Java `CLASS_INTERFACE`).
@@ -67,7 +65,7 @@ fn plain_name(pool: &Avm2ConstantPool, trait_: &Trait) -> String {
     reason = "Java toStringHeader arity mirrors the upstream signature"
 )]
 fn write_signature(
-    writer: &mut GraphTextWriter,
+    out: &mut genco_lang_as3::Tokens,
     abc: &Rc<Abc>,
     pool: &Avm2ConstantPool,
     trait_: &Trait,
@@ -83,10 +81,10 @@ fn write_signature(
     let body_ref = find_body(abc, trait_.method_info()).map(|(_, body)| body);
     let is_native = method.is_some_and(|m| m.flags & FLAG_NATIVE != 0);
     if native_first && body_ref.is_none() {
-        writer.append("native ");
+        out.append("native ");
     }
     super::write_modifiers(
-        writer,
+        out,
         abc,
         pool,
         trait_,
@@ -96,9 +94,9 @@ fn write_signature(
         script_index,
     );
     if !native_first && is_native {
-        writer.append("native ");
+        out.append("native ");
     }
-    writer.append(&format!("function {add_kind}"));
+    out.append(format!("function {add_kind}"));
     let name = if trait_.tag() == 5 {
         pool.multiname_get_name(
             i32::try_from(trait_.name).unwrap_or(0),
@@ -110,19 +108,28 @@ fn write_signature(
     } else {
         plain_name(pool, trait_)
     };
-    writer.append(&name);
-    writer.append("(");
+    out.append(&name);
+    out.append("(");
     if let Some(method) = method {
-        write_param_str(
-            writer,
-            pool,
-            abc,
-            method,
-            body_ref.as_deref(),
-            fully_qualified_names,
+        out.append(
+            crate::flash::abc::avm2::avm2_code::method_asm::param_str_tokens(
+                pool,
+                abc,
+                method,
+                body_ref.as_deref(),
+                fully_qualified_names,
+            )
+            .into_as3(),
         );
-        writer.append(") : ");
-        write_return_type_str(writer, pool, method, fully_qualified_names);
+        out.append(") : ");
+        out.append(
+            crate::flash::abc::avm2::avm2_code::method_asm::return_type_str_tokens(
+                pool,
+                method,
+                fully_qualified_names,
+            )
+            .into_as3(),
+        );
     }
 }
 
@@ -135,7 +142,7 @@ fn write_signature(
     reason = "Java toString arity mirrors the upstream signature"
 )]
 fn write_method_body(
-    writer: &mut GraphTextWriter,
+    out: &mut genco_lang_as3::Tokens,
     abc: &Rc<Abc>,
     abc_index: &AbcIndexing,
     trait_: &Trait,
@@ -155,7 +162,7 @@ fn write_method_body(
     };
     if let Some(rendered) = convert_data.rendered_method(&key) {
         if !convert_data.prepass {
-            crate::ir::tokens::write_tokens(writer, &rendered);
+            out.append(&*rendered);
         }
         return true;
     }
@@ -201,7 +208,7 @@ fn write_method_body(
     }
     let body = (*body_rc).clone();
     crate::flash::abc::types::method_body::write_method_body_items_full_with_names(
-        writer,
+        out,
         abc,
         &body,
         &cached.body,
@@ -226,7 +233,7 @@ fn write_method_body(
     reason = "Java toString arity mirrors the upstream signature"
 )]
 pub fn method_trait_to_string(
-    writer: &mut GraphTextWriter,
+    out: &mut genco_lang_as3::Tokens,
     abc: &Rc<Abc>,
     abc_index: &AbcIndexing,
     trait_: &Trait,
@@ -239,14 +246,14 @@ pub fn method_trait_to_string(
     fully_qualified_names: &[DottedChain],
 ) {
     let pool = Avm2ConstantPool::new(abc.clone());
-    super::write_meta_data(writer, abc, &pool, trait_);
+    super::write_meta_data(out, abc, &pool, trait_);
     let add_kind = match trait_.tag() {
         2 => "get ",
         3 => "set ",
         _ => "",
     };
     write_signature(
-        writer,
+        out,
         abc,
         &pool,
         trait_,
@@ -260,11 +267,13 @@ pub fn method_trait_to_string(
     );
     let has_body = find_body(abc, trait_.method_info()).is_some();
     if is_interface_class(abc, class_index) || !has_body {
-        writer.append(";");
+        out.append(";");
     } else {
-        writer.start_block();
+        out.append("{");
+        out.indent();
+        out.push();
         write_method_body(
-            writer,
+            out,
             abc,
             abc_index,
             trait_,
@@ -275,9 +284,11 @@ pub fn method_trait_to_string(
             script_index,
             fully_qualified_names,
         );
-        writer.end_block();
+        out.unindent();
+        out.push();
+        out.append("}");
     }
-    writer.new_line();
+    out.push();
 }
 
 /// Function trait AS conversion (Java
@@ -287,7 +298,7 @@ pub fn method_trait_to_string(
     reason = "Java toString arity mirrors the upstream signature"
 )]
 pub fn function_trait_to_string(
-    writer: &mut GraphTextWriter,
+    out: &mut genco_lang_as3::Tokens,
     abc: &Rc<Abc>,
     abc_index: &AbcIndexing,
     trait_: &Trait,
@@ -300,9 +311,9 @@ pub fn function_trait_to_string(
     fully_qualified_names: &[DottedChain],
 ) {
     let pool = Avm2ConstantPool::new(abc.clone());
-    super::write_meta_data(writer, abc, &pool, trait_);
+    super::write_meta_data(out, abc, &pool, trait_);
     write_signature(
-        writer,
+        out,
         abc,
         &pool,
         trait_,
@@ -314,9 +325,11 @@ pub fn function_trait_to_string(
         "",
         true,
     );
-    writer.start_block();
+    out.append("{");
+    out.indent();
+    out.push();
     write_method_body(
-        writer,
+        out,
         abc,
         abc_index,
         trait_,
@@ -327,6 +340,8 @@ pub fn function_trait_to_string(
         script_index,
         fully_qualified_names,
     );
-    writer.end_block();
-    writer.new_line();
+    out.unindent();
+    out.push();
+    out.append("}");
+    out.push();
 }

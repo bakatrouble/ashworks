@@ -32,7 +32,6 @@ use ash_abc_core::structured::{Abc, Instance, Trait};
 use crate::flash::abc::avm2::avm2_constant_pool::{Avm2ConstantPool, namespace_kind_to_prefix};
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::{ConvertData, TraitKey};
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::dotted_chain::DottedChain;
 
 /// Trait category filter (Java `Class[]`
@@ -66,7 +65,7 @@ impl TraitKindFilter {
 /// `embed_lines` print first, Java
 /// InstanceInfo.java:173-296).
 pub fn write_class_header(
-    writer: &mut GraphTextWriter,
+    out: &mut genco_lang_as3::Tokens,
     abc: &Rc<Abc>,
     pool: &Avm2ConstantPool,
     instance: &Instance,
@@ -74,8 +73,8 @@ pub fn write_class_header(
     embed_lines: &[String],
 ) {
     for line in embed_lines {
-        writer.append(line);
-        writer.new_line();
+        out.append(line);
+        out.push();
     }
     let name_index = i32::try_from(instance.name).unwrap_or(0);
     let ns_index = pool.multiname_namespace_index(name_index);
@@ -87,24 +86,24 @@ pub fn write_class_header(
     // allowPrivate=false (Java TraitClass call).
     let prefix = if prefix == "private" { "" } else { prefix };
     if !prefix.is_empty() {
-        writer.append(prefix);
-        writer.append(" ");
+        out.append(prefix);
+        out.append(" ");
     }
     if instance.flags & 0x02 != 0 {
-        writer.append("final ");
+        out.append("final ");
     }
     let is_interface = instance.flags & 0x04 != 0;
     if !is_interface && instance.flags & 0x01 == 0 {
-        writer.append("dynamic ");
+        out.append("dynamic ");
     }
-    writer.append(if is_interface { "interface " } else { "class " });
+    out.append(if is_interface { "interface " } else { "class " });
     let class_name = pool.multiname_get_name(name_index, &HashSet::new(), &[], false, true);
-    writer.append(&class_name);
+    out.append(&class_name);
     // Non-nullable marker (Java InstanceInfo.java:324-326 +
     // isNullable at :396-398): printed only when
     // CLASS_NON_NULLABLE (16, :109) is SET.
     if instance.flags & 16 != 0 {
-        writer.append("!");
+        out.append("!");
     }
     if instance.super_name > 0 {
         let super_index = i32::try_from(instance.super_name).unwrap_or(0);
@@ -116,19 +115,19 @@ pub fn write_class_header(
             true,
         );
         if parent_name != "Object" {
-            writer.append(" extends ");
-            writer.append(&parent_name);
+            out.append(" extends ");
+            out.append(&parent_name);
         }
     }
     if !instance.interfaces.is_empty() {
-        writer.append(if is_interface {
+        out.append(if is_interface {
             " extends "
         } else {
             " implements "
         });
         for (position, interface_index) in instance.interfaces.iter().enumerate() {
             if position > 0 {
-                writer.append(", ");
+                out.append(", ");
             }
             let name = pool.multiname_get_name(
                 i32::try_from(*interface_index).unwrap_or(0),
@@ -137,7 +136,7 @@ pub fn write_class_header(
                 false,
                 true,
             );
-            writer.append(&name);
+            out.append(&name);
         }
     }
     let _ = abc;
@@ -160,7 +159,7 @@ fn plain_name(pool: &Avm2ConstantPool, trait_: &Trait, suffix: bool) -> String {
     reason = "Java toString arity mirrors the upstream signature"
 )]
 pub fn traits_to_string(
-    writer: &mut GraphTextWriter,
+    out: &mut genco_lang_as3::Tokens,
     traits: &[Trait],
     filter: &[TraitKindFilter],
     abc: &Rc<Abc>,
@@ -188,12 +187,12 @@ pub fn traits_to_string(
             continue;
         }
         if !*first {
-            writer.new_line();
+            out.push();
         }
         *first = false;
         match trait_.tag() {
             0 | 6 => super::slot_const_to_string(
-                writer,
+                out,
                 abc,
                 abc_index,
                 trait_,
@@ -206,7 +205,7 @@ pub fn traits_to_string(
                 fully_qualified_names,
             ),
             1..=3 => super::method_trait_to_string(
-                writer,
+                out,
                 abc,
                 abc_index,
                 trait_,
@@ -219,7 +218,7 @@ pub fn traits_to_string(
                 fully_qualified_names,
             ),
             5 => super::function_trait_to_string(
-                writer,
+                out,
                 abc,
                 abc_index,
                 trait_,
@@ -232,7 +231,7 @@ pub fn traits_to_string(
                 fully_qualified_names,
             ),
             4 => class_body::class_trait_to_string(
-                writer,
+                out,
                 abc,
                 abc_index,
                 trait_,

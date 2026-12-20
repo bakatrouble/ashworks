@@ -6,12 +6,11 @@ use std::rc::Rc;
 
 use ash_abc_core::constant_pool::{ConstantPool, Multiname};
 use ash_abc_core::structured::{Abc, Class, Instance, Method, MethodBody, Trait};
-use ffdec_lib::flash::abc::avm2::avm2_code::method_asm::write_param_str;
+use ffdec_lib::flash::abc::avm2::avm2_code::method_asm::param_str_tokens;
 use ffdec_lib::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
 use ffdec_lib::flash::abc::types::traits::trait_convert::method_trait_to_string;
-use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
 
 /// Strings: 1=pack 2=Foo 3=bar 4=Object 5=void
 /// 6=p1. Multinames: 1=pack::Foo 2=bar
@@ -113,9 +112,9 @@ fn method_trait(kind: u8) -> Trait {
 fn method_trait_with_body() {
     let abc = fixture_abc(false);
     let index = AbcIndexing::new();
-    let mut writer = GraphTextWriter::new();
+    let mut tokens = genco_lang_as3::Tokens::new();
     method_trait_to_string(
-        &mut writer,
+        &mut tokens,
         &abc,
         &index,
         &method_trait(1),
@@ -127,7 +126,7 @@ fn method_trait_with_body() {
         false,
         &[],
     );
-    let text = writer.to_string();
+    let text = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
     assert!(text.contains("function bar(p1:Object) : void"), "{text:?}");
     assert!(text.contains('5'), "{text:?}");
 }
@@ -136,9 +135,9 @@ fn method_trait_with_body() {
 fn getter_and_interface_declaration() {
     let abc = fixture_abc(true);
     let index = AbcIndexing::new();
-    let mut writer = GraphTextWriter::new();
+    let mut tokens = genco_lang_as3::Tokens::new();
     method_trait_to_string(
-        &mut writer,
+        &mut tokens,
         &abc,
         &index,
         &method_trait(2),
@@ -150,7 +149,7 @@ fn getter_and_interface_declaration() {
         true,
         &[],
     );
-    let text = writer.to_string();
+    let text = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
     assert!(
         text.contains("function get bar(p1:Object) : void;"),
         "{text:?}"
@@ -170,7 +169,10 @@ fn param_str_optional_default() {
         optional: vec![(7, 3)],
         param_names: vec![6],
     };
-    let mut writer = GraphTextWriter::new();
-    write_param_str(&mut writer, &pool, &abc, &method, None, &[]);
-    assert_eq!(writer.to_string(), "p1:Object = 42");
+    let mut tokens = genco_lang_as3::Tokens::new();
+    tokens.append(param_str_tokens(&pool, &abc, &method, None, &[]).into_as3());
+    assert_eq!(
+        ffdec_lib::ir::tokens::tokens_to_string(&tokens),
+        "p1:Object = 42"
+    );
 }

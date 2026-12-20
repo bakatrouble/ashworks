@@ -12,7 +12,6 @@ use std::rc::Rc;
 
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
-use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::graph::scope_stack::ScopeStack;
 
@@ -149,8 +148,7 @@ fn sample_swf_decompiles_cleanly() {
                     &local_data,
                     ffdec_lib::ir::Dialect::As3,
                 );
-                let mut writer = GraphTextWriter::new();
-                ffdec_lib::ir::tokens::write_body(&mut writer, &print_ctx, &body_ir);
+                let _tokens = ffdec_lib::ir::tokens::body_tokens(&print_ctx, &body_ir);
                 count
             }));
             match result {

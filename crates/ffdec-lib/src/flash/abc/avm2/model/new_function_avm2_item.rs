@@ -301,9 +301,8 @@ impl GraphTargetItem for NewFunctionAvm2Item {
                 self.nested_items(body, indexing, local_data, &mut seen, &call_stack, &path);
             // Java toString classIndex is localData.classIndex
             // (:138), not the item field used by convert above.
-            let mut body_writer = crate::flash::helpers::graph_text_writer::GraphTextWriter::new();
             crate::flash::abc::types::method_body::write_method_body_items_full(
-                &mut body_writer,
+                &mut out,
                 &self.abc,
                 body,
                 &items,
@@ -317,7 +316,6 @@ impl GraphTargetItem for NewFunctionAvm2Item {
                 local_data.heuristic_local_names,
                 local_data.deobfuscation_mode,
             );
-            out.append(body_writer.as_str());
         }
         out.unindent();
         out.push();

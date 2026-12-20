@@ -10,7 +10,6 @@ use ash_abc_core::structured::{Abc, Method, MethodBody, Script, Trait};
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
 use ffdec_lib::flash::abc::types::traits::trait_convert::{ScriptPack, script_packs};
-use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
 
 /// Strings: 0="" 1=pack 2=Foo 3=helper 4=go
 /// 5=void 6=Object 7=Bar. Namespaces: 0=any
@@ -122,16 +121,16 @@ fn simple_pack_groups_leading_private_trait() {
     assert_eq!(pack.script_name, "go", "{pack:?}");
 
     let index = AbcIndexing::new();
-    let mut writer = GraphTextWriter::new();
+    let mut tokens = genco_lang_as3::Tokens::new();
     pack.to_source_pack(
-        &mut writer,
+        &mut tokens,
         &index,
         &mut ConvertData::new(),
         10,
         true,
         &HashSet::new(),
     );
-    let text = writer.to_string();
+    let text = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
     assert!(text.contains("package pack"), "{text:?}");
     assert!(text.contains("function go"), "{text:?}");
     assert!(text.contains("function helper"), "{text:?}");
@@ -148,16 +147,16 @@ fn non_simple_script_pack_emits_include_lines() {
     assert_eq!(tail.script_name, "script_0", "{tail:?}");
 
     let index = AbcIndexing::new();
-    let mut writer = GraphTextWriter::new();
+    let mut tokens = genco_lang_as3::Tokens::new();
     tail.to_source_pack(
-        &mut writer,
+        &mut tokens,
         &index,
         &mut ConvertData::new(),
         10,
         true,
         &HashSet::new(),
     );
-    let text = writer.to_string();
+    let text = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
     assert!(text.contains("include \"pack/go.as\";"), "{text:?}");
     assert!(text.contains("include \"pack/Bar.as\";"), "{text:?}");
 }
@@ -206,16 +205,16 @@ fn convert_pack_prepasses_traits_before_printing() {
         assigned_after_first,
         "pre-pass is idempotent for assigned values"
     );
-    let mut writer = GraphTextWriter::new();
+    let mut tokens = genco_lang_as3::Tokens::new();
     pack.to_source_pack(
-        &mut writer,
+        &mut tokens,
         &index,
         &mut convert_data,
         10,
         true,
         &HashSet::new(),
     );
-    let text = writer.to_string();
+    let text = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
     assert_eq!(text.matches("function go").count(), 1, "{text:?}");
 }
 
@@ -245,9 +244,9 @@ fn class_trait_emits_swf_metadata_line() {
         "[SWF(width=\"550\",height=\"400\",backgroundColor=\"#FFFFFF\",frameRate=\"24\")]"
             .to_string(),
     );
-    let mut writer = GraphTextWriter::new();
+    let mut tokens = genco_lang_as3::Tokens::new();
     class_trait_to_string(
-        &mut writer,
+        &mut tokens,
         &abc_rc,
         &index,
         &trait_,
@@ -256,7 +255,7 @@ fn class_trait_emits_swf_metadata_line() {
         0,
         &[],
     );
-    let text = writer.to_string();
+    let text = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
     let swf_pos = text.find("[SWF(").expect("[SWF] line emitted");
     let class_pos = text.find("class Foo").expect("class header emitted");
     assert!(swf_pos < class_pos, "{text:?}");

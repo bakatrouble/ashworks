@@ -13,7 +13,6 @@ use ffdec_lib::flash::abc::types::convert_data::ConvertData;
 use ffdec_lib::flash::abc::types::traits::trait_convert::{
     get_metadata_table, slot_const_to_string, value_kind_as_string,
 };
-use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
 
 /// Strings: 1=val 2=Object 3=Meta 4=k 5=v.
 /// Namespaces: 1=public. Multinames: 1=val
@@ -76,9 +75,9 @@ fn slot_const_as_text() {
     let abc = fixture_abc();
     let index = AbcIndexing::new();
     let convert_data = ConvertData::new();
-    let mut writer = GraphTextWriter::new();
+    let mut tokens = genco_lang_as3::Tokens::new();
     slot_const_to_string(
-        &mut writer,
+        &mut tokens,
         &abc,
         &index,
         &slot_trait(0),
@@ -90,7 +89,7 @@ fn slot_const_as_text() {
         false,
         &[],
     );
-    let text = writer.to_string();
+    let text = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
     assert!(text.contains("[Meta(k=\"v\")]"), "{text:?}");
     assert!(text.contains("var val:Object = 42;"), "{text:?}");
 }
@@ -102,9 +101,9 @@ fn const_as_text_and_final() {
     let convert_data = ConvertData::new();
     let mut trait_ = slot_trait(0x06 | 0x10);
     trait_.metadata = None;
-    let mut writer = GraphTextWriter::new();
+    let mut tokens = genco_lang_as3::Tokens::new();
     slot_const_to_string(
-        &mut writer,
+        &mut tokens,
         &abc,
         &index,
         &trait_,
@@ -116,7 +115,7 @@ fn const_as_text_and_final() {
         false,
         &[],
     );
-    let text = writer.to_string();
+    let text = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
     // Java prints the package-namespace prefix "public".
     assert!(
         text.contains("final public const val:Object = 42;"),

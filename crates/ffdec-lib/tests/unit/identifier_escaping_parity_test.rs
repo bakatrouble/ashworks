@@ -20,7 +20,6 @@ use ffdec_lib::flash::abc::types::convert_data::ConvertData;
 use ffdec_lib::flash::abc::types::traits::trait_convert::decl_tokens::items::class_item_text;
 use ffdec_lib::flash::abc::types::traits::trait_convert::{script_packs, write_imports};
 use ffdec_lib::flash::exporters::exported_file::character_export_file_name;
-use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
 use ffdec_lib::flash::helpers::utf8_helper::{utf8_decode, utf8_get_bytes, utf8_strip_escapes};
 use ffdec_lib::flash::identifiers_deobfuscation::print::{
     clear_cache, print_identifier_detached, print_type_text,
@@ -28,7 +27,7 @@ use ffdec_lib::flash::identifiers_deobfuscation::print::{
 use ffdec_lib::graph::dotted_chain::DottedChain;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::ir::names::PrintCtx;
-use ffdec_lib::ir::tokens::{expr_tokens, write_tokens};
+use ffdec_lib::ir::tokens::{expr_tokens, tokens_to_string};
 use ffdec_lib::ir::{Expr, ExprKind, TypeExpr};
 
 #[test]
@@ -247,10 +246,10 @@ fn import_lines_printable() {
     // idx21658 `import §2+§.§09§;` / `import § 5§.§in§;`.
     let abc = escaping_fixture(slot_trait(None));
     let index = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc));
-    let mut writer = GraphTextWriter::new();
+    let mut tokens = genco_lang_as3::Tokens::new();
     let mut fqn: Vec<DottedChain> = Vec::new();
     let has = write_imports(
-        &mut writer,
+        &mut tokens,
         &abc,
         &index,
         &[slot_trait(None)],
@@ -261,7 +260,7 @@ fn import_lines_printable() {
         Some(&DottedChain::parse_no_suffix(Some(" 5"))),
         &mut fqn,
     );
-    let text = writer.to_string();
+    let text = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
     assert!(has, "{text:?}");
     assert!(text.contains("import §2+§.§09§;"), "{text:?}");
 }
@@ -277,16 +276,16 @@ fn package_line_and_export_file_name() {
     assert_eq!(packs.len(), 1, "{packs:?}");
     assert_eq!(packs[0].export_file_name(".as", None), "§ 5§/§in§.as");
     let index = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc));
-    let mut writer = GraphTextWriter::new();
+    let mut tokens = genco_lang_as3::Tokens::new();
     packs[0].to_source_pack(
-        &mut writer,
+        &mut tokens,
         &index,
         &mut ConvertData::new(),
         10,
         true,
         &HashSet::new(),
     );
-    let text = writer.to_string();
+    let text = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
     assert!(text.contains("package § 5§"), "{text:?}");
     // Metadata name/key print via printIdentifier
     // (Java Trait.java:640-650).
@@ -312,9 +311,8 @@ fn local_declared_type_tokens_printable() {
             ty: None,
             declared_ty: Some(TypeExpr::new(ty_name)),
         });
-        let mut writer = GraphTextWriter::new();
-        write_tokens(&mut writer, &expr_tokens(&ctx, &expr));
-        let text = writer.as_str().trim().trim_end_matches(';');
+        let text = tokens_to_string(&expr_tokens(&ctx, &expr));
+        let text = text.trim().trim_end_matches(';');
         assert_eq!(text, expected, "ty={ty_name}");
     }
 }

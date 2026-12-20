@@ -10,7 +10,6 @@ use ash_abc_core::structured::{Abc, Trait};
 use super::super::namespaces::GeneratedNamespaces;
 use super::build_imports;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::dotted_chain::DottedChain;
 
 /// whether anything was written).
@@ -19,7 +18,7 @@ use crate::graph::dotted_chain::DottedChain;
     reason = "Java writeImports arity mirrors the upstream signature"
 )]
 pub fn write_imports(
-    writer: &mut GraphTextWriter,
+    out: &mut genco_lang_as3::Tokens,
     abc: &Rc<Abc>,
     abc_index: &AbcIndexing,
     traits: &[Trait],
@@ -44,33 +43,33 @@ pub fn write_imports(
         &mut generated,
     );
     for imp in &block.import_names {
-        writer.append("import ");
-        writer.append(imp);
-        writer.append(";");
-        writer.new_line();
+        out.append("import ");
+        out.append(imp);
+        out.append(";");
+        out.push();
     }
     if !block.use_names.is_empty() {
         if block.has_import {
-            writer.new_line();
+            out.push();
         }
         for name in &block.use_names {
-            writer.append("use namespace ");
-            writer.append(name);
-            writer.append(";");
-            writer.new_line();
+            out.append("use namespace ");
+            out.append(name);
+            out.append(";");
+            out.push();
         }
     }
     if let Some(pragma) = &block.pragma {
         if block.use_names.is_empty() && block.has_import {
-            writer.new_line();
+            out.push();
         }
-        writer.append("use ");
-        writer.append(pragma);
-        writer.append(";");
-        writer.new_line();
+        out.append("use ");
+        out.append(pragma);
+        out.append(";");
+        out.push();
     }
     if block.has_import || block.has_use {
-        writer.new_line();
+        out.push();
     }
     block.has_import || block.has_use
 }

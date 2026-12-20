@@ -23,7 +23,6 @@ use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::scope_stack::ScopeStack;
@@ -210,7 +209,7 @@ pub fn method_body_tokens_full(
     reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"
 )]
 pub fn write_method_body_items_full(
-    writer: &mut GraphTextWriter,
+    out: &mut genco_lang_as3::Tokens,
     abc: &Rc<Abc>,
     body: &MethodBody,
     converted: &crate::ir::Body,
@@ -238,7 +237,7 @@ pub fn write_method_body_items_full(
         heuristic_local_names,
         deobfuscation_mode,
     );
-    crate::ir::tokens::write_tokens(writer, &tokens);
+    out.append(tokens);
 }
 
 /// [`write_method_body_items_full`] with local register names
@@ -287,7 +286,7 @@ pub fn method_body_tokens_full_with_names(
     reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"
 )]
 pub fn write_method_body_items_full_with_names(
-    writer: &mut GraphTextWriter,
+    out: &mut genco_lang_as3::Tokens,
     abc: &Rc<Abc>,
     body: &MethodBody,
     converted: &crate::ir::Body,
@@ -317,7 +316,7 @@ pub fn write_method_body_items_full_with_names(
         deobfuscation_mode,
         local_reg_names,
     );
-    crate::ir::tokens::write_tokens(writer, &tokens);
+    out.append(tokens);
 }
 
 #[expect(

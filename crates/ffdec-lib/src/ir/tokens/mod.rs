@@ -27,9 +27,7 @@ use super::names::PrintCtx;
 use super::{Body, ExprRef, Stmt};
 
 pub use printer::Printer;
-pub use render::{
-    as2_tokens_to_string, tokens_to_string, tokens_to_string_indented, write_body, write_tokens,
-};
+pub use render::{as2_tokens_to_string, tokens_to_string, tokens_to_string_indented};
 pub use stmt::needs_semicolon;
 pub use supports::supports;
 pub use syntax::{CatchClause, Syntax, Toks};

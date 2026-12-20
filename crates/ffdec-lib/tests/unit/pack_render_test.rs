@@ -16,7 +16,6 @@ use ffdec_lib::flash::abc::types::convert_data::ConvertData;
 use ffdec_lib::flash::abc::types::traits::trait_convert::script_packs;
 use ffdec_lib::flash::exporters::script::as3_script_exporter::export_action_script3;
 use ffdec_lib::flash::exporters::settings::script_export_settings::ScriptExportSettings;
-use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
 use ffdec_lib::flash::swf::Swf;
 
 /// Strings: 0="" 1=pack 2=Foo 3=pack2 4=Base
@@ -103,9 +102,9 @@ fn render_pack_text(abc: &Rc<Abc>, convert_data: &mut ConvertData) -> String {
     let packs = script_packs(abc, 0, None);
     assert_eq!(packs.len(), 1, "{packs:?}");
     let index = AbcIndexing::with_abcs(None, std::slice::from_ref(abc));
-    let mut writer = GraphTextWriter::new();
-    packs[0].to_source_pack(&mut writer, &index, convert_data, 10, true, &HashSet::new());
-    writer.to_string()
+    let mut tokens = genco_lang_as3::Tokens::new();
+    packs[0].to_source_pack(&mut tokens, &index, convert_data, 10, true, &HashSet::new());
+    ffdec_lib::ir::tokens::tokens_to_string(&tokens)
 }
 
 #[test]

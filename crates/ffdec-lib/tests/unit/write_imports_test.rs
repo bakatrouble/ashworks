@@ -11,7 +11,6 @@ use ash_abc_core::structured::{Abc, Class, Instance, Method, MethodBody, Script,
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
 use ffdec_lib::flash::abc::types::traits::trait_convert::{script_packs, write_imports};
-use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
 use ffdec_lib::graph::dotted_chain::DottedChain;
 
 /// Strings: 0="" 1=pack 2=go 3=pack2 4=Thing
@@ -100,10 +99,10 @@ fn slot_trait() -> Trait {
 fn write_imports_emits_signature_dependency() {
     let abc = fixture_abc(vec![slot_trait()], vec![], vec![], vec![]);
     let index = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc));
-    let mut writer = GraphTextWriter::new();
+    let mut tokens = genco_lang_as3::Tokens::new();
     let mut fqn: Vec<DottedChain> = Vec::new();
     let has = write_imports(
-        &mut writer,
+        &mut tokens,
         &abc,
         &index,
         &[slot_trait()],
@@ -114,7 +113,7 @@ fn write_imports_emits_signature_dependency() {
         Some(&DottedChain::parse_no_suffix(Some("pack"))),
         &mut fqn,
     );
-    let text = writer.to_string();
+    let text = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
     assert!(has, "{text:?}");
     assert!(text.contains("import pack2.Thing;"), "{text:?}");
 }
@@ -151,10 +150,10 @@ fn write_imports_emits_inheritance_dependency() {
         vec![],
     );
     let index = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc));
-    let mut writer = GraphTextWriter::new();
+    let mut tokens = genco_lang_as3::Tokens::new();
     let mut fqn: Vec<DottedChain> = Vec::new();
     let has = write_imports(
-        &mut writer,
+        &mut tokens,
         &abc,
         &index,
         &[class_trait],
@@ -165,7 +164,7 @@ fn write_imports_emits_inheritance_dependency() {
         Some(&DottedChain::parse_no_suffix(Some("pack"))),
         &mut fqn,
     );
-    let text = writer.to_string();
+    let text = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
     assert!(has, "{text:?}");
     assert!(text.contains("import pack2.Base;"), "{text:?}");
 }
@@ -176,16 +175,16 @@ fn packaged_slotconst_prints_import_inside_package() {
     let packs = script_packs(&abc, 0, None);
     assert_eq!(packs.len(), 1, "{packs:?}");
     let index = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc));
-    let mut writer = GraphTextWriter::new();
+    let mut tokens = genco_lang_as3::Tokens::new();
     packs[0].to_source_pack(
-        &mut writer,
+        &mut tokens,
         &index,
         &mut ConvertData::new(),
         10,
         true,
         &HashSet::new(),
     );
-    let text = writer.to_string();
+    let text = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
     assert!(text.contains("package pack"), "{text:?}");
     assert!(text.contains("import pack2.Thing;"), "{text:?}");
     assert!(text.contains("val"), "{text:?}");
@@ -226,10 +225,10 @@ fn method_body_dependency_emits_import() {
         vec![method_body(vec![0x66, 2, 0x29, 0x47])],
     );
     let index = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc));
-    let mut writer = GraphTextWriter::new();
+    let mut tokens = genco_lang_as3::Tokens::new();
     let mut fqn: Vec<DottedChain> = Vec::new();
     let has = write_imports(
-        &mut writer,
+        &mut tokens,
         &abc,
         &index,
         &[method_trait()],
@@ -240,7 +239,7 @@ fn method_body_dependency_emits_import() {
         Some(&DottedChain::parse_no_suffix(Some("pack"))),
         &mut fqn,
     );
-    let text = writer.to_string();
+    let text = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
     assert!(has, "{text:?}");
     assert!(text.contains("import pack2.Thing;"), "{text:?}");
 }
@@ -256,10 +255,10 @@ fn number_context_use_line_printed() {
         vec![method_body(vec![0x8F, 24, 0x47])],
     );
     let index = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc));
-    let mut writer = GraphTextWriter::new();
+    let mut tokens = genco_lang_as3::Tokens::new();
     let mut fqn: Vec<DottedChain> = Vec::new();
     let has = write_imports(
-        &mut writer,
+        &mut tokens,
         &abc,
         &index,
         &[method_trait()],
@@ -270,7 +269,7 @@ fn number_context_use_line_printed() {
         Some(&DottedChain::parse_no_suffix(Some("pack"))),
         &mut fqn,
     );
-    let text = writer.to_string();
+    let text = ffdec_lib::ir::tokens::tokens_to_string(&tokens);
     assert!(has, "{text:?}");
     assert!(text.contains("use Number, rounding HALF_EVEN;"), "{text:?}");
 }

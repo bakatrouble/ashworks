@@ -14,7 +14,6 @@ use crate::flash::abc::avm2::avm2_constant_pool::namespace_kind_to_prefix;
 use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::{ConvertData, TraitKey};
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::dotted_chain::DottedChain;
 
 /// `GraphTextWriter.TRAIT_SCRIPT_INITIALIZER`.
@@ -83,7 +82,7 @@ pub fn get_metadata_table(
 /// Writes metadata lines (Java `getMetaData`
 /// minus API-version lines).
 pub fn write_meta_data(
-    writer: &mut GraphTextWriter,
+    out: &mut genco_lang_as3::Tokens,
     abc: &Abc,
     pool: &Avm2ConstantPool,
     trait_: &Trait,
@@ -92,34 +91,34 @@ pub fn write_meta_data(
         if name == METADATA_DEFINITION || name == METADATA_CTOR_DEFINITION {
             continue;
         }
-        writer.append("[");
+        out.append("[");
         // Java getMetaData (Trait.java:640-650):
         // name and keys print via `printIdentifier`.
-        writer.append(
-            &crate::flash::identifiers_deobfuscation::print::print_identifier_detached(true, &name),
+        out.append(
+            crate::flash::identifiers_deobfuscation::print::print_identifier_detached(true, &name),
         );
         if !data.is_empty() {
-            writer.append("(");
+            out.append("(");
             for (position, (key, value)) in data.iter().enumerate() {
                 if position > 0 {
-                    writer.append(",");
+                    out.append(",");
                 }
                 if !key.is_empty() {
-                    writer.append(
-                        &crate::flash::identifiers_deobfuscation::print::print_identifier_detached(
+                    out.append(
+                        crate::flash::identifiers_deobfuscation::print::print_identifier_detached(
                             true, key,
                         ),
                     );
-                    writer.append("=");
+                    out.append("=");
                 }
-                writer.append("\"");
-                writer.append(&escape_action_script_string(value));
-                writer.append("\"");
+                out.append("\"");
+                out.append(escape_action_script_string(value));
+                out.append("\"");
             }
-            writer.append(")");
+            out.append(")");
         }
-        writer.append("]");
-        writer.new_line();
+        out.append("]");
+        out.push();
     }
 }
 
@@ -170,7 +169,7 @@ fn resolve_private_kind(
     reason = "Java getModifiers arity mirrors the upstream signature"
 )]
 pub fn write_modifiers(
-    writer: &mut GraphTextWriter,
+    out: &mut genco_lang_as3::Tokens,
     abc: &Rc<Abc>,
     pool: &Avm2ConstantPool,
     trait_: &Trait,
@@ -180,10 +179,10 @@ pub fn write_modifiers(
     script_index: i32,
 ) {
     if trait_.is_final() && !is_static {
-        writer.append("final ");
+        out.append("final ");
     }
     if trait_.is_override() {
-        writer.append("override ");
+        out.append("override ");
     }
     let name_index = i32::try_from(trait_.name).unwrap_or(0);
     let dc = pool.find_custom_ns_of_multiname(name_index, class_index, script_index);
@@ -199,15 +198,15 @@ pub fn write_modifiers(
         // no namespace identifier
     } else if nskind == 8 && dc_name.is_none() {
         // §§namespace("...")
-        writer.append("§§namespace(\"");
+        out.append("§§namespace(\"");
         if let Some(simple) = pool.multiname_simple_namespace_name(name_index) {
-            writer.append(&escape_action_script_string(&simple.to_raw_string()));
+            out.append(escape_action_script_string(&simple.to_raw_string()));
         }
-        writer.append("\") ");
+        out.append("\") ");
     } else if let Some(nsname) = &dc_name {
         if !nsname.is_empty() {
-            writer.append(nsname);
-            writer.append(" ");
+            out.append(nsname);
+            out.append(" ");
         }
     } else if nskind != 0 {
         let kind = resolve_private_kind(abc, pool, trait_, nskind, class_index);
@@ -215,15 +214,15 @@ pub fn write_modifiers(
             && let Some(prefix) = namespace_kind_to_prefix(kind)
             && !prefix.is_empty()
         {
-            writer.append(prefix);
-            writer.append(" ");
+            out.append(prefix);
+            out.append(" ");
         }
     }
     if is_static
         && class_index > -1
         && !(trait_.tag() == 0 && is_namespace_value_kind(trait_.value_kind))
     {
-        writer.append("static ");
+        out.append("static ");
     }
 }
 
@@ -235,7 +234,7 @@ pub fn write_modifiers(
     reason = "Java LocalData.create arity mirrors the upstream factory"
 )]
 fn write_assigned_value(
-    writer: &mut GraphTextWriter,
+    out: &mut genco_lang_as3::Tokens,
     abc: &Rc<Abc>,
     abc_index: &AbcIndexing,
     assignment: &crate::flash::abc::types::assigned_value::AssignedValueIr,
@@ -256,7 +255,7 @@ fn write_assigned_value(
         fully_qualified_names,
         &mut generated,
     );
-    crate::ir::tokens::write_tokens(writer, &tokens);
+    out.append(&tokens);
 }
 
 /// Slot/const trait AS conversion (Java
@@ -266,7 +265,7 @@ fn write_assigned_value(
     reason = "Java toString arity mirrors the upstream signature"
 )]
 pub fn slot_const_to_string(
-    writer: &mut GraphTextWriter,
+    out: &mut genco_lang_as3::Tokens,
     abc: &Rc<Abc>,
     abc_index: &AbcIndexing,
     trait_: &Trait,
@@ -279,7 +278,7 @@ pub fn slot_const_to_string(
     fully_qualified_names: &[DottedChain],
 ) {
     let pool = Avm2ConstantPool::new(abc.clone());
-    write_meta_data(writer, abc, &pool, trait_);
+    write_meta_data(out, abc, &pool, trait_);
     let name_index = i32::try_from(trait_.name).unwrap_or(0);
     let mut show_modifier = true;
     if class_index == -1 {
@@ -295,7 +294,7 @@ pub fn slot_const_to_string(
     }
     if show_modifier {
         write_modifiers(
-            writer,
+            out,
             abc,
             &pool,
             trait_,
@@ -316,7 +315,7 @@ pub fn slot_const_to_string(
         )
     {
         write_assigned_value(
-            writer,
+            out,
             abc,
             abc_index,
             assignment,
@@ -338,9 +337,9 @@ pub fn slot_const_to_string(
     } else {
         "var"
     };
-    writer.append(&format!("{keyword} "));
+    out.append(format!("{keyword} "));
     let plain_name = pool.multiname_get_name(name_index, &HashSet::new(), &[], false, true);
-    writer.append(&plain_name);
+    out.append(&plain_name);
     if !is_namespace_decl {
         let type_str = if trait_.type_or_target == 0 {
             String::from("*")
@@ -353,7 +352,7 @@ pub fn slot_const_to_string(
                 true,
             )
         };
-        writer.append(&format!(":{type_str}"));
+        out.append(format!(":{type_str}"));
     }
 
     // hasValueStr / getValueStr
@@ -361,10 +360,10 @@ pub fn slot_const_to_string(
         && pool.namespace_kind(i32::try_from(trait_.value).unwrap_or(0)) == 23;
     let has_value = assigned.is_some() || (trait_.value_kind != 0 && !has_namespace_value);
     if has_value {
-        writer.append(" = ");
+        out.append(" = ");
         if let Some(assignment) = assigned {
             write_assigned_value(
-                writer,
+                out,
                 abc,
                 abc_index,
                 assignment,
@@ -375,9 +374,9 @@ pub fn slot_const_to_string(
             );
         } else {
             let rendered = value_kind_as_string(&pool, abc, trait_.value, trait_.value_kind);
-            writer.append(&rendered);
+            out.append(&rendered);
         }
     }
-    writer.append(";");
-    writer.new_line();
+    out.append(";");
+    out.push();
 }

@@ -40,7 +40,6 @@ use ash_abc_core::structured::{Abc, MethodBody};
 use rayon::prelude::*;
 
 use crate::flash::abc::types::convert_data::ConvertData;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::scope_stack::ScopeStack;
 
@@ -290,9 +289,9 @@ fn decompile_body_inner(abc: &Rc<Abc>, body: &MethodBody) -> (usize, String) {
     let local_data = LocalData::new();
     let print_ctx =
         crate::ir::names::PrintCtx::from_local_data(&local_data, crate::ir::Dialect::As3);
-    let mut writer = GraphTextWriter::new();
-    crate::ir::tokens::write_body(&mut writer, &print_ctx, &body_ir);
-    (count, writer.as_str().to_string())
+    let text =
+        crate::ir::tokens::tokens_to_string(&crate::ir::tokens::body_tokens(&print_ctx, &body_ir));
+    (count, text)
 }
 
 /// Sequential reference: bodies in list order on

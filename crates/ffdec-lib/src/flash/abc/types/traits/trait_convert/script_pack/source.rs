@@ -12,7 +12,7 @@ use crate::flash::abc::types::traits::trait_convert::decl_tokens::class::trait_d
 use crate::flash::abc::types::traits::trait_convert::decl_tokens::pack::script_pack_tokens;
 use crate::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces;
 use crate::flash::abc::types::traits::trait_convert::write_imports::build_imports;
-use crate::flash::helpers::graph_text_writer::{GraphTextWriter, TRAIT_SCRIPT_INITIALIZER};
+use crate::flash::helpers::graph_text_writer::TRAIT_SCRIPT_INITIALIZER;
 use crate::graph::dotted_chain::DottedChain;
 
 use super::{ScriptPack, find_body_rc, is_package_kind, simple_kind};
@@ -175,7 +175,7 @@ impl ScriptPack {
     /// production uses [`Self::to_source_pack_tokens`].
     pub fn to_source_pack(
         &self,
-        writer: &mut GraphTextWriter,
+        out: &mut genco_lang_as3::Tokens,
         abc_index: &AbcIndexing,
         convert_data: &mut ConvertData,
         swf_version: i32,
@@ -191,6 +191,6 @@ impl ScriptPack {
             used_deobfuscations,
             &mut generated,
         );
-        crate::ir::tokens::write_tokens(writer, &tokens);
+        out.append(&tokens);
     }
 }

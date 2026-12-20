@@ -9,7 +9,6 @@ use ash_abc_core::structured::{Abc, MethodBody};
 
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::dotted_chain::DottedChain;
 
 use super::to_source::{convert_method_body_items, write_method_body_items_full};
@@ -23,7 +22,7 @@ use super::to_source::{convert_method_body_items, write_method_body_items_full};
     reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"
 )]
 pub fn write_method_body_items(
-    writer: &mut GraphTextWriter,
+    out: &mut genco_lang_as3::Tokens,
     abc: &Rc<Abc>,
     body: &MethodBody,
     converted: &crate::ir::Body,
@@ -36,7 +35,7 @@ pub fn write_method_body_items(
     used_deobfuscations: &HashSet<String>,
 ) {
     write_method_body_items_with_heuristic(
-        writer,
+        out,
         abc,
         body,
         converted,
@@ -61,7 +60,7 @@ pub fn write_method_body_items(
     reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"
 )]
 pub fn write_method_body_items_with_heuristic(
-    writer: &mut GraphTextWriter,
+    out: &mut genco_lang_as3::Tokens,
     abc: &Rc<Abc>,
     body: &MethodBody,
     converted: &crate::ir::Body,
@@ -75,7 +74,7 @@ pub fn write_method_body_items_with_heuristic(
     heuristic_local_names: bool,
 ) {
     write_method_body_items_full(
-        writer,
+        out,
         abc,
         body,
         converted,
@@ -158,10 +157,9 @@ pub fn to_source_method_body_with_heuristic(
         &mut seen_methods,
         &used_deobfuscations,
     );
-    let mut writer = GraphTextWriter::new();
-    writer.indent().indent().indent();
+    let mut tokens = genco_lang_as3::Tokens::new();
     write_method_body_items_with_heuristic(
-        &mut writer,
+        &mut tokens,
         abc,
         body,
         &items,
@@ -174,6 +172,5 @@ pub fn to_source_method_body_with_heuristic(
         &used_deobfuscations,
         heuristic_local_names,
     );
-    writer.unindent().unindent().unindent();
-    writer.to_string()
+    crate::ir::tokens::tokens_to_string_indented(&tokens, 3)
 }

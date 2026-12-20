@@ -6,9 +6,7 @@ use std::rc::Rc;
 
 use ash_abc_core::structured::{Abc, Trait};
 
-use crate::flash::abc::avm2::avm2_code::method_asm::write_param_str;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::dotted_chain::DottedChain;
 
 use super::plain_name;
@@ -20,7 +18,7 @@ use super::plain_name;
     reason = "Java block arity mirrors the upstream signature"
 )]
 pub(super) fn write_constructor(
-    writer: &mut GraphTextWriter,
+    out: &mut genco_lang_as3::Tokens,
     abc: &Rc<Abc>,
     pool: &Avm2ConstantPool,
     instance: &ash_abc_core::structured::Instance,
@@ -36,10 +34,10 @@ pub(super) fn write_constructor(
     deobfuscation_mode: i32,
 ) {
     if !*first {
-        writer.new_line();
+        out.push();
     }
     *first = false;
-    writer.append("public function ");
+    out.append("public function ");
     let ctor_name = plain_name(
         pool,
         &Trait {
@@ -53,20 +51,31 @@ pub(super) fn write_constructor(
         },
         true,
     );
-    writer.append(&ctor_name);
-    writer.append("(");
+    out.append(&ctor_name);
+    out.append("(");
     if let Some(method) = abc
         .methods
         .get(usize::try_from(instance.init_method).unwrap_or(usize::MAX))
     {
         let body_ref = iinit.map(|(_, body)| body.as_ref());
-        write_param_str(writer, pool, abc, method, body_ref, fully_qualified_names);
+        out.append(
+            crate::flash::abc::avm2::avm2_code::method_asm::param_str_tokens(
+                pool,
+                abc,
+                method,
+                body_ref,
+                fully_qualified_names,
+            )
+            .into_as3(),
+        );
     }
-    writer.append(")");
-    writer.start_block();
+    out.append(")");
+    out.append("{");
+    out.indent();
+    out.push();
     if let (Some((_, body_rc)), Some(items)) = (iinit, iinit_items) {
         crate::flash::abc::types::method_body::write_method_body_items_full_with_names(
-            writer,
+            out,
             abc,
             body_rc,
             items,
@@ -82,6 +91,8 @@ pub(super) fn write_constructor(
             iinit_names.cloned().unwrap_or_default(),
         );
     }
-    writer.end_block();
-    writer.new_line();
+    out.unindent();
+    out.push();
+    out.append("}");
+    out.push();
 }

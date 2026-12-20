@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! `TraitClass.toString` core (split of
-//! `class_trait` for the layout limit; see
-//! `super` module doc).
+//! `TraitClass.toString` core (split of `class_trait`).
 
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -12,7 +10,7 @@ use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::{ConvertData, TraitKey};
 use crate::flash::helpers::graph_text_writer::{
-    GraphTextWriter, TRAIT_CLASS_INITIALIZER, TRAIT_INSTANCE_INITIALIZER,
+    TRAIT_CLASS_INITIALIZER, TRAIT_INSTANCE_INITIALIZER,
 };
 use crate::graph::dotted_chain::DottedChain;
 
@@ -28,7 +26,7 @@ use super::{TraitKindFilter, find_body_rc, plain_name, traits_to_string, write_c
     reason = "Java toString arity mirrors the upstream signature; the Java method ports section-by-section"
 )]
 pub fn class_trait_to_string(
-    writer: &mut GraphTextWriter,
+    out: &mut genco_lang_as3::Tokens,
     abc: &Rc<Abc>,
     abc_index: &AbcIndexing,
     trait_: &Trait,
@@ -62,10 +60,10 @@ pub fn class_trait_to_string(
     // convert_data.rs). Prints before trait metadata,
     // as upstream.
     if let Some(line) = convert_data.swf_metadata_lines.get(&raw_class_name) {
-        writer.append(line);
-        writer.new_line();
+        out.append(line);
+        out.push();
     }
-    super::super::write_meta_data(writer, abc, &pool, trait_);
+    super::super::write_meta_data(out, abc, &pool, trait_);
     // Synthesized [Embed] lines by raw class name
     // (Java InstanceInfo.java:175-176, TraitClass.java:257
     // via getClassHeaderStr; precomputed into
@@ -76,14 +74,16 @@ pub fn class_trait_to_string(
         .cloned()
         .unwrap_or_default();
     write_class_header(
-        writer,
+        out,
         abc,
         &pool,
         &instance,
         fully_qualified_names,
         &embed_lines,
     );
-    writer.start_block();
+    out.append("{");
+    out.indent();
+    out.push();
 
     // Parallel method-body pre-render on the batch pool
     // (parallel batch only; sequential renders have no
@@ -189,10 +189,10 @@ pub fn class_trait_to_string(
     };
 
     let mut first = true;
-    writer.new_line();
+    out.push();
     // Static variables & constants.
     traits_to_string(
-        writer,
+        out,
         &class.traits,
         &[TraitKindFilter::SlotConst],
         abc,
@@ -214,11 +214,11 @@ pub fn class_trait_to_string(
     {
         let items = &cached.body;
         if !first {
-            writer.new_line();
+            out.push();
         }
         first = false;
         crate::flash::abc::types::method_body::write_method_body_items_full_with_names(
-            writer,
+            out,
             abc,
             body_rc,
             items,
@@ -239,7 +239,7 @@ pub fn class_trait_to_string(
     let ignored_vars =
         ignored_instance_variable_names(abc, &instance, convert_data, &pool, &instance.traits);
     traits_to_string(
-        writer,
+        out,
         &instance.traits,
         &[TraitKindFilter::SlotConst],
         abc,
@@ -272,7 +272,7 @@ pub fn class_trait_to_string(
             items
         });
         write_constructor(
-            writer,
+            out,
             abc,
             &pool,
             &instance,
@@ -291,7 +291,7 @@ pub fn class_trait_to_string(
 
     // Static methods.
     traits_to_string(
-        writer,
+        out,
         &class.traits,
         &[
             TraitKindFilter::Class,
@@ -334,7 +334,7 @@ pub fn class_trait_to_string(
         }
     }
     traits_to_string(
-        writer,
+        out,
         &instance.traits,
         &[
             TraitKindFilter::Class,
@@ -355,10 +355,12 @@ pub fn class_trait_to_string(
     );
 
     if first {
-        writer.new_line();
+        out.push();
     }
-    writer.end_block();
-    writer.new_line();
+    out.unindent();
+    out.push();
+    out.append("}");
+    out.push();
 }
 
 /// Ignored instance variable names (Java

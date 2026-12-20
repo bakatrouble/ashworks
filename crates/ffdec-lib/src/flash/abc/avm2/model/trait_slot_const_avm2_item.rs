@@ -232,9 +232,8 @@ impl GraphTargetItem for TraitSlotConstAvm2Item {
             empty_index = crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing::new();
             &empty_index
         };
-        let mut slot_writer = crate::flash::helpers::graph_text_writer::GraphTextWriter::new();
         crate::flash::abc::types::traits::trait_convert::slot_const_to_string(
-            &mut slot_writer,
+            &mut out,
             abc,
             indexing,
             &self.trait_,
@@ -246,7 +245,6 @@ impl GraphTargetItem for TraitSlotConstAvm2Item {
             inside_interface,
             &local_data.fully_qualified_names,
         );
-        out.append(slot_writer.as_str());
         ItemTokens::As3(out)
     }
 

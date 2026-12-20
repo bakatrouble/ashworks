@@ -15,12 +15,11 @@ use std::rc::Rc;
 
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
-use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::graph::scope_stack::ScopeStack;
 use ffdec_lib::ir::Dialect;
 use ffdec_lib::ir::names::PrintCtx;
-use ffdec_lib::ir::tokens::write_body;
+use ffdec_lib::ir::tokens::body_tokens;
 
 /// Extracts DoABC payloads (test-local tag scan, same as
 /// the sample probe).
@@ -158,9 +157,7 @@ fn ir_dual_render_sample_bodies() {
                     -1,
                 );
                 let print_ctx = PrintCtx::from_local_data(&ld, Dialect::As3);
-                let mut writer = GraphTextWriter::new();
-                write_body(&mut writer, &print_ctx, &body_ir);
-                writer.as_str().to_string()
+                ffdec_lib::ir::tokens::tokens_to_string(&body_tokens(&print_ctx, &body_ir))
             }));
             match result {
                 Ok(_text) => rendered += 1,

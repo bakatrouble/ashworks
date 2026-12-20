@@ -23,7 +23,7 @@ use ffdec_lib::ir::eval::{EvalCtx, eval_const};
 use ffdec_lib::ir::names::PrintCtx;
 use ffdec_lib::ir::shape::{Prec, WrapSide, precedence, wraps};
 use ffdec_lib::ir::simplify::simplify;
-use ffdec_lib::ir::tokens::{expr_tokens, stmt_semicoloned_tokens, write_tokens};
+use ffdec_lib::ir::tokens::{expr_tokens, stmt_semicoloned_tokens, tokens_to_string};
 use ffdec_lib::ir::{BinOp, Dialect, Expr, ExprKind, Lit, UnOp};
 
 fn int_item(v: i32) -> Box<dyn GraphTargetItem> {
@@ -47,9 +47,8 @@ fn render_new(
 ) -> (String, ffdec_lib::ir::ExprRef) {
     let converted = convert_expr(ctx, item);
     let print_ctx = PrintCtx::from_local_data(ld, Dialect::As3);
-    let mut writer = GraphTextWriter::new();
-    write_tokens(&mut writer, &expr_tokens(&print_ctx, &converted));
-    (writer.as_str().to_string(), converted)
+    let text = tokens_to_string(&expr_tokens(&print_ctx, &converted));
+    (text, converted)
 }
 
 fn normalize(text: &str) -> String {
@@ -333,11 +332,11 @@ fn ir_if_inversion_matches_old_print() {
         &[Box::new(old_if) as Box<dyn GraphTargetItem>],
     );
     let print_ctx = PrintCtx::from_local_data(&ld, Dialect::As3);
-    let mut writer = GraphTextWriter::new();
+    let mut tokens = genco_lang_as3::Tokens::new();
     for stmt in &body {
-        write_tokens(&mut writer, &stmt_semicoloned_tokens(&print_ctx, stmt));
+        tokens.append(stmt_semicoloned_tokens(&print_ctx, stmt));
     }
-    assert_eq!(normalize(writer.as_str()), old_text);
+    assert_eq!(normalize(&tokens_to_string(&tokens)), old_text);
 }
 
 #[test]
