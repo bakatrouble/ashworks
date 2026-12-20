@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! GraphTextWriter compatibility wrapper for `write_imports`
+//! Token-stream compatibility wrapper for `write_imports`
 //! (tests / legacy item printers; production declarations use
 //! `build_imports`).
 

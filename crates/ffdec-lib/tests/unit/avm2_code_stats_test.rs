@@ -40,7 +40,7 @@ fn code_stats_to_string_renders_header_and_lines() {
 
     // Each line is instruction text first, then the
     // "i:stackpos+delta,scopepos    " prefix (Java
-    // argument-evaluation order, GraphTextWriter
+    // argument-evaluation order, the Java writer
     // toString() == "").
     let expected = format!(
         // Formatting-only diff (token migration): genco

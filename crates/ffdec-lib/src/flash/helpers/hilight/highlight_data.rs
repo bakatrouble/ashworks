@@ -4,7 +4,7 @@
 //!
 //! Plain-core note: Java highlight spans are
 //! recorded by the highlighted writers for GUI
-//! positioning; the port's plain `GraphTextWriter`
+//! positioning; the port's plain text writer
 //! drops spans (text kept, behavior-equal for
 //! plain output — see its module doc). The data
 //! itself is carried on items (`TargetBase`

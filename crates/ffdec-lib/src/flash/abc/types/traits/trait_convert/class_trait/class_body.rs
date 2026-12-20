@@ -9,7 +9,7 @@ use ash_abc_core::structured::{Abc, Trait};
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::{ConvertData, TraitKey};
-use crate::flash::helpers::graph_text_writer::{
+use crate::flash::abc::types::traits::trait_convert::{
     TRAIT_CLASS_INITIALIZER, TRAIT_INSTANCE_INITIALIZER,
 };
 use crate::graph::dotted_chain::DottedChain;

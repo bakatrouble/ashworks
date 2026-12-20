@@ -19,7 +19,6 @@ use std::rc::Rc;
 
 use crate::flash::EcmaValue;
 use crate::flash::action::swf4::push::PushValue;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::false_item::FalseItem;
@@ -116,20 +115,21 @@ impl GraphTargetDialect for ActionGraphTargetDialect {
         false
     }
 
-    fn write_temporary_declaration(
+    fn temporary_declaration_tokens(
         &self,
-        writer: &mut GraphTextWriter,
         local_data: &LocalData,
         suffix: &str,
         temp_index: i32,
         value: &dyn GraphTargetItem,
-    ) {
-        writer.append("var ");
-        writer.append("_temp");
-        writer.append(suffix);
-        writer.append("_");
-        writer.append_int(temp_index);
-        writer.append(" = ");
-        value.append_try(writer, local_data);
+    ) -> crate::graph::item_tokens::ItemTokens {
+        let mut acc = crate::graph::item_tokens::ItemTokens::empty(false);
+        acc.push_literal("var ");
+        acc.push_literal("_temp");
+        acc.push_literal(suffix);
+        acc.push_literal("_");
+        acc.push_literal(&temp_index.to_string());
+        acc.push_literal(" = ");
+        acc = acc.concat(value.tokens_try_with(local_data, "", false));
+        acc
     }
 }

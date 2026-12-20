@@ -15,16 +15,14 @@ use ffdec_lib::flash::abc::avm2::model::null_avm2_item::NullAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::this_avm2_item::ThisAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
-use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
 use ffdec_lib::graph::dotted_chain::DottedChain;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::model::local_data::LocalData;
 
 fn render(item: &dyn GraphTargetItem) -> String {
     let local_data = LocalData::new();
-    let mut writer = GraphTextWriter::new();
-    item.append_to(&mut writer, &local_data);
-    writer.to_string()
+    let writer = item.tokens(&local_data).render_as3();
+    writer.clone()
 }
 
 #[test]
@@ -74,30 +72,26 @@ fn local_reg_naming_and_through_register() {
     let mut local_data = LocalData::new();
     local_data.local_reg_names.insert(2, "myVar".to_string());
     let reg = LocalRegAvm2Item::new(None, None, 2, None, None);
-    let mut writer = GraphTextWriter::new();
-    reg.append_to(&mut writer, &local_data);
-    assert_eq!(writer.to_string(), "myVar");
+    let writer = reg.tokens(&local_data).render_as3();
+    assert_eq!(writer.clone(), "myVar");
 
     let this_reg = LocalRegAvm2Item::new(None, None, 0, None, None);
-    let mut writer = GraphTextWriter::new();
-    this_reg.append_to(&mut writer, &LocalData::new());
-    assert_eq!(writer.to_string(), "this");
+    let writer = this_reg.tokens(&LocalData::new()).render_as3();
+    assert_eq!(writer.clone(), "this");
 
     // Unnamed registers use the shipped-default
     // Configuration.registerNameFormat "_loc%d_"
     // (6e-95); named registers print through
     // IdentifiersDeobfuscation.
     let unnamed = LocalRegAvm2Item::new(None, None, 3, None, None);
-    let mut writer = GraphTextWriter::new();
-    unnamed.append_to(&mut writer, &LocalData::new());
-    assert_eq!(writer.to_string(), "_loc3_");
+    let writer = unnamed.tokens(&LocalData::new()).render_as3();
+    assert_eq!(writer.clone(), "_loc3_");
 
     let mut invalid_named = LocalData::new();
     invalid_named.local_reg_names.insert(4, "9bad".to_string());
     let invalid_reg = LocalRegAvm2Item::new(None, None, 4, None, None);
-    let mut writer = GraphTextWriter::new();
-    invalid_reg.append_to(&mut writer, &invalid_named);
-    assert_eq!(writer.to_string(), "§9bad§");
+    let writer = invalid_reg.tokens(&invalid_named).render_as3();
+    assert_eq!(writer.clone(), "§9bad§");
 
     // Through-register follows the computed value.
     let computed: Box<dyn GraphTargetItem> = Box::new(NullAvm2Item::new(None, None));

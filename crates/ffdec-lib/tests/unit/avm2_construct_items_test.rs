@@ -188,7 +188,6 @@ fn return_and_throw_items() {
 fn new_function_prints_params_and_body() {
     use ash_abc_core::constant_pool::ConstantPool;
     use ash_abc_core::structured::{Abc, Method, MethodBody};
-    use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
     use ffdec_lib::graph::model::local_data::LocalData;
 
     let method = |name: u32, ret: u32, params: Vec<u32>| Method {
@@ -244,9 +243,8 @@ fn new_function_prints_params_and_body() {
     );
     let mut local_data = LocalData::new();
     local_data.abc = Some(abc_rc);
-    let mut writer = GraphTextWriter::new();
-    item.append_to(&mut writer, &local_data);
-    let text = writer.to_string();
+    let writer = item.tokens(&local_data).render_as3();
+    let text = writer.clone();
     assert!(text.contains("function foo("), "{text:?}");
     assert!(text.contains("param1"), "{text:?}");
     assert!(text.contains('5'), "{text:?}");

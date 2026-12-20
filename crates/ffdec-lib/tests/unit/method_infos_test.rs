@@ -8,10 +8,10 @@ use std::rc::Rc;
 use ash_abc_core::constant_pool::{ConstantPool, Multiname};
 use ash_abc_core::structured::{Abc, Class, Instance, Script, Trait};
 use ffdec_lib::flash::abc::types::traits::trait_convert::{
-    global_trait_id, script_packs, trait_get_method_infos, traits_get_method_infos,
-};
-use ffdec_lib::flash::helpers::graph_text_writer::{
     TRAIT_CLASS_INITIALIZER, TRAIT_INSTANCE_INITIALIZER, TRAIT_SCRIPT_INITIALIZER, TRAIT_UNKNOWN,
+};
+use ffdec_lib::flash::abc::types::traits::trait_convert::{
+    global_trait_id, script_packs, trait_get_method_infos, traits_get_method_infos,
 };
 use ffdec_lib::flash::search::MethodId;
 

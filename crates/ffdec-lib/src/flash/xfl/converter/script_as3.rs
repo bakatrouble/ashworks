@@ -18,10 +18,10 @@ use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::method_body::convert_method_body_items;
+use crate::flash::abc::types::traits::trait_convert::TRAIT_INSTANCE_INITIALIZER;
 use crate::flash::abc::types::traits::trait_convert::script_pack::{
     ScriptPack, find_body_rc, is_package_kind, script_packs, simple_kind,
 };
-use crate::flash::helpers::graph_text_writer::TRAIT_INSTANCE_INITIALIZER;
 use crate::flash::swf::Swf;
 use crate::flash::tags::resolved_tag::ResolvedTag;
 

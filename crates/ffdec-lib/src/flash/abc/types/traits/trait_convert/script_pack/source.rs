@@ -8,11 +8,11 @@ use std::collections::HashSet;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
+use crate::flash::abc::types::traits::trait_convert::TRAIT_SCRIPT_INITIALIZER;
 use crate::flash::abc::types::traits::trait_convert::decl_tokens::class::trait_decl_stmt;
 use crate::flash::abc::types::traits::trait_convert::decl_tokens::pack::script_pack_tokens;
 use crate::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces;
 use crate::flash::abc::types::traits::trait_convert::write_imports::build_imports;
-use crate::flash::helpers::graph_text_writer::TRAIT_SCRIPT_INITIALIZER;
 use crate::graph::dotted_chain::DottedChain;
 
 use super::{ScriptPack, find_body_rc, is_package_kind, simple_kind};
@@ -171,7 +171,7 @@ impl ScriptPack {
         )
     }
 
-    /// Compatibility GraphTextWriter wrapper for tests/old callers;
+    /// Compatibility token-stream wrapper for tests/old callers;
     /// production uses [`Self::to_source_pack_tokens`].
     pub fn to_source_pack(
         &self,

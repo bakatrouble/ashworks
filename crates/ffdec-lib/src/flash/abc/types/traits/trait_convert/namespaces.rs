@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use crate::graph::dotted_chain::DottedChain;
 
 /// Generated namespace aliases (port of the
-/// `GraphTextWriter.generatedNamespaces` slice used by
+/// generated-namespaces slice used by
 /// `Trait.writeImports` and the AS3 exporter tail).
 #[derive(Debug, Clone, Default)]
 pub struct GeneratedNamespaces {

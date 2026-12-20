@@ -2,7 +2,6 @@
 //! Structural model-item tests (loops/if/switch/stack items) with
 //! expectations from the Java `graph/model/*Item.java` sources.
 
-use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
 use ffdec_lib::graph::block::Block;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::loop_::Loop;
@@ -35,9 +34,8 @@ use ffdec_lib::graph::simple_value::SimpleValue;
 use ffdec_lib::graph::type_item::TypeItem;
 
 fn render(item: &dyn GraphTargetItem) -> String {
-    let mut writer = GraphTextWriter::new();
-    item.append_to(&mut writer, &LocalData::empty());
-    writer.into_string()
+    let writer = item.tokens(&LocalData::empty()).render_as3();
+    writer.clone()
 }
 
 fn int(value: i32) -> Box<dyn GraphTargetItem> {

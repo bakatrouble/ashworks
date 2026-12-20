@@ -14,7 +14,7 @@
 //! config default, where its result is overridden /
 //! unreachable); highlight data and `allowWrapHere`
 //! line-length wrapping are dropped by the plain-core
-//! writer (see `GraphTextWriter`); the lexical
+//! writer; the lexical
 //! package property lookup runs when the caller
 //! sets `LocalData.abc_index` (Java `abcIndex`)
 //! and `getShadowedTraitQualifier`'s class/script

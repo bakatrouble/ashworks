@@ -24,7 +24,6 @@ use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm
 use ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::null_avm2_item::NullAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
-use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
 use ffdec_lib::graph::dotted_chain::DottedChain;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::simple_value::SimpleValue;
@@ -143,18 +142,16 @@ fn full_multiname_printing_and_top_level() {
     )));
 }
 
-/// Writer-shaped shim over `format_property_tokens` for
-/// the assertions below (the token funnel is the API now).
+/// `format_property_tokens` rendered for the assertions
+/// below.
 fn format_property(
-    writer: &mut GraphTextWriter,
     object: &dyn GraphTargetItem,
     property: &dyn GraphTargetItem,
     local_data: &ffdec_lib::graph::model::local_data::LocalData,
     is_static: bool,
     null_condition: bool,
-) {
-    let tokens = format_property_tokens(object, property, local_data, is_static, null_condition);
-    writer.append(&tokens.render_as3());
+) -> String {
+    format_property_tokens(object, property, local_data, is_static, null_condition).render_as3()
 }
 
 #[test]
@@ -165,13 +162,11 @@ fn format_property_paths() {
 
     // Plain object then property.
     let object = LocalRegAvm2Item::new(None, None, 1, None, None);
-    let mut writer = GraphTextWriter::new();
-    format_property(&mut writer, &object, &property, &local_data, false, false);
+    let writer = format_property(&object, &property, &local_data, false, false);
     assert_eq!(writer.as_str(), "_loc1_.myProp");
 
     // Null condition operator.
-    let mut writer = GraphTextWriter::new();
-    format_property(&mut writer, &object, &property, &local_data, false, true);
+    let writer = format_property(&object, &property, &local_data, false, true);
     assert_eq!(writer.as_str(), "_loc1_?.myProp");
 
     // Findproperty object: bare property name.
@@ -182,41 +177,17 @@ fn format_property_paths() {
             true, None, None, 1, None,
         )),
     );
-    let mut writer = GraphTextWriter::new();
-    format_property(
-        &mut writer,
-        &fp_object,
-        &property,
-        &local_data,
-        false,
-        false,
-    );
+    let writer = format_property(&fp_object, &property, &local_data, false, false);
     assert_eq!(writer.as_str(), "myProp");
 
     // Integer object gets parentheses.
     let int_object = IntegerValueAvm2Item::new(None, None, 5);
-    let mut writer = GraphTextWriter::new();
-    format_property(
-        &mut writer,
-        &int_object,
-        &property,
-        &local_data,
-        false,
-        false,
-    );
+    let writer = format_property(&int_object, &property, &local_data, false, false);
     assert_eq!(writer.as_str(), "(5).myProp");
 
     // Non-multiname property name uses brackets.
     let dyn_property = StringAvm2Item::new(None, None, "myProp".to_string());
-    let mut writer = GraphTextWriter::new();
-    format_property(
-        &mut writer,
-        &object,
-        &dyn_property,
-        &local_data,
-        false,
-        false,
-    );
+    let writer = format_property(&object, &dyn_property, &local_data, false, false);
     assert_eq!(writer.as_str(), "_loc1_[\"myProp\"]");
 }
 
@@ -244,15 +215,7 @@ fn format_property_shadowed_trait_qualifier() {
         )),
     );
     let property = FullMultinameAvm2Item::new_no_name(true, None, None, 1, None);
-    let mut writer = GraphTextWriter::new();
-    format_property(
-        &mut writer,
-        &fp_object,
-        &property,
-        &local_data,
-        false,
-        false,
-    );
+    let writer = format_property(&fp_object, &property, &local_data, false, false);
     assert_eq!(writer.as_str(), "this.myProp");
 }
 

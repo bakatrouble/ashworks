@@ -16,7 +16,6 @@ use ffdec_lib::flash::action::model::direct_value_action_item::DirectValueAction
 use ffdec_lib::flash::action::reader::read_action_list_from_bytes;
 use ffdec_lib::flash::action::swf4::push::{ConstantIndex, PushValue, RegisterNumber};
 use ffdec_lib::flash::base_local_data::BaseLocalData;
-use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
 use ffdec_lib::graph::graph_source::GraphSource;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::model::local_data::LocalData;
@@ -24,8 +23,7 @@ use ffdec_lib::graph::simple_value::SimpleValue;
 
 fn render(item: &dyn GraphTargetItem) -> String {
     let local_data = LocalData::new();
-    let mut writer = GraphTextWriter::new();
-    item.append_to(&mut writer, &local_data);
+    let writer = item.tokens(&local_data).render_as3();
     writer.as_str().to_string()
 }
 
@@ -112,14 +110,11 @@ fn action_dialect_val_to_item_and_temporary() {
     assert_eq!(null_item.get_result(), Some(EcmaValue::Null));
 
     let local_data = LocalData::new();
-    let mut writer = GraphTextWriter::new();
     let value = DirectValueActionItem::new_value(PushValue::Int(1));
-    dialect.write_temporary_declaration(&mut writer, &local_data, "", 3, &value);
-    assert!(
-        writer.as_str().starts_with("var _temp_3"),
-        "got: {}",
-        writer.as_str()
-    );
+    let text = dialect
+        .temporary_declaration_tokens(&local_data, "", 3, &value)
+        .render_as2();
+    assert!(text.starts_with("var _temp_3"), "got: {text}");
 }
 
 #[test]

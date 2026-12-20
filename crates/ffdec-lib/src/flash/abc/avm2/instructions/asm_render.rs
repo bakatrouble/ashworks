@@ -229,7 +229,7 @@ impl Avm2Instruction {
         s
     }
 
-    /// Java `toString(GraphTextWriter, LocalData)`
+    /// Java `toString(writer, LocalData)`
     /// (constants passed directly — documented
     /// adaptation; Java reads them from localData).
     pub fn to_string_into(

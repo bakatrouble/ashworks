@@ -120,7 +120,7 @@ impl CodeStats {
     /// `stats.ins.toString(writer, …)` appends the
     /// instruction text to the writer during
     /// argument evaluation and its return value
-    /// (`GraphTextWriter.toString()` == `""`) is
+    /// (`toString()` == `""`) is
     /// concatenated after the prefix, so each line
     /// is `<instruction text><i>:<stackpos><±delta>,<scopepos>    \n`.
     /// Java's dead `ms` max-stackpos tracking is

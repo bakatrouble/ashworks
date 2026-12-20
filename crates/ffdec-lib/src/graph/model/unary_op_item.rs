@@ -14,7 +14,6 @@
 use std::any::Any;
 use std::rc::Rc;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase, objects_value_equals};
@@ -77,7 +76,7 @@ impl UnaryOpItemBase {
     /// Java `appendTo`: operator, then the value parenthesized
     /// when its precedence exceeds this item's; `"null"` when no
     /// value.
-    /// Token-tree form of [`Self::append_unary_to`].
+    /// Unary-operation tokens.
     #[must_use]
     pub fn tokens_unary(&self, local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens {
         use crate::graph::item_tokens::ItemTokens;
@@ -96,24 +95,6 @@ impl UnaryOpItemBase {
             None => acc.push_literal("null"),
         }
         acc
-    }
-
-    pub fn append_unary_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        writer.append(&self.operator);
-        match &self.base.value {
-            Some(value) => {
-                if value.get_precedence() > self.base.precedence {
-                    writer.append("(");
-                    value.append_to(writer, local_data);
-                    writer.append(")");
-                } else {
-                    value.append_to(writer, local_data);
-                }
-            }
-            None => {
-                writer.append("null");
-            }
-        }
     }
 
     /// Java `equals` for the base shape (value equality under

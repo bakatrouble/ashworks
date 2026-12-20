@@ -12,7 +12,6 @@ use ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::operations::add_avm2_item::AddAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::operations::divide_avm2_item::DivideAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::return_void_avm2_item::ReturnVoidAvm2Item;
-use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
 use ffdec_lib::graph::graph::cmd_list::{cmd_list_from, cmd_snapshot};
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::model::if_item::IfItem;
@@ -35,8 +34,7 @@ fn local_item(reg: i32) -> Box<dyn GraphTargetItem> {
 }
 
 fn render_old(item: &dyn GraphTargetItem, ld: &LocalData) -> String {
-    let mut writer = GraphTextWriter::new();
-    item.append_to(&mut writer, ld);
+    let writer = item.tokens(ld).render_as3();
     writer.as_str().to_string()
 }
 
@@ -323,8 +321,7 @@ fn ir_if_inversion_matches_old_print() {
         Vec::new(),
         vec![Box::new(ReturnVoidAvm2Item::new(None, None)) as Box<dyn GraphTargetItem>],
     );
-    let mut old_writer = GraphTextWriter::new();
-    old_if.append_to(&mut old_writer, &ld);
+    let old_writer = old_if.tokens(&ld).render_as3();
     let old_text = normalize(old_writer.as_str());
 
     let body = ffdec_lib::ir::convert::convert_body_ctx(

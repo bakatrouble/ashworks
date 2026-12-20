@@ -13,14 +13,12 @@ use ffdec_lib::flash::action::model::{
     SetVariableActionItem,
 };
 use ffdec_lib::flash::action::swf4::push::PushValue;
-use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::model::local_data::LocalData;
 
 fn render(item: &dyn GraphTargetItem) -> String {
     let local_data = LocalData::new();
-    let mut writer = GraphTextWriter::new();
-    item.append_to(&mut writer, &local_data);
+    let writer = item.tokens(&local_data).render_as3();
     writer.as_str().to_string()
 }
 

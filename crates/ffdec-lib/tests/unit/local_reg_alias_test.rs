@@ -23,7 +23,6 @@ use std::rc::Rc;
 use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::operations::add_avm2_item::AddAvm2Item;
-use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::model::local_data::LocalData;
 
@@ -128,7 +127,6 @@ fn dag_alias_simplify_and_through_paths_complete() {
     // Printing a register is its name only: the computed
     // tree is never traversed for output.
     let local_data = LocalData::new();
-    let mut writer = GraphTextWriter::new();
-    root.append_to(&mut writer, &local_data);
-    assert!(!writer.as_str().is_empty());
+    let writer = root.tokens(&local_data).render_as3();
+    assert!(!writer.is_empty());
 }

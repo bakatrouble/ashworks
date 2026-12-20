@@ -6,7 +6,6 @@
 
 use std::rc::Rc;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::flash::source_generator_local_data::SourceGeneratorLocalData;
 use crate::graph::compilation_exception::CompilationException;
 use crate::graph::graph_source_item::GraphSourceItem;
@@ -68,20 +67,9 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     /// Mutable shared base state.
     fn base_mut(&mut self) -> &mut TargetBase;
 
-    /// Appends this item to the writer (Java abstract `appendTo`).
-    /// Transitional default renders [`Self::tokens`] into the
-    /// writer; deleted with the writer in the final slice.
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        let tokens = self.tokens(local_data);
-        writer.append(&tokens.render_as3());
-    }
-
-    /// Token tree of this item (bridge via `append_to` until migrated).
-    fn tokens(&self, local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens {
-        let mut writer = GraphTextWriter::new();
-        self.append_to(&mut writer, local_data);
-        crate::graph::item_tokens::ItemTokens::literal_as3(writer.as_str())
-    }
+    /// Token tree of this item (Java abstract `appendTo`
+    /// as a genco token tree in the item's dialect).
+    fn tokens(&self, local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens;
 
     /// Token tree without parenthesis handling (Java `appendNoParenthesis`).
     fn tokens_no_parenthesis(
@@ -269,59 +257,6 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
         self.clone_box()
     }
 
-    /// Append ignoring parenthesis (default `appendTo`).
-    fn append_no_parenthesis(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        self.append_to(writer, local_data);
-    }
-
-    /// Appends with implicit-coerce handling (Java 2-arg `appendTry`).
-    fn append_try(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        self.append_try_with(writer, local_data, "", false);
-    }
-
-    /// Appends with implicit-coerce insertion (Java `appendTry` 4-arg).
-    fn append_try_coerce(
-        &self,
-        writer: &mut GraphTextWriter,
-        local_data: &LocalData,
-        implicit_coerce: &str,
-        no_parenthesis: bool,
-    ) {
-        self.append_try_with(writer, local_data, implicit_coerce, no_parenthesis);
-    }
-
-    /// Full `appendTry` funnel (body in `defaults`).
-    fn append_try_with(
-        &self,
-        writer: &mut GraphTextWriter,
-        local_data: &LocalData,
-        implicit_coerce: &str,
-        no_parenthesis: bool,
-    ) {
-        defaults::append_try_with(self, writer, local_data, implicit_coerce, no_parenthesis);
-    }
-
-    /// Printing funnel (Java `toString` 4-arg).
-    fn to_string_with(
-        &self,
-        writer: &mut GraphTextWriter,
-        local_data: &LocalData,
-        implicit_coerce: &str,
-        no_parenthesis: bool,
-    ) {
-        self.append_try_with(writer, local_data, implicit_coerce, no_parenthesis);
-    }
-
-    /// Printing entry without coerce (Java `toString(writer, localData)`).
-    fn to_string_entry(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        self.to_string_with(writer, local_data, "", false);
-    }
-
-    /// Appends as Boolean (Java final `toStringBoolean`).
-    fn to_string_boolean(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        append_try::to_string_boolean(self, writer, local_data);
-    }
-
     /// Invert (Java `invert`, default wraps in `NotItem`).
     fn invert(&self, src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
         defaults::invert(self.clone_box().as_ref(), src)
@@ -391,7 +326,7 @@ pub mod helpers;
 mod needed_sources;
 pub mod simplify;
 
-pub use helpers::{append_block, append_commands, objects_value_equals, to_string_semicoloned};
+pub use helpers::objects_value_equals;
 pub use needed_sources::default_needed_sources;
 pub use simplify::{simplify_owned, simplify_something};
 pub use token_helpers::{block_tokens, commands_tokens, semicoloned_tokens};

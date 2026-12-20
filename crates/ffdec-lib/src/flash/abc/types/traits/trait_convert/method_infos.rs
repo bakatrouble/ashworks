@@ -11,7 +11,7 @@
 
 use ash_abc_core::structured::{Abc, Trait};
 
-use crate::flash::helpers::graph_text_writer::{
+use crate::flash::abc::types::traits::trait_convert::{
     TRAIT_CLASS_INITIALIZER, TRAIT_INSTANCE_INITIALIZER,
 };
 use crate::flash::search::MethodId;

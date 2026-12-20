@@ -26,10 +26,10 @@ use ash_abc_core::constant_pool::{ConstantPool, Multiname};
 use ash_abc_core::structured::{Abc, Class, Instance, Method, MethodBody, Trait};
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
+use ffdec_lib::flash::abc::types::traits::trait_convert::TRAIT_UNKNOWN;
 use ffdec_lib::flash::abc::types::traits::trait_convert::{
     class_trait_to_string, trait_get_method_infos,
 };
-use ffdec_lib::flash::helpers::graph_text_writer::TRAIT_UNKNOWN;
 use ffdec_lib::flash::search::MethodId;
 
 /// Strings: 1=pack 2=Widget 3=Object 4=void

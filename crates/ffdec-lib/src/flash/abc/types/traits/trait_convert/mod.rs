@@ -16,8 +16,17 @@ use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::{ConvertData, TraitKey};
 use crate::graph::dotted_chain::DottedChain;
 
-/// `GraphTextWriter.TRAIT_SCRIPT_INITIALIZER`.
+/// Trait instance initializer index (Java
+/// `TRAIT_INSTANCE_INITIALIZER`).
+pub const TRAIT_INSTANCE_INITIALIZER: i32 = -1;
+/// Trait class initializer index (Java
+/// `TRAIT_CLASS_INITIALIZER`).
+pub const TRAIT_CLASS_INITIALIZER: i32 = -2;
+/// Trait script initializer index (Java
+/// `TRAIT_SCRIPT_INITIALIZER`).
 pub const TRAIT_SCRIPT_INITIALIZER: i32 = -3;
+/// Trait unknown index (Java `TRAIT_UNKNOWN`).
+pub const TRAIT_UNKNOWN: i32 = -4;
 /// Metadata name skipped by `getMetaData`.
 pub const METADATA_DEFINITION: &str = "__go_to_definition_help";
 /// Metadata name skipped by `getMetaData`.

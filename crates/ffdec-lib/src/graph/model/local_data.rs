@@ -70,7 +70,7 @@ pub struct LocalData {
     pub as2_class_member_scope:
         Option<crate::flash::action::model::as2_class_member_scope::As2ClassMemberScope>,
     /// Generated namespace aliases by URI (Java
-    /// `GraphTextWriter.generatedNamespaces`, carried here as
+    /// the Java writer's generated namespaces, carried here as
     /// print context; `None` mirrors the Java null map, i.e.
     /// generation disabled).
     pub generated_namespaces: Option<HashMap<String, DottedChain>>,
@@ -109,7 +109,7 @@ impl LocalData {
     }
 
     /// Generated namespace alias for a URI, if any (Java
-    /// `GraphTextWriter.getGeneratedNamespace(String)`).
+    /// `getGeneratedNamespace(String)` (Java writer)).
     #[must_use]
     pub fn generated_namespace(&self, uri: &str) -> Option<&DottedChain> {
         self.generated_namespaces

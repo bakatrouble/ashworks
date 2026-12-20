@@ -26,7 +26,6 @@ use ffdec_lib::flash::action::profile::castlecrashers::{
 use ffdec_lib::flash::action::skip_next_action::is_skip_next_action;
 use ffdec_lib::flash::action::stage::Stage;
 use ffdec_lib::flash::action::swf4::push::PushValue;
-use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
 use ffdec_lib::flash::swf_input_stream::SwfInputStream;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::model::local_data::LocalData;
@@ -45,8 +44,7 @@ fn local_data() -> ActionLocalData {
 
 fn render(item: &dyn GraphTargetItem) -> String {
     let data = LocalData::new();
-    let mut writer = GraphTextWriter::new();
-    item.append_to(&mut writer, &data);
+    let writer = item.tokens(&data).render_as3();
     writer.as_str().to_string()
 }
 

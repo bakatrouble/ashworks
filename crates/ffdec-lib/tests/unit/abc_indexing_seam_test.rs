@@ -171,7 +171,6 @@ fn hierarchy_fixture_abc() -> Rc<Abc> {
 #[test]
 fn coerce_downcast_display_with_index() {
     use ffdec_lib::flash::abc::avm2::model::coerce_avm2_item::CoerceAvm2Item;
-    use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
     use ffdec_lib::graph::graph_target_item::GraphTargetItem;
     use ffdec_lib::graph::model::local_data::LocalData;
     use ffdec_lib::graph::type_item::TypeItem;
@@ -193,8 +192,7 @@ fn coerce_downcast_display_with_index() {
         if with_index {
             local_data.abc_index = Some(Rc::new(index.clone()));
         }
-        let mut writer = GraphTextWriter::new();
-        item.append_to(&mut writer, &local_data);
+        let writer = item.tokens(&local_data).render_as3();
         writer.as_str().to_string()
     };
     let value =

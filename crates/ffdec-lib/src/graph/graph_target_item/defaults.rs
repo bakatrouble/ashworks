@@ -12,7 +12,6 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::flash::source_generator_local_data::SourceGeneratorLocalData;
 use crate::graph::compilation_exception::CompilationException;
 use crate::graph::graph_source_item::GraphSourceItem;
@@ -64,19 +63,6 @@ fn return_type_name(item: &dyn GraphTargetItem) -> String {
                 .to_string_with(&mut HashSet::new(), None, true, true, false)
         }
         None => String::new(),
-    }
-}
-
-fn apply_append<T: GraphTargetItem + ?Sized>(
-    target: &T,
-    writer: &mut GraphTextWriter,
-    local_data: &LocalData,
-    no_parenthesis: bool,
-) {
-    if no_parenthesis {
-        target.append_no_parenthesis(writer, local_data);
-    } else {
-        target.append_to(writer, local_data);
     }
 }
 
@@ -148,49 +134,6 @@ pub(crate) fn try_with_tokens<T: GraphTargetItem + ?Sized>(
         apply_tokens(wrapped.as_ref(), local_data, no_parenthesis)
     } else {
         apply_tokens(target, local_data, no_parenthesis)
-    }
-}
-
-/// Full `appendTry` (Java GraphTargetItem.java:552-586):
-/// AS3 implicit-coerce insertion wraps the item in a
-/// `ConvertAVM2Item` when the declared target type is
-/// unrelated (numeric-family and Boolean-to-non-Function
-/// exemptions), then the optional simplify pass
-/// (`Configuration.simplifyExpressions`, shipped default
-/// false), then plain `appendTo`.
-pub(crate) fn append_try_with<T: GraphTargetItem + ?Sized>(
-    target: &T,
-    writer: &mut GraphTextWriter,
-    local_data: &LocalData,
-    implicit_coerce: &str,
-    no_parenthesis: bool,
-) {
-    let wrapped: Option<Box<dyn GraphTargetItem>> =
-        if needs_coerce(target, local_data, implicit_coerce) {
-            Some(Box::new(ConvertAvm2Item::new(
-                None,
-                None,
-                target.clone_box(),
-                Box::new(TypeItem::from_name(Some(implicit_coerce))),
-            )))
-        } else {
-            None
-        };
-    let simplified: Option<Box<dyn GraphTargetItem>> =
-        if !implicit_coerce.is_empty() && crate::flash::configuration::simplify_expressions() {
-            Some(match &wrapped {
-                Some(wrapped_item) => wrapped_item.simplify(implicit_coerce),
-                None => target.simplify(implicit_coerce),
-            })
-        } else {
-            None
-        };
-    if let Some(simplified) = &simplified {
-        apply_append(simplified.as_ref(), writer, local_data, no_parenthesis);
-    } else if let Some(wrapped) = &wrapped {
-        apply_append(wrapped.as_ref(), writer, local_data, no_parenthesis);
-    } else {
-        apply_append(target, writer, local_data, no_parenthesis);
     }
 }
 

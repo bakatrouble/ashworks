@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! GraphTextWriter plain-text funnel tests
-//! (highlight span recording was dropped with the
-//! writer migration: no production reader).
+//! Item token-tree printing funnel tests (highlight
+//! span recording was dropped with the writer
+//! migration: no production reader).
 
 use std::rc::Rc;
-
-use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
 
 #[test]
 fn not_item_boolean_elision_and_filter_coerce() {
@@ -43,8 +41,7 @@ fn not_item_boolean_elision_and_filter_coerce() {
         None,
         Box::new(NotItem::new(None, None, None, value())),
     );
-    let mut plain = GraphTextWriter::new();
-    not.append_to(&mut plain, &local_data);
+    let plain = not.tokens(&local_data).render_as3();
     assert!(
         plain.as_str().starts_with("!!"),
         "plain double negation: {plain:?}"
@@ -67,8 +64,7 @@ fn not_item_boolean_elision_and_filter_coerce() {
             "Function",
         ))),
     );
-    let mut filtered = GraphTextWriter::new();
-    filter.append_to(&mut filtered, &local_data);
+    let filtered = filter.tokens(&local_data).render_as3();
     assert!(
         filtered.as_str().contains(".(") && filtered.as_str().contains("Boolean("),
         "Function-typed filter expression Boolean-coerced: {filtered:?}"
@@ -85,8 +81,7 @@ fn local_reg_and_direct_value_record_src_data() {
 
     let local_data = LocalData::new();
     let reg = LocalRegAvm2Item::new(None, None, 3, None, None);
-    let mut writer = GraphTextWriter::new();
-    reg.append_to(&mut writer, &local_data);
+    let writer = reg.tokens(&local_data).render_as3();
     let printed = writer.as_str().to_string();
     assert_eq!(
         reg.base()
@@ -100,8 +95,7 @@ fn local_reg_and_direct_value_record_src_data() {
         number: 2,
         name: None,
     }));
-    let mut writer2 = GraphTextWriter::new();
-    direct.append_to(&mut writer2, &local_data);
+    let _writer2 = direct.tokens(&local_data).render_as3();
     let snapshot = direct.base().src_data_snapshot().expect("src-data created");
     assert_eq!(
         snapshot.reg_index, 2,

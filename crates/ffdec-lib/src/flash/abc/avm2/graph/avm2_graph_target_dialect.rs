@@ -23,7 +23,6 @@ use crate::flash::abc::avm2::model::new_object_avm2_item::NewObjectAvm2Item;
 use crate::flash::abc::avm2::model::null_avm2_item::NullAvm2Item;
 use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
 use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::false_item::FalseItem;
@@ -125,22 +124,23 @@ impl GraphTargetDialect for Avm2GraphTargetDialect {
         true
     }
 
-    fn write_temporary_declaration(
+    fn temporary_declaration_tokens(
         &self,
-        writer: &mut GraphTextWriter,
         local_data: &LocalData,
         suffix: &str,
         temp_index: i32,
         value: &dyn GraphTargetItem,
-    ) {
-        writer.append("var ");
-        writer.append("_temp");
-        writer.append(suffix);
-        writer.append("_");
-        writer.append_int(temp_index);
-        writer.append(":*");
-        writer.append(" = ");
-        value.append_try(writer, local_data);
+    ) -> crate::graph::item_tokens::ItemTokens {
+        let mut acc = crate::graph::item_tokens::ItemTokens::empty(true);
+        acc.push_literal("var ");
+        acc.push_literal("_temp");
+        acc.push_literal(suffix);
+        acc.push_literal("_");
+        acc.push_literal(&temp_index.to_string());
+        acc.push_literal(":*");
+        acc.push_literal(" = ");
+        acc = acc.concat(value.tokens_try_with(local_data, "", false));
+        acc
     }
 
     /// Copy coerce (Java `copyCoerce`,

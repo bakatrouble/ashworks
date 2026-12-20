@@ -9,7 +9,6 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use ffdec_lib::flash::base_local_data::{BaseLocalData, BaseLocalDataBase};
-use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
 use ffdec_lib::graph::graph::Graph;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::model::local_data::LocalData;
@@ -59,7 +58,6 @@ fn translate_first_pass_throws_second_pass_exception() {
 fn graph_to_string_renders_items() {
     let tree: Vec<Box<dyn GraphTargetItem>> = vec![Box::new(TrueItem::new(None, None, None))];
     let local_data = LocalData::new();
-    let mut writer = GraphTextWriter::new();
-    let rendered = Graph::graph_to_string(&tree, &mut writer, &local_data).to_string();
+    let rendered = Graph::graph_to_tokens(&tree, &local_data).render_as3();
     assert!(rendered.contains("true"), "rendered: {rendered:?}");
 }

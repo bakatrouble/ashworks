@@ -12,7 +12,7 @@ use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::is_slot_const_trait;
 use crate::flash::abc::types::assigned_value::AssignedValueIr;
 use crate::flash::abc::types::convert_data::TraitKey;
-use crate::flash::helpers::graph_text_writer::{
+use crate::flash::abc::types::traits::trait_convert::{
     TRAIT_INSTANCE_INITIALIZER, TRAIT_SCRIPT_INITIALIZER,
 };
 use crate::graph::dotted_chain::DottedChain;

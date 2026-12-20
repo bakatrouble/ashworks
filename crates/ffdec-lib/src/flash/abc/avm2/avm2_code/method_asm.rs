@@ -13,7 +13,6 @@ use crate::flash::abc::avm2::instructions::asm_render::escape_pcode_string;
 use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
 use crate::flash::abc::types::traits::trait_convert::value_kind_as_string;
 use crate::flash::ecma::number_to_string;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::flash::helpers::hilight::highlight_special_type::HighlightSpecialType;
 use crate::graph::dotted_chain::DottedChain;
 
@@ -190,17 +189,6 @@ pub fn return_type_raw(
         }
     }
     constants.multiname_get_name(index, &HashSet::new(), fully_qualified_names, false, true)
-}
-
-/// Writes the return type (Java `getReturnTypeStr`).
-pub fn write_return_type_str(
-    writer: &mut GraphTextWriter,
-    constants: &Avm2ConstantPool,
-    method: &Method,
-    fully_qualified_names: &[DottedChain],
-) {
-    let rname = return_type_raw(constants, method, fully_qualified_names);
-    writer.append(&rname);
 }
 
 /// Token-tree return type (see [`write_return_type_str`]).
@@ -383,17 +371,4 @@ pub fn param_str_tokens(
         out.append(printable_param_name(&rest_name));
     }
     crate::graph::item_tokens::ItemTokens::As3(out)
-}
-
-/// Writer wrapper over [`param_str_tokens`] (transitional).
-pub fn write_param_str(
-    writer: &mut GraphTextWriter,
-    constants: &Avm2ConstantPool,
-    abc: &Rc<Abc>,
-    method: &Method,
-    body: Option<&MethodBody>,
-    fully_qualified_names: &[DottedChain],
-) {
-    let tokens = param_str_tokens(constants, abc, method, body, fully_qualified_names);
-    writer.append(&tokens.render_as3());
 }

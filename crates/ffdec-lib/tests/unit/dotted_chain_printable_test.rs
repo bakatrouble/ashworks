@@ -24,7 +24,6 @@ fn empty_swf() -> Swf {
 
 #[test]
 fn dotted_chain_printable_forms() {
-    use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
     use ffdec_lib::graph::dotted_chain::DottedChain;
     use ffdec_lib::graph::graph_target_item::GraphTargetItem;
     use ffdec_lib::graph::model::local_data::LocalData;
@@ -53,14 +52,12 @@ fn dotted_chain_printable_forms() {
 
     // TypeItem: last part only unless fully qualified.
     let type_item = TypeItem::from_chain(DottedChain::from_parts(&["com", "9bad"]));
-    let mut writer = GraphTextWriter::new();
-    type_item.append_to(&mut writer, &LocalData::empty());
+    let writer = type_item.tokens(&LocalData::empty()).render_as3();
     assert_eq!(writer.as_str(), "§9bad§");
     let mut local_data = LocalData::empty();
     local_data
         .fully_qualified_names
         .push(DottedChain::parse_with_suffix(Some("9bad")));
-    let mut writer2 = GraphTextWriter::new();
-    type_item.append_to(&mut writer2, &local_data);
+    let writer2 = type_item.tokens(&local_data).render_as3();
     assert_eq!(writer2.as_str(), "com.§9bad§");
 }

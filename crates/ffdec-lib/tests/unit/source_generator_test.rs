@@ -12,7 +12,6 @@ use ffdec_lib::flash::abc::avm2::parser::script::namespace_item::NamespaceItem;
 use ffdec_lib::flash::base_local_data::BaseLocalData;
 use ffdec_lib::flash::final_process_local_data::FinalProcessLocalData;
 use ffdec_lib::flash::helpers::code_formatting::CodeFormatting;
-use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
 use ffdec_lib::flash::source_generator_local_data::SourceGeneratorLocalData;
 use ffdec_lib::graph::compilation_exception::CompilationException;
 use ffdec_lib::graph::dotted_chain::DottedChain;
@@ -268,9 +267,8 @@ fn namespace_item_core() {
 #[test]
 fn parenthesis_item_prints_and_delegates() {
     let item = ParenthesisItem::new(None, None, None, Box::new(TrueItem::new(None, None, None)));
-    let mut writer = GraphTextWriter::new();
-    item.append_to(&mut writer, &LocalData::empty());
-    assert_eq!(writer.into_string(), "(true)");
+    let writer = item.tokens(&LocalData::empty()).render_as3();
+    assert_eq!(writer.clone(), "(true)");
     assert!(item.has_return_value());
 
     let mut ld = local_data();

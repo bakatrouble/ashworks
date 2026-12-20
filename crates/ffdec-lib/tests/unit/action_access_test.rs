@@ -13,7 +13,6 @@ use ffdec_lib::flash::action::model::{
     StoreRegisterActionItem, is_set_type_action_item,
 };
 use ffdec_lib::flash::action::swf4::push::{PushValue, RegisterNumber};
-use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::graph::simple_value::SimpleValue;
@@ -23,8 +22,7 @@ fn render(item: &dyn GraphTargetItem) -> String {
 }
 
 fn render_with(item: &dyn GraphTargetItem, local_data: &LocalData) -> String {
-    let mut writer = GraphTextWriter::new();
-    item.append_to(&mut writer, local_data);
+    let writer = item.tokens(local_data).render_as3();
     writer.as_str().to_string()
 }
 

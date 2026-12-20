@@ -1,13 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Port of `AVM2Code.toGraphTargetItems` (graph
-//! translation entry plus trait-initializer
-//! promotion). Cutover: the legacy
-//! graph list converts to the structured IR right
-//! after `translateViaGraph`, the IR final passes
-//! run, and the post-processing tail (promotion,
-//! trims, script/class finish, declaration
-//! injection + type unification) operates on IR
-//! statements (`to_graph_ir_*` / `inject_ir` ports).
+//! Port of `AVM2Code.toGraphTargetItems`: graph
+//! translation entry plus trait-initializer promotion.
+//! Cutover: the legacy graph list converts to IR right
+//! after `translateViaGraph` (see `to_graph_ir_*`).
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -22,7 +17,9 @@ use crate::flash::abc::avm2::graph::avm2_graph::translate_via_graph;
 use crate::flash::abc::avm2::instructions::ins_behavior::multiname_to_type::multiname_to_type;
 use crate::flash::abc::avm2::model::avm2_item::local_reg_name;
 use crate::flash::abc::types::convert_data::ConvertData;
-use crate::flash::helpers::graph_text_writer::{TRAIT_CLASS_INITIALIZER, TRAIT_SCRIPT_INITIALIZER};
+use crate::flash::abc::types::traits::trait_convert::{
+    TRAIT_CLASS_INITIALIZER, TRAIT_SCRIPT_INITIALIZER,
+};
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::local_data::LocalData;

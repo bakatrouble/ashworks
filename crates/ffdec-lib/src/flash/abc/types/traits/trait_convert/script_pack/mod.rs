@@ -118,7 +118,7 @@ impl ScriptPack {
             return;
         };
         method_infos.push(crate::flash::search::MethodId::new(
-            crate::flash::helpers::graph_text_writer::TRAIT_SCRIPT_INITIALIZER,
+            crate::flash::abc::types::traits::trait_convert::TRAIT_SCRIPT_INITIALIZER,
             -1,
             i32::try_from(script.init_method).unwrap_or(i32::MAX),
         ));
@@ -129,7 +129,7 @@ impl ScriptPack {
             super::method_infos::trait_get_method_infos(
                 &self.abc,
                 trait_,
-                crate::flash::helpers::graph_text_writer::TRAIT_UNKNOWN,
+                crate::flash::abc::types::traits::trait_convert::TRAIT_UNKNOWN,
                 -1,
                 method_infos,
             );

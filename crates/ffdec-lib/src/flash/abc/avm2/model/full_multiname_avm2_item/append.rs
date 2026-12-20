@@ -224,7 +224,7 @@ impl FullMultinameAvm2Item {
 }
 
 /// Generated namespace for a multiname (Java
-/// `GraphTextWriter.getGeneratedNamespace(Multiname,
+/// `getGeneratedNamespace(Multiname,
 /// constants)`).
 fn generated_namespace_for_multiname(
     local_data: &LocalData,

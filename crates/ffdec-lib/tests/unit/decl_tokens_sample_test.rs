@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Declaration-token dual-run over every script pack
-//! in the sample SWF: old GraphTextWriter script pack output vs
+//! in the sample SWF: old script pack output vs
 //! genco-as3 `decl_tokens` output, whitespace-normalized
 //! (string literal contents preserved).
 

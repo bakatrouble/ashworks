@@ -11,7 +11,6 @@ use ash_abc_core::structured::{Abc, Class, Instance, Method, Trait};
 use ffdec_lib::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use ffdec_lib::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use ffdec_lib::flash::abc::avm2::instructions::ins_behavior::{InsTranslateCtx, behavior_for};
-use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::graph::scope_stack::ScopeStack;
@@ -112,8 +111,7 @@ pub fn make_local_data(abc_rc: &Rc<Abc>) -> LocalData {
 }
 
 pub fn render(item: &dyn GraphTargetItem, local_data: &LocalData) -> String {
-    let mut writer = GraphTextWriter::new();
-    item.append_to(&mut writer, local_data);
+    let writer = item.tokens(local_data).render_as3();
     writer.as_str().to_string()
 }
 

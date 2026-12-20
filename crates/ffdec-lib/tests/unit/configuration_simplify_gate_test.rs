@@ -20,7 +20,6 @@ use ffdec_lib::flash::abc::avm2::instructions::avm2_instructions;
 use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::operations::add_avm2_item::AddAvm2Item;
 use ffdec_lib::flash::configuration::{set_simplify_expressions, simplify_expressions};
-use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::model::local_data::LocalData;
 
@@ -133,13 +132,15 @@ fn append_try_simplify_branch_is_gated() {
     let add = AddAvm2Item::new(None, None, int_item(1), int_item(2));
 
     set_simplify_expressions(false);
-    let mut writer = GraphTextWriter::new();
-    add.append_try_coerce(&mut writer, &local_data, "int", false);
+    let writer = add
+        .tokens_try_coerce(&local_data, "int", false)
+        .render_as3();
     assert_eq!(writer.as_str(), "1 + 2");
 
     set_simplify_expressions(true);
-    let mut writer = GraphTextWriter::new();
-    add.append_try_coerce(&mut writer, &local_data, "int", false);
+    let writer = add
+        .tokens_try_coerce(&local_data, "int", false)
+        .render_as3();
     assert_eq!(writer.as_str(), "3");
     set_simplify_expressions(false);
 }
