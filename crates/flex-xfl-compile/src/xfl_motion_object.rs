@@ -176,8 +176,7 @@ pub(crate) fn validate_motion_object_span(layer: &Layer, frame: &Frame) -> Optio
         return None;
     }
     // Nonzero transform-point pct admits only with
-    // absent/constant linear channels (follow-up
-    // 89): inert-at-publish and pivot-about-point
+    // absent/constant linear channels : inert-at-publish and pivot-about-point
     // models coincide when L(t) is constant.
     let pct_nonzero =
         settings.xform_pt_x_offset_pct.abs() > 0.0 || settings.xform_pt_y_offset_pct.abs() > 0.0;
@@ -312,7 +311,7 @@ pub(crate) fn motion_object_element<'x>(
     if !fps.is_finite() || fps <= 0.0 || frame.duration == 0 {
         return None;
     }
-    // Reflected starts admit (follow-up 90): parts_of
+    // Reflected starts admit: parts_of
     // folds det<0 into sy<0, and authored Scale_Y
     // percents are signed in the FFDec write form.
     let base = parts_of(&element.matrix.unwrap_or_default())?;

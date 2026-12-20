@@ -1,4 +1,4 @@
-//! MP3 stream envelope pins (follow-up 80): envelopes
+//! MP3 stream envelope pins: envelopes
 //! decode, bake, and re-encode via the workspace encoder;
 //! round-trip probes decode the emitted blocks back with
 //! nanomp3 and assert gain, seek/head priming seating,
@@ -158,11 +158,11 @@ fn mp3_stream_envelope_mono_mpeg2_reencodes() {
 
 #[test]
 fn mp3_stream_envelope_format_change_gates() {
-    // FU80 permanent gate: mid-stream rate/channel changes
+    // permanent gate: mid-stream rate/channel changes
     // gate on the envelope route (decode/bake/re-encode
     // needs one declared-rate PCM domain; no reference
-    // decode-domain semantics exist — see the FU80 note in
-    // docs/workflow/xfl-compilation.md). Fixtures are
+    // decode-domain semantics exist — see the note in
+    //). Fixtures are
     // frame-verified mixed-format splices.
     let seg1 = mp3_tone(44100, true, 22050, 440.0, 12000.0);
     let rate_splice = mp3_splice(&seg1, &mp3_tone(22050, true, 11025, 440.0, 12000.0));

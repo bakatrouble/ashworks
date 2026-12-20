@@ -3,7 +3,7 @@
     reason = "XFL px/twips conversions round before casting; canvas-bounded values"
 )]
 //! Shared placement helpers for XFL sprite/button lowering,
-//! plus multi-shape merge construction (slice J).
+//! plus multi-shape merge construction.
 
 use crate::xfl::shape_payload;
 use crate::xfl_sprite::Lowerer;
@@ -68,7 +68,7 @@ pub(crate) struct Placement<'a> {
     pub(crate) color_transform: Option<swf::ColorTransform>,
     pub(crate) name: Option<&'a str>,
     pub(crate) filters: Option<Vec<swf::Filter>>,
-    /// Mask clip depth (slice M): set on the mask shape's own
+    /// Mask clip depth: set on the mask shape's own
     /// placement, clipping placements at depths (depth, clip].
     pub(crate) clip_depth: Option<u16>,
     /// XFL `blendMode` for values with a SWF byte (see

@@ -1,4 +1,4 @@
-//! BevelFilter lowering tests (FLEX-64 follow-up 27):
+//! BevelFilter lowering tests:
 //! FFDec `convertFilter` attr table; defaults triangulated
 //! from FFDec's BEVELFILTER record defaults + Phoenix's
 //! Filter struct (blur 5, angle 45, distance 5, strength 1,

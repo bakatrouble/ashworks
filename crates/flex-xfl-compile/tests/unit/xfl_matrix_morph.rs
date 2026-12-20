@@ -1,4 +1,4 @@
-//! Shape-matrix morph tests (FLEX-64 follow-up 19): pairing
+//! Shape-matrix morph tests: pairing
 //! happens in local space; points lerp in document space and
 //! map back through the start matrix (Phoenix
 //! `morphedShape`). Singular matrices gate.

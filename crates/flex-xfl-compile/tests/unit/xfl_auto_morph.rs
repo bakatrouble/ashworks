@@ -1,4 +1,4 @@
-//! Unhinted automatic morph tests (FLEX-64 follow-up 18):
+//! Unhinted automatic morph tests:
 //! differing-structure shape tweens without hints route
 //! through Phoenix's automatic pairing (leftmost anchor +
 //! centered-cost offset search, leftover grouping). Expected
@@ -157,7 +157,7 @@ fn unhinted_differing_vertex_counts_morph_automatically() {
 fn unhinted_cost_search_offset_is_not_an_anchor() {
     // Different-size contours (800x800 -> 1200x800 with split
     // top): the centered-cost search selects off_b=1/48 (not a
-    // B anchor fraction), as in the slice-17 leftover case.
+    // B anchor fraction), as in the leftover case.
     // Mid anchors by fraction with off_b=1/48:
     // f=0 (600,600)/(1083,600)->(842,600);
     // f=.25 (1400,600)/(2083,600)->(1742,600);
@@ -308,8 +308,7 @@ fn unhinted_automatic_retained_gates() {
     let mut undecodable = split_end(square("#FF0000"));
     undecodable.edges[0].decodable = false;
     let undecodable = auto_morpher(square("#FF0000"), undecodable);
-    // Differing-structure groups morph (FLEX-64 follow-up 20
-    // Part B; see xfl_hint_group tests) — not a retained gate.
+    // Differing-structure groups morph (// Part B; see xfl_hint_group tests) — not a retained gate.
     for symbol in [moved, undecodable] {
         let symbols = vec![symbol];
         let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);

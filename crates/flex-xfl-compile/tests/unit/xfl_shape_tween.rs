@@ -3,7 +3,7 @@
     clippy::cast_precision_loss,
     reason = "test expectations round before casting; authored coords are small"
 )]
-//! Shape-tween lowering tests (FLEX-64 follow-up 13): identical-
+//! Shape-tween lowering tests: identical-
 //! structure shape spans morph per frame (linear point lerp
 //! under the shared eased progress); structure mismatches,
 //! style/matrix changes and hinted spans gate. Expected bounds

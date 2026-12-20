@@ -1,4 +1,4 @@
-//! XFL gradient fill lowering tests (slice M): paired
+//! XFL gradient fill lowering tests: paired
 //! CellRenderer/BreastExpPlus datapoints pinned (matrix tx/ty
 //! px->twips, ratio/alpha bytes, version rule).
 

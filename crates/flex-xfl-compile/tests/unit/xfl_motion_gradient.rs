@@ -1,5 +1,5 @@
 //! Motion-object Bevel/Gradient filter curve pins
-//! (follow-ups 86-87): numeric + packed/gradient goldens.
+//! : numeric + packed/gradient goldens.
 
 use super::xfl_motion_object::{linear_prop, motion_object, mover_with};
 

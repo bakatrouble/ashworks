@@ -1,4 +1,4 @@
-//! Filter placement tests (slice E): drop-shadow encoding,
+//! Filter placement tests: drop-shadow encoding,
 //! PlaceObject3 selection and span-delta filter omission.
 
 use super::xfl::{
@@ -371,7 +371,7 @@ fn blend_values_without_swf_byte_gate() {
 #[test]
 fn unknown_filter_kind_gates() {
     // Generic unknown kinds and the two unevidenced
-    // families (follow-up 74 inventory: no authored
+    // families (inventory: no authored
     // XFL vocabulary in the pinned XSD or FFDec XFL
     // export; DisplacementMapFilter additionally has
     // no swf Filter variant) all gate loudly.

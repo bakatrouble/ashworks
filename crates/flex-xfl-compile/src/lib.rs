@@ -1,5 +1,5 @@
 //! `flex-xfl-compile`: the XFL -> SWF compiler (moved out of
-//! `flex-media`, FLEX-286): document/timeline lowering, shape, text,
+//! `flex-media`): document/timeline lowering, shape, text,
 //! tween, filter, sound and registration lowering over the
 //! `flex-xfl` model. Transcoders (fonts, images, audio, SVG/FXG)
 //! live in `flex-media` and are consumed here (`flex_media::font`,

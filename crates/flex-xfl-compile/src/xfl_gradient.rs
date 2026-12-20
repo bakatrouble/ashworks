@@ -4,7 +4,7 @@
     clippy::cast_sign_loss,
     reason = "gradient ratios/alphas are 0..1 fractions rounded to bytes; matrices canvas-bounded like shape matrices"
 )]
-//! XFL gradient paint → SWF `FillStyle` conversion (slice M).
+//! XFL gradient paint → SWF `FillStyle` conversion.
 //!
 //! The gradient matrix carries the XFL `<Matrix>` linear part as-is
 //! with tx/ty converted px→twips (×20, half-up — the shape-matrix

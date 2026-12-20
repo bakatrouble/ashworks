@@ -4,7 +4,7 @@
     reason = "filter byte fields round before casting; canvas-bounded values"
 )]
 //! Element filter lowering (`<filters>` -> SWF filters):
-//! drop shadow (slice-4 paired defaults), glow/blur and
+//! drop shadow (paired defaults), glow/blur and
 //! bevel (Animate paired defaults). Unknown kinds gate.
 
 /// Pass count from an authored `quality` (rounded, clamped

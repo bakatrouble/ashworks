@@ -1,4 +1,4 @@
-//! Style interpolation in morphs (FLEX-64 follow-up 21):
+//! Style interpolation in morphs:
 //! emission is per-frame synthetic shapes (styles cloned
 //! from the start keyframe today), so differing SOLID fill /
 //! stroke-paint colors and stroke weights lerp at synthetic

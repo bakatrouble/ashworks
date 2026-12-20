@@ -178,7 +178,7 @@ fn declining_generator_gates() {
 
 #[test]
 fn tweened_scripted_document_invokes_once() {
-    // Boundary follow-up (was the document-side Tweened-wall
+    // Boundary case (was the document-side Tweened-wall
     // pin): scripted+tweened documents now invoke the
     // generator exactly once (frame scripts are orthogonal
     // to tween interpolation); this fixture's motion span

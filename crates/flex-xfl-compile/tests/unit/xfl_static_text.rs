@@ -2,7 +2,7 @@
     clippy::cast_possible_truncation,
     reason = "test expectations round before casting; tag metrics are small"
 )]
-//! Static-text lowering tests (FLEX-64 follow-up 11): static text
+//! Static-text lowering tests: static text
 //! publishes as embedded-glyph `DefineText2` (per-run records),
 //! while dynamic text stays `DefineEditText` (covered in
 //! `xfl_text`). Unresolved faces, justify, missing glyphs and

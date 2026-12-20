@@ -1,5 +1,4 @@
-//! Matrix decomposition for tween interpolation: slice-13
-//! single-theta fast path (orthogonal, det>0) kept
+//! Matrix decomposition for tween interpolation: //! single-theta fast path (orthogonal, det>0) kept
 //! bit-identical, Phoenix two-skew parts for other
 //! invertible keys, and authored rotation direction/times
 //! (`motionTweenRotate`/`motionTweenRotateTimes`).

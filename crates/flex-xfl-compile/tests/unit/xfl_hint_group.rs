@@ -1,4 +1,4 @@
-//! Hinted group morph tests (FLEX-64 follow-up 20 Part B):
+//! Hinted group morph tests (Part B):
 //! group children morph indexwise through the existing
 //! hinted/automatic paths, hints snapped in document space
 //! through each child's own matrix (group matrix dropped at
@@ -237,7 +237,7 @@ fn automatic_group_morph_pairs_children_indexwise() {
         ),
         (500, 0, 3050, 2150)
     );
-    // Same local outlines as the slice-18 cost-search case:
+    // Same local outlines as the cost-search case:
     // off_b=1/48. Document anchors: f=0 (1533,950);
     // f=.2792 (3050,997); f=.4792 (3050,2117).
     assert!(

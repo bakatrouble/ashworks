@@ -3,7 +3,7 @@
     clippy::cast_precision_loss,
     reason = "test expectations round before casting; span/frame counts are tiny"
 )]
-//! Motion-tween lowering tests (FLEX-64 follow-up 12): classic
+//! Motion-tween lowering tests: classic
 //! `tweenType="motion"` spans on symbol instances interpolate
 //! decomposed matrix + color under shared progress
 //! `p = t - (acceleration/100)*t*(1-t)`, shortest-path rotation

@@ -2,7 +2,7 @@
     clippy::cast_possible_truncation,
     reason = "XFL px/twips conversions round before casting; canvas-bounded values"
 )]
-//! Dynamic text-element lowering for the XFL `Lowerer` (slice D):
+//! Dynamic text-element lowering for the XFL `Lowerer`:
 //! generic- and named-device-face dynamic text -> empty
 //! device-font `DefineFont2`+`DefineEditText` (player
 //! substitution by authored name; named bold/italic runs

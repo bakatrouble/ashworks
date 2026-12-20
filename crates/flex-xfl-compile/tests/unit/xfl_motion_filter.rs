@@ -1,4 +1,4 @@
-//! Motion-object filter curve pins (follow-ups 83-84): Blur/Glow evaluated channels.
+//! Motion-object filter curve pins : Blur/Glow evaluated channels.
 
 use super::xfl_motion_object::{linear_prop, motion_object, mover_with};
 use super::xfl_tween::placements_by_frame;

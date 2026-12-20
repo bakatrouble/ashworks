@@ -1,5 +1,4 @@
-//! Skew/reflection matrix interpolation (FLEX-64 follow-up
-//! 23): matrices outside the slice-13 single-theta fast path
+//! Skew/reflection matrix interpolation :  matrices outside the single-theta fast path
 //! (orthogonal, det>0) blend via Phoenix's two-skew Auto
 //! decomposition (`transform_blend.cpp` takeApart/putTogether:
 //! reflection folds into negative scaleY, skews blend

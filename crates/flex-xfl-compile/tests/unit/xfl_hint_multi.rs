@@ -2,7 +2,7 @@
     clippy::cast_possible_truncation,
     reason = "test expectations round before casting; authored coords are small"
 )]
-//! Multi-contour hinted-morph tests (FLEX-64 follow-ups 16-17):
+//! Multi-contour hinted-morph tests :
 //! bijective hint pairing, Phoenix leftover pairing by
 //! fill/winding groups, and grow/shrink-from-middle extras.
 
@@ -31,7 +31,7 @@ fn shape_bounds(lowerer: &flex_xfl_compile::Lowerer<'_>) -> Vec<swf::Rectangle<s
         .collect()
 }
 
-// --- Multi-contour hinted morphs (follow-up 16) ---
+// --- Multi-contour hinted morphs ---
 
 fn contour_edge(points: &[Pt], fill0: u16, fill1: u16) -> ShapeEdge {
     let mut segments = vec![EdgeSegment::MoveTo(points[0].0, points[0].1)];

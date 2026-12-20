@@ -1,4 +1,4 @@
-//! DOMShape merge construction (slice J) and the held-shape
+//! DOMShape merge construction and the held-shape
 //! record, extracted from `xfl_place` for the layout line cap.
 
 /// One shape held from a frame walk until the frame finishes.
@@ -20,7 +20,7 @@ pub(crate) struct FrameShape {
     pub lowered: swf::Shape,
     pub payload: Vec<u8>,
     pub reserved: Option<(u16, usize)>,
-    /// Mask/masked-layer shapes never merge (slice M: paired
+    /// Mask/masked-layer shapes never merge (: paired
     /// mask shapes stay separate DefineShapes).
     pub no_merge: bool,
 }
@@ -38,7 +38,7 @@ fn union_rect(
     }
 }
 
-/// Merge lowered shapes into one publish shape (slice J pins:
+/// Merge lowered shapes into one publish shape (pins:
 /// FinishesCounter, thumbIcon): first styles lead, each later
 /// shape follows a new-styles marker (move (0,0), slots reset 0)
 /// with its full tables; bounds union; version at least 2.

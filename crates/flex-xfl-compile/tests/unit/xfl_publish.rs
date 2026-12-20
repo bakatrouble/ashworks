@@ -1,4 +1,4 @@
-//! Publish-settings lowering tests (FLEX-64 follow-up 14):
+//! Publish-settings lowering tests:
 //! the active profile's JPEG `Quality` becomes the default for
 //! bitmaps without a per-item quality; authored settings whose
 //! byte effect has no owner here (`OverrideSounds`, SWF
@@ -275,7 +275,7 @@ fn publish_header_options_gate_malformed() {
 
 #[test]
 fn document_class_mismatch_gates_scripted_before_generation() {
-    // Root-override disposition (follow-up 45 inventory):
+    // Root-override disposition (inventory):
     // a mismatched authored DocumentClass gates in
     // publish_gate BEFORE the timeline generator runs, so
     // no authored-class merging is ever attempted; the

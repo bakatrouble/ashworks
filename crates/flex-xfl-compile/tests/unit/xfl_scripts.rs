@@ -1,5 +1,5 @@
 //! Frame-script surfacing tests (`Lowerer::symbol_frame_scripts`):
-//! read-only `Frame.script` exposure for the compiler lane's
+//! read-only `Frame.script` exposure for the compiler's
 //! timeline-class generation; sprite gating unchanged.
 
 use super::xfl::{

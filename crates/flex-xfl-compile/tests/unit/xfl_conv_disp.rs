@@ -1,4 +1,4 @@
-//! Convolution/DisplacementMap gate pins (FLEX-64 follow-ups
+//! Convolution/DisplacementMap gate pins (follow-ups
 //! 30 + 51): neither kind has an authored XFL encoding in
 //! any pinned source — FFDec `convertFilter` branches are
 //! exactly DropShadow/Blur/Glow/Bevel/GradientGlow/

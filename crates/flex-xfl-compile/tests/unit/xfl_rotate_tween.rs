@@ -1,5 +1,4 @@
-//! Directed rotation in classic tweens (FLEX-64 follow-up
-//! 25): `motionTweenRotate` clockwise/counter-clockwise
+//! Directed rotation in classic tweens :  `motionTweenRotate` clockwise/counter-clockwise
 //! (Adobe JSFL spellings) with `motionTweenRotateTimes`
 //! extra turns interpolate along the authored direction
 //! (Phoenix `blendAngle`: directed delta normalized into

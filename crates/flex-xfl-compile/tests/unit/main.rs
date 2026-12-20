@@ -1,5 +1,5 @@
 //! Unit tests for `flex-xfl-compile` (public API only; see `src/` for the code;
-//! moved from `flex-media` tests in FLEX-286).
+//! moved from `flex-media` tests).
 
 #![expect(
     clippy::unwrap_used,

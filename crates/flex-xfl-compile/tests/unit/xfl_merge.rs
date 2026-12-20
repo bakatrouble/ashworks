@@ -1,4 +1,4 @@
-//! DOMShape merge tests (slice J): shapes active in one frame
+//! DOMShape merge tests: shapes active in one frame
 //! publish as one merged `DefineShape` at the last shape's depth.
 
 use super::xfl::{

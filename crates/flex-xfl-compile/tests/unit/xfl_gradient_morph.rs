@@ -1,5 +1,5 @@
-//! Gradient stop/transform interpolation in morphs
-//! (FLEX-64 follow-up 22): equal-kind gradients with equal
+//! Gradient stop/transform interpolation in morphs:
+//! equal-kind gradients with equal
 //! stop counts blend per Phoenix `blendFillContents` +
 //! `blendEntries` + decomposed `blendTransforms` (Auto);
 //! None defaults follow gradient lowering. Spread/interp
@@ -182,7 +182,7 @@ fn linear_gradient_stops_and_matrix_blend() {
 fn radial_focal_and_rotation_matrix_blend() {
     // Focal: None (plain radial) blends as 0.0 -> 0.5: mid
     // focal 0.25 -> Fixed8 byte 64/256. Rotation 0 -> 180deg:
-    // mid theta -90deg (the slice-13 angle_delta tie-break
+    // mid theta -90deg (the angle_delta tie-break
     // wraps +pi to -pi): a=d=0, b=-1, c=1 raw.
     let radial = |focal: Option<f64>, matrix: Option<Matrix2d>, c0: &str, c1: &str| {
         FillKind::RadialGradient {

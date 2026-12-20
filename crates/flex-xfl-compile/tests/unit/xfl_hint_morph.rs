@@ -1,4 +1,4 @@
-//! Hinted shape-tween tests (FLEX-64 follow-up 15): hints pin
+//! Hinted shape-tween tests: hints pin
 //! arc-length fraction knots (Phoenix `pairSegment` rule);
 //! outlines resample at the union of both sides' anchors plus
 //! knots per hint span, then lerp paired parts. Expected
@@ -158,12 +158,12 @@ fn mismatched_and_off_outline_hints_gate() {
         assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
     }
     // Differing structures without hints morph via automatic
-    // pairing (follow-up 18, see `xfl_auto_morph`).
+    // pairing (see `xfl_auto_morph`).
 }
 
 #[test]
 fn folded_vertex_hint_snaps_to_vertex_not_neighbor_branch() {
-    // Boundary follow-up: authored hints sit exactly on
+    // Boundary case: authored hints sit exactly on
     // outline vertices (FFDec emits curve-start points,
     // MorphShapeTween.java:365). The end outline folds back
     // in a 2-twip-wide hairpin, so the folded vertex

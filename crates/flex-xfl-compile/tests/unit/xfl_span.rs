@@ -1,4 +1,4 @@
-//! Span padding / frame-label tests (slice F): empty leading
+//! Span padding / frame-label tests: empty leading
 //! and trailing frames emit one ShowFrame each (frameCount is
 //! the padded total, no removes for never-placed depths), and
 //! frame labels emit after removes, before placements.

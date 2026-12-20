@@ -105,7 +105,7 @@ fn ordinary_symbol_same_timeline_still_lowers() {
 
 #[test]
 fn component_definition_with_params_still_gates() {
-    // Parse-and-preserve landed (follow-up 78): the
+    // Parse-and-preserve landed: the
     // typed payload rides the symbol, but lowering
     // still gates whole-symbol (no class-binding /
     // initializer owner).

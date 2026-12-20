@@ -133,7 +133,7 @@ impl<'a> Lowerer<'a> {
         }
         let mut sounds_by_frame = self.prepare_sounds(&timeline.layers, &layers)?;
         let labels = crate::xfl_mask::frame_labels(&layers)?;
-        // Depth/clip planning (slice M mask model in
+        // Depth/clip planning (mask model in
         // `xfl_mask`); slot keys use bottom-up positions.
         let plan = crate::xfl_mask::plan_depths(&flat, total_frames)?;
         let bottom_up = &plan.bottom_up;
@@ -293,7 +293,7 @@ impl<'a> Lowerer<'a> {
             // Primitives arrive with a synthesized shape interior
             // (flex-xfl primitive synthesis) and place identically.
             ElementKind::Shape | ElementKind::Primitive => {
-                // Held until frame end (merged then, slice J); first reserves its char id now.
+                // Held until frame end (merged then); first reserves its char id now.
                 let interior = element.shape.as_deref()?;
                 let lowered = self.lower_shape_resolved(interior, true)?;
                 let payload = shape_payload(&lowered)?;

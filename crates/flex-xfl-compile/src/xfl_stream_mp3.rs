@@ -33,10 +33,9 @@ pub(crate) struct EncodedEnvelope {
 /// out_s)`, replicate per `loops` across the span's ideal
 /// total (mirroring the PCM route), bake the envelope,
 /// and re-encode CBR. `None` gates (unsupported shape:
-/// format change mid-stream — permanent FU80 gate, no
-/// reference decode-domain semantics; see the FU80
-/// format-change disposition in
-/// `docs/workflow/xfl-compilation.md` — non-Layer-III,
+/// format change mid-stream — permanent gate, no
+/// reference decode-domain semantics; see the /// format-change disposition in
+///  — non-Layer-III,
 /// channel or rate mismatch, invalid envelope, encoder
 /// failure).
 #[expect(

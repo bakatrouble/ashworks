@@ -67,7 +67,7 @@ pub(super) fn mp3_tone(
 
 /// Frame-accurate splice of two encoded MP3s: seg1 bytes
 /// plus seg2 frames past its Info/Xing tag (format-changing
-/// fixture for the FU80 pins).
+/// fixture for the pins).
 pub(super) fn mp3_splice(seg1: &[u8], seg2: &[u8]) -> Vec<u8> {
     let mut out = seg1.to_vec();
     for frame in nanomp3::frames(seg2).skip(1) {
@@ -217,7 +217,7 @@ fn mp3_dat_lowers_define_sound() {
 
 #[test]
 fn mp3_format_change_event_embeds_first_frame_rate() {
-    // Java-parity contrast for the FU80 stream gate: the
+    // Java-parity contrast for the stream gate: the
     // event route embeds a rate-changing payload verbatim
     // (first-frame rate/type, SoundTranscoder); bin-SDK
     // mxmlc accepts the same splice (rate=3, 38016 samples).

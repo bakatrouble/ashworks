@@ -1,5 +1,5 @@
-//! Motion-object filter curve evaluation
-//! (follow-up 84): Glow/DropShadow/Blur numeric +
+//! Motion-object filter curve evaluation:
+//! Glow/DropShadow/Blur numeric +
 //! packed-color channels into the placed clone's
 //! filter entries (FFDec FilterTweenDetector).
 

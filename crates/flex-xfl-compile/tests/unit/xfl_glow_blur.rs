@@ -1,4 +1,4 @@
-//! Glow/Blur filter lowering tests (FLEX-64 follow-up 26):
+//! Glow/Blur filter lowering tests:
 //! typed parse from FFDec's XFL mapping; absent-attr defaults
 //! are Animate's paired-export ones (blur 5, quality 1,
 //! strength 1, glow color red — fileformats.org schema /

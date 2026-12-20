@@ -1,4 +1,4 @@
-//! Motion-object reflection pins (follow-up 90):
+//! Motion-object reflection pins:
 //! signed `Scale_Y` evaluates through the
 //! reflection folding in `parts_of` (FFDec
 //! `ClassicTweenDetector.java:330` sy sign = det

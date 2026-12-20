@@ -5,7 +5,7 @@
 //! `timeline_classes()` on success, and every other path gates
 //! exactly as before (no generator, generator declines,
 //! scriptless twin never calls). Scripted+tweened timelines
-//! lower through the seam (boundary follow-up): frame
+//! lower through the seam (boundary case): frame
 //! scripts are frame-entry hooks, orthogonal to tween
 //! interpolation.
 
@@ -133,7 +133,7 @@ fn scriptless_twin_never_calls_generator() {
 
 #[test]
 fn scripted_tweened_symbol_lowers_and_records() {
-    // Boundary follow-up (was the sparkle double-gate pin):
+    // Boundary case (was the sparkle double-gate pin):
     // a motion span plus a frame script on the span-start
     // frame lowers through the seam — generator invoked
     // exactly once, class recorded, and the span still

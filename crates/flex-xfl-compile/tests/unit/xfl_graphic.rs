@@ -185,8 +185,7 @@ fn graphic_loop_default_plain_placement_unchanged() {
 #[test]
 fn graphic_loop_unevidenced_forms_gate() {
     // Reverse/ping-pong modes and lastFrame range attrs
-    // have no in-tree authored evidence (follow-up 54
-    // inventory): the pinned XSD loop enumeration is
+    // have no in-tree authored evidence (// inventory): the pinned XSD loop enumeration is
     // exactly loop/play once/single frame with firstFrame
     // only (no lastFrame attribute), FFDec export emits
     // only loop/single frame + firstFrame, and FFDec has

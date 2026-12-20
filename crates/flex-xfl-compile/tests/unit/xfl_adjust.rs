@@ -1,5 +1,4 @@
-//! AdjustColorFilter lowering tests (FLEX-64 follow-up
-//! 29): brightness/contrast/saturation/hue integers map to
+//! AdjustColorFilter lowering tests :  brightness/contrast/saturation/hue integers map to
 //! a color matrix via FFDec's ColorMatrixConvertor formula
 //! (Hue*Saturation*Contrast*Brightness, 101-entry contrast
 //! table). Expectations hand-derived from that formula;

@@ -1,5 +1,4 @@
-//! Lesser-style and underline pins (FLEX-64 follow-up
-//! 67): multi-run wraps are absolute per the TLF HTML
+//! Lesser-style and underline pins :  multi-run wraps are absolute per the TLF HTML
 //! exporter (`exportSpanFormat`: every bold span nests
 //! `<B>`, italic `<I>`, underline `<U>`, FONT outermost),
 //! matching player span resolution (HTML fields default
@@ -208,7 +207,7 @@ fn tlf_readselect_flags_match_classic_dynamic() {
     // lowers to the identical flag tuple as the classic
     // dynamic equivalent (DOMDynamicText lineType/
     // variableName/maxCharacters) — TLF knob mapping
-    // is identity. (readWrite gated per follow-up 69:
+    // is identity. (readWrite gated per:
     // no editable-input classic equivalent landed.)
     let tlf_element = tlf_parsed_element(
         "dyn-rw",
@@ -368,7 +367,7 @@ fn tlf_static_link_gates() {
 
 #[test]
 fn static_tab_char_gates() {
-    // Landed-layout probe (follow-up 76): a literal tab
+    // Landed-layout probe: a literal tab
     // char in classic static text gates at glyph
     // coverage (no tab glyph path exists); recorded as
     // the durable pin for the tab inventory-close.

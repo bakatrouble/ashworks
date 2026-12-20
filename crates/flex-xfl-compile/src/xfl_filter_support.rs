@@ -1,10 +1,9 @@
-//! Motion-object filter-curve support gate
-//! (follow-ups 83-87): one filter family per span
+//! Motion-object filter-curve support: one filter family per span
 //! with landed channels only.
 
 use flex_xfl::{Frame, MotionObject};
 
-/// Landed filter curve channels (follow-ups 83-87).
+/// Landed filter curve channels.
 const ALLOWED: [&str; 35] = [
     "Blur_BlurX",
     "Blur_BlurY",

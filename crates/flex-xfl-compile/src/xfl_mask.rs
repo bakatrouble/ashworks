@@ -1,4 +1,4 @@
-//! XFL mask-layer depth planning (slice M).
+//! XFL mask-layer depth planning.
 //!
 //! The mask shape places at depth 1 with `clip_depth` set to the
 //! last masked depth + 2 (4 for one masked layer, 6 for two);

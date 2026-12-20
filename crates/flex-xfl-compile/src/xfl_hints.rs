@@ -327,7 +327,7 @@ pub(crate) fn hinted_element(
             }
             PairPlan::Shrink { ia } => {
                 // Degenerate middle derived from the START outline:
-                // express it in END local space (me^-1 . ms . middle)
+                // express it in END local space (me^-1. ms. middle)
                 // so the lerp collapses to the document middle.
                 let (leaf, edge) = la.locate(*ia);
                 let (ms, me, inv_ms) = plan_matrices(&leaves, &e_leaves, leaf)?;
@@ -344,7 +344,7 @@ pub(crate) fn hinted_element(
             }
             PairPlan::Grow { ib } => {
                 // Symmetric: END-derived middle expressed in START
-                // local space (ms^-1 . me . middle) before the lerp.
+                // local space (ms^-1. me. middle) before the lerp.
                 let (leaf, edge) = lb.locate(*ib);
                 let (ms, me, inv_ms) = plan_matrices(&leaves, &e_leaves, leaf)?;
                 let middle_b = crate::xfl_measure::middle_of(&lb.measures[*ib]);

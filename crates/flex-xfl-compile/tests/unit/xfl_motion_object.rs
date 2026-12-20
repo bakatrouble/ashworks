@@ -238,7 +238,7 @@ fn motion_object_gated_forms_gate() {
 
 /// Rule: nonzero transform-point offsets admit
 /// only when the linear transform channels are
-/// absent or constant (follow-up 89): the two
+/// absent or constant: the two
 /// candidate publish models (offsets inert vs
 /// pivot-about-point) coincide exactly when
 /// L(t) is constant, since the pivot correction

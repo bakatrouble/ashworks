@@ -10,7 +10,7 @@
 //! equivalence, no timeline refactor. StartSounds (any
 //! sync mode) ride their authored frame's snapshot
 //! verbatim; PCM and MP3 stream chunks ride theirs
-//! (head per variant; MP3 re-probed follow-up 73).
+//! (head per variant; MP3 re-probed).
 
 use crate::xfl_blend::AuthoredGraphicLoop;
 use crate::xfl_sprite::Lowerer;
@@ -154,8 +154,7 @@ impl<'a> Lowerer<'a> {
             // movie_clip.rs sound_stream_block bounding +
             // decoders.rs StreamTagReader), so a 1-frame
             // variant's chunk plays once per instantiation
-            // for MP3 exactly as for PCM (follow-up 73
-            // re-probe supersedes the f63 over-read claim,
+            // for MP3 exactly as for PCM (// re-probe supersedes the f63 over-read claim,
             // which assumed an unbounded file slice).
             // Other compressions never emitted by landed
             // lowering decline, as does a block with no
