@@ -6,6 +6,7 @@
 //! the port delegates to the wrapped value, as with
 //! prior items).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -89,7 +90,6 @@ impl GraphTargetItem for IncrementAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
         let integer = self.is_integer();
         let value = self.get_value();
         let value_type_is_int = value.is_some_and(|value| {
@@ -100,28 +100,23 @@ impl GraphTargetItem for IncrementAvm2Item {
                 .downcast_ref::<TypeItem>()
                 .is_some_and(|type_item| type_item.type_eq(&TypeItem::int()))
         });
-        if integer {
-            out.append("int(");
-        }
-        match value {
+        let core: genco_lang_as3::Tokens = match value {
             Some(value) if integer && !value_type_is_int => {
-                out.append("int(");
-                out.append(value.tokens(local_data).into_as3());
-                out.append(")");
+                let value_toks = value.tokens(local_data).into_as3();
+                quote!(int($value_toks))
             }
             Some(value) if value.get_precedence() > PRECEDENCE_ADDITIVE => {
-                out.append("(");
-                out.append(value.tokens(local_data).into_as3());
-                out.append(")");
+                let value_toks = value.tokens(local_data).into_as3();
+                quote!(($value_toks))
             }
-            Some(value) => out.append(value.tokens(local_data).into_as3()),
-            None => {}
-        }
-        out.append(" + 1");
+            Some(value) => value.tokens(local_data).into_as3(),
+            None => genco_lang_as3::Tokens::new(),
+        };
         if integer {
-            out.append(")");
+            ItemTokens::As3(quote!(int($core + 1)))
+        } else {
+            ItemTokens::As3(quote!($core + 1))
         }
-        ItemTokens::As3(out)
     }
 
     fn is_compile_time(&self) -> bool {

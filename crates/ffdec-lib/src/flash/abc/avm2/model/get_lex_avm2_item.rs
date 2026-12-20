@@ -17,6 +17,7 @@
 //! `LocalData` (Java NPE) falls back to the raw full
 //! property name.
 
+use genco::quote;
 use std::any::Any;
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -129,19 +130,17 @@ impl GraphTargetItem for GetLexAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
         if let Some(package_property) =
             get_lexical_package_property_name(self.multiname_index, local_data)
         {
             // Java GetLexAVM2Item.appendTo (:99):
             // getSrcData().localName = packageProperty.
             self.base().src_data_mut().local_name = Some(package_property.clone());
-            out.append(&package_property);
-            return ItemTokens::As3(out);
+            return ItemTokens::As3(quote!($package_property));
         }
         let Some(constants) = &local_data.constants_avm2 else {
-            out.append(self.full_property_name.to_raw_string());
-            return ItemTokens::As3(out);
+            let raw = self.full_property_name.to_raw_string();
+            return ItemTokens::As3(quote!($raw));
         };
         let (local_name, mut custom_ns) = constants.multiname_get_name_and_custom_namespace(
             self.multiname_index,
@@ -175,6 +174,7 @@ impl GraphTargetItem for GetLexAvm2Item {
                 local_namespace = true;
             }
         }
+        let mut prefix: Option<genco_lang_as3::Tokens> = None;
         if let Some(custom) = &custom_ns {
             // Java ambiguity via AbcIndexing
             // (GetLexAVM2Item.java:125): the namespace
@@ -215,12 +215,10 @@ impl GraphTargetItem for GetLexAvm2Item {
                     &ns_name,
                     &[],
                 );
-                out.append(&identifier);
-                out.append("::");
+                prefix = Some(quote!($identifier::));
             }
         }
-        out.append(&local_name);
-        ItemTokens::As3(out)
+        ItemTokens::As3(quote!($prefix$local_name))
     }
 
     fn has_return_value(&self) -> bool {

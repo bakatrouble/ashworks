@@ -3,6 +3,7 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.PackageAVM2Item`
 //! (`toSource` has no Java counterpart here; Java `returnType()` returns null — the port substitutes the unbounded type, as elsewhere.)
 
+use genco::quote;
 use std::any::Any;
 
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
@@ -91,29 +92,30 @@ impl GraphTargetItem for PackageAvm2Item {
     fn visit_children_no_block(&self, _visitor: &mut dyn GraphTargetVisitorInterface) {}
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
         // Java PackageAVM2Item.appendTo (:52-55):
         // appendNoHilight("package") + appendNoHilight(" " +
         // printable name) (appendNoHilight landed 6e-101;
         // SWF None + cloned used set — see FindDef doc).
-        out.append("package");
-        if !self.package_name.is_empty() {
+        let name_toks: Option<genco_lang_as3::Tokens> = if self.package_name.is_empty() {
+            None
+        } else {
             let chain = crate::graph::dotted_chain::DottedChain::parse_with_suffix(Some(
                 &self.package_name,
             ));
             let mut used = local_data.used_deobfuscations.clone();
-            let printed = format!(" {}", chain.to_printable_string(&mut used, None, true));
-            out.append(&printed);
-        }
-        out.append("{");
-        out.indent();
-        out.push();
-        out.append(crate::graph::graph::Graph::graph_to_tokens(&self.items, local_data).into_as3());
-        out.unindent();
-        out.push();
-        out.append("}");
-        out.push();
-        ItemTokens::As3(out)
+            let printed = chain.to_printable_string(&mut used, None, true);
+            Some(quote!($[' ']$printed))
+        };
+        let items_toks =
+            crate::graph::graph::Graph::graph_to_tokens(&self.items, local_data).into_as3();
+        ItemTokens::As3(quote! {
+            package$name_toks {
+                $(ref toks { toks.indent(); }) $['\r']
+                $items_toks
+                $(ref toks { toks.unindent(); }) $['\r']
+            }
+            $['\r']
+        })
     }
 
     fn has_return_value(&self) -> bool {

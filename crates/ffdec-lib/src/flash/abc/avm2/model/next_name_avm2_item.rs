@@ -5,6 +5,7 @@
 //! `spaceBeforeCallParenthesis` has no plain-core
 //! writer equivalent and is dropped, as in prior items).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -106,17 +107,15 @@ impl GraphTargetItem for NextNameAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
         if let Some(local_reg) = &self.local_reg {
-            out.append(local_reg.tokens(local_data).into_as3());
-            return ItemTokens::As3(out);
+            let local_reg_toks = local_reg.tokens(local_data).into_as3();
+            return ItemTokens::As3(quote!($local_reg_toks));
         }
-        out.append("§§nextname(");
-        out.append(self.index.tokens(local_data).into_as3());
-        out.append(",");
-        out.append(self.obj.tokens(local_data).into_as3());
-        out.append(")");
-        ItemTokens::As3(out)
+        let index_toks = self.index.tokens(local_data).into_as3();
+        let obj_toks = self.obj.tokens(local_data).into_as3();
+        ItemTokens::As3(
+            quote!($(genco::tokens::static_literal("§§nextname"))($index_toks,$obj_toks)),
+        )
     }
 
     fn has_return_value(&self) -> bool {

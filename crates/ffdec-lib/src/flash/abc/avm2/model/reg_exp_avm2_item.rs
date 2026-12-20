@@ -8,6 +8,7 @@
 //! its shipped default `true`, as with the sibling
 //! `Helper.formatAddress` assumption.)
 
+use genco::quote;
 use std::any::Any;
 use std::fmt::Write as _;
 use std::rc::Rc;
@@ -125,27 +126,21 @@ impl GraphTargetItem for RegExpAvm2Item {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
         if let Some(escaped) = escape_reg_exp_string(&self.pattern)
             && !escaped.is_empty()
             && !escaped.starts_with('*')
         {
-            out.append("/");
-            out.append(&escaped);
-            out.append("/");
-            out.append(&self.modifier);
-            return ItemTokens::As3(out);
+            let text = format!("/{escaped}/{}", self.modifier);
+            return ItemTokens::As3(quote!($text));
         }
-        out.append("new RegExp(\"");
-        out.append(escape_action_script_string(&self.pattern));
-        out.append("\"");
-        if !self.modifier.is_empty() {
-            out.append(",\"");
-            out.append(&self.modifier);
-            out.append("\"");
-        }
-        out.append(")");
-        ItemTokens::As3(out)
+        let pattern_text = format!("\"{}\"", escape_action_script_string(&self.pattern));
+        let modifier_toks: Option<genco_lang_as3::Tokens> = if self.modifier.is_empty() {
+            None
+        } else {
+            let modifier_text = format!("\"{}\"", self.modifier);
+            Some(quote!(,$modifier_text))
+        };
+        ItemTokens::As3(quote!(new RegExp($pattern_text$modifier_toks)))
     }
 
     fn is_compile_time(&self) -> bool {

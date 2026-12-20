@@ -6,6 +6,7 @@
 //! that item; `spaceBeforeCallParenthesis` /
 //! `allowWrapHere` dropped with the plain-core writer).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -108,41 +109,38 @@ impl GraphTargetItem for ConstructAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
         let object_any = self.object.as_ref().as_any();
         if object_any.downcast_ref::<NewFunctionAvm2Item>().is_some() {
-            out.append("new ");
-            out.append(self.object.tokens(local_data).into_as3());
-            return ItemTokens::As3(out);
+            let object_toks = self.object.tokens(local_data).into_as3();
+            return ItemTokens::As3(quote!(new $object_toks));
         }
-        out.append("new ");
         let object_is_call = object_any.downcast_ref::<CallAvm2Item>().is_some()
             || object_any.downcast_ref::<CallPropertyAvm2Item>().is_some()
             || object_any.downcast_ref::<CallMethodAvm2Item>().is_some()
             || object_any.downcast_ref::<CallStaticAvm2Item>().is_some()
             || object_any.downcast_ref::<CallSuperAvm2Item>().is_some();
-        let mut is_get_definition = false;
-        if let Some(get_property) = object_any.downcast_ref::<GetPropertyAvm2Item>()
-            && let Some(fm) = get_property
-                .property_name
-                .as_ref()
-                .as_any()
-                .downcast_ref::<FullMultinameAvm2Item>()
-            && let Some(definition) = get_definition_by_name_tokens(fm, local_data)
-        {
-            out.append(definition.into_as3());
-            is_get_definition = true;
-        }
-        if !is_get_definition {
+        let definition =
+            object_any
+                .downcast_ref::<GetPropertyAvm2Item>()
+                .and_then(|get_property| {
+                    let fm = get_property
+                        .property_name
+                        .as_ref()
+                        .as_any()
+                        .downcast_ref::<FullMultinameAvm2Item>()?;
+                    get_definition_by_name_tokens(fm, local_data)
+                });
+        let object_toks: genco_lang_as3::Tokens = if let Some(definition) = definition {
+            definition.into_as3()
+        } else {
+            let object_toks = self.object.tokens(local_data).into_as3();
             let parenthesize = self.object.get_precedence() > PRECEDENCE_PRIMARY || object_is_call;
             if parenthesize {
-                out.append("(");
+                quote!(($object_toks))
+            } else {
+                object_toks
             }
-            out.append(self.object.tokens(local_data).into_as3());
-            if parenthesize {
-                out.append(")");
-            }
-        }
+        };
         // Java ConstructAVM2Item.appendTo (:121-124):
         // after the object (and spaceBeforeCallParenthesis,
         // which has no plain-core writer hook), an
@@ -152,17 +150,14 @@ impl GraphTargetItem for ConstructAvm2Item {
             .downcast_ref::<super::init_vector_avm2_item::InitVectorAvm2Item>()
             .is_some()
         {
-            return ItemTokens::As3(out);
+            return ItemTokens::As3(quote!(new $object_toks));
         }
-        out.append("(");
-        for (i, arg) in self.args.iter().enumerate() {
-            if i > 0 {
-                out.append(",");
-            }
-            out.append(arg.tokens(local_data).into_as3());
-        }
-        out.append(")");
-        ItemTokens::As3(out)
+        let args_toks: Vec<genco_lang_as3::Tokens> = self
+            .args
+            .iter()
+            .map(|arg| arg.tokens(local_data).into_as3())
+            .collect();
+        ItemTokens::As3(quote!(new $object_toks($(for arg in args_toks join (,) => $arg))))
     }
 
     fn has_side_effect(&self) -> bool {

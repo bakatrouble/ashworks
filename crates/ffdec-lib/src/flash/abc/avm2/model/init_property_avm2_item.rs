@@ -6,6 +6,7 @@
 //! inherent accessors; `toSource` deferred with
 //! `AVM2SourceGenerator`).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -205,31 +206,28 @@ impl GraphTargetItem for InitPropertyAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
-        out.append(
-            format_property_tokens(
-                self.object.as_ref(),
-                self.property_name.as_ref(),
-                local_data,
-                self.is_static,
-                false,
-            )
-            .into_as3(),
-        );
-        if let Some(compound_operator) = &self.compound_operator {
-            out.append(" ");
-            out.append(compound_operator);
-            out.append("= ");
-            if let Some(compound_value) = &self.compound_value {
-                out.append(compound_value.tokens(local_data).into_as3());
-            }
-            return ItemTokens::As3(out);
-        }
-        out.append(" = ");
-        if let Some(value) = self.get_value() {
-            out.append(value.tokens(local_data).into_as3());
-        }
-        ItemTokens::As3(out)
+        let head = format_property_tokens(
+            self.object.as_ref(),
+            self.property_name.as_ref(),
+            local_data,
+            self.is_static,
+            false,
+        )
+        .into_as3();
+        let tail: genco_lang_as3::Tokens = if let Some(compound_operator) = &self.compound_operator
+        {
+            let value_toks: Option<genco_lang_as3::Tokens> = self
+                .compound_value
+                .as_ref()
+                .map(|value| value.tokens(local_data).into_as3());
+            quote!($[' ']$compound_operator= $value_toks)
+        } else {
+            let value_toks: Option<genco_lang_as3::Tokens> = self
+                .get_value()
+                .map(|value| value.tokens(local_data).into_as3());
+            quote!($[' ']= $value_toks)
+        };
+        ItemTokens::As3(quote!($head$tail))
     }
 
     fn has_return_value(&self) -> bool {

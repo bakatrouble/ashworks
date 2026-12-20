@@ -3,6 +3,7 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.HasNextAVM2Item`
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -96,23 +97,19 @@ impl GraphTargetItem for HasNextAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
-        out.append("§§hasnext(");
-        match &self.obj {
-            Some(obj) => out.append(obj.tokens_try_with(local_data, "", false).into_as3()),
-            None => {
-                out.append("null");
-            }
-        }
-        out.append(",");
-        match &self.index {
-            Some(index) => out.append(index.tokens_try_with(local_data, "", false).into_as3()),
-            None => {
-                out.append("null");
-            }
-        }
-        out.append(")");
-        ItemTokens::As3(out)
+        let obj_toks: genco_lang_as3::Tokens = if let Some(obj) = &self.obj {
+            obj.tokens_try_with(local_data, "", false).into_as3()
+        } else {
+            quote!(null)
+        };
+        let index_toks: genco_lang_as3::Tokens = if let Some(index) = &self.index {
+            index.tokens_try_with(local_data, "", false).into_as3()
+        } else {
+            quote!(null)
+        };
+        ItemTokens::As3(
+            quote!($(genco::tokens::static_literal("§§hasnext"))($obj_toks,$index_toks)),
+        )
     }
 
     fn has_return_value(&self) -> bool {

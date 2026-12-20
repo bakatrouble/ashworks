@@ -7,6 +7,7 @@
 //! ported yet, so single-string parts take the valid
 //! path unconditionally.)
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -134,7 +135,6 @@ impl GraphTargetItem for XmlAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
         let mut in_attribute = false;
         let mut in_opening_tag = false;
         if self.parts.len() == 1
@@ -146,9 +146,9 @@ impl GraphTargetItem for XmlAvm2Item {
             // (parser slice pending) and falls back to
             // `new XML("...")` when invalid; the port
             // takes the valid path.
-            out.append(&handled);
-            return ItemTokens::As3(out);
+            return ItemTokens::As3(quote!($handled));
         }
+        let mut parts_toks: Vec<genco_lang_as3::Tokens> = Vec::new();
         for index in 0..self.parts.len() {
             let part = &self.parts[index];
             let part_before = index.checked_sub(1).map(|i| self.parts[i].as_ref());
@@ -172,7 +172,7 @@ impl GraphTargetItem for XmlAvm2Item {
                     text.remove(0);
                 }
                 let handled = handle_single_xml(&text, &mut in_attribute, &mut in_opening_tag);
-                out.append(&handled);
+                parts_toks.push(quote!($handled));
             } else if part
                 .as_any()
                 .downcast_ref::<EscapeXElemAvm2Item>()
@@ -182,14 +182,13 @@ impl GraphTargetItem for XmlAvm2Item {
                     .downcast_ref::<EscapeXAttrAvm2Item>()
                     .is_some()
             {
-                out.append(part.tokens(local_data).into_as3());
+                parts_toks.push(part.tokens(local_data).into_as3());
             } else {
-                out.append("{");
-                out.append(part.tokens(local_data).into_as3());
-                out.append("}");
+                let elem_toks = part.tokens(local_data).into_as3();
+                parts_toks.push(quote!({$elem_toks}));
             }
         }
-        ItemTokens::As3(out)
+        ItemTokens::As3(quote!($(for part in parts_toks => $part)))
     }
 
     fn has_return_value(&self) -> bool {

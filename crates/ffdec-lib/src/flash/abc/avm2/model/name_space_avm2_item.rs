@@ -6,6 +6,7 @@
 use super::string_avm2_item::escape_action_script_string;
 use crate::flash::abc::avm2::avm2_constant_pool::KIND_NAMESPACE;
 use crate::graph::item_tokens::ItemTokens;
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -81,16 +82,14 @@ impl GraphTargetItem for NameSpaceAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
         if self.namespace_index == 0 {
-            out.append("*");
-            return ItemTokens::As3(out);
+            return ItemTokens::As3(quote!(*));
         }
         let Some(constants) = local_data.constants_avm2.as_deref() else {
             // Java dereferences the pool unconditionally
             // (NPE); the port renders an empty namespace.
-            out.append("new Namespace(\"\")");
-            return ItemTokens::As3(out);
+            let text = "new Namespace(\"\")";
+            return ItemTokens::As3(quote!($text));
         };
         let raw_name = constants.namespace_raw_name(self.namespace_index);
         let mut chain =
@@ -117,20 +116,15 @@ impl GraphTargetItem for NameSpaceAvm2Item {
                     &[],
                 );
                 if !identifier.is_empty() {
-                    out.append(&identifier);
-                    return ItemTokens::As3(out);
+                    return ItemTokens::As3(quote!($identifier));
                 }
             }
         }
         // Java: "new Namespace" + spaceBeforeCallParenthesis(1)
         // + "(" (NameSpaceAVM2Item.java:75; hook is a no-op
         // at shipped formatting defaults, 6e-101).
-        out.append("new Namespace");
-        out.append("(");
-        out.append("\"");
-        out.append(escape_action_script_string(&raw_name));
-        out.append("\")");
-        ItemTokens::As3(out)
+        let text = format!("\"{}\"", escape_action_script_string(&raw_name));
+        ItemTokens::As3(quote!(new Namespace($text)))
     }
 
     fn has_return_value(&self) -> bool {

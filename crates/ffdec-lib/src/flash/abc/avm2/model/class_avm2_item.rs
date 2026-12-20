@@ -5,6 +5,7 @@
 //! `getResultAsBoolean() == true` override landed
 //! with the trait hook in 6e-104.)
 
+use genco::quote;
 use std::any::Any;
 
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
@@ -90,28 +91,25 @@ impl GraphTargetItem for ClassAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
         if let Some(chain) = &self.class_name_as_str {
             // Java ClassAVM2Item.appendTo
             // (ClassAVM2Item.java:70): fqn → printable
             // chain, else printable last segment.
             let mut used = local_data.used_deobfuscations.clone();
-            if local_data.fully_qualified_names.contains(chain) {
-                out.append(chain.to_printable_string(&mut used, None, true));
+            let printed = if local_data.fully_qualified_names.contains(chain) {
+                chain.to_printable_string(&mut used, None, true)
             } else {
-                out.append(
-                    crate::flash::identifiers_deobfuscation::print::print_identifier(
-                        None,
-                        &mut used,
-                        true,
-                        chain.get_last(),
-                        &[],
-                    ),
-                );
-            }
-            return ItemTokens::As3(out);
+                crate::flash::identifiers_deobfuscation::print::print_identifier(
+                    None,
+                    &mut used,
+                    true,
+                    chain.get_last(),
+                    &[],
+                )
+            };
+            return ItemTokens::As3(quote!($printed));
         }
-        if let Some(index) = self.class_name_index
+        let name_toks: Option<genco_lang_as3::Tokens> = if let Some(index) = self.class_name_index
             && let Some(constants) = local_data.constants_avm2.as_deref()
         {
             let name = constants.multiname_get_name(
@@ -121,9 +119,11 @@ impl GraphTargetItem for ClassAvm2Item {
                 false,
                 true,
             );
-            out.append(&name);
-        }
-        ItemTokens::As3(out)
+            Some(quote!($name))
+        } else {
+            None
+        };
+        ItemTokens::As3(quote!($name_toks))
     }
 
     fn get_result_as_boolean(&self) -> bool {

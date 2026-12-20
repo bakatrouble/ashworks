@@ -8,6 +8,7 @@
 //! insertion is deferred with the coerce items, so the
 //! assigned value prints directly, as in `appendTry`).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -206,44 +207,35 @@ impl GraphTargetItem for SetPropertyAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
-        out.append(
-            format_property_tokens(
-                self.object.as_ref(),
-                self.property_name.as_ref(),
-                local_data,
-                self.is_static,
-                false,
-            )
-            .into_as3(),
-        );
-        if let Some(compound_operator) = &self.compound_operator {
-            out.append(" ");
-            out.append(compound_operator);
-            out.append("= ");
-            if let Some(compound_value) = &self.compound_value {
-                out.append(
-                    compound_value
-                        .tokens_try_with(local_data, "", false)
-                        .into_as3(),
-                );
-            }
-            return ItemTokens::As3(out);
-        }
-        out.append(" = ");
-        if let Some(value) = self.get_value() {
-            // Java SetTypeIns.handleSetCoerce(value, type).toString
-            // (2-arg funnel).
-            out.append(
+        let head = format_property_tokens(
+            self.object.as_ref(),
+            self.property_name.as_ref(),
+            local_data,
+            self.is_static,
+            false,
+        )
+        .into_as3();
+        // Java SetTypeIns.handleSetCoerce(value, type).toString
+        // (2-arg funnel) for the plain value.
+        let tail: genco_lang_as3::Tokens = if let Some(compound_operator) = &self.compound_operator
+        {
+            let value_toks: Option<genco_lang_as3::Tokens> = self
+                .compound_value
+                .as_ref()
+                .map(|value| value.tokens_try_with(local_data, "", false).into_as3());
+            quote!($[' ']$compound_operator= $value_toks)
+        } else {
+            let value_toks: Option<genco_lang_as3::Tokens> = self.get_value().map(|value| {
                 handle_set_coerce(
                     value.clone_box(),
                     self.type_item.as_ref().map(|t| t.clone_box()),
                 )
                 .tokens_try_with(local_data, "", false)
-                .into_as3(),
-            );
-        }
-        ItemTokens::As3(out)
+                .into_as3()
+            });
+            quote!($[' ']= $value_toks)
+        };
+        ItemTokens::As3(quote!($head$tail))
     }
 
     fn has_side_effect(&self) -> bool {

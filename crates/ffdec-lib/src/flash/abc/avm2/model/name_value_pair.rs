@@ -4,6 +4,7 @@
 //! (the `ConvertAVM2Item` name-unwrap branch is deferred
 //! with that item).
 
+use genco::quote;
 use std::any::Any;
 
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
@@ -112,7 +113,6 @@ impl GraphTargetItem for NameValuePair {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
         let not_coerced = self.name.get_not_coerced();
         let needs_parents = not_coerced
             .as_ref()
@@ -120,9 +120,6 @@ impl GraphTargetItem for NameValuePair {
             .downcast_ref::<StringAvm2Item>()
             .is_none()
             && !is_number_value(not_coerced.as_ref());
-        if needs_parents {
-            out.append("(");
-        }
         // Java NameValuePair.appendTo (:63-66): a
         // ConvertAVM2Item name typed STRING unwraps to
         // its inner value before printing.
@@ -140,24 +137,24 @@ impl GraphTargetItem for NameValuePair {
                     })
             })
             .and_then(|convert| convert.get_value());
-        match unwrapped {
-            Some(inner) => out.append(inner.tokens(local_data).into_as3()),
-            None => out.append(self.name.tokens(local_data).into_as3()),
-        }
-        if needs_parents {
-            out.append(")");
-        }
-        out.append(":");
-        match self.get_value() {
+        let name_toks: genco_lang_as3::Tokens = match unwrapped {
+            Some(inner) => inner.tokens(local_data).into_as3(),
+            None => self.name.tokens(local_data).into_as3(),
+        };
+        let name_toks: genco_lang_as3::Tokens = if needs_parents {
+            quote!(($name_toks))
+        } else {
+            name_toks
+        };
+        let value_toks: genco_lang_as3::Tokens = match self.get_value() {
             Some(value) if value.as_any().downcast_ref::<TernarOpItem>().is_some() => {
-                out.append("(");
-                out.append(value.tokens(local_data).into_as3());
-                out.append(")");
+                let value_toks = value.tokens(local_data).into_as3();
+                quote!(($value_toks))
             }
-            Some(value) => out.append(value.tokens(local_data).into_as3()),
-            None => {}
-        }
-        ItemTokens::As3(out)
+            Some(value) => value.tokens(local_data).into_as3(),
+            None => genco_lang_as3::Tokens::new(),
+        };
+        ItemTokens::As3(quote!($name_toks:$value_toks))
     }
 
     fn has_side_effect(&self) -> bool {

@@ -4,6 +4,7 @@
 //! (no `toSource` in Java; `spaceBeforeCallParenthesis`
 //! / `allowWrapHere` dropped with the plain-core writer).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -120,40 +121,30 @@ impl GraphTargetItem for ConstructPropAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
-        out.append("new ");
-        let mut is_get_definition = false;
-        if let Some(fm) = self
+        let definition = self
             .property_name
             .as_ref()
             .as_any()
             .downcast_ref::<FullMultinameAvm2Item>()
-            && let Some(definition) = get_definition_by_name_tokens(fm, local_data)
-        {
-            out.append(definition.into_as3());
-            is_get_definition = true;
-        }
-        if !is_get_definition {
-            out.append(
-                format_property_tokens(
-                    self.object.as_ref(),
-                    self.property_name.as_ref(),
-                    local_data,
-                    self.is_static,
-                    false,
-                )
-                .into_as3(),
-            );
-        }
-        out.append("(");
-        for (i, arg) in self.args.iter().enumerate() {
-            if i > 0 {
-                out.append(",");
-            }
-            out.append(arg.tokens(local_data).into_as3());
-        }
-        out.append(")");
-        ItemTokens::As3(out)
+            .and_then(|fm| get_definition_by_name_tokens(fm, local_data));
+        let head: genco_lang_as3::Tokens = if let Some(definition) = definition {
+            definition.into_as3()
+        } else {
+            format_property_tokens(
+                self.object.as_ref(),
+                self.property_name.as_ref(),
+                local_data,
+                self.is_static,
+                false,
+            )
+            .into_as3()
+        };
+        let args_toks: Vec<genco_lang_as3::Tokens> = self
+            .args
+            .iter()
+            .map(|arg| arg.tokens(local_data).into_as3())
+            .collect();
+        ItemTokens::As3(quote!(new $head($(for arg in args_toks join (,) => $arg))))
     }
 
     fn has_side_effect(&self) -> bool {

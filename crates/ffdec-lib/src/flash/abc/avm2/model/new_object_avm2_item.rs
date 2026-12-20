@@ -5,6 +5,7 @@
 //! `getResult` ECMA object construction landed in
 //! 6e-108.)
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -95,28 +96,23 @@ impl GraphTargetItem for NewObjectAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
         let single_line = self.pairs.len() < 2;
         // No new line before, as it may break return
         // clause (upstream #593).
-        out.append("{");
-        if !single_line {
-            out.push();
-            out.indent();
+        let pairs_toks: Vec<genco_lang_as3::Tokens> = self
+            .pairs
+            .iter()
+            .map(|pair| pair.tokens(local_data).into_as3())
+            .collect();
+        if single_line {
+            ItemTokens::As3(quote!({$(for pair in pairs_toks join (,) => $pair)}))
+        } else {
+            ItemTokens::As3(quote! {
+                {
+                    $(for pair in pairs_toks join (, $['\r']) => $pair)
+                }
+            })
         }
-        for (i, pair) in self.pairs.iter().enumerate() {
-            if i > 0 {
-                out.append(",");
-                out.push();
-            }
-            out.append(pair.tokens(local_data).into_as3());
-        }
-        if !single_line {
-            out.push();
-            out.unindent();
-        }
-        out.append("}");
-        ItemTokens::As3(out)
     }
 
     fn is_compile_time(&self) -> bool {

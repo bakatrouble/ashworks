@@ -7,6 +7,7 @@
 //! value, so the two escape items can equal each
 //! other — ported as written.)
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -80,13 +81,10 @@ impl GraphTargetItem for EscapeXElemAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
-        out.append("{");
-        if let Some(value) = self.get_value() {
-            out.append(value.tokens(local_data).into_as3());
-        }
-        out.append("}");
-        ItemTokens::As3(out)
+        let value_toks: Option<genco_lang_as3::Tokens> = self
+            .get_value()
+            .map(|value| value.tokens(local_data).into_as3());
+        ItemTokens::As3(quote!({$value_toks}))
     }
 
     fn has_return_value(&self) -> bool {

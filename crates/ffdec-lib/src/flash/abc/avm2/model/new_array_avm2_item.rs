@@ -6,6 +6,7 @@
 //! 6e-108; `simplify` empty-coerce identity is the port
 //! trait default shape via `simplify` override below).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -94,16 +95,12 @@ impl GraphTargetItem for NewArrayAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
-        out.append("[");
-        for (i, value) in self.values.iter().enumerate() {
-            if i > 0 {
-                out.append(",");
-            }
-            out.append(value.tokens(local_data).into_as3());
-        }
-        out.append("]");
-        ItemTokens::As3(out)
+        let values_toks: Vec<genco_lang_as3::Tokens> = self
+            .values
+            .iter()
+            .map(|value| value.tokens(local_data).into_as3())
+            .collect();
+        ItemTokens::As3(quote!([$(for value in values_toks join (,) => $value)]))
     }
 
     fn is_compile_time(&self) -> bool {

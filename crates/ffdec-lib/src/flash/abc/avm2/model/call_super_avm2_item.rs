@@ -5,6 +5,7 @@
 //! comparison renders with an empty `LocalData`, as the
 //! port helper does).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -118,8 +119,8 @@ impl GraphTargetItem for CallSuperAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
-        if render_item_empty(self.receiver.as_ref()) != "this"
+        let multiname_toks = self.multiname.tokens(local_data).into_as3();
+        let head: genco_lang_as3::Tokens = if render_item_empty(self.receiver.as_ref()) != "this"
             && self
                 .receiver
                 .get_through_duplicate()
@@ -128,20 +129,17 @@ impl GraphTargetItem for CallSuperAvm2Item {
                 .downcast_ref::<FindPropertyAvm2Item>()
                 .is_none()
         {
-            out.append(self.receiver.tokens(local_data).into_as3());
-            out.append(".");
-        }
-        out.append("super.");
-        out.append(self.multiname.tokens(local_data).into_as3());
-        out.append("(");
-        for (i, argument) in self.arguments.iter().enumerate() {
-            if i > 0 {
-                out.append(",");
-            }
-            out.append(argument.tokens(local_data).into_as3());
-        }
-        out.append(")");
-        ItemTokens::As3(out)
+            let receiver_toks = self.receiver.tokens(local_data).into_as3();
+            quote!($receiver_toks.super.$multiname_toks)
+        } else {
+            quote!(super.$multiname_toks)
+        };
+        let args_toks: Vec<genco_lang_as3::Tokens> = self
+            .arguments
+            .iter()
+            .map(|argument| argument.tokens(local_data).into_as3())
+            .collect();
+        ItemTokens::As3(quote!($head($(for argument in args_toks join (,) => $argument))))
     }
 
     fn has_side_effect(&self) -> bool {

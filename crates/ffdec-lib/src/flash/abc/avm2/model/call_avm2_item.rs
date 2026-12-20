@@ -7,6 +7,7 @@
 //! function branch has no port implementors yet, as
 //! upstream only `RegExpAvm2Item` qualifies).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -133,26 +134,21 @@ impl GraphTargetItem for CallAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
+        let function_toks = self.function.tokens(local_data).into_as3();
         let function_any = self.function.as_ref().as_any();
-        if self.function.get_precedence() > PRECEDENCE_PRIMARY
+        let callee: genco_lang_as3::Tokens = if self.function.get_precedence() > PRECEDENCE_PRIMARY
             || function_any.downcast_ref::<NewFunctionAvm2Item>().is_some()
         {
-            out.append("(");
-            out.append(self.function.tokens(local_data).into_as3());
-            out.append(")");
+            quote!(($function_toks))
         } else {
-            out.append(self.function.tokens(local_data).into_as3());
-        }
-        out.append("(");
-        for (i, argument) in self.arguments.iter().enumerate() {
-            if i > 0 {
-                out.append(",");
-            }
-            out.append(argument.tokens(local_data).into_as3());
-        }
-        out.append(")");
-        ItemTokens::As3(out)
+            function_toks
+        };
+        let args_toks: Vec<genco_lang_as3::Tokens> = self
+            .arguments
+            .iter()
+            .map(|argument| argument.tokens(local_data).into_as3())
+            .collect();
+        ItemTokens::As3(quote!($callee($(for argument in args_toks join (,) => $argument))))
     }
 
     fn get_result(&self) -> Option<crate::flash::EcmaValue> {

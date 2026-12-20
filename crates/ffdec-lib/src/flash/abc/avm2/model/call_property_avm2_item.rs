@@ -5,6 +5,7 @@
 //! `spaceBeforeCallParenthesis` / `allowWrapHere` have
 //! no plain-core writer equivalents and are dropped).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -129,26 +130,20 @@ impl GraphTargetItem for CallPropertyAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
-        out.append(
-            format_property_tokens(
-                self.receiver.as_ref(),
-                self.property_name.as_ref(),
-                local_data,
-                self.is_static,
-                false,
-            )
-            .into_as3(),
-        );
-        out.append("(");
-        for (i, argument) in self.arguments.iter().enumerate() {
-            if i > 0 {
-                out.append(",");
-            }
-            out.append(argument.tokens(local_data).into_as3());
-        }
-        out.append(")");
-        ItemTokens::As3(out)
+        let head = format_property_tokens(
+            self.receiver.as_ref(),
+            self.property_name.as_ref(),
+            local_data,
+            self.is_static,
+            false,
+        )
+        .into_as3();
+        let args_toks: Vec<genco_lang_as3::Tokens> = self
+            .arguments
+            .iter()
+            .map(|argument| argument.tokens(local_data).into_as3())
+            .collect();
+        ItemTokens::As3(quote!($head($(for argument in args_toks join (,) => $argument))))
     }
 
     fn has_side_effect(&self) -> bool {

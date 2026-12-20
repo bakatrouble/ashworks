@@ -3,6 +3,7 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.AlchemyLoadAVM2Item`
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -98,17 +99,12 @@ impl GraphTargetItem for AlchemyLoadAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
         let mut type_size = format!("{}{}", self.type_name, self.size);
         if self.type_name == "f4" {
             type_size = "f32x4".to_string();
         }
-        out.append("l");
-        out.append(&type_size);
-        out.append("(");
-        out.append(self.ofs.tokens(local_data).into_as3());
-        out.append(")");
-        ItemTokens::As3(out)
+        let name = format!("l{type_size}");
+        ItemTokens::As3(quote!($name($(self.ofs.tokens(local_data).into_as3()))))
     }
 
     fn has_return_value(&self) -> bool {

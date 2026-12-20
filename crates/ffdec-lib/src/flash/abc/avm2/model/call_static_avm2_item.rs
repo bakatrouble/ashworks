@@ -4,6 +4,7 @@
 //! (no `toSource` in Java; `spaceBeforeCallParenthesis`
 //! has no plain-core writer equivalent and is dropped).
 
+use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -111,8 +112,9 @@ impl GraphTargetItem for CallStaticAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut out = genco_lang_as3::Tokens::new();
-        if self.receiver.get_precedence() > PRECEDENCE_PRIMARY
+        let receiver_toks = self.receiver.tokens(local_data).into_as3();
+        let receiver: genco_lang_as3::Tokens = if self.receiver.get_precedence()
+            > PRECEDENCE_PRIMARY
             || self
                 .receiver
                 .as_ref()
@@ -120,23 +122,19 @@ impl GraphTargetItem for CallStaticAvm2Item {
                 .downcast_ref::<IntegerValueAvm2Item>()
                 .is_some()
         {
-            out.append("(");
-            out.append(self.receiver.tokens(local_data).into_as3());
-            out.append(")");
+            quote!(($receiver_toks))
         } else {
-            out.append(self.receiver.tokens(local_data).into_as3());
-        }
-        out.append(".");
-        out.append(&self.method_name);
-        out.append("(");
-        for (i, argument) in self.arguments.iter().enumerate() {
-            if i > 0 {
-                out.append(",");
-            }
-            out.append(argument.tokens(local_data).into_as3());
-        }
-        out.append(")");
-        ItemTokens::As3(out)
+            receiver_toks
+        };
+        let method_name = &self.method_name;
+        let args_toks: Vec<genco_lang_as3::Tokens> = self
+            .arguments
+            .iter()
+            .map(|argument| argument.tokens(local_data).into_as3())
+            .collect();
+        ItemTokens::As3(
+            quote!($receiver.$method_name($(for argument in args_toks join (,) => $argument))),
+        )
     }
 
     fn has_side_effect(&self) -> bool {
