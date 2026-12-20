@@ -5,7 +5,7 @@
 //! (`legacy`) modes where applicable, and diffs the output byte-for-byte
 //! against `tests/snapshots/*.expected.as`. Regenerate snapshots only by
 //! reviewing `cargo run -p flex-css --example dump_gen` output into
-//! `/tmp/opencode/cssgen` and copying the reviewed files over.
+//! a scratch directory and copying the reviewed files over.
 
 use flex_css::r#gen::{
     CodegenOptions, emit_font_face_rules, emit_style_def_class, emit_style_library,
