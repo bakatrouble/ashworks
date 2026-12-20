@@ -90,6 +90,11 @@ pub fn stmt_semicoloned_tokens(ctx: &PrintCtx, stmt: &Stmt) -> Tokens {
     stmt_tokens(ctx, stmt)
 }
 
+/// Tokens of one AS2 expression (lowering fallback rendering).
+pub(crate) fn as2_expr_tokens(ctx: &PrintCtx, expr: &ExprRef) -> genco_lang_as2::Tokens {
+    Printer::<As2>::new(ctx).expr(expr)
+}
+
 /// Tokens of a whole converted AS2 body.
 #[must_use]
 pub fn as2_body_tokens(ctx: &PrintCtx, body: &Body) -> genco_lang_as2::Tokens {

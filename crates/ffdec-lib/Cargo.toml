@@ -20,6 +20,9 @@ genco-lang-as2 = { workspace = true }
 genco-lang-as3 = { workspace = true }
 genco-lang-avmasm = { workspace = true }
 ash-abc-core = { workspace = true }
+ash-asc-parser = { workspace = true }
+ash-as3-print = { workspace = true }
+ash-ids = { workspace = true }
 ash-xfl = { workspace = true }
 indexmap = { workspace = true }
 thiserror = { workspace = true }

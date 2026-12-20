@@ -194,7 +194,7 @@ impl<S: Syntax> Printer<'_, S> {
     /// Display text for a declaration type (Java
     /// `TypeItem` printing: fully-qualified names in the
     /// print context's list shorten to the last segment).
-    pub(super) fn declared_type_text(&self, ty: &TypeExpr) -> String {
+    pub(crate) fn declared_type_text(&self, ty: &TypeExpr) -> String {
         // Java `TypeItem.appendTo` (TypeItem.java:168) via
         // the shared `print_type_text` helper.
         fn shorten(ctx_fqn: &[crate::graph::dotted_chain::DottedChain], name: &str) -> String {

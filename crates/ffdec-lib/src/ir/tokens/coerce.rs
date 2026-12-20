@@ -6,7 +6,7 @@ use super::super::query;
 use super::super::{ExprKind, ExprRef, Lit, TypeExpr};
 
 /// Resolves the `handleSetCoerce` value (set_type_ins.rs:49-79).
-pub(super) fn set_value_inner<'a>(value: &'a ExprRef, ty: Option<&TypeExpr>) -> &'a ExprRef {
+pub(crate) fn set_value_inner<'a>(value: &'a ExprRef, ty: Option<&TypeExpr>) -> &'a ExprRef {
     let inner = match (&value.kind, ty) {
         (
             ExprKind::Convert {
@@ -43,7 +43,7 @@ pub(super) fn set_value_inner<'a>(value: &'a ExprRef, ty: Option<&TypeExpr>) -> 
     inner.unwrap_or(value)
 }
 
-pub(super) fn needs_coerce(ctx: &PrintCtx, expr: &ExprRef, implicit_coerce: &str) -> bool {
+pub(crate) fn needs_coerce(ctx: &PrintCtx, expr: &ExprRef, implicit_coerce: &str) -> bool {
     if implicit_coerce.is_empty() || !ctx.has_abc {
         return false;
     }
@@ -64,7 +64,7 @@ pub(super) fn needs_coerce(ctx: &PrintCtx, expr: &ExprRef, implicit_coerce: &str
 
 /// Convert/Coerce display decision (convert_avm2_item.rs
 /// appendTo; coerce default arm is the downcast flag).
-pub(super) fn display_convert(ty: &str, value: &ExprRef, is_coerce: bool, downcast: bool) -> bool {
+pub(crate) fn display_convert(ty: &str, value: &ExprRef, is_coerce: bool, downcast: bool) -> bool {
     let ret = query::return_type_name(value);
     let ret_is =
         |name: &str| ret.as_deref() == Some(name) && query::return_type_is_type_item(value);
