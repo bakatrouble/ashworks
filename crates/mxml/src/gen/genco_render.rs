@@ -30,6 +30,9 @@ fn options() -> genco_lang_as3::FormatOptions {
     genco_lang_as3::FormatOptions {
         insert_spaces: false,
         open_brace_new_line: true,
+        // Royale/Flex reference style keeps `else` on its
+        // own line (blessed goldens).
+        insert_new_line_else: true,
         ..genco_lang_as3::FormatOptions::default()
     }
 }
