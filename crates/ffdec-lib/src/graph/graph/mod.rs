@@ -72,19 +72,12 @@ use crate::graph::model::push_item::PushItem;
 use crate::graph::translate_stack::TranslateStack;
 use reachability_cache::{ReachabilityCache, ReachabilityContext};
 
-/// Max reachability cache rows per context (Java
-/// `MAX_REACHABILITY_CACHE_ROWS` was a global row cap; a
-/// global cap across hundreds of loop-phase contexts filled
-/// almost immediately and disabled caching for the rest of
-/// the body, — the per-context cap plus the word
-/// budget below bound memory instead, results unchanged).
+/// Max reachability cache rows per context (per-context
+/// cap + word budget bound memory; results unchanged).
 pub const MAX_REACHABILITY_CACHE_ROWS: usize = 1 << 12;
 /// Max total cached reachability bitset words (~64 MiB).
 pub const MAX_REACHABILITY_CACHE_WORDS: usize = 1 << 23;
-/// Max reachability contexts (Java `MAX_REACHABILITY_CONTEXTS`
-/// was 1024; loop-phase snapshots proliferate past that on
-/// large bodies and later contexts then never cache,
-///  — the word budget above bounds total memory).
+/// Max reachability contexts (word budget bounds memory).
 pub const MAX_REACHABILITY_CONTEXTS: usize = 1 << 14;
 
 /// Graph (Java `Graph`).
@@ -146,6 +139,12 @@ pub struct Graph {
     graphreach_memo: graphreach_memo::GraphReachMemo,
     /// Part refs retained in the graph-reach memo.
     graphreach_memo_refs: usize,
+    /// Memoized `getCommonPart` results by query key.
+    common_part_cache: std::collections::HashMap<
+        reachability::CommonPartKey,
+        (Vec<GraphPartRef>, Option<GraphPartRef>),
+        crate::graph::fast_hasher::FastBuildHasher,
+    >,
 }
 
 impl Graph {
@@ -184,6 +183,7 @@ impl Graph {
             closure_eff_current: None,
             graphreach_memo: crate::graph::fast_hasher::fast_hash_map(),
             graphreach_memo_refs: 0,
+            common_part_cache: crate::graph::fast_hasher::fast_hash_map(),
         }
     }
 

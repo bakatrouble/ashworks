@@ -140,6 +140,48 @@ thread_local! {
         const { std::cell::Cell::new(PRINT_PATH_BUDGET_MIN) };
 }
 
+/// Per-translate-session budget guard: a nested print
+/// (a `newfunction` body rendered inside an outer
+/// print) budgets against its own graph size.
+/// Session entry saves the outer counters/limit and
+/// resets them; drop restores them untouched (inner
+/// spend is not charged to the outer session, whose
+/// allowance scales with the outer graph only — the
+/// 60s corpus cap remains the bound on pathological
+/// render counts). Top-level entries (depth 0) are
+/// handled by the `print_graph_inner` entry reset.
+pub(crate) struct BudgetSessionGuard {
+    saved: Option<(u64, u64, u64)>,
+}
+
+impl BudgetSessionGuard {
+    /// Enters a nested session over `parts` graph parts.
+    #[must_use]
+    pub(crate) fn enter(parts: usize) -> Self {
+        if PRINT_DEPTH.with(std::cell::Cell::get) == 0 {
+            return Self { saved: None };
+        }
+        let saved = (
+            cloned_items(),
+            path_steps(),
+            PATH_BUDGET_LIMIT.with(std::cell::Cell::get),
+        );
+        reset_work_counters();
+        set_path_budget_limit(parts);
+        Self { saved: Some(saved) }
+    }
+}
+
+impl Drop for BudgetSessionGuard {
+    fn drop(&mut self) {
+        if let Some((cloned, paths, limit)) = self.saved {
+            CLONED_ITEMS.with(|c| c.set(cloned));
+            PATH_STEPS.with(|c| c.set(paths));
+            PATH_BUDGET_LIMIT.with(|c| c.set(limit));
+        }
+    }
+}
+
 /// Sets the active path budget for a top-level print over
 /// `parts` graph parts (see `PRINT_PATH_BUDGET_PER_PART`).
 pub(crate) fn set_path_budget_limit(parts: usize) {
@@ -196,11 +238,13 @@ impl Clone for TargetBase {
 impl TargetBase {
     /// Clone with the wrapped value dropped (Java constructor
     /// field copies share the wrapped item itself, never a
-    /// copy of its subtree;). Counts as one cloned
-    /// item for the budget, like `Clone`.
+    /// copy of its subtree;). Deliberately not charged to
+    /// the clone budget: this is the O(1) Java-constructor
+    /// copy (`PushItem` wraps on every `finishBlock`), not a
+    /// deep subtree clone — the budget guards representation
+    /// blowup via [`Clone`] node counts.
     #[must_use]
     pub fn clone_without_value(&self) -> Self {
-        CLONED_ITEMS.with(|c| c.set(c.get() + 1));
         Self {
             dialect: self.dialect.clone(),
             src: self.src.clone(),
