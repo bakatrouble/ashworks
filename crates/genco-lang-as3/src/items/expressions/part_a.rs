@@ -290,7 +290,12 @@ pub mod prefix_item {
                 let operand = &this.operand;
                 let mut result = Tokens::new();
                 result.append(operator.to_owned());
-                result.append(" ");
+                // Word operators keep their required separator
+                // (`typeof (x)`); symbol operators bind directly
+                // to the grouped operand (`!(x)`).
+                if matches!(operator, "typeof" | "delete" | "void" | "++" | "--") {
+                    result.append(" ");
+                }
                 if matches!(operator, "++" | "--") {
                     result.append(operand);
                 } else {

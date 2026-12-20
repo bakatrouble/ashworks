@@ -217,3 +217,29 @@ fn operator_families_parse_in_both_frontends() {
         );
     }
 }
+
+#[test]
+fn prefix_operator_spacing_before_grouped_operand() {
+    // Symbol operators bind directly to the parenthesized
+    // operand; word operators keep their required space.
+    for operator in ["!", "~", "-", "+"] {
+        let value = PrefixItem::tokens(operator, &BinaryItem::tokens(&quote!(a), ">=", &quote!(b)));
+        assert_eq!(
+            value.to_string().unwrap(),
+            format!("{operator}((a) >= (b))"),
+            "{operator} must not take a space before ("
+        );
+    }
+    for operator in ["typeof", "delete", "void"] {
+        let value = PrefixItem::tokens(operator, &BinaryItem::tokens(&quote!(a), ">=", &quote!(b)));
+        assert_eq!(
+            value.to_string().unwrap(),
+            format!("{operator} ((a) >= (b))"),
+            "{operator} keeps its required space"
+        );
+    }
+    for operator in ["++", "--"] {
+        let value = PrefixItem::tokens(operator, &quote!(item));
+        assert_eq!(value.to_string().unwrap(), format!("{operator} item"));
+    }
+}
