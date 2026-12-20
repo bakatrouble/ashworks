@@ -1,8 +1,8 @@
-//! `FlexConfig` proc-macro derive (FLEX-152): one annotated struct
+//! `FlexConfig` proc-macro derive: one annotated struct
 //! definition generates, at compile time, the clap `Args` /
 //! `FromArgMatches` integration, the serde (TOML) surface, and the
 //! `flex_config::group::FlexConfigGroup` glue (field metadata,
-//! layered merge, env fill). See `docs/workflow/config-crate.md` for
+//! layered merge, env fill). See for
 //! the attribute vocabulary (`#[flex(...)]` keys) and codegen targets.
 //!
 //! Codegen targets: generated code names `::clap`, `::serde`, and

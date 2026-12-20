@@ -2,7 +2,7 @@
 //! parsing, TOML round-trip, field metadata, layered merge, and
 //! the env layer — against `::clap`/`::serde`/`::flex_config`
 //! (a proc-macro crate cannot export those runtime surfaces
-//! itself; see `docs/workflow/config-crate.md`).
+//! itself;).
 
 use std::path::PathBuf;
 
@@ -54,7 +54,7 @@ struct Dummy {
     #[flex(skip)]
     pub state: bool,
 
-    /// Multi-spelling scalar (FLEX-161 `aliases`): dotted compat,
+    /// Multi-spelling scalar (`aliases`): dotted compat,
     /// leaf `gnu`, plus a further alias.
     #[flex(
         compat = "compiler.aliased",
@@ -113,7 +113,7 @@ fn clap_surface_from_one_definition() {
     assert!(Cli::try_parse_from(["dummy", "--nope=1"]).is_err());
 }
 
-/// Multi-spelling scalar (FLEX-161 `aliases`): every declared
+/// Multi-spelling scalar (`aliases`): every declared
 /// spelling lands on the one field; a second occurrence through
 /// any spelling rejects (single-set).
 #[test]
@@ -214,7 +214,7 @@ fn toml_round_trip_and_keys() {
     assert_eq!(back.items, Vec::<String>::new());
 }
 
-/// Replace-merged group (FLEX-163 locale semantics at the group
+/// Replace-merged group (locale semantics at the group
 /// layer): a non-empty upper layer replaces instead of extending.
 #[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]
 struct ReplaceDummy {

@@ -2,7 +2,7 @@
 //! Glue codegen: `FlexConfigGroup` impl (field metadata const,
 //! option-table rows, layered merge, env fill) generated from
 //! the same field specs as the clap/serde surfaces, so the
-//! surfaces cannot drift. Since FLEX-310 the merge/env bodies
+//! surfaces cannot drift. Since the merge/env bodies
 //! dispatch over the emitted `OptionDef` rows at runtime
 //! (match on `(id, merge)` / `env`); the per-field arms encode
 //! the typed operations, the rows select them.
@@ -39,7 +39,7 @@ fn meta_entry(spec: &FieldSpec) -> TokenStream {
 }
 
 /// One `(id, merge)` dispatch arm with the typed merge op for
-/// the field (the pre-FLEX-310 per-field statements, selected
+/// the field (the per-field statements, selected
 /// by the emitted row's merge rule at runtime).
 fn merge_arm(spec: &FieldSpec) -> TokenStream {
     let ident = &spec.ident;

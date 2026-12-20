@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! `OptionDef` row emission (FLEX-310 phase 0): derive the
+//! `OptionDef` row emission (phase 0): derive the
 //! runtime option-table rows from the same field specs as the
 //! clap/serde/glue surfaces, per the mapping in
-//! `docs/workflow/config-option-table.md` §1.1/§4. The mapping
+//! /§4. The mapping
 //! mirrors `clap_gen`'s per-kind emission (require_equals,
 //! default_missing, num_args defaults) so the rows describe the
 //! behavior the generated surfaces already have.

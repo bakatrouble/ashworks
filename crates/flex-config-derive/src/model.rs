@@ -13,7 +13,7 @@
 //! - `union`: merge by dedup-extend instead of plain extend.
 //! - `replace`: merge by replacing when the upper layer is non-empty
 //!   instead of extending (`Vec<String>` only; `compiler.locale`
-//!   plain-layer semantics, FLEX-163).
+//!   plain-layer semantics).
 //! - `skip`: no clap arg, no serde entry (invocation state).
 //! - `short = 'o'`: short spelling.
 //! - `value_name = "..."`, `value_names = ["...", ...]`: help names.
