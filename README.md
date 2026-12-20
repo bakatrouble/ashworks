@@ -122,7 +122,7 @@ endorsed by any of the projects below.
 
 The compilers and tools are a port of the Apache Flex SDK 4.16.1 and
 reproduce its behavior, message catalogs and generated-code shapes.
-The localized message catalogs under `crates/flex-localization/catalog`
+The localized message catalogs under `crates/localization/catalog`
 are copied from the SDK sources.
 
 - Apache Flex, Copyright 2012-2017 The Apache Software Foundation
@@ -149,7 +149,7 @@ Copyright (c) 2025 Nathan Adams, used under the Apache License 2.0.
 The lexer and parser are rewritten on `logos` and `chumsky`; the rest
 follows Rascal closely. Per-file headers mark the derived files as
 modified, and some test fixtures come from other upstream projects
-(see `crates/flex-as2/tests/fixtures/README.md`).
+(see `crates/as2/tests/fixtures/README.md`).
 
 Full notices are in `NOTICE`.
 

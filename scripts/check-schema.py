@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Drift check for the generated flex-config schema.
 
-Regenerates crates/flex-config/src/strict/schema.generated.rs from
+Regenerates crates/config/src/strict/schema.generated.rs from
 the Apache Flex 4.16.1 Java config classes (tools/scrape_schema.py)
 and exits 1 if the checked-in file differs. Extra args (e.g.
 --sdk-src DIR) are forwarded to the scraper. Requires rustfmt on

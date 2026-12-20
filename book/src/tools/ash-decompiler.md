@@ -1,6 +1,6 @@
 # ash-decompiler — SWF decompiler
 
-Cargo binary: `ash-decompiler` (in `bin/ffdec-cli`, LGPL-3.0-or-later). A
+Cargo binary: `ash-decompiler` (in `bin/decompiler`, LGPL-3.0-or-later). A
 port of FFDec's `ffdec_lib` decompiler: `ash-decompiler --help` prints:
 
 ```text

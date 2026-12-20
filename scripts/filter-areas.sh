@@ -20,11 +20,11 @@ AREAS=""
 add() { case " $AREAS " in *" $1 "*) ;; *) AREAS="$AREAS $1" ;; esac; }
 for crate in $CHANGED; do
     case "$crate" in
-        flex-swc)          add as3; add cli-config; add link-swc; add mxml ;;
-        flex-css)          add cli-config; add css-media; add mxml ;;
-        flex-media)        add as3; add cli-config; add css-media; add link-swc; add mxml ;;
-        flex-localization) add cli-config; add link-swc; add mxml ;;
-        flex-xfl)          add cli-config; add link-swc; add mxml ;;
+        swc)          add as3; add cli-config; add link-swc; add mxml ;;
+        css)          add cli-config; add css-media; add mxml ;;
+        media)        add as3; add cli-config; add css-media; add link-swc; add mxml ;;
+        localization) add cli-config; add link-swc; add mxml ;;
+        xfl)          add cli-config; add link-swc; add mxml ;;
         *) echo FULL; exit 0 ;;
     esac
 done

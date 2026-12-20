@@ -20,7 +20,7 @@ class CommitMessageTests(unittest.TestCase):
     def test_accepts_conventional(self):
         self.ok("feat(ffdec-ir): add direct-IR print family\n")
         self.ok("chore(merge): master\n")
-        self.ok("fix(flex-mxml): reject explicit State in v4\n# comment\n")
+        self.ok("fix(mxml): reject explicit State in v4\n# comment\n")
 
     def test_rejects_format(self):
         self.bad("add direct-IR print family\n")

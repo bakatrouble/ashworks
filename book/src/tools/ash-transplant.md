@@ -41,4 +41,4 @@ for that build. The valve cases are dangling references, ABC
 version mismatch, and newly broken method bodies.
 
 Development loop details and the crate README in
-`crates/abc-transplant/README.md` go beyond this page.
+`crates/transplant-lib/README.md` go beyond this page.

@@ -130,7 +130,7 @@ beat `ashworks.toml`, which beats the `flex-config.xml` layers.
 `--no-project` disables auto-discovery (it is never forwarded to
 the pipeline).
 
-Schema (from `bin/flex-cli/src/flex/project/schema.rs`): top-level
+Schema (from `bin/ashworks/src/flex/project/schema.rs`): top-level
 tables `[project]`, `[compiler]`, and `[[target]]` entries.
 
 - `[project]`: `name`, `flexlib`, `configname`.

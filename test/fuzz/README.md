@@ -67,7 +67,7 @@ test in the owning crate's `tests/unit`.
   3,308,238 runs clean (+1,664,495 in a 30 s rerun).
 - `mxml_parse` — **crash found, NOT fixed (flex-mxml is another
   agent's crate)**: panic `slice_error_fail` at
-  `crates/flex-mxml/src/parser/checks.rs:279` (`tag_position` via
+  `crates/mxml/src/parser/checks.rs:279` (`tag_position` via
   `register_open`, from `scan::tokenize`). Minimized input (5 bytes):
   UTF-8 BOM + `<>` (`EF BB BF 3C 3E`) — a byte-offset slice landing
   mid-char after the BOM. Artifact:

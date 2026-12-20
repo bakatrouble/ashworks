@@ -20,7 +20,7 @@
    env!-to-call replacement once turned pre-existing helpers into
    infinite recursion; test binaries then spin forever).
 7. Dependency direction: no manifest
-   under `crates/` or `bin/` (other than `bin/flex-sdk-cli` itself)
+   under `crates/` or `bin/` (other than `bin/ashworks-compat` itself)
    may depend on `ashworks-compat` in any dependency section. Legacy
    binaries stay in `ashworks-compat` as thin argv/help/exit-code
    adapters; modern tooling consumes libraries instead. The
@@ -178,13 +178,13 @@ def over_cap() -> list[str]:
 
 
 # Dependency-direction ratchet: manifests allowed to depend on
-# ashworks-compat (repo-relative directory `bin/flex-sdk-cli`). The set is currently
-# empty (the mxmlc/compc pipelines live in `flex-compiler` and
+# ashworks-compat (repo-relative directory `bin/ashworks-compat`). The set is currently
+# empty (the mxmlc/compc pipelines live in `compiler` and
 # the typed compile API sits on top); keep the mechanism for
 # future edges.
 KNOWN_FLEX_SDK_CLI_CONSUMERS: set[str] = set()
 
-LEGACY_CRATE_MANIFEST = pathlib.Path("bin/flex-sdk-cli/Cargo.toml")
+LEGACY_CRATE_MANIFEST = pathlib.Path("bin/ashworks-compat/Cargo.toml")
 
 
 def _toml_dependency_names(data, found: set[str]) -> None:

@@ -1,0 +1,88 @@
+[package]
+name = "ashworks-compat"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "flex_sdk_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "ashworks-compat"
+path = "src/bin/ashworks-compat.rs"
+
+[[test]]
+name = "unit-asc"
+path = "tests/asc/unit/main.rs"
+
+[[test]]
+name = "unit-asdoc"
+path = "tests/asdoc/unit/main.rs"
+
+[[test]]
+name = "e2e_pipeline"
+path = "tests/mxmlc/e2e_pipeline.rs"
+
+[[test]]
+name = "catalog_cache"
+path = "tests/mxmlc/catalog_cache.rs"
+
+[[test]]
+name = "golden"
+path = "tests/mxmlc/golden.rs"
+
+[[test]]
+name = "parity_matrix"
+path = "tests/mxmlc/parity_matrix.rs"
+
+[[test]]
+name = "unit-copylocale"
+path = "tests/copylocale/unit/main.rs"
+
+[[test]]
+name = "unit-fdb"
+path = "tests/fdb/unit/main.rs"
+
+[[test]]
+name = "parity308"
+path = "tests/parity308/main.rs"
+
+[[test]]
+name = "multicall"
+path = "tests/multicall/main.rs"
+
+[dependencies]
+ash-abc = { workspace = true }
+ash-asc-frontend = { workspace = true }
+clap = { workspace = true, features = ["derive"] }
+ash-asdoc = { workspace = true }
+ash-asc = { workspace = true }
+ash-cli-kit = { workspace = true }
+ash-compiler = { workspace = true }
+ash-copylocale = { workspace = true }
+ash-driver = { workspace = true }
+ash-fdb = { workspace = true }
+ash-config = { workspace = true }
+ash-ids = { workspace = true }
+genco-lang-xml = { workspace = true }
+swf = { workspace = true }
+
+[dev-dependencies]
+ash-abc = { workspace = true }
+ash-asdoc = { workspace = true }
+ashworks = { path = "../ashworks" }
+ash-cli-kit = { workspace = true }
+ash-asc = { workspace = true }
+ash-copylocale = { workspace = true }
+ash-fdb = { workspace = true }
+ash-swc = { workspace = true }
+flate2 = "1"
+golden-harness = { path = "../../test/golden-harness" }
+quick-xml = { workspace = true }
+swf = { workspace = true }
+zip = { workspace = true, features = ["unreserved"] }
+
+[lints]
+workspace = true

@@ -32,7 +32,7 @@ git -C "$ROOT" worktree add --detach "$WT" "$BASE" >/dev/null \
 echo "merge-stack: candidate $WT (base ${BASE:0:12} + $COMMIT)"
 
 # Tests include files from untracked trees at the checkout root (e.g. the
-# SDK source dir flex-css fixtures read); replicate them as links.
+# SDK source dir css fixtures read); replicate them as links.
 for entry in "$ROOT"/*; do
   name="$(basename "$entry")"
   [ "$name" = "target" ] && continue

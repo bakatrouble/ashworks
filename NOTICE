@@ -18,11 +18,11 @@ Systems Incorporated (http://www.adobe.com/).
 The asc compiler contains code written by Jeff Dyer at:
     Copyright Mountain View Compiler Company (1998-2003).
 
-The localized message catalogs under crates/flex-localization/catalog are
+The localized message catalogs under crates/localization/catalog are
 copied from the Apache Flex SDK sources.
 
-crates/abc-transplant (package license: LGPL-3.0-or-later, see
-crates/abc-transplant/LICENSE) is a Rust port of FFDec-derived ABC
+crates/transplant-lib (package license: LGPL-3.0-or-later, see
+crates/transplant-lib/LICENSE) is a Rust port of FFDec-derived ABC
 transplant logic (script deletion/compaction, transplant merge+remap,
 verifier-lite, DoABC2 payload rebuild over flex-swf's borrowed
 raw-tag container passthrough). It is the only LGPL crate in
@@ -36,8 +36,8 @@ This product includes derivative work from Rascal 0.3.6
 Nathan Adams, licensed under the Apache License, Version 2.0.
 The `ash-as2` crate (parser, resolver, HIR, AVM1 codegen and
 SWF emission) is derived from that work — see the per-file
-headers in `crates/flex-as2/src/` and
-`crates/flex-as2/tests/fixtures/README.md` for provenance,
+headers in `crates/as2/src/` and
+`crates/as2/tests/fixtures/README.md` for provenance,
 including upstream test fixtures copied from various places
 (likely Ruffle, per upstream's own note) under
-`crates/flex-as2/tests/fixtures/samples/as2/regressions/`.
+`crates/as2/tests/fixtures/samples/as2/regressions/`.

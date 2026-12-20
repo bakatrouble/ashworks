@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate crates/flex-config/src/strict/schema.generated.rs.
+"""Regenerate crates/config/src/strict/schema.generated.rs.
 
 Scrapes the Apache Flex 4.16.1 Java config classes the way
 ConfigurationBuffer.loadCache does at runtime
@@ -856,7 +856,7 @@ def main(argv=None):
     parser.add_argument("--check", action="store_true", help="exit 1 on unexplained drift vs checked-in file")
     args = parser.parse_args(argv)
     repo_root = pathlib.Path(__file__).resolve().parent.parent
-    output = args.output or repo_root / "crates/flex-config/src/strict/schema.generated.rs"
+    output = args.output or repo_root / "crates/config/src/strict/schema.generated.rs"
     exceptions_path = args.exceptions or (pathlib.Path(__file__).resolve().parent / "scrape_schema_exceptions.json")
     sdk_src = args.sdk_src or default_sdk_src(repo_root)
     if not sdk_src.is_dir():

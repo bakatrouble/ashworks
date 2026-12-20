@@ -4,55 +4,55 @@ members = [
     "crates/abc",
     "crates/abc-core",
     "crates/abc-emit",
-    "crates/abc-transplant",
-    "bin/abc-transplant",
-    "bin/abc-verify",
+    "crates/transplant-lib",
+    "bin/transplant",
+    "bin/verify",
     "crates/asc-frontend",
     "crates/asc-parser",
-    "crates/flex-as2",
+    "crates/as2",
     "crates/asc-semantics",
-    "crates/flex-ids",
-    "crates/flex-source",
-    "crates/flex-format",
-    "crates/flex-lint",
-    "crates/flex-as3",
-    "crates/flex-compiler",
-    "crates/genco-as2",
-    "crates/genco-as3",
-    "crates/genco-xml",
-    "crates/flex-compiler-core",
-    "crates/flex-driver",
-    "crates/flex-prelink",
-    "crates/flex-resolve",
-    "crates/flex-config",
-    "crates/flex-css",
+    "crates/ids",
+    "crates/source",
+    "crates/format",
+    "crates/lint",
+    "crates/as3",
+    "crates/compiler",
+    "crates/genco-lang-as2",
+    "crates/genco-lang-as3",
+    "crates/genco-lang-xml",
+    "crates/compiler-core",
+    "crates/driver",
+    "crates/prelink",
+    "crates/resolve",
+    "crates/config",
+    "crates/css",
     "crates/ffdec-lib",
-    "bin/ffdec-cli",
-    "crates/flex-linker",
-    "crates/flex-localization",
-    "bin/flex-lsp",
-    "crates/flex-lsp",
-    "crates/flex-media",
-    "crates/flex-mxml",
-    "crates/flex-swc",
-    "crates/flex-swf",
-    "crates/flex-xfl",
-    "crates/flex-xfl-compile",
-    "crates/flex-config-derive",
-    "crates/flex-cli-kit",
-    "crates/flex-digest",
-    "crates/flex-fontswf",
-    "crates/flex-swc-deps",
-    "crates/flex-copylocale",
-    "crates/flex-fdb",
-    "crates/flex-asdoc",
-    "crates/flex-asc",
+    "bin/decompiler",
+    "crates/linker",
+    "crates/localization",
+    "bin/ashworks-lsp",
+    "crates/lsp",
+    "crates/media",
+    "crates/mxml",
+    "crates/swc",
+    "crates/swf",
+    "crates/xfl",
+    "crates/xfl-compile",
+    "crates/config-derive",
+    "crates/cli-kit",
+    "crates/digest",
+    "crates/fontswf",
+    "crates/swc-deps",
+    "crates/copylocale",
+    "crates/fdb",
+    "crates/asdoc",
+    "crates/asc",
     "test/golden-harness",
-    "crates/swf-inspect",
-    "bin/flex-sdk-cli",
-    "bin/flex-cli",
-    "bin/flex-fmt-cli",
-    "bin/flex-small-cli",
+    "crates/inspect",
+    "bin/ashworks-compat",
+    "bin/ashworks",
+    "bin/ashworks-fmt",
+    "bin/ashworks-small",
     "test/bench-suite",
 ]
 
@@ -118,46 +118,46 @@ zip = "9"
 ash-abc = { path = "crates/abc" }
 ash-abc-core = { path = "crates/abc-core" }
 ash-abc-emit = { path = "crates/abc-emit" }
-genco-lang-as2 = { path = "crates/genco-as2" }
-genco-lang-as3 = { path = "crates/genco-as3" }
-genco-lang-xml = { path = "crates/genco-xml" }
+genco-lang-as2 = { path = "crates/genco-lang-as2" }
+genco-lang-as3 = { path = "crates/genco-lang-as3" }
+genco-lang-xml = { path = "crates/genco-lang-xml" }
 ash-asc-frontend = { path = "crates/asc-frontend" }
 ash-asc-parser = { path = "crates/asc-parser" }
-ash-as2 = { path = "crates/flex-as2" }
+ash-as2 = { path = "crates/as2" }
 ash-asc-semantics = { path = "crates/asc-semantics" }
-ash-as3 = { path = "crates/flex-as3" }
-ash-format = { path = "crates/flex-format" }
-ash-lint = { path = "crates/flex-lint" }
-ash-ids = { path = "crates/flex-ids" }
-ash-source = { path = "crates/flex-source" }
-ash-compiler = { path = "crates/flex-compiler" }
-ash-compiler-core = { path = "crates/flex-compiler-core" }
-ash-driver = { path = "crates/flex-driver" }
-ash-prelink = { path = "crates/flex-prelink" }
-ash-resolve = { path = "crates/flex-resolve" }
-ash-config = { path = "crates/flex-config" }
-ash-cli-kit = { path = "crates/flex-cli-kit" }
-ash-digest = { path = "crates/flex-digest" }
-ash-fontswf = { path = "crates/flex-fontswf" }
-ash-swc-deps = { path = "crates/flex-swc-deps" }
-ash-copylocale = { path = "crates/flex-copylocale" }
-ash-fdb = { path = "crates/flex-fdb" }
-ash-asdoc = { path = "crates/flex-asdoc" }
-ash-asc = { path = "crates/flex-asc" }
-ash-css = { path = "crates/flex-css" }
-ash-linker = { path = "crates/flex-linker" }
-ash-media = { path = "crates/flex-media" }
-ash-mxml = { path = "crates/flex-mxml" }
-ash-swc = { path = "crates/flex-swc" }
-ash-swf = { path = "crates/flex-swf" }
-ash-config-derive = { path = "crates/flex-config-derive" }
-ash-xfl = { path = "crates/flex-xfl" }
-ash-xfl-compile = { path = "crates/flex-xfl-compile" }
+ash-as3 = { path = "crates/as3" }
+ash-format = { path = "crates/format" }
+ash-lint = { path = "crates/lint" }
+ash-ids = { path = "crates/ids" }
+ash-source = { path = "crates/source" }
+ash-compiler = { path = "crates/compiler" }
+ash-compiler-core = { path = "crates/compiler-core" }
+ash-driver = { path = "crates/driver" }
+ash-prelink = { path = "crates/prelink" }
+ash-resolve = { path = "crates/resolve" }
+ash-config = { path = "crates/config" }
+ash-cli-kit = { path = "crates/cli-kit" }
+ash-digest = { path = "crates/digest" }
+ash-fontswf = { path = "crates/fontswf" }
+ash-swc-deps = { path = "crates/swc-deps" }
+ash-copylocale = { path = "crates/copylocale" }
+ash-fdb = { path = "crates/fdb" }
+ash-asdoc = { path = "crates/asdoc" }
+ash-asc = { path = "crates/asc" }
+ash-css = { path = "crates/css" }
+ash-linker = { path = "crates/linker" }
+ash-media = { path = "crates/media" }
+ash-mxml = { path = "crates/mxml" }
+ash-swc = { path = "crates/swc" }
+ash-swf = { path = "crates/swf" }
+ash-config-derive = { path = "crates/config-derive" }
+ash-xfl = { path = "crates/xfl" }
+ash-xfl-compile = { path = "crates/xfl-compile" }
 ffdec-lib = { path = "crates/ffdec-lib" }
-ash-inspect = { path = "crates/swf-inspect" }
-ash-verify = { path = "bin/abc-verify" }
-ash-transplant-lib = { path = "crates/abc-transplant" }
-ash-lsp = { path = "crates/flex-lsp" }
+ash-inspect = { path = "crates/inspect" }
+ash-verify = { path = "bin/verify" }
+ash-transplant-lib = { path = "crates/transplant-lib" }
+ash-lsp = { path = "crates/lsp" }
 golden-harness = { path = "test/golden-harness" }
 
 # Lint policy, shared by every member crate (`[lints] workspace = true`).
