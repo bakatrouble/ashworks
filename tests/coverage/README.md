@@ -59,7 +59,7 @@ Env overrides: `FLEX_HOME`, `FLEX_SDK_SRC`, `FLEX_SAMPLES_DIR`,
    SDK source by basename into a fresh workdir and runs, from that workdir,
    `mxmlc -link-report=... -output=... <base>` — exactly the
    `tests/collect_blessed.sh` invocation — under the agent, one
-   `/tmp/opencode/cov/exec/<tag>.exec` per case.
+   `cov/exec/<tag>.exec` under the temp dir per case.
 2. Per `.as`/`.mxml` sample: stages the file in a fresh workdir. A `.as`
    file declaring exactly one public class/interface is additionally copied
    under `<Class>.as` and compiled by that name (mxmlc requires filename

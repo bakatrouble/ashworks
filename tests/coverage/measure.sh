@@ -20,8 +20,8 @@
 # Env fallbacks: FLEX_HOME, FLEX_SDK_SRC, FLEX_SAMPLES_DIR, JACOCO_HOME, JAVA_COV.
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-EXEC_DIR=/tmp/opencode/cov/exec
-OUT=/tmp/opencode/cov
+EXEC_DIR="${TMPDIR:-/tmp}/cov/exec"
+OUT="${TMPDIR:-/tmp}/cov"
 JACOCO_HOME="${JACOCO_HOME:-$HOME/tmp/coverage/jacoco-0.8.16}"
 JAVA_COV="${JAVA_COV:-/usr/lib/jvm/java-8-openjdk/jre/bin/java}"
 
