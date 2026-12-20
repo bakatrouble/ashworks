@@ -103,6 +103,37 @@ impl Graph {
                 has_break: borrowed.loop_break.is_some(),
             });
         }
+        // Snapshot indices by continue/break/pre-continue
+        // part identity: per-node scans over all loops
+        // are quadratic on loop-heavy graphs. Candidate
+        // order (snapshot order) is preserved below.
+        let mut cont_map: std::collections::HashMap<usize, Vec<usize>> =
+            std::collections::HashMap::new();
+        let mut break_map: std::collections::HashMap<usize, Vec<usize>> =
+            std::collections::HashMap::new();
+        let mut pre_map: std::collections::HashMap<usize, Vec<usize>> =
+            std::collections::HashMap::new();
+        for (idx, snap) in loop_snaps.iter().enumerate() {
+            if snap.cont_ptr != 0 {
+                cont_map.entry(snap.cont_ptr).or_default().push(idx);
+            }
+            if snap.break_ptr != 0 {
+                break_map.entry(snap.break_ptr).or_default().push(idx);
+            }
+            if snap.pre_ptr != 0 {
+                pre_map.entry(snap.pre_ptr).or_default().push(idx);
+            }
+        }
+        // Snapshots whose mark must clear at the next
+        // part pop (previous pop's marks + initial marks
+        // + break marks set between pops), replacing the
+        // per-pop full reset scan.
+        let mut prev_marked: Vec<usize> = loop_snaps
+            .iter()
+            .enumerate()
+            .filter(|(_, snap)| snap.mark != 0)
+            .map(|(idx, _)| idx)
+            .collect();
         let mut stack: Vec<GraphPartQueue> = Vec::new();
         let mut queue = GraphPartQueue::new();
         queue.push_back(part.clone());
@@ -132,11 +163,12 @@ impl Graph {
                             } else {
                                 ret_keys.insert(part_key(&break_part));
                                 ret.push(break_part.clone());
-                                if let Some(snap) = loop_snaps
-                                    .iter_mut()
-                                    .find(|snap| Rc::ptr_eq(&snap.loop_ref, &c_loop))
+                                if let Some(pos) = loop_snaps
+                                    .iter()
+                                    .position(|snap| Rc::ptr_eq(&snap.loop_ref, &c_loop))
                                 {
-                                    snap.mark = 2;
+                                    loop_snaps[pos].mark = 2;
+                                    prev_marked.push(pos);
                                 }
                                 Head::Part(break_part)
                             }
@@ -166,28 +198,43 @@ impl Graph {
             }
             // Marks reset per node (on the snapshot;
             // frozen loops excluded at entry — see the
-            // snapshot note above).
-            for snap in &mut loop_snaps {
-                snap.mark = 0;
+            // snapshot note above): only the previous
+            // pop's marked snapshots need clearing.
+            for &idx in &prev_marked {
+                loop_snaps[idx].mark = 0;
             }
+            prev_marked.clear();
             let current_ptr = Rc::as_ptr(&current).cast::<u8>() as usize;
             let mut current_loop: Option<usize> = None;
-            for (idx, snap) in loop_snaps.iter_mut().enumerate() {
+            // Snapshots matching this part in any role,
+            // in snapshot order (the legacy scan order).
+            let mut candidates: Vec<usize> = Vec::new();
+            if let Some(idxs) = cont_map.get(&current_ptr) {
+                candidates.extend(idxs.iter().copied());
+            }
+            if let Some(idxs) = break_map.get(&current_ptr) {
+                candidates.extend(idxs.iter().copied());
+            }
+            if let Some(idxs) = pre_map.get(&current_ptr) {
+                candidates.extend(idxs.iter().copied());
+            }
+            candidates.sort_unstable();
+            candidates.dedup();
+            let mut skip_pop = false;
+            for &idx in &candidates {
+                let snap = &mut loop_snaps[idx];
                 if snap.phase1 || snap.mark == 1 {
-                    if snap.cont_ptr == current_ptr && snap.cont_ptr != 0 {
-                        continue 'stacknext;
-                    }
-                    if snap.break_ptr == current_ptr && snap.break_ptr != 0 {
-                        continue 'stacknext;
-                    }
-                    if snap.pre_ptr == current_ptr && snap.pre_ptr != 0 {
-                        continue 'stacknext;
-                    }
+                    skip_pop = true;
+                    break;
                 }
                 if snap.mark == 0 && snap.cont_ptr == current_ptr && snap.cont_ptr != 0 {
                     snap.mark = 1;
                     current_loop = Some(idx);
+                    prev_marked.push(idx);
                 }
+            }
+            if skip_pop {
+                continue 'stacknext;
             }
 
             let mut new_parts = GraphPartQueue::new();
@@ -205,14 +252,17 @@ impl Graph {
                     continue;
                 }
                 let next_ptr = Rc::as_ptr(&next).cast::<u8>() as usize;
-                for snap in &loop_snaps {
-                    if (snap.phase1 || snap.mark == 1)
-                        && ((snap.cont_ptr == next_ptr && snap.cont_ptr != 0)
-                            || (snap.break_ptr == next_ptr && snap.break_ptr != 0)
-                            || (snap.pre_ptr == next_ptr && snap.pre_ptr != 0))
-                    {
-                        continue 'loopnext;
-                    }
+                let blocked = [
+                    cont_map.get(&next_ptr),
+                    break_map.get(&next_ptr),
+                    pre_map.get(&next_ptr),
+                ]
+                .into_iter()
+                .flatten()
+                .flatten()
+                .any(|&idx| loop_snaps[idx].phase1 || loop_snaps[idx].mark == 1);
+                if blocked {
+                    continue 'loopnext;
                 }
                 if !ret_keys.contains(&part_key(&next)) {
                     new_parts.push_back(next);
