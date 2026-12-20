@@ -1,6 +1,6 @@
 //! Shared adapter-local helpers: failure construction, the
 //! in-compile parse memo, and class-name derivation utilities.
-//! (Extracted from the driver adapters module in FLEX-289 so
+//! (Extracted from the driver adapters module in so
 //! the adapters hosted in `flex-as3` and the ones remaining in
 //! `flex-driver` (FXG/i18n/SWC) share one definition.)
 
@@ -31,7 +31,7 @@ pub fn fail_kind(
     }
 }
 
-/// In-compile parse memo (slice 6): adapter-owned, keyed by
+/// In-compile parse memo: adapter-owned, keyed by
 /// content hashes of the exact texts+options parsed, so a hit
 /// is the identical tree a fresh parse would produce. Bounded
 /// FIFO; sits below the cross-run cache gates.

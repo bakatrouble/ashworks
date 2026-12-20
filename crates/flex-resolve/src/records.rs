@@ -1,8 +1,8 @@
 //! Collect extension outputs into generate records (split from
-//! `asc_lower` for the line cap and slice-6 parallelism): the
+//! `asc_lower` for the line cap and parallelism): the
 //! delta-computing counterparts of the old record-on-unit passes.
 //! Nothing here mutates a unit — `GenerateRecords::apply` replays
-//! the deltas in serial recording order (slice 6 audit).
+//! the deltas in serial recording order (audit).
 
 use std::collections::HashSet;
 
@@ -11,7 +11,7 @@ use flex_ids::{DepKinds, QName, Symbol};
 use crate::{CompilationUnit, DefKind, Dependency, UnitEmbed, UnitEmbedClass};
 
 /// Prologue mutations captured by clone-diffing a unit before
-/// and after an adapter's generate prologue (slice 8: MXML/CSS/
+/// and after an adapter's generate prologue (: MXML/CSS/
 /// FXG/i18n prepare phases). Full-replacement fields plus a
 /// context delta, so driver fills applied before record
 /// application (extra-context keys) survive the replay.

@@ -1,4 +1,4 @@
-//! Process-wide rayon pool cache (slice 13, FLEX-1):
+//! Process-wide rayon pool cache (slice 13):
 //! batch hooks previously built a fresh thread pool per
 //! call (~2ms at 32 threads on the profile box — the
 //! dominant overhead on small/medium compiles at high
@@ -6,7 +6,7 @@
 //! `collect` order is input-ordered regardless of pool,
 //! so results are identical at every thread count.
 //!
-//! FLEX-253 (superseding directive): every parallel seam
+//!  (superseding directive): every parallel seam
 //! in this crate executes on the resolved pool —
 //! `jobs == 1` is a pool of one worker, tiny/empty inputs
 //! included; there is no sequential fallback path and no
@@ -34,7 +34,7 @@ pub fn resolve_pool(jobs: usize, len: usize) -> Arc<rayon::ThreadPool> {
 
 #[allow(
     clippy::expect_used,
-    reason = "FLEX-253: pool build failure is a hard internal error, never a retry or inline fallback"
+    reason = "pool build failure is a hard internal error, never a retry or inline fallback"
 )]
 pub fn cached_pool(threads: usize) -> Arc<rayon::ThreadPool> {
     if let Ok(map) = POOLS.lock()
@@ -46,7 +46,7 @@ pub fn cached_pool(threads: usize) -> Arc<rayon::ThreadPool> {
         rayon::ThreadPoolBuilder::new()
             .num_threads(threads)
             .build()
-            .expect("FLEX-253: thread pool build failed; refusing inline fallback"),
+            .expect("thread pool build failed; refusing inline fallback"),
     );
     if let Ok(mut map) = POOLS.lock() {
         map.insert(threads, Arc::clone(&pool));
@@ -54,7 +54,7 @@ pub fn cached_pool(threads: usize) -> Arc<rayon::ThreadPool> {
     pool
 }
 
-/// FLEX-253 contract for the three `rayon_batch*` helpers
+///  contract for the three `rayon_batch*` helpers
 /// below (and every adapter `*_batch` hook built on them or
 /// on `crate::pool::resolve_pool` directly): work always
 /// executes on the resolved pool (`jobs == 1` = pool of one

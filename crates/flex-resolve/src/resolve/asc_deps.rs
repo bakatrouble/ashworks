@@ -1,7 +1,7 @@
 //! Per-use ASC dependency QNames over one parsed program.
 //!
 //! Extracted from `flex-compiler-core`'s `adapters` module in the
-//! FLEX-289 split so the prelink harvest and the ASC/MXML adapters
+//!  split so the prelink harvest and the ASC/MXML adapters
 //! share one implementation below the driver.
 
 /// Per-use dependency QNames over one ASC tree: exactly the definitions

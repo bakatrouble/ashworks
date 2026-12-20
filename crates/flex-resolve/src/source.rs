@@ -204,7 +204,7 @@ impl Source {
         0
     }
 
-    /// Apply an unsaved-buffer overlay (FLEX-316 slice 3): inline
+    /// Apply an unsaved-buffer overlay: inline
     /// text wins over the backing file in [`Source::load_text`]
     /// while name/path identity is preserved for diagnostics.
     /// Sources that already carry inline text (generated units)
@@ -238,7 +238,7 @@ impl Source {
 }
 
 /// Explicit root set (command-line file specs). Mirrors `SourceList`
-/// (single-public-definition rule enforced by caller in this spike).
+/// (the single-public-definition rule is enforced by the caller).
 #[derive(Debug, Default)]
 pub struct SourceList {
     pub sources: Vec<Source>,

@@ -1,4 +1,4 @@
-//! Per-parse source-path probe recording (slice 9): while a
+//! Per-parse source-path probe recording: while a
 //! session is active on this thread, every
 //! `SourcePath::find_file` outcome is appended to the session
 //! stack. The MXML adapter wraps `parse1` in a session; the
@@ -6,7 +6,7 @@
 //! exactly them instead of framing the whole probe tree.
 //!
 //! The `thread_local!` stack is deliberate and must stay
-//! (FLEX-1 audit): sessions are per-thread stacks, and a
+//! (audit): sessions are per-thread stacks, and a
 //! parallel parse unit runs its whole `parse1` (session
 //! start/finish included) on one rayon worker. A process-wide
 //! stack would interleave concurrent units' records into one

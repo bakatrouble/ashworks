@@ -1,7 +1,7 @@
 //! MIME types dispatched by `WebTierAPI.getCompilers`, in array
 //! order. First `is_supported` match wins in the driver's
 //! compiler-slot dispatch. (Moved from `flex-compiler-core`'s
-//! `api` module in the FLEX-289 split; the driver re-exports it.)
+//! `api` module in the split; the driver re-exports it.)
 
 pub const AS: &str = "text/as";
 pub const MXML: &str = "text/mxml";

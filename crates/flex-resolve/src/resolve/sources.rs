@@ -45,7 +45,7 @@ pub struct SwcLibpath {
     group: flex_swc::SwcGroup,
     locations: Vec<String>,
     /// Worker count for directory loads, propagated into the cache
-    /// at load time (FLEX-1 slice 1); `1` is the serial baseline.
+    /// at load time; `1` is the serial baseline.
     jobs: usize,
 }
 
@@ -97,7 +97,7 @@ impl SwcLibpath {
     }
 
     /// [`SwcLibpath::load_all`] with an explicit worker count for
-    /// the per-directory scans (FLEX-1 slice 1; results identical
+    /// the per-directory scans (results identical
     /// for every `jobs` value).
     pub fn load_all_with_jobs(dirs: &[PathBuf], jobs: usize) -> Result<Self, String> {
         let mut libpath = SwcLibpath::default().with_jobs(jobs);
@@ -121,7 +121,7 @@ impl SwcLibpath {
     }
 
     /// [`SwcLibpath::load_flat`] with an explicit worker count for
-    /// the per-directory scans (FLEX-1 slice 1; results identical
+    /// the per-directory scans (results identical
     /// for every `jobs` value).
     pub fn load_flat_with_jobs(dirs: &[PathBuf], jobs: usize) -> Result<Self, String> {
         let mut libpath = SwcLibpath::default().with_jobs(jobs);
@@ -285,7 +285,7 @@ fn same_file(a: &std::path::Path, b: &str) -> bool {
 ///
 /// Mirrors the `resolveInheritance` pull (`SourceList` / `SourcePath` / SWC):
 /// satisfied deps are skipped, source-path hits become new sources, the rest
-/// stay missing (the driver keeps the spike's quiet behavior; a strict
+/// stay missing (the driver keeps the quiet behavior; a strict
 /// "unable to resolve" error is a noted gap).
 #[must_use]
 pub fn discover_missing_sources(

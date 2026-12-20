@@ -122,7 +122,7 @@ pub struct EmitOptions {
 
 /// Semantics facts (imports + class index + namespaces) for the
 /// exact program being emitted, from a fresh collection over it
-/// (FLEX-330, R5; FLEX-341 namespaces): the emitter's import,
+/// (R5; namespaces): the emitter's import,
 /// same-file class and namespace side tables build from these
 /// instead of re-scanning the AST. Collection only — no
 /// catalog, so no cross-unit lookups (the emitter's tables are
@@ -135,7 +135,7 @@ fn lowering_facts_for(program: &Program) -> asc_frontend::typed::Lowering {
 }
 
 /// Name censuses for a program, from one fresh semantics
-/// collection over it (FLEX-330 class census; FLEX-341 defined/
+/// collection over it (class census; defined/
 /// referenced censuses): packaged definitions, the referenced-name
 /// set, and the cross-unit class census rows — replacing the
 /// former AST-walk censuses in `abc-emit`'s `refs` module.
@@ -214,7 +214,7 @@ pub fn emit_program_abc_with_opts(
     chains: Option<&dyn abc::emitter::ClassChainSource>,
     opts: &EmitOptions,
 ) -> Result<Vec<u8>, String> {
-    // Number nodes at the emit boundary (FLEX-341): ident facts
+    // Number nodes at the emit boundary: ident facts
     // key by NodeId, so synthesized trees must carry the same ids
     // the semantics collection assigned its clone. Idempotent on
     // parsed trees; emission otherwise ignores ids.

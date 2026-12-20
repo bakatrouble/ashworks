@@ -13,7 +13,7 @@ use crate::symbol_table::SymbolTable;
 
 /// Per-compile ABC cache: SWC reader plus one parsed class map per archive.
 ///
-/// Both parsed maps are process-wide shared (FLEX-266): adapters
+/// Both parsed maps are process-wide shared: adapters
 /// construct fresh `AbcCache` instances per binding/model pass, and
 /// per-instance caches re-opened every SWC (full ZIP inflate +
 /// catalog parse) and re-parsed every `library.swf` (CWS inflate +
@@ -21,7 +21,7 @@ use crate::symbol_table::SymbolTable;
 /// profile. Sharing is output-identical: entries are pure functions
 /// of the SWC bytes, keyed by `(location, mtime, len)` (the
 /// `SwcCache` freshness contract plus length). The catalog build
-/// itself is the flex-swc process-wide memo (FLEX-314), so the
+/// itself is the flex-swc process-wide memo, so the
 /// chains/member harvests share it; the sibling-source map stays
 /// per-instance (watch-mode source edits must re-parse; parsed
 /// hits short-circuit both).
@@ -130,8 +130,8 @@ impl AbcCache {
     }
 
     /// Parsed class map for one archive (empty on any unreadable step).
-    /// The catalog comes from the flex-swc process-wide memo
-    /// (FLEX-314): one build per SWC shared with the harvests,
+    /// The catalog comes from the flex-swc process-wide memo:
+    /// one build per SWC shared with the harvests,
     /// instead of a private re-decode of every payload. Payload
     /// order is SWF tag order (the index-map order was hash order);
     /// per-QName projection is last-wins either way.

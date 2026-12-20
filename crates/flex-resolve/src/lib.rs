@@ -1,7 +1,6 @@
 //! `flex-resolve`: symbol-table seeding, name resolution state,
 //! and dependency discovery for the Flex compiler (extracted
-//! from `flex-compiler-core` in FLEX-289; see
-//! `docs/workflow/arch-review-project.md` section 4a).
+//! from `flex-compiler-core`).
 //!
 //! Holds the [`resolve`] module tree (source-path / SWC seeding,
 //! ABC class tables, component info, namespace manifests), the

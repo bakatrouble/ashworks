@@ -1,4 +1,4 @@
-//! Catalog -> stored-class projection (FLEX-296): the typed
+//! Catalog -> stored-class projection: the typed
 //! member/meta tables the MXML builder and resolve walks consume,
 //! projected from the shared `abc_core::catalog::ClassCatalog`
 //! (replacing the Ruffle-reader harvest in the former

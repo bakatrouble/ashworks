@@ -9,7 +9,7 @@
 //! decides trait order) and it emits one ABC image through the same
 //! [`super`] EmitOptions wrapping as joint compilation. Wiring into
 //! flex-media's Lowerer is a separate slice (the writer API lands
-//! there); nothing here is gated on the sprite lane.
+//! there); nothing here depends on the sprite conversion path.
 
 use asc_frontend::ast as A;
 use asc_frontend::lexer::Span;

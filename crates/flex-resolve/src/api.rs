@@ -1,7 +1,7 @@
 //! Compiler slot/stage enums: the dispatch vocabulary shared by
 //! the driver, the prelink/resolve layers, and the language
 //! adapters. (Extracted from `flex-compiler-core`'s `api` module
-//! in the FLEX-289 split; the driver re-exports both names.)
+//! in the split; the driver re-exports both names.)
 
 use crate::mime;
 use crate::{CompilationUnit, CompileConfig, CompileError, Source, SymbolTable};
@@ -74,7 +74,7 @@ pub trait SubCompiler: Send + Sync {
     fn slot(&self) -> CompilerSlot;
     fn is_supported(&self, mime: &str) -> bool;
     fn preprocess(&self, source: &Source) -> Result<(), CompileError>;
-    /// Batch `preprocess` hook (FLEX-1 slice 3a).
+    /// Batch `preprocess` hook.
     fn preprocess_batch(
         &self,
         _sources: &[&Source],
@@ -88,7 +88,7 @@ pub trait SubCompiler: Send + Sync {
         unit: &mut CompilationUnit,
         symbols: &mut SymbolTable,
     ) -> Result<(), CompileError>;
-    /// Batch `parse1` hook (FLEX-1 slice 2).
+    /// Batch `parse1` hook.
     fn parse1_batch(
         &self,
         _items: &mut [(&Source, &mut CompilationUnit)],
@@ -97,7 +97,7 @@ pub trait SubCompiler: Send + Sync {
     ) -> Option<Vec<Result<(), CompileError>>> {
         None
     }
-    /// Batch2 two-phase `parse1` admission (FLEX-1 slice 11).
+    /// Batch2 two-phase `parse1` admission.
     fn supports_parse1_two_phase(&self) -> bool {
         false
     }
@@ -123,7 +123,7 @@ pub trait SubCompiler: Send + Sync {
         Ok(())
     }
     fn parse2(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError>;
-    /// Parse-delta cache eligibility (FLEX-4 slice 4): skip `parse1`/`parse2`
+    /// Parse-delta cache eligibility: skip `parse1`/`parse2`
     /// on a verified hit and replay the delta. Default `false`.
     fn parse_caching_eligible(&self) -> bool {
         false
@@ -133,14 +133,14 @@ pub trait SubCompiler: Send + Sync {
     fn parse1_seeds_symbols(&self) -> bool {
         false
     }
-    /// Analyze-delta eligibility (FLEX-4 slice 5): skip all
+    /// Analyze-delta eligibility: skip all
     /// passes on a verified hit; sound only when passes write
     /// solely to the unit as a function of the analyze key.
     /// No-op adapters stay out. Default `false`.
     fn analyze_caching_eligible(&self) -> bool {
         false
     }
-    /// Batch `parse2` hook (FLEX-1 slice 4).
+    /// Batch `parse2` hook.
     fn parse2_batch(
         &self,
         _items: &mut [(&Source, &mut CompilationUnit)],
@@ -155,7 +155,7 @@ pub trait SubCompiler: Send + Sync {
         unit: &mut CompilationUnit,
         symbols: &mut SymbolTable,
     ) -> Result<(), CompileError>;
-    /// Batch `analyze` hook (FLEX-1 slice 4).
+    /// Batch `analyze` hook.
     fn analyze_batch(
         &self,
         _items: &mut [(&Source, &mut CompilationUnit)],
@@ -165,7 +165,7 @@ pub trait SubCompiler: Send + Sync {
     ) -> Option<Vec<Result<(), CompileError>>> {
         None
     }
-    /// Batch `postprocess` hook (FLEX-1 slice 4).
+    /// Batch `postprocess` hook.
     fn postprocess_batch(
         &self,
         _items: &mut [(&Source, &mut CompilationUnit)],
@@ -192,7 +192,7 @@ pub trait SubCompiler: Send + Sync {
             kind: crate::SubCompilerFailureKind::Other,
         })
     }
-    /// Record half of batch `generate` (FLEX-1 slice 6).
+    /// Record half of batch `generate`.
     fn generate_prepare_batch(
         &self,
         _items: &[(&Source, &CompilationUnit)],
@@ -216,7 +216,7 @@ pub trait SubCompiler: Send + Sync {
             kind: crate::SubCompilerFailureKind::Other,
         })
     }
-    /// Emit half of batch `generate` (FLEX-1 slice 6).
+    /// Emit half of batch `generate`.
     fn generate_emit_batch(
         &self,
         _items: &mut [(&Source, &mut CompilationUnit)],

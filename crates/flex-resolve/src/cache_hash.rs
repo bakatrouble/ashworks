@@ -1,5 +1,5 @@
 //! Stable FNV-1a 64-bit hashing (extracted from
-//! `flex-compiler-core`'s `cache_hash` in the FLEX-289 split; the
+//! `flex-compiler-core`'s `cache_hash` in the split; the
 //! unit-fingerprint consumers stay in the driver crate).
 
 /// Stable FNV-1a 64-bit hasher (the std hasher is keyed per process,

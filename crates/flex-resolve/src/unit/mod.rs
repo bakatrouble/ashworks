@@ -57,7 +57,7 @@ pub struct CompilationUnit {
     /// MXML component table for attribute validation: `(class qname,
     /// merged component view)` per tag, built in `parse1`.
     pub mxml_components: Vec<(QName, flex_mxml::r#gen::ComponentInfo)>,
-    /// Source-path probes `parse1` touched (slice 9 recording).
+    /// Source-path probes `parse1` touched (recording).
     pub parse_probes: Vec<crate::resolve::ProbeRecord>,
     /// Files spliced in by `include "…"` (transitive, canonical paths;
     /// `Source.addFileIncludes`, `SyntaxTreeEvaluator.java:178`): part
@@ -65,7 +65,7 @@ pub struct CompilationUnit {
     pub file_includes: Vec<std::path::PathBuf>,
     /// File-private namespace rank (driver-assigned before
     /// `generate`): index in sorted source-name order, stamp
-    /// excluded; see `docs/workflow/file-private-namespaces.md`.
+    /// excluded; .
     pub file_private_rank: Option<u32>,
 }
 

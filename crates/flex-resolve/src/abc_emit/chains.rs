@@ -131,8 +131,8 @@ impl PlayerglobalChains {
     }
 
     /// Build from one `.swc` file path: the process-shared catalog
-    /// build (FLEX-314; previously one archive open + catalog build
-    /// per caller), every map projected from it (FLEX-296;
+    /// build (previously one archive open + catalog build
+    /// per caller), every map projected from it (
     /// previously seven independent parses).
     pub fn from_swc(path: &Path) -> Result<Self, String> {
         let catalog = flex_swc::catalog_from_swc(path).map_err(|e| e.to_string())?;

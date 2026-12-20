@@ -1,12 +1,12 @@
 //! Prepared emission entry (split from `asc_lower` for the
 //! line cap): the patched program, record-phase deltas, and
-//! (slice 9) passthrough payload bytes for SWC units.
+//!  passthrough payload bytes for SWC units.
 
 use crate::CompilationUnit;
 
 use crate::records;
 
-/// Prepared emission for one unit (slice 6 split): the patched
+/// Prepared emission for one unit (split): the patched
 /// program plus the record-phase deltas. `prepare_finish`
 /// computes both without mutating the unit; the driver (or the
 /// serial `finish_generate_with` wrapper) applies `records` at
@@ -20,11 +20,11 @@ pub struct PreparedGenerate {
     /// Debug line remap computed by the adapter prologue
     /// (MXML document units only; `None` elsewhere).
     pub debug_line_map: Option<Vec<Option<u32>>>,
-    /// Passthrough payload bytes (SWC/ABC units only, slice 9:
+    /// Passthrough payload bytes (SWC/ABC units only,:
     /// their `generate` has no finish tail, so the prepared
     /// tree stays empty and emit assigns these bytes).
     pub payload: Option<std::sync::Arc<Vec<u8>>>,
-    /// Record-phase source-path probes (FLEX-4 slice 10 union:
+    /// Record-phase source-path probes (union:
     /// captured on the prepare worker thread, applied to the
     /// unit at replay so the generate payload can store them).
     pub probes: Vec<crate::resolve::ProbeRecord>,
@@ -38,7 +38,7 @@ impl PreparedGenerate {
         unit.parse_probes.clone_from(&self.probes);
     }
 
-    /// Payload-only prepared entry (SWC passthrough, slice 9):
+    /// Payload-only prepared entry (SWC passthrough):
     /// empty patched tree + empty records + payload bytes.
     #[must_use]
     pub fn payload_only(payload: Option<std::sync::Arc<Vec<u8>>>) -> Self {

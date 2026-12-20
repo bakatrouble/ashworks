@@ -44,7 +44,7 @@ impl NamespaceManifests {
     /// FNV-1a via `cache_hash::Hash64`), for caller-built cache-key
     /// material: CSS qualified-type resolution reads this table at
     /// `generate` (`CssAdapter`), so a manifest edit that remaps a
-    /// component must miss the cache (slice 3).
+    /// component must miss the cache.
     #[must_use]
     pub fn fingerprint(&self) -> String {
         let mut rows: Vec<(&String, &String, &String)> = self

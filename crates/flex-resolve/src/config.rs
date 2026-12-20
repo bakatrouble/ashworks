@@ -28,8 +28,8 @@ pub struct CompileConfig {
     /// `compiler.memory-usage-factor`, default 1000): divides source sizes
     /// in `CompilerAPI.calculateBudget` (`:1050-1062`).
     pub factor: u32,
-    /// Opt-in persistent per-unit cache directory (slice 1, see
-    /// `docs/workflow/incremental.md`). `None` (the default) disables
+    /// Opt-in persistent per-unit cache directory (see
+    ///). `None` (the default) disables
     /// the cache entirely: compiles behave exactly as before.
     pub incremental_cache_dir: Option<PathBuf>,
     /// Caller-supplied fingerprint of the adapter-affecting options
@@ -39,11 +39,11 @@ pub struct CompileConfig {
     pub incremental_options: String,
     /// Source-path directories `generate` probes by existence or
     /// reads through (MXML package-form classes, named renderer
-    /// documents; slice 3). Empty = no probes are capturable and
+    /// documents;). Empty = no probes are capturable and
     /// those candidates frame as absent. Cache-key material only;
     /// the adapters keep their own source paths for compilation.
     pub incremental_source_path: Vec<PathBuf>,
-    /// Unsaved-buffer source overlays (FLEX-316 slice 3): exact
+    /// Unsaved-buffer source overlays: exact
     /// path -> buffer text for file-backed sources. The driver
     /// applies them as inline text before any adapter reads the
     /// source (roots and PreLink-injected dependencies alike);
@@ -54,12 +54,12 @@ pub struct CompileConfig {
     /// can never satisfy an overlaid buffer.
     pub source_overlays: std::collections::BTreeMap<std::path::PathBuf, String>,
     /// Worker count for the parallelizable pipeline stages
-    /// (compile-pipeline parallelization slice 1, FLEX-1; port-only
+    /// (compile-pipeline parallelization ; port-only
     /// knob, no Java counterpart). `1` (the default) is the exact
     /// serial baseline: every stage must produce byte-identical
     /// outputs and diagnostics for any `jobs` value, collected in
     /// input order. Slice 1 wires it into SWC catalog loading
-    /// (`SwcLibpath` jobs); slice 2 adds the batch1 Parse1 barrier.
+    /// (`SwcLibpath` jobs); adds the batch1 Parse1 barrier.
     pub jobs: usize,
 }
 
