@@ -9244,9 +9244,26 @@
       "file": "as3/cases/as3-y-monster-00/As3ymonster00.as",
       "id": 459,
       "name": "ei",
-      "binding": null,
-      "declared": null,
-      "site": "None",
+      "binding": 454,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "int"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 1944,
+          "len": 3,
+          "line": 39,
+          "column": 34
+        }
+      },
+      "site": "Catch",
       "span": {
         "offset": 1956,
         "len": 2,

@@ -149,9 +149,9 @@
       "file": "as3/cases/as3-v-try-01/As3vtry01.as",
       "id": 23,
       "name": "e",
-      "binding": null,
+      "binding": 16,
       "declared": null,
-      "site": "None",
+      "site": "Catch",
       "span": {
         "offset": 188,
         "len": 1,

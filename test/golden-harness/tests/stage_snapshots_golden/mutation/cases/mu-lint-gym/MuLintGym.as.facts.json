@@ -1935,9 +1935,26 @@
       "file": "mutation/cases/mu-lint-gym/MuLintGym.as",
       "id": 123,
       "name": "e",
-      "binding": null,
-      "declared": null,
-      "site": "None",
+      "binding": 117,
+      "declared": {
+        "kind": {
+          "Named": {
+            "parts": [
+              {
+                "Segment": "Error"
+              }
+            ]
+          }
+        },
+        "nullable": false,
+        "span": {
+          "offset": 879,
+          "len": 5,
+          "line": 26,
+          "column": 48
+        }
+      },
+      "site": "Catch",
       "span": {
         "offset": 893,
         "len": 1,
