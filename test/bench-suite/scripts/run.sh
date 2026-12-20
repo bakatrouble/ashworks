@@ -12,7 +12,7 @@
 #   PORT_BIN (default <repo>/target/release/ashworks-compat), SKIP_BUILD=1
 #   (reuse PORT_BIN as-is), BENCH_TIMEOUT_SECS (default 180 per run).
 #
-# Outputs (under --out, default /tmp/opencode/bench):
+# Outputs (under --out, default ${TMPDIR:-/tmp}/bench):
 #   runs.tsv one row per timed run: case, tool, rep, exit, wall_s,
 #                 rss_kb, swf_bytes (+ warmup rows, rep 0)
 #   summary.tsv per case/tool: median/min/max wall, median/max RSS
@@ -32,7 +32,7 @@ REPO=$(CDPATH= cd -- "$SCRIPT_DIR/../../.." && pwd)
 
 REPS=5
 WARMUP=1
-OUT=/tmp/opencode/bench
+OUT="${TMPDIR:-/tmp}/bench"
 ONLY=""
 TIMEOUT_SECS=${BENCH_TIMEOUT_SECS:-180}
 

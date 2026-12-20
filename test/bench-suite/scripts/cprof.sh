@@ -14,8 +14,9 @@
 # Env: FLEX_HOME (bin SDK, default ~/Applications/apache-flex-sdk-4.16.1-bin),
 #   SDT_XFL (default ~/tmp/sdt-roundtrip/SDT.xfl), REPO_SRC (SDK source
 #   checkout, default <repo>/apache-flex-sdk-4.16.1-src).
-# Timed comparisons belong on htpc (same-host deltas only); this box
-# is for correctness/hash checks. Sequential by design.
+# Timed comparisons need a quiet, dedicated host (same-host
+# deltas only); this box is for correctness/hash checks.
+# Sequential by design.
 # POSIX-style sh (fish-safe); python3 does aggregation.
 set -u
 
@@ -23,7 +24,7 @@ SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 REPO=$(CDPATH= cd -- "$SCRIPT_DIR/../../.." && pwd)
 
 BIN_DIR=""
-OUT=/tmp/opencode/cprof
+OUT="${TMPDIR:-/tmp}/cprof"
 REPS=3
 ONLY=""
 JOBS=""
