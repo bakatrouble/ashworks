@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for tools/scrape_schema.py (FLEX-309).
+"""Tests for tools/scrape_schema.py.
 
 Run with: python3 -m unittest discover -s scripts/tests -v
 """
@@ -76,7 +76,7 @@ class CollectEntriesTest(unittest.TestCase):
         self.assertEqual(entries["alpha"][0], 1)
         self.assertEqual(entries["alpha"][2], ["Bool"])
         # Block-commented and line-commented setters are not
-        # registered (Java reflection semantics, FLEX-309 audit).
+        # registered (Java reflection semantics).
         self.assertNotIn("beta", entries)
         self.assertNotIn("gamma", entries)
         self.assertIn("delta", entries)
