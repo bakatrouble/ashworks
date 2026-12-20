@@ -11,7 +11,7 @@
 //! deletion/compaction, the transplant merge+remap, the
 //! verifier-lite, and the DoABC2 payload rebuild (see `doabc`).
 //!
-//! Library crate (FLEX-303): the `abc-transplant` binary is a thin
+//! Library crate: the `abc-transplant` binary is a thin
 //! main in `bin/abc-transplant` (`abc-transplant-cli` package, same
 //! LGPL license) that parses argv and forwards to [`plan`]. No
 //! Apache-2.0 crate depends on this crate.

@@ -200,8 +200,8 @@ fn batch_script_and_class_order_pinned() {
     // table order Foo then Bar (render_symbolic_abc is symbolic
     // (pool/method-order stable) but lists scripts and classes in
     // table order, so these sections pin the orders exactly).
-    // (The former batch-vs-sequential equality asserts were cut
-    // by FLEX-261.)
+    // (The former batch-vs-sequential equality asserts are not
+    // repeated here.)
     let mut batched = two_class_app();
     let foo = fresh_foo();
     let bar = fresh_bar();
