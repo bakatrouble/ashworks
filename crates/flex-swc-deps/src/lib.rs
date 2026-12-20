@@ -1,5 +1,5 @@
 //! `swcdepends-cli`: `bin/swcdepends` equivalent — port of
-//! `flex2.tools.SwcDependencies` (FLEX-36 slice 2).
+//! `flex2.tools.SwcDependencies`.
 //!
 //! Lists SWC-to-SWC dependencies: the committed
 //! `compiler.library-path` (+ excluded, theme `.swc`s and
@@ -7,9 +7,9 @@
 //! are resolved across the group, and the topological dump is
 //! printed in the reference format. The full mxmlc
 //! configuration surface is honored for parsing, config-file
-//! layering, commit-time validation and `-dump-config`; see
-//! `docs/workflow/small-tools.md` for the behavior map and
-//! the documented divergences (reference commit order is
+//! layering, commit-time validation and `-dump-config`; the
+//! behavior map and documented divergences follow (reference
+//! commit order is
 //! nondeterministic for multi-error configs, `tools-locale`
 //! message localization is not applied, and the launcher's
 //! `+flexlib` injection is modeled by the token argument or

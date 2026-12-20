@@ -13,7 +13,7 @@ struct Node {
     fullname: String,
     shortname: String,
     info: Option<VarInfo>,
-    /// `(arg_count == 1 ? inline : per-arg)` raw stored values.
+    /// `(arg_count == 1 ? inline: per-arg)` raw stored values.
     values: Option<Vec<Vec<String>>>,
     children: Option<BTreeMap<String, Node>>,
 }

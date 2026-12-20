@@ -8,7 +8,7 @@
 //! (`flex_cli_kit::help`); this module is the swcdepends data
 //! table (schema rows converted from `config::VarInfo`,
 //! reverse aliases, syntax texts) plus the alias
-//! resolution / Java-string ordering closures (FLEX-302).
+//! resolution / Java-string ordering closures.
 
 use flex_cli_kit::help::{HelpEntry, HelpTable};
 
