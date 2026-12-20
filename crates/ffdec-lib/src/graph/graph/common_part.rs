@@ -190,34 +190,59 @@ impl Graph {
         // panic; emulate TreeSet.add instead: binary-search
         // the kept candidates and skip comparator-equal
         // duplicates, which also cannot panic on inconsistency.
+        //
+        // Per-candidate reachable bit sets are fetched once
+        // up front (exact for this context); comparator and
+        // dedup questions then answer by bit test instead
+        // of one context prepare per pair.
+        let mut bits_map: std::collections::HashMap<
+            usize,
+            Option<crate::graph::graph::reachability_cache::PartBitSet>,
+            crate::graph::fast_hasher::FastBuildHasher,
+        > = crate::graph::fast_hasher::fast_hash_map();
+        let mut index_map: std::collections::HashMap<
+            usize,
+            usize,
+            crate::graph::fast_hasher::FastBuildHasher,
+        > = crate::graph::fast_hasher::fast_hash_map();
+        for candidate in &common_set {
+            let ptr = Rc::as_ptr(&candidate.part).cast::<u8>() as usize;
+            bits_map.entry(ptr).or_insert_with(|| {
+                self.closure_reachable_bits(local_data, &candidate.part, loops, throw_states, false)
+            });
+            index_map
+                .entry(ptr)
+                .or_insert_with(|| self.get_reachability_part_index(&candidate.part));
+        }
+        let leads_bits = |gr: &mut Graph, from: &GraphPartRef, to: &GraphPartRef| -> bool {
+            let from_ptr = Rc::as_ptr(from).cast::<u8>() as usize;
+            let to_ptr = Rc::as_ptr(to).cast::<u8>() as usize;
+            if let (Some(Some(bits)), Some(&idx)) =
+                (bits_map.get(&from_ptr), index_map.get(&to_ptr))
+            {
+                return bits.get(idx);
+            }
+            leads_to(
+                local_data,
+                gr,
+                code.as_ref(),
+                from,
+                to,
+                loops,
+                throw_states,
+                false,
+            )
+        };
         let gr: &mut Graph = self;
         let mut compare = |a: &PartCommon, b: &PartCommon| {
             let level_compare = b.level.cmp(&a.level);
             if level_compare != std::cmp::Ordering::Equal {
                 return level_compare;
             }
-            if leads_to(
-                local_data,
-                gr,
-                code.as_ref(),
-                &a.part,
-                &b.part,
-                loops,
-                throw_states,
-                false,
-            ) {
+            if leads_bits(gr, &a.part, &b.part) {
                 return std::cmp::Ordering::Less;
             }
-            if leads_to(
-                local_data,
-                gr,
-                code.as_ref(),
-                &b.part,
-                &a.part,
-                loops,
-                throw_states,
-                false,
-            ) {
+            if leads_bits(gr, &b.part, &a.part) {
                 return std::cmp::Ordering::Greater;
             }
             std::cmp::Ordering::Equal
@@ -236,26 +261,8 @@ impl Graph {
         for candidate in common_set {
             let duplicate = deduped.iter().any(|kept| {
                 kept.level == candidate.level
-                    && !leads_to(
-                        local_data,
-                        gr,
-                        code.as_ref(),
-                        &kept.part,
-                        &candidate.part,
-                        loops,
-                        throw_states,
-                        false,
-                    )
-                    && !leads_to(
-                        local_data,
-                        gr,
-                        code.as_ref(),
-                        &candidate.part,
-                        &kept.part,
-                        loops,
-                        throw_states,
-                        false,
-                    )
+                    && !leads_bits(gr, &kept.part, &candidate.part)
+                    && !leads_bits(gr, &candidate.part, &kept.part)
             });
             if !duplicate {
                 deduped.push(candidate);
@@ -272,40 +279,15 @@ impl Graph {
                 Some(current) => {
                     if pc.level < current.level {
                         break;
-                    } else if leads_to(
-                        local_data,
-                        gr,
-                        code.as_ref(),
-                        &pc.part,
-                        &current.part,
-                        loops,
-                        throw_states,
-                        false,
-                    ) && !leads_to(
-                        local_data,
-                        gr,
-                        code.as_ref(),
-                        &current.part,
-                        &pc.part,
-                        loops,
-                        throw_states,
-                        false,
-                    ) {
+                    } else if leads_bits(gr, &pc.part, &current.part)
+                        && !leads_bits(gr, &current.part, &pc.part)
+                    {
                         // Prefer the start of a shared tail over
                         // its later blocks.
                         first_common = Some(pc.clone());
                     } else if contains_part(&parts, &current.part)
                         && !contains_part(&parts, &pc.part)
-                        && !leads_to(
-                            local_data,
-                            gr,
-                            code.as_ref(),
-                            &current.part,
-                            &pc.part,
-                            loops,
-                            throw_states,
-                            false,
-                        )
+                        && !leads_bits(gr, &current.part, &pc.part)
                     {
                         // Prefer the shared tail over a case entry.
                         first_common = Some(pc.clone());

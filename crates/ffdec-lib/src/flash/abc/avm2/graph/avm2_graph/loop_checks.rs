@@ -8,7 +8,7 @@ use crate::flash::abc::avm2::instructions::ins_behavior::behavior_for;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::Graph;
-use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
+use crate::graph::graph_part::{GraphPartRef, part_eq, part_key};
 use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
 
@@ -18,24 +18,27 @@ impl Avm2Graph {
     /// Java `isPartReturnOnly`.
     pub(super) fn is_part_return_only_impl(&self, part: &GraphPartRef) -> bool {
         let mut current = part.clone();
-        let mut visited: Vec<GraphPartRef> = Vec::new();
-        while !contains_part(&visited, &current) {
-            visited.push(current.clone());
+        // Visited by part key (Java `part_eq` membership):
+        // a linear Vec scan is quadratic on long chains.
+        let mut visited: std::collections::HashSet<
+            (i32, i32),
+            crate::graph::fast_hasher::FastBuildHasher,
+        > = crate::graph::fast_hasher::fast_hash_set();
+        while visited.insert(part_key(&current)) {
             let (start, end, next_parts) = {
                 let borrowed = current.borrow();
                 (borrowed.start, borrowed.end, borrowed.next_parts.clone())
             };
-            let code_len = i32::try_from(self.code.borrow().code.len()).unwrap_or(i32::MAX);
+            let code = self.code.borrow();
+            let code_len = i32::try_from(code.code.len()).unwrap_or(i32::MAX);
             if start < 0 || end < start || end >= code_len {
                 return false;
             }
             for ip in start..=end {
-                let opcode = {
-                    let code = self.code.borrow();
-                    code.code
-                        .get(usize::try_from(ip).unwrap_or(0))
-                        .map(|ins| ins.definition.code)
-                };
+                let opcode = code
+                    .code
+                    .get(usize::try_from(ip).unwrap_or(0))
+                    .map(|ins| ins.definition.code);
                 if opcode == Some(avm2_instructions::ReturnVoid) {
                     return ip == end;
                 }
@@ -104,17 +107,16 @@ impl Avm2Graph {
         let loop_break = borrowed.loop_break.clone();
         let loop_pre_continue = borrowed.loop_pre_continue.clone();
         drop(borrowed);
-        let code_len = i32::try_from(self.code.borrow().code.len()).unwrap_or(i32::MAX);
+        let code = self.code.borrow();
+        let code_len = i32::try_from(code.code.len()).unwrap_or(i32::MAX);
         for ip in loop_continue.borrow().start..=loop_continue.borrow().end {
             if ip >= code_len {
                 break;
             }
-            let is_has_next2 = {
-                let code = self.code.borrow();
-                code.code
-                    .get(usize::try_from(ip).unwrap_or(0))
-                    .is_some_and(|ins| ins.definition.code == avm2_instructions::HasNext2)
-            };
+            let is_has_next2 = code
+                .code
+                .get(usize::try_from(ip).unwrap_or(0))
+                .is_some_and(|ins| ins.definition.code == avm2_instructions::HasNext2);
             if is_has_next2 {
                 // for-in/for-each have no increment clause. Keep
                 // a shared tail inside the body, so it also
@@ -125,14 +127,15 @@ impl Avm2Graph {
         let Some(pre_continue) = loop_pre_continue else {
             return true;
         };
-        let mut scope_depths: Vec<(GraphPartRef, i32)> = vec![(pre_continue.clone(), 0)];
+        // Depths by part key (Java `HashMap<GraphPart,
+        // Integer>` with start/end equality): a linear
+        // Vec scan is quadratic over the walked region.
+        let mut scope_depths: crate::graph::fast_hasher::FastHashMap<(i32, i32), i32> =
+            crate::graph::fast_hasher::fast_hash_map();
+        scope_depths.insert(part_key(&pre_continue), 0);
         let mut pending: Vec<GraphPartRef> = vec![pre_continue];
         while let Some(part) = pending.pop() {
-            let Some(scope_depth) = scope_depths
-                .iter()
-                .find(|(candidate, _)| part_eq(candidate, &part))
-                .map(|(_, depth)| *depth)
-            else {
+            let Some(scope_depth) = scope_depths.get(&part_key(&part)).copied() else {
                 continue;
             };
             if part_eq(&part, &loop_continue)
@@ -154,15 +157,12 @@ impl Avm2Graph {
                 if ip >= code_len {
                     break;
                 }
-                let delta = {
-                    let code = self.code.borrow();
-                    match code.code.get(usize::try_from(ip).unwrap_or(0)) {
-                        Some(ins) => match behavior_for(ins.definition.code) {
-                            Some(behavior) => behavior.scope_stack_delta(ins, Some(&self.abc)),
-                            None => 0,
-                        },
+                let delta = match code.code.get(usize::try_from(ip).unwrap_or(0)) {
+                    Some(ins) => match behavior_for(ins.definition.code) {
+                        Some(behavior) => behavior.scope_stack_delta(ins, Some(&self.abc)),
                         None => 0,
-                    }
+                    },
+                    None => 0,
                 };
                 depth += delta;
                 if depth < 0 {
@@ -175,15 +175,12 @@ impl Avm2Graph {
                 }
             }
             for next in part.borrow().next_parts.clone() {
-                if let Some((_, old_depth)) = scope_depths
-                    .iter()
-                    .find(|(candidate, _)| part_eq(candidate, &next))
-                {
+                if let Some(old_depth) = scope_depths.get(&part_key(&next)) {
                     if *old_depth != depth {
                         return false;
                     }
                 } else {
-                    scope_depths.push((next.clone(), depth));
+                    scope_depths.insert(part_key(&next), depth);
                     pending.push(next);
                 }
             }

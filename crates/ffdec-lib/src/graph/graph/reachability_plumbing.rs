@@ -91,6 +91,17 @@ impl Graph {
         part_index: usize,
     ) -> Option<bool> {
         self.prepare_reachability_cache(identity_addr(local_data), loops, throw_states);
+        self.cached_reachability_contains_prepared(from, first_can_be_loop_continue, part_index)
+    }
+
+    /// `cached_reachability_contains` after the cache
+    /// context was prepared for this query chain.
+    pub(crate) fn cached_reachability_contains_prepared(
+        &mut self,
+        from: &GraphPartRef,
+        first_can_be_loop_continue: bool,
+        part_index: usize,
+    ) -> Option<bool> {
         let key = ReachabilitySourceKey::new(from.clone(), first_can_be_loop_continue);
         self.current_cache_mut()
             .and_then(|cache| cache.get(&key))
@@ -109,6 +120,15 @@ impl Graph {
         first_can_be_loop_continue: bool,
     ) -> bool {
         self.prepare_reachability_cache(identity_addr(local_data), loops, throw_states);
+        self.should_cache_reachability_prepared(from, first_can_be_loop_continue)
+    }
+
+    /// `should_cache_reachability` after preparation.
+    pub(crate) fn should_cache_reachability_prepared(
+        &mut self,
+        from: &GraphPartRef,
+        first_can_be_loop_continue: bool,
+    ) -> bool {
         if self.reachability_cache_words >= MAX_REACHABILITY_CACHE_WORDS {
             return false;
         }
@@ -134,6 +154,16 @@ impl Graph {
         reachable_parts: PartBitSet,
     ) {
         self.prepare_reachability_cache(identity_addr(local_data), loops, throw_states);
+        self.cache_reachability_prepared(from, first_can_be_loop_continue, reachable_parts);
+    }
+
+    /// `cache_reachability` after preparation.
+    pub(crate) fn cache_reachability_prepared(
+        &mut self,
+        from: &GraphPartRef,
+        first_can_be_loop_continue: bool,
+        reachable_parts: PartBitSet,
+    ) {
         let key = ReachabilitySourceKey::new(from.clone(), first_can_be_loop_continue);
         let new_words = reachable_parts.word_count();
         let total_words = self.reachability_cache_words;

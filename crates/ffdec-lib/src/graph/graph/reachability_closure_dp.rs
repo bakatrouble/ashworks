@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::graph::fast_hasher::FastBuildHasher;
-use crate::graph::graph::reachability_cache::PartBitSet;
+use crate::graph::graph::reachability_cache::{ClosureData, PartBitSet};
 use crate::graph::graph_part::GraphPartRef;
 
 /// Identity pointer of a part (Java identity semantics).
@@ -16,7 +16,16 @@ pub(crate) fn part_ptr(part: &GraphPartRef) -> usize {
 }
 
 /// Kosaraju SCC condensation + bottom-up bitset DP:
-/// per-node reachable sets for the collected region.
+/// per-node reachable sets for the collected region in
+/// region-local bit slots (`slots` maps global part
+/// indices to slots and grows as external terminals'
+/// sets are translated in), plus the set of nodes whose
+/// reachable set is partial (the region was truncated at
+/// `frontier` terminals, or a component depends on a
+/// frontier/incomplete terminal; their clear bits are
+/// unknown, not false). Returns the DP operation count
+/// (union word rows + translated external bits) for
+/// budget accounting.
 #[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
@@ -26,9 +35,15 @@ pub(crate) fn closure_sets(
     direct: &[PartBitSet],
     adjacency: &[Vec<usize>],
     external: &[Vec<usize>],
-    existing: Option<&HashMap<usize, PartBitSet, FastBuildHasher>>,
+    frontier: &[Vec<usize>],
+    existing: &[ClosureData],
+    slots: &mut (HashMap<usize, usize, FastBuildHasher>, Vec<usize>),
     nodes: &[GraphPartRef],
-) -> HashMap<usize, PartBitSet, FastBuildHasher> {
+) -> (
+    HashMap<usize, PartBitSet, FastBuildHasher>,
+    std::collections::HashSet<usize, FastBuildHasher>,
+    u64,
+) {
     let count = nodes.len();
     let mut reverse: Vec<Vec<usize>> = vec![Vec::new(); count];
     for (from, successors) in adjacency.iter().enumerate() {
@@ -95,6 +110,8 @@ pub(crate) fn closure_sets(
     }
     // Postorder over the DAG, then bottom-up unions.
     let mut comp_reach: Vec<PartBitSet> = vec![PartBitSet::new(); components.len()];
+    let mut comp_complete: Vec<bool> = vec![true; components.len()];
+    let mut ops: u64 = 0;
     let mut state = vec![0u8; components.len()];
     for start in 0..components.len() {
         if state[start] != 0 {
@@ -113,20 +130,62 @@ pub(crate) fn closure_sets(
                 }
             } else {
                 let mut bits = PartBitSet::new();
+                let mut complete = true;
                 for &member in &components[component] {
-                    bits.or_with(&direct[member]);
-                    if let Some(known) = existing {
-                        for eff_ptr in &external[member] {
-                            if let Some(known_bits) = known.get(eff_ptr) {
-                                bits.or_with(known_bits);
+                    // Direct sets are sparse (one bit per
+                    // successor edge): set bits directly
+                    // instead of unioning full-width rows.
+                    for slot in direct[member].iter_set_bits() {
+                        bits.set(slot);
+                        ops += 1;
+                    }
+                    if !frontier[member].is_empty() {
+                        complete = false;
+                    }
+                    for eff_ptr in &external[member] {
+                        // Prefer a complete layer holding
+                        // the terminal; fall back to any.
+                        let known = existing
+                            .iter()
+                            .find(|layer| {
+                                layer.by_node.contains_key(eff_ptr)
+                                    && !layer.incomplete.contains(eff_ptr)
+                            })
+                            .or_else(|| {
+                                existing
+                                    .iter()
+                                    .find(|layer| layer.by_node.contains_key(eff_ptr))
+                            });
+                        if let Some(known) = known {
+                            if let Some(known_bits) = known.by_node.get(eff_ptr) {
+                                // Translate the terminal's
+                                // set from its slot space
+                                // into this build's slots.
+                                // Charged per source word
+                                // iterated (word-equivalent
+                                // with the union rows below).
+                                ops += u64::try_from(known_bits.word_count()).unwrap_or(u64::MAX);
+                                for slot in known_bits.iter_set_bits() {
+                                    let global = known.local_to_global[slot];
+                                    let local = assign_slot(&mut slots.0, &mut slots.1, global);
+                                    bits.set(local);
+                                }
+                            }
+                            if known.incomplete.contains(eff_ptr) {
+                                complete = false;
                             }
                         }
                     }
                 }
                 for &successor in &comp_adjacency[component] {
+                    ops += u64::try_from(comp_reach[successor].word_count()).unwrap_or(u64::MAX);
                     bits.or_with(&comp_reach[successor]);
+                    if !comp_complete[successor] {
+                        complete = false;
+                    }
                 }
                 comp_reach[component] = bits;
+                comp_complete[component] = complete;
                 state[component] = 2;
                 stack.pop();
             }
@@ -134,8 +193,30 @@ pub(crate) fn closure_sets(
     }
     let mut by_node: HashMap<usize, PartBitSet, FastBuildHasher> =
         crate::graph::fast_hasher::fast_hash_map();
+    let mut incomplete: std::collections::HashSet<usize, FastBuildHasher> =
+        crate::graph::fast_hasher::fast_hash_set();
     for (index, node) in nodes.iter().enumerate() {
-        by_node.insert(part_ptr(node), comp_reach[component_of[index]].clone());
+        let ptr = part_ptr(node);
+        by_node.insert(ptr, comp_reach[component_of[index]].clone());
+        if !comp_complete[component_of[index]] {
+            incomplete.insert(ptr);
+        }
     }
-    by_node
+    (by_node, incomplete, ops)
+}
+
+/// Local slot for a global part index, assigning the
+/// next slot on first sight.
+pub(crate) fn assign_slot(
+    global_to_local: &mut HashMap<usize, usize, FastBuildHasher>,
+    local_to_global: &mut Vec<usize>,
+    global: usize,
+) -> usize {
+    if let Some(&slot) = global_to_local.get(&global) {
+        return slot;
+    }
+    let slot = local_to_global.len();
+    global_to_local.insert(global, slot);
+    local_to_global.push(global);
+    slot
 }

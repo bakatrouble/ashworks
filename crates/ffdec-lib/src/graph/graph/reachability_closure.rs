@@ -57,6 +57,16 @@ pub(crate) enum Expand {
     Substituted,
 }
 
+/// Build abort kind for `build_closure_region` retries.
+enum BuildAbort {
+    /// Substitution/duplicate identities: retrying with
+    /// a smaller cap cannot help.
+    Structural,
+    /// Stored words exceeded the per-context cap: retry
+    /// with a halved node cap (truncated region).
+    WordCap,
+}
+
 impl Graph {
     /// Resolves `part` through `checkPart` (no prev), as
     /// `hasPathTo` does per popped node.
@@ -72,65 +82,20 @@ impl Graph {
         }
     }
 
-    /// Answers a `leadsTo` query from a built closure:
-    /// dead entry -> false; blocked entry (unless
-    /// `first_can_be_loop_continue`) -> false; otherwise
-    /// the entry node's reachable bit (`None` when the
-    /// entry is outside the built region).
-    pub(crate) fn closure_answer(
-        &self,
-        local_data: &dyn BaseLocalData,
-        closure: &ClosureData,
-        from: &GraphPartRef,
-        first_can_be_loop_continue: bool,
-        part_index: usize,
-    ) -> Option<bool> {
-        match self.expand_part(local_data, from) {
-            Expand::Dead => Some(false),
-            Expand::Substituted => None,
-            Expand::Effective(effective) => {
-                let ptr = part_ptr(&effective);
-                if !first_can_be_loop_continue && closure.blocked.binary_search(&ptr).is_ok() {
-                    return Some(false);
-                }
-                closure.by_node.get(&ptr).map(|bits| bits.get(part_index))
-            }
-        }
-    }
-
-    /// Reachable bit set for `from` from a built closure
-    /// (dead/blocked entry -> empty set; `None` when the
-    /// entry is outside the built region or substituted).
-    pub(crate) fn closure_bits_for(
-        &self,
-        local_data: &dyn BaseLocalData,
-        closure: &ClosureData,
-        from: &GraphPartRef,
-        first_can_be_loop_continue: bool,
-    ) -> Option<PartBitSet> {
-        match self.expand_part(local_data, from) {
-            Expand::Dead => Some(PartBitSet::new()),
-            Expand::Substituted => None,
-            Expand::Effective(effective) => {
-                let ptr = part_ptr(&effective);
-                if !first_can_be_loop_continue && closure.blocked.binary_search(&ptr).is_ok() {
-                    return Some(PartBitSet::new());
-                }
-                closure.by_node.get(&ptr).cloned()
-            }
-        }
-    }
-
     /// Builds the closure region reachable from `seed`
     /// (entry exemption per `first_can_be_loop_continue`)
     /// as `hasPathTo` reachable sets. Nodes already in
     /// `existing` act as external terminals contributing
     /// their stored sets and are not re-collected.
+    /// Collection truncates at `MAX_CLOSURE_NODES`: the
+    /// uncollected frontier terminals mark their dependent
+    /// components incomplete (clear bits unknown; see
+    /// `ClosureData.incomplete`) instead of aborting.
     /// `None` aborts (substitution, duplicate
-    /// `(start, end)` identities, size caps) and the
+    /// `(start, end)` identities, word cap) and the
     /// caller falls back to per-source walks.
     #[expect(
-        clippy::too_many_lines,
+        clippy::too_many_arguments,
         reason = "mirrors the Java leadsTo argument list; region collection kept whole"
     )]
     pub(crate) fn build_closure_region(
@@ -140,30 +105,80 @@ impl Graph {
         loops: &[LoopRef],
         throw_states: &[ThrowState],
         first_can_be_loop_continue: bool,
-        existing: Option<&HashMap<usize, PartBitSet, FastBuildHasher>>,
+        existing: &[ClosureData],
+        blocked_override: Option<&[usize]>,
     ) -> Option<ClosureData> {
+        self.build_closure_region_capped(
+            local_data,
+            seed,
+            loops,
+            throw_states,
+            first_can_be_loop_continue,
+            existing,
+            blocked_override,
+            MAX_CLOSURE_NODES,
+        )
+        .ok()
+    }
+
+    #[expect(
+        clippy::too_many_arguments,
+        clippy::too_many_lines,
+        reason = "mirrors the Java leadsTo argument list; region collection kept whole"
+    )]
+    fn build_closure_region_capped(
+        &mut self,
+        local_data: &dyn BaseLocalData,
+        seed: &GraphPartRef,
+        loops: &[LoopRef],
+        throw_states: &[ThrowState],
+        first_can_be_loop_continue: bool,
+        existing: &[ClosureData],
+        blocked_override: Option<&[usize]>,
+        node_cap: usize,
+    ) -> Result<ClosureData, BuildAbort> {
         let walk_ctx = walk_context(loops, throw_states);
-        let blocked = walk_ctx.blocked;
+        // `blocked_override` builds under a subset context
+        // (see `closure_build_or_extend`): throw targets
+        // still come from the current throw states (the
+        // subset candidate shares them by construction).
+        let blocked = blocked_override.map_or(walk_ctx.blocked, <[usize]>::to_vec);
         let seed_effective = match self.expand_part(local_data, seed) {
-            Expand::Substituted => return None,
+            Expand::Substituted => return Err(BuildAbort::Structural),
             Expand::Dead => {
-                return Some(ClosureData {
+                return Ok(ClosureData {
                     by_node: crate::graph::fast_hasher::fast_hash_map(),
                     blocked,
                     words: 0,
                     last_used: 0,
+                    incomplete: crate::graph::fast_hasher::fast_hash_set(),
+                    global_to_local: crate::graph::fast_hasher::fast_hash_map(),
+                    local_to_global: Vec::new(),
+                    expand_memo: std::cell::RefCell::new(crate::graph::fast_hasher::fast_hash_map()),
                 });
             }
             Expand::Effective(effective) => effective,
         };
         if !first_can_be_loop_continue && blocked.binary_search(&part_ptr(&seed_effective)).is_ok()
         {
-            return Some(ClosureData {
+            return Ok(ClosureData {
                 by_node: crate::graph::fast_hasher::fast_hash_map(),
                 blocked,
                 words: 0,
                 last_used: 0,
+                incomplete: crate::graph::fast_hasher::fast_hash_set(),
+                global_to_local: crate::graph::fast_hasher::fast_hash_map(),
+                local_to_global: Vec::new(),
+                expand_memo: std::cell::RefCell::new(crate::graph::fast_hasher::fast_hash_map()),
             });
+        }
+        // Terminals already covered by stored layers:
+        // collection stops there and the DP unions their
+        // sets (translated) instead of re-expanding them.
+        let mut terminal_ptrs: std::collections::HashSet<usize, FastBuildHasher> =
+            crate::graph::fast_hasher::fast_hash_set();
+        for layer in existing {
+            terminal_ptrs.extend(layer.by_node.keys().copied());
         }
         // Region collection over effective nodes.
         let mut nodes: Vec<GraphPartRef> = vec![seed_effective];
@@ -173,10 +188,11 @@ impl Graph {
         let mut direct: Vec<PartBitSet> = vec![PartBitSet::new()];
         let mut adjacency: Vec<Vec<usize>> = vec![Vec::new()];
         let mut external: Vec<Vec<usize>> = vec![Vec::new()];
+        let mut frontier: Vec<Vec<usize>> = vec![Vec::new()];
         let mut raw_keys: HashMap<(i32, i32), usize, FastBuildHasher> =
             crate::graph::fast_hasher::fast_hash_map();
         if !register_raw(&mut raw_keys, &nodes[0]) {
-            return None;
+            return Err(BuildAbort::Structural);
         }
         // Expansion cache: `checkPart` per distinct raw
         // part once per build (successors repeat across
@@ -185,6 +201,10 @@ impl Graph {
         let mut expand_cache: HashMap<usize, Option<GraphPartRef>, FastBuildHasher> =
             crate::graph::fast_hasher::fast_hash_map();
         expand_cache.insert(part_ptr(&nodes[0]), Some(nodes[0].clone()));
+        // Region-local bit slots (global index -> slot):
+        // DP unions only region-width rows.
+        let mut slots: (HashMap<usize, usize, FastBuildHasher>, Vec<usize>) =
+            (crate::graph::fast_hasher::fast_hash_map(), Vec::new());
         let mut stack: Vec<usize> = vec![0];
         while let Some(index) = stack.pop() {
             let node = nodes[index].clone();
@@ -196,10 +216,15 @@ impl Graph {
             for raw in &raw_successors {
                 if !register_raw(&mut raw_keys, raw) {
                     add_path_steps(u64::try_from(nodes.len()).unwrap_or(u64::MAX));
-                    return None;
+                    return Err(BuildAbort::Structural);
                 }
-                let bit_index = self.get_reachability_part_index(raw);
-                direct[index].set(bit_index);
+                let global_index = self.get_reachability_part_index(raw);
+                let slot = crate::graph::graph::reachability_closure_dp::assign_slot(
+                    &mut slots.0,
+                    &mut slots.1,
+                    global_index,
+                );
+                direct[index].set(slot);
                 let raw_ptr = part_ptr(raw);
                 let cached = expand_cache.get(&raw_ptr).cloned();
                 let effective = match cached {
@@ -212,7 +237,7 @@ impl Graph {
                         }
                         Expand::Substituted => {
                             add_path_steps(u64::try_from(nodes.len()).unwrap_or(u64::MAX));
-                            return None;
+                            return Err(BuildAbort::Structural);
                         }
                         Expand::Effective(effective) => {
                             expand_cache.insert(raw_ptr, Some(effective.clone()));
@@ -224,49 +249,57 @@ impl Graph {
                 if blocked.binary_search(&eff_ptr).is_ok() {
                     continue;
                 }
-                if existing.is_some_and(|known| known.contains_key(&eff_ptr)) {
+                if terminal_ptrs.contains(&eff_ptr) {
                     external[index].push(eff_ptr);
                     continue;
                 }
                 if let Some(&known_index) = node_index.get(&eff_ptr) {
                     adjacency[index].push(known_index);
+                } else if nodes.len() >= node_cap {
+                    // Truncate: this successor stays a
+                    // frontier terminal (its direct bit is
+                    // already set above); dependents become
+                    // incomplete instead of aborting.
+                    frontier[index].push(eff_ptr);
                 } else {
-                    if nodes.len() >= MAX_CLOSURE_NODES {
-                        add_path_steps(u64::try_from(nodes.len()).unwrap_or(u64::MAX));
-                        return None;
-                    }
                     let new_index = nodes.len();
                     node_index.insert(eff_ptr, new_index);
                     nodes.push(effective);
                     direct.push(PartBitSet::new());
                     adjacency.push(Vec::new());
                     external.push(Vec::new());
+                    frontier.push(Vec::new());
                     adjacency[index].push(new_index);
                     stack.push(new_index);
                 }
             }
         }
-        let by_node = closure_sets(&direct, &adjacency, &external, existing, &nodes);
+        let (by_node, incomplete, ops) = closure_sets(
+            &direct, &adjacency, &external, &frontier, existing, &mut slots, &nodes,
+        );
         let words = by_node.values().map(PartBitSet::word_count).sum();
         // Charge the bitset DP work actually done:
         // `closure_sets` unions one backing-word row per
-        // edge, so a build's true cost scales with its word
-        // total, not its node count — charging nodes alone
-        // let thousands of builds burn ~20s inside a ~230-step
-        // charge. Aborted builds above charged collected
-        // nodes only (region collection, no DP ran).
-        add_path_steps(
-            u64::try_from(nodes.len()).unwrap_or(u64::MAX)
-                + u64::try_from(words).unwrap_or(u64::MAX),
-        );
+        // edge over region-local slots, so a build's true
+        // cost scales with its counted operations (union
+        // rows + translated external bits), not its node
+        // count — charging nodes alone let thousands of
+        // builds burn ~20s inside a ~230-step charge.
+        // Aborted builds above charged collected nodes
+        // only (region collection, no DP ran).
+        add_path_steps(u64::try_from(nodes.len()).unwrap_or(u64::MAX) + ops);
         if words > MAX_CLOSURE_WORDS_PER_CONTEXT {
-            return None;
+            return Err(BuildAbort::WordCap);
         }
-        Some(ClosureData {
+        Ok(ClosureData {
             by_node,
             blocked,
             words,
             last_used: 0,
+            incomplete,
+            global_to_local: slots.0,
+            local_to_global: slots.1,
+            expand_memo: std::cell::RefCell::new(crate::graph::fast_hasher::fast_hash_map()),
         })
     }
 }

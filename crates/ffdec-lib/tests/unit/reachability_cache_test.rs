@@ -184,6 +184,54 @@ fn graphreach_memo_repeats_and_invalidates_on_phase_flip() {
     assert!(third.contains(&(4, 4)), "p4 missing after flip: {third:?}");
 }
 
+/// Chain longer than the closure node cap: the first
+/// build truncates at the cap (frontier dependents are
+/// incomplete), and layered extensions cover the tail.
+/// Every sampled answer must equal the walk's bit set.
+#[test]
+fn closure_truncated_chain_matches_walks() {
+    const N: i32 = 9000;
+    let build = || {
+        let code = StubCode::rc(vec![StubInsn::nop(); N as usize]);
+        let graph = Graph::new(None, Some(code.clone()), Vec::new(), 0);
+        let parts: Vec<GraphPartRef> = (0..N).map(|i| GraphPart::new(i, i)).collect();
+        for pair in parts.windows(2) {
+            link(&pair[0], std::slice::from_ref(&pair[1]));
+        }
+        (graph, BaseLocalDataBase::new(), code, parts)
+    };
+    let (mut walk_graph, walk_ld, walk_code, walk_parts) = build();
+    let (mut closure_graph, closure_ld, closure_code, closure_parts) = build();
+    for &from in &[0usize, 4096, 8191, 8192, 8999] {
+        let expected_bits = walk_reachable_parts(
+            &walk_ld,
+            &mut walk_graph,
+            walk_code.as_ref(),
+            &walk_parts[from],
+            &[],
+            &[],
+            false,
+        );
+        for &to in &[0usize, 4096, 8191, 8192, 8999] {
+            let expected =
+                expected_bits.get(walk_graph.get_reachability_part_index(&walk_parts[to]));
+            for _ in 0..2 {
+                let got = leads_to(
+                    &closure_ld,
+                    &mut closure_graph,
+                    closure_code.as_ref(),
+                    &closure_parts[from],
+                    &closure_parts[to],
+                    &[],
+                    &[],
+                    false,
+                );
+                assert_eq!(got, expected, "chain from {from} to {to}");
+            }
+        }
+    }
+}
+
 #[test]
 fn set_grows_and_reads_back() {
     let mut bits = PartBitSet::new();
