@@ -11,8 +11,8 @@ use crate::xfl_place::{Placement, compose, cxform, swf_matrix};
 use crate::xfl_scripts::{TimelineClasses, TimelineGenerator, TimelinePrep, TimelineSlot};
 use crate::xfl_sprite::{FileResolver, Lowerer};
 use ash_xfl::{
-    DomDocument, ElementKind, Layer, Matrix2d, MediaItem, SymbolItem, SymbolType, Timeline,
-    TimelineElement,
+    DomDocument, ElementKind, Layer, Matrix2d, MediaItem, MediaKind, SymbolItem, SymbolType,
+    Timeline, TimelineElement,
 };
 use std::collections::HashMap;
 
@@ -56,19 +56,45 @@ impl<'a> Lowerer<'a> {
         self.register_sound_media(&document.media);
         self.frame_rate = document.stage.frame_rate;
         let main = document.timelines.first()?;
-        let pending_class = match self.prepare_document_class(document) {
-            TimelinePrep::Scriptless => None,
-            TimelinePrep::Ready(class_name, abc) => Some((class_name, abc)),
+        let (pending_class, externally_owned) = match self.prepare_document_class(document) {
+            TimelinePrep::Scriptless => (None, false),
+            TimelinePrep::Ready(class_name, abc) => (Some((class_name, abc)), false),
+            TimelinePrep::ExternallyOwned => (None, true),
             TimelinePrep::Gated => return None,
         };
-        let allow_scripts = pending_class.is_some();
+        let allow_scripts = pending_class.is_some() || externally_owned;
         let (mut tags, _) = self.timeline_tags(main, 0, allow_scripts)?;
         if let Some((class_name, abc)) = pending_class {
             self.record_timeline_class(class_name, 0, abc);
         }
+        // Exported linkage library defines + bindings (Flash
+        // publish defines the whole library, placed or not).
+        self.lower_linkage_symbols()?;
+        self.lower_linkage_media(document)?;
         let mut out = std::mem::take(&mut self.defs);
         out.append(&mut tags);
         Some(out)
+    }
+}
+
+impl<'a> Lowerer<'a> {
+    /// Force-allocate chars for exported linkage media (sounds,
+    /// bitmaps) in authored order and record their bindings.
+    /// `None` gates like placement (missing/unsupported bytes).
+    pub(crate) fn lower_linkage_media(&mut self, document: &DomDocument) -> Option<()> {
+        for item in &document.media {
+            let Some(class_name) = crate::xfl_registration::media_linkage_class(item) else {
+                continue;
+            };
+            let name = item.name.as_ref()?;
+            let id = match item.kind {
+                MediaKind::Sound => self.sound_char(name)?.0,
+                MediaKind::Bitmap => self.bitmap_char(name)?,
+                MediaKind::Unknown(_) => continue,
+            };
+            self.record_linkage_binding(class_name, id);
+        }
+        Some(())
     }
 }
 

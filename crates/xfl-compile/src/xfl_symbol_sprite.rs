@@ -36,15 +36,20 @@ impl<'a> Lowerer<'a> {
         let timeline = symbol.timeline.as_ref()?;
         // Script handling decided before lowering (scriptless
         // proceeds; tweened/scripted gate via the seam below).
-        let pending_class = match self.prepare_timeline_class(name, timeline) {
-            crate::xfl_scripts::TimelinePrep::Scriptless => None,
-            crate::xfl_scripts::TimelinePrep::Ready(class_name, abc) => Some((class_name, abc)),
-            crate::xfl_scripts::TimelinePrep::Gated => return None,
-        };
+        let linkage_class = crate::xfl_registration::symbol_linkage_class(symbol);
+        let (pending_class, externally_owned) =
+            match self.prepare_timeline_class(name, timeline, linkage_class.as_deref()) {
+                crate::xfl_scripts::TimelinePrep::Scriptless => (None, false),
+                crate::xfl_scripts::TimelinePrep::Ready(class_name, abc) => {
+                    (Some((class_name, abc)), false)
+                }
+                crate::xfl_scripts::TimelinePrep::ExternallyOwned => (None, true),
+                crate::xfl_scripts::TimelinePrep::Gated => return None,
+            };
         if !self.in_progress.insert(name.to_string()) {
             return None;
         }
-        let allow_scripts = pending_class.is_some();
+        let allow_scripts = pending_class.is_some() || externally_owned;
         let (tags, num_frames) = self.timeline_tags(timeline, nesting, allow_scripts)?;
         self.in_progress.remove(name);
         let id = self.alloc()?;
@@ -59,5 +64,23 @@ impl<'a> Lowerer<'a> {
             self.record_timeline_class(class_name, id, abc);
         }
         Some(id)
+    }
+
+    /// Force-lower every exported linkage symbol (name order for
+    /// deterministic ids) and record its binding: Flash publish
+    /// defines the whole linkage library, including symbols only
+    /// instantiated from code. `None` gates like placement.
+    pub(crate) fn lower_linkage_symbols(&mut self) -> Option<()> {
+        let mut names: Vec<&str> = self.symbols.keys().copied().collect();
+        names.sort_unstable();
+        for name in names {
+            let symbol = *self.symbols.get(name)?;
+            let Some(class_name) = crate::xfl_registration::symbol_linkage_class(symbol) else {
+                continue;
+            };
+            let id = self.symbol_sprite(symbol)?;
+            self.record_linkage_binding(class_name, id);
+        }
+        Some(())
     }
 }

@@ -128,6 +128,11 @@ pub(crate) enum TimelinePrep {
     /// Generator produced ABC (simple class name, bytes):
     /// lower with scripts allowed; caller records on success.
     Ready(String, Vec<u8>),
+    /// Frame scripts present but owned by an external class the
+    /// driver compiles from `scripts/*.as` (authored
+    /// `DocumentClass` / symbol linkage class): lower with
+    /// scripts allowed, generate nothing.
+    ExternallyOwned,
     /// Gate: no generator, or generator declined.
     Gated,
 }
@@ -171,6 +176,8 @@ impl<'a> crate::xfl_sprite::Lowerer<'a> {
             file_resolver,
             timeline_generator: None,
             document_package: None,
+            authored_document_class: None,
+            linkage_bindings: Vec::new(),
             generated_classes: Vec::new(),
             library_fonts: HashMap::new(),
             registration_gates: Vec::new(),
@@ -299,10 +306,17 @@ impl<'a> crate::xfl_sprite::Lowerer<'a> {
         &mut self,
         symbol_name: &str,
         timeline: &Timeline,
+        linkage_class: Option<&str>,
     ) -> TimelinePrep {
         let scripts = collect_frame_scripts(&timeline.layers);
         if scripts.is_empty() {
             return TimelinePrep::Scriptless;
+        }
+        // Linkage-owned scripts live in the exported class file
+        // the driver compiles; generating a simple-name twin
+        // would double-bind the sprite.
+        if linkage_class.is_some() {
+            return TimelinePrep::ExternallyOwned;
         }
         let identity = format!("Symbol:{symbol_name}");
         if self.timeline_generator.is_none() {
@@ -328,6 +342,12 @@ impl<'a> crate::xfl_sprite::Lowerer<'a> {
         let scripts = document_frame_scripts(document);
         if scripts.is_empty() {
             return TimelinePrep::Scriptless;
+        }
+        // Authored DocumentClass: the driver compiles it (with
+        // its frame scripts) from `scripts/*.as`; no generated
+        // `MainTimeline` twin.
+        if self.authored_document_class.is_some() {
+            return TimelinePrep::ExternallyOwned;
         }
         let Some(main) = document.timelines.first() else {
             self.gate(crate::xfl_registration::RegistrationGate::NoTimeline);

@@ -121,6 +121,17 @@ impl<'a> Lowerer<'a> {
         self
     }
 
+    /// Declare the authored `DocumentClass` adapter-owned: the
+    /// driver compiles it from `scripts/*.as` as the root unit,
+    /// so lowering generates no `MainTimeline` twin and the
+    /// publish gate accepts the override (any other authored
+    /// class still gates).
+    #[must_use]
+    pub fn with_authored_document_class(mut self, class_name: String) -> Self {
+        self.authored_document_class = Some(class_name);
+        self
+    }
+
     /// Publish-profile gates: an authored SWF-disabled format,
     /// sound override, or invalid Quality would change output
     /// bytes with no lowering owner here, so the document
@@ -183,13 +194,19 @@ impl<'a> Lowerer<'a> {
             // `<package>.MainTimeline`; an authored class
             // equal to it is a no-op, any other authored
             // class is a root override this lowering cannot
-            // honor -> gate. Unknown package cannot verify
-            // a match -> gate.
+            // honor -> gate, unless the driver declared it
+            // adapter-owned (`with_authored_document_class`:
+            // the driver compiles that class from
+            // `scripts/*.as` as the root unit). Unknown
+            // package cannot verify a match -> gate.
             if let Some(authored) = &flash.document_class {
-                let derived = self
-                    .document_package
-                    .as_deref()
-                    .map(|pkg| format!("{pkg}.MainTimeline"));
+                let derived = match &self.authored_document_class {
+                    Some(override_qname) => Some(override_qname.clone()),
+                    None => self
+                        .document_package
+                        .as_deref()
+                        .map(|pkg| format!("{pkg}.MainTimeline")),
+                };
                 if derived.as_deref() != Some(authored.as_str()) {
                     return None;
                 }

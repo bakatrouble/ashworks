@@ -34,6 +34,18 @@ pub struct SymbolRegistration {
     pub abc: Vec<u8>,
 }
 
+/// One exported linkage class bound to a library character
+/// whose ABC lives in the primary merged ABC (the driver
+/// compiled the class from `scripts/*.as`): `SymbolClass`
+/// binding only, no `DoAbc2` payload of its own.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LinkedRegistration {
+    /// Qualified linkage class name (`linkageClassName`).
+    pub class_name: String,
+    /// Allocated character id (sprite/button/sound/bitmap).
+    pub char_id: u16,
+}
+
 /// One document main-timeline class to register as the root
 /// (SimpleMovie eager root unit plus the last
 /// `SymbolClassLink { id: 0 }`; FlexMovie `topLevelClass` id 0).
@@ -54,6 +66,9 @@ pub enum RegistrationRecord {
     /// Symbol timeline: `SymbolClassLink { id: char_id,
     /// class_name }` + `DoAbc2 { name: class_name, data: abc }`.
     Symbol(SymbolRegistration),
+    /// Exported linkage class: `SymbolClassLink` only; the
+    /// class definition rides the primary merged ABC.
+    Linked(LinkedRegistration),
     /// Document root: never an `extra_abcs` / non-root entry.
     Document(DocumentRegistration),
 }
@@ -64,6 +79,7 @@ impl RegistrationRecord {
     pub fn class_name(&self) -> &str {
         match self {
             Self::Symbol(s) => &s.class_name,
+            Self::Linked(l) => &l.class_name,
             Self::Document(d) => &d.class_name,
         }
     }
@@ -73,15 +89,18 @@ impl RegistrationRecord {
     pub fn char_id(&self) -> u16 {
         match self {
             Self::Symbol(s) => s.char_id,
+            Self::Linked(l) => l.char_id,
             Self::Document(d) => d.char_id,
         }
     }
 
-    /// Generated ABC bytes for the `DoAbc2` payload.
+    /// Generated ABC bytes for the `DoAbc2` payload (empty for
+    /// binding-only `Linked` records).
     #[must_use]
     pub fn abc(&self) -> &[u8] {
         match self {
             Self::Symbol(s) => &s.abc,
+            Self::Linked(_) => b"",
             Self::Document(d) => &d.abc,
         }
     }
@@ -220,6 +239,10 @@ pub fn remap_registration_records<F: Fn(u16) -> u16>(
                 char_id: remap(s.char_id),
                 abc: s.abc.clone(),
             }),
+            RegistrationRecord::Linked(l) => RegistrationRecord::Linked(LinkedRegistration {
+                class_name: l.class_name.clone(),
+                char_id: remap(l.char_id),
+            }),
             RegistrationRecord::Document(d) => RegistrationRecord::Document(DocumentRegistration {
                 class_name: d.class_name.clone(),
                 char_id: 0, // root convention: never remapped
@@ -227,4 +250,67 @@ pub fn remap_registration_records<F: Fn(u16) -> u16>(
             }),
         })
         .collect()
+}
+
+/// Exported linkage class name from raw `linkage*` attributes:
+/// `linkageClassName` when set non-empty and export for AS is
+/// not authored false (absent means exported, the Animate
+/// default alongside a class name).
+fn linkage_class_of(raw: &ash_xfl::RawAttrs) -> Option<String> {
+    let exported = raw
+        .get("linkageExportForAS")
+        .is_none_or(|v| !v.trim().eq_ignore_ascii_case("false"));
+    if !exported {
+        return None;
+    }
+    raw.get("linkageClassName")
+        .map(|v| v.trim().to_string())
+        .filter(|v| !v.is_empty())
+}
+
+/// Exported linkage class of a library symbol, if any.
+#[must_use]
+pub fn symbol_linkage_class(symbol: &SymbolItem) -> Option<String> {
+    linkage_class_of(&symbol.linkage_attrs)
+}
+
+/// Exported linkage class of a document media item, if any.
+#[must_use]
+pub fn media_linkage_class(item: &ash_xfl::MediaItem) -> Option<String> {
+    linkage_class_of(&item.raw_attrs)
+}
+
+/// Binding-only records for recorded linkage bindings
+/// (`(class_name, char_id)` from [`Lowerer::linkage_bindings`]).
+#[must_use]
+pub fn linkage_records(bindings: &[(String, u16)]) -> Vec<RegistrationRecord> {
+    bindings
+        .iter()
+        .map(|(class_name, char_id)| {
+            RegistrationRecord::Linked(LinkedRegistration {
+                class_name: class_name.clone(),
+                char_id: *char_id,
+            })
+        })
+        .collect()
+}
+
+impl<'a> Lowerer<'a> {
+    /// Record one linkage binding (first wins per class name).
+    pub(crate) fn record_linkage_binding(&mut self, class_name: String, char_id: u16) {
+        if !self
+            .linkage_bindings
+            .iter()
+            .any(|(seen, _)| seen == &class_name)
+        {
+            self.linkage_bindings.push((class_name, char_id));
+        }
+    }
+
+    /// Linkage bindings recorded during lowering, in
+    /// force-lower order: (qualified class name, char id).
+    #[must_use]
+    pub fn linkage_bindings(&self) -> &[(String, u16)] {
+        &self.linkage_bindings
+    }
 }

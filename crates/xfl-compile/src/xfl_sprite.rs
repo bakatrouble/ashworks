@@ -51,6 +51,15 @@ pub struct Lowerer<'a> {
     pub(crate) timeline_generator: Option<crate::xfl_scripts::TimelineGenerator<'a>>,
     /// Document package name (`<pkg>_fla`); `None` gates scripted documents as before.
     pub(crate) document_package: Option<String>,
+    /// Authored `DocumentClass` the driver compiles from
+    /// `scripts/*.as` as the root (adapter-owned downstream of
+    /// `publish_gate`); `Some` suppresses generated
+    /// `MainTimeline` generation for the document.
+    pub(crate) authored_document_class: Option<String>,
+    /// Linkage bindings recorded at document end: (qualified
+    /// class name, character id) for every exported library
+    /// linkage char, in force-lower order.
+    pub(crate) linkage_bindings: Vec<(String, u16)>,
     /// (simple class name, sprite character id, ABC bytes) generated during lowering.
     pub(crate) generated_classes: Vec<(String, u16, Vec<u8>)>,
     /// Library fonts by name (publish-gate); matching faces embed.
