@@ -4,9 +4,12 @@
 //! `ABC.findCustomNsOfMultiname` plus its
 //! `findScriptOrGlobalNamespace` /
 //! `findScriptPrivateNamespace` / `findClassNamespace`
-//! helpers, over the in-tree ABC traits. See
-//! `name_resolution` for the stand-in list (in
-//! particular the `AbcIndexing.nsValueToName` fallback).
+//! helpers, over the in-tree ABC traits, including the
+//! `ABC.nsValueToName` namespace-map fallback (script
+//! namespace traits by value URI, then the built-in
+//! proxy/builtin URIs); the multi-ABC parent walk of
+//! `AbcIndexing.nsValueToName` stays a stand-in (this
+//! crate resolves within one ABC).
 
 use std::collections::HashSet;
 
@@ -58,15 +61,43 @@ impl Avm2ConstantPool {
             return Some(DottedChain::parse_no_suffix(Some("AS3")));
         }
         let local = self.find_script_private_namespace(&name, script_index);
-        // Java fallback: AbcIndexing.nsValueToName(name)
-        // (SWF-level lookup; stand-in None until that port).
-        local
+        local.or_else(|| self.ns_value_to_name(&name))
+    }
+
+    /// Java `ABC.nsValueToName`: the namespace map built
+    /// from every script's non-private namespace traits
+    /// (value URI to trait name chain), then the built-in
+    /// proxy/builtin URIs; `None` where Java returns the
+    /// empty chain.
+    fn ns_value_to_name(&self, value_str: &str) -> Option<DottedChain> {
+        let abc = self.abc();
+        for script in &abc.scripts {
+            for trait_ in &script.traits {
+                if trait_is_namespace(trait_) {
+                    let trait_name = i32::try_from(trait_.name).unwrap_or(i32::MAX);
+                    if self.multiname_simple_namespace_kind(trait_name) != KIND_PRIVATE {
+                        let ns_index = i32::try_from(trait_.value).unwrap_or(i32::MAX);
+                        if value_str == self.namespace_name(ns_index).to_raw_string() {
+                            let used: HashSet<String> = HashSet::new();
+                            return Some(
+                                self.multiname_get_name_with_namespace(trait_name, &used, true),
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        match value_str {
+            "http://www.adobe.com/2006/actionscript/flash/proxy" => Some(
+                DottedChain::parse_no_suffix(Some("flash.utils.flash_proxy")),
+            ),
+            "http://adobe.com/AS3/2006/builtin" => Some(DottedChain::parse_no_suffix(Some("-"))),
+            _ => None,
+        }
     }
 
     /// Custom namespace of a namespace pool entry (Java
-    /// `ABC.findCustomNsOfNamespace`); the
-    /// `AbcIndexing.nsValueToName` fallback is the same
-    /// stand-in `None` as in the multiname variant.
+    /// `ABC.findCustomNsOfNamespace`).
     #[must_use]
     pub fn find_custom_ns_of_namespace(
         &self,
@@ -82,6 +113,7 @@ impl Avm2ConstantPool {
             return Some(DottedChain::parse_no_suffix(Some("AS3")));
         }
         self.find_script_private_namespace(&name, script_index)
+            .or_else(|| self.ns_value_to_name(&name))
     }
 
     fn find_class_namespace(&self, uri: &str, class_index: i32) -> Option<DottedChain> {
