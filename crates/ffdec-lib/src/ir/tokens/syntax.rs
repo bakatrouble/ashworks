@@ -165,9 +165,17 @@ pub trait Syntax: Lang<Config: Default, Item: Clone> + Sized {
         body: &Toks<Self>,
     ) -> Toks<Self> {
         if each {
-            quote!(for each $binding in $collection { $body })
+            quote! {
+                for each ($binding in $collection) {
+                    $body
+                }
+            }
         } else {
-            quote!(for $binding in $collection { $body })
+            quote! {
+                for ($binding in $collection) {
+                    $body
+                }
+            }
         }
     }
 
@@ -179,7 +187,11 @@ pub trait Syntax: Lang<Config: Default, Item: Clone> + Sized {
         step: &Toks<Self>,
         body: &Toks<Self>,
     ) -> Toks<Self> {
-        quote!(for ($init; $cond; $step) { $body })
+        quote! {
+            for ($init; $cond; $step) {
+                $body
+            }
+        }
     }
 
     /// `if (cond) { then } [else { else }]` (bodies are
@@ -275,11 +287,20 @@ pub trait Syntax: Lang<Config: Default, Item: Clone> + Sized {
             .map(|catch| {
                 let header = Self::catch_header(catch.name, catch.ty);
                 let catch_body = catch.body;
-                quote!($header { $catch_body })
+                quote! {
+                    $header {
+                        $catch_body
+                    }
+                }
             })
             .collect();
-        let finally_toks: Option<Toks<Self>> =
-            finally.map(|finally_block| quote!(finally { $finally_block }));
+        let finally_toks: Option<Toks<Self>> = finally.map(|finally_block| {
+            quote! {
+                finally {
+                    $finally_block
+                }
+            }
+        });
         quote! {
             try {
                 $body
