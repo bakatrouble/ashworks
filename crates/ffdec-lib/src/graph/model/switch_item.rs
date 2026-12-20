@@ -9,7 +9,6 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
-use crate::flash::helpers::loop_with_type::LOOP_TYPE_SWITCH;
 use crate::graph::block::{Block, collect_breaks, collect_continues};
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
@@ -225,9 +224,6 @@ impl GraphTargetItem for SwitchItem {
 
     fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
         let loop_id = self.loop_base.loop_id();
-        if writer.is_nul_writer() {
-            writer.start_loop(loop_id, LOOP_TYPE_SWITCH);
-        }
         if self.label_used.get() {
             writer.append("loop");
             writer.append_long(loop_id);
@@ -264,10 +260,6 @@ impl GraphTargetItem for SwitchItem {
             writer.unindent();
         }
         writer.end_block();
-        if writer.is_nul_writer() {
-            let entry = writer.end_loop(loop_id);
-            self.label_used.set(entry.used);
-        }
     }
 
     fn needs_semicolon(&self) -> bool {

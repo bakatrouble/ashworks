@@ -170,9 +170,14 @@ fn switch_printing_and_remove_value() {
 }
 
 #[test]
-fn break_continue_nul_writer_labels() {
-    // Java measuring pass: break to an outer loop marks the outer
-    // loop entry used; the label then prints on the outer loop.
+fn break_continue_print_without_nul_pass() {
+    // The Java nul-writer measuring pass (which marked outer
+    // loops used so their labels printed) is dropped: it had
+    // no production caller in the port (the IR loop
+    // propagation pass resolves break/continue labels now),
+    // so printing no longer mutates label state. Breaks to
+    // an outer loop therefore print without a label here;
+    // label state preset on the item still prints.
     let break_outer = Box::new(BreakItem::new(None, None, None, 1));
     let inner = WhileItem::new(
         None,
@@ -190,21 +195,18 @@ fn break_continue_nul_writer_labels() {
         Some(vec![Box::new(TrueItem::new(None, None, None))]),
         Some(vec![Box::new(inner)]),
     );
-    let mut nul = GraphTextWriter::nul_writer();
-    outer.append_to(&mut nul, &LocalData::empty());
-    assert!(outer.label_used(), "outer loop must be marked used");
-    assert_eq!(nul.as_str(), "", "nul writer discards text");
-    assert!(nul.get_length() > 0);
     let text = render(&outer);
-    assert!(text.starts_with("loop1:"), "got: {text}");
-    assert!(text.contains("break loop1"), "got: {text}");
+    assert!(
+        !outer.label_used(),
+        "printing no longer runs a measuring pass"
+    );
+    assert!(!text.starts_with("loop1:"), "got: {text}");
+    assert!(text.contains("break"), "got: {text}");
+    assert!(!text.contains("break loop1"), "got: {text}");
 
-    // Continue to the current loop needs no label.
+    // Continue prints without a label suffix by default.
     let cont = ContinueItem::new(None, None, None, 9);
     assert_eq!(render(&cont), "continue");
-    let mut nul = GraphTextWriter::nul_writer();
-    nul.start_loop(9, ffdec_lib::flash::helpers::loop_with_type::LOOP_TYPE_LOOP);
-    cont.append_to(&mut nul, &LocalData::empty());
     assert!(!cont.label_required());
 }
 

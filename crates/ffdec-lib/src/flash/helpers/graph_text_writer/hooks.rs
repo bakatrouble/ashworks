@@ -13,11 +13,6 @@ use super::GraphTextWriter;
 impl GraphTextWriter {
     /// Appends text (Java `append(String)`).
     pub fn append(&mut self, s: &str) -> &mut Self {
-        if self.nul_writer {
-            self.string_added = true;
-            self.nul_length += s.len();
-            return self;
-        }
         self.buf.push_str(s);
         self
     }

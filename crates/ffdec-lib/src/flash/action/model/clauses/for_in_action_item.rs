@@ -14,7 +14,6 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
-use crate::flash::helpers::loop_with_type::LOOP_TYPE_LOOP;
 use crate::graph::block::{Block, collect_breaks, collect_continues};
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::helpers::to_string_semicoloned;
@@ -155,9 +154,6 @@ impl GraphTargetItem for ForInActionItem {
 
     fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
         let loop_id = self.loop_base.loop_ref.borrow().id;
-        if writer.is_nul_writer() {
-            writer.start_loop(loop_id, LOOP_TYPE_LOOP);
-        }
         if self.label_used.get() {
             writer.append("loop");
             writer.append_int(i32::try_from(loop_id).unwrap_or(i32::MAX));
@@ -199,10 +195,6 @@ impl GraphTargetItem for ForInActionItem {
             writer.new_line();
         }
         writer.end_block();
-        if writer.is_nul_writer() {
-            let loop_entry = writer.end_loop(loop_id);
-            self.label_used.set(loop_entry.used);
-        }
     }
 
     fn needs_semicolon(&self) -> bool {

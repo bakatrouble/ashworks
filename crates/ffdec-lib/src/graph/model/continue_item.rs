@@ -74,13 +74,6 @@ impl GraphTargetItem for ContinueItem {
 
     fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
         writer.append("continue");
-        if writer.is_nul_writer() {
-            self.label_required
-                .set(self.loop_id != writer.get_non_switch_loop());
-            if self.label_required.get() {
-                writer.set_loop_used(self.loop_id);
-            }
-        }
         if self.label_required.get() {
             writer.append(" loop");
             writer.append_long(self.loop_id);

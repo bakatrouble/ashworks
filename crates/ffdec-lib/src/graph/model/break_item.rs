@@ -2,8 +2,9 @@
 //! Port of `com.jpexs.decompiler.graph.model.BreakItem`.
 //!
 //! `label_required` is mutated by `appendTo` in Java (nul-writer
-//! measuring pass); `Cell<bool>` preserves that single-threaded
-//! mutation through `&self`.
+//! measuring pass, dropped here: no production caller ran the
+//! pass and IR loop propagation resolves labels); `Cell<bool>`
+//! preserves the Java mutation shape through `&self`.
 
 use std::any::Any;
 use std::cell::Cell;
@@ -46,8 +47,7 @@ impl BreakItem {
         }
     }
 
-    /// Whether a label is required (Java `labelRequired`, set
-    /// during the nul-writer measuring pass).
+    /// Whether a label is required (Java `labelRequired`).
     pub fn label_required(&self) -> bool {
         self.label_required.get()
     }
@@ -91,16 +91,6 @@ impl GraphTargetItem for BreakItem {
     }
 
     fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
-        if writer.is_nul_writer() {
-            self.label_required.set(self.loop_id != writer.get_loop());
-            if self.label_required.get() {
-                if !self.dialect_allows_multilevel() && self.is_script_end {
-                    writer.append("return");
-                    return;
-                }
-                writer.set_loop_used(self.loop_id);
-            }
-        }
         if self.label_required.get() && !self.dialect_allows_multilevel() && self.is_script_end {
             writer.append("return");
             return;

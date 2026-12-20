@@ -12,7 +12,6 @@ use std::rc::Rc;
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
-use crate::flash::helpers::loop_with_type::LOOP_TYPE_LOOP;
 use crate::graph::block::{Block, collect_breaks, collect_continues};
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase, append_block};
@@ -197,9 +196,6 @@ impl GraphTargetItem for ForInAvm2Item {
 
     fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
         let loop_id = self.loop_base.loop_id();
-        if writer.is_nul_writer() {
-            writer.start_loop(loop_id, LOOP_TYPE_LOOP);
-        }
         if self.label_used.get() {
             writer.append("loop");
             writer.append_long(loop_id);
@@ -212,10 +208,6 @@ impl GraphTargetItem for ForInAvm2Item {
         writer.append(")");
         let commands: &[Box<dyn GraphTargetItem>] = self.commands.as_deref().unwrap_or(&[]);
         append_block(Some(self.expression.as_ref()), writer, local_data, commands);
-        if writer.is_nul_writer() {
-            let entry = writer.end_loop(loop_id);
-            self.label_used.set(entry.used);
-        }
     }
 
     fn needs_semicolon(&self) -> bool {
