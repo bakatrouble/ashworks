@@ -33,3 +33,4 @@
 [Differences from the Java tools](differences-from-java.md)
 [Troubleshooting and FAQ](troubleshooting.md)
 [Contributing](contributing.md)
+[Attributions](attributions.md)
