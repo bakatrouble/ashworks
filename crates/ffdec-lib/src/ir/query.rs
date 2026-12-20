@@ -267,7 +267,10 @@ pub fn children(expr: &Expr) -> Vec<ExprRef> {
 
 /// Whether any child (or the node itself) has a side effect
 /// (Java `hasSideEffect` overrides; calls/assignments are
-/// hardcoded `true` upstream).
+/// hardcoded `true` upstream). A local read is free even
+/// when its `computed` defining expression is effectful:
+/// upstream `visit()` does not descend into
+/// `LocalRegAVM2Item.computedValue`.
 #[must_use]
 pub fn has_side_effect(expr: &Expr) -> bool {
     match &expr.kind {
@@ -286,6 +289,7 @@ pub fn has_side_effect(expr: &Expr) -> bool {
         | ExprKind::AssignLocal { .. }
         | ExprKind::Delete { .. } => true,
         ExprKind::Lit(_)
+        | ExprKind::Local { .. }
         | ExprKind::Global
         | ExprKind::GetLex { .. }
         | ExprKind::This { .. }
