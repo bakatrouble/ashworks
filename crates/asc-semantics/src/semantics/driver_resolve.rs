@@ -44,6 +44,25 @@ impl Resolver {
         {
             return;
         }
+        // Base positions resolve the qualified name directly
+        // against the definition catalog: driver inheritance
+        // resolution (`findDefinition` pull, `CompilerAPI.java:
+        // 3903-3914`) registers the sourcepath unit before analyze,
+        // so a catalog-known qualified base is in scope regardless
+        // of import coverage — a same-named local declaration does
+        // not shadow it (`class MenuButton extends obj.MenuButton`
+        // compiles in the reference). Type/value positions keep the
+        // strict in-scope rule above.
+        if use_.kind == super::core::UseKind::Base
+            && catalog.is_some_and(|c| {
+                let segments: Vec<&str> = use_.path.split('.').collect();
+                (2..=segments.len())
+                    .rev()
+                    .any(|end| c.has_definition(&normalize_qname(&segments[..end].join("."))))
+            })
+        {
+            return;
+        }
         // Fall back to the first segment as a plain name (scope
         // chain, then package tables incl. the default-package
         // fallback in `resolve_in_package`).
