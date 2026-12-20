@@ -91,20 +91,36 @@ impl super::super::Emitter<'_> {
                 operand,
             } if matches!(operand.kind, A::ExprKind::Number(_)) => Some("number"),
             A::ExprKind::Ident(name) => {
-                let ty = fr
-                    .local_types
-                    .get(name)
-                    .cloned()
-                    .or_else(|| {
-                        fr.act_slot_list
-                            .iter()
-                            .find(|s| &s.name == name)
-                            .and_then(|s| s.ty.clone())
-                    })
-                    .or_else(|| match self.captured_var(name) {
-                        Some((Some(t), _)) => Some(t),
-                        _ => None,
-                    })?;
+                // Ident facts first for local/captured sites (S3):
+                // the fact resolution is this chain (minus member,
+                // which this fold never consulted).
+                let ty = match self.fact_for(e.id) {
+                    Some(fact)
+                        if matches!(
+                            fact.site,
+                            asc_semantics::typed::IdentSite::Local
+                                | asc_semantics::typed::IdentSite::Param
+                                | asc_semantics::typed::IdentSite::Activation
+                                | asc_semantics::typed::IdentSite::Captured
+                        ) =>
+                    {
+                        fact.declared.clone()
+                    }
+                    _ => fr
+                        .local_types
+                        .get(name)
+                        .cloned()
+                        .or_else(|| {
+                            fr.act_slot_list
+                                .iter()
+                                .find(|s| &s.name == name)
+                                .and_then(|s| s.ty.clone())
+                        })
+                        .or_else(|| match self.captured_var(name) {
+                            Some((Some(t), _)) => Some(t),
+                            _ => None,
+                        }),
+                }?;
                 if !ty.args().is_empty() || ty.is_star() {
                     return None;
                 }
@@ -146,10 +162,14 @@ impl super::super::Emitter<'_> {
                     return self.member_is_int(field, operand.span);
                 }
                 // Same-file typed receiver (`var d:D`, `d.n` with `D.n:int`).
-                if let A::ExprKind::Ident(recv) = &base.kind
-                    && let Some(ty) = fr.local_types.get(recv)
-                {
-                    return self.same_file_member_is_int(&ty.head(), field);
+                // Ident facts first for local-site bases (S3).
+                if let A::ExprKind::Ident(recv) = &base.kind {
+                    if let Some(Some(ty)) = self.fact_local_type(base) {
+                        return self.same_file_member_is_int(&ty.head(), field);
+                    }
+                    if let Some(ty) = fr.local_types.get(recv) {
+                        return self.same_file_member_is_int(&ty.head(), field);
+                    }
                 }
                 false
             }
