@@ -33,6 +33,8 @@ use crate::ir::final_passes;
 use crate::ir::{Body, Dialect};
 
 use super::Avm2Code;
+
+type LocalRegsMap = crate::graph::fast_hasher::FastHashMap<i32, std::rc::Rc<dyn GraphTargetItem>>;
 use super::to_graph_ir_finish::finish_trait_list_ir;
 use super::to_graph_ir_promote_loop::promote_trait_initializers_ir;
 use super::to_graph_ir_tail::apply_trailing_trims_ir;
@@ -78,24 +80,19 @@ impl Avm2Code {
         let constants =
             crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool::new(abc.clone());
         let reg_count = self.get_register_count();
-        let mut local_regs: crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>> =
-            crate::graph::fast_hasher::fast_hash_map();
-        // Upstream bug preserved in effect: the Java loop
-        // always puts key 0 (`localRegs.put(0, ...)` in the
-        // loop), so the final map holds one fresh undefined
-        // item at key 0 whenever reg_count > 0. Collapsing
-        // the loop to a single insert yields the identical
-        // map; the literal loop hangs on garbage bodies
-        // whose setlocal operands make reg_count enormous
-        // (corpus bodies).
+        let mut local_regs: LocalRegsMap = crate::graph::fast_hasher::fast_hash_map();
+        // Upstream bug preserved: the Java loop always puts
+        // key 0, so one fresh undefined item at key 0 when
+        // reg_count > 0 (collapsed to a single insert; the
+        // literal loop hangs on garbage register counts).
         if reg_count > 0 {
             local_regs.insert(
                 0,
-                Box::new(
+                std::rc::Rc::from(Box::new(
                     crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item::new(
                         None, None,
                     ),
-                ),
+                ) as Box<dyn GraphTargetItem>),
             );
         }
         let mut local_reg_types: crate::graph::fast_hasher::FastHashMap<

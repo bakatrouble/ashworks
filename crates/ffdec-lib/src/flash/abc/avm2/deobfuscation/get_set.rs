@@ -113,20 +113,27 @@ fn execute_instructions(
     );
     let reserved = local_reserved_count(abc, body);
     let max_regs = i32::try_from(body.max_locals).unwrap_or(0);
-    let mut local_regs: crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>> =
-        crate::graph::fast_hasher::fast_hash_map();
+    let mut local_regs: crate::graph::fast_hasher::FastHashMap<
+        i32,
+        std::rc::Rc<dyn GraphTargetItem>,
+    > = crate::graph::fast_hasher::fast_hash_map();
     for reg in 0..reserved {
         local_regs.insert(
             reg,
-            Box::new(NotCompileTimeItem::new(
+            std::rc::Rc::from(Box::new(NotCompileTimeItem::new(
                 None,
                 None,
                 Some(Box::new(UndefinedAvm2Item::new(None, None))),
-            )),
+            )) as Box<dyn GraphTargetItem>),
         );
     }
     for reg in reserved..max_regs {
-        local_regs.insert(reg, Box::new(UndefinedAvm2Item::new(None, None)));
+        local_regs.insert(
+            reg,
+            std::rc::Rc::from(
+                Box::new(UndefinedAvm2Item::new(None, None)) as Box<dyn GraphTargetItem>
+            ),
+        );
     }
     let mut local_reg_types: crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>> =
         crate::graph::fast_hasher::fast_hash_map();

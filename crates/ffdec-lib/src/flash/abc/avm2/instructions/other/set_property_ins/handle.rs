@@ -192,7 +192,7 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
     }
 
     handle_result(
-        value,
+        std::rc::Rc::from(value),
         ctx.stack,
         ctx.output,
         ctx.local_reg_types,

@@ -40,7 +40,7 @@ pub struct Avm2LocalData {
     pub class_index: i32,
     /// Local register values, shared (Java `localRegs`).
     pub local_regs:
-        Rc<RefCell<crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>>>,
+        Rc<RefCell<crate::graph::fast_hasher::FastHashMap<i32, std::rc::Rc<dyn GraphTargetItem>>>>,
     /// Scope stack, shared (Java `scopeStack`).
     pub scope_stack: Rc<RefCell<ScopeStack>>,
     /// Local scope stack, shared (Java `localScopeStack`).

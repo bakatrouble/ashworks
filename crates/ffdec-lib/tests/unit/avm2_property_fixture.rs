@@ -121,7 +121,8 @@ pub fn render(item: &dyn GraphTargetItem, local_data: &LocalData) -> String {
 pub struct InsFixture {
     pub local_data: LocalData,
     pub stack: TranslateStack,
-    pub local_regs: ffdec_lib::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>,
+    pub local_regs:
+        ffdec_lib::graph::fast_hasher::FastHashMap<i32, std::rc::Rc<dyn GraphTargetItem>>,
     pub local_reg_types: ffdec_lib::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>,
     pub scope_stack: ScopeStack,
     pub local_scope_stack: ScopeStack,

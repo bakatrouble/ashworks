@@ -39,19 +39,25 @@ enum Fold {
 pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
     let ins_rc: Rc<crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction> =
         ctx.ins_rc();
-    let (mut value, value_ir) = ctx.pop_entry_required();
+    let (value, value_ir) = ctx.pop_entry_required();
+    // Java shares the operand reference between the
+    // register map, the SetLocal item, and handleResult
+    // (`localRegs.put(reg, value)`); wrap once and share.
+    let mut value_rc: Rc<dyn GraphTargetItem> = Rc::from(value);
 
-    if let Some(comma) = value.as_any().downcast_ref::<CommaExpressionItem>() {
+    if let Some(comma) = value_rc.as_any().downcast_ref::<CommaExpressionItem>() {
         if let Some(last) = comma.commands.last() {
-            ctx.local_regs.insert(reg_id, last.clone_box());
+            ctx.local_regs.insert(reg_id, Rc::from(last.clone_box()));
         }
-    } else if value.as_any().downcast_ref::<PopItem>().is_none() {
-        value.base_mut().recorded_ir = Some(value_ir.clone());
-        ctx.local_regs.insert(reg_id, value.clone_box());
+    } else if value_rc.as_any().downcast_ref::<PopItem>().is_none() {
+        if let Some(inner) = Rc::get_mut(&mut value_rc) {
+            inner.base_mut().recorded_ir = Some(value_ir.clone());
+        }
+        ctx.local_regs.insert(reg_id, value_rc.clone());
     }
     *ctx.local_reg_assignment_ips.entry(reg_id).or_insert(0) += 1;
 
-    if value
+    if value_rc
         .get_through_duplicate()
         .as_any()
         .downcast_ref::<NewActivationAvm2Item>()
@@ -65,7 +71,7 @@ pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
             )));
         return;
     }
-    if value
+    if value_rc
         .as_any()
         .downcast_ref::<FindPropertyAvm2Item>()
         .is_some()
@@ -73,22 +79,22 @@ pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
         return;
     }
 
-    if fold_inc_dec(ctx, value.as_ref(), reg_id, true) == Fold::Handled {
+    if fold_inc_dec(ctx, value_rc.as_ref(), reg_id, true) == Fold::Handled {
         return;
     }
-    if fold_inc_dec(ctx, value.as_ref(), reg_id, false) == Fold::Handled {
+    if fold_inc_dec(ctx, value_rc.as_ref(), reg_id, false) == Fold::Handled {
         return;
     }
 
-    let return_type = value.return_type();
-    let mut result = SetLocalAvm2Item::new(
+    let return_type = value_rc.return_type();
+    let mut result = SetLocalAvm2Item::new_rc(
         Some(ins_rc),
         ctx.line_start_instruction.clone(),
         reg_id,
-        Some(value.clone_box()),
+        Some(value_rc.clone()),
         Some(return_type.clone_box()),
     );
-    let not_coerced = value.get_not_coerced();
+    let not_coerced = value_rc.get_not_coerced();
     if is_compoundable_binary_op(not_coerced.as_ref())
         && let Some((left, right, operator)) =
             crate::graph::model::compoundable_binary_op::binary_op_sides(not_coerced.as_ref())
@@ -101,12 +107,12 @@ pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
             result.set_compound_operator(Some(operator));
         }
     }
-    if value.as_any().downcast_ref::<DuplicateItem>().is_some() {
+    if value_rc.as_any().downcast_ref::<DuplicateItem>().is_some() {
         result.directly_caused_by_dup = true;
     }
 
     handle_result(
-        value,
+        value_rc,
         ctx.stack,
         ctx.output,
         ctx.local_reg_types,

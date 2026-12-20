@@ -94,15 +94,15 @@ pub fn get_number_type(item: &dyn GraphTargetItem) -> Box<dyn GraphTargetItem> {
 /// `result.value = ...` / `result.value.value = ...`).
 fn set_result_value(
     result: &mut dyn GraphTargetItem,
-    new_value: Box<dyn GraphTargetItem>,
+    new_value: Rc<dyn GraphTargetItem>,
     wrap_coerce: bool,
 ) {
     if !wrap_coerce {
-        result.base_mut().value = Some(std::rc::Rc::from(new_value));
+        result.base_mut().value = Some(new_value);
         return;
     }
     if let Some(inner) = result.base_mut().value_mut() {
-        inner.base_mut().value = Some(std::rc::Rc::from(new_value));
+        inner.base_mut().value = Some(new_value);
     }
 }
 
@@ -116,7 +116,7 @@ fn set_result_value(
     reason = "mirrors the Java handleResult parameter list and shared-reference value/result handling"
 )]
 pub fn handle_result(
-    value: Box<dyn GraphTargetItem>,
+    value: Rc<dyn GraphTargetItem>,
     stack: &mut TranslateStack,
     output: &mut Vec<Box<dyn GraphTargetItem>>,
     local_reg_types: &crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>,
@@ -127,14 +127,11 @@ pub fn handle_result(
 ) {
     let is_coerce_or_convert = value.as_any().downcast_ref::<CoerceAvm2Item>().is_some()
         || value.as_any().downcast_ref::<ConvertAvm2Item>().is_some();
-    let not_coerced_value: Box<dyn GraphTargetItem> = if is_coerce_or_convert {
-        value
-            .base()
-            .value
-            .as_ref()
-            .map_or_else(|| value.clone_box(), |item| item.clone_box())
+    // Java shares the operand reference; keep the `Rc`.
+    let not_coerced_value: Rc<dyn GraphTargetItem> = if is_coerce_or_convert {
+        value.base().value.clone().unwrap_or_else(|| value.clone())
     } else {
-        value.clone_box()
+        value.clone()
     };
     let mut result = result;
 
@@ -152,8 +149,9 @@ pub fn handle_result(
                 ) >= -1
             });
         if peek_matches {
-            let new_value = not_coerced_value.get_through_duplicate();
-            set_result_value(&mut *result, new_value.clone_box(), is_coerce_or_convert);
+            let new_value: Rc<dyn GraphTargetItem> =
+                Rc::from(not_coerced_value.get_through_duplicate());
+            set_result_value(&mut *result, new_value.clone(), is_coerce_or_convert);
 
             if must_stay_intact2(new_value.as_ref())
                 && let Some(set_local) = result.as_any().downcast_ref::<SetLocalAvm2Item>()
@@ -162,13 +160,11 @@ pub fn handle_result(
                 stack.pop();
                 stack.move_to_stack(output);
                 stack.add_to_output(result);
-                stack.push(Box::new(LocalRegAvm2Item::new(
+                stack.push(Box::new(LocalRegAvm2Item::new_rc(
                     None,
                     None,
                     set_local.reg_index,
-                    set_local
-                        .get_value()
-                        .map(crate::graph::graph_target_item::GraphTargetItem::clone_box),
+                    set_local.base().value.clone(),
                     set_local.type_item.as_ref().map(|item| item.clone_box()),
                 )));
                 return;
@@ -181,11 +177,11 @@ pub fn handle_result(
         }
 
         if let Some(dup) = not_coerced_value.as_any().downcast_ref::<DuplicateItem>() {
-            let inside_dup = dup
+            let inside_dup: Rc<dyn GraphTargetItem> = dup
                 .base()
                 .value
-                .as_ref()
-                .map_or_else(|| not_coerced_value.clone_box(), |item| item.clone_box());
+                .clone()
+                .unwrap_or_else(|| not_coerced_value.clone());
             let intact = must_stay_intact1(
                 crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref(
                     inside_dup.as_ref(),
@@ -220,15 +216,15 @@ pub fn handle_result(
                     current = current
                         .base()
                         .value
-                        .as_ref()
-                        .map_or_else(|| current.clone_box(), |item| item.clone_box());
+                        .clone()
+                        .unwrap_or_else(|| current.clone());
                     stack.pop();
                     num_dups += 1;
                 }
                 if is_coerce_or_convert {
-                    set_result_value(&mut *result, current.clone_box(), true);
+                    set_result_value(&mut *result, current.clone(), true);
                 } else {
-                    result.base_mut().value = Some(std::rc::Rc::from(current.clone_box()));
+                    result.base_mut().value = Some(current.clone());
                 }
                 if output.last().is_some_and(|item| {
                     item.as_any()
@@ -242,11 +238,11 @@ pub fn handle_result(
                     let reg_type = local_reg_types
                         .get(&reg_id)
                         .map_or_else(|| current.return_type(), |t| t.clone_box());
-                    stack.push(Box::new(LocalRegAvm2Item::new(
+                    stack.push(Box::new(LocalRegAvm2Item::new_rc(
                         None,
                         line_start.clone(),
                         reg_id,
-                        Some(current.clone_box()),
+                        Some(current.clone()),
                         Some(reg_type),
                     )));
                 }

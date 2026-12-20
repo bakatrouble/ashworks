@@ -4,6 +4,7 @@
 //! Classification matches [`NodeKind`], not repeated
 //! `dyn GraphTargetItem` downcasts.
 
+use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::duplicate_item::DuplicateItem;
 use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
 use crate::graph::model::has_temp_index::HasTempIndex;
@@ -122,13 +123,18 @@ impl TranslateStack {
         while start > 0 && output[start - 1].kind() == NodeKind::Push {
             start -= 1;
         }
-        while start < output.len() {
-            let node = output.remove(start);
+        // Drain the trailing segment in one pass (the
+        // per-element `remove(start)` shifts are
+        // quadratic on long straight-line parts) and
+        // share the value `Rc` instead of deep-cloning.
+        let segment: Vec<Node> = output.drain(start..).collect();
+        for node in segment {
             if let Some(push_item) = node.legacy().as_any().downcast_ref::<PushItem>()
-                && let Some(value) = push_item.value()
+                && let Some(value_rc) = push_item.base().value.clone()
             {
-                let value = value.clone_box();
-                self.push(value);
+                self.push(Box::new(crate::graph::model::shared_item::SharedItem::new(
+                    value_rc,
+                )));
             }
         }
     }

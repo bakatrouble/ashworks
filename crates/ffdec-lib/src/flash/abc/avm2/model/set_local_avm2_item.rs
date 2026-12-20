@@ -87,8 +87,27 @@ impl SetLocalAvm2Item {
         value: Option<Box<dyn GraphTargetItem>>,
         type_item: Option<Box<dyn GraphTargetItem>>,
     ) -> Self {
+        Self::new_rc(
+            instruction,
+            line_start_ins,
+            reg_index,
+            value.map(Rc::from),
+            type_item,
+        )
+    }
+
+    /// Constructs with a shared assigned value (Java
+    /// constructor assignment shares the reference).
+    #[must_use]
+    pub fn new_rc(
+        instruction: Option<Rc<Avm2Instruction>>,
+        line_start_ins: Option<Rc<Avm2Instruction>>,
+        reg_index: i32,
+        value: Option<Rc<dyn GraphTargetItem>>,
+        type_item: Option<Box<dyn GraphTargetItem>>,
+    ) -> Self {
         Self {
-            avm2: Avm2ItemBase::new_with_value(
+            avm2: Avm2ItemBase::new_with_value_rc(
                 instruction,
                 line_start_ins,
                 PRECEDENCE_ASSIGNMENT,

@@ -24,6 +24,29 @@ use crate::graph::type_item::TypeItem;
 
 use super::GraphTargetItem;
 
+/// First graph part (Java `getFirstPart`): wrapped
+/// value's first part, falling back to own `firstPart`.
+pub(crate) fn first_part<T: GraphTargetItem + ?Sized>(
+    item: &T,
+) -> Option<crate::graph::graph_part::GraphPartRef> {
+    match &item.base().value {
+        Some(value) => value
+            .get_first_part()
+            .or_else(|| item.base().first_part.clone()),
+        None => item.base().first_part.clone(),
+    }
+}
+
+/// Visit base value (Java `visit` base semantics).
+pub(crate) fn visit_children<T: GraphTargetItem + ?Sized>(
+    item: &T,
+    visitor: &mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
+) {
+    if let Some(value) = &item.base().value {
+        visitor.visit(value.as_ref());
+    }
+}
+
 /// Numeric family type names (Java
 /// `numberTypes` list, GraphTargetItem.java:558).
 const NUMBER_TYPES: [&str; 3] = ["int", "uint", "Number"];
