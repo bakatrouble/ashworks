@@ -30,7 +30,8 @@ pub mod xfl_place;
 pub(crate) mod xfl_publish;
 pub(crate) mod xfl_scale_grid;
 pub use xfl_publish::{
-    PublishHeaderOptions, publish_as3_strict, publish_header_options, publish_omit_trace,
+    PublishHeaderOptions, publish_as3_optimize, publish_as3_strict, publish_header_options,
+    publish_omit_trace,
 };
 pub(crate) mod xfl_filter_curves;
 pub(crate) mod xfl_filter_support;

@@ -83,11 +83,39 @@ impl<'a> Lowerer<'a> {
             }
         }
         let bottom_up: Vec<&Layer> = layers.iter().rev().copied().collect();
+        // FFDec exports button record frames 1-based (state `frame`
+        // from 1..=4, Java `XFLConverter.java:2101-2170`) while
+        // authored XFL uses 0-based indices. Detect the convention
+        // across record-bearing layers: any index 0 means 0-based,
+        // otherwise FFDec's 1-based shape. A frame's `duration`
+        // spans consecutive states.
+        let mut any_record = false;
+        let mut has_zero_index = false;
+        for layer in &layers {
+            for frame in &layer.frames {
+                if !frame.elements.is_empty() {
+                    any_record = true;
+                    has_zero_index |= frame.index == 0;
+                }
+            }
+        }
+        let one_based = any_record && !has_zero_index;
+        let state_span = |frame: &ash_xfl::Frame| -> std::ops::Range<usize> {
+            let start = if one_based {
+                frame.index.saturating_sub(1)
+            } else {
+                frame.index
+            };
+            let duration = usize::try_from(frame.duration).unwrap_or(usize::MAX);
+            let end = start.saturating_add(duration.max(1));
+            start..end
+        };
         let mut by_state: [Option<ButtonRecords>; 4] = [None, None, None, None];
         for (state, slot) in by_state.iter_mut().enumerate() {
             let mut records = Vec::new();
             for layer in &bottom_up {
-                let Some(frame) = layer.frames.iter().find(|f| f.index == state) else {
+                let Some(frame) = layer.frames.iter().find(|f| state_span(f).contains(&state))
+                else {
                     continue;
                 };
                 for element in &frame.elements {

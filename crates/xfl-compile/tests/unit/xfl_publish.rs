@@ -205,14 +205,24 @@ fn as3_strict_and_optimize_dispositions() {
         .raw
         .insert("AS3Strict".to_string(), "banana".to_string());
     assert!(ash_xfl_compile::publish_as3_strict(&settings_with(strict_bad)).is_none());
-    // AS3Optimize=true has no optimizer-selection owner on
-    // the XFL path -> document gates; false/absent lower.
+    // AS3Optimize is caller-owned downstream (driver adapter
+    // selection honors it on the wired path): authored values
+    // lower, malformed text gates.
     let mut opt = flash_props(Some(80));
     opt.as3_optimize = Some(true);
-    assert!(lower_with(Some(settings_with(opt))).is_none());
+    assert!(lower_with(Some(settings_with(opt))).is_some());
     let mut opt_off = flash_props(Some(80));
     opt_off.as3_optimize = Some(false);
     assert!(lower_with(Some(settings_with(opt_off))).is_some());
+    let mut opt_bad = flash_props(Some(80));
+    opt_bad
+        .raw
+        .insert("AS3Optimize".to_string(), "banana".to_string());
+    assert!(lower_with(Some(settings_with(opt_bad))).is_none());
+    assert_eq!(
+        ash_xfl_compile::publish_as3_optimize(&settings_with(flash_props(Some(80)))),
+        Some(None)
+    );
 }
 
 #[test]

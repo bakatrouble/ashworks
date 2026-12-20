@@ -67,6 +67,30 @@ pub fn publish_as3_strict(settings: &ash_xfl::PublishSettings) -> Option<Option<
     }
 }
 
+/// Optimize derivation (outer `None` gates a malformed
+/// authored value; inner `None` = unauthored, caller keeps
+/// its current optimizer selection).
+#[expect(
+    clippy::option_option,
+    reason = "outer None gates malformed; inner None = unauthored"
+)]
+fn as3_optimize_of(flash: &ash_xfl::PublishFlashProps) -> Option<Option<bool>> {
+    if flash.as3_optimize.is_none() && flash.raw.contains_key("AS3Optimize") {
+        return None;
+    }
+    Some(flash.as3_optimize)
+}
+
+/// Derive the authored AS3 optimize flag from the active
+/// profile. `None` gates (malformed authored text).
+#[must_use]
+pub fn publish_as3_optimize(settings: &ash_xfl::PublishSettings) -> Option<Option<bool>> {
+    match settings.active().and_then(|p| p.flash.as_ref()) {
+        Some(flash) => as3_optimize_of(flash),
+        None => Some(None),
+    }
+}
+
 /// Omit-trace derivation (outer `None` gates a malformed
 /// authored value; inner `None` = unauthored, caller keeps
 /// its current omission behavior).
@@ -181,15 +205,11 @@ impl<'a> Lowerer<'a> {
             // AS3Strict malformed text gates (the adapter
             // derivation refuses it too).
             as3_strict_of(flash)?;
-            // AS3Optimize has no optimizer-selection owner
-            // on this path: authored true would change ABC
-            // bytes we do not produce -> gate (false/absent
-            // lower; malformed gates likewise).
-            if flash.as3_optimize == Some(true)
-                || (flash.as3_optimize.is_none() && flash.raw.contains_key("AS3Optimize"))
-            {
-                return None;
-            }
+            // AS3Optimize is caller-owned downstream (driver
+            // adapter selection + link peephole honor the
+            // authored choice on the wired path); malformed
+            // authored text still gates here.
+            as3_optimize_of(flash)?;
             // DocumentClass: the derived document class is
             // `<package>.MainTimeline`; an authored class
             // equal to it is a no-op, any other authored
