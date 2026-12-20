@@ -111,8 +111,7 @@ scripts/book.sh serve    # local mdBook dev server
 # or, with mise: `mise run book` / `mise run book:serve`
 ```
 
-Contributor notes live under `docs/workflow/`; start with
-`AGENTS.md` and `docs/workflow/current-state.md`.
+Contributor notes live in the repository alongside the sources.
 
 ## Attributions
 
