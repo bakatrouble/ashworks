@@ -133,7 +133,7 @@ impl super::super::Emitter<'_> {
                 operand: inner,
             } => self.unary_plus_is_int(fr, inner),
             A::ExprKind::Ident(name) => {
-                Self::is_int_local(fr, name)
+                self.is_int_local(fr, operand)
                     || Self::act_slot_is_int(fr, name)
                     || self.member_is_int(name, operand.span)
                     || matches!(self.captured_var(name), Some((Some(t), _)) if t.is_name("int") && !t.is_star())

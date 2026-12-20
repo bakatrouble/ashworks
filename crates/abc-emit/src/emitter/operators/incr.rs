@@ -22,14 +22,23 @@ use abc_core::op::{
 use asc_parser::ast as A;
 
 impl super::super::Emitter<'_> {
-    /// Whether `name` is an `int` local (register): typed increments use
+    /// Whether `e` is an `int` local (register): typed increments use
     /// `increment_i`/`decrement_i`, everything else the generic opcode.
-    pub(super) fn is_int_local(fr: &Frame, name: &str) -> bool {
-        fr.locals.contains_key(name)
-            && fr
+    /// Ident facts first for local-site targets (FLEX-341 S3).
+    pub(super) fn is_int_local(&self, fr: &Frame, e: &A::Expr) -> bool {
+        let A::ExprKind::Ident(name) = &e.kind else {
+            return false;
+        };
+        if !fr.locals.contains_key(name) {
+            return false;
+        }
+        match self.fact_local_type(e) {
+            Some(Some(ty)) => ty.is_name("int") && !ty.is_star(),
+            _ => fr
                 .local_types
                 .get(name)
-                .is_some_and(|t| t.is_name("int") && !t.is_star())
+                .is_some_and(|t| t.is_name("int") && !t.is_star()),
+        }
     }
 
     /// Increment opcode for `op` (+`_i` when `is_int`).
@@ -55,7 +64,7 @@ impl super::super::Emitter<'_> {
         if let A::ExprKind::Ident(name) = &operand.kind
             && let Some(&slot) = fr.act_slot_map.get(name)
         {
-            let is_int = Self::act_slot_is_int(fr, name) || Self::is_int_local(fr, name);
+            let is_int = Self::act_slot_is_int(fr, name) || self.is_int_local(fr, operand);
             fr.op1(OP_GETSCOPEOBJECT, fr.act_depth, 1);
             fr.op1(OP_GETSLOT, slot, 0);
             fr.op0(Self::incr_op(op, is_int), 0);
@@ -70,7 +79,7 @@ impl super::super::Emitter<'_> {
             && let Some(&r) = fr.locals.get(name)
         {
             fr.getlocal(r);
-            fr.op0(Self::incr_op(op, Self::is_int_local(fr, name)), 0);
+            fr.op0(Self::incr_op(op, self.is_int_local(fr, operand)), 0);
             fr.op0(OP_DUP, 1);
             self.convert_local(fr, operand);
             fr.setlocal(r);
@@ -90,7 +99,7 @@ impl super::super::Emitter<'_> {
         if let A::ExprKind::Ident(name) = &operand.kind
             && let Some(&slot) = fr.act_slot_map.get(name)
         {
-            let is_int = Self::act_slot_is_int(fr, name) || Self::is_int_local(fr, name);
+            let is_int = Self::act_slot_is_int(fr, name) || self.is_int_local(fr, operand);
             fr.op1(OP_GETSCOPEOBJECT, fr.act_depth, 1);
             fr.op1(OP_GETSLOT, slot, 0);
             if !is_int {
@@ -107,7 +116,7 @@ impl super::super::Emitter<'_> {
         if let A::ExprKind::Ident(name) = &operand.kind
             && let Some(&r) = fr.locals.get(name)
         {
-            let is_int = Self::is_int_local(fr, name);
+            let is_int = self.is_int_local(fr, operand);
             fr.getlocal(r);
             if !is_int {
                 fr.op0(OP_CONVERT_D, 0);
@@ -133,7 +142,7 @@ impl super::super::Emitter<'_> {
         if let A::ExprKind::Ident(name) = &operand.kind
             && let Some(&slot) = fr.act_slot_map.get(name)
         {
-            let is_int = Self::act_slot_is_int(fr, name) || Self::is_int_local(fr, name);
+            let is_int = Self::act_slot_is_int(fr, name) || self.is_int_local(fr, operand);
             fr.op1(OP_GETSCOPEOBJECT, fr.act_depth, 1);
             fr.op1(OP_GETSLOT, slot, 0);
             fr.op0(Self::incr_op(op, is_int), 0);
@@ -150,7 +159,7 @@ impl super::super::Emitter<'_> {
         if let A::ExprKind::Ident(name) = &operand.kind
             && let Some(&r) = fr.locals.get(name)
         {
-            let is_int = Self::is_int_local(fr, name);
+            let is_int = self.is_int_local(fr, operand);
             fr.getlocal(r);
             fr.op0(Self::incr_op(op, is_int), 0);
             if is_int {
