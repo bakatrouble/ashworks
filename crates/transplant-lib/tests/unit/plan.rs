@@ -6,7 +6,7 @@
 //! expected class (last ABC otherwise).
 
 use crate::common::{idx_method, idx_mn, idx_ns, idx_string, method};
-use abc_transplant::plan::{expect_key, route, select_target};
+use ash_transplant_lib::plan::{expect_key, route, select_target};
 use swf::avm2::types::{AbcFile, ConstantPool, Multiname, Namespace, Script, Trait, TraitKind};
 
 /// One-script ABC whose only top-level trait is `pkg.name`.

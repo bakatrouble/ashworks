@@ -24,7 +24,7 @@ pub struct PublishHeaderOptions {
 /// gates present-but-unusable authored values (malformed
 /// CompressMovie/CompressionType/Version text, version 0
 /// or >255) instead of silently dropping them.
-fn flash_header_options(flash: &flex_xfl::PublishFlashProps) -> Option<PublishHeaderOptions> {
+fn flash_header_options(flash: &ash_xfl::PublishFlashProps) -> Option<PublishHeaderOptions> {
     if flash.compress_movie.is_none() && flash.raw.contains_key("CompressMovie") {
         return None;
     }
@@ -50,7 +50,7 @@ fn flash_header_options(flash: &flex_xfl::PublishFlashProps) -> Option<PublishHe
     clippy::option_option,
     reason = "outer None gates malformed; inner None = unauthored"
 )]
-fn as3_strict_of(flash: &flex_xfl::PublishFlashProps) -> Option<Option<bool>> {
+fn as3_strict_of(flash: &ash_xfl::PublishFlashProps) -> Option<Option<bool>> {
     if flash.as3_strict.is_none() && flash.raw.contains_key("AS3Strict") {
         return None;
     }
@@ -60,7 +60,7 @@ fn as3_strict_of(flash: &flex_xfl::PublishFlashProps) -> Option<Option<bool>> {
 /// Derive the authored AS3 strict flag from the active
 /// profile. `None` gates (malformed authored text).
 #[must_use]
-pub fn publish_as3_strict(settings: &flex_xfl::PublishSettings) -> Option<Option<bool>> {
+pub fn publish_as3_strict(settings: &ash_xfl::PublishSettings) -> Option<Option<bool>> {
     match settings.active().and_then(|p| p.flash.as_ref()) {
         Some(flash) => as3_strict_of(flash),
         None => Some(None),
@@ -74,7 +74,7 @@ pub fn publish_as3_strict(settings: &flex_xfl::PublishSettings) -> Option<Option
     clippy::option_option,
     reason = "outer None gates malformed; inner None = unauthored"
 )]
-fn omit_trace_of(flash: &flex_xfl::PublishFlashProps) -> Option<Option<bool>> {
+fn omit_trace_of(flash: &ash_xfl::PublishFlashProps) -> Option<Option<bool>> {
     if flash.omit_trace_actions.is_none() && flash.raw.contains_key("OmitTraceActions") {
         return None;
     }
@@ -87,7 +87,7 @@ fn omit_trace_of(flash: &flex_xfl::PublishFlashProps) -> Option<Option<bool>> {
 /// global statement `trace(...)` calls; this derivation
 /// only forwards the authored choice.
 #[must_use]
-pub fn publish_omit_trace(settings: &flex_xfl::PublishSettings) -> Option<Option<bool>> {
+pub fn publish_omit_trace(settings: &ash_xfl::PublishSettings) -> Option<Option<bool>> {
     match settings.active().and_then(|p| p.flash.as_ref()) {
         Some(flash) => omit_trace_of(flash),
         None => Some(None),
@@ -98,9 +98,7 @@ pub fn publish_omit_trace(settings: &flex_xfl::PublishSettings) -> Option<Option
 /// `None` gates (see `flash_header_options`). No active
 /// profile or flash section yields untouched defaults.
 #[must_use]
-pub fn publish_header_options(
-    settings: &flex_xfl::PublishSettings,
-) -> Option<PublishHeaderOptions> {
+pub fn publish_header_options(settings: &ash_xfl::PublishSettings) -> Option<PublishHeaderOptions> {
     match settings.active().and_then(|p| p.flash.as_ref()) {
         Some(flash) => flash_header_options(flash),
         None => Some(PublishHeaderOptions::default()),
@@ -118,7 +116,7 @@ impl<'a> Lowerer<'a> {
     /// likewise. Settings whose byte effect has no owner
     /// here gate the document in `publish_gate`.
     #[must_use]
-    pub fn with_publish_settings(mut self, settings: flex_xfl::PublishSettings) -> Self {
+    pub fn with_publish_settings(mut self, settings: ash_xfl::PublishSettings) -> Self {
         self.publish_settings = Some(settings);
         self
     }
@@ -131,7 +129,7 @@ impl<'a> Lowerer<'a> {
     /// proven-global statement `trace(...)` calls), so authored
     /// `OmitTraceActions=1` does not gate here; malformed
     /// authored text still gates.
-    pub(crate) fn publish_gate(&mut self, document: &'a flex_xfl::DomDocument) -> Option<()> {
+    pub(crate) fn publish_gate(&mut self, document: &'a ash_xfl::DomDocument) -> Option<()> {
         // Register document library fonts by item name:
         // dynamic faces matching one publish embedded.
         self.library_fonts = document
@@ -217,7 +215,7 @@ impl<'a> Lowerer<'a> {
 /// (absent file leaves it unset; malformed XML gates).
 pub(crate) fn apply_package_publish_settings<'a>(
     mut lowerer: Lowerer<'a>,
-    package: &flex_xfl::XflPackage,
+    package: &ash_xfl::XflPackage,
 ) -> Option<Lowerer<'a>> {
     match package.parse_publish_settings() {
         Ok(Some(settings)) => {

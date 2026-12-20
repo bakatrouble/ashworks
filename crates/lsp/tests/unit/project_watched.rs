@@ -90,7 +90,7 @@ fn watched_change_and_save_reload_loaded_disk_file() {
             pos: 0,
         };
         let mut writer = SharedWriter(server_shared);
-        flex_lsp::server::run(&mut reader, &mut writer)
+        ash_lsp::server::run(&mut reader, &mut writer)
     });
     let send = |messages: &[Value]| {
         let payload: String = messages.iter().map(frame_value).collect();

@@ -2,7 +2,7 @@
 //! `MaskFilter` deferral on clipped leaves (Java
 //! `FXG2SWFTranscoder.java:195-244,880-1011` deferral paths).
 
-use flex_media::fxg::*;
+use ash_media::fxg::*;
 
 /// Encode a solid 2×2 RGBA PNG for the bitmap cases.
 fn png_2x2() -> Vec<u8> {

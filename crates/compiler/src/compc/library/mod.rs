@@ -11,7 +11,7 @@
 
 use std::path::Path;
 
-use flex_swc::{CatalogFile, SwcArchive, compute_sha256_hex};
+use ash_swc::{CatalogFile, SwcArchive, compute_sha256_hex};
 
 use crate::compc::args::CompcArgs;
 use crate::compc::assets::{self, ExtraFile};
@@ -83,8 +83,8 @@ fn load_included(
     // Included scripts ride with their original ABC payloads (matched
     // by DoAbc2 name, the catalog script name).
     let payloads: std::collections::HashMap<String, Vec<u8>> = archive
-        .library_bytes(flex_swc::LIBRARY_SWF)
-        .map_or_else(Vec::new, flex_swc::library_script_payloads)
+        .library_bytes(ash_swc::LIBRARY_SWF)
+        .map_or_else(Vec::new, ash_swc::library_script_payloads)
         .into_iter()
         .collect();
     for library in catalog.libraries.values() {
@@ -141,7 +141,7 @@ fn root_class_name(units: &[Unit], config: &Config) -> String {
     digest::select_root_name(sprite, &closure, fonts_present)
 }
 
-fn unit_catalog_script(unit: &Unit) -> flex_swc::CatalogScript {
+fn unit_catalog_script(unit: &Unit) -> ash_swc::CatalogScript {
     let deps = unit.catalog_deps.clone().unwrap_or_else(|| {
         let kinds = ["i", "s", "n", "e"];
         unit.deps
@@ -150,7 +150,7 @@ fn unit_catalog_script(unit: &Unit) -> flex_swc::CatalogScript {
             .flat_map(|(ids, kind)| ids.iter().map(move |id| (id.clone(), kind.to_string())))
             .collect()
     });
-    flex_swc::CatalogScript {
+    ash_swc::CatalogScript {
         name: unit.script_name.clone(),
         modtime: unit.modtime,
         signature_checksum: unit.checksum,
@@ -205,7 +205,7 @@ fn build_inner(
     sink: Option<&crate::compile_api::ArtifactSink>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
-    bench: &mut dyn flex_driver::Benchmark,
+    bench: &mut dyn ash_driver::Benchmark,
 ) -> Result<(), String> {
     let mut units = catalog::compile_units(&roots.sources, args.effective_jobs())?;
     let mut metadata: Vec<String> = Vec::new();
@@ -226,7 +226,7 @@ fn build_inner(
         .flat_map(|unit| unit.font_faces.iter().cloned())
         .collect();
     let root_text = root_source(&root_class, &font_faces);
-    let root_program = asc_parser::parser::parse(&root_text)
+    let root_program = ash_asc_parser::parser::parse(&root_text)
         .map_err(|e| format!("generated root class parse: {e}"))?;
     // The root checksum varies per case: `root_text` embeds
     // `root_class`, which is derived from the compiled unit
@@ -234,7 +234,7 @@ fn build_inner(
     // written into the catalog signatureChecksum
     // (`flex2/compiler/swc/catalog/CatalogWriter.java:196`),
     // matching the release output.
-    let root_checksum = flex_as3::signature::asc::checksum(&root_program, &root_text);
+    let root_checksum = ash_as3::signature::asc::checksum(&root_program, &root_text);
     let mut root_unit = Unit::empty(&root_class);
     root_unit.defs = vec![root_class.clone()];
     root_unit.inheritance = vec!["flash.display:Sprite".to_string()];
@@ -300,7 +300,7 @@ fn build_inner(
                 units[index]
                     .abc
                     .clone()
-                    .unwrap_or_else(flex_swc::minimal_abc),
+                    .unwrap_or_else(ash_swc::minimal_abc),
             )
         })
         .collect();

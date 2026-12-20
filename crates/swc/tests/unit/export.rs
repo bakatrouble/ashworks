@@ -2,8 +2,8 @@
 //! time conversion, ordered catalog parse + `CatalogWriter`
 //! render.
 
-use flex_swc::write::dostime::{dos_to_epoch_millis, epoch_millis_to_dos, repro_epoch_millis};
-use flex_swc::{
+use ash_swc::write::dostime::{dos_to_epoch_millis, epoch_millis_to_dos, repro_epoch_millis};
+use ash_swc::{
     Digest, ExportArchive, ExportError, OrderedCatalog, parse_catalog_ordered, persist_export,
     render_export_catalog, set_library_digest,
 };
@@ -267,8 +267,8 @@ fn assemble_archive_is_byte_identical_across_runs() {
     // library ProductInfo/Metadata stamps and ZIP DOS times
     // derive from the reproducible epoch, never the wall clock.
     let build = || {
-        flex_swc::assemble_archive(
-            &[flex_swc::CatalogScript {
+        ash_swc::assemble_archive(
+            &[ash_swc::CatalogScript {
                 name: "com/example/Widget".to_string(),
                 modtime: repro_epoch_millis(),
                 signature_checksum: Some(7),

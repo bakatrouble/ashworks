@@ -6,13 +6,13 @@
 use super::xfl_text_named::{attrs, library_doc, sans_family};
 
 fn cjk_family(family: &str) -> Option<String> {
-    flex_media::find_system_font(family, false, false)
+    ash_media::find_system_font(family, false, false)
         .is_some()
         .then(|| family.to_string())
 }
 
-fn embedded_codes(doc: &flex_xfl::DomDocument) -> Vec<u16> {
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&[]);
+fn embedded_codes(doc: &ash_xfl::DomDocument) -> Vec<u16> {
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&[]);
     let tags = lowerer.document_tags(doc).expect("library dynamic lowers");
     let font = tags
         .iter()
@@ -87,7 +87,7 @@ fn range_with_zero_family_coverage_gates() {
         "x",
         attrs(&[("font", &family), ("embedRanges", "16")]),
     );
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&[]);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&[]);
     assert!(lowerer.document_tags(&doc).is_none());
     assert!(lowerer.defs().is_empty());
 }
@@ -100,7 +100,7 @@ fn embed_ranges_9999_embeds_all_ranges_union() {
     // face (resolver tie-break picks ExtraLight first on
     // this box: 1476 of the union's 39476 codepoints; the
     // regular face carries 2479 — pin the floor + samples).
-    if flex_media::find_system_font("DejaVu Sans", false, false).is_none() {
+    if ash_media::find_system_font("DejaVu Sans", false, false).is_none() {
         eprintln!("skip: DejaVu Sans absent on this box");
         return;
     }

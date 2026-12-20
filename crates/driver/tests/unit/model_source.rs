@@ -3,9 +3,9 @@
 //! the model node's children before codegen, so the generated
 //! initializer carries the file's properties.
 
-use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
-use flex_driver::{Driver, NullBenchmark, SwcAdapter};
-use flex_resolve::{CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime};
+use ash_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use ash_driver::{Driver, NullBenchmark, SwcAdapter};
+use ash_resolve::{CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime};
 
 const MODEL_SOURCE_MAIN: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 <s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark">

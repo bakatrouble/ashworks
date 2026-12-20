@@ -9,7 +9,7 @@
 //! (`return - 1;`): harmless, valid, and idempotent, and documented
 //! as a gap in.
 
-use asc_parser::lexer::TokenKind;
+use ash_asc_parser::lexer::TokenKind;
 
 /// What kind of piece this is (comments and stray trivia are distinct
 /// so the caller can apply its own spacing for them).

@@ -3,8 +3,8 @@
 //! rejection, and Ruffle-headless behavior for the gap
 //! fixes (`do…while`, timeline handlers).
 
-use flex_as2::ProgramBuilder;
-use flex_source::FileSystemSourceProvider;
+use ash_as2::ProgramBuilder;
+use ash_source::FileSystemSourceProvider;
 use std::path::{Path, PathBuf};
 
 fn fixtures() -> PathBuf {
@@ -48,7 +48,7 @@ fn first_diff_context(a: &str, b: &str) -> String {
 fn bytecode_matches_rascal_oracle_on_all_samples() {
     let fixtures = fixtures();
     let mut checked = 0usize;
-    let check = |path: &Path, program: flex_as2::Program, checked: &mut usize| {
+    let check = |path: &Path, program: ash_as2::Program, checked: &mut usize| {
         let compiled = program
             .compile()
             .unwrap_or_else(|e| panic!("compile failed for {}: {}", path.display(), e));
@@ -178,7 +178,7 @@ fn swf_structure_matches_rascal_emitted_swfs() {
         }
         let compiled = builder.build().unwrap().compile().unwrap();
         let ours = compiled
-            .to_swf(&flex_as2::SwfOptions::default())
+            .to_swf(&ash_as2::SwfOptions::default())
             .expect("SWF emission must succeed");
         let (ours_header, ours_tags) = swf_structure(&ours);
         let (rascal_header, rascal_tags) = swf_structure(&rascal_swf);
@@ -247,7 +247,7 @@ fn compile_snippet(dir: &Path, script: &str) -> PathBuf {
     builder.add_script(script);
     let compiled = builder.build().unwrap().compile().unwrap();
     let swf = compiled
-        .to_swf(&flex_as2::SwfOptions::default())
+        .to_swf(&ash_as2::SwfOptions::default())
         .expect("SWF emission must succeed");
     let out = dir.join("out.swf");
     std::fs::write(&out, swf).unwrap();

@@ -1,5 +1,5 @@
 #![no_main]
-//! Fuzz SWC ZIP archive opening (`flex_swc::SwcArchive::from_reader`)
+//! Fuzz SWC ZIP archive opening (`ash_swc::SwcArchive::from_reader`)
 //! plus catalog parsing on success.
 //!
 //! Properties: accepted archives respect the entry-count, per-entry and
@@ -7,8 +7,8 @@
 
 use std::io::Cursor;
 
-use flex_swc::archive::{MAX_ENTRIES, MAX_ENTRY_LEN, MAX_TOTAL_LEN};
-use flex_swc::SwcArchive;
+use ash_swc::archive::{MAX_ENTRIES, MAX_ENTRY_LEN, MAX_TOTAL_LEN};
+use ash_swc::SwcArchive;
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {

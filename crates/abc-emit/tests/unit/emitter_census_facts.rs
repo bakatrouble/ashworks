@@ -7,9 +7,9 @@
 //! bodies and interface members are not descended, type heads
 //! count in full and short form) are pinned per shape.
 
-use abc_emit::emitter::defined_classes_from_facts;
-use asc_parser::parser::parse;
-use asc_semantics::semantics::Resolver;
+use ash_abc_emit::emitter::defined_classes_from_facts;
+use ash_asc_parser::parser::parse;
+use ash_asc_semantics::semantics::Resolver;
 use std::collections::HashSet;
 
 fn check(src: &str, defined: &[&str], referenced: &[(&str, &str)]) {

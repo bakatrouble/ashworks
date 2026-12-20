@@ -2,7 +2,7 @@
 //! `#[derive(FlexConfig)]`): the port-only `--check`/`--watch` flags
 //! and `--diagnostics-output` as `Option<PathBuf>`. The shared
 //! `--diagnostics-format` field lives in
-//! `flex_config::defs::Diagnostics` (slice 3a); `compc` defines
+//! `ash_config::defs::Diagnostics` (slice 3a); `compc` defines
 //! the same `--check` flag (same semantics, defined in its own
 //! diagnostics remainder) and `--diagnostics-output` itself as
 //! `Option<String>` (the `PathBuf` parser rejects an empty value,
@@ -10,7 +10,7 @@
 
 use std::path::PathBuf;
 
-use flex_config_derive::FlexConfig;
+use ash_config_derive::FlexConfig;
 
 /// Port-only check mode and the diagnostics-output file.
 #[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]

@@ -4,10 +4,10 @@
 //! `AbcCache` queries (the `Sync` conversion) are
 //! stable. (jobs=1-vs-jobs=4 equality asserts are not repeated here.)
 
-use asc_semantics::typed::ClassCatalog as _;
-use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
-use flex_driver::{Driver, RecordingBenchmark, SwcAdapter};
-use flex_resolve::{
+use ash_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use ash_asc_semantics::typed::ClassCatalog as _;
+use ash_driver::{Driver, RecordingBenchmark, SwcAdapter};
+use ash_resolve::{
     CompilationUnit, CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime,
 };
 
@@ -24,7 +24,7 @@ fn real_compilers() -> (AscAdapter, MxmlAdapter, CssAdapter, SwcAdapter) {
 }
 
 fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
-    let mut referenced: Vec<flex_ids::QName> = unit.deps.referenced.iter().copied().collect();
+    let mut referenced: Vec<ash_ids::QName> = unit.deps.referenced.iter().copied().collect();
     referenced.sort_by_key(std::string::ToString::to_string);
     let mut attrs: Vec<(&String, &String)> = unit.context.attributes.iter().collect();
     attrs.sort();
@@ -39,7 +39,7 @@ fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
                 .list
                 .iter()
                 .map(|dep| dep.kind)
-                .collect::<Vec<flex_ids::DepKinds>>(),
+                .collect::<Vec<ash_ids::DepKinds>>(),
             unit.defs.defined_classes().collect::<Vec<_>>(),
             referenced,
             unit.deps.implements,
@@ -254,10 +254,10 @@ fn parse1_batch_stage_at_jobs4() {
 
 fn view_projection(
     symbols: &SymbolTable,
-    cache: &flex_resolve::resolve::AbcCache,
+    cache: &ash_resolve::resolve::AbcCache,
     qname: &str,
 ) -> String {
-    match flex_resolve::resolve::AbcMemberTables::new(symbols.snapshot_arc(), cache)
+    match ash_resolve::resolve::AbcMemberTables::new(symbols.snapshot_arc(), cache)
         .class_view(qname)
     {
         Some(view) => class_projection(&view),
@@ -265,7 +265,7 @@ fn view_projection(
     }
 }
 
-fn class_projection(view: &asc_semantics::typed::ClassView) -> String {
+fn class_projection(view: &ash_asc_semantics::typed::ClassView) -> String {
     let mut members = view.members.clone();
     members.sort();
     let mut interfaces = view.interfaces.clone();
@@ -285,7 +285,7 @@ fn class_projection(view: &asc_semantics::typed::ClassView) -> String {
 #[test]
 fn abc_cache_concurrent_queries_are_stable() {
     fn assert_send_sync<T: Send + Sync>() {}
-    assert_send_sync::<flex_resolve::resolve::AbcCache>();
+    assert_send_sync::<ash_resolve::resolve::AbcCache>();
 
     let dir = std::env::temp_dir().join(format!(
         "flex_core_abc_cache_concurrent_{}",
@@ -312,7 +312,7 @@ fn abc_cache_concurrent_queries_are_stable() {
     symbols.define_str("pkg.Sib", &sib.to_string_lossy());
     symbols.define_str("pkg.Sib2", &sib2.to_string_lossy());
 
-    let cache = flex_resolve::resolve::AbcCache::new();
+    let cache = ash_resolve::resolve::AbcCache::new();
     let baseline: Vec<String> = ["pkg.Sib", "pkg.Sib2"]
         .iter()
         .map(|q| view_projection(&symbols, &cache, q))
@@ -321,7 +321,7 @@ fn abc_cache_concurrent_queries_are_stable() {
 
     // Shared-cache concurrency: duplicate parses (if any) are
     // discarded first-insert-wins; every answer equals outcome.
-    let run_queries = |symbols: &SymbolTable, cache: &flex_resolve::resolve::AbcCache| {
+    let run_queries = |symbols: &SymbolTable, cache: &ash_resolve::resolve::AbcCache| {
         ["pkg.Sib", "pkg.Sib2", "pkg.Sib"]
             .iter()
             .map(|q| view_projection(symbols, cache, q))
@@ -348,7 +348,7 @@ fn abc_cache_concurrent_queries_are_stable() {
         for _ in 0..4 {
             let symbols_ref = &symbols;
             handles.push(scope.spawn(move || {
-                let fresh = flex_resolve::resolve::AbcCache::new();
+                let fresh = ash_resolve::resolve::AbcCache::new();
                 run_queries(symbols_ref, &fresh)
             }));
         }

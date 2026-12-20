@@ -16,8 +16,8 @@
 //! The probe's solid-color and two-stop cases are already covered by the
 //! `svg` / `svg_gradient` suites; pattern paints by `svg_pattern`.
 
-use flex_media::fxg::*;
-use flex_media::svg::*;
+use ash_media::fxg::*;
+use ash_media::svg::*;
 
 fn ellipse_curved(sw: &FxgSwf) -> Vec<(i32, i32, i32, i32)> {
     sw.main.shapes[0]

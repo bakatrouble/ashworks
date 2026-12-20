@@ -25,9 +25,9 @@
 //! comments and XML literals are emitted verbatim (their interior
 //! lines are not reindented).
 
-use asc_parser::lexer::tokenize;
-use asc_parser::parser::parse;
-use flex_lint::error::FormatError;
+use ash_asc_parser::lexer::tokenize;
+use ash_asc_parser::parser::parse;
+use ash_lint::error::FormatError;
 
 /// Royale's `semicolons` formatter option
 /// (`Semicolons.java`, default `INSERT` there and here).
@@ -156,11 +156,11 @@ pub fn format_source(src: &str, opts: &FormatOptions) -> Result<String, FormatEr
     let (insert_offsets, remove_offsets) = match opts.semicolons {
         Semicolons::Ignore => (Vec::new(), Vec::new()),
         Semicolons::Insert => {
-            let (missing, _) = flex_lint::semicolon_sites(&program, &toks, src);
+            let (missing, _) = ash_lint::semicolon_sites(&program, &toks, src);
             (missing, Vec::new())
         }
         Semicolons::Remove => {
-            let (_, explicit) = flex_lint::semicolon_sites(&program, &toks, src);
+            let (_, explicit) = ash_lint::semicolon_sites(&program, &toks, src);
             (Vec::new(), explicit)
         }
     };

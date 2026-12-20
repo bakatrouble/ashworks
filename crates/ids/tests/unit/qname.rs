@@ -2,13 +2,13 @@
 //!
 //! Ported assertions: every case from
 //! `flex-swc/tests/unit/names.rs` and `flex-swc/tests/unit/probe_names.rs`
-//! (the `flex_swc::names` helpers, since deleted), the
+//! (the `ash_swc::names` helpers, since deleted), the
 //! `tocolon_matches_reference_fold` case from
 //! `flex-config/tests/unit/compat.rs`, and the split semantics of
 //! the three deleted `split_dotted` helpers. Java citations are to
 //! `flex2/compiler/util/NameFormatter.java` in the SDK source tree.
 
-use flex_ids::{NsQualifiedName, PackageName, QName, Symbol};
+use ash_ids::{NsQualifiedName, PackageName, QName, Symbol};
 
 fn colon_of(text: &str) -> String {
     QName::parse_any(text).colon().to_string()
@@ -30,7 +30,7 @@ fn parts(qname: QName) -> (String, String) {
 }
 
 /// From `flex-swc/tests/unit/names.rs::colon_dot_roundtrip`
-/// (`flex_swc::names::to_dot`/`to_colon`/`package_of`, deleted).
+/// (`ash_swc::names::to_dot`/`to_colon`/`package_of`, deleted).
 #[test]
 fn colon_dot_roundtrip() {
     assert_eq!(dotted_of("mx.controls:Button"), "mx.controls.Button");
@@ -99,7 +99,7 @@ fn split_qname_vector_form_splits_on_last_dot() {
 }
 
 /// From `flex-config/tests/unit/compat.rs::tocolon_matches_reference_fold`
-/// (`flex_config::compat::to_colon`, deleted).
+/// (`ash_config::compat::to_colon`, deleted).
 #[test]
 fn tocolon_matches_reference_fold() {
     assert_eq!(colon_of("com.example.One"), "com.example:One");

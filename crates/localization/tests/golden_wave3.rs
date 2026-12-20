@@ -6,7 +6,7 @@
 //! reference-run method as wave 1: `-Duser.language=<lang>` +
 //! `mxmlc_<locale>.jar`).
 
-use flex_localization::{
+use ash_localization::{
     KO_BUNDLE_COUNT, KO_ENTRY_COUNT, RU_BUNDLE_COUNT, RU_ENTRY_COUNT, ZH_CN_BUNDLE_COUNT,
     ZH_CN_ENTRY_COUNT, ZH_TW_BUNDLE_COUNT, ZH_TW_ENTRY_COUNT, format_locale,
 };

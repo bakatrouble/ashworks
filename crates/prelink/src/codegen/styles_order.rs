@@ -25,7 +25,7 @@
 //! `global` (`StylesContainer.java:542-551`), sharing the `global`
 //! bucket with the bare `global` selector.
 
-use flex_css::selector::SelectorAst;
+use ash_css::selector::SelectorAst;
 
 /// Sheet indices in parse order: SWC sheets first, then `.css`
 /// theme sheets, each group in input order (the caller's

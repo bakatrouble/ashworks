@@ -1,8 +1,8 @@
 //! Expression probes for the hoisted-var scan: branch constructs
 //! and filter selectors inside an expression.
 
-use asc_parser::ast as A;
-use asc_parser::visit::Visit;
+use ash_asc_parser::ast as A;
+use ash_asc_parser::visit::Visit;
 
 /// Expression probe: does `e` contain a branch construct (ternary
 /// or `&&`/`||`) outside nested function bodies?

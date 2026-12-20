@@ -5,12 +5,12 @@ use super::super::frame::{ActSlot, Frame};
 use super::super::functions::nested_key;
 use super::super::scan::HoistedVar;
 use super::super::{EmitError, Result};
-use abc_core::op::{
+use ash_abc_core::op::{
     OP_COERCE, OP_COERCE_A, OP_COERCE_S, OP_CONVERT_U, OP_GETSCOPEOBJECT, OP_NEWCLASS,
     OP_NEWFUNCTION, OP_POP, OP_PUSHBYTE, OP_PUSHFALSE, OP_PUSHNAN, OP_PUSHNULL, OP_PUSHUNDEFINED,
     OP_SETSLOT,
 };
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 impl super::super::Emitter<'_> {
     /// Declaration statements: `var`, nested functions/classes/interfaces

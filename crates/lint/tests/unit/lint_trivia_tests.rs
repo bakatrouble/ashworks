@@ -4,7 +4,7 @@
 //! `lines[0]` empty-ASDoc quirk), default-off guards, and
 //! suppression checks. Helpers mirror `lint_tests`.
 
-use flex_lint::{Diagnostic, LintOptions, RuleId, lint_source};
+use ash_lint::{Diagnostic, LintOptions, RuleId, lint_source};
 
 fn lint_only(src: &str, rule: RuleId) -> Vec<Diagnostic> {
     lint_source(src, &LintOptions::only(&[rule])).unwrap()

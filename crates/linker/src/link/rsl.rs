@@ -12,7 +12,7 @@
 //!
 //! * [`RslLink`] — one entry per RSL URL (load order: primary first,
 //!   failovers after), built from
-//!   [`flex_swc::digest::collect_all_rsl_links`] so signedness and digest
+//!   [`ash_swc::digest::collect_all_rsl_links`] so signedness and digest
 //!   joins stay in one place. Empty when statically linked.
 //! * SWF bytes: [`rsl_abc_bytes`] builds the loader-frame placeholder ABC
 //!   with the RSL URLs (+ digests) in the constant pool, so the emitted SWF
@@ -40,7 +40,7 @@ pub struct RslLink {
 
 impl RslLink {
     #[must_use]
-    pub fn from_digest(entry: &flex_swc::digest::RslLinkEntry) -> Self {
+    pub fn from_digest(entry: &ash_swc::digest::RslLinkEntry) -> Self {
         Self {
             swc: entry.swc_path.clone(),
             rsl_url: entry.rsl_url.clone(),
@@ -62,15 +62,15 @@ impl RslLink {
     }
 }
 
-/// Expand a whole [`flex_swc::digest::RslConfig`] into linker-owned per-URL
+/// Expand a whole [`ash_swc::digest::RslConfig`] into linker-owned per-URL
 /// entries in load order. `static_link` yields an empty plan (all RSL SWCs
 /// link statically, like `getRslPathInfo()` returning empty).
 #[must_use]
 pub fn rsl_links_for(
-    config: &flex_swc::digest::RslConfig,
-    catalog: Option<&flex_swc::types::SwcCatalog>,
+    config: &ash_swc::digest::RslConfig,
+    catalog: Option<&ash_swc::types::SwcCatalog>,
 ) -> Vec<RslLink> {
-    flex_swc::digest::collect_all_rsl_links(config, catalog)
+    ash_swc::digest::collect_all_rsl_links(config, catalog)
         .iter()
         .map(RslLink::from_digest)
         .collect()
@@ -130,7 +130,7 @@ pub fn rsl_abc_bytes(links: &[RslLink]) -> Vec<u8> {
 #[must_use]
 pub fn render_rsls_xml(links: &[RslLink]) -> String {
     use crate::link_report::{format_link_report_xml, indented_lines};
-    use genco_xml::{Attribute, Element, EmptyElement, Tokens};
+    use genco_lang_xml::{Attribute, Element, EmptyElement, Tokens};
 
     if links.is_empty() {
         return String::new();

@@ -4,7 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
-use flex_swc::{Linkage, RslConfig, RslEntry, SwcCache, SwcContext};
+use ash_swc::{Linkage, RslConfig, RslEntry, SwcCache, SwcContext};
 
 use super::scan::{CorpusStats, collect_swcs, default_role};
 

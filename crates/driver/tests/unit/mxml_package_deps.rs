@@ -5,8 +5,8 @@
 //! source path provides that class the document must depend on it, so the
 //! link's reach walk and the movie asset block see the view.
 
-use flex_as3::adapters::MxmlAdapter;
-use flex_resolve::{
+use ash_as3::adapters::MxmlAdapter;
+use ash_resolve::{
     CompilationUnit, CompilerContext, Source, SourcePath, SubCompiler, Workflow, mime,
 };
 
@@ -16,20 +16,20 @@ fn empty_unit(name: &str) -> CompilationUnit {
     CompilationUnit {
         source_name: name.to_string(),
         unit_id: None,
-        resolve_state: flex_resolve::UnitResolveState::default(),
+        resolve_state: ash_resolve::UnitResolveState::default(),
         workflow: Workflow::default(),
         context: CompilerContext::default(),
-        assets: flex_resolve::Assets::default(),
-        defs: flex_resolve::Defs::default(),
-        deps: flex_resolve::Deps::default(),
+        assets: ash_resolve::Assets::default(),
+        defs: ash_resolve::Defs::default(),
+        deps: ash_resolve::Deps::default(),
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
-        diags: flex_resolve::Diags::default(),
+        diags: ash_resolve::Diags::default(),
         mxml_components: Vec::new(),
         parse_probes: Vec::new(),
         file_private_rank: None,
         file_includes: Vec::new(),
-        generated: flex_resolve::GeneratedArtifact::new(flex_resolve::GeneratedKind::None),
+        generated: ash_resolve::GeneratedArtifact::new(ash_resolve::GeneratedKind::None),
     }
 }
 
@@ -47,7 +47,7 @@ fn package_form_view_becomes_a_unit_dependency() {
     let source_path = SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
     let adapter = MxmlAdapter::with_source_path(source_path);
     let mut unit = empty_unit("Main.mxml");
-    let mut symbols = flex_resolve::SymbolTable::default();
+    let mut symbols = ash_resolve::SymbolTable::default();
     adapter
         .generate(&Source::file(&main, mime::MXML), &mut unit, &mut symbols)
         .expect("view document generates");
@@ -55,7 +55,7 @@ fn package_form_view_becomes_a_unit_dependency() {
         unit.deps
             .list
             .iter()
-            .any(|dep| dep.name == flex_ids::QName::parse_any("fxg.views.x0")),
+            .any(|dep| dep.name == ash_ids::QName::parse_any("fxg.views.x0")),
         "dependencies: {:?}",
         unit.deps.list.clone()
     );

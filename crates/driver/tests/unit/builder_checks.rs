@@ -4,11 +4,9 @@
 
 #![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
-use flex_as3::adapters::MxmlAdapter;
-use flex_driver::{Driver, NullBenchmark};
-use flex_resolve::{
-    CompileConfig, CompileError, NoPreLink, Source, SubCompiler, SymbolTable, mime,
-};
+use ash_as3::adapters::MxmlAdapter;
+use ash_driver::{Driver, NullBenchmark};
+use ash_resolve::{CompileConfig, CompileError, NoPreLink, Source, SubCompiler, SymbolTable, mime};
 
 pub(super) const HEAD: &str = "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
     xmlns:s=\"library://ns.adobe.com/flex/spark\" xmlns:mx=\"library://ns.adobe.com/flex/mx\">";
@@ -147,8 +145,8 @@ fn reparent_across_basedon_states_allowed() {
     // Regression (v26-array-reparent): `basedOn` does not form a state
     // group (only explicit `stateGroups=` does), so a target in state
     // 'a' may reparent into 'b' even though 'b' is basedOn 'a'.
-    use flex_as3::adapters::{AscAdapter, CssAdapter};
-    use flex_driver::SwcAdapter;
+    use ash_as3::adapters::{AscAdapter, CssAdapter};
+    use ash_driver::SwcAdapter;
     let (asc, mxml, css, swc) = (
         AscAdapter::new(),
         MxmlAdapter::new(),
@@ -199,8 +197,8 @@ fn state_group_expands_for_reparent() {
 fn square_bracket_binding_warns_and_xml_binding_exempt() {
     // v08/v06 shape: `[...]` in a binding warns once per access,
     // except inside an XML-typed chain (`UnableToDetectSquareBracketChanges`).
-    use flex_as3::adapters::{AscAdapter, CssAdapter};
-    use flex_driver::SwcAdapter;
+    use ash_as3::adapters::{AscAdapter, CssAdapter};
+    use ash_driver::SwcAdapter;
     let compile = |body: &str| -> String {
         let (asc, mxml, css, swc) = (
             AscAdapter::new(),
@@ -268,8 +266,8 @@ fn declarations_id_binding_resolves() {
     // Regression (spark-currencyformatter blessed case): an id declared
     // in <fx:Declarations> must resolve in bindings even when the only
     // Script is import-only (the id scope fragment parses standalone).
-    use flex_as3::adapters::{AscAdapter, CssAdapter};
-    use flex_driver::SwcAdapter;
+    use ash_as3::adapters::{AscAdapter, CssAdapter};
+    use ash_driver::SwcAdapter;
     let (asc, mxml, css, swc) = (
         AscAdapter::new(),
         MxmlAdapter::new(),

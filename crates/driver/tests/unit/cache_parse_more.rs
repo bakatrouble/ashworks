@@ -2,9 +2,9 @@
 //! 400-line layout cap).
 
 use super::cache_parse::scratch;
-use flex_as3::adapters::AscAdapter;
-use flex_driver::{Driver, NullBenchmark};
-use flex_resolve::{CompileConfig, NoPreLink, Source, SourcePath, SubCompiler, SymbolTable, mime};
+use ash_as3::adapters::AscAdapter;
+use ash_driver::{Driver, NullBenchmark};
+use ash_resolve::{CompileConfig, NoPreLink, Source, SourcePath, SubCompiler, SymbolTable, mime};
 use std::path::{Path, PathBuf};
 
 #[test]

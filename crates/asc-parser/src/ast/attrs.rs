@@ -9,7 +9,7 @@
 //! [`Modifiers`] bitflags for the known keyword attributes, the
 //! first namespace qualifier, and the remaining unknown words.
 
-use flex_ids::Symbol;
+use ash_ids::Symbol;
 
 /// Known attribute keywords as bitflags (`public`, `static`, …,
 /// plus the `get`/`set`/`prototype`/`static_protected` words

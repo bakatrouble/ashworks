@@ -4,13 +4,13 @@
 use super::chumsky_grammar::{
     chumsky_expr_shape, chumsky_stmts_shape, prod_expr_shape, prod_stmts_shape, shape,
 };
-use asc_parser::ast::{ExprKind, StmtKind};
-use asc_parser::parser::{parse, parse_all};
+use ash_asc_parser::ast::{ExprKind, StmtKind};
+use ash_asc_parser::parser::{parse, parse_all};
 
 #[test]
 fn chumsky_insert_recovery_missing_paren() {
     let src = "var x = (1 + 2;";
-    let (stmts, errors) = asc_parser::parser::chumsky::parse_program(src);
+    let (stmts, errors) = ash_asc_parser::parser::chumsky::parse_program(src);
     assert!(stmts.is_some(), "insert recovery keeps the statement");
     let prod_errors = parse_all(src).expect_err("production fails");
     assert_eq!(
@@ -27,7 +27,7 @@ fn chumsky_insert_recovery_missing_paren() {
 #[test]
 fn chumsky_delete_recovery_skips_junk_and_continues() {
     let src = "var x@ = 1; var y = 2;";
-    let (stmts, errors) = asc_parser::parser::chumsky::parse_program(src);
+    let (stmts, errors) = ash_asc_parser::parser::chumsky::parse_program(src);
     let prod_errors = parse_all(src).expect_err("production fails");
     assert_eq!(
         (errors[0].line, errors[0].column, errors[0].message.as_str()),
@@ -48,7 +48,8 @@ fn chumsky_delete_recovery_skips_junk_and_continues() {
 
 #[test]
 fn chumsky_recovers_after_missing_operand() {
-    let (stmts, errors) = asc_parser::parser::chumsky::parse_program("var x = 1 + ; var y = 2;");
+    let (stmts, errors) =
+        ash_asc_parser::parser::chumsky::parse_program("var x = 1 + ; var y = 2;");
     assert!(!errors.is_empty());
     let stmts = stmts.expect("recovered stmts");
     assert!(
@@ -94,7 +95,7 @@ pub(crate) fn prod_unit_shape(src: &str) -> String {
 }
 
 pub(crate) fn chumsky_unit_shape(src: &str) -> String {
-    let (prog, errors) = asc_parser::parser::chumsky::parse_unit(src);
+    let (prog, errors) = ash_asc_parser::parser::chumsky::parse_unit(src);
     assert!(errors.is_empty(), "chumsky errors for {src:?}: {errors:?}");
     shape(&prog.expect("chumsky unit"))
 }
@@ -139,9 +140,9 @@ fn chumsky_check_attr_first_diag_matches_production() {
     for (src, is_unit) in cases {
         let prod_errors = parse_all(src).expect_err("production must reject");
         let chumsky_errors = if *is_unit {
-            asc_parser::parser::chumsky::parse_unit(src).1
+            ash_asc_parser::parser::chumsky::parse_unit(src).1
         } else {
-            asc_parser::parser::chumsky::parse_program(src).1
+            ash_asc_parser::parser::chumsky::parse_program(src).1
         };
         assert_eq!(
             (
@@ -164,7 +165,7 @@ fn chumsky_deep_inputs_error_cleanly() {
     // Deep nesting: guarded recursion must produce a clean error,
     // never a stack overflow (policy: untrusted input).
     let deep_parens = format!("var x = {}1{};", "(".repeat(100), ")".repeat(100));
-    let (_, errors) = asc_parser::parser::chumsky::parse_program(&deep_parens);
+    let (_, errors) = ash_asc_parser::parser::chumsky::parse_program(&deep_parens);
     assert!(
         errors
             .iter()
@@ -172,21 +173,21 @@ fn chumsky_deep_inputs_error_cleanly() {
         "deep parens errors: {errors:?}"
     );
     let deep_blocks = format!("package {{ {}x();{} }}", "{".repeat(40), "}".repeat(40));
-    let (_, errors) = asc_parser::parser::chumsky::parse_unit(&deep_blocks);
+    let (_, errors) = ash_asc_parser::parser::chumsky::parse_unit(&deep_blocks);
     assert!(!errors.is_empty(), "deep blocks must error: {errors:?}");
     // Long binary chain: capped, error instead of deep-spine drop overflow.
     let chain = format!("var x = {};", vec!["a"; 1000].join("+"));
-    let (_, errors) = asc_parser::parser::chumsky::parse_program(&chain);
+    let (_, errors) = ash_asc_parser::parser::chumsky::parse_program(&chain);
     assert!(!errors.is_empty(), "long chain must error cleanly");
     // Long prefix-unary chain.
     let unary = format!("var x = {}a;", "-".repeat(100));
-    let (_, errors) = asc_parser::parser::chumsky::parse_program(&unary);
+    let (_, errors) = ash_asc_parser::parser::chumsky::parse_program(&unary);
     assert!(!errors.is_empty(), "long unary chain must error cleanly");
 }
 
 #[test]
 fn chumsky_expr_kinds_cover_literals() {
-    let (expr, errors) = asc_parser::parser::chumsky::parse_expr("/ab+c/gi");
+    let (expr, errors) = ash_asc_parser::parser::chumsky::parse_expr("/ab+c/gi");
     assert!(errors.is_empty());
     assert!(matches!(
         expr.expect("regex").kind,
@@ -197,14 +198,14 @@ fn chumsky_expr_kinds_cover_literals() {
 #[test]
 fn chumsky_empty_and_metadata_and_eof_args() {
     // Whitespace-only script body: clean empty output.
-    let (stmts, errors) = asc_parser::parser::chumsky::parse_program("\n    \n  ");
+    let (stmts, errors) = ash_asc_parser::parser::chumsky::parse_program("\n    \n  ");
     assert!(errors.is_empty(), "errors: {errors:?}");
     assert_eq!(stmts.expect("stmts").len(), 0);
     // Broken metadata reports the inner call error (production
     // parses metadata as an array literal).
     let src = "package { [Bindable( public class C {} }";
     let prod_errors = parse_all(src).expect_err("production must reject");
-    let chumsky_errors = asc_parser::parser::chumsky::parse_unit(src).1;
+    let chumsky_errors = ash_asc_parser::parser::chumsky::parse_unit(src).1;
     assert_eq!(
         (
             chumsky_errors[0].line,
@@ -221,7 +222,7 @@ fn chumsky_empty_and_metadata_and_eof_args() {
     // Missing argument at EOF: operand error precedes `)` error.
     let src = "f(";
     let prod_errors = parse_all(src).expect_err("production must reject");
-    let chumsky_errors = asc_parser::parser::chumsky::parse_program(src).1;
+    let chumsky_errors = ash_asc_parser::parser::chumsky::parse_program(src).1;
     assert_eq!(
         (
             chumsky_errors[0].line,
@@ -244,7 +245,7 @@ fn chumsky_invalid_xml_recovers_following_declaration() {
     // error and still needs recovery to reach the following declaration.
     let src = "var earlier = ; var x:XML = <a>\n</b>; var after = 1;";
     let expected = parse_all(src).expect_err("handwritten parser rejects input");
-    let (program, errors) = asc_parser::parser::chumsky::parse_unit(src);
+    let (program, errors) = ash_asc_parser::parser::chumsky::parse_unit(src);
     assert_eq!(errors.first(), expected.first(), "errors: {errors:?}");
     assert!(
         program.expect("recovered program").statements.iter().any(
@@ -256,7 +257,7 @@ fn chumsky_invalid_xml_recovers_following_declaration() {
     // close is accepted (master's lexer/XML semantics), so the chumsky must
     // accept it too rather than emit a no-matching-tag diagnostic.
     let (program, errors) =
-        asc_parser::parser::chumsky::parse_unit("var x:XML = <a></b>; var after = 1;");
+        ash_asc_parser::parser::chumsky::parse_unit("var x:XML = <a></b>; var after = 1;");
     assert!(errors.is_empty(), "errors: {errors:?}");
     assert!(program.is_some());
 }

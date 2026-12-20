@@ -1,6 +1,6 @@
 //! Constant-pool builder: dedup tables with 1-based indices, matching the ABC file layout.
 
-use abc_core::constant_pool::{C_NAMESPACE, C_PACKAGE_NS, ConstantPool, Multiname};
+use ash_abc_core::constant_pool::{C_NAMESPACE, C_PACKAGE_NS, ConstantPool, Multiname};
 use std::collections::HashMap;
 
 // ---------------------------------------------------------------------------

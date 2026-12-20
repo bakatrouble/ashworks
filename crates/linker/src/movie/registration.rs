@@ -1,4 +1,4 @@
-//! §3 consumer mapping: `flex_xfl_compile` registration records → SWF
+//! §3 consumer mapping: `ash_xfl_compile` registration records → SWF
 //! `SymbolClass` bindings / `DoAbc2` payloads / root class.
 //!
 //! Pure and intentionally independent of frame construction: the
@@ -10,7 +10,7 @@
 //! and its id-0 link is appended by the emit walk (`emit.rs`,
 //! `inner.rs`) after the frame's own bindings.
 
-use flex_xfl_compile::RegistrationRecord;
+use ash_xfl_compile::RegistrationRecord;
 
 use super::{FlexExport, FlexSymbol};
 

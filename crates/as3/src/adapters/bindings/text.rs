@@ -334,7 +334,7 @@ pub(crate) fn id_classes(text: &str) -> HashMap<String, String> {
         };
         let (prefix, local) = split_qualified(&hit.qualified);
         let namespace = namespaces.get(&prefix).cloned().unwrap_or_default();
-        let tag = flex_mxml::dom::Tag {
+        let tag = ash_mxml::dom::Tag {
             prefix,
             local: local.clone(),
             namespace,
@@ -342,7 +342,7 @@ pub(crate) fn id_classes(text: &str) -> HashMap<String, String> {
             col: 0,
             end_line: hit.line,
         };
-        if let Some(class) = flex_mxml::r#gen::resolve_tag_class(&tag, None) {
+        if let Some(class) = ash_mxml::r#gen::resolve_tag_class(&tag, None) {
             out.entry(id).or_insert(class);
         } else if local == "XML" || local == "XMLList" {
             out.entry(id).or_insert(local);

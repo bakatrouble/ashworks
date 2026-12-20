@@ -1,6 +1,6 @@
 //! `flex build` equivalence: exit, stdout, stderr and masked SWF
 //! output identical to the equivalent direct `mxmlc` invocation
-//! (`flex_compiler::mxmlc::cli::run`) on the same fixture, same paths.
+//! (`ash_compiler::mxmlc::cli::run`) on the same fixture, same paths.
 
 use super::{
     exit_n, flex_base, masked_tag_dump, mxmlc_base, run_flex, run_mxmlc, scratch,
@@ -44,7 +44,7 @@ fn build_valid_matches_mxmlc_exit_streams_and_masked_swf() {
     let (flex_code, flex_out, flex_err) = run_flex(&flex_args);
     assert_eq!(exit_n(flex_code), 0, "flex stderr: {flex_err}");
     assert!(flex_out.contains(".swf ("), "flex stdout: {flex_out}");
-    let flex_swf = std::fs::read(&out).expect("flex wrote the SWF");
+    let ash_swf = std::fs::read(&out).expect("flex wrote the SWF");
     std::fs::remove_file(&out).expect("remove flex SWF");
 
     let mut mxmlc_args = mxmlc_base(&dir);
@@ -72,7 +72,7 @@ fn build_valid_matches_mxmlc_exit_streams_and_masked_swf() {
         "stdout parity modulo SWF byte-count (encoder length nondeterminism)"
     );
     assert_eq!(
-        masked_tag_dump(&flex_swf),
+        masked_tag_dump(&ash_swf),
         masked_tag_dump(&mx_swf),
         "masked SWF parity (modulo compilation_date/DebugId)"
     );
@@ -225,7 +225,7 @@ fn project_build_and_check_match_mxmlc() {
     let flex_args = to_owned(&["build", "--project", &project_arg]);
     let (flex_code, flex_out, flex_err) = run_flex(&flex_args);
     assert_eq!(exit_n(flex_code), 0, "flex stderr: {flex_err}");
-    let flex_swf = std::fs::read(dir.join("proj.swf")).expect("flex wrote proj.swf");
+    let ash_swf = std::fs::read(dir.join("proj.swf")).expect("flex wrote proj.swf");
     std::fs::remove_file(dir.join("proj.swf")).expect("remove flex proj.swf");
 
     let mxmlc_args = to_owned(&["--project", &project_arg]);
@@ -242,7 +242,7 @@ fn project_build_and_check_match_mxmlc() {
     );
     assert_eq!(flex_err, mx_err, "build stderr parity");
     assert_eq!(
-        masked_tag_dump(&flex_swf),
+        masked_tag_dump(&ash_swf),
         masked_tag_dump(&mx_swf),
         "masked SWF parity"
     );

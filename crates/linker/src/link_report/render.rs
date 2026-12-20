@@ -2,15 +2,15 @@
 use super::{LinkReport, ReportScript, ordered_unique, sorted_unique};
 use crate::FrameworkScript;
 
-use genco_xml::{Attribute, Element, EmptyElement, Tokens};
+use genco_lang_xml::{Attribute, Element, EmptyElement, Tokens};
 
 /// Format options for report XML: the `DependencyWalker.dump`
 /// byte shape — ` />` self-close spacing (2-space indent is applied by
 /// [`format_link_report_xml`], which the options struct cannot express).
-pub(crate) fn report_xml_options() -> genco_xml::FormatOptions {
-    genco_xml::FormatOptions {
+pub(crate) fn report_xml_options() -> genco_lang_xml::FormatOptions {
+    genco_lang_xml::FormatOptions {
         empty_element_space: true,
-        ..genco_xml::FormatOptions::default()
+        ..genco_lang_xml::FormatOptions::default()
     }
 }
 
@@ -210,13 +210,13 @@ fn pres_order(prereqs: &[String]) -> Vec<String> {
 /// [`is_reportable_dep`] (dead-library pruning) and unions the
 /// `[ResourceBundle]` edges from the script's ABC. Per-script
 /// `DefineTag` symbol-closure deps (`SwcScript.getSymbolClasses`, the
-/// class→symbol→class hop) are a gap: [`flex_swc::SwcContext::symbol_closure_for_def`]
+/// class→symbol→class hop) are a gap: [`ash_swc::SwcContext::symbol_closure_for_def`]
 /// only offers the library-wide SymbolClass superset, which would flood
 /// every script's deps, so it is not unioned here.
 #[must_use]
 pub fn framework_script_report(
     script: &FrameworkScript,
-    ctx: &flex_swc::SwcContext,
+    ctx: &ash_swc::SwcContext,
 ) -> ReportScript {
     let mut defs = script.defs.clone();
     defs.sort();

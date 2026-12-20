@@ -15,7 +15,7 @@ use super::receiver::base_receiver;
 use super::symbols::{Diagnostic, Severity};
 use crate::type_lattice::is_any;
 use crate::typed::{ClassCatalog, MemberDetail};
-use asc_parser::diag::AscCode;
+use ash_asc_parser::diag::AscCode;
 
 /// A trait whose type makes a call expression succeed
 /// (`ConstantEvaluator.java:531-541`: methods and getter/field
@@ -26,8 +26,10 @@ fn callable_shape(detail: &MemberDetail) -> bool {
         return true;
     }
     detail.value_type.as_deref().is_none_or(|value_type| {
-        let ty =
-            asc_parser::ast::TypeRef::from_printed(value_type, asc_parser::lexer::Span::default());
+        let ty = ash_asc_parser::ast::TypeRef::from_printed(
+            value_type,
+            ash_asc_parser::lexer::Span::default(),
+        );
         ty.head_is("Function")
             || ty.head_is("Class")
             || ty.head_is("Object")

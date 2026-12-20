@@ -1,7 +1,7 @@
 //! Why-linked analysis over synthetic link-report graphs: diamond
 //! deps, root-only units, cycles, unreachable/unknown roots, and
 //! extern/pruned edges that must not become entries.
-use flex_linker::{LinkReport, ReportScript, analyze_why_linked, render_why_linked};
+use ash_linker::{LinkReport, ReportScript, analyze_why_linked, render_why_linked};
 
 fn script(
     name: &str,
@@ -30,7 +30,7 @@ fn script(
     }
 }
 
-fn via_defs(entry: &flex_linker::WhyLinkedEntry) -> Vec<Option<String>> {
+fn via_defs(entry: &ash_linker::WhyLinkedEntry) -> Vec<Option<String>> {
     entry
         .chains
         .first()
@@ -40,7 +40,7 @@ fn via_defs(entry: &flex_linker::WhyLinkedEntry) -> Vec<Option<String>> {
         .collect()
 }
 
-fn chain_names(report: &flex_linker::WhyLinkedReport, script_name: &str) -> Vec<Vec<String>> {
+fn chain_names(report: &ash_linker::WhyLinkedReport, script_name: &str) -> Vec<Vec<String>> {
     let entry = report
         .entries
         .iter()
@@ -127,7 +127,7 @@ fn multi_root_diamond_splits_exclusive_and_shared_sizes() {
     let a = report.entry_for_def("a:A").expect("a entry");
     assert_eq!(a.roots, ["Root.as"]);
 
-    let by_root: std::collections::HashMap<&str, &flex_linker::WhyLinkedRoot> = report
+    let by_root: std::collections::HashMap<&str, &ash_linker::WhyLinkedRoot> = report
         .root_attribution
         .iter()
         .map(|r| (r.root.as_str(), r))

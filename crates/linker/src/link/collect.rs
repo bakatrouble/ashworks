@@ -63,7 +63,7 @@ pub fn collect_embed_assets(
     base_dir: &std::path::Path,
     embeds: &[EmbedSpec],
 ) -> Result<Vec<EmbedAsset>, CollectError> {
-    let ctx = flex_media::EmbedResolveContext::new(base_dir);
+    let ctx = ash_media::EmbedResolveContext::new(base_dir);
     collect_embed_assets_with_context(base_dir, embeds, &ctx)
 }
 
@@ -74,7 +74,7 @@ pub fn collect_embed_assets(
 pub fn collect_embed_assets_with_context(
     base_dir: &std::path::Path,
     embeds: &[EmbedSpec],
-    ctx: &flex_media::EmbedResolveContext<'_>,
+    ctx: &ash_media::EmbedResolveContext<'_>,
 ) -> Result<Vec<EmbedAsset>, CollectError> {
     let mut assets = Vec::with_capacity(embeds.len());
     for embed in embeds {
@@ -121,7 +121,7 @@ fn declared_style(embed: &EmbedSpec) -> Option<(bool, bool)> {
 fn collect_one_embed(
     base_dir: &std::path::Path,
     embed: &EmbedSpec,
-    ctx: &flex_media::EmbedResolveContext<'_>,
+    ctx: &ash_media::EmbedResolveContext<'_>,
 ) -> Result<Option<EmbedAsset>, CollectError> {
     let mut source = embed_arg(embed, "source").map(str::to_string);
     if source.is_none() {
@@ -160,7 +160,7 @@ fn collect_one_embed(
     let (bytes, entry_source) = if let Some(idx) = source.find(".swc$") {
         let archive = &source[..idx + 4];
         let entry = &source[idx + 5..];
-        let archive_path = flex_media::resolve_embed(ctx, archive, None)
+        let archive_path = ash_media::resolve_embed(ctx, archive, None)
             .filter(|p| p.is_file())
             .unwrap_or_else(|| base_dir.join(archive));
         let bytes =
@@ -169,7 +169,7 @@ fn collect_one_embed(
             })?;
         (bytes, entry.to_string())
     } else {
-        let path = flex_media::resolve_embed(ctx, &source, None)
+        let path = ash_media::resolve_embed(ctx, &source, None)
             .filter(|p| p.is_file())
             .ok_or_else(|| CollectError::Unresolved {
                 embed_path: source.clone(),

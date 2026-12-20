@@ -11,7 +11,7 @@
 )]
 
 use crate::xfl_sprite::Lowerer;
-use flex_xfl::{Frame, Layer, LayerType, MediaItem, MediaKind, Timeline};
+use ash_xfl::{Frame, Layer, LayerType, MediaItem, MediaKind, Timeline};
 use std::collections::HashMap;
 
 /// One registered `DOMSoundItem`'s byte sources + PCM description.
@@ -120,11 +120,11 @@ fn build_sound(
             rate,
         ));
     }
-    if let Ok((info, stripped)) = flex_media::mp3::probe_mp3(bytes) {
+    if let Ok((info, stripped)) = ash_media::mp3::probe_mp3(bytes) {
         return Some((
-            flex_media::mp3::sound_format(&info),
+            ash_media::mp3::sound_format(&info),
             info.sample_count,
-            flex_media::mp3::define_sound_data(stripped),
+            ash_media::mp3::define_sound_data(stripped),
             info.sample_rate_hz,
         ));
     }

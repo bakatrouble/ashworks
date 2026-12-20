@@ -20,7 +20,7 @@ pub use symbols::seed_factory_stubs;
 
 use super::{fail, parse_asc_with};
 use crate::asc_lower::{as3_phase, lower_asc_program, run_as3_extensions};
-use flex_resolve::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
+use ash_resolve::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
 
 mod constructors;
 pub use constructors::AscAdapter;
@@ -48,7 +48,7 @@ impl SubCompiler for AscAdapter {
     }
 
     fn is_supported(&self, mime: &str) -> bool {
-        mime == flex_resolve::mime::AS
+        mime == ash_resolve::mime::AS
     }
 
     fn preprocess(&self, source: &Source) -> Result<(), CompileError> {
@@ -67,7 +67,7 @@ impl SubCompiler for AscAdapter {
         // plus the source/includes on disk; the parser is a fresh
         // per-call instance. Rayon `collect` keeps input order
         // (always on the resolved pool).
-        let pool = flex_resolve::pool::resolve_pool(jobs, sources.len());
+        let pool = ash_resolve::pool::resolve_pool(jobs, sources.len());
         Some(pool.install(|| {
             sources
                 .par_iter()
@@ -80,7 +80,7 @@ impl SubCompiler for AscAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-        symbols: &mut flex_resolve::SymbolTable,
+        symbols: &mut ash_resolve::SymbolTable,
     ) -> Result<(), CompileError> {
         self.parse1_with(source, unit, symbols)
     }
@@ -88,14 +88,14 @@ impl SubCompiler for AscAdapter {
     fn parse1_batch(
         &self,
         items: &mut [(&Source, &mut CompilationUnit)],
-        symbols: &flex_resolve::SymbolTable,
+        symbols: &ash_resolve::SymbolTable,
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
         use rayon::prelude::*;
         // Slice 2: independent units parse concurrently
         // against the read-only snapshot; rayon `collect` keeps
         // results in input order (always on the resolved pool).
-        let pool = flex_resolve::pool::resolve_pool(jobs, items.len());
+        let pool = ash_resolve::pool::resolve_pool(jobs, items.len());
         Some(pool.install(|| {
             items
                 .par_iter_mut()
@@ -111,10 +111,10 @@ impl SubCompiler for AscAdapter {
     fn parse1_prepare_batch(
         &self,
         items: &mut [(&Source, &mut CompilationUnit)],
-        _symbols: &flex_resolve::SymbolTable,
+        _symbols: &ash_resolve::SymbolTable,
         jobs: usize,
-    ) -> Option<Vec<flex_resolve::api::Parse1Prepared>> {
-        Some(flex_resolve::pool::rayon_batch_mut(items, jobs, |item| {
+    ) -> Option<Vec<ash_resolve::api::Parse1Prepared>> {
+        Some(ash_resolve::pool::rayon_batch_mut(items, jobs, |item| {
             self.parse1_prepare_with(item.0, item.1)
                 .map(|program| Some(Box::new(program) as Box<dyn std::any::Any + Send>))
         }))
@@ -123,7 +123,7 @@ impl SubCompiler for AscAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-        symbols: &mut flex_resolve::SymbolTable,
+        symbols: &mut ash_resolve::SymbolTable,
         payload: Option<Box<dyn std::any::Any + Send>>,
     ) -> Result<(), CompileError> {
         let Some(payload) = payload else {
@@ -134,7 +134,7 @@ impl SubCompiler for AscAdapter {
             ));
         };
         let program = payload
-            .downcast::<asc_parser::ast::Program>()
+            .downcast::<ash_asc_parser::ast::Program>()
             .map_err(|_| {
                 fail(
                     source,
@@ -160,12 +160,12 @@ impl SubCompiler for AscAdapter {
         source: &Source,
         pass: u8,
         unit: &mut CompilationUnit,
-        symbols: &mut flex_resolve::SymbolTable,
+        symbols: &mut ash_resolve::SymbolTable,
     ) -> Result<(), CompileError> {
         // Slice 10: record source-path probes per pass (the
         // catalog resolves bare/wildcard references through
         // `find_file`); records accumulate for the analyze delta.
-        let session = flex_resolve::resolve::ProbeSession::start();
+        let session = ash_resolve::resolve::ProbeSession::start();
         let result = self.analyze_with(source, pass, unit, symbols);
         let probes = session.finish();
         if result.is_ok() {
@@ -183,7 +183,7 @@ impl SubCompiler for AscAdapter {
         // Slice 4: `parse2` is pure per unit — fresh
         // parser over `self.defines`, writes only the unit's
         // context marker, takes no symbol table.
-        let pool = flex_resolve::pool::resolve_pool(jobs, items.len());
+        let pool = ash_resolve::pool::resolve_pool(jobs, items.len());
         Some(pool.install(|| {
             items
                 .par_iter_mut()
@@ -196,14 +196,14 @@ impl SubCompiler for AscAdapter {
         &self,
         items: &mut [(&Source, &mut CompilationUnit)],
         pass: u8,
-        symbols: &flex_resolve::SymbolTable,
+        symbols: &ash_resolve::SymbolTable,
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
         use rayon::prelude::*;
         // Slice 4: independent units analyze concurrently
         // against the read-only snapshot (purity audit in
         // `analyze.rs`); rayon `collect` keeps input order.
-        let pool = flex_resolve::pool::resolve_pool(jobs, items.len());
+        let pool = ash_resolve::pool::resolve_pool(jobs, items.len());
         Some(pool.install(|| {
             items
                 .par_iter_mut()
@@ -220,7 +220,7 @@ impl SubCompiler for AscAdapter {
         use rayon::prelude::*;
         // Slice 4: `postprocess` only checks the unit's
         // own bytes — pure per unit.
-        let pool = flex_resolve::pool::resolve_pool(jobs, items.len());
+        let pool = ash_resolve::pool::resolve_pool(jobs, items.len());
         Some(pool.install(|| {
             items
                 .par_iter_mut()
@@ -233,7 +233,7 @@ impl SubCompiler for AscAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-        _symbols: &mut flex_resolve::SymbolTable,
+        _symbols: &mut ash_resolve::SymbolTable,
     ) -> Result<(), CompileError> {
         self.generate_with(source, unit)
     }
@@ -250,11 +250,11 @@ impl SubCompiler for AscAdapter {
     fn generate_prepare_batch(
         &self,
         items: &[(&Source, &CompilationUnit)],
-        _symbols: &flex_resolve::SymbolTable,
+        _symbols: &ash_resolve::SymbolTable,
         jobs: usize,
-    ) -> Option<Vec<Result<flex_resolve::prepared::PreparedGenerate, CompileError>>> {
+    ) -> Option<Vec<Result<ash_resolve::prepared::PreparedGenerate, CompileError>>> {
         use rayon::prelude::*;
-        let pool = flex_resolve::pool::resolve_pool(jobs, items.len());
+        let pool = ash_resolve::pool::resolve_pool(jobs, items.len());
         Some(pool.install(|| {
             items
                 .par_iter()
@@ -266,12 +266,12 @@ impl SubCompiler for AscAdapter {
     fn generate_emit_batch(
         &self,
         items: &mut [(&Source, &mut CompilationUnit)],
-        prepared: &mut [Option<flex_resolve::prepared::PreparedGenerate>],
-        _symbols: &flex_resolve::SymbolTable,
+        prepared: &mut [Option<ash_resolve::prepared::PreparedGenerate>],
+        _symbols: &ash_resolve::SymbolTable,
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
         use rayon::prelude::*;
-        let pool = flex_resolve::pool::resolve_pool(jobs, items.len());
+        let pool = ash_resolve::pool::resolve_pool(jobs, items.len());
         Some(pool.install(|| {
             items
                 .par_iter_mut()
@@ -292,8 +292,8 @@ impl SubCompiler for AscAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-        prepared: flex_resolve::prepared::PreparedGenerate,
-        _symbols: &flex_resolve::SymbolTable,
+        prepared: ash_resolve::prepared::PreparedGenerate,
+        _symbols: &ash_resolve::SymbolTable,
     ) -> Result<(), CompileError> {
         self.emit_prepared_unit(source, unit, &prepared)
     }

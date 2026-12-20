@@ -1,14 +1,14 @@
 //! One recorded `import` statement (split from `core.rs` for the
 //! line cap; the facts fields moved with it).
 
-use asc_parser::lexer::Span;
+use ash_asc_parser::lexer::Span;
 
 use super::symbols::ScopeId;
 
 /// One `import` statement as collected, in source traversal order.
 #[derive(Debug)]
 pub(crate) struct ImportUse {
-    pub(crate) path: asc_parser::ast::ImportPath,
+    pub(crate) path: ash_asc_parser::ast::ImportPath,
     /// Separator-dot span for the reference `(line): col:` import position
     /// (`None` for undotted paths — those keep the position-free shape).
     pub(crate) dot: Option<Span>,

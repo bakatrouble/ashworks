@@ -1,8 +1,8 @@
 //! `Resolver::symbol_at` tests: declaration sites, uses, and
 //! cross-file package resolution through the public API only.
 
-use asc_parser::parser::parse;
-use asc_semantics::semantics::{BindingKind, Resolver, ScopeContext, SymbolHit};
+use ash_asc_parser::parser::parse;
+use ash_asc_semantics::semantics::{BindingKind, Resolver, ScopeContext, SymbolHit};
 
 fn resolver(files: &[(&str, &str)]) -> Resolver {
     let mut resolver = Resolver::new();

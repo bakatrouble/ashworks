@@ -8,7 +8,7 @@
 
 use std::rc::Rc;
 
-use abc_core::structured::Abc;
+use ash_abc_core::structured::Abc;
 
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::method_body::batch::build_decompile_pool;

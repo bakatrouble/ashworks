@@ -10,9 +10,9 @@
 //! scanner). The tab arm (`\t` named escape) is unchanged
 //! and pinned here alongside the `\u` behavior change.
 
-use flex_media::fxg_text_wrappers;
+use ash_media::fxg_text_wrappers;
 
-fn only_wrapper(view: &str, class: &str) -> flex_media::FxgTextWrapper {
+fn only_wrapper(view: &str, class: &str) -> ash_media::FxgTextWrapper {
     let wrappers = fxg_text_wrappers(view.as_bytes(), "fxg.views", class);
     assert_eq!(wrappers.len(), 1, "wrappers: {wrappers:?}");
     wrappers.into_iter().next().unwrap()

@@ -12,7 +12,7 @@
 //! input) — recorded in , as is
 //! the null-`main` tail Java appends for root-less unit lists.
 
-use flex_linker::link::{LinkUnit, link_console};
+use ash_linker::link::{LinkUnit, link_console};
 
 fn unit(name: &str, defs: &[&str], abc: &[u8], is_root: bool) -> LinkUnit {
     LinkUnit::new(name, defs, abc.to_vec(), is_root)
@@ -29,12 +29,12 @@ fn console_unknown_and_duplicate_inheritance_edges_keep_order() {
     // exports B (the only indegree-zero vertex), A, and finally the
     // root's bytes last (`exportDependencies`, :122-147).
     let mut a = unit("A.as", &["A"], &[1], false);
-    a.inherits.push(flex_ids::QName::parse_any("pkg.Missing"));
-    a.inherits.push(flex_ids::QName::parse_any("B"));
-    a.inherits.push(flex_ids::QName::parse_any("B"));
+    a.inherits.push(ash_ids::QName::parse_any("pkg.Missing"));
+    a.inherits.push(ash_ids::QName::parse_any("B"));
+    a.inherits.push(ash_ids::QName::parse_any("B"));
     let b = unit("B.as", &["B"], &[2], false);
     let mut main = unit("Main.as", &["Main"], &[3], true);
-    main.inherits.push(flex_ids::QName::parse_any("A"));
+    main.inherits.push(ash_ids::QName::parse_any("A"));
     let abcs = link_console(&[a, b, main]).unwrap();
     // Topological membership: B before A before root; no loss/dup.
     assert_eq!(abcs.len(), 3);
@@ -57,10 +57,10 @@ fn console_internal_unit_exports_nothing_but_edges_still_visit() {
     // the root contributes no ABC while B still exports first and
     // the root's bytes close the list.
     let mut gen_unit = unit("internal:Gen.as", &["Gen"], &[9], false);
-    gen_unit.inherits.push(flex_ids::QName::parse_any("B"));
+    gen_unit.inherits.push(ash_ids::QName::parse_any("B"));
     let b = unit("B.as", &["B"], &[2], false);
     let mut main = unit("Main.as", &["Main"], &[3], true);
-    main.inherits.push(flex_ids::QName::parse_any("Gen"));
+    main.inherits.push(ash_ids::QName::parse_any("Gen"));
     let abcs = link_console(&[gen_unit, b, main]).unwrap();
     assert_eq!(abcs.len(), 2);
     assert!(

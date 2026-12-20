@@ -11,7 +11,7 @@ use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
 
-use flex_compiler::mxmlc::cli::run;
+use ash_compiler::mxmlc::cli::run;
 
 /// Built binary path. Cargo sets `CARGO_BIN_EXE_ashworks-compat` only
 /// for tests in the package that owns the bin; since

@@ -3,7 +3,7 @@
 use super::MergeMaps;
 use crate::axis::{ClassIx, MethodIx, MultinameIx, NamespaceIx, Remap, StringIx};
 use crate::delete::Valve;
-use abc_core::operands::PoolDomain;
+use ash_abc_core::operands::PoolDomain;
 use std::collections::HashMap;
 use swf::avm2::types::{AbcFile, Class, Index, Method, Multiname, Namespace, TraitKind};
 
@@ -46,13 +46,13 @@ pub(crate) fn canon_double(v: f64) -> u64 {
 
 pub(crate) fn ns_kind_tag(ns: Namespace) -> u8 {
     match ns {
-        Namespace::Namespace(_) => abc_core::constant_pool::C_NAMESPACE,
-        Namespace::Package(_) => abc_core::constant_pool::C_PACKAGE_NS,
-        Namespace::PackageInternal(_) => abc_core::constant_pool::C_PACKAGE_INTERNAL_NS,
-        Namespace::Protected(_) => abc_core::constant_pool::C_PROTECTED_NS,
-        Namespace::Explicit(_) => abc_core::constant_pool::C_EXPLICIT_NS,
-        Namespace::StaticProtected(_) => abc_core::constant_pool::C_STATIC_PROTECTED_NS,
-        Namespace::Private(_) => abc_core::constant_pool::C_PRIVATE_NS,
+        Namespace::Namespace(_) => ash_abc_core::constant_pool::C_NAMESPACE,
+        Namespace::Package(_) => ash_abc_core::constant_pool::C_PACKAGE_NS,
+        Namespace::PackageInternal(_) => ash_abc_core::constant_pool::C_PACKAGE_INTERNAL_NS,
+        Namespace::Protected(_) => ash_abc_core::constant_pool::C_PROTECTED_NS,
+        Namespace::Explicit(_) => ash_abc_core::constant_pool::C_EXPLICIT_NS,
+        Namespace::StaticProtected(_) => ash_abc_core::constant_pool::C_STATIC_PROTECTED_NS,
+        Namespace::Private(_) => ash_abc_core::constant_pool::C_PRIVATE_NS,
     }
 }
 

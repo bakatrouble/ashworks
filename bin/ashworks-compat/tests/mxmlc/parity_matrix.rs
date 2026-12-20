@@ -11,7 +11,7 @@
 //! SWF buckets: `byte-identical`, `tag-stream-identical`,
 //! `allow-listed`, `divergent` (anything else — the pinned
 //! inventory gaps; the divergent SET is pinned by name).
-//! Link-report fidelities mirror `flex_linker::ReportFidelity`:
+//! Link-report fidelities mirror `ash_linker::ReportFidelity`:
 //! `Exact` and `Structural` (everything except the documented
 //! `optimizedsize` allow-list).
 //!
@@ -48,7 +48,7 @@ const ALLOW_PIN: usize = 276;
 const DIVERGENT_PIN: &[&str] = &["fxg-compile-tests"];
 
 // Link-report allow-list: the one tolerated attribute (mirrors
-// `flex_linker::REPORT_ALLOW_LIST`; Structural ignores exactly
+// `ash_linker::REPORT_ALLOW_LIST`; Structural ignores exactly
 // this). Any new tolerated attribute needs a doc-note here AND in
 // the `REPORT_ALLOW_LIST` entry — never silent.
 const ALLOW_LISTED_ATTRS: &[&str] = &["optimizedsize"];

@@ -1,12 +1,12 @@
 //! Unit tests for the SVG `fe*` filter loud gate
-//! (`flex_media::svg`).
+//! (`ash_media::svg`).
 //!
 //! Java rasterizes a filtered subtree to a bitmap-fill shape
 //! (probed exit 0 in a scratch probe dir). The port
 //! has no subtree rasterizer, so emission fails loudly naming the
 //! missing rule instead of silently emitting unfiltered vectors
 //! (the pre-gate behavior).
-use flex_media::svg::*;
+use ash_media::svg::*;
 
 const FILTERED: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
   <defs><filter id="b"><feGaussianBlur stdDeviation="3"/></filter></defs>

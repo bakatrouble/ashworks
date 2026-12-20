@@ -10,8 +10,8 @@
 //! `XMLNode.java:48-85`, `PrimitiveNode.java:52-75`,
 //! `EventHandler.java:60-95`, `NamedInitializer.java:48-75`).
 
-use flex_mxml::r#gen::{is_assignable_to, is_subclass_of, is_valid_identifier};
-use flex_mxml::{Document, GenOptions, Node, PrimitiveKind, generate, parse};
+use ash_mxml::r#gen::{is_assignable_to, is_subclass_of, is_valid_identifier};
+use ash_mxml::{Document, GenOptions, Node, PrimitiveKind, generate, parse};
 
 const SPARK: &str = "xmlns:s=\"library://ns.adobe.com/flex/spark\"";
 const FX: &str = "xmlns:fx=\"http://ns.adobe.com/mxml/2009\"";

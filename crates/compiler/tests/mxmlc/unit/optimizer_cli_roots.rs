@@ -6,23 +6,23 @@
 
 use std::collections::HashSet;
 
-use flex_compiler::mxmlc::movie::link::{link_movie, link_movie_reported};
+use ash_compiler::mxmlc::movie::link::{link_movie, link_movie_reported};
 
 use super::optimizer_cli::{assert_all_verify, dead_inputs, doabcs};
 
 /// Class local names defined in one ABC payload (test helper,
 /// mirrors the abc-crate tree-shaking tests).
 fn class_locals(bytes: &[u8]) -> Vec<String> {
-    let abc = abc_core::structured::decode_abc(bytes).expect("structured");
+    let abc = ash_abc_core::structured::decode_abc(bytes).expect("structured");
     abc.instances
         .iter()
         .map(|i| {
             let mn = &abc.pool.multinames[i.name as usize];
             let name_idx = match mn {
-                abc_core::constant_pool::Multiname::QName { name, .. }
-                | abc_core::constant_pool::Multiname::QNameA { name, .. }
-                | abc_core::constant_pool::Multiname::Multiname { name, .. }
-                | abc_core::constant_pool::Multiname::MultinameA { name, .. } => *name,
+                ash_abc_core::constant_pool::Multiname::QName { name, .. }
+                | ash_abc_core::constant_pool::Multiname::QNameA { name, .. }
+                | ash_abc_core::constant_pool::Multiname::Multiname { name, .. }
+                | ash_abc_core::constant_pool::Multiname::MultinameA { name, .. } => *name,
                 other => panic!("unexpected class multiname {other:?}"),
             };
             String::from_utf8_lossy(&abc.pool.strings[name_idx as usize]).into_owned()
@@ -51,8 +51,8 @@ public function hello():String { return \"hi\"; }\n\
 }\n";
 
 pub(crate) fn emit_abc(src: &str) -> Vec<u8> {
-    let prog = asc_parser::parser::parse(src).expect("fixture must parse");
-    let mut em = abc_emit::Emitter::new();
+    let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
+    let mut em = ash_abc_emit::Emitter::new();
     em.set_omit_trace(false);
     em.emit_program(&prog).expect("fixture must emit");
     em.finish()
@@ -72,8 +72,8 @@ public function ShakeUnused() { trace(\"UNUSED-RAN\"); }\n\
 }\n\
 }\n";
 
-pub(crate) fn shake_config() -> abc_core::OptimizeConfig {
-    abc_core::OptimizeConfig::only(abc_core::OptimizePass::TreeShaking)
+pub(crate) fn shake_config() -> ash_abc_core::OptimizeConfig {
+    ash_abc_core::OptimizeConfig::only(ash_abc_core::OptimizePass::TreeShaking)
 }
 
 /// Stage 5b link-level positive: single-frame movie, one unit
@@ -84,14 +84,14 @@ pub(crate) fn shake_config() -> abc_core::OptimizeConfig {
 /// emitted SWF verifies with the document `SymbolClass` intact.
 #[test]
 fn link_tree_shaking_removes_under_swf_roots() {
-    let units = vec![flex_linker::LinkUnit::new(
+    let units = vec![ash_linker::LinkUnit::new(
         "ShakeDoc.as",
         &["ShakeDoc"],
         emit_abc(LINK_SHAKE_SRC),
         true,
     )];
     let reachable: HashSet<String> = units.iter().map(|u| u.name.clone()).collect();
-    let bootstrap = flex_linker::FlexBootstrap::single_frame("ShakeDoc");
+    let bootstrap = ash_linker::FlexBootstrap::single_frame("ShakeDoc");
     let (on, reports) = link_movie_reported(dead_inputs(
         &units,
         &bootstrap,
@@ -106,7 +106,8 @@ fn link_tree_shaking_removes_under_swf_roots() {
     );
     assert!(
         reports.iter().any(|r| {
-            r.tree_shaking_roots == abc_core::TreeShakeRoots::Closed(vec!["ShakeDoc".to_string()])
+            r.tree_shaking_roots
+                == ash_abc_core::TreeShakeRoots::Closed(vec!["ShakeDoc".to_string()])
         }),
         "expected Closed([ShakeDoc]) supply: {reports:?}"
     );
@@ -151,7 +152,7 @@ fn link_tree_shaking_removes_under_swf_roots() {
     // Idempotence at the movie level: re-linking the shaken ABC
     // under the same bootstrap removes nothing more.
     let shaken_abcs = doabcs(&on);
-    let units2 = vec![flex_linker::LinkUnit::new(
+    let units2 = vec![ash_linker::LinkUnit::new(
         "ShakeDoc.as",
         &["ShakeDoc"],
         shaken_abcs[0].clone(),
@@ -187,14 +188,14 @@ public class HazUnused extends Sprite {\n\
 public function HazUnused() {}\n\
 }\n\
 }\n";
-    let units = vec![flex_linker::LinkUnit::new(
+    let units = vec![ash_linker::LinkUnit::new(
         "HazDoc.as",
         &["HazDoc"],
         emit_abc(src),
         true,
     )];
     let reachable: HashSet<String> = units.iter().map(|u| u.name.clone()).collect();
-    let bootstrap = flex_linker::FlexBootstrap::single_frame("HazDoc");
+    let bootstrap = ash_linker::FlexBootstrap::single_frame("HazDoc");
     let (on, reports) = link_movie_reported(dead_inputs(
         &units,
         &bootstrap,
@@ -209,7 +210,7 @@ public function HazUnused() {}\n\
     );
     assert!(
         reports.iter().any(|r| {
-            r.tree_shaking_roots == abc_core::TreeShakeRoots::Closed(vec!["HazDoc".to_string()])
+            r.tree_shaking_roots == ash_abc_core::TreeShakeRoots::Closed(vec!["HazDoc".to_string()])
         }),
         "roots were passed: {reports:?}"
     );
@@ -235,14 +236,14 @@ public function HazUnused() {}\n\
 /// not-closed reason on every unit and removes nothing.
 #[test]
 fn link_tree_shaking_loader_shape_blocks() {
-    let units = vec![flex_linker::LinkUnit::new(
+    let units = vec![ash_linker::LinkUnit::new(
         "ShakeDoc.as",
         &["ShakeDoc"],
         emit_abc(LINK_SHAKE_SRC),
         true,
     )];
     let reachable: HashSet<String> = units.iter().map(|u| u.name.clone()).collect();
-    let bootstrap = flex_linker::FlexBootstrap::preloaded("ShakeDoc", "ShakeLoader");
+    let bootstrap = ash_linker::FlexBootstrap::preloaded("ShakeDoc", "ShakeLoader");
     let (on, reports) = link_movie_reported(dead_inputs(
         &units,
         &bootstrap,
@@ -259,8 +260,8 @@ fn link_tree_shaking_loader_shape_blocks() {
         !reports.is_empty()
             && reports.iter().all(|r| {
                 r.tree_shaking_roots
-                    == abc_core::TreeShakeRoots::NotClosed(
-                        abc_core::optimizer::reach::SKIP_NOT_CLOSED_LOADER,
+                    == ash_abc_core::TreeShakeRoots::NotClosed(
+                        ash_abc_core::optimizer::reach::SKIP_NOT_CLOSED_LOADER,
                     )
             }),
         "expected NotClosed(loader) on every unit: {reports:?}"
@@ -292,8 +293,8 @@ public function ShakeUnused() { trace(\"UNUSED-RAN\"); }\n\
 }\n\
 }\n";
     let units = vec![
-        flex_linker::LinkUnit::new("ShakeDoc.as", &["ShakeDoc"], emit_abc(doc_src), true),
-        flex_linker::LinkUnit::new(
+        ash_linker::LinkUnit::new("ShakeDoc.as", &["ShakeDoc"], emit_abc(doc_src), true),
+        ash_linker::LinkUnit::new(
             "ShakeUnused.as",
             &["ShakeUnused"],
             emit_abc(unused_src),
@@ -301,7 +302,7 @@ public function ShakeUnused() { trace(\"UNUSED-RAN\"); }\n\
         ),
     ];
     let reachable: HashSet<String> = units.iter().map(|u| u.name.clone()).collect();
-    let bootstrap = flex_linker::FlexBootstrap::single_frame("ShakeDoc");
+    let bootstrap = ash_linker::FlexBootstrap::single_frame("ShakeDoc");
     let mut inputs = dead_inputs(&units, &bootstrap, &reachable, Some(shake_config()));
     inputs.debug = true;
     let (on, reports) = link_movie_reported(inputs).expect("link unmerged");
@@ -313,8 +314,8 @@ public function ShakeUnused() { trace(\"UNUSED-RAN\"); }\n\
     assert!(
         reports.iter().all(|r| {
             r.tree_shaking_roots
-                == abc_core::TreeShakeRoots::NotClosed(
-                    abc_core::optimizer::reach::SKIP_NOT_CLOSED_MULTI_UNIT,
+                == ash_abc_core::TreeShakeRoots::NotClosed(
+                    ash_abc_core::optimizer::reach::SKIP_NOT_CLOSED_MULTI_UNIT,
                 )
         }),
         "expected NotClosed(multi-unit) everywhere: {reports:?}"

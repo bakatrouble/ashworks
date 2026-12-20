@@ -9,7 +9,7 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 
-use flex_swc::{LIBRARY_SWF, SwcArchive, library_script_payloads};
+use ash_swc::{LIBRARY_SWF, SwcArchive, library_script_payloads};
 
 use super::Unit;
 use super::bundle_props;
@@ -152,7 +152,7 @@ pub(super) fn dependency_units(args: &CompcArgs, config: &Config) -> Vec<Unit> {
     if lib_dirs.is_empty() {
         return Vec::new();
     }
-    let Ok(libpath) = flex_resolve::SwcLibpath::load_flat(&lib_dirs) else {
+    let Ok(libpath) = ash_resolve::SwcLibpath::load_flat(&lib_dirs) else {
         return Vec::new();
     };
     let mut queue: VecDeque<String> = VecDeque::new();

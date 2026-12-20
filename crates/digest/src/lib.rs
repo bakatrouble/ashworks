@@ -26,12 +26,12 @@ use std::path::{Path, PathBuf};
 
 use crate::config::{Buffer, ConfigError, DigestConfig};
 use crate::help::{DIGEST_START_MESSAGE, HELP_SUFFIX, VERSION_LINE};
-use flex_cli_kit::flags::help_keywords;
-use flex_cli_kit::report::Reporter;
-use flex_cli_kit::text_io::{absolute_path, io_strerror};
-use flex_cli_kit::{ExitCode, Invocation};
-use flex_swc::write::export::{ExportArchive, ExportError};
-use flex_swc::{
+use ash_cli_kit::flags::help_keywords;
+use ash_cli_kit::report::Reporter;
+use ash_cli_kit::text_io::{absolute_path, io_strerror};
+use ash_cli_kit::{ExitCode, Invocation};
+use ash_swc::write::export::{ExportArchive, ExportError};
+use ash_swc::{
     Digest, SwcArchive, compute_sha256_hex, is_newer_lib_version, parse_catalog_ordered,
     persist_export, render_export_catalog, set_library_digest,
 };
@@ -79,7 +79,7 @@ fn config_error_exit(e: &ConfigError, rep: &mut Reporter<'_>) -> ExitCode {
 struct LoadedSwc {
     /// Canonical location (the `OutputMessage` text).
     location: String,
-    catalog: flex_swc::OrderedCatalog,
+    catalog: ash_swc::OrderedCatalog,
     archive: ExportArchive,
 }
 
@@ -223,7 +223,7 @@ fn resolve_group(swc_path: &str) -> Result<Vec<Target>, LoadFailure> {
     if !path.exists() {
         return Err(LoadFailure::Silent);
     }
-    let catalog_inside = path.join(flex_swc::CATALOG_XML);
+    let catalog_inside = path.join(ash_swc::CATALOG_XML);
     if !path.is_dir() || catalog_inside.exists() {
         let kind = if path.is_dir() {
             TargetKind::Exploded
@@ -281,11 +281,11 @@ fn load_swc(target: &Target, err: &mut dyn std::io::Write) -> Result<LoadedSwc, 
             let opened = SwcArchive::open(&canonical).map_err(|e| not_loaded(e.to_string()))?;
             let text = catalog_text_of(&opened).map_err(not_loaded)?;
             let text = String::from_utf8(text)
-                .map_err(|e| not_loaded(flex_swc::ArchiveError::CatalogNotUtf8(e).to_string()))?;
+                .map_err(|e| not_loaded(ash_swc::ArchiveError::CatalogNotUtf8(e).to_string()))?;
             (text, ExportArchive::from_archive(&opened))
         }
         TargetKind::Exploded => {
-            let catalog_path = canonical.join(flex_swc::CATALOG_XML);
+            let catalog_path = canonical.join(ash_swc::CATALOG_XML);
             let bytes = std::fs::read(&catalog_path).map_err(|e| {
                 not_loaded(format!(
                     "{} ({})",
@@ -321,7 +321,7 @@ fn catalog_text_of(archive: &SwcArchive) -> Result<Vec<u8>, String> {
     archive
         .catalog_bytes()
         .map(<[u8]>::to_vec)
-        .ok_or_else(|| flex_swc::ArchiveError::CatalogMissing.to_string())
+        .ok_or_else(|| ash_swc::ArchiveError::CatalogMissing.to_string())
 }
 
 /// Program name used in the help suffix (the Java `PROGRAM_NAME`).

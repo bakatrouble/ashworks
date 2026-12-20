@@ -2,14 +2,14 @@
 //! FXG, i18n (resource bundles), SWC passthrough, and the XFL
 //! adapter. The ASC/MXML/CSS language adapters and their
 //! shared generated-code helpers moved to `flex-as3`
-//! (`flex_as3::adapters`); the shared generate tail lives in
-//! `flex_as3::asc_lower`. Each adapter here is a
-//! [`flex_resolve::api::SubCompiler`] in the matching
-//! [`flex_resolve::CompilerSlot`].
+//! (`ash_as3::adapters`); the shared generate tail lives in
+//! `ash_as3::asc_lower`. Each adapter here is a
+//! [`ash_resolve::api::SubCompiler`] in the matching
+//! [`ash_resolve::CompilerSlot`].
 
-use flex_prelink::report;
-pub(crate) use flex_resolve::adapter_support::{ParseMemo, fail, file_stem, memo_text_key};
-pub(crate) use flex_resolve::sanitize_ident;
+use ash_prelink::report;
+pub(crate) use ash_resolve::adapter_support::{ParseMemo, fail, file_stem, memo_text_key};
+pub(crate) use ash_resolve::sanitize_ident;
 
 mod fxg;
 mod fxg_generate;

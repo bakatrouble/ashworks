@@ -4,10 +4,10 @@
 //! (`validate/checks.rs`: final messages, const SET slots, return
 //! signatures, accessor pairing).
 
-use asc_parser::parser::parse;
-use asc_semantics::semantics::validate::check_sources;
-use asc_semantics::semantics::{Resolution, Resolver, Severity};
-use asc_semantics::typed::{ClassView, MemberDetail, NamespaceView, SharedTables};
+use ash_asc_parser::parser::parse;
+use ash_asc_semantics::semantics::validate::check_sources;
+use ash_asc_semantics::semantics::{Resolution, Resolver, Severity};
+use ash_asc_semantics::typed::{ClassView, MemberDetail, NamespaceView, SharedTables};
 
 fn error_messages(resolution: &Resolution) -> Vec<String> {
     resolution

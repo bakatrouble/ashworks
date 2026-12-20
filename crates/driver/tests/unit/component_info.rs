@@ -7,9 +7,9 @@
 //! effects and percent-proxied `width`, and playerglobal's read-only
 //! `numChildren`.
 
-use flex_as3::adapters::MxmlAdapter;
-use flex_resolve::resolve::{AbcCache, AbcMemberTables, component_info};
-use flex_resolve::{CompilationUnit, Source, SubCompiler, SymbolTable, mime};
+use ash_as3::adapters::MxmlAdapter;
+use ash_resolve::resolve::{AbcCache, AbcMemberTables, component_info};
+use ash_resolve::{CompilationUnit, Source, SubCompiler, SymbolTable, mime};
 use std::collections::HashSet;
 
 fn flexlib() -> Option<String> {
@@ -50,7 +50,7 @@ fn seeded_symbols(flex: &str) -> SymbolTable {
     symbols
 }
 
-fn view(qname: &str) -> Option<flex_mxml::r#gen::ComponentInfo> {
+fn view(qname: &str) -> Option<ash_mxml::r#gen::ComponentInfo> {
     let flex = flexlib()?;
     let symbols = seeded_symbols(&flex);
     let cache = AbcCache::new();
@@ -122,7 +122,7 @@ fn layered_component_tags_collect_views() {
     let button = unit
         .mxml_components
         .iter()
-        .find(|(qname, _)| *qname == flex_ids::QName::parse_any("spark.components.Button"))
+        .find(|(qname, _)| *qname == ash_ids::QName::parse_any("spark.components.Button"))
         .unwrap_or_else(|| {
             panic!(
                 "layered Button view missing: {:?}",
@@ -245,7 +245,7 @@ fn sibling_source_class_folds_traits() {
 fn member_names_stay_strings_for_asc() {
     // The ASC `ClassCatalog` view over the same tables keeps working
     // (member-name projection for `bare_member_found`).
-    use asc_semantics::typed::ClassCatalog;
+    use ash_asc_semantics::typed::ClassCatalog;
     let Some(flex) = flexlib() else {
         eprintln!("SKIP member_names: no FLEX_HOME");
         return;

@@ -8,7 +8,7 @@
 
 use crate::format_config::{apply_format_config, load_format_config_file};
 use crate::{FormatOptions, format_mxml, format_source};
-use flex_lint::par_files::{
+use ash_lint::par_files::{
     CapturedOutput, collect, indexed_parallel, resolve_threads, serial_buffered,
 };
 use std::io::{Read, Write};

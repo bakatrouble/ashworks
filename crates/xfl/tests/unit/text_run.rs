@@ -6,7 +6,7 @@
 //! parser round-trips each declared attribute) and holds for any text run of
 //! this class, rather than being a copy of one fixture's output.
 
-use flex_xfl::{ElementKind, TextData, XflPackage};
+use ash_xfl::{ElementKind, TextData, XflPackage};
 
 use crate::xfl::{scratch, write_zip};
 
@@ -167,7 +167,7 @@ pub(super) fn tlf_element(
     object_attrs: &str,
     flow_attrs: &str,
     flow: &str,
-) -> flex_xfl::TimelineElement {
+) -> ash_xfl::TimelineElement {
     tlf_element_node(name, "", object_attrs, flow_attrs, flow)
 }
 
@@ -177,7 +177,7 @@ pub(super) fn tlf_element_node(
     object_attrs: &str,
     flow_attrs: &str,
     flow: &str,
-) -> flex_xfl::TimelineElement {
+) -> ash_xfl::TimelineElement {
     let doc = format!(
         r#"<?xml version="1.0" encoding="utf-8"?>
 <DOMDocument xmlns="http://ns.adobe.com/xfl/2008/">

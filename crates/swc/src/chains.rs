@@ -14,7 +14,7 @@
 //! [`dotted_super`] (single hop).
 //!
 //! Since both maps project from the shared
-//! [`abc_core::catalog::ClassCatalog`].
+//! [`ash_abc_core::catalog::ClassCatalog`].
 
 use std::collections::{HashMap, HashSet};
 use std::hash::BuildHasher;
@@ -51,7 +51,7 @@ pub fn superclass_map_from_library_swf(swf_bytes: &[u8]) -> HashMap<String, Stri
 
 #[must_use]
 pub fn superclass_map_from_catalog(
-    catalog: &abc_core::catalog::ClassCatalog,
+    catalog: &ash_abc_core::catalog::ClassCatalog,
 ) -> HashMap<String, String> {
     let mut map = HashMap::new();
     for class in catalog.classes() {
@@ -76,7 +76,9 @@ pub fn dynamic_classes_from_library_swf(swf_bytes: &[u8]) -> HashSet<String> {
 }
 
 #[must_use]
-pub fn dynamic_classes_from_catalog(catalog: &abc_core::catalog::ClassCatalog) -> HashSet<String> {
+pub fn dynamic_classes_from_catalog(
+    catalog: &ash_abc_core::catalog::ClassCatalog,
+) -> HashSet<String> {
     let mut set = HashSet::new();
     for class in catalog.classes() {
         if class.is_dynamic

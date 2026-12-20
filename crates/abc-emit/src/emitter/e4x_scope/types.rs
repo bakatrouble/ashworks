@@ -2,7 +2,7 @@
 
 use super::super::TRAIT_METHOD;
 use super::super::frame::Frame;
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 impl super::super::Emitter<'_> {
     /// Static type of a receiver expression, as far as the emitter can
@@ -119,7 +119,7 @@ impl super::super::Emitter<'_> {
         &self,
         fr: &Frame,
         callee: &A::Expr,
-        span: asc_parser::lexer::Span,
+        span: ash_asc_parser::lexer::Span,
     ) -> Option<A::TypeRef> {
         let simple = |base: &str| Some(A::TypeRef::simple(base.to_string(), span));
         // Typed-bound callee (a typed local/param value, never a
@@ -229,7 +229,7 @@ impl super::super::Emitter<'_> {
     fn bare_call_result_type(
         &self,
         name: &str,
-        span: asc_parser::lexer::Span,
+        span: ash_asc_parser::lexer::Span,
     ) -> Option<A::TypeRef> {
         if let Some(m) = self.own_member(name) {
             return (m.kind == TRAIT_METHOD).then(|| m.ret.clone()).flatten();
@@ -246,7 +246,7 @@ impl super::super::Emitter<'_> {
         fr: &Frame,
         base: &A::Expr,
         selector: &A::Selector,
-        span: asc_parser::lexer::Span,
+        span: ash_asc_parser::lexer::Span,
     ) -> Option<A::TypeRef> {
         let simple = |base: &str| Some(A::TypeRef::simple(base.to_string(), span));
         if matches!(base.kind, A::ExprKind::This)

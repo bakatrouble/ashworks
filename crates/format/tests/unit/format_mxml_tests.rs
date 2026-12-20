@@ -2,7 +2,7 @@
 //! verbatim fragments (comments/CDATA/PIs/prolog/Script), and
 //! adopted-style normalizations (attr quotes, entity spelling).
 
-use flex_format::{FormatOptions, format_mxml};
+use ash_format::{FormatOptions, format_mxml};
 
 fn fmt(src: &str) -> String {
     format_mxml(src, &FormatOptions::default()).unwrap()
@@ -157,7 +157,7 @@ fn script_formatting_honors_format_options() {
     // inside Scripts (IGNORE preserves missing semis).
     let src = "<fx:Application xmlns:fx=\"urn:fx\"><fx:Script><![CDATA[private function go():void{\nx=1\n}]]></fx:Script></fx:Application>\n";
     let ignore = FormatOptions {
-        semicolons: flex_format::Semicolons::Ignore,
+        semicolons: ash_format::Semicolons::Ignore,
         ..FormatOptions::default()
     };
     let out = format_mxml(src, &ignore).unwrap();

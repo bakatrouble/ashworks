@@ -6,7 +6,7 @@ use super::types::{
     AssetError, AssetKind, EmbedAsset, LinkConfig, LinkError, LinkUnit, PostLink,
     format_symbol_class_name,
 };
-use flex_media::{make_sound, to_swf_font};
+use ash_media::{make_sound, to_swf_font};
 use std::collections::HashSet;
 
 /// Stub link: units + config (+ optional SWC group/`EmbedAsset`s) →
@@ -15,7 +15,7 @@ use std::collections::HashSet;
 pub fn link_with_assets<S: std::hash::BuildHasher>(
     units: &[LinkUnit],
     config: &LinkConfig,
-    swc: Option<&flex_swc::SwcGroup>,
+    swc: Option<&ash_swc::SwcGroup>,
     externs: &HashSet<String, S>,
     post_link: Option<&dyn PostLink>,
     assets: &[EmbedAsset],
@@ -31,7 +31,7 @@ pub fn link_with_framework<S: std::hash::BuildHasher>(
     units: &[LinkUnit],
     framework: &[crate::FrameworkScript],
     config: &LinkConfig,
-    swc: Option<&flex_swc::SwcGroup>,
+    swc: Option<&ash_swc::SwcGroup>,
     externs: &HashSet<String, S>,
     post_link: Option<&dyn PostLink>,
     assets: &[EmbedAsset],
@@ -87,7 +87,7 @@ pub(super) struct EmitSinks<'x, 'a> {
     reason = "font tag plumbing plus the optional precomputed glyph conversion (slice 24)"
 )]
 fn emit_font2_tags<'a>(
-    set: &'a flex_media::FontGlyphSet,
+    set: &'a ash_media::FontGlyphSet,
     version: u8,
     copyright: &'a str,
     name_index: usize,

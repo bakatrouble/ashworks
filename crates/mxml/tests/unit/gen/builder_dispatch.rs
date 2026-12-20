@@ -5,7 +5,7 @@
 //! dispatch errors. Public API only, synthetic inputs.
 
 use super::builder_stub::{StubModel, code, doc, messages, opts};
-use flex_mxml::{generate, parse};
+use ash_mxml::{generate, parse};
 
 #[test]
 fn at_clear_on_property_rejected() {
@@ -207,7 +207,7 @@ fn scoped_2006_syntax_rejected() {
     )
     .unwrap();
     let msgs = match generate(&doc, &opts(StubModel::plain(), "Dispatch")) {
-        Err(flex_mxml::r#gen::GenError::Validation { errors }) => {
+        Err(ash_mxml::r#gen::GenError::Validation { errors }) => {
             errors.into_iter().map(|e| e.message).collect::<Vec<_>>()
         }
         other => panic!("expected validation errors, got {other:?}"),

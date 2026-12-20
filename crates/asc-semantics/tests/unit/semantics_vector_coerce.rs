@@ -12,8 +12,8 @@
 //! silent. `Vector.<T>.sort` requires exactly one argument;
 //! bare-`Vector`/`*` receivers stay dynamic.
 
-use asc_parser::parser::parse;
-use asc_semantics::semantics::{Resolution, Resolver, Severity};
+use ash_asc_parser::parser::parse;
+use ash_asc_semantics::semantics::{Resolution, Resolver, Severity};
 
 fn resolve_one(src: &str) -> Resolution {
     let program = parse(src).expect("fixture parses");

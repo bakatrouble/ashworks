@@ -3,10 +3,10 @@
 //! (`Parser.java:3519`, `:4193`, `:3476-3493`); non-signature starts
 //! route through the class-body directive machinery. Vecs probed vs `mxmlc`.
 
-use asc_parser::ast::{InterfaceMember, Stmt, StmtKind};
+use ash_asc_parser::ast::{InterfaceMember, Stmt, StmtKind};
 // Handwritten-parser oracle: these cases pin the reference recovery
 // cascades not yet ported to the Chumsky default.
-use asc_parser::parser::{parse, parse_all};
+use ash_asc_parser::parser::{parse, parse_all};
 
 /// `parse_all` diagnostics as `"line:col message"` strings.
 fn errs(src: &str) -> Vec<String> {
@@ -33,7 +33,7 @@ fn iface_members(src: &str) -> Vec<InterfaceMember> {
     let prog = parse_all(src).expect("must parse");
     for pkg in &prog.packages {
         for item in &pkg.items {
-            if let asc_parser::ast::PackageItem::Stmt(s) = item
+            if let ash_asc_parser::ast::PackageItem::Stmt(s) = item
                 && let StmtKind::Interface(def) = &s.kind
             {
                 return def.members.clone();

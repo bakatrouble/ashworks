@@ -8,8 +8,8 @@ use super::core::{Resolver, Use, UseKind};
 use super::super_context::SuperPos;
 use super::symbols::{BindingKind, Diagnostic, ScopeId, Severity};
 use super::util::after_dot;
-use asc_parser::ast::{Expr, ExprKind, SelectorKind, UnOp};
-use asc_parser::diag::AscCode;
+use ash_asc_parser::ast::{Expr, ExprKind, SelectorKind, UnOp};
+use ash_asc_parser::diag::AscCode;
 
 impl CollectVisitor<'_> {
     /// Assignment targets: sloppy-mode globals bind in the file scope.

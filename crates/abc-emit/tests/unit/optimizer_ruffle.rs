@@ -14,13 +14,13 @@
 //! for the Xvfb recipe). Without the gate (or without the binary)
 //! it returns immediately.
 
-use abc_core::optimizer::file::{optimize_abc, optimize_abc_with, optimize_abc_with_roots};
-use abc_emit::Emitter;
+use ash_abc_core::optimizer::file::{optimize_abc, optimize_abc_with, optimize_abc_with_roots};
+use ash_abc_emit::Emitter;
 
 use super::ruffle_harness::{ruffle_bin, run_ruffle_bounded};
 
 fn emit_no_omit(src: &str) -> Vec<u8> {
-    let prog = asc_parser::parser::parse(src).expect("fixture must parse");
+    let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
     let mut em = Emitter::new();
     em.set_omit_trace(false);
     em.emit_program(&prog).expect("fixture must emit");
@@ -221,13 +221,13 @@ fn ruffle_differential_tree_shaking() {
     }
     let off = emit_no_omit(TREESHAKE_SRC);
     let roots = vec!["Doc3".to_string()];
-    let sel = abc_core::PassSelection::only(abc_core::OptimizePass::TreeShaking);
+    let sel = ash_abc_core::PassSelection::only(ash_abc_core::OptimizePass::TreeShaking);
     let (on, stats) = optimize_abc_with_roots(&off, sel, Some(&roots)).expect("tree shake");
     assert!(
         stats.classes_removed >= 1,
         "expected Unused3 removal: {stats:?}"
     );
-    let verified = abc_core::verify_abc(&on).expect("decodes");
+    let verified = ash_abc_core::verify_abc(&on).expect("decodes");
     assert!(verified.is_ok(), "failures: {:?}", verified.failures);
     let expected = vec!["start".to_string(), "used".into(), "end".into()];
     let off_traces = run_ruffle(&wrap_swf(&off, "Doc3"), "shake-off");
@@ -255,8 +255,8 @@ fn ruffle_differential_pool_cleanup() {
         return;
     }
     let off = emit_no_omit(DOC_SRC);
-    let sel = abc_core::PassSelection::only(abc_core::OptimizePass::DeadCode)
-        .with(abc_core::OptimizePass::PoolCleanup);
+    let sel = ash_abc_core::PassSelection::only(ash_abc_core::OptimizePass::DeadCode)
+        .with(ash_abc_core::OptimizePass::PoolCleanup);
     let (on, stats) = optimize_abc_with(&off, sel).expect("optimize doc");
     assert!(
         stats.dead_removed > 0,
@@ -266,7 +266,7 @@ fn ruffle_differential_pool_cleanup() {
         stats.pool_entries_removed > 0,
         "expected pool cleanup to fire: {stats:?}"
     );
-    let verified = abc_core::verify_abc(&on).expect("decodes");
+    let verified = ash_abc_core::verify_abc(&on).expect("decodes");
     assert!(verified.is_ok(), "failures: {:?}", verified.failures);
     let expected = vec!["start".to_string(), "3".into(), "h".into(), "end".into()];
     let off_traces = run_ruffle(&wrap_swf(&off, "Doc"), "pool-off");
@@ -310,14 +310,14 @@ fn ruffle_differential_pure_pop() {
         return;
     }
     let off = emit_no_omit(PUREPOP_SRC);
-    let sel = abc_core::PassSelection::only(abc_core::OptimizePass::PurePop);
+    let sel = ash_abc_core::PassSelection::only(ash_abc_core::OptimizePass::PurePop);
     let (on, stats) = optimize_abc_with(&off, sel).expect("pure-pop optimize");
     assert!(
         stats.pure_pops_removed > 0,
         "expected pure-pop pairs removed: {stats:?}"
     );
     assert_eq!(stats.dead_removed, 0, "pure-pop only: {stats:?}");
-    let verified = abc_core::verify_abc(&on).expect("decodes");
+    let verified = ash_abc_core::verify_abc(&on).expect("decodes");
     assert!(verified.is_ok(), "failures: {:?}", verified.failures);
     let expected = vec!["start".to_string(), "3".into(), "end".into()];
     let off_traces = run_ruffle(&wrap_swf(&off, "Doc4"), "purepop-off");
@@ -373,15 +373,15 @@ fn ruffle_differential_const_passes() {
         return;
     }
     let off = emit_no_omit(CONST_SRC);
-    let sel = abc_core::PassSelection::only(abc_core::OptimizePass::ConstFold)
-        .with(abc_core::OptimizePass::ConstBranch);
+    let sel = ash_abc_core::PassSelection::only(ash_abc_core::OptimizePass::ConstFold)
+        .with(ash_abc_core::OptimizePass::ConstBranch);
     let (on, stats) = optimize_abc_with(&off, sel).expect("const optimize");
     assert!(stats.const_folds > 0, "expected literal folds: {stats:?}");
     assert!(
         stats.const_branches > 0,
         "expected literal branches simplified: {stats:?}"
     );
-    let verified = abc_core::verify_abc(&on).expect("decodes");
+    let verified = ash_abc_core::verify_abc(&on).expect("decodes");
     assert!(verified.is_ok(), "failures: {:?}", verified.failures);
     // Note: `a + 1` traces the double 2147483648 (no convert_i on
     // the trace argument), same as the literal overflow shape.

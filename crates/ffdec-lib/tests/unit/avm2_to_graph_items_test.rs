@@ -29,8 +29,8 @@ fn straight_code() -> Avm2Code {
     code
 }
 
-fn body() -> Rc<abc_core::structured::MethodBody> {
-    Rc::new(abc_core::structured::MethodBody {
+fn body() -> Rc<ash_abc_core::structured::MethodBody> {
+    Rc::new(ash_abc_core::structured::MethodBody {
         method: 0,
         max_stack: 1,
         max_locals: 2,
@@ -94,7 +94,7 @@ fn to_graph_target_items_with_init_traits_no_match() {
     // Slot trait (tag 0) named by multiname 1 with no
     // ABC constant value: promotion loop breaks on the
     // first non-property item (instance initializer).
-    let traits = vec![abc_core::structured::Trait {
+    let traits = vec![ash_abc_core::structured::Trait {
         name: 1,
         kind: 0,
         slot_or_disp: 1,

@@ -6,7 +6,7 @@
 
 #![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
-use flex_mxml::{GenOptions, generate, parse};
+use ash_mxml::{GenOptions, generate, parse};
 
 fn generate_main(source: &str) -> String {
     let doc = parse(source).unwrap();

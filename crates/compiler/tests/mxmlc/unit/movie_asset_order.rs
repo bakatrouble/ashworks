@@ -13,7 +13,7 @@
 use super::movie_assets::{
     asset_flexlib, export_assets, framework_with, link_inputs_with, reachable_of, swf_tag, tiny_swf,
 };
-use flex_compiler::mxmlc::movie::link::link_movie;
+use ash_compiler::mxmlc::movie::link::link_movie;
 
 const CURSOR_SYMBOLS: [&str; 5] = [
     "mx.skins.cursor.BusyCursor",
@@ -69,49 +69,49 @@ fn staged_assets_export_in_recorded_walker_order() {
         .replace('\\', "/");
     let embed_classes: Vec<String> = CURSOR_SYMBOLS
         .iter()
-        .map(|symbol| flex_linker::cursor_embed_class_name(symbol, &resolved))
+        .map(|symbol| ash_linker::cursor_embed_class_name(symbol, &resolved))
         .collect();
 
-    let mut root = flex_linker::LinkUnit::new(
+    let mut root = ash_linker::LinkUnit::new(
         "Test.mxml",
         &["Test"],
-        flex_linker::minimal_abc_bytes(),
+        ash_linker::minimal_abc_bytes(),
         true,
     );
     root.extra_classes = vec!["_Test_Styles".to_string()];
-    root.references = vec![flex_ids::QName::parse_any("_Test_Styles")];
-    let mut styles = flex_linker::LinkUnit::new(
+    root.references = vec![ash_ids::QName::parse_any("_Test_Styles")];
+    let mut styles = ash_linker::LinkUnit::new(
         "_Test_Styles.as",
         &["_Test_Styles"],
-        flex_linker::minimal_abc_bytes(),
+        ash_linker::minimal_abc_bytes(),
         false,
     );
     // 46 fillers + 5 embed classes + 2 shader classes + the carrier:
     // 54 dependency names, mirroring the `_HelloWorld_Styles` shape.
     styles.references = (0..46)
-        .map(|i| flex_ids::QName::parse_any(&format!("dep{i}")))
+        .map(|i| ash_ids::QName::parse_any(&format!("dep{i}")))
         .collect();
     styles.references.extend(
         embed_classes
             .iter()
-            .map(|class| flex_ids::QName::parse_any(class)),
+            .map(|class| ash_ids::QName::parse_any(class)),
     );
-    styles.references.push(flex_ids::QName::parse_any(
+    styles.references.push(ash_ids::QName::parse_any(
         "mx.graphics.shaderClasses:LuminosityShader_ShaderClass",
     ));
-    styles.references.push(flex_ids::QName::parse_any(
+    styles.references.push(ash_ids::QName::parse_any(
         "mx.graphics.shaderClasses:LuminosityMaskShader_ShaderClass",
     ));
-    styles.references.push(flex_ids::QName::parse_any(CARRIER));
+    styles.references.push(ash_ids::QName::parse_any(CARRIER));
     let mut units = vec![root, styles];
     for class in &embed_classes {
-        let mut unit = flex_linker::LinkUnit::new(
+        let mut unit = ash_linker::LinkUnit::new(
             &format!("{class}.as"),
             &[class.as_str()],
-            flex_linker::minimal_abc_bytes(),
+            ash_linker::minimal_abc_bytes(),
             false,
         );
-        unit.inherits = vec![flex_ids::QName::parse_any("mx.core.SpriteAsset")];
+        unit.inherits = vec![ash_ids::QName::parse_any("mx.core.SpriteAsset")];
         units.push(unit);
     }
     let mut sprite_owned: Vec<String> = vec!["mx.core:SpriteAsset".to_string()];
@@ -131,8 +131,7 @@ fn staged_assets_export_in_recorded_walker_order() {
         ),
         framework_with(&dir, "assets.swc", &[CARRIER]),
     ];
-    let preloaded =
-        flex_linker::FlexBootstrap::preloaded("Test", "_Test_mx_managers_SystemManager");
+    let preloaded = ash_linker::FlexBootstrap::preloaded("Test", "_Test_mx_managers_SystemManager");
     let bytes = link_movie(link_inputs_with(
         &units,
         &preloaded,
@@ -147,18 +146,18 @@ fn staged_assets_export_in_recorded_walker_order() {
     let loader_seeds = vec!["_Test_mx_managers_SystemManager".to_string()];
     let app_seeds = vec!["Test".to_string(), "_Test_Styles".to_string()];
     let (loader_order, app_order) =
-        flex_linker::emission_order(&units, &framework, &loader_seeds, &app_seeds);
+        ash_linker::emission_order(&units, &framework, &loader_seeds, &app_seeds);
     assert!(loader_order.is_empty(), "loader seed resolves nowhere");
     let mut expected: Vec<String> = Vec::new();
     for node in &app_order {
         match node {
-            flex_linker::EmitNode::Unit(index) if *index >= 2 => {
+            ash_linker::EmitNode::Unit(index) if *index >= 2 => {
                 let symbol = CURSOR_SYMBOLS[index - 2];
                 expected.push(symbol.to_string());
             }
-            flex_linker::EmitNode::Framework(1) => expected.push(LUMINOSITY.to_string()),
-            flex_linker::EmitNode::Framework(2) => expected.push(MASK.to_string()),
-            flex_linker::EmitNode::Framework(3) => expected.push("__brokenImage".to_string()),
+            ash_linker::EmitNode::Framework(1) => expected.push(LUMINOSITY.to_string()),
+            ash_linker::EmitNode::Framework(2) => expected.push(MASK.to_string()),
+            ash_linker::EmitNode::Framework(3) => expected.push("__brokenImage".to_string()),
             _ => {}
         }
     }

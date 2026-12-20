@@ -6,7 +6,7 @@
 
 use std::cmp::Ordering;
 
-use flex_swc::{
+use ash_swc::{
     compare_versions, is_newer_lib_version, is_newer_lib_version_with_compare_major,
     parse_catalog_xml,
 };

@@ -3,7 +3,7 @@
 //!
 //! This is a pure AST enumeration — no resolver is built (unlike
 //! hover/definition/references): the document is parsed with
-//! `asc_parser::parser::parse_all`, and declarations are
+//! `ash_asc_parser::parser::parse_all`, and declarations are
 //! collected by a statement-level walk. Two result shapes exist
 //! (the caller picks from the client's
 //! `hierarchicalDocumentSymbolSupport` capability):
@@ -52,11 +52,11 @@
 //! same per-document collection: the flat form of every open
 //! `.as` document, filtered by query.
 
-use asc_parser::ast::{
+use ash_asc_parser::ast::{
     ClassDef, FunctionDef, InterfaceDef, InterfaceMember, PackageItem, Program, Stmt, StmtKind,
     VarBinding, VarDef,
 };
-use asc_parser::lexer::{Token, TokenKind};
+use ash_asc_parser::lexer::{Token, TokenKind};
 use serde_json::{Value, json};
 
 use crate::documents::{Document, DocumentKind, DocumentStore};
@@ -94,8 +94,8 @@ fn collect(doc: &Document, encoding: PositionEncoding) -> Option<Vec<Value>> {
     if doc.kind() != DocumentKind::ActionScript {
         return None;
     }
-    let program = asc_parser::parser::parse_all(&doc.text).ok()?;
-    let tokens = asc_parser::lexer::tokenize_all(&doc.text).0;
+    let program = ash_asc_parser::parser::parse_all(&doc.text).ok()?;
+    let tokens = ash_asc_parser::lexer::tokenize_all(&doc.text).0;
     Some(top_level(&program, &doc.text, &tokens, encoding))
 }
 
@@ -292,8 +292,8 @@ fn interface_symbol(
             .unwrap_or(selection.offset);
         // The parser records interface accessors as `get`/`set`
         // entries in the method attrs (see `parse_interface`).
-        let kind = if attrs.has_modifier(asc_parser::ast::Modifiers::GET)
-            || attrs.has_modifier(asc_parser::ast::Modifiers::SET)
+        let kind = if attrs.has_modifier(ash_asc_parser::ast::Modifiers::GET)
+            || attrs.has_modifier(ash_asc_parser::ast::Modifiers::SET)
         {
             7
         } else {

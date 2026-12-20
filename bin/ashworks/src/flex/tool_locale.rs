@@ -16,7 +16,7 @@
 //! in-process bundle compile wired to `flex-compiler`'s `compc`
 //! pipeline exactly as the legacy adapter wires it (its result
 //! is dropped by the reference tool; see
-//! `flex_copylocale::compile`), so copy logs, compile
+//! `ash_copylocale::compile`), so copy logs, compile
 //! diagnostics and exit codes (0 on every handled path, 1 only
 //! on the reference's uncaught-NPE shapes) are the legacy
 //! tool's own.
@@ -74,10 +74,10 @@ pub(crate) fn run(
         std::ffi::OsString::from(&args.dst_locale),
     ];
     let env = match &args.flexlib {
-        Some(flexlib) => flex_cli_kit::Env::default().with_var("FLEX_HOME", flexlib.clone()),
-        None => flex_cli_kit::Env::default(),
+        Some(flexlib) => ash_cli_kit::Env::default().with_var("FLEX_HOME", flexlib.clone()),
+        None => ash_cli_kit::Env::default(),
     };
-    let mut inv = flex_cli_kit::Invocation::with_env(os_args, &mut out, &mut err, env);
+    let mut inv = ash_cli_kit::Invocation::with_env(os_args, &mut out, &mut err, env);
     let (format, color) = diag.kit();
     inv.set_report_format(format, color);
     let mut compc =
@@ -85,9 +85,9 @@ pub(crate) fn run(
             // `CopyLocale.compileSWC` drops the compc result
             // (errors are only logged), exactly as the legacy
             // adapter does.
-            let _ = flex_compiler::compc::run(cargs, &mut IoFmt(cout), &mut IoFmt(cerr));
+            let _ = ash_compiler::compc::run(cargs, &mut IoFmt(cout), &mut IoFmt(cerr));
         };
-    let code = flex_copylocale::run(&mut inv, &mut compc);
+    let code = ash_copylocale::run(&mut inv, &mut compc);
     let _ = out.flush();
     let _ = err.flush();
     code.into()

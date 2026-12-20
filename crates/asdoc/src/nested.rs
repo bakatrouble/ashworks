@@ -5,8 +5,8 @@
 
 use std::collections::HashSet;
 
-use asc_parser::ast::{FunctionDef, Stmt, StmtKind};
-use asc_parser::visit::Visit;
+use ash_asc_parser::ast::{FunctionDef, Stmt, StmtKind};
+use ash_asc_parser::visit::Visit;
 
 use crate::body::{BodyWalker, walk_function_body};
 use crate::news::ExprScope;
@@ -67,7 +67,7 @@ pub(crate) fn walk_literal(
     src: &str,
     pkg: &str,
     imports: &[String],
-    fun: &asc_parser::ast::FunctionDef,
+    fun: &ash_asc_parser::ast::FunctionDef,
     ctx: NewCtx,
     scope: &ExprScope<'_>,
     surface: &mut Surface,

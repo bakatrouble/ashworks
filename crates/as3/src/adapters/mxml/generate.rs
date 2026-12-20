@@ -12,11 +12,15 @@ use super::deps_refresh;
 use super::parse;
 use super::renderer_units;
 use crate::asc_lower::{emit_prepared, prepare_finish};
-use flex_resolve::prepared::PreparedGenerate;
-use flex_resolve::{CompilationUnit, CompileError, Source, Stage, SymbolTable};
+use ash_resolve::prepared::PreparedGenerate;
+use ash_resolve::{CompilationUnit, CompileError, Source, Stage, SymbolTable};
 
 /// Prologue output: generated program, its text, debug remap.
-type PrologueOutput = (asc_parser::ast::Program, String, Option<Vec<Option<u32>>>);
+type PrologueOutput = (
+    ash_asc_parser::ast::Program,
+    String,
+    Option<Vec<Option<u32>>>,
+);
 
 impl MxmlAdapter {
     /// GenOptions + resolved-package-class sink setup.
@@ -27,10 +31,10 @@ impl MxmlAdapter {
         package: &str,
         class: &str,
     ) -> (
-        flex_mxml::r#gen::GenOptions,
+        ash_mxml::r#gen::GenOptions,
         std::sync::Arc<std::sync::Mutex<Vec<String>>>,
     ) {
-        let mut opts = flex_mxml::r#gen::GenOptions::new(package, class);
+        let mut opts = ash_mxml::r#gen::GenOptions::new(package, class);
         if let Some(base) = parse::absolute_source_path(source) {
             opts = opts.with_embed_base(&base);
         }
@@ -40,7 +44,7 @@ impl MxmlAdapter {
         let resolved: std::sync::Arc<std::sync::Mutex<Vec<String>>> = std::sync::Arc::default();
         if let Some(source_path) = self.source_path.clone() {
             let sink = std::sync::Arc::clone(&resolved);
-            opts = opts.with_package_classes(flex_mxml::r#gen::PackageClassCheck::new(
+            opts = opts.with_package_classes(ash_mxml::r#gen::PackageClassCheck::new(
                 move |qname: &str| {
                     let found = matches!(source_path.find_file(qname), Ok(Some(_)));
                     if found && let Ok(mut classes) = sink.lock() {
@@ -86,14 +90,14 @@ impl MxmlAdapter {
         // reports every sibling error instead of bailing on the first.
         let mut doc = (*self.parse_memoized(source, &text)?).clone();
         super::super::external_xml::substitute_model_sources(source, &mut doc);
-        let generated = match flex_mxml::r#gen::generate(&doc, &opts) {
+        let generated = match ash_mxml::r#gen::generate(&doc, &opts) {
             Ok(generated) => generated,
             Err(err) => return Err(parse::generate_error(source, &text, err)),
         };
         self.write_kept(&package, &class, &text, &opts, &generated.code);
         if let Ok(classes) = resolved.lock() {
             for class in classes.iter() {
-                unit.deps.add(flex_ids::QName::parse_any(class));
+                unit.deps.add(ash_ids::QName::parse_any(class));
             }
         }
         // The generated AS3 feeds the same ASC → ABC path: parse it and emit
@@ -148,8 +152,8 @@ impl MxmlAdapter {
             // The util is only string-referenced from the generated
             // code (`getDefinitionByName`); link it like the `[Frame]`
             // extra classes below so reachability keeps the unit.
-            unit.deps.add(flex_ids::QName::parse_any(
-                &flex_prelink::codegen::watcher_setup_class(&package, &class),
+            unit.deps.add(ash_ids::QName::parse_any(
+                &ash_prelink::codegen::watcher_setup_class(&package, &class),
             ));
         }
         super::record_generated_context(unit, &generated);
@@ -165,9 +169,9 @@ impl MxmlAdapter {
         // The MXML generate phase feeds ASC directly for ABC emission, so
         // scrape the generated source here as the ASC adapter does for plain
         // sources (`adapters/asc/mod.rs:150-161`).
-        for name in flex_prelink::codegen::scrape_resource_bundles(&generated.code) {
+        for name in ash_prelink::codegen::scrape_resource_bundles(&generated.code) {
             unit.assets
-                .add_resource_bundle(flex_ids::QName::from_parts("", &name));
+                .add_resource_bundle(ash_ids::QName::from_parts("", &name));
         }
         unit.record_frame_metadata(&generated.code);
         // Application roots (their generated `[Frame(extraClass=_X_FlexInit)]`
@@ -183,14 +187,14 @@ impl MxmlAdapter {
             .code
             .contains(&format!("[Frame(extraClass=\"_{root_class}_FlexInit\")]"))
         {
-            unit.deps.add(flex_ids::QName::parse_any(
-                &flex_prelink::codegen::styles_class(&root_class),
+            unit.deps.add(ash_ids::QName::parse_any(
+                &ash_prelink::codegen::styles_class(&root_class),
             ));
-            unit.defs.add_extra_class(flex_ids::QName::parse_any(
-                &flex_prelink::codegen::styles_class(&root_class),
+            unit.defs.add_extra_class(ash_ids::QName::parse_any(
+                &ash_prelink::codegen::styles_class(&root_class),
             ));
-            unit.deps.add(flex_ids::QName::parse_any(
-                &flex_prelink::codegen::flex_init_class(&root_class),
+            unit.deps.add(ash_ids::QName::parse_any(
+                &ash_prelink::codegen::flex_init_class(&root_class),
             ));
         }
         // Per-use refresh over the generated AS3 (see deps_refresh).
@@ -211,7 +215,7 @@ impl MxmlAdapter {
         // `AbstractBuilder.java:265` / `TextParser.java:447-451`: class-ref
         // style values import their class; keep the dep after the refresh.
         for class in &generated.class_refs {
-            unit.deps.add(flex_ids::QName::parse_any(class));
+            unit.deps.add(ash_ids::QName::parse_any(class));
         }
         renderer_units::record(unit, &generated, self.source_path.as_ref());
         let debug_line_map = self
@@ -224,8 +228,8 @@ impl MxmlAdapter {
     pub(super) fn emit_options(
         &self,
         debug_line_map: Option<Vec<Option<u32>>>,
-    ) -> flex_resolve::abc_emit::EmitOptions {
-        flex_resolve::abc_emit::EmitOptions {
+    ) -> ash_resolve::abc_emit::EmitOptions {
+        ash_resolve::abc_emit::EmitOptions {
             strict: self.strict,
             debug: self.debug,
             // `MetaDataEvaluator(debug, !optimize)`
@@ -258,7 +262,7 @@ impl MxmlAdapter {
         //  union: record-phase probes captured on this
         // (possibly worker) thread, transferred via the
         // prepared entry to `unit.parse_probes` at replay.
-        let session = flex_resolve::resolve::ProbeSession::start();
+        let session = ash_resolve::resolve::ProbeSession::start();
         let result = self.prepare_generate_inner(source, unit, symbols);
         let probes = session.finish();
         let mut prepared = result?;

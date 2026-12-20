@@ -1,4 +1,4 @@
-//! Integration-half compat probes through the public [`flex_compiler::mxmlc::cli::run`].
+//! Integration-half compat probes through the public [`ash_compiler::mxmlc::cli::run`].
 //!
 //! Reference bodies/exit codes measured against binary SDK 4.16.1
 //! (`PLAYERGLOBAL_HOME=$FLEX_HOME/frameworks/libs/player`, all exit 1):

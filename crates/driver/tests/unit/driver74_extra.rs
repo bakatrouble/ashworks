@@ -2,9 +2,9 @@
 //! and error surfacing (`CompilerAPI.java:4243-4260,:4346-4364`
 //! resolution, `:1640-1644` error check).
 
-use flex_driver::{Driver, NullBenchmark};
-use flex_prelink::prelink::DependencyPreLink;
-use flex_resolve::{
+use ash_driver::{Driver, NullBenchmark};
+use ash_prelink::prelink::DependencyPreLink;
+use ash_resolve::{
     CompilationUnit, CompileConfig, CompileError, CompilerSlot, NoPreLink, Source, SourcePath,
     SubCompiler, SymbolTable, mime,
 };
@@ -39,30 +39,30 @@ impl SubCompiler for FrameFake {
         _: &mut SymbolTable,
     ) -> Result<(), CompileError> {
         if unit.source_name == "Main.as" {
-            unit.defs.add_top_level(flex_ids::QName::parse_any("Main"));
+            unit.defs.add_top_level(ash_ids::QName::parse_any("Main"));
             if let Some(loader) = &self.loader {
                 unit.context.set("frame.loader_class", loader.clone());
             }
             for extra in &self.extras {
                 unit.defs
-                    .add_extra_class(flex_ids::QName::parse_any(&(extra.clone())));
+                    .add_extra_class(ash_ids::QName::parse_any(&(extra.clone())));
             }
             if let Some(handler) = &self.license_handler {
                 unit.assets
-                    .add_license_req("premium".to_string(), flex_ids::QName::parse_any(handler));
+                    .add_license_req("premium".to_string(), ash_ids::QName::parse_any(handler));
             }
             if let Some(main) = &self.mxml_class {
                 unit.context.set("mxml.class", main.clone());
             }
         } else if unit.source_name.ends_with("Loader.as") {
             unit.defs
-                .add_top_level(flex_ids::QName::parse_any("app.Loader"));
+                .add_top_level(ash_ids::QName::parse_any("app.Loader"));
         } else if unit.source_name.ends_with("LicenseHandler.as") {
             unit.defs
-                .add_top_level(flex_ids::QName::parse_any("missing.LicenseHandler"));
+                .add_top_level(ash_ids::QName::parse_any("missing.LicenseHandler"));
         } else {
             unit.defs
-                .add_top_level(flex_ids::QName::parse_any(&(unit.source_name.clone())));
+                .add_top_level(ash_ids::QName::parse_any(&(unit.source_name.clone())));
         }
         Ok(())
     }
@@ -94,9 +94,9 @@ impl SubCompiler for FrameFake {
 
 fn compile_with(
     fake: &FrameFake,
-    pre_link: &mut dyn flex_resolve::PreLink,
+    pre_link: &mut dyn ash_resolve::PreLink,
     symbols: &mut SymbolTable,
-) -> Result<flex_driver::LinkInput, CompileError> {
+) -> Result<ash_driver::LinkInput, CompileError> {
     let mut bench = NullBenchmark;
     let mut driver = Driver::new(CompileConfig::default(), vec![fake], &mut bench);
     driver.compile(

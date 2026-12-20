@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `AVM2DeobfuscatorPushFalseIfFalse.java`.
 
-use abc_core::structured::MethodBody;
+use ash_abc_core::structured::MethodBody;
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::instructions::avm2_instructions as op;

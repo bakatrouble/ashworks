@@ -4,9 +4,9 @@
 //! `parity_tests` oracle comparison).
 //! Copyright (c) 2025 Nathan Adams, Apache-2.0.
 
-use flex_as2::lexer::Lexer;
-use flex_as2::span::FileId;
-use flex_as2::tokens::{Keyword, Operator, QuoteKind, Token, TokenKind};
+use ash_as2::lexer::Lexer;
+use ash_as2::span::FileId;
+use ash_as2::tokens::{Keyword, Operator, QuoteKind, Token, TokenKind};
 
 const TEST_FILE_ID: FileId = FileId::new(0);
 

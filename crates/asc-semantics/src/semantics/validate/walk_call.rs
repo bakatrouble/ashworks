@@ -1,6 +1,6 @@
-use asc_parser::ast::{Expr, ExprKind, SelectorKind};
-use asc_parser::lexer::Span;
-use asc_parser::visit::Visit;
+use ash_asc_parser::ast::{Expr, ExprKind, SelectorKind};
+use ash_asc_parser::lexer::Span;
+use ash_asc_parser::visit::Visit;
 
 use super::builtin_call::imports_name;
 use super::tables::{ClassInfo, MethodSig, Tables, TopFunc, Vis, simple_name};
@@ -157,7 +157,7 @@ impl Walker<'_, '_> {
     }
 
     /// Property access against a statically-known receiver type.
-    pub(crate) fn check_access(&mut self, base: &Expr, selector: &asc_parser::ast::Selector) {
+    pub(crate) fn check_access(&mut self, base: &Expr, selector: &ash_asc_parser::ast::Selector) {
         if self.with_depth > 0 {
             return;
         }
@@ -281,7 +281,7 @@ impl Walker<'_, '_> {
 
     /// Walk computed/qualified selector sub-expressions (filters are
     /// dynamically scoped, like `with` bodies, and stay unchecked).
-    pub(crate) fn walk_selector(&mut self, selector: &asc_parser::ast::Selector) {
+    pub(crate) fn walk_selector(&mut self, selector: &ash_asc_parser::ast::Selector) {
         match &selector.kind {
             SelectorKind::Computed(e) => self.visit_expr(e),
             SelectorKind::Qualified(q) => {

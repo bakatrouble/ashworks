@@ -10,12 +10,12 @@ use super::xfl::{
 use super::xfl_filter::sprite_place_tags;
 use super::xfl_merge::{defined_shapes, plain_rect};
 
-fn outer_with_instance(inst: flex_xfl::TimelineElement) -> Vec<flex_xfl::SymbolItem> {
+fn outer_with_instance(inst: ash_xfl::TimelineElement) -> Vec<ash_xfl::SymbolItem> {
     let inner = symbol_with(
         "Inner",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
         )]),
     );
@@ -23,7 +23,7 @@ fn outer_with_instance(inst: flex_xfl::TimelineElement) -> Vec<flex_xfl::SymbolI
         "Outer",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(vec![inst], 0, None)],
         )]),
     );
@@ -34,11 +34,11 @@ fn outer_with_instance(inst: flex_xfl::TimelineElement) -> Vec<flex_xfl::SymbolI
 fn cached_symbol_instance_places_po3_cache_flag() {
     // cacheAsBitmap="true" -> PO3 HasCacheAsBitmap byte,
     // roundtripped through the swf writer/reader.
-    let mut inst = instance_element("Inner", flex_xfl::Matrix2d::default());
+    let mut inst = instance_element("Inner", ash_xfl::Matrix2d::default());
     inst.raw_attrs
         .insert("cacheAsBitmap".to_string(), "true".to_string());
     let symbols = outer_with_instance(inst);
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[1]).is_some());
     let places = sprite_place_tags(&lowerer);
     assert_eq!(places.len(), 1);
@@ -84,11 +84,11 @@ fn cached_symbol_instance_places_po3_cache_flag() {
 
 #[test]
 fn cache_as_bitmap_false_places_po2_without_flag() {
-    let mut inst = instance_element("Inner", flex_xfl::Matrix2d::default());
+    let mut inst = instance_element("Inner", ash_xfl::Matrix2d::default());
     inst.raw_attrs
         .insert("cacheAsBitmap".to_string(), "false".to_string());
     let symbols = outer_with_instance(inst);
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[1]).is_some());
     let places = sprite_place_tags(&lowerer);
     assert_eq!(places[0].version, 2);
@@ -111,10 +111,10 @@ fn cache_as_bitmap_unknown_value_and_unevidenced_loop_attrs_gate() {
         ("firstFrame", "banana"),
         ("firstFrame", "-1"),
     ] {
-        let mut inst = instance_element("Inner", flex_xfl::Matrix2d::default());
+        let mut inst = instance_element("Inner", ash_xfl::Matrix2d::default());
         inst.raw_attrs.insert(key.to_string(), value.to_string());
         let symbols = outer_with_instance(inst);
-        let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+        let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
         assert!(
             lowerer.symbol_sprite(&symbols[1]).is_none(),
             "{key}={value}"
@@ -128,10 +128,10 @@ fn graphic_loop_default_values_lower() {
     // loop="loop" (schema default, written routinely) and
     // firstFrame="0" lower as plain placements.
     for (key, value) in [("loop", "loop"), ("loopMode", "loop"), ("firstFrame", "0")] {
-        let mut inst = instance_element("Inner", flex_xfl::Matrix2d::default());
+        let mut inst = instance_element("Inner", ash_xfl::Matrix2d::default());
         inst.raw_attrs.insert(key.to_string(), value.to_string());
         let symbols = outer_with_instance(inst);
-        let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+        let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
         assert!(
             lowerer.symbol_sprite(&symbols[1]).is_some(),
             "{key}={value} must lower"
@@ -153,7 +153,7 @@ fn cached_shape_places_po3_and_blocks_merge() {
         "Cached",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(
                 vec![cached, shape_element(plain_rect("#00FF00"))],
                 0,
@@ -162,7 +162,7 @@ fn cached_shape_places_po3_and_blocks_merge() {
         )]),
     );
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     let id = lowerer.symbol_sprite(&symbols[0]).expect("sprite");
     let sprite = lowerer
         .defs()

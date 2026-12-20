@@ -1,7 +1,7 @@
 //! Parser member-form / type / span tests (was `parser.rs` unit tests, part 2).
 
-use asc_parser::ast::{Expr, ExprKind, Qualified, Selector, SelectorKind, Stmt, StmtKind};
-use asc_parser::parser::parse;
+use ash_asc_parser::ast::{Expr, ExprKind, Qualified, Selector, SelectorKind, Stmt, StmtKind};
+use ash_asc_parser::parser::parse;
 
 // ---------- new member-form / type / span tests ----------
 

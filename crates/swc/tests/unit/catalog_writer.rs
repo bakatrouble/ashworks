@@ -4,9 +4,9 @@
 //! catalog parses back to the same scripts, metadata, files and
 //! digests the reference `Swc.save`/`Swc.read` pair exchanges.
 
-use flex_swc::parse_catalog_xml;
-use flex_swc::types::dep_type;
-use flex_swc::write::{CatalogComponent, CatalogFile, CatalogInput, CatalogScript, render};
+use ash_swc::parse_catalog_xml;
+use ash_swc::types::dep_type;
+use ash_swc::write::{CatalogComponent, CatalogFile, CatalogInput, CatalogScript, render};
 
 fn script() -> CatalogScript {
     CatalogScript {

@@ -1,7 +1,7 @@
 //! Namespace and type-name resolution: pool namespaces, sets, multinames, imports.
 
-use abc_core::constant_pool::{C_PROTECTED_NS, Multiname};
-use asc_parser::ast as A;
+use ash_abc_core::constant_pool::{C_PROTECTED_NS, Multiname};
+use ash_asc_parser::ast as A;
 use std::collections::HashMap;
 use std::collections::HashSet;
 
@@ -349,7 +349,7 @@ pub(super) fn dotted_qname(
     pkg_uri: &str,
     same_file: &HashMap<String, Vec<String>>,
 ) -> String {
-    let head_owned = A::TypeRef::from_printed(base, asc_parser::lexer::Span::default()).head();
+    let head_owned = A::TypeRef::from_printed(base, ash_asc_parser::lexer::Span::default()).head();
     let head = head_owned.as_str();
     if head.contains(['.', ':']) {
         return head.replace(':', ".");

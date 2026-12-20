@@ -3,7 +3,7 @@
 //! Covers the link-name rules and the FlexInit / loader / styles /
 //! watcher / bundle-info / resource-module emitters: every output parses.
 
-use flex_prelink::codegen::{
+use ash_prelink::codegen::{
     EmbedAsset, FlexInitData, FrameInfo, LoaderData, LoaderKind, StylesData, WatcherData,
     emit_flex_init, emit_loader, emit_styles, emit_watcher_setup_util, factory_class,
     flex_init_class, flex_init_source, is_loader_root, keep_name, loader_class, mxml_root_local,
@@ -11,7 +11,7 @@ use flex_prelink::codegen::{
 };
 
 fn parses(code: &str) -> bool {
-    asc_parser::parser::parse(code).is_ok()
+    ash_asc_parser::parser::parse(code).is_ok()
 }
 
 #[test]
@@ -92,19 +92,19 @@ fn root_local_skips_prolog_and_comments() {
 /// plain `Application`-named view without it is not.
 #[test]
 fn loader_root_follows_frame_factory_metadata() {
-    let app = flex_mxml::r#gen::ComponentInfo {
+    let app = ash_mxml::r#gen::ComponentInfo {
         frame_factory_class: Some("mx.managers.SystemManager".to_string()),
         ..Default::default()
     };
     assert!(is_loader_root(Some(&app)));
 
-    let module = flex_mxml::r#gen::ComponentInfo {
+    let module = ash_mxml::r#gen::ComponentInfo {
         frame_factory_class: Some("mx.core.FlexModuleFactory".to_string()),
         ..Default::default()
     };
     assert!(is_loader_root(Some(&module)));
 
-    let plain = flex_mxml::r#gen::ComponentInfo::default();
+    let plain = ash_mxml::r#gen::ComponentInfo::default();
     assert!(!is_loader_root(Some(&plain)));
     assert!(!is_loader_root(None));
 }
@@ -144,7 +144,7 @@ fn flex_init_services_block_emission() {
         class=\"flex.messaging.endpoints.AMFEndpoint\"/></channel-definition></channels>\
         </services-config>";
     let services =
-        flex_prelink::codegen::services_block(content).expect("services document transforms");
+        ash_prelink::codegen::services_block(content).expect("services document transforms");
     assert_eq!(services.channels, vec!["mx.messaging.channels.AMFChannel"]);
     // Content membership, not layout: element/attribute order and
     // whitespace of the transformed `<services>` document are not a
@@ -188,7 +188,7 @@ fn flex_init_services_block_emission() {
         ..FlexInitData::default()
     });
     assert!(!plain.contains("ServerConfig"), "{plain}");
-    assert!(flex_prelink::codegen::services_block("<other/>").is_none());
+    assert!(ash_prelink::codegen::services_block("<other/>").is_none());
 }
 
 #[test]
@@ -214,7 +214,7 @@ fn loader_emitter_parses() {
         cd_rsls: Vec::new(),
         placeholder_rsls: Vec::new(),
         rsls: Vec::new(),
-        defaults: flex_prelink::codegen::LoaderDefaults::default(),
+        defaults: ash_prelink::codegen::LoaderDefaults::default(),
     });
     assert!(parses(&loader), "{loader}");
     assert!(loader.contains("frames: {\"Frame1\": \"A\"}"));
@@ -255,7 +255,7 @@ fn styles_body_legacy_gate_selects_template() {
         .into_iter()
         .collect();
     let make = |advanced: bool| {
-        flex_prelink::codegen::styles_body(&flex_prelink::codegen::StyleBodyInput {
+        ash_prelink::codegen::styles_body(&ash_prelink::codegen::StyleBodyInput {
             class_name: "_App_Styles",
             sheets: &sheets,
             manifest: &manifest,
@@ -385,9 +385,9 @@ fn services_harvest_roots_cover_flexinit_imports() {
         <endpoint url=\"http://localhost:8080/amf\"/></channel-definition>\
         </channels></services-config>";
     let services =
-        flex_prelink::codegen::services_block(content).expect("services document transforms");
+        ash_prelink::codegen::services_block(content).expect("services document transforms");
     assert_eq!(
-        flex_prelink::codegen::services_harvest_roots(&services),
+        ash_prelink::codegen::services_harvest_roots(&services),
         [
             "mx.messaging.config.ServerConfig",
             "mx.messaging.channels.AMFChannel",

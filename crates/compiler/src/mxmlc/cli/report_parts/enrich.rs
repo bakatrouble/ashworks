@@ -55,12 +55,12 @@ pub(super) fn enrich_deps(
     // arrived (driver imports or ABC newcomers); `getDefinitionByName`
     // likewise in SystemManager subclasses (measured reference behavior).
     let sm_subclass = pres.iter().any(|pre| is_loader_base(pre));
-    requires.retain(|dep| !is_implicit_dep(&flex_linker::fold_qname(dep), sm_subclass, debug));
+    requires.retain(|dep| !is_implicit_dep(&ash_linker::fold_qname(dep), sm_subclass, debug));
     covered.extend(requires.iter().cloned());
     // Emitter-spliced base ancestors are not per-use edges (only the `pre`).
     let mut ancestors: HashSet<String> = pres
         .iter()
-        .flat_map(|pre| flex_resolve::abc_emit::playerglobal_ancestors(&pre.replace(':', ".")))
+        .flat_map(|pre| ash_resolve::abc_emit::playerglobal_ancestors(&pre.replace(':', ".")))
         .collect();
     ancestors.extend(super::super::report_local::chain_ancestors(chain_bases));
     // A script never depends on itself or re-states its prerequisites:
@@ -68,13 +68,13 @@ pub(super) fn enrich_deps(
     // them under a different spelling.
     for def in defs {
         covered.insert(def.clone());
-        covered.insert(flex_linker::fold_qname(def));
+        covered.insert(ash_linker::fold_qname(def));
         covered.insert(def.replace(':', "."));
     }
     if let Some(abc) = abc {
-        for name in flex_linker::abc_reference_names(abc) {
-            let folded = flex_linker::fold_qname(&name);
-            if !flex_linker::is_link_id(&folded)
+        for name in ash_linker::abc_reference_names(abc) {
+            let folded = ash_linker::fold_qname(&name);
+            if !ash_linker::is_link_id(&folded)
                 || covered.contains(&folded)
                 || covered.contains(&name)
                 || ancestors.contains(&folded.replace(':', "."))
@@ -83,7 +83,7 @@ pub(super) fn enrich_deps(
             }
             let qualified: Option<String> = if folded.contains(['.', ':']) {
                 if qualify.linked.contains(&folded)
-                    || flex_linker::is_resource_bundle_id(&folded)
+                    || ash_linker::is_resource_bundle_id(&folded)
                     || qualify
                         .ctx
                         .and_then(|ctx| ctx.lookup_def(&folded))
@@ -105,7 +105,7 @@ pub(super) fn enrich_deps(
                 // Implicit top-level names are never per-use edges, however
                 // they qualified (bare or dotted); without this the ABC
                 // newcomer loop re-adds what the `requires` filter dropped.
-                if is_implicit_dep(&flex_linker::fold_qname(&id), sm_subclass, debug) {
+                if is_implicit_dep(&ash_linker::fold_qname(&id), sm_subclass, debug) {
                     continue;
                 }
                 // Post-qualification dedup: the pre-check above runs on the
@@ -134,7 +134,7 @@ pub(super) fn qualify_bare_newcomer(folded: &str, qualify: &Qualify<'_>) -> Opti
     if PRIMITIVE_VALUE_TYPES.contains(&folded) && !qualify.linked.contains(folded) {
         return None;
     }
-    flex_linker::resolve_bare_pair(
+    ash_linker::resolve_bare_pair(
         folded,
         qualify.pair_candidates,
         qualify.linked,
@@ -142,13 +142,13 @@ pub(super) fn qualify_bare_newcomer(folded: &str, qualify: &Qualify<'_>) -> Opti
     )
     .map(|(_, qualified)| qualified)
     .or_else(|| {
-        let qualified = flex_linker::qualify_bare_id(folded, qualify.linked);
+        let qualified = ash_linker::qualify_bare_id(folded, qualify.linked);
         (qualified != folded).then_some(qualified)
     })
     .or_else(|| probe_package_qualification(folded, qualify.ctx))
     .or_else(|| {
         (qualify.linked.contains(folded)
-            || flex_linker::is_resource_bundle_id(folded)
+            || ash_linker::is_resource_bundle_id(folded)
             || qualify.ctx.and_then(|ctx| ctx.lookup_def(folded)).is_some())
         .then(|| folded.to_string())
     })

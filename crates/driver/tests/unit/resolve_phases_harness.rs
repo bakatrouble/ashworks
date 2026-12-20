@@ -2,8 +2,8 @@
 
 //! drives the real `AscAdapter` harvest.
 
-use flex_driver::{Benchmark, Driver, NullBenchmark};
-use flex_resolve::{
+use ash_driver::{Benchmark, Driver, NullBenchmark};
+use ash_resolve::{
     CompilationUnit, CompileConfig, CompileError, CompilerSlot, MultiName, NoPreLink, Source,
     SubCompiler, SymbolTable, mime,
 };
@@ -33,7 +33,7 @@ impl SubCompiler for PhaseFake {
         CompilerSlot::Asc
     }
     fn is_supported(&self, mime: &str) -> bool {
-        mime == flex_resolve::mime::AS
+        mime == ash_resolve::mime::AS
     }
     fn preprocess(&self, _source: &Source) -> Result<(), CompileError> {
         Ok(())
@@ -47,7 +47,7 @@ impl SubCompiler for PhaseFake {
         for (source, definition) in &self.definitions {
             if *source == unit.source_name {
                 unit.defs
-                    .add_top_level(flex_ids::QName::parse_any(&(definition.clone())));
+                    .add_top_level(ash_ids::QName::parse_any(&(definition.clone())));
             }
         }
         for name in &self.inheritance {
@@ -56,7 +56,7 @@ impl SubCompiler for PhaseFake {
         if let Some((source, qname)) = &self.remove_at_parse1
             && *source == unit.source_name
         {
-            symbols.remove_definition(&flex_ids::QName::parse_any(qname));
+            symbols.remove_definition(&ash_ids::QName::parse_any(qname));
         }
         Ok(())
     }
@@ -85,11 +85,11 @@ impl SubCompiler for PhaseFake {
                 }
                 for package in &self.import_packages {
                     unit.resolve_state
-                        .add_import_package(flex_ids::Symbol::intern(package));
+                        .add_import_package(ash_ids::Symbol::intern(package));
                 }
                 for definition in &self.import_definitions {
                     unit.resolve_state
-                        .add_import_definition(flex_ids::QName::parse_any(definition));
+                        .add_import_definition(ash_ids::QName::parse_any(definition));
                 }
             }
             _ => {}
@@ -116,8 +116,8 @@ impl SubCompiler for PhaseFake {
 
 pub(super) fn multi(ns: &[&str], local: &str) -> MultiName {
     MultiName::new(
-        ns.iter().map(|s| flex_ids::Symbol::intern(s)).collect(),
-        flex_ids::Symbol::intern(local),
+        ns.iter().map(|s| ash_ids::Symbol::intern(s)).collect(),
+        ash_ids::Symbol::intern(local),
     )
 }
 
@@ -125,7 +125,7 @@ pub(super) fn dep_kinds(unit: &CompilationUnit, qname: &str) -> Option<String> {
     unit.deps
         .list
         .iter()
-        .position(|dep| dep.name == flex_ids::QName::parse_any(qname))
+        .position(|dep| dep.name == ash_ids::QName::parse_any(qname))
         .map(|index| unit.deps.list[index].kind.to_code_string())
 }
 
@@ -141,7 +141,7 @@ pub(super) fn compile_one(
     fake: &PhaseFake,
     symbols: &mut SymbolTable,
     strict: bool,
-) -> flex_driver::LinkInput {
+) -> ash_driver::LinkInput {
     compile_sources(
         fake,
         symbols,
@@ -155,7 +155,7 @@ pub(super) fn compile_sources(
     symbols: &mut SymbolTable,
     strict: bool,
     roots: Vec<Source>,
-) -> flex_driver::LinkInput {
+) -> ash_driver::LinkInput {
     let mut bench = NullBenchmark;
     let config = CompileConfig {
         strict,

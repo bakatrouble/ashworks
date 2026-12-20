@@ -3,7 +3,7 @@
 #[must_use]
 pub fn resolve_flexlib_effective(cli_flexlib: Option<&str>) -> String {
     let home = std::env::var("FLEX_HOME").ok();
-    flex_config::compat::resolve_flexlib(cli_flexlib, home.as_deref())
+    ash_config::compat::resolve_flexlib(cli_flexlib, home.as_deref())
 }
 
 /// `true` for `+key=value` append-style args (notably `+flexlib`): the value
@@ -11,20 +11,20 @@ pub fn resolve_flexlib_effective(cli_flexlib: Option<&str>) -> String {
 /// file-pass paths on the second CLI parse.
 #[must_use]
 pub fn is_append_flag(arg: &str) -> bool {
-    flex_config::compat::is_append_arg(arg)
+    ash_config::compat::is_append_arg(arg)
 }
 
 /// Default theme path for a flexlib root (`${flexlib}/themes/Spark/spark.css`).
 #[must_use]
 pub fn default_theme_for_flexlib(flexlib: &str) -> String {
-    flex_config::compat::default_theme_for(flexlib)
+    ash_config::compat::default_theme_for(flexlib)
 }
 
 // ---------------------------------------------------------------------------
 // .properties resource bundles: thin staging boundary for flex-compiler-core.
 // ---------------------------------------------------------------------------
 //
-use flex_resolve::SourcePath;
+use ash_resolve::SourcePath;
 
 // NOTE FOR THE OWNER OF `flex-compiler-core`: the driver `I18n`
 // (`CompilerSlot::I18n`) slot is yours. Implement
@@ -52,7 +52,7 @@ impl PropertiesBundleProvider for NoPropertiesBundles {
 /// has a single owner).
 #[must_use]
 pub fn parse_properties_file(text: &str) -> Vec<(String, String)> {
-    flex_config::compat::parse_properties(text)
+    ash_config::compat::parse_properties(text)
 }
 
 /// Stage locale `.properties` bundle files found under

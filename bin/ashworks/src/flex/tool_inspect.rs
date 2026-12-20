@@ -1,7 +1,7 @@
 //! `ashworks inspect`: the merged SWF/SWC inspection front end.
 //!
 //! The trailing argv is forwarded verbatim to the `ash-inspect`
-//! library's own CLI (`swf_inspect::cli::run`), so `dump`/`diff`
+//! library's own CLI (`ash_inspect::cli::run`), so `dump`/`diff`
 //! auto-detect SWF vs SWC by magic bytes (`FWS`/`CWS`/`ZWS` vs `PK`
 //! zip), the explicit `swc dump`/`swc diff` forms stay as aliases,
 //! and usage text, error wording and exit codes (0 equal/ok,
@@ -33,5 +33,5 @@ pub(crate) fn run(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
-    ExitCode::from(swf_inspect::cli::run(&args.argv, stdout, stderr))
+    ExitCode::from(ash_inspect::cli::run(&args.argv, stdout, stderr))
 }

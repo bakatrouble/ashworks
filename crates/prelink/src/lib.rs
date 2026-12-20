@@ -4,7 +4,7 @@
 //!
 //! Java counterparts: `flex2.tools.PreLink` (dependency closure,
 //! FlexInit/Styles/resource-module generation) over the
-//! [`flex_resolve`] symbol-table seeding. The [`codegen`] tree
+//! [`ash_resolve`] symbol-table seeding. The [`codegen`] tree
 //! (FlexInit, styles, loaders, resource bundles) lives here
 //! because prelink is its driver-side consumer; the language
 //! adapters above this crate reuse the same generators at

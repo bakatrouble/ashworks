@@ -14,7 +14,7 @@
 //! `config_args` module, composing the shared `flex-config`
 //! definitions): single-dash Java spellings are rewritten first
 //! (the `compc` long-flag table below via
-//! `flex_config::normalize::normalize_with_flags`, as in
+//! `ash_config::normalize::normalize_with_flags`, as in
 //! `mxmlc`), and clap failures are mapped back to the
 //! reference-shaped `ParseError` line. Boolean flags use
 //! `require_equals`, mirroring the reference rule that a boolean
@@ -23,7 +23,7 @@
 
 /// Long flags the Java launcher spells with one dash (`compc`
 /// table; differs from the `mxmlc` table in
-/// `flex_config::normalize::JAVA_LONG_FLAGS` — e.g. `directory`,
+/// `ash_config::normalize::JAVA_LONG_FLAGS` — e.g. `directory`,
 /// `include-*`, `size-report`, `compute-digest`,
 /// `verbose-stacktraces` here, `project`/`swf-version` there).
 /// Verbatim from the former hand-written `clap_args` copy.
@@ -113,10 +113,10 @@ pub struct CompcArgs {
     /// `-locale` (comma lists kept raw).
     pub locale: Vec<String>,
     /// `compiler.locale` occurrences scanned from the raw argv
-    /// (`flex_config::normalize::scan_locale_occurrences`): argv
+    /// (`ash_config::normalize::scan_locale_occurrences`): argv
     /// interleave and `+=` append flags the parsed field loses.
     /// Empty for hand-built `CompcArgs` (fall back to `locale`).
-    pub locale_scan: Vec<flex_config::LocaleOccurrence>,
+    pub locale_scan: Vec<ash_config::LocaleOccurrence>,
     /// `-compiler.keep-as3-metadata` (names kept in bytecode/catalog).
     pub keep_as3_metadata: Vec<String>,
     /// `-compute-digest` (catalog `<digests>`; the reference default is on).
@@ -190,9 +190,9 @@ impl CompcArgs {
         use clap::Parser as _;
 
         let argv = std::iter::once("compc".to_string()).chain(
-            flex_config::normalize::normalize_with_flags(raw, JAVA_LONG_FLAGS),
+            ash_config::normalize::normalize_with_flags(raw, JAVA_LONG_FLAGS),
         );
-        let scanned = flex_config::normalize::scan_locale_occurrences(raw);
+        let scanned = ash_config::normalize::scan_locale_occurrences(raw);
         crate::compc::config_args::ClapArgs::try_parse_from(argv)
             .map(|clap| {
                 let mut parsed_args = clap.into_compc();
@@ -230,11 +230,11 @@ impl CompcArgs {
     /// interleave intact), else plain occurrences from the parsed
     /// field. `None` when no locale flag was given.
     #[must_use]
-    pub fn locale_occurrences(&self) -> Option<Vec<flex_config::LocaleOccurrence>> {
+    pub fn locale_occurrences(&self) -> Option<Vec<ash_config::LocaleOccurrence>> {
         if !self.locale_scan.is_empty() {
             return Some(self.locale_scan.clone());
         }
-        let occurrences = flex_config::locale_occurrences_from_raw(&self.locale);
+        let occurrences = ash_config::locale_occurrences_from_raw(&self.locale);
         (!occurrences.is_empty()).then_some(occurrences)
     }
 }

@@ -8,8 +8,8 @@
 //! scan order). Orphan bodies — including broken
 //! decoy bodies no root references — are excluded.
 
-use abc_core::constant_pool::{ConstantPool, Multiname};
-use abc_core::structured::{Abc, Class, Instance, Method, MethodBody, Script, Trait};
+use ash_abc_core::constant_pool::{ConstantPool, Multiname};
+use ash_abc_core::structured::{Abc, Class, Instance, Method, MethodBody, Script, Trait};
 use ffdec_lib::flash::abc::types::method_body::reachable_body_indices;
 
 fn trait_(kind: u8, type_or_target: u32) -> Trait {

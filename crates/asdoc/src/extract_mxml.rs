@@ -11,9 +11,9 @@
 
 use std::path::Path;
 
-use asc_parser::ast::{Program, StmtKind};
-use asc_parser::parser::parse_script_body_all;
-use flex_mxml::dom::{Attribute, Node, Tag};
+use ash_asc_parser::ast::{Program, StmtKind};
+use ash_asc_parser::parser::parse_script_body_all;
+use ash_mxml::dom::{Attribute, Node, Tag};
 
 use crate::extract_as;
 use crate::model::{
@@ -23,13 +23,13 @@ use crate::model::{
 /// Extract one `.mxml` source plus its compile surface (the
 /// `<fx:Script>` contents analyzed as the generated component
 /// class). `Err` carries one formatted diagnostic block per
-/// parse error (`flex_mxml::parse_all` mirrors the reference
+/// parse error (`ash_mxml::parse_all` mirrors the reference
 /// collecting sibling errors).
 pub fn extract_mxml(
     src: &str,
     source_file: &str,
 ) -> Result<(Document, crate::surface::Surface), Vec<String>> {
-    let document = flex_mxml::parse_all(src).map_err(|errors| {
+    let document = ash_mxml::parse_all(src).map_err(|errors| {
         errors
             .iter()
             .map(|error| mxml_block(src, source_file, error))
@@ -115,8 +115,8 @@ pub fn extract_mxml(
 
 /// One `flex-mxml` parse error as a `ConsoleLogger` block when the
 /// variant carries a line/column (the reference locator shape).
-fn mxml_block(src: &str, path: &str, error: &flex_mxml::ParseError) -> String {
-    use flex_mxml::ParseError;
+fn mxml_block(src: &str, path: &str, error: &ash_mxml::ParseError) -> String {
+    use ash_mxml::ParseError;
     let body = error.to_string();
     match error {
         ParseError::EmptyDocument { line, col }
@@ -293,7 +293,7 @@ fn line_start_offset(src: &str, line: u32) -> usize {
 /// Resolved class name for a tag (`spark.components.Group`), falling
 /// back to the qualified tag text when resolution has no answer.
 fn class_of(tag: &Tag) -> String {
-    flex_mxml::resolve_tag_class(tag, None).unwrap_or_else(|| {
+    ash_mxml::resolve_tag_class(tag, None).unwrap_or_else(|| {
         if tag.prefix.is_empty() {
             tag.local.clone()
         } else {

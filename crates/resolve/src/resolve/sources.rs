@@ -41,8 +41,8 @@ pub fn qname_to_relpath(qname: &str) -> PathBuf {
 /// `SwcGroup` lookup, plus bulk seeding of the driver [`SymbolTable`].
 #[derive(Debug, Clone)]
 pub struct SwcLibpath {
-    cache: flex_swc::SwcCache,
-    group: flex_swc::SwcGroup,
+    cache: ash_swc::SwcCache,
+    group: ash_swc::SwcGroup,
     locations: Vec<String>,
     /// Worker count for directory loads, propagated into the cache
     /// at load time; `1` is the serial baseline.
@@ -52,8 +52,8 @@ pub struct SwcLibpath {
 impl Default for SwcLibpath {
     fn default() -> Self {
         SwcLibpath {
-            cache: flex_swc::SwcCache::default(),
-            group: flex_swc::SwcGroup::default(),
+            cache: ash_swc::SwcCache::default(),
+            group: ash_swc::SwcGroup::default(),
             locations: Vec::new(),
             jobs: 1,
         }
@@ -108,7 +108,7 @@ impl SwcLibpath {
                 .map_err(|err| format!("swc libpath scan {}: {err}", dir.display()))?;
             libpath.locations.extend(loaded);
         }
-        libpath.group = flex_swc::SwcGroup::from_cache(&libpath.cache, &libpath.locations);
+        libpath.group = ash_swc::SwcGroup::from_cache(&libpath.cache, &libpath.locations);
         Ok(libpath)
     }
 
@@ -132,7 +132,7 @@ impl SwcLibpath {
                 .map_err(|err| format!("swc libpath scan {}: {err}", dir.display()))?;
             libpath.locations.extend(loaded);
         }
-        libpath.group = flex_swc::SwcGroup::from_cache(&libpath.cache, &libpath.locations);
+        libpath.group = ash_swc::SwcGroup::from_cache(&libpath.cache, &libpath.locations);
         Ok(libpath)
     }
 
@@ -140,18 +140,18 @@ impl SwcLibpath {
     /// into the libpath. Exploded directories (a dir containing
     /// `catalog.xml` directly, like `SwcDirectoryArchive`) load as one
     /// archive; other directories scan one level for `*.swc`.
-    /// Failures surface the underlying [`flex_swc::CacheError`] so callers
+    /// Failures surface the underlying [`ash_swc::CacheError`] so callers
     /// can render reference-shaped `SwcNotLoaded` diagnostics.
-    pub fn load_one(&mut self, path: &Path) -> Result<(), flex_swc::CacheError> {
+    pub fn load_one(&mut self, path: &Path) -> Result<(), ash_swc::CacheError> {
         // Directory scans (`load_path` below) honor the jobs knob;
         // single-archive loads are unaffected.
         self.cache.set_jobs(self.jobs);
-        if path.is_dir() && path.join(flex_swc::CATALOG_XML).is_file() {
+        if path.is_dir() && path.join(ash_swc::CATALOG_XML).is_file() {
             let location = path.to_string_lossy().into_owned();
             if !self.locations.contains(&location) {
                 self.cache.load(path)?;
                 self.locations.push(location);
-                self.group = flex_swc::SwcGroup::from_cache(&self.cache, &self.locations);
+                self.group = ash_swc::SwcGroup::from_cache(&self.cache, &self.locations);
             }
             return Ok(());
         }
@@ -161,7 +161,7 @@ impl SwcLibpath {
                 self.locations.push(loc);
             }
         }
-        self.group = flex_swc::SwcGroup::from_cache(&self.cache, &self.locations);
+        self.group = ash_swc::SwcGroup::from_cache(&self.cache, &self.locations);
         Ok(())
     }
 
@@ -179,7 +179,7 @@ impl SwcLibpath {
             }
         }
         if loaded > 0 {
-            self.group = flex_swc::SwcGroup::from_cache(&self.cache, &self.locations);
+            self.group = ash_swc::SwcGroup::from_cache(&self.cache, &self.locations);
         }
         loaded
     }
@@ -214,7 +214,7 @@ impl SwcLibpath {
 
     /// Borrow one loaded SWC by its location (version gating, digest joins).
     #[must_use]
-    pub fn cache_location(&self, location: &str) -> Option<&flex_swc::CachedSwc> {
+    pub fn cache_location(&self, location: &str) -> Option<&ash_swc::CachedSwc> {
         self.cache.get(location)
     }
 
@@ -223,10 +223,10 @@ impl SwcLibpath {
     /// defs queried in colon form, so dot-form queries are also tried
     /// through the `QName` colon form (mirrors `SwcLibrary.getSymbol`).
     #[must_use]
-    pub fn lookup_def(&self, id: &str) -> Option<&flex_swc::DefOwner> {
+    pub fn lookup_def(&self, id: &str) -> Option<&ash_swc::DefOwner> {
         self.group.lookup_def(id).or_else(|| {
             self.group
-                .lookup_def(&flex_ids::QName::parse_any(id).colon().to_string())
+                .lookup_def(&ash_ids::QName::parse_any(id).colon().to_string())
         })
     }
 
@@ -242,7 +242,7 @@ impl SwcLibpath {
             for lib in swc.catalog.libraries.values() {
                 for script in &lib.scripts {
                     for def in &script.defs {
-                        symbols.define(&flex_ids::QName::parse_any(def), loc);
+                        symbols.define(&ash_ids::QName::parse_any(def), loc);
                         count += 1;
                     }
                 }

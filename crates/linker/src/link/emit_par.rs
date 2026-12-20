@@ -12,7 +12,7 @@
 //! renumbers from the live id base) and the sprite arms
 //! stay serial by construction.
 
-use flex_media::{SymbolSource, extract_symbol_tags, to_swf_font};
+use ash_media::{SymbolSource, extract_symbol_tags, to_swf_font};
 
 use super::emit::{EmitSinks, emit_asset_tags_inner};
 use super::prepare::PreparedAsset;

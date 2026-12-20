@@ -14,7 +14,7 @@ pub(crate) enum StateOverride {
         /// (`StatesModel.java:1674-1677,1717-1724`).
         target: Option<String>,
         name: String,
-        value: genco_as3::Tokens,
+        value: genco_lang_as3::Tokens,
         style: bool,
         /// Base property/style carries a binding (`Model.java:392-399`).
         base_bound: bool,
@@ -42,7 +42,7 @@ impl StateOverride {
     /// emitted by `Override.getDefinitionBody` (StatesModel.java:1654-1682,
     /// 1850-1888). Bound values wrap in the declaration cast
     /// (StatesModel.java:1782-1792).
-    pub(crate) fn as_init(&self) -> genco_as3::Tokens {
+    pub(crate) fn as_init(&self) -> genco_lang_as3::Tokens {
         use super::genco_render::{join_tokens, quoted, raw};
         match self {
             Self::Value {
@@ -56,7 +56,7 @@ impl StateOverride {
                 ..
             } => {
                 let class = if *style { "SetStyle" } else { "SetProperty" };
-                let mut fields: Vec<genco_as3::Tokens> = Vec::new();
+                let mut fields: Vec<genco_lang_as3::Tokens> = Vec::new();
                 if *base_bound {
                     fields.push(raw("isBaseValueDataBound: true"));
                 }
@@ -93,7 +93,7 @@ impl StateOverride {
                 clear,
                 ..
             } => {
-                let mut fields: Vec<genco_as3::Tokens> = Vec::new();
+                let mut fields: Vec<genco_lang_as3::Tokens> = Vec::new();
                 if *base_bound {
                     fields.push(raw("isBaseValueDataBound: true"));
                 }

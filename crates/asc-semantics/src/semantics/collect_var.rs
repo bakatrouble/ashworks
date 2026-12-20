@@ -4,8 +4,8 @@ use super::collect_visit::CollectVisitor;
 use super::core::UseKind;
 use super::symbols::{BindingKind, ItemInfo, ScopeKind};
 use super::util::{qualify, stmt_span};
-use asc_parser::ast::{Expr, ExprKind, Stmt, VarDef};
-use asc_parser::lexer::Span;
+use ash_asc_parser::ast::{Expr, ExprKind, Stmt, VarDef};
+use ash_asc_parser::lexer::Span;
 use std::collections::{HashMap, HashSet};
 
 impl CollectVisitor<'_> {
@@ -83,8 +83,8 @@ impl CollectVisitor<'_> {
                 // (synthetic) nodes are never keyed: `add_source`
                 // numbers every program it collects.
                 if self.resolver.scopes[target.0].kind == ScopeKind::Class
-                    && init.id != asc_parser::ast::UNNUMBERED_NODE
-                    && v.id != asc_parser::ast::UNNUMBERED_NODE
+                    && init.id != ash_asc_parser::ast::UNNUMBERED_NODE
+                    && v.id != ash_asc_parser::ast::UNNUMBERED_NODE
                 {
                     self.resolver
                         .member_init_ranges

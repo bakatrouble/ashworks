@@ -12,8 +12,8 @@ use std::env;
 use std::fs;
 use std::path::PathBuf;
 
-use flex_mxml::ParseError;
-use flex_mxml::parse;
+use ash_mxml::ParseError;
+use ash_mxml::parse;
 
 fn fixture_dir() -> PathBuf {
     manifest_dir().join("tests").join("fixtures")

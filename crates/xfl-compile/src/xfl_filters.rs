@@ -18,7 +18,7 @@ fn filter_alpha(alpha: Option<f64>) -> u8 {
     (alpha.unwrap_or(1.0).clamp(0.0, 1.0) * 255.0).round() as u8
 }
 
-fn drop_shadow(data: &flex_xfl::DropShadowData) -> Option<swf::Filter> {
+fn drop_shadow(data: &ash_xfl::DropShadowData) -> Option<swf::Filter> {
     let (r, g, b) = data
         .color
         .as_deref()
@@ -50,7 +50,7 @@ fn drop_shadow(data: &flex_xfl::DropShadowData) -> Option<swf::Filter> {
     )))
 }
 
-fn glow(data: &flex_xfl::GlowData) -> Option<swf::Filter> {
+fn glow(data: &ash_xfl::GlowData) -> Option<swf::Filter> {
     let (r, g, b) = match data.color.as_deref() {
         None => (255, 0, 0),
         Some(hex) => crate::xfl::parse_color(hex)?,
@@ -74,7 +74,7 @@ fn glow(data: &flex_xfl::GlowData) -> Option<swf::Filter> {
     })))
 }
 
-fn blur(data: &flex_xfl::BlurData) -> Option<swf::Filter> {
+fn blur(data: &ash_xfl::BlurData) -> Option<swf::Filter> {
     let passes = filter_passes(data.quality, 1.0, 31.0)?;
     Some(swf::Filter::BlurFilter(Box::new(swf::BlurFilter {
         blur_x: swf::Fixed16::from_f64(data.blur_x.unwrap_or(5.0)),
@@ -102,7 +102,7 @@ fn bevel_color(
     })
 }
 
-fn bevel(data: &flex_xfl::BevelData) -> Option<swf::Filter> {
+fn bevel(data: &ash_xfl::BevelData) -> Option<swf::Filter> {
     // Bevel defaults (FFDec record + Phoenix struct): blur
     // 5, angle 45, distance 5, strength 1, quality 1
     // (4-bit passes), highlight white, shadow black, type
@@ -145,7 +145,7 @@ fn bevel(data: &flex_xfl::BevelData) -> Option<swf::Filter> {
 /// quality 1 as 4-bit passes, type absent = inner).
 /// Entry count must fit the writer's u8 count (1..=255);
 /// malformed entry colors and unknown types gate.
-fn gradient_filter(data: &flex_xfl::GradientFilterData, glow: bool) -> Option<swf::Filter> {
+fn gradient_filter(data: &ash_xfl::GradientFilterData, glow: bool) -> Option<swf::Filter> {
     if data.entries.is_empty() || data.entries.len() > 255 {
         return None;
     }
@@ -303,7 +303,7 @@ fn adjust_matrix(
 /// Hue*Saturation*Contrast*Brightness); integer params
 /// clamped per FFDec setters (brightness/contrast/
 /// saturation ±100, hue ±180), absent = neutral 0.
-fn adjust_color(data: &flex_xfl::AdjustColorData) -> swf::Filter {
+fn adjust_color(data: &ash_xfl::AdjustColorData) -> swf::Filter {
     let param = |v: Option<f64>, lo: f64, hi: f64| v.unwrap_or(0.0).round().clamp(lo, hi);
     let brightness = param(data.brightness, -100.0, 100.0);
     let ci = param(data.contrast, -100.0, 100.0);
@@ -353,18 +353,18 @@ fn adjust_color(data: &flex_xfl::AdjustColorData) -> swf::Filter {
 /// glow/blur defaults are Animate's (blur 5, quality 1,
 /// strength 1, glow color red). A present-but-malformed glow
 /// or bevel color gates (drop shadow keeps swallow-to-black).
-pub(crate) fn element_filters(element: &flex_xfl::TimelineElement) -> Option<Vec<swf::Filter>> {
+pub(crate) fn element_filters(element: &ash_xfl::TimelineElement) -> Option<Vec<swf::Filter>> {
     let mut out = Vec::with_capacity(element.filters.len());
     for entry in &element.filters {
         let filter = match &entry.kind {
-            flex_xfl::FilterKind::DropShadow(data) => drop_shadow(data),
-            flex_xfl::FilterKind::Glow(data) => glow(data),
-            flex_xfl::FilterKind::Blur(data) => blur(data),
-            flex_xfl::FilterKind::Bevel(data) => bevel(data),
-            flex_xfl::FilterKind::GradientBevel(data) => gradient_filter(data, false),
-            flex_xfl::FilterKind::GradientGlow(data) => gradient_filter(data, true),
-            flex_xfl::FilterKind::AdjustColor(data) => Some(adjust_color(data)),
-            flex_xfl::FilterKind::Unknown(_) => return None,
+            ash_xfl::FilterKind::DropShadow(data) => drop_shadow(data),
+            ash_xfl::FilterKind::Glow(data) => glow(data),
+            ash_xfl::FilterKind::Blur(data) => blur(data),
+            ash_xfl::FilterKind::Bevel(data) => bevel(data),
+            ash_xfl::FilterKind::GradientBevel(data) => gradient_filter(data, false),
+            ash_xfl::FilterKind::GradientGlow(data) => gradient_filter(data, true),
+            ash_xfl::FilterKind::AdjustColor(data) => Some(adjust_color(data)),
+            ash_xfl::FilterKind::Unknown(_) => return None,
         }?;
         out.push(filter);
     }

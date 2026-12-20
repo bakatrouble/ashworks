@@ -1,6 +1,6 @@
 //! Generated-source substitution for content-baking embed transcoders.
 
-use flex_resolve::CompilationUnit;
+use ash_resolve::CompilationUnit;
 
 /// Generated-source substitution for content-baking transcoders,
 /// mirroring `XMLTranscoder.generateSource` and
@@ -48,16 +48,16 @@ pub(crate) fn resolve_system_font(asset: &crate::embed::EmbedAsset) -> Option<St
         .embed_map
         .iter()
         .find(|(k, _)| k == "fontWeight")
-        .is_some_and(|(_, v)| flex_media::is_bold(Some(v.as_str())))
+        .is_some_and(|(_, v)| ash_media::is_bold(Some(v.as_str())))
         || short.ends_with("_bold_italic")
         || short.ends_with("_bold_normal");
     let italic = asset
         .embed_map
         .iter()
         .find(|(k, _)| k == "fontStyle")
-        .is_some_and(|(_, v)| flex_media::is_italic(Some(v.as_str())))
+        .is_some_and(|(_, v)| ash_media::is_italic(Some(v.as_str())))
         || short.ends_with("_italic");
-    flex_media::find_system_font(family, bold, italic)?.path
+    ash_media::find_system_font(family, bold, italic)?.path
 }
 
 /// Embed args for a resolved `systemFont` asset: the `systemFont`
@@ -65,15 +65,15 @@ pub(crate) fn resolve_system_font(asset: &crate::embed::EmbedAsset) -> Option<St
 pub(crate) fn system_font_args(
     asset: &crate::embed::EmbedAsset,
     path: &str,
-) -> Vec<(flex_ids::Symbol, String)> {
+) -> Vec<(ash_ids::Symbol, String)> {
     asset
         .embed_map
         .iter()
         .map(|(k, v)| {
             if k == "systemFont" {
-                (flex_ids::Symbol::intern("source"), path.to_string())
+                (ash_ids::Symbol::intern("source"), path.to_string())
             } else {
-                (flex_ids::Symbol::intern(k), v.clone())
+                (ash_ids::Symbol::intern(k), v.clone())
             }
         })
         .collect()
@@ -189,8 +189,8 @@ pub fn top_level_swf_loader_source(
 /// attr (Java `processInitClass` collects every unit's DefineFonts,
 /// url and system-font alike). Weight/style come from the generated
 /// var-name suffix (`_bold_italic` / `_medium_normal` …).
-pub(crate) fn loader_font_records(sheet: &flex_css::StyleSheet) -> Vec<String> {
-    flex_css::r#gen::font_face_embeds(sheet)
+pub(crate) fn loader_font_records(sheet: &ash_css::StyleSheet) -> Vec<String> {
+    ash_css::r#gen::font_face_embeds(sheet)
         .iter()
         .filter(|embed| {
             embed

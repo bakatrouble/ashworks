@@ -26,10 +26,10 @@ mod diagnostics;
 mod project;
 
 /// The crate's rayon pool helper (the implementation lives in
-/// `flex_cli_kit::pool`, shared with the kit-based tools;
+/// `ash_cli_kit::pool`, shared with the kit-based tools;
 /// orchestration call sites use `crate::build_pool` /
 /// `crate::resolve_threads`).
-pub(crate) use flex_cli_kit::pool::{build_pool, resolve_threads};
+pub(crate) use ash_cli_kit::pool::{build_pool, resolve_threads};
 
 pub use compile::{CompileOutput, compile, compile_argv};
 pub use compile_api::{

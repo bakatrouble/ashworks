@@ -122,7 +122,7 @@ fn frame_system_fonts(hash: &mut Hash64, texts: &[ReferencedText]) {
         hash.text(family);
         for bold in [false, true] {
             for italic in [false, true] {
-                match flex_media::find_system_font(family, bold, italic) {
+                match ash_media::find_system_font(family, bold, italic) {
                     Some(hit) => {
                         hash.feed(&[1]);
                         hash.text(hit.path.as_deref().unwrap_or(""));

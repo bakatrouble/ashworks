@@ -31,12 +31,12 @@ fn member_is_backing(member: &str, prop: &str) -> bool {
 }
 
 /// The backing `var` generated for `prop`, found by shape.
-fn backing_var<'a>(class: &'a flex_as3::ast::ClassDef, prop: &str) -> &'a flex_as3::ast::VarDef {
+fn backing_var<'a>(class: &'a ash_as3::ast::ClassDef, prop: &str) -> &'a ash_as3::ast::VarDef {
     class
         .members
         .iter()
         .find_map(|m| match m {
-            flex_as3::ast::Member::Var(v) if is_backing_name(&v.name, prop) => Some(v),
+            ash_as3::ast::Member::Var(v) if is_backing_name(&v.name, prop) => Some(v),
             _ => None,
         })
         .unwrap_or_else(|| panic!("backing var for {prop}"))
@@ -103,12 +103,12 @@ fn fixture_prop_level_bindable_var_only() {
 }
 
 /// Generated accessor for `name` on the mini tree.
-fn generated_decl(class: &flex_as3::ast::ClassDef, name: &str) -> String {
+fn generated_decl(class: &ash_as3::ast::ClassDef, name: &str) -> String {
     class
         .members
         .iter()
         .find_map(|m| match m {
-            flex_as3::ast::Member::Method(d) if d.name == name => Some(d.decl.clone()),
+            ash_as3::ast::Member::Method(d) if d.name == name => Some(d.decl.clone()),
             _ => None,
         })
         .unwrap_or_else(|| panic!("generated {name}"))
@@ -123,9 +123,9 @@ fn fixture_prop_level_bindable_nonpublic_vars() {
     // keeps the original visibility (reference: protected/internal
     // slot ns survive, private stays private).
     for (prop, want) in [
-        ("title", flex_as3::ast::Visibility::Protected),
-        ("label", flex_as3::ast::Visibility::Internal),
-        ("secret", flex_as3::ast::Visibility::Private),
+        ("title", ash_as3::ast::Visibility::Protected),
+        ("label", ash_as3::ast::Visibility::Internal),
+        ("secret", ash_as3::ast::Visibility::Private),
     ] {
         let v = backing_var(class, prop);
         assert_eq!(v.vis, want, "backing for {prop}: {snap}");
@@ -203,7 +203,7 @@ fn fixture_getter_setter_pair() {
         .members
         .iter()
         .find_map(|m| match m {
-            flex_as3::ast::Member::Method(d) if d.name == "set label" => Some(d),
+            ash_as3::ast::Member::Method(d) if d.name == "set label" => Some(d),
             _ => None,
         })
         .expect("wrapped setter");
@@ -234,18 +234,18 @@ fn fixture_getter_setter_pair() {
 
 /// Run bindable with real reflection (`build_class_infos`), unlike
 /// `run_bindable`'s empty type table.
-fn run_bindable_typed(program: &mut flex_as3::ast::Program) -> String {
-    use flex_as3::passes::{Extension, Level};
-    let types = flex_as3::lowering::build_class_infos(program);
-    let mut ext = flex_as3::binding::BindableExtension::new();
+fn run_bindable_typed(program: &mut ash_as3::ast::Program) -> String {
+    use ash_as3::passes::{Extension, Level};
+    let types = ash_as3::lowering::build_class_infos(program);
+    let mut ext = ash_as3::binding::BindableExtension::new();
     let d1 = ext.parse1(program, &types);
     assert!(d1.iter().all(|d| d.level != Level::Error), "{d1:?}");
     let d2 = ext.parse2(program, &types);
     assert!(d2.iter().all(|d| d.level != Level::Error), "{d2:?}");
-    flex_as3::ast::render(program)
+    ash_as3::ast::render(program)
 }
 
-fn assert_no_forwarders(snap: &str, class: &flex_as3::ast::ClassDef) {
+fn assert_no_forwarders(snap: &str, class: &ash_as3::ast::ClassDef) {
     let names = class.member_names();
     assert!(
         !names.iter().any(|m| m == "var _bindingEventDispatcher"),

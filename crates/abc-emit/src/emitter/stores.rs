@@ -2,11 +2,11 @@
 
 use super::frame::{Frame, FrameKind};
 use super::{EmitError, Result, StoreShape};
-use abc_core::op::{
+use ash_abc_core::op::{
     OP_COERCE_A, OP_FINDPROPERTY, OP_FINDPROPSTRICT, OP_GETPROPERTY, OP_GETSCOPEOBJECT,
     OP_INITPROPERTY, OP_SETPROPERTY, OP_SETSLOT, OP_SETSUPER,
 };
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 impl super::Emitter<'_> {
     /// Void store: the value is already on the stack; store into `target`.

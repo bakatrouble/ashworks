@@ -7,7 +7,7 @@
 
 use std::fmt::Write as _;
 
-use abc_core::structured::Trait;
+use ash_abc_core::structured::Trait;
 
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::traits::trait_convert::script_pack::ScriptPack;

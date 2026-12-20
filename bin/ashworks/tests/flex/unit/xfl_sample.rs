@@ -33,7 +33,7 @@ struct Reach {
     sound_frames: usize,
 }
 
-fn library_faces(doc: &flex_xfl::DomDocument) -> HashSet<String> {
+fn library_faces(doc: &ash_xfl::DomDocument) -> HashSet<String> {
     doc.fonts
         .iter()
         .filter_map(|f| f.raw_attrs.get("font").cloned())
@@ -45,14 +45,14 @@ fn is_library(run_face: Option<&str>, faces: &HashSet<String>) -> bool {
 }
 
 fn walk_element(
-    el: &flex_xfl::TimelineElement,
+    el: &ash_xfl::TimelineElement,
     by_name: &HashMap<String, usize>,
     faces: &HashSet<String>,
     reach: &mut Reach,
     work: &mut Vec<usize>,
     seen: &mut HashSet<usize>,
 ) {
-    use flex_xfl::ElementKind;
+    use ash_xfl::ElementKind;
     if el.kind == ElementKind::SymbolInstance
         && let Some(r) = el.library_item_ref.as_deref()
         && let Some(&i) = by_name.get(r)
@@ -88,7 +88,7 @@ fn walk_element(
             .map(|e| &e.fill)
             .chain(shape.strokes.iter().map(|e| &e.paint))
         {
-            if let flex_xfl::FillKind::Bitmap {
+            if let ash_xfl::FillKind::Bitmap {
                 bitmap_path: Some(p),
                 ..
             } = fill
@@ -103,7 +103,7 @@ fn walk_element(
 }
 
 fn walk_timeline(
-    tl: &flex_xfl::Timeline,
+    tl: &ash_xfl::Timeline,
     by_name: &HashMap<String, usize>,
     faces: &HashSet<String>,
     reach: &mut Reach,
@@ -111,7 +111,7 @@ fn walk_timeline(
     seen: &mut HashSet<usize>,
 ) {
     fn layer(
-        l: &flex_xfl::Layer,
+        l: &ash_xfl::Layer,
         by_name: &HashMap<String, usize>,
         faces: &HashSet<String>,
         reach: &mut Reach,
@@ -135,7 +135,7 @@ fn walk_timeline(
     }
 }
 
-fn reachable(document: &flex_xfl::DomDocument, symbols: &[flex_xfl::SymbolItem]) -> Reach {
+fn reachable(document: &ash_xfl::DomDocument, symbols: &[ash_xfl::SymbolItem]) -> Reach {
     let by_name: HashMap<String, usize> = symbols
         .iter()
         .enumerate()
@@ -155,8 +155,8 @@ fn reachable(document: &flex_xfl::DomDocument, symbols: &[flex_xfl::SymbolItem])
     reach
 }
 
-fn frame_scripted(frames: &flex_xfl::Timeline) -> bool {
-    fn layer(l: &flex_xfl::Layer) -> bool {
+fn frame_scripted(frames: &ash_xfl::Timeline) -> bool {
+    fn layer(l: &ash_xfl::Layer) -> bool {
         l.frames
             .iter()
             .any(|fr| fr.script.as_ref().is_some_and(|x| !x.is_empty()))
@@ -187,7 +187,7 @@ fn count_kinds(tags: &[swf::Tag<'_>], kinds: &mut BTreeMap<&'static str, usize>,
             swf::Tag::DoAbc2(d) => {
                 *abc += 1;
                 let decoded =
-                    abc_core::structured::decode_abc(d.data).expect("recompiled ABC decodes");
+                    ash_abc_core::structured::decode_abc(d.data).expect("recompiled ABC decodes");
                 assert!(!decoded.bodies.is_empty(), "recompiled ABC has bodies");
                 None
             }
@@ -199,8 +199,8 @@ fn count_kinds(tags: &[swf::Tag<'_>], kinds: &mut BTreeMap<&'static str, usize>,
     }
 }
 
-fn total_model_frames(document: &flex_xfl::DomDocument) -> usize {
-    fn layer(l: &flex_xfl::Layer, max: &mut usize) {
+fn total_model_frames(document: &ash_xfl::DomDocument) -> usize {
+    fn layer(l: &ash_xfl::Layer, max: &mut usize) {
         for fr in &l.frames {
             *max = (*max).max(fr.index + fr.duration as usize);
         }
@@ -300,7 +300,7 @@ fn sample_xfl_cli_build_equivalence() {
     let t_parse = std::time::Instant::now();
     assert_eq!(exit_n(code), 0, "Sample CLI build stderr: {err}");
 
-    let package = flex_xfl::XflPackage::open(&sample).expect("sample opens");
+    let package = ash_xfl::XflPackage::open(&sample).expect("sample opens");
     let document = package.parse_document().expect("sample document parses");
     let symbols = package
         .resolve_symbols(&document)

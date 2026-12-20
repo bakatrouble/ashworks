@@ -59,7 +59,7 @@ the language options and the matching Genco indentation configuration:
 
 ```rust
 # use genco::quote;
-# use genco_as3::{FormatOptions, helpers};
+# use genco_lang_as3::{FormatOptions, helpers};
 let branch = helpers::IfItem::tokens(
     &quote!(ready),
     &helpers::ReturnItem::tokens(Some(&quote!(1))),

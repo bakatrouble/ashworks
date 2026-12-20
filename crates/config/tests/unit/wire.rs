@@ -1,6 +1,6 @@
 //! End-to-end compat resolution owned by `flex-config` (`compat::wire`).
 
-use flex_config::compat::wire::{
+use ash_config::compat::wire::{
     bundle_class_name, resolve_frames, resolve_namespaces, resolve_rsls,
 };
 

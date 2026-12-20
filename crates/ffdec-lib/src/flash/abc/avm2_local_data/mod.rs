@@ -17,7 +17,7 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use abc_core::structured::{Abc, MethodBody};
+use ash_abc_core::structured::{Abc, MethodBody};
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
@@ -63,7 +63,7 @@ pub struct Avm2LocalData {
     /// Fully qualified names (Java `fullyQualifiedNames`).
     pub fully_qualified_names: Vec<DottedChain>,
     /// Parsed exceptions (Java `parsedExceptions`).
-    pub parsed_exceptions: Vec<abc_core::structured::Exception>,
+    pub parsed_exceptions: Vec<ash_abc_core::structured::Exception>,
     /// Parsed exception ids (Java `parsedExceptionIds`).
     pub parsed_exception_ids: Vec<i32>,
     /// Finally jumps by source part (Java

@@ -2,9 +2,9 @@
 //! `builder_checks` for the 400-line layout cap).
 
 use super::builder_checks::HEAD;
-use flex_as3::adapters::MxmlAdapter;
-use flex_driver::{Driver, NullBenchmark};
-use flex_resolve::{CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime};
+use ash_as3::adapters::MxmlAdapter;
+use ash_driver::{Driver, NullBenchmark};
+use ash_resolve::{CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime};
 
 #[test]
 fn event_handler_braces_are_not_bindings() {
@@ -16,8 +16,8 @@ fn event_handler_braces_are_not_bindings() {
     // (factory path), halo child (descriptor path), and an
     // `mx:Application` root handler (`creationComplete`) each exercise
     // a different dispatch site.
-    use flex_as3::adapters::{AscAdapter, CssAdapter};
-    use flex_driver::SwcAdapter;
+    use ash_as3::adapters::{AscAdapter, CssAdapter};
+    use ash_driver::SwcAdapter;
     let compile_ok = |source: &str| {
         let (asc, mxml, css, swc) = (
             AscAdapter::new(),

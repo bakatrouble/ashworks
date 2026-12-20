@@ -1,7 +1,7 @@
 //! No-id `initialized(this, null)` publish gating (public API only).
 
-use flex_mxml::r#gen::{ComponentInfo, ComponentModel};
-use flex_mxml::{GenOptions, generate, parse};
+use ash_mxml::r#gen::{ComponentInfo, ComponentModel};
+use ash_mxml::{GenOptions, generate, parse};
 
 /// Synthetic type table: `spark.primitives.Rect` is assignable to
 /// `mx.core.IMXMLObject`, so its id'd factory publishes through
@@ -23,7 +23,7 @@ impl ComponentModel for RectModel {
         for name in ["x", "y", "width", "height"] {
             info.properties.insert(
                 name.to_string(),
-                flex_mxml::r#gen::PropertyInfo {
+                ash_mxml::r#gen::PropertyInfo {
                     type_name: Some("Number".to_string()),
                     writable: true,
                     ..Default::default()
@@ -32,7 +32,7 @@ impl ComponentModel for RectModel {
         }
         info.properties.insert(
             "fill".to_string(),
-            flex_mxml::r#gen::PropertyInfo {
+            ash_mxml::r#gen::PropertyInfo {
                 type_name: Some("*".to_string()),
                 writable: true,
                 ..Default::default()
@@ -75,7 +75,7 @@ fn no_id_spark_fill_emits_no_initialized_call() {
 fn no_id_fxg_view_emits_initialized_null() {
     // The proven fxg-14 shape: a no-id `fxg.views.*` element publishes
     // via `initialized(this, null)` (no trailing semicolon).
-    use flex_mxml::r#gen::PackageClassCheck;
+    use ash_mxml::r#gen::PackageClassCheck;
     let doc = parse(
         "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\" \
          xmlns:f=\"fxg.views.*\"><f:x0/></s:Application>",

@@ -4,7 +4,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use flex_swc::{SwcCache, SwcContext};
+use ash_swc::{SwcCache, SwcContext};
 
 use super::types::{
     DfsStack, DrainAction, Frame, FrameworkClosure, FrameworkError, FrameworkScript, ScriptEdges,
@@ -12,7 +12,7 @@ use super::types::{
 };
 
 /// Script key: owning SWC + script name (same catalog name can win different defs).
-fn script_key(hit: &flex_swc::DefHit) -> (String, String) {
+fn script_key(hit: &ash_swc::DefHit) -> (String, String) {
     (hit.swc_location.clone(), hit.script_name.clone())
 }
 
@@ -45,14 +45,14 @@ fn load_script(
     def: &str,
     ctx: &SwcContext,
     cache: &SwcCache,
-) -> Result<(flex_swc::DefHit, ScriptEdges, Vec<u8>), FrameworkError> {
+) -> Result<(ash_swc::DefHit, ScriptEdges, Vec<u8>), FrameworkError> {
     let hit = ctx
         .lookup_def(def)
         .ok_or_else(|| FrameworkError::Index(format!("lost winner for {def}")))?;
     let edges = script_edges(ctx, def)
         .ok_or_else(|| FrameworkError::Index(format!("lost winner for {def}")))?;
     let abc = ctx.abc_for_def(cache, def).map_err(|e| match e {
-        flex_swc::ContextError::NoAbcForScript { def, script } => {
+        ash_swc::ContextError::NoAbcForScript { def, script } => {
             FrameworkError::NoAbc { def, script }
         }
         other => FrameworkError::Index(other.to_string()),

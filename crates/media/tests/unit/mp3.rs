@@ -1,5 +1,5 @@
-//! Unit tests for `flex_media::mp3` (public API only).
-use flex_media::mp3::*;
+//! Unit tests for `ash_media::mp3` (public API only).
+use ash_media::mp3::*;
 /// One synthetic MPEG1 Layer-III frame: 128 kbps, 44.1 kHz, stereo.
 /// Header `FF FB 90 00`; frame length `144*128000/44100 = 417` bytes.
 fn mpeg1_layer3_44100_frame() -> Vec<u8> {
@@ -146,11 +146,11 @@ fn define_sound_body_has_skip_header_and_format() {
     assert_eq!(sound.num_samples, 3 * 1152);
     // Round-trip as a real DefineSound tag.
     let tags = vec![swf::Tag::DefineSound(sound), swf::Tag::ShowFrame];
-    let header = flex_swf::roundtrip::test_header(swf::Compression::None);
-    let original = flex_swf::roundtrip::encode(&header, &tags).expect("encode DefineSound");
-    let mem = flex_swf::roundtrip::roundtrip_bytes(
+    let header = ash_swf::roundtrip::test_header(swf::Compression::None);
+    let original = ash_swf::roundtrip::encode(&header, &tags).expect("encode DefineSound");
+    let mem = ash_swf::roundtrip::roundtrip_bytes(
         &original,
-        &flex_swf::roundtrip::RoundTripOptions::default(),
+        &ash_swf::roundtrip::RoundTripOptions::default(),
     )
     .expect("round-trip DefineSound");
     assert_eq!(mem.reencoded, original);

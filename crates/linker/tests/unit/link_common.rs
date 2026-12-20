@@ -1,5 +1,5 @@
 //! Shared link test fixtures.
-use flex_linker::link::{
+use ash_linker::link::{
     AssetKind, EmbedAsset, LinkConfig, LinkUnit, link_with_assets, minimal_abc_bytes,
 };
 use std::collections::HashSet;
@@ -7,9 +7,7 @@ pub(crate) fn sdk_asset(rel: &str) -> Vec<u8> {
     let path = golden_harness::corpus::sdk_src_dir().join(rel);
     std::fs::read(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()))
 }
-pub(crate) fn link_one_asset(
-    asset: &EmbedAsset,
-) -> (Vec<u8>, flex_swf::roundtrip::RoundTripMemory) {
+pub(crate) fn link_one_asset(asset: &EmbedAsset) -> (Vec<u8>, ash_swf::roundtrip::RoundTripMemory) {
     let units = vec![LinkUnit::new("Main", &["Main"], minimal_abc_bytes(), true)];
     let bytes = link_with_assets(
         &units,
@@ -20,9 +18,9 @@ pub(crate) fn link_one_asset(
         std::slice::from_ref(asset),
     )
     .expect("asset link");
-    let mem = flex_swf::roundtrip::roundtrip_bytes(
+    let mem = ash_swf::roundtrip::roundtrip_bytes(
         &bytes,
-        &flex_swf::roundtrip::RoundTripOptions::default(),
+        &ash_swf::roundtrip::RoundTripOptions::default(),
     )
     .expect("asset SWF must re-parse");
     assert_eq!(
@@ -81,7 +79,7 @@ pub(crate) fn tag_sizes(bytes: &[u8]) -> Vec<(String, usize)> {
         .tags
         .iter()
         .map(|t| {
-            let name = flex_swf::roundtrip::tag_name(t);
+            let name = ash_swf::roundtrip::tag_name(t);
             let mut encoded = Vec::new();
             swf::write::write_tag(t, version, &mut encoded).expect("encode tag");
             (name, encoded.len())
@@ -95,7 +93,7 @@ pub(crate) fn harness_config() -> LinkConfig {
         height: 375,
         background: (0xFF, 0xFF, 0xFF),
         use_network: true,
-        metadata_xml: Some(flex_linker::movie::metadata_xml("Dec 10, 2026")),
+        metadata_xml: Some(ash_linker::movie::metadata_xml("Dec 10, 2026")),
         script_limits: Some((1000, 60)),
         ..LinkConfig::default()
     }
@@ -314,17 +312,17 @@ pub(crate) fn flex_tag_names(bytes: &[u8]) -> (u8, u16, Vec<String>) {
     let names = movie
         .tags
         .iter()
-        .map(flex_swf::roundtrip::tag_name)
+        .map(ash_swf::roundtrip::tag_name)
         .collect();
     (h.version, h.num_frames, names)
 }
 
-pub(crate) fn flex_config() -> LinkConfig {
+pub(crate) fn ash_config() -> LinkConfig {
     LinkConfig {
         swf_version: 38,
         width: 500,
         height: 375,
-        metadata_xml: Some(flex_linker::movie::metadata_xml("Dec 10, 2026")),
+        metadata_xml: Some(ash_linker::movie::metadata_xml("Dec 10, 2026")),
         script_limits: Some((1000, 60)),
         ..LinkConfig::default()
     }

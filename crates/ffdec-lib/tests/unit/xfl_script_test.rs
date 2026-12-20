@@ -80,7 +80,7 @@ fn convert(bytes: &[u8]) -> ffdec_lib::flash::xfl::converter::XflExport {
     .unwrap_or_else(|e| panic!("Mx2004 conversion succeeds: {e:?}"))
 }
 
-fn script_texts(timeline: &flex_xfl::Timeline) -> Vec<String> {
+fn script_texts(timeline: &ash_xfl::Timeline) -> Vec<String> {
     timeline
         .layers
         .iter()
@@ -105,7 +105,7 @@ fn do_action_frame_script_lands_in_script_layer() {
     );
     // The shared writer carries the script text
     // into the document XML (CDATA Actionscript).
-    let xml = flex_xfl::write::document_to_xml(&export.document);
+    let xml = ash_xfl::write::document_to_xml(&export.document);
     assert!(
         xml.contains("hello from frame"),
         "writer emits script: {xml}"
@@ -173,13 +173,13 @@ fn bytes_range(bytes: Vec<u8>) -> ffdec_lib::flash::helpers::byte_array_range::B
 
 fn placed_instance(
     export: &ffdec_lib::flash::xfl::converter::XflExport,
-) -> &flex_xfl::TimelineElement {
+) -> &ash_xfl::TimelineElement {
     export.document.timelines[0]
         .layers
         .iter()
         .flat_map(|l| &l.frames)
         .flat_map(|f| &f.elements)
-        .find(|e| e.kind == flex_xfl::ElementKind::SymbolInstance)
+        .find(|e| e.kind == ash_xfl::ElementKind::SymbolInstance)
         .unwrap_or_else(|| panic!("placed symbol instance present"))
 }
 

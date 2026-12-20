@@ -1,6 +1,6 @@
 use genco::quote;
-use genco_as2::Tokens;
-use genco_as2::{
+use genco_lang_as2::Tokens;
+use genco_lang_as2::{
     BinaryItem, BlockItem, CallItem, Case, ClassItem, CommentItem, ForItem, FormatOptions,
     FunctionItem, IfItem, InitClipItem, ReturnItem, Semicolons, SwitchItem, TryItem, VariableItem,
 };
@@ -185,7 +185,7 @@ fn space_after_type_colon_option_applies_to_annotations() {
     let method = FunctionItem::tokens(
         "",
         "run",
-        &[genco_as2::Parameter {
+        &[genco_lang_as2::Parameter {
             name: "count",
             ty: Some("Number"),
             default: Some("1"),
@@ -194,12 +194,12 @@ fn space_after_type_colon_option_applies_to_annotations() {
         &TryItem::tokens(
             &Tokens::new(),
             &[
-                genco_as2::Catch {
+                genco_lang_as2::Catch {
                     name: "error",
                     ty: Some("Error"),
                     body: &Tokens::new(),
                 },
-                genco_as2::Catch {
+                genco_lang_as2::Catch {
                     name: "anything",
                     ty: None,
                     body: &Tokens::new(),

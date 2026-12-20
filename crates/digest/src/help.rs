@@ -9,11 +9,11 @@
 //! entries print.
 //!
 //! The usage engine itself lives in `flex-cli-kit`
-//! (`flex_cli_kit::help`); this module is the digest data
+//! (`ash_cli_kit::help`); this module is the digest data
 //! table (schema rows, descriptions, syntax texts) plus the
 //! alias resolution/comparison closures.
 
-use flex_cli_kit::help::{HelpEntry, HelpTable};
+use ash_cli_kit::help::{HelpEntry, HelpTable};
 
 use crate::config::{DEFAULT_VAR, HELP, VARS, VarInfo, leaf_alias, unalias};
 
@@ -82,7 +82,7 @@ fn table(entries: &[HelpEntry]) -> HelpTable<'_> {
 #[must_use]
 pub fn usage(keywords: &[String]) -> String {
     let entries: Vec<HelpEntry> = VARS.iter().map(entry).collect();
-    flex_cli_kit::help::usage(keywords, &table(&entries))
+    ash_cli_kit::help::usage(keywords, &table(&entries))
 }
 
 /// The full `processHelp` output (`HELP_START_MESSAGE` +
@@ -90,5 +90,5 @@ pub fn usage(keywords: &[String]) -> String {
 #[must_use]
 pub fn render(keywords: &[String]) -> String {
     let entries: Vec<HelpEntry> = VARS.iter().map(entry).collect();
-    flex_cli_kit::help::render_help(HELP_START_MESSAGE, keywords, &table(&entries))
+    ash_cli_kit::help::render_help(HELP_START_MESSAGE, keywords, &table(&entries))
 }

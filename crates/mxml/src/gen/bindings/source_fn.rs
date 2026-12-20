@@ -17,7 +17,7 @@ impl Codegen<'_> {
     pub(crate) fn emit_binding_source_fn(
         e: &mut Emitter,
         dest_ty: &str,
-        source: &genco_as3::Tokens,
+        source: &genco_lang_as3::Tokens,
         line: u32,
     ) {
         let mxml_line = usize::try_from(line).unwrap_or(0);
@@ -57,7 +57,11 @@ impl Codegen<'_> {
     /// `ClassDefLib.vm:517-521` twin omits it for `Array`, but the
     /// default compile takes the AST path
     /// (`CompilerConfiguration.java:3132,1067-1071`).
-    pub(crate) fn emit_binding_close(e: &mut Emitter, public: bool, source: &genco_as3::Tokens) {
+    pub(crate) fn emit_binding_close(
+        e: &mut Emitter,
+        public: bool,
+        source: &genco_lang_as3::Tokens,
+    ) {
         if public {
             let source_text = super::super::genco_render::render_line(source);
             let name = source_text

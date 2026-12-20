@@ -7,12 +7,12 @@
 //! ABC reader as-is).
 //!
 //! Documented deviations: the decoded ABC uses
-//! the in-tree `abc_core::structured::Abc` (Java
+//! the in-tree `ash_abc_core::structured::Abc` (Java
 //! `ABC` object model deferred); the raw payload
 //! range is retained as `abc_data` (Java discards
 //! it after parsing into `ABC`).
 
-use abc_core::structured::Abc;
+use ash_abc_core::structured::Abc;
 
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
 use crate::flash::swf_input_stream::SwfInputStream;
@@ -62,7 +62,7 @@ impl DoAbcTag {
         let available = sis.available();
         let abc_data = remaining_payload_range(&data, 0, available);
         sis.skip_bytes(available);
-        let abc = abc_core::structured::decode_abc(&abc_data.get_range_data())
+        let abc = ash_abc_core::structured::decode_abc(&abc_data.get_range_data())
             .map_err(|err| SwfOpenException::new(&err.to_string()))?;
         Ok(Self {
             tag: Tag::new(Self::ID, Self::NAME, Some(data)),

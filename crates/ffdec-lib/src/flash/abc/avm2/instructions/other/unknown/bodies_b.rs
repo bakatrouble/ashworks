@@ -43,7 +43,7 @@ pub mod decode_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             // Java `DecodeIns.java:56` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
@@ -54,7 +54,7 @@ pub mod decode_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             // Java `DecodeIns.java:61` throws UnsupportedOperationException
             // (UNKNOWN_STACK); see `stack_pop_count`.
@@ -104,7 +104,7 @@ pub mod del_descendants_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             // Java `DelDescendantsIns.java:56` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
@@ -115,7 +115,7 @@ pub mod del_descendants_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             // Java `DelDescendantsIns.java:61` throws UnsupportedOperationException
             // (UNKNOWN_STACK); see `stack_pop_count`.
@@ -165,7 +165,7 @@ pub mod delete_property_late_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             // Java `DeletePropertyLateIns.java:55` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
@@ -176,7 +176,7 @@ pub mod delete_property_late_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             // Java `DeletePropertyLateIns.java:60` throws UnsupportedOperationException
             // (UNKNOWN_STACK); see `stack_pop_count`.
@@ -226,7 +226,7 @@ pub mod double_to_atom_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             // Java `DoubleToAtomIns.java:56` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
@@ -237,7 +237,7 @@ pub mod double_to_atom_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             // Java `DoubleToAtomIns.java:61` throws UnsupportedOperationException
             // (UNKNOWN_STACK); see `stack_pop_count`.
@@ -287,7 +287,7 @@ pub mod find_prop_global_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             // Java `FindPropGlobalIns.java:58` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
@@ -298,7 +298,7 @@ pub mod find_prop_global_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             // Java `FindPropGlobalIns.java:63` throws UnsupportedOperationException
             // (UNKNOWN_STACK); see `stack_pop_count`.
@@ -347,7 +347,7 @@ pub mod find_prop_global_strict_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             // Java `FindPropGlobalStrictIns.java:58` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
@@ -358,7 +358,7 @@ pub mod find_prop_global_strict_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             // Java `FindPropGlobalStrictIns.java:63` throws UnsupportedOperationException
             // (UNKNOWN_STACK); see `stack_pop_count`.

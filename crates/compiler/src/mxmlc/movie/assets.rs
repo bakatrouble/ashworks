@@ -68,7 +68,7 @@ const DRAG_CURSOR_SYMBOLS: [&str; 4] = [
 ];
 
 /// Linked definitions with both QName folds (colon- and dot-form).
-fn linked_def_set(framework: &[flex_linker::FrameworkScript]) -> HashSet<String> {
+fn linked_def_set(framework: &[ash_linker::FrameworkScript]) -> HashSet<String> {
     let mut set = HashSet::new();
     for script in framework {
         for def in &script.defs {
@@ -82,7 +82,7 @@ fn linked_def_set(framework: &[flex_linker::FrameworkScript]) -> HashSet<String>
 
 /// Binary-asset payloads reachable from the linked SWCs (class →
 /// `DefineBinaryData` payload; first SWC wins).
-fn linked_binary_payloads(framework: &[flex_linker::FrameworkScript]) -> HashMap<String, Vec<u8>> {
+fn linked_binary_payloads(framework: &[ash_linker::FrameworkScript]) -> HashMap<String, Vec<u8>> {
     let mut payloads = HashMap::new();
     let mut seen: HashSet<&str> = HashSet::new();
     for script in framework {
@@ -90,7 +90,7 @@ fn linked_binary_payloads(framework: &[flex_linker::FrameworkScript]) -> HashMap
             continue;
         }
         if let Ok(map) =
-            flex_linker::swc_binary_asset_map(std::path::Path::new(&script.swc_location))
+            ash_linker::swc_binary_asset_map(std::path::Path::new(&script.swc_location))
         {
             for (class, bytes) in map {
                 payloads.entry(class).or_insert(bytes);
@@ -147,7 +147,7 @@ pub(crate) fn wanted_binary_classes(linked: &HashSet<String>) -> Vec<String> {
 /// the `_Styles` dependency set, mxml carriers ride their script.
 fn wanted_cursor_symbols(
     linked: &HashSet<String>,
-    bootstrap: &flex_linker::FlexBootstrap,
+    bootstrap: &ash_linker::FlexBootstrap,
     has_styles: bool,
     derived: Option<Vec<(String, String)>>,
     resolved_source: &str,
@@ -181,7 +181,7 @@ fn wanted_cursor_symbols(
             wanted
                 .into_iter()
                 .map(|symbol| {
-                    let class_name = flex_linker::cursor_embed_class_name(&symbol, resolved_source);
+                    let class_name = ash_linker::cursor_embed_class_name(&symbol, resolved_source);
                     (symbol, class_name)
                 })
                 .collect()
@@ -192,7 +192,7 @@ fn wanted_cursor_symbols(
 /// `Assets.swf` symbols whose embed class the link carries, as
 /// `(symbol, embed class)` pairs (`SimpleMovie.java:267-283`).
 fn derived_cursor_symbols(
-    units: &[flex_linker::LinkUnit],
+    units: &[ash_linker::LinkUnit],
     linked: &HashSet<String>,
     assets_swf: &[u8],
     resolved_source: &str,
@@ -217,7 +217,7 @@ fn derived_cursor_symbols(
                 // ExportAssets at `TagDecoder.java:491-492`). Whether a
                 // symbol is staged is decided by the compiled link closure
                 // (`EmbedUtil.java:119-127`), never by the literal name.
-                let css_class = flex_linker::cursor_embed_class_name(&symbol, resolved_source);
+                let css_class = ash_linker::cursor_embed_class_name(&symbol, resolved_source);
                 if defs.contains(&css_class) {
                     symbols.push((symbol, css_class));
                     continue;
@@ -268,17 +268,17 @@ fn derived_cursor_symbols(
     reason = "one staging pipeline: unit embeds, cursor splice, binaries, walker sort, exported-first partition"
 )]
 pub(crate) fn stage_movie_assets(
-    units: &[flex_linker::LinkUnit],
+    units: &[ash_linker::LinkUnit],
     reachable: &HashSet<String>,
-    framework: &[flex_linker::FrameworkScript],
-    bootstrap: &flex_linker::FlexBootstrap,
+    framework: &[ash_linker::FrameworkScript],
+    bootstrap: &ash_linker::FlexBootstrap,
     extra_frames: &[FrameEntry],
-) -> Vec<(flex_linker::EmbedAsset, AssetFrame)> {
+) -> Vec<(ash_linker::EmbedAsset, AssetFrame)> {
     let linked = linked_def_set(framework);
     let payloads = linked_binary_payloads(framework);
     let assets_swf = framework_assets_swf(framework);
     let (loader_scripts, loader_units) = match &bootstrap.loader_class {
-        Some(loader) => flex_linker::loader_frame_claims(units, framework, loader),
+        Some(loader) => ash_linker::loader_frame_claims(units, framework, loader),
         None => (Vec::new(), Vec::new()),
     };
     let loader_unit_set: HashSet<usize> = loader_units.iter().copied().collect();
@@ -286,7 +286,7 @@ pub(crate) fn stage_movie_assets(
     let (extra_claimed, _claimed) =
         claim_frame_scripts(framework, extra_frames, loader_script_set.clone());
     // Unit-registered assets first; only link-reached units contribute.
-    let mut assets: Vec<(flex_linker::EmbedAsset, AssetFrame)> = Vec::new();
+    let mut assets: Vec<(ash_linker::EmbedAsset, AssetFrame)> = Vec::new();
     for (index, unit) in units.iter().enumerate() {
         if !reachable.contains(&unit.name) {
             continue;
@@ -307,15 +307,15 @@ pub(crate) fn stage_movie_assets(
         let dedup_embed_copies = derived.as_ref().is_some_and(|symbols| !symbols.is_empty());
         let wanted =
             wanted_cursor_symbols(&linked, bootstrap, has_styles, derived, &resolved_source);
-        let mut wanted_assets: Vec<(flex_linker::EmbedAsset, AssetFrame)> =
+        let mut wanted_assets: Vec<(ash_linker::EmbedAsset, AssetFrame)> =
             Vec::with_capacity(wanted.len());
         for (symbol, class_name) in &wanted {
             // Cursor symbols ride the generated `_Styles` unit, which
             // exports on the app frame.
             wanted_assets.push((
-                flex_linker::EmbedAsset::new(
+                ash_linker::EmbedAsset::new(
                     class_name,
-                    flex_linker::AssetKind::SwfSymbol {
+                    ash_linker::AssetKind::SwfSymbol {
                         symbol: symbol.clone(),
                         scale9: None,
                     },
@@ -338,7 +338,7 @@ pub(crate) fn stage_movie_assets(
                     .iter()
                     .any(|(w, _)| w.class_name == asset.class_name)
             });
-            let tail: Vec<(flex_linker::EmbedAsset, AssetFrame)> = assets.drain(slot..).collect();
+            let tail: Vec<(ash_linker::EmbedAsset, AssetFrame)> = assets.drain(slot..).collect();
             assets.extend(wanted_assets);
             assets.extend(tail);
         } else {
@@ -349,11 +349,7 @@ pub(crate) fn stage_movie_assets(
         if let Some(payload) = payloads.get(&class) {
             let frame = binary_asset_frame(framework, &class, &loader_script_set, &extra_claimed);
             assets.push((
-                flex_linker::EmbedAsset::new(
-                    &class,
-                    flex_linker::AssetKind::Binary,
-                    payload.clone(),
-                ),
+                ash_linker::EmbedAsset::new(&class, ash_linker::AssetKind::Binary, payload.clone()),
                 frame,
             ));
         }
@@ -377,15 +373,15 @@ pub(crate) fn stage_movie_assets(
     // all bound class names (the same order `SymbolClass` emits).
     let names: Vec<String> = assets
         .iter()
-        .map(|(a, _)| flex_linker::format_symbol_class_name(&a.class_name))
+        .map(|(a, _)| ash_linker::format_symbol_class_name(&a.class_name))
         .collect();
     let mut rank = vec![usize::MAX; assets.len()];
-    for (r, &i) in flex_linker::symbol_class_order(&names).iter().enumerate() {
+    for (r, &i) in ash_linker::symbol_class_order(&names).iter().enumerate() {
         rank[i] = r;
     }
-    let exported: Vec<(flex_linker::EmbedAsset, AssetFrame)> =
+    let exported: Vec<(ash_linker::EmbedAsset, AssetFrame)> =
         assets.iter().filter(|(a, _)| a.exported).cloned().collect();
-    let mut bound: Vec<(usize, (flex_linker::EmbedAsset, AssetFrame))> = assets
+    let mut bound: Vec<(usize, (ash_linker::EmbedAsset, AssetFrame))> = assets
         .into_iter()
         .enumerate()
         .filter(|(_, (a, _))| !a.exported)

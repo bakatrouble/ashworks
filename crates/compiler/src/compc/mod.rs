@@ -31,7 +31,7 @@ pub fn run_air(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
-    if flex_config::normalize::has_configname_token(raw) {
+    if ash_config::normalize::has_configname_token(raw) {
         return run(raw, stdout, stderr);
     }
     let mut argv: Vec<String> = Vec::with_capacity(raw.len() + 1);
@@ -65,8 +65,8 @@ pub fn run(
     // Structured diagnostics: same capture seam as `mxmlc` (stderr is
     // the one collection point; text mode never wraps the writer).
     let format =
-        flex_driver::structdiag::DiagnosticsFormat::from_flag(args.diagnostics_format.as_deref());
-    flex_driver::structdiag::run_structured(
+        ash_driver::structdiag::DiagnosticsFormat::from_flag(args.diagnostics_format.as_deref());
+    ash_driver::structdiag::run_structured(
         format,
         "compc",
         env!("CARGO_PKG_VERSION"),
@@ -89,8 +89,8 @@ pub(crate) fn run_parsed_typed(
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
     let format =
-        flex_driver::structdiag::DiagnosticsFormat::from_flag(args.diagnostics_format.as_deref());
-    flex_driver::structdiag::run_structured(
+        ash_driver::structdiag::DiagnosticsFormat::from_flag(args.diagnostics_format.as_deref());
+    ash_driver::structdiag::run_structured(
         format,
         "compc",
         env!("CARGO_PKG_VERSION"),

@@ -187,28 +187,28 @@ pub fn infer_bootstrap(
     app_class: &str,
     target: &str,
     root_loader: Option<&str>,
-) -> flex_linker::FlexBootstrap {
+) -> ash_linker::FlexBootstrap {
     let stem = std::path::Path::new(target)
         .file_stem()
         .and_then(|stem| stem.to_str())
         .unwrap_or("Main");
-    if mime == flex_resolve::mime::CSS {
+    if mime == ash_resolve::mime::CSS {
         let base = sanitize(stem);
-        return flex_linker::FlexBootstrap::preloaded(
+        return ash_linker::FlexBootstrap::preloaded(
             &base,
             &format!("{base}_mx_core_FlexModuleFactory"),
         );
     }
-    if mime == flex_resolve::mime::AS && extends_module_base(text) {
+    if mime == ash_resolve::mime::AS && extends_module_base(text) {
         let app = if app_class.is_empty() {
             stem.to_string()
         } else {
             app_class.to_string()
         };
         let loader = format!("{}_mx_core_FlexModuleFactory", sanitize(&app));
-        return flex_linker::FlexBootstrap::preloaded(&app, &loader);
+        return ash_linker::FlexBootstrap::preloaded(&app, &loader);
     }
-    if mime == flex_resolve::mime::MXML {
+    if mime == ash_resolve::mime::MXML {
         let app = if app_class.is_empty() {
             stem.to_string()
         } else {
@@ -226,15 +226,15 @@ pub fn infer_bootstrap(
             } else {
                 loader.to_string()
             };
-            return flex_linker::FlexBootstrap::preloaded(&app, &generated);
+            return ash_linker::FlexBootstrap::preloaded(&app, &generated);
         }
         let is_application = probe_mxml_root(text).is_some_and(|(local, _)| local == "Application");
         if is_application {
             let loader = format!("_{}_mx_managers_SystemManager", sanitize(&app));
-            return flex_linker::FlexBootstrap::preloaded(&app, &loader);
+            return ash_linker::FlexBootstrap::preloaded(&app, &loader);
         }
     }
-    flex_linker::FlexBootstrap::single_frame(if app_class.is_empty() {
+    ash_linker::FlexBootstrap::single_frame(if app_class.is_empty() {
         stem
     } else {
         app_class

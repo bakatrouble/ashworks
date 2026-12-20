@@ -19,7 +19,7 @@
 
 use std::io::{Cursor, Write as _};
 
-use flex_swc::{ArchiveError, SwcArchive};
+use ash_swc::{ArchiveError, SwcArchive};
 
 fn staged_zip() -> Vec<u8> {
     let mut buf = Cursor::new(Vec::new());

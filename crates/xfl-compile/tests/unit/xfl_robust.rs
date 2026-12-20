@@ -65,8 +65,8 @@ fn bmp(r: &str) -> String {
     format!(r#"<DOMBitmapInstance libraryItemName="{r}"/>"#)
 }
 
-fn open_parse(dir: &std::path::Path) -> (flex_xfl::XflPackage, flex_xfl::DomDocument) {
-    let package = flex_xfl::XflPackage::open(dir).unwrap();
+fn open_parse(dir: &std::path::Path) -> (ash_xfl::XflPackage, ash_xfl::DomDocument) {
+    let package = ash_xfl::XflPackage::open(dir).unwrap();
     let doc = package.parse_document().unwrap();
     (package, doc)
 }
@@ -93,7 +93,7 @@ fn matrix_v1_missing_stage_dims_defaults_and_lowers() {
     );
     let (package, doc) = open_parse(&dir);
     assert_eq!(doc.stage.width, 550.0);
-    let tags = flex_xfl_compile::lower_document_with_package(&doc, &[], &package).expect("lowered");
+    let tags = ash_xfl_compile::lower_document_with_package(&doc, &[], &package).expect("lowered");
     assert_eq!(tag_kinds(&tags), (0, 1));
 }
 
@@ -109,7 +109,7 @@ fn matrix_v2_unknown_compression_and_bad_quality_degrade_lossless() {
     let (package, doc) = open_parse(&dir);
     assert_eq!(doc.media[0].compression_type.as_deref(), Some("webp2000"));
     assert_eq!(doc.media[0].quality, None);
-    let tags = flex_xfl_compile::lower_document_with_package(&doc, &[], &package).expect("lowered");
+    let tags = ash_xfl_compile::lower_document_with_package(&doc, &[], &package).expect("lowered");
     assert_eq!(tag_kinds(&tags), (0, 1), "unknown compression -> lossless");
 }
 
@@ -123,7 +123,7 @@ fn matrix_v3_duplicate_item_names_first_wins() {
         true,
     );
     let (package, doc) = open_parse(&dir);
-    let tags = flex_xfl_compile::lower_document_with_package(&doc, &[], &package).expect("lowered");
+    let tags = ash_xfl_compile::lower_document_with_package(&doc, &[], &package).expect("lowered");
     assert_eq!(
         tag_kinds(&tags),
         (0, 1),
@@ -135,15 +135,15 @@ fn matrix_v3_duplicate_item_names_first_wins() {
 fn matrix_v4_ghost_bitmap_reference_gates() {
     let dir = pkg("v4.xfl", "", &bmp("ghost.png"), "", true);
     let (package, doc) = open_parse(&dir);
-    assert!(flex_xfl_compile::lower_document_with_package(&doc, &[], &package).is_none());
+    assert!(ash_xfl_compile::lower_document_with_package(&doc, &[], &package).is_none());
     let calls = std::rc::Rc::new(std::cell::Cell::new(0usize));
     let seen = calls.clone();
-    let generator: flex_xfl_compile::TimelineGenerator<'_> = Box::new(move |_| {
+    let generator: ash_xfl_compile::TimelineGenerator<'_> = Box::new(move |_| {
         seen.set(seen.get() + 1);
         Some(vec![1])
     });
     assert!(
-        flex_xfl_compile::lower_document_with_package_and_generator(&doc, &[], &package, generator)
+        ash_xfl_compile::lower_document_with_package_and_generator(&doc, &[], &package, generator)
             .is_none()
     );
     assert_eq!(calls.get(), 0, "scriptless document never invokes");
@@ -160,7 +160,7 @@ fn matrix_v5_over_cap_group_nesting_is_clean_parse_err() {
         deep.push_str("</members></DOMGroup>");
     }
     let dir = pkg("v5.xfl", "", &deep, "", true);
-    let package = flex_xfl::XflPackage::open(&dir).unwrap();
+    let package = ash_xfl::XflPackage::open(&dir).unwrap();
     let err = package
         .parse_document()
         .expect_err("over-cap nesting must error");
@@ -179,7 +179,7 @@ fn matrix_v6_symbol_script_content_variants() {
     );
     let (package, doc) = open_parse(&dir);
     let symbols = package.resolve_symbols(&doc).unwrap();
-    assert!(flex_xfl_compile::lower_document_with_package(&doc, &symbols, &package).is_some());
+    assert!(ash_xfl_compile::lower_document_with_package(&doc, &symbols, &package).is_some());
 
     // V6c: whitespace-only script still counts as scripted:
     // gates without a generator, invokes once with one.
@@ -192,14 +192,14 @@ fn matrix_v6_symbol_script_content_variants() {
     );
     let (package, doc) = open_parse(&dir);
     let symbols = package.resolve_symbols(&doc).unwrap();
-    assert!(flex_xfl_compile::lower_document_with_package(&doc, &symbols, &package).is_none());
+    assert!(ash_xfl_compile::lower_document_with_package(&doc, &symbols, &package).is_none());
     let calls = std::rc::Rc::new(std::cell::Cell::new(0usize));
     let seen = calls.clone();
-    let generator: flex_xfl_compile::TimelineGenerator<'_> = Box::new(move |_| {
+    let generator: ash_xfl_compile::TimelineGenerator<'_> = Box::new(move |_| {
         seen.set(seen.get() + 1);
         Some(vec![1])
     });
-    let lowered = flex_xfl_compile::lower_document_with_package_and_generator(
+    let lowered = ash_xfl_compile::lower_document_with_package_and_generator(
         &doc, &symbols, &package, generator,
     )
     .expect("lowered");

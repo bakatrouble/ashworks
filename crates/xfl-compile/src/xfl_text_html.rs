@@ -25,7 +25,7 @@ fn escape_attr(text: &str) -> String {
 /// (FFDec writes these run attrs from `<a href target>`;
 /// TLF importer defaults a missing target to `_self`, so
 /// an absent target emits no attribute). Empty = no anchor.
-fn anchor_open_tag(run: &flex_xfl::TextRun) -> String {
+fn anchor_open_tag(run: &ash_xfl::TextRun) -> String {
     let url = run.raw_attrs.get("url").filter(|v| !v.is_empty());
     let target = run.raw_attrs.get("target").filter(|v| !v.is_empty());
     if url.is_none() && target.is_none() {
@@ -43,7 +43,7 @@ fn anchor_open_tag(run: &flex_xfl::TextRun) -> String {
 
 /// Effective (bold, italic) for one run under landed
 /// rules: generic faces ignore style attrs.
-pub(crate) fn effective_style(run: &flex_xfl::TextRun, face: &str) -> (bool, bool) {
+pub(crate) fn effective_style(run: &ash_xfl::TextRun, face: &str) -> (bool, bool) {
     if matches!(face, "_sans" | "_serif" | "_typewriter") {
         return (false, false);
     }
@@ -55,7 +55,7 @@ pub(crate) fn effective_style(run: &flex_xfl::TextRun, face: &str) -> (bool, boo
 
 /// Underline open/close tags for a run (single-run
 /// serializer; multi-run carries the flag in wraps).
-fn underline_tags(run: &flex_xfl::TextRun) -> (&'static str, &'static str) {
+fn underline_tags(run: &ash_xfl::TextRun) -> (&'static str, &'static str) {
     if crate::xfl_static_text::run_flag(run, "underline") {
         ("<u>", "</u>")
     } else {
@@ -66,7 +66,7 @@ fn underline_tags(run: &flex_xfl::TextRun) -> (&'static str, &'static str) {
 /// Opening `<font>` tag for one run (landed defaults:
 /// letterSpacing 0, kerning 1; size from `size` else
 /// `bitmapSize`/20, color default `#000000`).
-fn font_open_tag(run: &flex_xfl::TextRun, face: &str) -> String {
+fn font_open_tag(run: &ash_xfl::TextRun, face: &str) -> String {
     let size = run
         .size
         .or_else(|| run.bitmap_size.map(|bitmap| bitmap / 20.0))
@@ -85,7 +85,7 @@ fn font_open_tag(run: &flex_xfl::TextRun, face: &str) -> String {
 pub(crate) fn initial_text<'a>(
     align: &str,
     textformat: &str,
-    run: &'a flex_xfl::TextRun,
+    run: &'a ash_xfl::TextRun,
     face: &str,
 ) -> &'a str {
     let close = if textformat.is_empty() {
@@ -117,7 +117,7 @@ pub(crate) fn initial_text<'a>(
 /// One run segment: <font> (+ <a>) with absolute
 /// <b>/<i>/<u> wraps (TLF exporter nesting order).
 fn segment_for(
-    run: &flex_xfl::TextRun,
+    run: &ash_xfl::TextRun,
     display: &str,
     piece: &str,
     (wrap_bold, wrap_italic, wrap_underline): (bool, bool, bool),
@@ -158,7 +158,7 @@ fn segment_for(
 /// its opening run's alignment; each segment wears its
 /// run's `<font>` plus absolute `<b>`/`<i>`/`<u>` wraps.
 pub(crate) fn multi_run_html(
-    data: &flex_xfl::TextData,
+    data: &ash_xfl::TextData,
     displays: &[&str],
     wraps: &[(bool, bool, bool)],
 ) -> String {

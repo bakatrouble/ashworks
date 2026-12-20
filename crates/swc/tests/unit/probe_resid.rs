@@ -6,7 +6,7 @@
 //! remove / lazy flag (`SwcCache.java:62-63,186-220,308-313`), and
 //! empty-`SwcGroup` lookups (`SwcGroup.java` updateMaps).
 
-use flex_swc::{CacheError, CatalogError, SwcCache, SwcGroup, parse_catalog_xml, validate_extra};
+use ash_swc::{CacheError, CatalogError, SwcCache, SwcGroup, parse_catalog_xml, validate_extra};
 
 use super::support::{SAMPLE, fixture_swc};
 

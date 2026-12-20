@@ -2,18 +2,18 @@
 //! (mirroring the emitter's hoisted-var and
 //! activation-slot collection orders).
 
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 use std::collections::HashSet;
 
 /// One frame-entry seed candidate: name, declaring node, written
 /// type, and whether it came from a parameter.
-pub(crate) type SeedEntry = (String, asc_parser::NodeId, Option<A::TypeRef>, bool);
+pub(crate) type SeedEntry = (String, ash_asc_parser::NodeId, Option<A::TypeRef>, bool);
 
 fn push_seed(
     out: &mut Vec<SeedEntry>,
     seen: &mut HashSet<String>,
     name: &str,
-    node: asc_parser::NodeId,
+    node: ash_asc_parser::NodeId,
     ty: Option<&A::TypeRef>,
     is_param: bool,
 ) {

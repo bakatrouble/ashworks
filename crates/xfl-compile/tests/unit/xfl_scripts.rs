@@ -6,9 +6,9 @@ use super::xfl::{
     frame_with, layer_with, rect_interior, shape_element, symbol_with, timeline_with,
 };
 
-fn document_with(frames: Vec<flex_xfl::Frame>) -> flex_xfl::DomDocument {
-    flex_xfl::DomDocument {
-        stage: flex_xfl::Stage::default(),
+fn document_with(frames: Vec<ash_xfl::Frame>) -> ash_xfl::DomDocument {
+    ash_xfl::DomDocument {
+        stage: ash_xfl::Stage::default(),
         raw_attrs: std::collections::BTreeMap::new(),
         folders: vec![],
         media: vec![],
@@ -16,7 +16,7 @@ fn document_with(frames: Vec<flex_xfl::Frame>) -> flex_xfl::DomDocument {
         symbol_includes: vec![],
         timelines: vec![timeline_with(vec![layer_with(
             "Main",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             frames,
         )])],
     }
@@ -39,7 +39,7 @@ fn frame_scripts_surface_in_frame_order() {
         "sparkle",
         timeline_with(vec![layer_with(
             "Shine",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![f0, f94],
         )]),
     );
@@ -47,12 +47,12 @@ fn frame_scripts_surface_in_frame_order() {
         "Plain",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(vec![], 0, None)],
         )]),
     );
     let symbols = vec![sparkle_like, plain];
-    let lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     let scripts = lowerer.symbol_frame_scripts(&symbols[0]);
     assert_eq!(scripts.len(), 2);
     assert_eq!(scripts[0].frame_index, 0);
@@ -60,14 +60,14 @@ fn frame_scripts_surface_in_frame_order() {
     assert!(scripts[0].source.contains("shineTimer();"));
     assert_eq!(
         scripts[1],
-        flex_xfl_compile::FrameScript {
+        ash_xfl_compile::FrameScript {
             frame_index: 94,
             source: "gotoAndStop(1);".to_string(),
         }
     );
     assert!(lowerer.symbol_frame_scripts(&symbols[1]).is_empty());
     // Gating unchanged: scripted/tweened timelines still gate.
-    let mut gated = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut gated = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(gated.symbol_sprite(&symbols[0]).is_none());
 }
 
@@ -79,15 +79,15 @@ fn document_frame_scripts_surface_in_frame_order() {
     let mut f0 = frame_with(vec![shape_element(rect_interior())], 0, None);
     f0.script = Some("stop();".to_string());
     let doc = document_with(vec![f3, f0]);
-    let scripts = flex_xfl_compile::document_frame_scripts(&doc);
+    let scripts = ash_xfl_compile::document_frame_scripts(&doc);
     assert_eq!(
         scripts,
         vec![
-            flex_xfl_compile::FrameScript {
+            ash_xfl_compile::FrameScript {
                 frame_index: 0,
                 source: "stop();".to_string(),
             },
-            flex_xfl_compile::FrameScript {
+            ash_xfl_compile::FrameScript {
                 frame_index: 3,
                 source: "gotoAndStop(1);".to_string(),
             },
@@ -95,11 +95,11 @@ fn document_frame_scripts_surface_in_frame_order() {
     );
     // Gating unchanged: a scripted main timeline still gates
     // lower_document (timeline_tags script check).
-    assert!(flex_xfl_compile::lower_document(&doc, &[]).is_none());
+    assert!(ash_xfl_compile::lower_document(&doc, &[]).is_none());
 }
 
 #[test]
 fn scriptless_document_yields_no_frame_scripts() {
     let doc = document_with(vec![frame_with(vec![], 0, None)]);
-    assert!(flex_xfl_compile::document_frame_scripts(&doc).is_empty());
+    assert!(ash_xfl_compile::document_frame_scripts(&doc).is_empty());
 }

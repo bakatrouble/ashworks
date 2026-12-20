@@ -3,7 +3,7 @@
 //! for the file-size cap). Emission is genco-xml
 //! tokens (see `write_tokens`).
 
-use genco_xml::Tokens;
+use genco_lang_xml::Tokens;
 
 use crate::model::Frame;
 use crate::write_tokens::{Attr, container, empty, pair};

@@ -20,7 +20,7 @@
 //!   ([`Emitter::set_go_to_pos_zero`]) record position 0 instead.
 
 use super::MetaRec;
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 /// Script-trait metadata deferred to program finish. The reference
 /// `ActionBlockEmitter.FinishProgram` (`ActionBlockEmitter.java:2837`)
@@ -50,7 +50,7 @@ fn go_to_meta(em: &super::Emitter<'_>, id: &str, pos: usize) -> A::MetaData {
     let mut items = Vec::with_capacity(2);
     if em.go_to_file {
         items.push(A::MetaItem {
-            key: Some(asc_parser::Symbol::intern("file")),
+            key: Some(ash_asc_parser::Symbol::intern("file")),
             // `cx.getErrorOrigin()`: the parser origin, `""` when
             // none was recorded (`Context.java:472-475`); the Rust
             // equivalent is the driver-supplied source name.
@@ -58,13 +58,13 @@ fn go_to_meta(em: &super::Emitter<'_>, id: &str, pos: usize) -> A::MetaData {
         });
     }
     items.push(A::MetaItem {
-        key: Some(asc_parser::Symbol::intern("pos")),
+        key: Some(ash_asc_parser::Symbol::intern("pos")),
         value: pos.to_string(),
     });
     A::MetaData {
-        id: asc_parser::Symbol::intern(id),
+        id: ash_asc_parser::Symbol::intern(id),
         items,
-        span: asc_parser::lexer::Span::default(),
+        span: ash_asc_parser::lexer::Span::default(),
     }
 }
 
@@ -283,7 +283,7 @@ impl super::Emitter<'_> {
 
 /// Metadata table encode (mirrors `ByteCodeFactory.MetadataInfo`:
 /// name, count, keys, values).
-pub(super) fn encode_metadata(w: &mut abc_core::reader::Writer, metadata: &[super::MetaRec]) {
+pub(super) fn encode_metadata(w: &mut ash_abc_core::reader::Writer, metadata: &[super::MetaRec]) {
     w.write_u30(metadata.len() as u32);
     for m in metadata {
         w.write_u30(m.name_idx);
@@ -298,7 +298,7 @@ pub(super) fn encode_metadata(w: &mut abc_core::reader::Writer, metadata: &[supe
 }
 
 /// Offset helper shared by trait sites (name-span byte offset).
-pub(super) fn span_offset(span: Option<&asc_parser::lexer::Span>) -> Option<usize> {
+pub(super) fn span_offset(span: Option<&ash_asc_parser::lexer::Span>) -> Option<usize> {
     span.map(|s| s.offset)
 }
 

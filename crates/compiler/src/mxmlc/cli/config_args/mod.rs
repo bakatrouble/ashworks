@@ -4,7 +4,7 @@
 //! [`mxmlc_args::MxmlcArgs`]. The groups whose fields are
 //! identical in `mxmlc` and `compc` (invocation tokens, output
 //! core, structured diagnostics) live in the shared
-//! `flex_config::defs` module and are consumed from there; the
+//! `ash_config::defs` module and are consumed from there; the
 //! divergent groups (`Paths`, `Compiler`, `SwcRsl`) and the
 //! `mxmlc`-only groups (`MovieDefaults`, `DottedExtras`,
 //! `Optimizer`, plus the remainders here) stay in this consumer
@@ -32,21 +32,21 @@ pub mod output;
 pub mod paths;
 pub mod swc_rsl;
 
-use flex_config::group::{FieldMeta, FlexConfigGroup};
-use flex_config::option_def::OptionDef;
+use ash_config::group::{FieldMeta, FlexConfigGroup};
+use ash_config::option_def::OptionDef;
 
-/// Metadata for every field of every group (`flex_config::defs`
+/// Metadata for every field of every group (`ash_config::defs`
 /// groups included here so the coherence test sees the whole
 /// `mxmlc` surface exactly once).
 #[must_use]
 pub fn all_metadata() -> Vec<FieldMeta> {
     let mut out = Vec::new();
     out.extend_from_slice(invocation::Invocation::field_meta());
-    out.extend_from_slice(flex_config::defs::InvocationTokens::field_meta());
-    out.extend_from_slice(flex_config::defs::OutputFile::field_meta());
-    out.extend_from_slice(flex_config::defs::TargetPlayer::field_meta());
+    out.extend_from_slice(ash_config::defs::InvocationTokens::field_meta());
+    out.extend_from_slice(ash_config::defs::OutputFile::field_meta());
+    out.extend_from_slice(ash_config::defs::TargetPlayer::field_meta());
     out.extend_from_slice(output::OutputExtras::field_meta());
-    out.extend_from_slice(flex_config::defs::Diagnostics::field_meta());
+    out.extend_from_slice(ash_config::defs::Diagnostics::field_meta());
     out.extend_from_slice(diagnostics::DiagnosticsExtras::field_meta());
     out.extend_from_slice(paths::Paths::field_meta());
     out.extend_from_slice(compiler::Compiler::field_meta());
@@ -69,11 +69,11 @@ pub fn lookup(id: &str) -> Option<FieldMeta> {
 pub fn all_option_defs() -> Vec<OptionDef> {
     let mut out = Vec::new();
     out.extend_from_slice(invocation::Invocation::option_defs());
-    out.extend_from_slice(flex_config::defs::InvocationTokens::option_defs());
-    out.extend_from_slice(flex_config::defs::OutputFile::option_defs());
-    out.extend_from_slice(flex_config::defs::TargetPlayer::option_defs());
+    out.extend_from_slice(ash_config::defs::InvocationTokens::option_defs());
+    out.extend_from_slice(ash_config::defs::OutputFile::option_defs());
+    out.extend_from_slice(ash_config::defs::TargetPlayer::option_defs());
     out.extend_from_slice(output::OutputExtras::option_defs());
-    out.extend_from_slice(flex_config::defs::Diagnostics::option_defs());
+    out.extend_from_slice(ash_config::defs::Diagnostics::option_defs());
     out.extend_from_slice(diagnostics::DiagnosticsExtras::option_defs());
     out.extend_from_slice(paths::Paths::option_defs());
     out.extend_from_slice(compiler::Compiler::option_defs());

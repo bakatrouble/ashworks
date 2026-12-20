@@ -130,7 +130,7 @@ fn as3_component_matches_and_renders_payload() {
     let symbol = &export
         .symbols
         .iter()
-        .find(|(_, s)| s.symbol_type == flex_xfl::SymbolType::Component)
+        .find(|(_, s)| s.symbol_type == ash_xfl::SymbolType::Component)
         .expect("a component symbol is emitted")
         .1;
     assert_eq!(
@@ -230,7 +230,7 @@ fn as2_noncompiled_component_matches_by_export_name() {
         export
             .symbols
             .iter()
-            .any(|(_, s)| s.symbol_type == flex_xfl::SymbolType::Component),
+            .any(|(_, s)| s.symbol_type == ash_xfl::SymbolType::Component),
         "AS2 component symbol emitted: {:?}",
         export.symbols
     );

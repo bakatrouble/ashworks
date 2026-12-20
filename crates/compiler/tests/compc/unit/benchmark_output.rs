@@ -5,10 +5,10 @@
 //! outcome (payload compile failures fall back silently), so it is
 //! not pinned here; the phase/stage/export/tail shape is.
 
-use flex_compiler::compc::args::CompcArgs;
-use flex_compiler::compc::config::Config;
-use flex_compiler::compc::library;
-use flex_compiler::compc::roots::{RootSource, Roots};
+use ash_compiler::compc::args::CompcArgs;
+use ash_compiler::compc::config::Config;
+use ash_compiler::compc::library;
+use ash_compiler::compc::roots::{RootSource, Roots};
 
 fn run(extra: &[String]) -> (String, String) {
     let dir = std::env::current_dir().unwrap().join(format!(
@@ -194,11 +194,11 @@ fn run_with_config(extra: &[String], config_xml: &str, tag: &str) -> String {
     ];
     cli.extend(extra.iter().cloned());
     let args_bench = CompcArgs::parse(&cli).expect("parse");
-    let tokens = flex_compiler::compc::config::token_context(&args_bench);
+    let tokens = ash_compiler::compc::config::token_context(&args_bench);
     let mut sink = String::new();
     let mut err_sink = String::new();
     let config =
-        flex_compiler::compc::config::resolve(&args_bench, &tokens, &mut sink, &mut err_sink)
+        ash_compiler::compc::config::resolve(&args_bench, &tokens, &mut sink, &mut err_sink)
             .expect("resolve");
     let roots = Roots {
         sources: vec![RootSource {

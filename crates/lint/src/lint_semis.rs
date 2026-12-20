@@ -45,8 +45,8 @@ use crate::lint_ast::{AstLinter, Ctx};
 use crate::lint_checks;
 use crate::lint_checks::push_diag;
 use crate::trivia::{Segment, split_gap};
-use asc_parser::ast::{Expr, FunctionSig, VarDef};
-use asc_parser::lexer::{Span, TokenKind};
+use ash_asc_parser::ast::{Expr, FunctionSig, VarDef};
+use ash_asc_parser::lexer::{Span, TokenKind};
 
 impl AstLinter<'_> {
     /// Core site check: fire iff the token after the
@@ -189,7 +189,7 @@ impl AstLinter<'_> {
     /// (the condition's own span excludes the parens
     /// unless it is itself a parenthesized expression).
     pub(crate) fn check_do_while_end(&mut self, cond: &Expr) {
-        if matches!(cond.kind, asc_parser::ast::ExprKind::Paren(_)) {
+        if matches!(cond.kind, ash_asc_parser::ast::ExprKind::Paren(_)) {
             self.check_stmt_end(cond.span.end());
             return;
         }
@@ -274,7 +274,7 @@ impl AstLinter<'_> {
     /// non-constructor definition) and no comment sits inside.
     pub(crate) fn note_empty_function_body(
         &mut self,
-        def: &asc_parser::ast::FunctionDef,
+        def: &ash_asc_parser::ast::FunctionDef,
         flag: bool,
     ) {
         let (Some(close), Some(open)) = (
@@ -328,8 +328,8 @@ impl AstLinter<'_> {
 /// discarded; sinks record unconditionally).
 #[must_use]
 pub fn semicolon_sites(
-    program: &asc_parser::ast::Program,
-    toks: &[asc_parser::lexer::Token],
+    program: &ash_asc_parser::ast::Program,
+    toks: &[ash_asc_parser::lexer::Token],
     src: &str,
 ) -> (Vec<usize>, Vec<usize>) {
     let comments = crate::lint_comments::comments_in(src, toks);

@@ -1,6 +1,6 @@
-use flex_css::NamespaceDecl;
-use flex_css::matching::{FlexElement, selector_matches};
-use flex_css::selector::{FlexSelector, parse_selector_list};
+use ash_css::NamespaceDecl;
+use ash_css::matching::{FlexElement, selector_matches};
+use ash_css::selector::{FlexSelector, parse_selector_list};
 use selectors::parser::Selector;
 
 fn compile(selector: &str, namespaces: &[NamespaceDecl]) -> Selector<FlexSelector> {

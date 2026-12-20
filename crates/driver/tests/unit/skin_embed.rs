@@ -1,8 +1,8 @@
 //! `[Embed(skinClass)]` link dependency (Java `EmbedSkinClassEvaluator`).
 
-use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
-use flex_driver::{Driver, NullBenchmark, SwcAdapter};
-use flex_resolve::{CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime};
+use ash_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use ash_driver::{Driver, NullBenchmark, SwcAdapter};
+use ash_resolve::{CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime};
 
 const SKIN_CLASS_EMBED_AS3: &str = r#"package {
   import flash.display.Sprite;
@@ -84,7 +84,7 @@ fn skin_class_embed_records_skin_dependency() {
         unit.deps
             .list
             .iter()
-            .any(|dep| dep.name == flex_ids::QName::parse_any("skins.PlainSkin")),
+            .any(|dep| dep.name == ash_ids::QName::parse_any("skins.PlainSkin")),
         "{:?}",
         unit.deps.list.clone()
     );

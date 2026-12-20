@@ -8,9 +8,9 @@
 
 use std::path::{Path, PathBuf};
 
-use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
-use flex_driver::{Driver, NullBenchmark, SwcAdapter};
-use flex_resolve::{
+use ash_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use ash_driver::{Driver, NullBenchmark, SwcAdapter};
+use ash_resolve::{
     CompilationUnit, CompileConfig, NoPreLink, Source, SourcePath, SubCompiler, SymbolTable, mime,
 };
 
@@ -83,7 +83,7 @@ fn run(
         symbols.define_str(name, "framework.swc");
     }
     for name in replaced_sources {
-        symbols.set_source(&flex_ids::QName::parse_any(name), "replaced.swc");
+        symbols.set_source(&ash_ids::QName::parse_any(name), "replaced.swc");
     }
     let mut pre = NoPreLink;
     let link = driver

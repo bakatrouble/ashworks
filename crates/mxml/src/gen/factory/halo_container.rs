@@ -107,7 +107,7 @@ impl Codegen<'_> {
         children: &[Node],
         member: Option<&str>,
         line: u32,
-    ) -> Result<Vec<genco_as3::Tokens>, GenError> {
+    ) -> Result<Vec<genco_lang_as3::Tokens>, GenError> {
         let (child_descs, default_items) =
             self.build_descriptor_children(class, attributes, children, "\t  ", member, line)?;
         // The eligibility gate guarantees the halo-container branch

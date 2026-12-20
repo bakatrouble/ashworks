@@ -117,7 +117,7 @@ pub fn embed_css_declaration_var_name(
 /// Mangled `_embed_css_…` variable name for a CSS `Embed` whose args the
 /// compiler already resolved (`_resolvedSource` present): the
 /// `AtEmbed.createResolved` name without the `_class` carrier prefix
-/// (mirrors `flex_media::class_embed_css_name`).
+/// (mirrors `ash_media::class_embed_css_name`).
 #[must_use]
 pub fn embed_css_var_name(attrs: &[(&str, &str)], resolved_source: &str) -> Option<String> {
     let get = |key: &str| attrs.iter().find(|(k, _)| *k == key).map(|(_, v)| *v);

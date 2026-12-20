@@ -2,7 +2,7 @@
 
 use super::{fail, file_stem};
 use crate::asc_lower::finish_generate_with;
-use flex_resolve::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
+use ash_resolve::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
 
 /// `CssCompiler.preprocess` standard externs: classes the generated
 /// `StyleModule`/`FlexModuleFactory` source references only because they
@@ -37,12 +37,12 @@ pub const STANDARD_EXTERNS: [&str; 23] = [
 #[derive(Debug)]
 pub struct CssAdapter {
     /// `-keep-generated-actionscript` config; `None` writes nothing.
-    pub(super) keep_generated: Option<flex_prelink::codegen::PreLinkConfig>,
+    pub(super) keep_generated: Option<ash_prelink::codegen::PreLinkConfig>,
     /// `-compiler.keep-as3-metadata` names `Embed` (`BytecodeEmitter`
     /// `keepEmbed` gate) for generated units.
     pub(super) keep_embed_metadata: bool,
     /// Namespace manifests for qualified type-selector resolution
-    pub(super) manifests: Option<flex_resolve::NamespaceManifests>,
+    pub(super) manifests: Option<ash_resolve::NamespaceManifests>,
     /// `StyleModule.advanced` (`CssCompiler.parse1`,
     /// `CssCompiler.java:287-295`): off at or below compatibility 3.0.
     pub(super) advanced: bool,
@@ -68,7 +68,7 @@ impl CssAdapter {
     /// Adapter that also writes the kept style-module source under
     /// `-keep-generated-actionscript` (`CssCompiler` write site).
     #[must_use]
-    pub fn with_keep_generated(mut self, config: flex_prelink::codegen::PreLinkConfig) -> Self {
+    pub fn with_keep_generated(mut self, config: ash_prelink::codegen::PreLinkConfig) -> Self {
         self.keep_generated = Some(config);
         self
     }
@@ -83,7 +83,7 @@ impl CssAdapter {
     /// Set the namespace manifests qualified type selectors resolve
     /// through (`StyleModule.setNameMappings`).
     #[must_use]
-    pub fn with_manifests(mut self, manifests: flex_resolve::NamespaceManifests) -> Self {
+    pub fn with_manifests(mut self, manifests: ash_resolve::NamespaceManifests) -> Self {
         self.manifests = Some(manifests);
         self
     }
@@ -128,7 +128,7 @@ impl SubCompiler for CssAdapter {
     }
 
     fn is_supported(&self, mime: &str) -> bool {
-        mime == flex_resolve::mime::CSS
+        mime == ash_resolve::mime::CSS
     }
 
     fn preprocess(&self, source: &Source) -> Result<(), CompileError> {
@@ -142,7 +142,7 @@ impl SubCompiler for CssAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-        symbols: &mut flex_resolve::SymbolTable,
+        symbols: &mut ash_resolve::SymbolTable,
     ) -> Result<(), CompileError> {
         // Slice 12: prepare+tail composition (see css_parse1.rs).
         let sheet = self.parse1_prepare_with(source, unit)?;
@@ -159,10 +159,10 @@ impl SubCompiler for CssAdapter {
     fn parse1_prepare_batch(
         &self,
         items: &mut [(&Source, &mut CompilationUnit)],
-        _symbols: &flex_resolve::SymbolTable,
+        _symbols: &ash_resolve::SymbolTable,
         jobs: usize,
-    ) -> Option<Vec<flex_resolve::api::Parse1Prepared>> {
-        Some(flex_resolve::pool::rayon_batch_mut(items, jobs, |item| {
+    ) -> Option<Vec<ash_resolve::api::Parse1Prepared>> {
+        Some(ash_resolve::pool::rayon_batch_mut(items, jobs, |item| {
             self.parse1_prepare_with(item.0, item.1)
                 .map(|sheet| Some(Box::new(sheet) as Box<dyn std::any::Any + Send>))
         }))
@@ -172,7 +172,7 @@ impl SubCompiler for CssAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-        symbols: &mut flex_resolve::SymbolTable,
+        symbols: &mut ash_resolve::SymbolTable,
         payload: Option<Box<dyn std::any::Any + Send>>,
     ) -> Result<(), CompileError> {
         let Some(payload) = payload else {
@@ -183,7 +183,7 @@ impl SubCompiler for CssAdapter {
             ));
         };
         let sheet = payload
-            .downcast::<flex_css::StyleSheet>()
+            .downcast::<ash_css::StyleSheet>()
             .map_err(|_| fail(source, Stage::Parse1, "invalid prepared sheet".to_string()))?;
         self.parse1_tail_with(source, unit, symbols, &sheet)
     }
@@ -197,7 +197,7 @@ impl SubCompiler for CssAdapter {
         _source: &Source,
         _pass: u8,
         _unit: &mut CompilationUnit,
-        _symbols: &mut flex_resolve::SymbolTable,
+        _symbols: &mut ash_resolve::SymbolTable,
     ) -> Result<(), CompileError> {
         Ok(())
     }
@@ -206,7 +206,7 @@ impl SubCompiler for CssAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-        _symbols: &mut flex_resolve::SymbolTable,
+        _symbols: &mut ash_resolve::SymbolTable,
     ) -> Result<(), CompileError> {
         let (program, code) = self.generate_prologue(source, unit)?;
         finish_generate_with(
@@ -214,7 +214,7 @@ impl SubCompiler for CssAdapter {
             unit,
             &program,
             &code,
-            flex_resolve::abc_emit::EmitOptions {
+            ash_resolve::abc_emit::EmitOptions {
                 keep_embed_metadata: self.keep_embed_metadata,
                 emit_source_name: Some(format!("{}-generated.as", file_stem(&source.name))),
                 ..Default::default()
@@ -230,8 +230,8 @@ impl SubCompiler for CssAdapter {
         &self,
         source: &Source,
         unit: &CompilationUnit,
-        _symbols: &flex_resolve::SymbolTable,
-    ) -> Result<flex_resolve::prepared::PreparedGenerate, CompileError> {
+        _symbols: &ash_resolve::SymbolTable,
+    ) -> Result<ash_resolve::prepared::PreparedGenerate, CompileError> {
         self.prepare_generate(source, unit)
     }
 
@@ -239,8 +239,8 @@ impl SubCompiler for CssAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-        prepared: &flex_resolve::prepared::PreparedGenerate,
-        _symbols: &flex_resolve::SymbolTable,
+        prepared: &ash_resolve::prepared::PreparedGenerate,
+        _symbols: &ash_resolve::SymbolTable,
     ) -> Result<(), CompileError> {
         self.emit_prepared_unit(source, unit, prepared)
     }
@@ -249,8 +249,8 @@ impl SubCompiler for CssAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-        prepared: flex_resolve::prepared::PreparedGenerate,
-        _symbols: &flex_resolve::SymbolTable,
+        prepared: ash_resolve::prepared::PreparedGenerate,
+        _symbols: &ash_resolve::SymbolTable,
     ) -> Result<(), CompileError> {
         self.emit_prepared_unit(source, unit, &prepared)
     }
@@ -258,10 +258,10 @@ impl SubCompiler for CssAdapter {
     fn generate_prepare_batch(
         &self,
         items: &[(&Source, &CompilationUnit)],
-        symbols: &flex_resolve::SymbolTable,
+        symbols: &ash_resolve::SymbolTable,
         jobs: usize,
-    ) -> Option<Vec<Result<flex_resolve::prepared::PreparedGenerate, CompileError>>> {
-        Some(flex_resolve::pool::rayon_batch(items, jobs, |item| {
+    ) -> Option<Vec<Result<ash_resolve::prepared::PreparedGenerate, CompileError>>> {
+        Some(ash_resolve::pool::rayon_batch(items, jobs, |item| {
             self.generate_prepare_one(item.0, item.1, symbols)
         }))
     }
@@ -269,11 +269,11 @@ impl SubCompiler for CssAdapter {
     fn generate_emit_batch(
         &self,
         items: &mut [(&Source, &mut CompilationUnit)],
-        prepared: &mut [Option<flex_resolve::prepared::PreparedGenerate>],
-        symbols: &flex_resolve::SymbolTable,
+        prepared: &mut [Option<ash_resolve::prepared::PreparedGenerate>],
+        symbols: &ash_resolve::SymbolTable,
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
-        Some(flex_resolve::pool::rayon_batch_zip_mut(
+        Some(ash_resolve::pool::rayon_batch_zip_mut(
             items,
             prepared,
             jobs,
@@ -293,7 +293,7 @@ impl SubCompiler for CssAdapter {
         items: &mut [(&Source, &mut CompilationUnit)],
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
-        Some(flex_resolve::pool::rayon_batch_mut(items, jobs, |item| {
+        Some(ash_resolve::pool::rayon_batch_mut(items, jobs, |item| {
             self.postprocess(item.0, item.1)
         }))
     }

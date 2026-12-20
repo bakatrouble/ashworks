@@ -39,10 +39,10 @@ use crate::lint_checks::push_diag;
 use crate::lint_naming;
 use crate::lint_scope::{self, NsKind};
 use crate::lint_suppress::Suppressions;
-use asc_parser::ast::{
+use ash_asc_parser::ast::{
     ClassDef, Expr, ExprKind, FunctionDef, SelectorKind, StmtKind, VarBinding, VarDef,
 };
-use asc_parser::lexer::TokenKind;
+use ash_asc_parser::lexer::TokenKind;
 
 /// Direct member variable names of `def` (every binding of
 /// every member `var`/`const`, matching Royale's class-scope
@@ -151,7 +151,7 @@ impl AstLinter<'_> {
             self.check_asdoc(&def.attrs, def.span);
         }
         if let Some(init) = &binding.init {
-            asc_parser::visit::Visit::visit_expr(self, init);
+            ash_asc_parser::visit::Visit::visit_expr(self, init);
         }
     }
 

@@ -92,7 +92,7 @@ pub(crate) fn attrs_parser<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, (Attrs, 
     .map(|t| ident_text(&t))
     .boxed();
     let star_attr = kind_is(&TokenKind::Star)
-        .to(flex_ids::Symbol::intern("*"))
+        .to(ash_ids::Symbol::intern("*"))
         .boxed();
     let metadata = metadata_array(ctx, expr).boxed();
     custom::<_, &[Token], (Attrs, Vec<MetaData>), SpikeExtra>(move |inp| {
@@ -137,7 +137,7 @@ pub(crate) fn attrs_parser<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, (Attrs, 
 /// error at the *following* token would win furthest-error merging
 /// over the real committed failure that follows (for example
 /// `expecting function before garbage` in an interface body).
-pub(crate) fn qualifier_attrs<'a>(_ctx: &Ctx) -> BP<'a, Vec<flex_ids::Symbol>> {
+pub(crate) fn qualifier_attrs<'a>(_ctx: &Ctx) -> BP<'a, Vec<ash_ids::Symbol>> {
     let peek_def = empty::<_, SpikeExtra>().try_map_with(move |(), extra| {
         let idx = extra.span().start;
         let ctx = super::tokens::state_ctx(extra.state());

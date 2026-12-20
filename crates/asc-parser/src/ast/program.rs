@@ -2,7 +2,7 @@
 
 use super::stmt::Stmt;
 use crate::lexer::Span;
-use flex_ids::{PackageName, QName, Symbol};
+use ash_ids::{PackageName, QName, Symbol};
 
 /// A whole compilation unit. Mirrors `ProgramNode`.
 #[derive(Clone, Debug, PartialEq)]

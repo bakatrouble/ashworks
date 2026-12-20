@@ -7,8 +7,8 @@
 
 use crate::lint_ast::{AstLinter, Ctx};
 use crate::lint_checks;
-use asc_parser::ast::{Expr, ExprKind};
-use asc_parser::visit::Visit;
+use ash_asc_parser::ast::{Expr, ExprKind};
+use ash_asc_parser::visit::Visit;
 
 impl AstLinter<'_> {
     pub(crate) fn expr_entry(&mut self, expr: &Expr) {

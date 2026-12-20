@@ -1,7 +1,7 @@
 //! Reproducible `DebugFile` naming.
 
-use abc_core::UnifiedAbc;
-use abc_emit::Emitter;
+use ash_abc_core::UnifiedAbc;
+use ash_abc_emit::Emitter;
 
 /// Reproducible builds: a source under the working
 /// directory gets a cwd-relative `DebugFile` (`./…`), never the
@@ -10,7 +10,7 @@ use abc_emit::Emitter;
 #[test]
 fn debugfile_under_cwd_is_relative() {
     let src = "package pkg { public class Widget { public function Widget() {} } }";
-    let prog = asc_parser::parser::parse(src).expect("fixture must parse");
+    let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
     let cwd = std::env::current_dir().expect("cwd");
     let cwd_str = cwd.to_string_lossy().into_owned();
     for (file, rel, want) in [

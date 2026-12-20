@@ -8,7 +8,7 @@
 //! level the Java `TagEncoder` defines: two tags that Java `equals`
 //! would hold equal encode to identical bytes, and a differing field
 //! changes the bytes. Round-trip byte identity through
-//! `flex_swf::roundtrip` additionally pins field preservation.
+//! `ash_swf::roundtrip` additionally pins field preservation.
 //!
 //! Field rules exercised (Java `equals` field lists):
 //! - `SetBackgroundColor.color`, `ScriptLimits` (depth, timeout),
@@ -32,7 +32,7 @@
 //! equality; `DefineSceneAndFrameLabelData.equals` compares its
 //! `byte[]` by identity. Wire bytes are unaffected.
 
-use flex_swf::roundtrip::{RoundTripOptions, encode, roundtrip_bytes, test_header};
+use ash_swf::roundtrip::{RoundTripOptions, encode, roundtrip_bytes, test_header};
 use swf::{
     Compression, CsmTextSettings, DefineBitsJpeg3, ExportedAsset, FileAttributes, Fixed8, Font,
     FontAlignZone, FontFlag, FontInfo, FontInfoFlag, FontLayout, FontThickness, FrameLabel,

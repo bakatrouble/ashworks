@@ -29,7 +29,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use flex_xfl::{ElementKind, Frame as XflFrame, TimelineElement};
+use ash_xfl::{ElementKind, Frame as XflFrame, TimelineElement};
 
 use crate::flash::xfl::classic_tween_fit::fit;
 use crate::flash::xfl::filter_tween_detector::{FilterChannel, normalize_identity, read};
@@ -61,7 +61,7 @@ pub enum DetectedKind {
     /// Motion-object span payload.
     Motion {
         /// AnimationCore model.
-        object: flex_xfl::MotionObject,
+        object: ash_xfl::MotionObject,
     },
 }
 

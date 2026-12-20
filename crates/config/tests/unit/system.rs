@@ -1,6 +1,6 @@
 //! JVM system-property token fallback behavior (layout: tests/unit).
 
-use flex_config::{TokenContext, expand_tokens, system_property, system_property_from_options};
+use ash_config::{TokenContext, expand_tokens, system_property, system_property_from_options};
 
 #[test]
 fn jvm_options_override_derived_properties() {

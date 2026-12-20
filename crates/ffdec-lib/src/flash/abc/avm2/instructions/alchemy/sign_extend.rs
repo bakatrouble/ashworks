@@ -44,14 +44,14 @@ pub(super) fn sign_extend_sxi1_execute(
 
 pub(super) fn sign_extend_sxi1_stack_pop_count(
     _ins: &Avm2Instruction,
-    _abc: Option<&abc_core::structured::Abc>,
+    _abc: Option<&ash_abc_core::structured::Abc>,
 ) -> i32 {
     1
 }
 
 pub(super) fn sign_extend_sxi1_stack_push_count(
     _ins: &Avm2Instruction,
-    _abc: Option<&abc_core::structured::Abc>,
+    _abc: Option<&ash_abc_core::structured::Abc>,
 ) -> i32 {
     1
 }
@@ -107,14 +107,14 @@ pub(super) fn sign_extend_sxi8_execute(
 
 pub(super) fn sign_extend_sxi8_stack_pop_count(
     _ins: &Avm2Instruction,
-    _abc: Option<&abc_core::structured::Abc>,
+    _abc: Option<&ash_abc_core::structured::Abc>,
 ) -> i32 {
     1
 }
 
 pub(super) fn sign_extend_sxi8_stack_push_count(
     _ins: &Avm2Instruction,
-    _abc: Option<&abc_core::structured::Abc>,
+    _abc: Option<&ash_abc_core::structured::Abc>,
 ) -> i32 {
     1
 }
@@ -170,14 +170,14 @@ pub(super) fn sign_extend_sxi16_execute(
 
 pub(super) fn sign_extend_sxi16_stack_pop_count(
     _ins: &Avm2Instruction,
-    _abc: Option<&abc_core::structured::Abc>,
+    _abc: Option<&ash_abc_core::structured::Abc>,
 ) -> i32 {
     1
 }
 
 pub(super) fn sign_extend_sxi16_stack_push_count(
     _ins: &Avm2Instruction,
-    _abc: Option<&abc_core::structured::Abc>,
+    _abc: Option<&ash_abc_core::structured::Abc>,
 ) -> i32 {
     1
 }

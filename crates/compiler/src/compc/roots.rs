@@ -90,7 +90,7 @@ impl RootError {
 /// Only the last dot is the package separator; `:` forms pass through.
 #[must_use]
 pub fn to_colon(name: &str) -> String {
-    flex_ids::QName::parse_any(name).colon().to_string()
+    ash_ids::QName::parse_any(name).colon().to_string()
 }
 
 /// Source-path directories (`-source-path`, CLI wins) in search order.

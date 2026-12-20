@@ -9,7 +9,7 @@ use crate::xfl_place::{
     FrameShape, MAX_NESTING_DEPTH, Placement, compose, covering_frame, cxform, emit_transition,
     swf_matrix,
 };
-use flex_xfl::{
+use ash_xfl::{
     ElementKind, FontItem, Layer, Matrix2d, ShapeInterior, SymbolItem, SymbolType, Timeline,
 };
 use std::collections::{HashMap, HashSet};
@@ -41,7 +41,7 @@ pub struct Lowerer<'a> {
     /// Document frame rate (fps) for stream slicing; 24 default.
     pub(crate) frame_rate: f64,
     /// Authored publish profile when supplied; see xfl_bitmap.
-    pub(crate) publish_settings: Option<flex_xfl::PublishSettings>,
+    pub(crate) publish_settings: Option<ash_xfl::PublishSettings>,
     pub(crate) in_progress: HashSet<String>,
     pub(crate) defs: Vec<swf::Tag<'a>>,
     pub(crate) symbols: HashMap<&'a str, &'a SymbolItem>,
@@ -223,7 +223,7 @@ impl<'a> Lowerer<'a> {
     )]
     fn place_element(
         &mut self,
-        element: &'a flex_xfl::TimelineElement,
+        element: &'a ash_xfl::TimelineElement,
         parent: &Matrix2d,
         slot: &str,
         depths: &HashMap<String, u16>,

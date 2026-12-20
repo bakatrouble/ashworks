@@ -5,7 +5,7 @@
 //! and the workspace `NOTICE`). It depends on this workspace's Apache-2.0
 //! crates — `abc-core` for opcode/pool-kind constants, `swf-inspect`
 //! for the symbolic dump (see `dump`), and `flex-swf` for the
-//! borrowed raw-tag container passthrough (`flex_swf::raw`) —
+//! borrowed raw-tag container passthrough (`ash_swf::raw`) —
 //! never the other way around. The genuinely new FFDec-derived
 //! logic lives here: the bytecode codec, script
 //! deletion/compaction, the transplant merge+remap, the

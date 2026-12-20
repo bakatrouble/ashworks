@@ -20,7 +20,7 @@
 //! frontend instead (syntax level;).
 //!
 //! ActionScript semantic checks run through
-//! `asc_semantics::semantics::validate::check_sources_both` over
+//! `ash_asc_semantics::semantics::validate::check_sources_both` over
 //! every open `.as` document (URI order), filtered to the document
 //! being published — the same sibling-source entry the driver
 //! uses, without a full project compile. When the document does
@@ -36,8 +36,8 @@
 //! Output order is deterministic: by range start, severity,
 //! message, and code; exact duplicates collapse.
 
-use asc_parser::AscCode;
-use flex_driver::structdiag::{DiagnosticRecord, Severity};
+use ash_asc_parser::AscCode;
+use ash_driver::structdiag::{DiagnosticRecord, Severity};
 use serde_json::{Value, json};
 
 use crate::documents::{Document, DocumentKind, DocumentStore};
@@ -145,7 +145,7 @@ fn as_records(doc: &Document, docs: &DocumentStore) -> Vec<Anchored> {
     if crate::as2_diag::looks_like_as2(&doc.text) {
         return crate::as2_diag::as2_records(doc);
     }
-    match asc_parser::parser::parse_all(&doc.text) {
+    match ash_asc_parser::parser::parse_all(&doc.text) {
         Ok(_) => check_records(doc, docs),
         Err(errors) => errors
             .into_iter()
@@ -173,7 +173,7 @@ fn check_records(doc: &Document, docs: &DocumentStore) -> Vec<Anchored> {
         .map(|other| (other.path.as_str(), other.text.as_str()))
         .collect();
     let (errors, warnings) =
-        asc_semantics::semantics::validate::check_sources_both(&siblings, true);
+        ash_asc_semantics::semantics::validate::check_sources_both(&siblings, true);
     errors
         .iter()
         .chain(warnings.iter())
@@ -191,7 +191,7 @@ fn asc_code_name(code: AscCode) -> Option<String> {
 }
 
 fn mxml_records(doc: &Document) -> Vec<Anchored> {
-    match flex_mxml::parse_all(&doc.text) {
+    match ash_mxml::parse_all(&doc.text) {
         Ok(_) => Vec::new(),
         Err(errors) => errors
             .into_iter()
@@ -218,8 +218,8 @@ fn mxml_records(doc: &Document) -> Vec<Anchored> {
 /// 1-based `(line, column)` for an MXML parse error, where the
 /// variant carries one; line-only variants keep `column: None`
 /// (the LSP range then starts at that line's first character).
-fn mxml_position(error: &flex_mxml::ParseError) -> (Option<u32>, Option<u32>) {
-    use flex_mxml::ParseError;
+fn mxml_position(error: &ash_mxml::ParseError) -> (Option<u32>, Option<u32>) {
+    use ash_mxml::ParseError;
     let positioned = |line: u32, column: u32| (some_positive(line), some_positive(column));
     match error {
         ParseError::EmptyDocument { line, col }
@@ -259,7 +259,7 @@ fn some_positive(value: u32) -> Option<u32> {
 fn script_records(doc: &Document) -> Vec<Anchored> {
     let mut out = Vec::new();
     for (start, fragment) in script_bodies(&doc.text) {
-        let Err(errors) = asc_parser::parser::parse_script_body_all(fragment) else {
+        let Err(errors) = ash_asc_parser::parser::parse_script_body_all(fragment) else {
             continue;
         };
         for error in errors {

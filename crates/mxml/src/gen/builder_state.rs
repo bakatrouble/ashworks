@@ -279,7 +279,7 @@ pub(crate) fn frame_metadata_lines(
     has_frame_metadata: bool,
     factory: Option<&str>,
     class: &str,
-) -> Vec<genco_as3::Tokens> {
+) -> Vec<genco_lang_as3::Tokens> {
     let sanitize = |raw: String| {
         raw.chars()
             .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })

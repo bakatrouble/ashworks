@@ -255,12 +255,12 @@ pub fn metadata_xml(date: &str) -> String {
 
 /// Compile date as `DateFormat.getDateInstance(MEDIUM, US)` renders it
 /// (`Dec 10, 2026`): the reproducible epoch's UTC date
-/// (`SOURCE_DATE_EPOCH` or `0`, via `flex_swc::write::dostime`) —
+/// (`SOURCE_DATE_EPOCH` or `0`, via `ash_swc::write::dostime`) —
 /// never the wall clock, so identical inputs stay byte-identical
 /// across runs and days. Name retained for API stability.
 #[must_use]
 pub fn current_metadata_date() -> String {
-    flex_swc::write::dostime::medium_date(flex_swc::write::dostime::repro_epoch_millis())
+    ash_swc::write::dostime::medium_date(ash_swc::write::dostime::repro_epoch_millis())
 }
 
 /// `ProductInfo` compilation date in millis since the epoch: the
@@ -269,7 +269,7 @@ pub fn current_metadata_date() -> String {
 /// stability.
 #[must_use]
 pub fn current_product_date() -> u64 {
-    u64::try_from(flex_swc::write::dostime::repro_epoch_millis()).unwrap_or(0)
+    u64::try_from(ash_swc::write::dostime::repro_epoch_millis()).unwrap_or(0)
 }
 
 /// `DebugId` for a debug SWF: all-zero. Java writes a random

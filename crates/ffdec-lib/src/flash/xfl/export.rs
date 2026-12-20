@@ -5,9 +5,9 @@
 
 use std::path::Path;
 
-use flex_xfl::XflError;
-use flex_xfl::write::write_package_dir_with_files;
-use flex_xfl::{DomDocument, RawAttrs, SymbolItem};
+use ash_xfl::XflError;
+use ash_xfl::write::write_package_dir_with_files;
+use ash_xfl::{DomDocument, RawAttrs, SymbolItem};
 
 use crate::flash::swf::Swf;
 use crate::flash::xfl::export_settings::XflExportSettings;
@@ -79,7 +79,7 @@ pub fn export_document(swf: &Swf) -> (DomDocument, Vec<(String, SymbolItem)>) {
         Ok(export) => (export.document, export.symbols),
         Err(_) => (
             DomDocument {
-                stage: flex_xfl::Stage::default(),
+                stage: ash_xfl::Stage::default(),
                 raw_attrs: RawAttrs::new(),
                 folders: Vec::new(),
                 media: Vec::new(),

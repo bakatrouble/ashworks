@@ -5,7 +5,7 @@
 //! mid-frame points below are hand-derived from that rule.
 
 use super::xfl::{frame_with, layer_with, shape_element, solid, symbol_with, timeline_with};
-use flex_xfl::{EdgeSegment, FillStyleEntry, MorphHint, ShapeEdge, ShapeInterior};
+use ash_xfl::{EdgeSegment, FillStyleEntry, MorphHint, ShapeEdge, ShapeInterior};
 
 type Pt = (f64, f64);
 
@@ -57,7 +57,7 @@ fn hint(key: &str, start: Pt, end: Pt) -> MorphHint {
     }
 }
 
-fn hinted_morpher(hints: Vec<MorphHint>) -> flex_xfl::SymbolItem {
+fn hinted_morpher(hints: Vec<MorphHint>) -> ash_xfl::SymbolItem {
     let mut start_frame = frame_with(
         vec![shape_element(outline_interior(&START))],
         0,
@@ -71,7 +71,7 @@ fn hinted_morpher(hints: Vec<MorphHint>) -> flex_xfl::SymbolItem {
         "HintMorpher",
         timeline_with(vec![layer_with(
             "Art",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![start_frame, end_frame],
         )]),
     )
@@ -84,7 +84,7 @@ fn corner_hints() -> Vec<MorphHint> {
     ]
 }
 
-fn shape_bounds(lowerer: &flex_xfl_compile::Lowerer<'_>) -> Vec<swf::Rectangle<swf::Twips>> {
+fn shape_bounds(lowerer: &ash_xfl_compile::Lowerer<'_>) -> Vec<swf::Rectangle<swf::Twips>> {
     lowerer
         .defs()
         .iter()
@@ -106,7 +106,7 @@ fn hinted_morph_resamples_differing_structures() {
     // Full mid-frame outline (hand-derived pairs, p=0.5):
     //   (2200,0) (2200,2000) (200,2000) (200,0) (1200,0) close.
     let symbols = vec![hinted_morpher(corner_hints())];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let bounds = shape_bounds(&lowerer);
     assert_eq!(bounds.len(), 5, "one baked shape per frame incl. keys");
@@ -154,7 +154,7 @@ fn mismatched_and_off_outline_hints_gate() {
     ];
     for hints in cases {
         let symbols = vec![hinted_morpher(hints)];
-        let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+        let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
         assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
     }
     // Differing structures without hints morph via automatic
@@ -199,11 +199,11 @@ fn folded_vertex_hint_snaps_to_vertex_not_neighbor_branch() {
         "FoldMorpher",
         timeline_with(vec![layer_with(
             "Art",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![start_frame, end_frame],
         )]),
     )];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(
         lowerer.symbol_sprite(&symbols[0]).is_some(),
         "folded vertex hint lowers (vertex-first snap)"

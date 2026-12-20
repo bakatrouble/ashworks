@@ -2,9 +2,9 @@
 
 use super::core::UseKind;
 use super::symbols::{ItemInfo, PackageSymbols, Severity};
-use asc_parser::ast::{FunctionDef, Stmt, StmtKind, TypeRef};
-use asc_parser::diag::AscCode;
-use asc_parser::lexer::Span;
+use ash_asc_parser::ast::{FunctionDef, Stmt, StmtKind, TypeRef};
+use ash_asc_parser::diag::AscCode;
+use ash_asc_parser::lexer::Span;
 
 pub(crate) fn package_has(p: &PackageSymbols, name: &str) -> bool {
     classes_and_interfaces(p, name).is_some()
@@ -15,7 +15,7 @@ pub(crate) fn package_has(p: &PackageSymbols, name: &str) -> bool {
 
 /// External-package test over a structured import path (segment-aware
 /// package-prefix test, equivalent on parser-produced paths).
-pub(crate) fn is_external_path(path: asc_parser::ast::ImportPath) -> bool {
+pub(crate) fn is_external_path(path: ash_asc_parser::ast::ImportPath) -> bool {
     let package = path.package();
     super::core::EXTERNAL_PREFIXES
         .iter()
@@ -26,11 +26,11 @@ pub(crate) fn is_external_path(path: asc_parser::ast::ImportPath) -> bool {
 /// first word that is not a core keyword attribute, in source
 /// order (`nsA function f`).
 pub(crate) fn first_user_namespace_word(
-    attrs: &asc_parser::ast::Attrs,
-) -> Option<flex_ids::Symbol> {
+    attrs: &ash_asc_parser::ast::Attrs,
+) -> Option<ash_ids::Symbol> {
     attrs
         .words()
-        .find(|w| !asc_parser::ast::Modifiers::is_core_keyword(*w))
+        .find(|w| !ash_asc_parser::ast::Modifiers::is_core_keyword(*w))
 }
 
 /// Class or interface entry for a simple name.

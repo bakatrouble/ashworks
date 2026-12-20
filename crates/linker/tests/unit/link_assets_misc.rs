@@ -1,6 +1,6 @@
 //! Sprite/sound/binary asset tests.
 use crate::link_common::{link_one_asset, sdk_asset};
-use flex_linker::link::{
+use ash_linker::link::{
     AssetKind, EmbedAsset, LinkConfig, LinkUnit, css_embed_asset_order, link_with_assets,
     minimal_abc_bytes, symbol_class_order,
 };
@@ -188,9 +188,9 @@ fn mixed_assets_share_one_symbolclass() {
         &assets,
     )
     .unwrap();
-    let mem = flex_swf::roundtrip::roundtrip_bytes(
+    let mem = ash_swf::roundtrip::roundtrip_bytes(
         &bytes,
-        &flex_swf::roundtrip::RoundTripOptions::default(),
+        &ash_swf::roundtrip::RoundTripOptions::default(),
     )
     .unwrap();
     assert_eq!(mem.reencoded, bytes);
@@ -212,7 +212,7 @@ fn mixed_assets_share_one_symbolclass() {
         "assets.Click",
         "assets.Config",
     ];
-    let expected: Vec<(&str, u16)> = flex_linker::link::symbol_class_emit_order(
+    let expected: Vec<(&str, u16)> = ash_linker::link::symbol_class_emit_order(
         &insertion
             .iter()
             .map(std::string::ToString::to_string)

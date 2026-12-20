@@ -1,7 +1,7 @@
 //! `@Embed(...)` scraping for MXML attribute values (the `[Embed]`
 //! equivalent inside `source="@Embed(...)"`).
 
-use flex_media::EmbedMeta;
+use ash_media::EmbedMeta;
 
 /// Scrape `@Embed(...)` attribute blocks from MXML source text. Returns
 /// one [`EmbedMeta`] per block in source order with dummy positions (MXML

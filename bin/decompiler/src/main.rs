@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! `ash-decompiler` binary: collect argv and forward real stdio
-//! to [`ffdec_cli::run`] (mirrors the other workspace
+//! to [`ash_decompiler::run`] (mirrors the other workspace
 //! CLIs' thin-bin shape).
 
 use std::process::ExitCode;
 
-/// Adapter letting [`ffdec_cli::run`] write to real stdio
+/// Adapter letting [`ash_decompiler::run`] write to real stdio
 /// while staying testable (same shape as `compc`).
 struct StringWriter<T>(T);
 
@@ -25,7 +25,7 @@ impl std::fmt::Write for StringWriter<std::io::Stderr> {
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let code = ffdec_cli::run(
+    let code = ash_decompiler::run(
         &args,
         &mut StringWriter(std::io::stdout()),
         &mut StringWriter(std::io::stderr()),

@@ -1,7 +1,7 @@
 //! Why-linked delta (`diff_why_linked`) over synthetic report pairs:
 //! added/removed/resized scripts, root reachability/exclusive moves,
 //! package rollup deltas, and the identical-reports fixed point.
-use flex_linker::{
+use ash_linker::{
     LinkReport, ReportScript, WhyLinkedDelta, WhyLinkedDeltaKind, analyze_why_linked,
     diff_why_linked, render_why_linked_delta,
 };
@@ -30,7 +30,7 @@ fn script(
     }
 }
 
-fn analyze(report: &LinkReport) -> flex_linker::WhyLinkedReport {
+fn analyze(report: &LinkReport) -> ash_linker::WhyLinkedReport {
     analyze_why_linked(report, &[])
 }
 

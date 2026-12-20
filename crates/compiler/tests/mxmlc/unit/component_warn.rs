@@ -7,7 +7,7 @@
 
 use std::collections::HashMap;
 
-use flex_compiler::mxmlc::cli::component_warn::{ResolvedClass, is_module_or_application};
+use ash_compiler::mxmlc::cli::component_warn::{ResolvedClass, is_module_or_application};
 
 fn facts(name: &str, bases: &[&str], interfaces: &[&str]) -> ResolvedClass {
     ResolvedClass {

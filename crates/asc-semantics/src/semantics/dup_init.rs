@@ -12,11 +12,11 @@
 
 use super::core::Resolver;
 use super::symbols::{Diagnostic, Severity};
-use asc_parser::NodeId;
-use asc_parser::ast::{Expr, UNNUMBERED_NODE};
-use asc_parser::diag::AscCode;
-use asc_parser::lexer::Span;
-use asc_parser::visit::{Visit, walk_expr};
+use ash_asc_parser::NodeId;
+use ash_asc_parser::ast::{Expr, UNNUMBERED_NODE};
+use ash_asc_parser::diag::AscCode;
+use ash_asc_parser::lexer::Span;
+use ash_asc_parser::visit::{Visit, walk_expr};
 use std::collections::{HashMap, HashSet};
 
 /// One class-member initializer: the `var` statement node grouping

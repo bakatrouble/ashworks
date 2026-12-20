@@ -9,11 +9,11 @@
 //! boolean coercion.
 
 use super::frame::Frame;
-use abc_core::op::{
+use ash_abc_core::op::{
     OP_IFEQ, OP_IFGE, OP_IFGT, OP_IFLE, OP_IFLT, OP_IFNE, OP_IFNGE, OP_IFNGT, OP_IFNLE, OP_IFNLT,
     OP_IFSTRICTEQ, OP_IFSTRICTNE,
 };
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 /// Fused comparison polarity: `if`/`?:` branch past the `then` side when
 /// the test is false (negated opcodes); loops branch back to the body

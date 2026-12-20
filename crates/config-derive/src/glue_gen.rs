@@ -26,7 +26,7 @@ fn meta_entry(spec: &FieldSpec) -> TokenStream {
     let list = spec.list;
     let skip = spec.skip;
     quote! {
-        ::flex_config::group::FieldMeta {
+        ::ash_config::group::FieldMeta {
             id: #id,
             canonical: #canonical,
             gnu: #gnu,
@@ -73,7 +73,7 @@ fn merge_arm(spec: &FieldSpec) -> TokenStream {
         },
     };
     quote! {
-        (#id, ::flex_config::option_def::Merge::#variant) => { #op }
+        (#id, ::ash_config::option_def::Merge::#variant) => { #op }
     }
 }
 
@@ -106,11 +106,11 @@ pub fn gen_group_impl(specs: &[FieldSpec], name: &syn::Ident) -> TokenStream {
     let arms: Vec<TokenStream> = specs.iter().map(merge_arm).collect();
     let env_arms: Vec<TokenStream> = specs.iter().filter_map(env_arm).collect();
     quote! {
-        impl ::flex_config::group::FlexConfigGroup for #name {
-            fn field_meta() -> &'static [::flex_config::group::FieldMeta] {
+        impl ::ash_config::group::FlexConfigGroup for #name {
+            fn field_meta() -> &'static [::ash_config::group::FieldMeta] {
                 &[#(#metas),*]
             }
-            fn option_defs() -> &'static [::flex_config::option_def::OptionDef] {
+            fn option_defs() -> &'static [::ash_config::option_def::OptionDef] {
                 &[#(#defs),*]
             }
             fn merge_over(&mut self, upper: &Self) {

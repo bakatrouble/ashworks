@@ -1,10 +1,10 @@
-//! Java compression-level selection (`flex_swf::write`): a movie
+//! Java compression-level selection (`ash_swf::write`): a movie
 //! carrying a `DebugID` tag deflates at BestSpeed (zlib `78 01`),
 //! any other zlib movie at BestCompression (`78 da`) —
 //! `TagEncoder.java:168-176`, `SwfEncoder.java:124-130`.
 
-use flex_swf::roundtrip::test_header;
-use flex_swf::write::{compress_swf_java, write_swf_java};
+use ash_swf::roundtrip::test_header;
+use ash_swf::write::{compress_swf_java, write_swf_java};
 use swf::{Compression, DoAbc2, DoAbc2Flag, SwfStr, Tag};
 
 /// Compressible synthetic ABC payload: counted runs of every byte.
@@ -40,7 +40,7 @@ fn debug_movie_deflates_best_speed() {
     write_swf_java(&test_header(Compression::Zlib), &tags, &mut out).expect("write debug SWF");
     assert_eq!(out.get(..3), Some(&b"CWS"[..]));
     assert_eq!(out.get(8..10), Some(&[0x78, 0x01][..]));
-    let buf = flex_swf::limits::decompress_swf_checked(&out).expect("decompress");
+    let buf = ash_swf::limits::decompress_swf_checked(&out).expect("decompress");
     let movie = swf::parse_swf(&buf).expect("parse");
     let datas: Vec<&[u8]> = movie
         .tags

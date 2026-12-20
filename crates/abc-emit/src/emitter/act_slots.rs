@@ -1,8 +1,8 @@
 //! Activation slot allocation: parameter/var/function-declaration order.
 
 use super::frame::ActSlot;
-use asc_parser::Symbol;
-use asc_parser::ast as A;
+use ash_asc_parser::Symbol;
+use ash_asc_parser::ast as A;
 use std::collections::HashSet;
 
 /// Activation slots of one function: parameters in order, then every

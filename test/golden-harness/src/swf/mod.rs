@@ -205,7 +205,7 @@ pub fn swf_tag_payloads(swf: &[u8]) -> Option<Vec<(u16, Vec<u8>)>> {
 /// chars). The reference stamps the bless-day wall clock
 /// (`MetadataConfiguration.java:121` `DateFormat.getDateInstance()
 /// .format(new Date())`, emitted at `:124`); the port stamps the
-/// reproducible epoch (`flex_linker::movie::metadata_xml` /
+/// reproducible epoch (`ash_linker::movie::metadata_xml` /
 /// `current_metadata_date`), whose day width need not match
 /// the bless day's. Fingerprints store no blessed Metadata bytes,
 /// so — like `SVG-SHAPE-SCALE` — acceptance is live-structure plus

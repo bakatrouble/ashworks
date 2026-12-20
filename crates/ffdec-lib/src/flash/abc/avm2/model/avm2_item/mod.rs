@@ -28,7 +28,7 @@
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use abc_core::structured::{Abc, Trait};
+use ash_abc_core::structured::{Abc, Trait};
 
 pub mod format_property;
 pub mod get_definition;
@@ -239,7 +239,7 @@ pub fn has_method(traits: &[Trait], method_info: u32) -> bool {
 /// name string).
 #[must_use]
 pub fn has_trait_named(abc: &Abc, traits: &[Trait], name: &str) -> bool {
-    use abc_core::constant_pool::Multiname;
+    use ash_abc_core::constant_pool::Multiname;
 
     traits.iter().any(|trait_| {
         let multiname = usize::try_from(trait_.name)

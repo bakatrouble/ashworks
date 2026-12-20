@@ -22,8 +22,8 @@
 
 use std::rc::Rc;
 
-use abc_core::constant_pool::{ConstantPool, Multiname};
-use abc_core::structured::{Abc, Class, Instance, Method, MethodBody, Trait};
+use ash_abc_core::constant_pool::{ConstantPool, Multiname};
+use ash_abc_core::structured::{Abc, Class, Instance, Method, MethodBody, Trait};
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
 use ffdec_lib::flash::abc::types::traits::trait_convert::{
@@ -225,8 +225,8 @@ fn method_infos_report_method_info_not_disp() {
 #[test]
 fn auto_slot_and_duplicate_ns_set_survive_wire_round_trip() {
     let abc = fixture_abc();
-    let bytes = abc_core::structured::encode_abc(&abc).expect("fixture encodes");
-    let decoded = abc_core::structured::decode_abc(&bytes).expect("fixture decodes");
+    let bytes = ash_abc_core::structured::encode_abc(&abc).expect("fixture encodes");
+    let decoded = ash_abc_core::structured::decode_abc(&bytes).expect("fixture decodes");
     let traits = &decoded.instances[0].traits;
     let shape: Vec<(u32, u32)> = traits
         .iter()

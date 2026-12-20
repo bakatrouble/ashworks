@@ -1,10 +1,10 @@
-//! Unit tests for `flex_media::xfl` (public API only): DOMShape
+//! Unit tests for `ash_media::xfl` (public API only): DOMShape
 //! lowering of solid fills/strokes + decoded edges.
 
-use flex_xfl::{
+use ash_xfl::{
     EdgeSegment, FillKind, FillStyleEntry, Matrix2d, ShapeEdge, ShapeInterior, StrokeStyleEntry,
 };
-use flex_xfl_compile::{lower_shape, shape_payload};
+use ash_xfl_compile::{lower_shape, shape_payload};
 
 pub(super) fn solid(hex: &str) -> FillKind {
     FillKind::Solid {
@@ -183,9 +183,9 @@ fn alternate_cubics_edges_are_skipped() {
     assert_eq!(with_alt, base);
 }
 
-pub(super) fn shape_element(interior: ShapeInterior) -> flex_xfl::TimelineElement {
-    flex_xfl::TimelineElement {
-        kind: flex_xfl::ElementKind::Shape,
+pub(super) fn shape_element(interior: ShapeInterior) -> ash_xfl::TimelineElement {
+    ash_xfl::TimelineElement {
+        kind: ash_xfl::ElementKind::Shape,
         library_item_ref: None,
         name: None,
         color: None,
@@ -203,12 +203,12 @@ pub(super) fn shape_element(interior: ShapeInterior) -> flex_xfl::TimelineElemen
     }
 }
 
-pub(super) fn instance_element(reference: &str, matrix: Matrix2d) -> flex_xfl::TimelineElement {
-    flex_xfl::TimelineElement {
-        kind: flex_xfl::ElementKind::SymbolInstance,
+pub(super) fn instance_element(reference: &str, matrix: Matrix2d) -> ash_xfl::TimelineElement {
+    ash_xfl::TimelineElement {
+        kind: ash_xfl::ElementKind::SymbolInstance,
         library_item_ref: Some(reference.to_string()),
         name: Some("inst".to_string()),
-        color: Some(flex_xfl::InstanceColor {
+        color: Some(ash_xfl::InstanceColor {
             alpha_multiplier: Some(0.5),
             ..Default::default()
         }),
@@ -227,11 +227,11 @@ pub(super) fn instance_element(reference: &str, matrix: Matrix2d) -> flex_xfl::T
 }
 
 pub(super) fn frame_with(
-    elements: Vec<flex_xfl::TimelineElement>,
+    elements: Vec<ash_xfl::TimelineElement>,
     index: usize,
     tween_type: Option<&str>,
-) -> flex_xfl::Frame {
-    flex_xfl::Frame {
+) -> ash_xfl::Frame {
+    ash_xfl::Frame {
         index,
         duration: 1,
         tween_type: tween_type.map(str::to_string),
@@ -249,10 +249,10 @@ pub(super) fn frame_with(
 
 pub(super) fn layer_with(
     name: &str,
-    layer_type: flex_xfl::LayerType,
-    frames: Vec<flex_xfl::Frame>,
-) -> flex_xfl::Layer {
-    flex_xfl::Layer {
+    layer_type: ash_xfl::LayerType,
+    frames: Vec<ash_xfl::Frame>,
+) -> ash_xfl::Layer {
+    ash_xfl::Layer {
         name: Some(name.to_string()),
         layer_type,
         parent_layer_index: None,
@@ -262,18 +262,18 @@ pub(super) fn layer_with(
     }
 }
 
-pub(super) fn timeline_with(layers: Vec<flex_xfl::Layer>) -> flex_xfl::Timeline {
-    flex_xfl::Timeline {
+pub(super) fn timeline_with(layers: Vec<ash_xfl::Layer>) -> ash_xfl::Timeline {
+    ash_xfl::Timeline {
         name: Some("T".to_string()),
         layers,
         raw_attrs: std::collections::BTreeMap::new(),
     }
 }
 
-pub(super) fn symbol_with(name: &str, timeline: flex_xfl::Timeline) -> flex_xfl::SymbolItem {
-    flex_xfl::SymbolItem {
+pub(super) fn symbol_with(name: &str, timeline: ash_xfl::Timeline) -> ash_xfl::SymbolItem {
+    ash_xfl::SymbolItem {
         name: Some(name.to_string()),
-        symbol_type: flex_xfl::SymbolType::Graphic,
+        symbol_type: ash_xfl::SymbolType::Graphic,
         linkage_attrs: std::collections::BTreeMap::new(),
         scale_grid_corners: None,
         component_params: Vec::new(),
@@ -291,12 +291,12 @@ fn document_instance_lowers_sprite_and_place() {
         "Star",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
         )]),
     );
-    let doc = flex_xfl::DomDocument {
-        stage: flex_xfl::Stage::default(),
+    let doc = ash_xfl::DomDocument {
+        stage: ash_xfl::Stage::default(),
         raw_attrs: std::collections::BTreeMap::new(),
         folders: vec![],
         media: vec![],
@@ -304,7 +304,7 @@ fn document_instance_lowers_sprite_and_place() {
         symbol_includes: vec![],
         timelines: vec![timeline_with(vec![layer_with(
             "Main",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(
                 vec![instance_element(
                     "Star",
@@ -320,7 +320,7 @@ fn document_instance_lowers_sprite_and_place() {
         )])],
     };
     let symbols = vec![star];
-    let tags = flex_xfl_compile::lower_document(&doc, &symbols).expect("lowered");
+    let tags = ash_xfl_compile::lower_document(&doc, &symbols).expect("lowered");
     assert_eq!(tags.len(), 4);
     assert!(matches!(tags[0], swf::Tag::DefineShape(_)));
     assert!(matches!(tags[1], swf::Tag::DefineSprite(_)));
@@ -342,7 +342,7 @@ fn span_replace_omits_unchanged_matrix() {
         "Swap",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![
                 frame_with(vec![shape_element(rect_interior())], 0, None),
                 frame_with(vec![shape_element(other)], 1, None),
@@ -350,7 +350,7 @@ fn span_replace_omits_unchanged_matrix() {
         )]),
     );
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let sprite = lowerer
         .defs()
@@ -376,13 +376,13 @@ fn identical_shapes_dedup_across_symbols() {
             name,
             timeline_with(vec![layer_with(
                 "L",
-                flex_xfl::LayerType::Normal,
+                ash_xfl::LayerType::Normal,
                 vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
             )]),
         )
     };
     let symbols = vec![make("A"), make("B")];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     let a = lowerer.symbol_sprite(&symbols[0]).expect("a");
     let b = lowerer.symbol_sprite(&symbols[1]).expect("b");
     assert_ne!(a, b);

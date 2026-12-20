@@ -2,9 +2,9 @@
 
 use crate::fixtures::databinding::fixture_bindings;
 use crate::helpers::types_of;
-use flex_as3::ast::render;
-use flex_as3::databinding;
-use flex_as3::passes::Extension;
+use ash_as3::ast::render;
+use ash_as3::databinding;
+use ash_as3::passes::Extension;
 
 #[test]
 fn fixture_databinding_watcher_chains() {

@@ -1,5 +1,5 @@
 //! Unit tests for SVG clipPath/mask/blend-mode handling
-//! (`flex_media::svg`, public API only).
+//! (`ash_media::svg`, public API only).
 //!
 //! Java rules (probe-verified against the reference SDK):
 //! - Vector shapes ignore the clip entirely
@@ -14,7 +14,7 @@
 //! - Unresolved clip/mask `url(#id)` references fail with Batik's
 //!   `Cannot find the referenced element` bridge error.
 //! - Blend modes are ignored on the defineShape path (no gate).
-use flex_media::svg::*;
+use ash_media::svg::*;
 
 const CLIPPED: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
   <defs><clipPath id="cp"><rect x="10" y="10" width="30" height="20"/></clipPath></defs>

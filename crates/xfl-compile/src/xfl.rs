@@ -8,7 +8,7 @@
 //! straightened. Cubics-only edges arrive pre-converted by
 //! flex-xfl; a `cubics` edge beside `edges` is skipped.
 
-use flex_xfl::{EdgeSegment, Matrix2d, ShapeInterior};
+use ash_xfl::{EdgeSegment, Matrix2d, ShapeInterior};
 use std::collections::HashMap;
 
 /// Java `Math.round` (half toward +inf): -60.5 -> -60, 107.5 -> 108.

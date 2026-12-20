@@ -1,8 +1,8 @@
 //! Argument handling: help shapes, missing filespec, value-flag
 //! crashes, dialect tokens, and flag-order effects.
 
-use flex_asc::options::{java_parse_int, parse_config_var};
-use flex_sdk_cli::asc::help::HELP_TEXT;
+use ash_asc::options::{java_parse_int, parse_config_var};
+use ashworks_compat::asc::help::HELP_TEXT;
 
 use crate::common::{TempDir, run_port};
 

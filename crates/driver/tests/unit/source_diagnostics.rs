@@ -4,11 +4,9 @@
 //! and ignore-inline warnings, plus the generated `include`
 //! rewrite for `<fx:Script source="…">`.
 
-use flex_as3::adapters::{AscAdapter, MxmlAdapter};
-use flex_driver::{Driver, NullBenchmark};
-use flex_resolve::{
-    CompileConfig, CompileError, NoPreLink, Source, SubCompiler, SymbolTable, mime,
-};
+use ash_as3::adapters::{AscAdapter, MxmlAdapter};
+use ash_driver::{Driver, NullBenchmark};
+use ash_resolve::{CompileConfig, CompileError, NoPreLink, Source, SubCompiler, SymbolTable, mime};
 
 /// Drive one inline root through a single adapter, returning the abort.
 fn drive_inline(
@@ -27,12 +25,12 @@ fn drive_inline(
 
 /// File-based full drive (all adapters) for `source=` shapes that
 /// need a generated class / unit diagnostics.
-fn drive_file_full(main: &std::path::Path) -> Result<flex_driver::LinkInput, CompileError> {
+fn drive_file_full(main: &std::path::Path) -> Result<ash_driver::LinkInput, CompileError> {
     let (asc, mxml, css, swc) = (
         AscAdapter::new(),
         MxmlAdapter::new(),
-        flex_as3::adapters::CssAdapter::new(),
-        flex_driver::SwcAdapter::new(),
+        ash_as3::adapters::CssAdapter::new(),
+        ash_driver::SwcAdapter::new(),
     );
     let mut bench = NullBenchmark;
     let mut driver = Driver::new(

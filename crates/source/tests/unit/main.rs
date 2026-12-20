@@ -1,7 +1,7 @@
 //! Unit tests for `flex-source` (public API only; out of `src/`
 //! per the layout rules).
 
-use flex_source::{FileSystemSourceProvider, InMemorySourceProvider, SourceProvider};
+use ash_source::{FileSystemSourceProvider, InMemorySourceProvider, SourceProvider};
 use std::io::ErrorKind;
 
 #[test]

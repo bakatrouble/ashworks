@@ -8,7 +8,7 @@
 //! Emission is genco-xml tokens (see
 //! `write_tokens`).
 
-use genco_xml::Tokens;
+use genco_lang_xml::Tokens;
 
 use crate::model::RawAttrs;
 use crate::motion_object::{MotionObject, MotionProperty};

@@ -4,7 +4,7 @@
 
 use std::fmt::Write as _;
 
-use flex_swc::SwcCatalog;
+use ash_swc::SwcCatalog;
 
 use crate::diff::DiffReport;
 use crate::diff_render::{body_line, divergence_line};

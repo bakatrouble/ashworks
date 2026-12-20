@@ -15,7 +15,7 @@ pub(crate) fn visit_binding(
     pkg: &str,
     imports: &[String],
     is_const: bool,
-    binding: &asc_parser::ast::VarBinding,
+    binding: &ash_asc_parser::ast::VarBinding,
     class: Option<&ClassInfo>,
     surface: &mut Surface,
     two_pass: bool,

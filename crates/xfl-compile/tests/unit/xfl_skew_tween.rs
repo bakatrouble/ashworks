@@ -9,27 +9,27 @@ use super::xfl::{
     frame_with, instance_element, layer_with, rect_interior, shape_element, symbol_with,
     timeline_with,
 };
-use flex_xfl::Matrix2d;
+use ash_xfl::Matrix2d;
 
-fn ball_symbol() -> flex_xfl::SymbolItem {
+fn ball_symbol() -> ash_xfl::SymbolItem {
     symbol_with(
         "Ball",
         timeline_with(vec![layer_with(
             "Art",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
         )]),
     )
 }
 
-fn instance(matrix: Matrix2d) -> flex_xfl::TimelineElement {
+fn instance(matrix: Matrix2d) -> ash_xfl::TimelineElement {
     instance_element("Ball", matrix)
 }
 
 fn mover_symbol(
-    start: flex_xfl::TimelineElement,
-    end: flex_xfl::TimelineElement,
-) -> flex_xfl::SymbolItem {
+    start: ash_xfl::TimelineElement,
+    end: ash_xfl::TimelineElement,
+) -> ash_xfl::SymbolItem {
     let mut start_frame = frame_with(vec![start], 0, Some("motion"));
     start_frame.duration = 4;
     let end_frame = frame_with(vec![end], 4, None);
@@ -37,15 +37,15 @@ fn mover_symbol(
         "Mover",
         timeline_with(vec![layer_with(
             "Move",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![start_frame, end_frame],
         )]),
     )
 }
 
 /// Placement matrices per frame for the mover sprite.
-fn frame_matrices(symbols: &[flex_xfl::SymbolItem]) -> Vec<swf::Matrix> {
-    let mut lowerer = flex_xfl_compile::Lowerer::new(symbols);
+fn frame_matrices(symbols: &[ash_xfl::SymbolItem]) -> Vec<swf::Matrix> {
+    let mut lowerer = ash_xfl_compile::Lowerer::new(symbols);
     let sprite_id = lowerer.symbol_sprite(&symbols[1]).expect("mover lowers");
     let sprite = lowerer
         .defs()
@@ -170,7 +170,7 @@ fn singular_and_zero_scale_tweens_gate() {
     };
     for (start, end) in [(identity, zero), (zero, identity), (identity, zero_sx)] {
         let symbols = vec![ball_symbol(), mover_symbol(instance(start), instance(end))];
-        let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+        let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
         assert!(lowerer.symbol_sprite(&symbols[1]).is_none());
     }
 }

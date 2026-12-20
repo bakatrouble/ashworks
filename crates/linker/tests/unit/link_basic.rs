@@ -1,5 +1,5 @@
 //! Core link unit tests.
-use flex_linker::link::{
+use ash_linker::link::{
     LinkConfig, LinkError, LinkUnit, NoopPostLink, format_symbol_class_name, link, link_console,
     link_with_framework, minimal_abc_bytes,
 };
@@ -15,13 +15,13 @@ fn stub_link_produces_loadable_swf() {
     let config = LinkConfig::default();
     let bytes = link(&units, &config, None, &HashSet::new(), None).unwrap();
     assert!(!bytes.is_empty());
-    let mem = flex_swf::roundtrip::roundtrip_bytes(
+    let mem = ash_swf::roundtrip::roundtrip_bytes(
         &bytes,
-        &flex_swf::roundtrip::RoundTripOptions::default(),
+        &ash_swf::roundtrip::RoundTripOptions::default(),
     )
     .expect("linked SWF must re-parse");
     // `frameworks/flex-config.xml:28` is the SDK's default `-swf-version`.
-    assert_eq!(mem.version, flex_linker::DEFAULT_SWF_VERSION);
+    assert_eq!(mem.version, ash_linker::DEFAULT_SWF_VERSION);
     let names = mem.tag_names.join(",");
     for want in [
         "FileAttributes",
@@ -59,7 +59,7 @@ fn default_config_uses_sdk_defaults() {
 fn undefined_reference_fails_like_linker_exception() {
     let mut u = LinkUnit::new("Main", &["Main"], minimal_abc_bytes(), true);
     u.references
-        .push(flex_ids::QName::parse_any("mx.controls:Button"));
+        .push(ash_ids::QName::parse_any("mx.controls:Button"));
     let err = link(&[u], &LinkConfig::default(), None, &HashSet::new(), None)
         .expect_err("must fail on unresolved symbol");
     assert!(matches!(err, LinkError::UndefinedSymbol(_)));
@@ -83,14 +83,14 @@ fn swc_group_satisfies_reference() {
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("link-test.swc");
     std::fs::write(&path, buf.into_inner()).unwrap();
-    let mut cache = flex_swc::SwcCache::new();
+    let mut cache = ash_swc::SwcCache::new();
     let locs = cache.load_path(&path).unwrap();
-    let group = flex_swc::SwcGroup::from_cache(&cache, &locs);
+    let group = ash_swc::SwcGroup::from_cache(&cache, &locs);
     assert!(group.lookup_def("mx.controls:Button").is_some());
 
     let mut u = LinkUnit::new("Main", &["Main"], minimal_abc_bytes(), true);
     u.references
-        .push(flex_ids::QName::parse_any("mx.controls:Button"));
+        .push(ash_ids::QName::parse_any("mx.controls:Button"));
     let bytes = link(
         &[u],
         &LinkConfig::default(),
@@ -107,8 +107,8 @@ fn swc_group_satisfies_reference() {
 fn cycle_is_an_error() {
     let mut a = LinkUnit::new("A", &["A"], minimal_abc_bytes(), false);
     let mut b = LinkUnit::new("B", &["B"], minimal_abc_bytes(), true);
-    a.inherits.push(flex_ids::QName::parse_any("B"));
-    b.inherits.push(flex_ids::QName::parse_any("A"));
+    a.inherits.push(ash_ids::QName::parse_any("B"));
+    b.inherits.push(ash_ids::QName::parse_any("A"));
     let err = link(&[a, b], &LinkConfig::default(), None, &HashSet::new(), None)
         .expect_err("cycle must fail");
     assert!(matches!(err, LinkError::Cycle(_)));
@@ -117,7 +117,7 @@ fn cycle_is_an_error() {
 #[test]
 fn console_link_orders_main_last() {
     let mut a = LinkUnit::new("A", &["A"], vec![1], false);
-    a.inherits.push(flex_ids::QName::parse_any("Main"));
+    a.inherits.push(ash_ids::QName::parse_any("Main"));
     let m = LinkUnit::new("Main", &["Main"], vec![2], true);
     let abcs = link_console(&[a, m]).unwrap();
     assert_eq!(abcs, vec![vec![1], vec![2]]);
@@ -125,12 +125,12 @@ fn console_link_orders_main_last() {
 
 #[test]
 fn framework_scripts_emit_real_abcs_prereq_first() {
-    use flex_linker::{FrameworkScript, VERSION_STAMP_DEF, VERSION_STAMP_SOURCE};
+    use ash_linker::{FrameworkScript, VERSION_STAMP_DEF, VERSION_STAMP_SOURCE};
     let framework = vec![
         FrameworkScript {
             script_name: "lib/Base".to_string(),
             swc_location: "fw.swc".to_string(),
-            linkage: flex_swc::Linkage::Library,
+            linkage: ash_swc::Linkage::Library,
             defs: vec!["lib.Base".to_string()],
             deps: Vec::new(),
             abc: vec![7, 8, 9],
@@ -141,7 +141,7 @@ fn framework_scripts_emit_real_abcs_prereq_first() {
         FrameworkScript {
             script_name: "lib/App".to_string(),
             swc_location: "fw.swc".to_string(),
-            linkage: flex_swc::Linkage::Library,
+            linkage: ash_swc::Linkage::Library,
             defs: vec!["lib.App".to_string()],
             deps: Vec::new(),
             abc: vec![1, 2, 3],
@@ -155,7 +155,7 @@ fn framework_scripts_emit_real_abcs_prereq_first() {
     let mut units = vec![LinkUnit::new("Main", &["Main"], minimal_abc_bytes(), true)];
     units[0]
         .references
-        .push(flex_ids::QName::parse_any("lib.App"));
+        .push(ash_ids::QName::parse_any("lib.App"));
     units.push(LinkUnit {
         name: VERSION_STAMP_SOURCE.to_string(),
         definitions: vec![VERSION_STAMP_DEF.to_string()],
@@ -217,11 +217,11 @@ fn framework_scripts_emit_real_abcs_prereq_first() {
 
 #[test]
 fn framework_duplicate_def_is_an_error() {
-    use flex_linker::FrameworkScript;
+    use ash_linker::FrameworkScript;
     let framework = vec![FrameworkScript {
         script_name: "lib/App".to_string(),
         swc_location: "fw.swc".to_string(),
-        linkage: flex_swc::Linkage::Library,
+        linkage: ash_swc::Linkage::Library,
         defs: vec!["lib.App".to_string()],
         deps: Vec::new(),
         abc: vec![1, 2, 3],
@@ -265,12 +265,12 @@ fn symbol_class_folds_colon() {
 #[test]
 fn asset_hints_come_from_flex_media() {
     assert_eq!(
-        flex_linker::link::asset_tag_hint("image/jpeg"),
+        ash_linker::link::asset_tag_hint("image/jpeg"),
         Some("DefineBitsJPEG2")
     );
     assert_eq!(
-        flex_linker::link::asset_tag_hint("audio/mpeg"),
+        ash_linker::link::asset_tag_hint("audio/mpeg"),
         Some("DefineSound")
     );
-    assert_eq!(flex_linker::link::asset_tag_hint("nope/nope"), None);
+    assert_eq!(ash_linker::link::asset_tag_hint("nope/nope"), None);
 }

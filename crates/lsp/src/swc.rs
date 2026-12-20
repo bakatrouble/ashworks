@@ -30,7 +30,7 @@ use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-use flex_swc::{LibraryMember, LibraryMemberKind, LibraryMemberTables};
+use ash_swc::{LibraryMember, LibraryMemberKind, LibraryMemberTables};
 use serde_json::Value;
 
 use crate::documents::uri_to_path;
@@ -80,21 +80,21 @@ impl SwcIndex {
 
     /// Load one SWC (silently skipped when it cannot be read).
     fn load_one(&mut self, path: &Path) {
-        if let Ok(archive) = flex_swc::SwcArchive::open(path)
+        if let Ok(archive) = ash_swc::SwcArchive::open(path)
             && let Ok(catalog) = archive.parse_catalog()
         {
             for library in catalog.libraries.values() {
                 for script in &library.scripts {
                     for def in &script.defs {
                         self.defs
-                            .entry(flex_ids::QName::parse_any(def).dotted().to_string())
+                            .entry(ash_ids::QName::parse_any(def).dotted().to_string())
                             .or_insert_with(|| path.to_string_lossy().into_owned());
                     }
                 }
             }
         }
-        if let Ok(tables) = flex_swc::member_tables_from_swc(path) {
-            flex_swc::merge_member_tables(&mut self.tables, tables);
+        if let Ok(tables) = ash_swc::member_tables_from_swc(path) {
+            ash_swc::merge_member_tables(&mut self.tables, tables);
         }
     }
 
@@ -108,7 +108,7 @@ impl SwcIndex {
     /// def, or traits harvested under that name).
     #[must_use]
     pub fn has_type(&self, dotted: &str) -> bool {
-        let dotted = flex_ids::QName::parse_any(dotted).dotted().to_string();
+        let dotted = ash_ids::QName::parse_any(dotted).dotted().to_string();
         self.defs.contains_key(&dotted)
             || self.tables.instance.contains_key(&dotted)
             || self.tables.statics.contains_key(&dotted)
@@ -121,7 +121,7 @@ impl SwcIndex {
     /// unknown interface candidates are omitted, never guessed).
     #[must_use]
     pub fn class_signature(&self, dotted: &str) -> Option<String> {
-        let dotted = flex_ids::QName::parse_any(dotted).dotted().to_string();
+        let dotted = ash_ids::QName::parse_any(dotted).dotted().to_string();
         if !self.has_type(&dotted) {
             return None;
         }
@@ -171,7 +171,7 @@ impl SwcIndex {
     pub fn members(&self, dotted: &str, statics: bool) -> Vec<SwcMember> {
         let mut out = Vec::new();
         let mut seen_names: HashSet<String> = HashSet::new();
-        for class in self.chain(&flex_ids::QName::parse_any(dotted).dotted().to_string()) {
+        for class in self.chain(&ash_ids::QName::parse_any(dotted).dotted().to_string()) {
             let map = if statics {
                 &self.tables.statics
             } else {
@@ -199,7 +199,7 @@ impl SwcIndex {
     /// access itself is an error.
     #[must_use]
     pub fn member(&self, dotted: &str, name: &str) -> Option<SwcMember> {
-        for class in self.chain(&flex_ids::QName::parse_any(dotted).dotted().to_string()) {
+        for class in self.chain(&ash_ids::QName::parse_any(dotted).dotted().to_string()) {
             for map in [&self.tables.instance, &self.tables.statics] {
                 if let Some(trait_) = map.get(&class).and_then(|traits| traits.get(name)) {
                     return Some(render_member(name, trait_));
@@ -281,7 +281,7 @@ fn visibility_prefix(member: &LibraryMember) -> String {
 /// (top-level types such as `String`). Callers pick the first
 /// candidate [`SwcIndex::has_type`] knows.
 #[must_use]
-pub fn type_candidates(declared: &str, program: &asc_parser::ast::Program) -> Vec<String> {
+pub fn type_candidates(declared: &str, program: &ash_asc_parser::ast::Program) -> Vec<String> {
     let declared = declared.trim_end_matches('?');
     let short = declared.rsplit(['.', ':']).next().unwrap_or(declared);
     let mut out: Vec<String> = Vec::new();
@@ -296,7 +296,7 @@ pub fn type_candidates(declared: &str, program: &asc_parser::ast::Program) -> Ve
     let mut wildcards: Vec<String> = Vec::new();
     for package in &program.packages {
         for item in &package.items {
-            let asc_parser::ast::PackageItem::Import(import) = item else {
+            let ash_asc_parser::ast::PackageItem::Import(import) = item else {
                 continue;
             };
             if let Some(pkg) = import.path.wildcard_package() {

@@ -63,7 +63,7 @@ pub fn collect<S: std::hash::BuildHasher>(
     args: &AsdocArgs,
     namespace_map: &BTreeMap<String, String>,
     swc_classes: &HashSet<String, S>,
-    swc_tables: &flex_swc::LibraryMemberTables,
+    swc_tables: &ash_swc::LibraryMemberTables,
 ) -> Result<Selection, SelectFailure> {
     let (explicit_files, io_errors) =
         discover::collect_files(&args.doc_sources, &args.exclude_sources);

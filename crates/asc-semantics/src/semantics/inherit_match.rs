@@ -10,9 +10,9 @@ use super::inherit_provider::{
 use super::symbols::{Diagnostic, Severity};
 use super::util::position_trailer;
 use crate::typed::{ClassView, MemberDetail, NamespaceView, NsKind};
-use asc_parser::ast::Attrs;
-use asc_parser::diag::AscCode;
-use asc_parser::lexer::Span;
+use ash_asc_parser::ast::Attrs;
+use ash_asc_parser::diag::AscCode;
+use ash_asc_parser::lexer::Span;
 use std::collections::HashSet;
 
 /// Statement-level var attribute errors (`FlowAnalyzer.

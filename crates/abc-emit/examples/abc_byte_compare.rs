@@ -216,8 +216,8 @@ fn compare_pair(
         .unwrap_or(obytes.len().min(rbytes.len()));
     println!("    first-diff byte offset={first}");
     match (
-        abc_core::UnifiedAbc::decode(obytes),
-        abc_core::UnifiedAbc::decode(rbytes),
+        ash_abc_core::UnifiedAbc::decode(obytes),
+        ash_abc_core::UnifiedAbc::decode(rbytes),
     ) {
         (Ok(o), Ok(r)) => {
             let oc = o.counts();

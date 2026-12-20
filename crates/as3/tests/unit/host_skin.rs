@@ -2,12 +2,12 @@
 
 use crate::fixtures::{host_component, skin_part};
 use crate::helpers::types_of;
-use flex_as3::ast::render;
-use flex_as3::binding::BindableExtension;
-use flex_as3::host_component::HostComponentExtension;
-use flex_as3::passes::Extension;
-use flex_as3::passes::Level;
-use flex_as3::skin_part::SkinPartExtension;
+use ash_as3::ast::render;
+use ash_as3::binding::BindableExtension;
+use ash_as3::host_component::HostComponentExtension;
+use ash_as3::passes::Extension;
+use ash_as3::passes::Level;
+use ash_as3::skin_part::SkinPartExtension;
 
 #[test]
 fn fixture_host_component_inject_then_bindable() {
@@ -100,7 +100,7 @@ fn fixture_skin_part_accessor_synthesis() {
         .members
         .iter()
         .find_map(|m| match m {
-            flex_as3::ast::Member::Var(v) if v.name == "_skinParts" => Some(v.clone()),
+            ash_as3::ast::Member::Var(v) if v.name == "_skinParts" => Some(v.clone()),
             _ => None,
         })
         .expect("backing var");
@@ -132,7 +132,7 @@ fn skin_part_keys_are_string_literals() {
     // `nodeFactory.literalString(key)`; quoting keeps a non-identifier
     // name well-formed AS3 and keeps ASC's `convert_s` key path.
     let mut p = skin_part::skinnable();
-    if let flex_as3::ast::Member::Var(v) = &mut p.classes[0].members[0] {
+    if let ash_as3::ast::Member::Var(v) = &mut p.classes[0].members[0] {
         v.name = "control-bar.group".into();
     }
     let types = types_of(&p);
@@ -142,7 +142,7 @@ fn skin_part_keys_are_string_literals() {
         .members
         .iter()
         .find_map(|m| match m {
-            flex_as3::ast::Member::Var(v) if v.name == "_skinParts" => v.initializer.as_deref(),
+            ash_as3::ast::Member::Var(v) if v.name == "_skinParts" => v.initializer.as_deref(),
             _ => None,
         })
         .expect("backing var initializer");
@@ -151,7 +151,7 @@ fn skin_part_keys_are_string_literals() {
         "{\"control-bar.group\": true, \"iconDisplay\": false}"
     );
     assert!(
-        asc_parser::parser::parse(&format!(
+        ash_asc_parser::parser::parse(&format!(
             "package {{ public class C {{ private static var p:Object = {initializer}; }} }}"
         ))
         .is_ok(),

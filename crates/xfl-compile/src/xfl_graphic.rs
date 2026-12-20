@@ -14,7 +14,7 @@
 
 use crate::xfl_blend::AuthoredGraphicLoop;
 use crate::xfl_sprite::Lowerer;
-use flex_xfl::SymbolItem;
+use ash_xfl::SymbolItem;
 use std::collections::BTreeMap;
 
 /// Graphic frame (0-based) shown at `elapsed` frames into

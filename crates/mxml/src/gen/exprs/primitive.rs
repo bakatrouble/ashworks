@@ -19,7 +19,7 @@ impl Codegen<'_> {
         text: &str,
         attributes: &[Attribute],
         line: u32,
-    ) -> genco_as3::Tokens {
+    ) -> genco_lang_as3::Tokens {
         let _ = attributes;
         let t = text.trim();
         let ty = super::primitive_type(kind);

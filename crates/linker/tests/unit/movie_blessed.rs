@@ -1,6 +1,6 @@
 //! Blessed tag-sequence echo tests.
-use flex_linker::link::minimal_abc_bytes;
-use flex_linker::movie::{
+use ash_linker::link::minimal_abc_bytes;
+use ash_linker::movie::{
     FLEX_BUILD_NUMBER, FlexExport, FlexFrame, FlexMovieConfig, FlexMovieSpec, FlexSymbol,
     emit_movie,
 };
@@ -192,7 +192,7 @@ fn echo_spec<'a>(
     header: &swf::Header,
     tags: Vec<swf::Tag<'a>>,
 ) -> (FlexMovieSpec<'a>, Vec<String>) {
-    let blessed_names: Vec<String> = tags.iter().map(flex_swf::roundtrip::tag_name).collect();
+    let blessed_names: Vec<String> = tags.iter().map(ash_swf::roundtrip::tag_name).collect();
     let (prefix, rest) = echo_prefix(tags);
     let echo_frames = echo_frames(rest);
     let EchoPrefix {
@@ -314,7 +314,7 @@ fn blessed_tag_sequences_match() {
         let our_names: Vec<String> = movie2
             .tags
             .iter()
-            .map(flex_swf::roundtrip::tag_name)
+            .map(ash_swf::roundtrip::tag_name)
             .collect();
         if our_names == blessed_names {
             matched += 1;

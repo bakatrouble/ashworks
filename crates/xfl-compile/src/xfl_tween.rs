@@ -18,7 +18,7 @@ use crate::xfl_decompose::{
     RotationSpec, angle_delta, decompose, interpolate_matrix_directed, parts_of, rotation_spec,
     same,
 };
-use flex_xfl::{ElementKind, Frame, InstanceColor, Layer, TimelineElement};
+use ash_xfl::{ElementKind, Frame, InstanceColor, Layer, TimelineElement};
 
 pub(crate) fn lerp(start: f64, end: f64, p: f64) -> f64 {
     start + (end - start) * p

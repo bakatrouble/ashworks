@@ -27,8 +27,8 @@
 
 use std::sync::Arc;
 
-use flex_mxml::r#gen::{ComponentInfo, ComponentModel};
-use flex_mxml::{GenOptions, generate, parse};
+use ash_mxml::r#gen::{ComponentInfo, ComponentModel};
+use ash_mxml::{GenOptions, generate, parse};
 
 fn generated(source: &str, class: &str) -> String {
     let doc = parse(source).unwrap();
@@ -304,7 +304,7 @@ fn explicit_state_children_rejected_in_2009_documents() {
         let err = generate(&doc, &GenOptions::new("", "Explicit2009")).unwrap_err();
         assert_eq!(
             err,
-            flex_mxml::r#gen::GenError::InvalidOverrideDeclaration { line: 1 },
+            ash_mxml::r#gen::GenError::InvalidOverrideDeclaration { line: 1 },
             "{body}: {err}"
         );
     }
@@ -318,7 +318,7 @@ fn explicit_state_children_rejected_in_2009_documents() {
     let err = generate(&doc, &GenOptions::new("", "OverridesAttr")).unwrap_err();
     assert_eq!(
         err,
-        flex_mxml::r#gen::GenError::InvalidOverrideDeclaration { line: 1 },
+        ash_mxml::r#gen::GenError::InvalidOverrideDeclaration { line: 1 },
         "{err}"
     );
 }

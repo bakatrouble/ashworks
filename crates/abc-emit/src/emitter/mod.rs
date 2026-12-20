@@ -4,7 +4,7 @@
 //! driving `ActionBlockEmitter`, which lowers to `ByteCodeFactory`
 //! (`MethodInfo`/`TraitInfo`/`InstanceInfo`/`ClassInfo`/`ScriptInfo`) and finally `macromedia.abc.Encoder`.
 //! Entry: [`emit_program`] (or [`Emitter`] for reuse). Output is a complete
-//! ABC image (`minor 16`, or 17 with a decimal pool / major 46) satisfying [`abc_core::UnifiedAbc::decode`] and Ruffle's reader.
+//! ABC image (`minor 16`, or 17 with a decimal pool / major 46) satisfying [`ash_abc_core::UnifiedAbc::decode`] and Ruffle's reader.
 //! ## Coverage
 //! Classes (incl. `extends`/`implements`, ctors, static/instance split,
 //! accessors, nested classes), interfaces (native methods, no bodies), functions (defaults, `...rest`, closures via `newfunction`), script-level
@@ -100,7 +100,7 @@ mod stores_bare;
 use std::collections::HashMap;
 use std::collections::HashSet;
 
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 use self::frame::Label;
 use self::pools::PoolBuilder;
@@ -270,7 +270,7 @@ pub struct Emitter<'a> {
     cur_fn_user_ns: Vec<String>,
     /// Script-level class/interface slots (name → script trait slot) for
     /// `is` checks via `getglobalscope; getslot`.
-    script_slots: HashMap<asc_parser::Symbol, u32>,
+    script_slots: HashMap<ash_asc_parser::Symbol, u32>,
     /// Keep `MethodInfo` debug names/parameter names (`-optimize=false`).
     debug: bool,
     /// Emit DebugFile/Line/Local ops (`-compiler.debug` gate).
@@ -353,7 +353,7 @@ pub struct Emitter<'a> {
     script_iface_alloc: bool,
     /// Declared names (with types) of enclosing function frames, outermost
     /// first, for captured-variable resolution in nested closures.
-    cap_scopes: Vec<Vec<(asc_parser::Symbol, Option<A::TypeRef>, bool)>>,
+    cap_scopes: Vec<Vec<(ash_asc_parser::Symbol, Option<A::TypeRef>, bool)>>,
     /// Dotted names of same-file `dynamic` classes.
     dynamic_classes: HashSet<String>,
     /// Reporting name of the source file under emission (driver-supplied

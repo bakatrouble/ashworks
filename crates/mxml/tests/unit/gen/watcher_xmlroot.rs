@@ -3,7 +3,7 @@
 //! (`PropertyWatcher.java:39-62`); bare suppressed roots stay
 //! silent but consume their id.
 
-use flex_mxml::{GenOptions, generate, parse};
+use ash_mxml::{GenOptions, generate, parse};
 
 /// A plain (non-`[Bindable]`) script XML var suppresses alone
 /// but writes itself with null events under a written

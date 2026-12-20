@@ -3,8 +3,8 @@
 //! Java map:
 //!
 //! - `CompilerSwcContext` / `SwcLibrary` + `SwcScript.getABC()` →
-//!   [`flex_swc::SwcContext::abc_for_def`]: merged def→script lookup joined to
-//!   the script's `DoABC2` bytes via [`flex_swc::LibrarySwfIndex`] (last wins,
+//!   [`ash_swc::SwcContext::abc_for_def`]: merged def→script lookup joined to
+//!   the script's `DoABC2` bytes via [`ash_swc::LibrarySwfIndex`] (last wins,
 //!   like `SwcScript.setABC`).
 //! - `CULinkable` (`unit.inheritance` → prerequisites; `unit.expressions` +
 //!   `unit.namespaces` + `unit.types` + `extraClasses` + `resourceBundles` →

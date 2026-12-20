@@ -1,9 +1,9 @@
 //! Unified model tests: typed decode, semantic
 //! decode->encode->decode equality, spans.
 
-use abc_core::constant_pool::{C_PACKAGE_NS, C_QNAME};
-use abc_core::model::{Abc, MultinameIdx, StringIdx};
-use abc_core::reader::Writer;
+use ash_abc_core::constant_pool::{C_PACKAGE_NS, C_QNAME};
+use ash_abc_core::model::{Abc, MultinameIdx, StringIdx};
+use ash_abc_core::reader::Writer;
 
 fn tiny_abc() -> Vec<u8> {
     let mut w = Writer::new();
@@ -60,7 +60,7 @@ fn tiny_model_decodes_typed() {
     assert_eq!(abc.bodies[0].code, vec![0x47]);
     assert_eq!(
         abc.pool.multiname(MultinameIdx(1)),
-        Some(&abc_core::Multiname::QName { ns: 1, name: 1 })
+        Some(&ash_abc_core::Multiname::QName { ns: 1, name: 1 })
     );
 }
 
@@ -68,7 +68,7 @@ fn tiny_model_decodes_typed() {
 fn semantic_round_trip_equal() {
     let bytes = tiny_abc();
     let first = Abc::decode(&bytes).expect("decode");
-    let encoded = abc_core::model::encode(&first).expect("encode");
+    let encoded = ash_abc_core::model::encode(&first).expect("encode");
     let second = Abc::decode(&encoded).expect("re-decode");
     assert_eq!(first, second);
     // Canonical tiny input also re-encodes byte-identically.
@@ -80,7 +80,7 @@ fn semantic_round_trip_equal() {
 #[test]
 fn spans_cover_sections_and_body() {
     let bytes = tiny_abc();
-    let (abc, spans) = abc_core::model::decode_with_spans(&bytes).expect("decode");
+    let (abc, spans) = ash_abc_core::model::decode_with_spans(&bytes).expect("decode");
     assert_eq!(abc.bodies.len(), 1);
     let names: Vec<&str> = spans.sections.iter().map(|(n, _, _)| n.as_str()).collect();
     assert_eq!(

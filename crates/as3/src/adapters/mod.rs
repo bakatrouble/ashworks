@@ -1,21 +1,21 @@
 //! Language adapters hosted in `flex-as3`: the ASC,
 //! MXML, and CSS sub-compilers plus their shared generated-code
-//! helpers. Each adapter is a [`flex_resolve::api::SubCompiler`]
-//! in the matching [`flex_resolve::CompilerSlot`], wired in
+//! helpers. Each adapter is a [`ash_resolve::api::SubCompiler`]
+//! in the matching [`ash_resolve::CompilerSlot`], wired in
 //! `WebTierAPI` order by the `flex-compiler` orchestration.
 //!
 //! The FXG/i18n/SWC/XFL adapters remain in `flex-driver`; the
 //! shared generate tail lives in [`crate::asc_lower`], and
 //! common helpers (failure construction, parse memo) in
-//! `flex_resolve::adapter_support`.
+//! `ash_resolve::adapter_support`.
 
 use std::sync::Arc;
 
-use flex_prelink::report;
-use flex_resolve::cache_hash::Hash64;
-use flex_resolve::{CompileError, Source, Stage};
+use ash_prelink::report;
+use ash_resolve::cache_hash::Hash64;
+use ash_resolve::{CompileError, Source, Stage};
 
-pub(crate) use flex_resolve::adapter_support::{
+pub(crate) use ash_resolve::adapter_support::{
     ParseMemo, dotted, fail, fail_kind, file_stem, memo_text_key,
 };
 
@@ -80,15 +80,15 @@ fn parse_asc_with(
     source: &Source,
     stage: Stage,
     defines: &[(String, String)],
-    memo: Option<&ParseMemo<asc_parser::ast::Program>>,
-) -> Result<Arc<asc_parser::ast::Program>, CompileError> {
+    memo: Option<&ParseMemo<ash_asc_parser::ast::Program>>,
+) -> Result<Arc<ash_asc_parser::ast::Program>, CompileError> {
     parse_asc_with_expanded(source, stage, defines, memo).map(|(program, _, _)| program)
 }
 
 /// [`parse_asc_with`] plus the include-expanded text it parsed (the
 /// `generate` stage renders frame metadata and ABC over that text).
 type ExpandedParse = (
-    Arc<asc_parser::ast::Program>,
+    Arc<ash_asc_parser::ast::Program>,
     String,
     Vec<asc::IncludeSegment>,
 );
@@ -97,7 +97,7 @@ fn parse_asc_with_expanded(
     source: &Source,
     stage: Stage,
     defines: &[(String, String)],
-    memo: Option<&ParseMemo<asc_parser::ast::Program>>,
+    memo: Option<&ParseMemo<ash_asc_parser::ast::Program>>,
 ) -> Result<ExpandedParse, CompileError> {
     let text =
         source_text::load_asc_text(source).map_err(|message| fail(source, stage, message))?;
@@ -124,7 +124,7 @@ fn parse_asc_with_expanded(
     // Include-trail re-entry (`Parser.java:4839-4845`) at the quote's
     // expanded offset, so segment mapping renders the true origin.
     errors.extend(asc::cycle_diagnostics(&expanded, &cycles));
-    let mut program: Option<Arc<asc_parser::ast::Program>> = None;
+    let mut program: Option<Arc<ash_asc_parser::ast::Program>> = None;
     if errors.is_empty() {
         // In-compile memo: identical expanded text +
         // defines ⇒ identical tree; errors are never memoized
@@ -135,7 +135,7 @@ fn parse_asc_with_expanded(
         {
             return Ok((hit, expanded, segments));
         }
-        match asc_parser::parser::parse_all_with_defines(&expanded, defines) {
+        match ash_asc_parser::parser::parse_all_with_defines(&expanded, defines) {
             Ok(parsed) => {
                 let rc = Arc::new(parsed);
                 if let (Some(memo), Some(key)) = (memo, key) {

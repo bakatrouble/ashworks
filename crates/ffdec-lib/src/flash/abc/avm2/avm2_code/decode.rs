@@ -9,7 +9,7 @@
 use std::collections::VecDeque;
 use std::rc::Rc;
 
-use abc_core::structured::MethodBody;
+use ash_abc_core::structured::MethodBody;
 
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::avm2_instructions;

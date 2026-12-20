@@ -3,8 +3,8 @@
 
 use std::collections::HashMap;
 
-use abc_core::constant_pool::{ConstantPool, Multiname};
-use abc_core::structured::{Abc, Class, Instance, Method, MethodBody, Script, Trait};
+use ash_abc_core::constant_pool::{ConstantPool, Multiname};
+use ash_abc_core::structured::{Abc, Class, Instance, Method, MethodBody, Script, Trait};
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::identifiers_deobfuscation::swf_rename::{
     IdentifierRenameMode, is_valid_avm2_name, rename_swf_identifiers,
@@ -210,7 +210,7 @@ fn fixture_abc() -> Abc {
 
 #[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 pub(super) fn fixture_swf() -> Swf {
-    let abc_bytes = abc_core::structured::encode_abc(&fixture_abc()).unwrap();
+    let abc_bytes = ash_abc_core::structured::encode_abc(&fixture_abc()).unwrap();
     let mut symbol_payload: Vec<u8> = Vec::new();
     symbol_payload.extend_from_slice(&1u16.to_le_bytes());
     symbol_payload.extend_from_slice(&42u16.to_le_bytes());

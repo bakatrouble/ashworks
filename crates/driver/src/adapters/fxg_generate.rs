@@ -5,8 +5,8 @@ use super::FxgAdapter;
 use super::fail;
 use super::fxg::{SPRITE_VISUAL_ELEMENT, graphic_dim, interface_source};
 use crate::{CompilationUnit, CompileError, Source, Stage};
-use flex_as3::asc_lower::{emit_prepared, prepare_finish};
-use flex_resolve::prepared::PreparedGenerate;
+use ash_as3::asc_lower::{emit_prepared, prepare_finish};
+use ash_resolve::prepared::PreparedGenerate;
 use std::fmt::Write as _;
 
 impl FxgAdapter {
@@ -15,7 +15,7 @@ impl FxgAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-    ) -> Result<(asc_parser::ast::Program, String, String, String, String), CompileError> {
+    ) -> Result<(ash_asc_parser::ast::Program, String, String, String, String), CompileError> {
         let (package, class) = self.class_for(source);
         let package_decl = if package.is_empty() {
             String::new()
@@ -38,7 +38,7 @@ impl FxgAdapter {
         let code = format!(
             "{package_decl}import {SPRITE_VISUAL_ELEMENT};\npublic class {class} extends SpriteVisualElement {{\n    public function {class}() {{\n        super();\n{dims}    }}\n}}\n{package_close}\n"
         );
-        let program = asc_parser::parser::parse(&code)
+        let program = ash_asc_parser::parser::parse(&code)
             .map_err(|err| fail(source, Stage::Generate, err.to_string()))?;
         unit.generated.set_text(code.clone());
         Ok((program, code, package, class, text))
@@ -50,12 +50,12 @@ impl FxgAdapter {
         package: &str,
         class: &str,
     ) -> (Vec<String>, Vec<crate::UnitEmbedClass>) {
-        let wrappers = flex_media::fxg_text_wrappers(text.as_bytes(), package, class);
+        let wrappers = ash_media::fxg_text_wrappers(text.as_bytes(), package, class);
         let deps = wrappers.iter().map(|w| w.qualified_name.clone()).collect();
         let classes = wrappers
             .iter()
             .map(|w| crate::UnitEmbedClass {
-                qname: flex_ids::QName::parse_any(&w.qualified_name),
+                qname: ash_ids::QName::parse_any(&w.qualified_name),
                 code: w.source.clone(),
                 kind: crate::GeneratedKind::EmbedAsset,
             })

@@ -70,7 +70,7 @@ pub(super) fn topo_order<'u>(units: &[&'u LinkUnit]) -> Result<Vec<&'u LinkUnit>
 #[must_use]
 pub fn unresolved_symbols<S: std::hash::BuildHasher>(
     units: &[LinkUnit],
-    swc: Option<&flex_swc::SwcGroup>,
+    swc: Option<&ash_swc::SwcGroup>,
     externs: &HashSet<String, S>,
 ) -> Vec<String> {
     unresolved_symbols_with_framework(units, &[], swc, externs)
@@ -82,7 +82,7 @@ pub fn unresolved_symbols<S: std::hash::BuildHasher>(
 pub fn unresolved_symbols_with_framework<S: std::hash::BuildHasher>(
     units: &[LinkUnit],
     framework: &[crate::FrameworkScript],
-    swc: Option<&flex_swc::SwcGroup>,
+    swc: Option<&ash_swc::SwcGroup>,
     externs: &HashSet<String, S>,
 ) -> Vec<String> {
     let mut defined: HashSet<&str> = HashSet::new();
@@ -135,7 +135,7 @@ pub fn unresolved_symbols_with_framework<S: std::hash::BuildHasher>(
 pub fn link<S: std::hash::BuildHasher>(
     units: &[LinkUnit],
     config: &LinkConfig,
-    swc: Option<&flex_swc::SwcGroup>,
+    swc: Option<&ash_swc::SwcGroup>,
     externs: &HashSet<String, S>,
     post_link: Option<&dyn PostLink>,
 ) -> Result<Vec<u8>, LinkError> {

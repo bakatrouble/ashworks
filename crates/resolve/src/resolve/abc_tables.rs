@@ -1,11 +1,11 @@
 //! Player/framework member tables from SWC `library.swf` ABC traits
-//! (projected from the shared `abc_core::catalog::ClassCatalog`).
+//! (projected from the shared `ash_abc_core::catalog::ClassCatalog`).
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::{Arc, OnceLock, RwLock};
 
-use asc_semantics::typed::{ClassCatalog, ClassView, SharedTables};
+use ash_asc_semantics::typed::{ClassCatalog, ClassView, SharedTables};
 
 use super::catalog_map::{StoredClass, catalog_into, package_functions_from_catalog};
 use super::vector_fold::fold_vector_specializations;
@@ -46,7 +46,7 @@ pub struct AbcCache {
 
 fn swc_key(location: &str) -> SwcKey {
     let meta = std::fs::metadata(location).ok()?;
-    let mtime = flex_swc::cache::file_mtime(Path::new(location))?;
+    let mtime = ash_swc::cache::file_mtime(Path::new(location))?;
     Some((mtime, meta.len()))
 }
 
@@ -137,7 +137,7 @@ impl AbcCache {
     /// per-QName projection is last-wins either way.
     fn parse_library(location: &str) -> HashMap<String, StoredClass> {
         let mut out = HashMap::new();
-        let Ok(catalog) = flex_swc::catalog_from_swc(Path::new(location)) else {
+        let Ok(catalog) = ash_swc::catalog_from_swc(Path::new(location)) else {
             return out;
         };
         catalog_into(&catalog, &mut out);
@@ -156,7 +156,7 @@ impl AbcCache {
             return v.clone();
         }
         let mut out = HashSet::new();
-        if let Ok(catalog) = flex_swc::catalog_from_swc(Path::new(location)) {
+        if let Ok(catalog) = ash_swc::catalog_from_swc(Path::new(location)) {
             out = package_functions_from_catalog(&catalog);
         }
         if let Ok(mut w) = self.package_functions.write() {
@@ -207,7 +207,7 @@ impl<'a> AbcMemberTables<'a> {
     /// (deterministic: smallest location).
     #[must_use]
     pub fn owner_def(&self, qname: &str) -> Option<(String, String)> {
-        self.index.owner_def(&flex_ids::QName::parse_any(qname))
+        self.index.owner_def(&ash_ids::QName::parse_any(qname))
     }
 }
 

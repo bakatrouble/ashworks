@@ -1,12 +1,12 @@
 //! `@font-face` / `[Embed]` font harvests for the loader fonts list.
 
-use flex_resolve::CompilationUnit;
+use ash_resolve::CompilationUnit;
 
 /// `@font-face` declarations scraped from unit contexts
 /// (`mxml.fonts`: `family\\tbold\\titalic` records joined by `;`).
 /// `@font-face` declarations scraped from unit contexts
 /// (`mxml.fonts`: `family\\tbold\\titalic` records joined by `;`).
-pub(super) fn collected_fonts(units: &[CompilationUnit]) -> Vec<flex_mxml::r#gen::FontFaceInfo> {
+pub(super) fn collected_fonts(units: &[CompilationUnit]) -> Vec<ash_mxml::r#gen::FontFaceInfo> {
     let mut out = Vec::new();
     for unit in units {
         // `[Embed(... fontName=...)]` vars (Java collects every unit's
@@ -20,11 +20,11 @@ pub(super) fn collected_fonts(units: &[CompilationUnit]) -> Vec<flex_mxml::r#gen
                     .map(|(_, v)| v.as_str())
             };
             if let Some(family) = arg("fontName").or_else(|| arg("fontFamily")) {
-                out.push(flex_mxml::r#gen::FontFaceInfo {
+                out.push(ash_mxml::r#gen::FontFaceInfo {
                     family: family.to_string(),
                     // `FontTranscoder` statics (`FontTranscoder.java:425-465`).
-                    bold: flex_media::is_bold(arg("fontWeight")),
-                    italic: flex_media::is_italic(arg("fontStyle")),
+                    bold: ash_media::is_bold(arg("fontWeight")),
+                    italic: ash_media::is_italic(arg("fontStyle")),
                 });
             }
         }
@@ -38,7 +38,7 @@ pub(super) fn collected_fonts(units: &[CompilationUnit]) -> Vec<flex_mxml::r#gen
             else {
                 continue;
             };
-            out.push(flex_mxml::r#gen::FontFaceInfo {
+            out.push(ash_mxml::r#gen::FontFaceInfo {
                 family: family.to_string(),
                 bold: bold == "true",
                 italic: italic == "true",

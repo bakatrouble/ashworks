@@ -6,7 +6,6 @@ rust-version.workspace = true
 license.workspace = true
 
 [lib]
-name = "flex_lsp"
 path = "src/lib.rs"
 
 [[test]]

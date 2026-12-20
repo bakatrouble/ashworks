@@ -2,7 +2,7 @@
 //! the `MxmlAdapter` module so the adapter stays under the line cap).
 
 use super::super::embed;
-use flex_resolve::{CompileError, Source, Stage};
+use ash_resolve::{CompileError, Source, Stage};
 
 /// Parse MXML with element-level recovery (`parse_all`): every sibling
 /// error is reported in reference order; blocks use the file-level
@@ -13,8 +13,8 @@ use flex_resolve::{CompileError, Source, Stage};
 pub(super) fn parse_all_mxml(
     source: &Source,
     text: &str,
-) -> Result<flex_mxml::dom::Document, CompileError> {
-    match flex_mxml::parser::parse_all(text) {
+) -> Result<ash_mxml::dom::Document, CompileError> {
+    match ash_mxml::parser::parse_all(text) {
         Ok(doc) => Ok(doc),
         Err(errors) => {
             let path = embed::display_path(source);
@@ -29,7 +29,7 @@ pub(super) fn parse_all_mxml(
             let blocks: Vec<String> = errors
                 .iter()
                 .map(|error| {
-                    use flex_mxml::parser::ParseError;
+                    use ash_mxml::parser::ParseError;
                     let message = error.to_string();
                     match error {
                         // Xerces `ContentIllegalInProlog` carries this as a
@@ -111,8 +111,8 @@ pub(super) fn parse_all_mxml(
 }
 
 /// Unprefixed root attribute value (`preloader="…"`), if present.
-pub(super) fn mxml_root_attr(doc: &flex_mxml::dom::Document, local: &str) -> Option<String> {
-    use flex_mxml::dom::Node;
+pub(super) fn mxml_root_attr(doc: &ash_mxml::dom::Document, local: &str) -> Option<String> {
+    use ash_mxml::dom::Node;
     let (Node::Application { attributes, .. }
     | Node::Component { attributes, .. }
     | Node::Anonymous { attributes, .. }) = &doc.root
@@ -129,8 +129,8 @@ pub(super) fn mxml_root_attr(doc: &flex_mxml::dom::Document, local: &str) -> Opt
 /// `preloader` class plus the application-default attributes
 /// (`applicationDPI`, `backgroundColor`, …), into unit context.
 pub(super) fn harvest_root_attrs(
-    unit: &mut flex_resolve::CompilationUnit,
-    doc: &flex_mxml::dom::Document,
+    unit: &mut ash_resolve::CompilationUnit,
+    doc: &ash_mxml::dom::Document,
     embed_base: Option<&str>,
 ) {
     if let Some(preloader) = mxml_root_attr(doc, "preloader") {
@@ -173,12 +173,12 @@ pub(super) fn harvest_root_attrs(
     if let Some(splash) = mxml_root_attr(doc, "splashScreenImage") {
         if is_plain_class_name(&splash) {
             unit.context.set("mxml.splashScreenImage", splash);
-        } else if let Some(carrier) = flex_mxml::r#gen::parse_splash_embed(&splash, embed_base) {
+        } else if let Some(carrier) = ash_mxml::r#gen::parse_splash_embed(&splash, embed_base) {
             unit.context
                 .set("mxml.splashScreenImage.embedName", carrier.prop.clone());
             unit.context.set(
                 "mxml.splashScreenImage.embedVar",
-                genco_as3::FormatOptions::default()
+                genco_lang_as3::FormatOptions::default()
                     .format_file(&carrier.codegen_embed_var())
                     .unwrap_or_default(),
             );
@@ -207,7 +207,7 @@ pub(super) fn absolute_source_path(source: &Source) -> Option<String> {
         let exists = candidate.exists();
         // Slice 10: inline-source cwd corner — record the
         // existence probe so warm restores re-verify it.
-        flex_resolve::resolve::probe::record_path_exists(&candidate, exists);
+        ash_resolve::resolve::probe::record_path_exists(&candidate, exists);
         exists.then_some(candidate)
     })?;
     let absolute = std::path::absolute(&path).ok()?;
@@ -221,15 +221,15 @@ pub(super) fn absolute_source_path(source: &Source) -> Option<String> {
 pub(super) fn generate_error(
     source: &Source,
     text: &str,
-    err: flex_mxml::r#gen::GenError,
+    err: ash_mxml::r#gen::GenError,
 ) -> CompileError {
     match err {
-        flex_mxml::r#gen::GenError::Validation { errors } => {
+        ash_mxml::r#gen::GenError::Validation { errors } => {
             super::super::mxml_model::render_validation_errors(source, text, &errors)
         }
         // `WrongMXMLNamespace` is logged file-level in `parseMXML`
         // (`InterfaceCompiler.java:667-678` via `ThreadLocalToolkit.log`).
-        ref wrong @ flex_mxml::r#gen::GenError::WrongMxmlNamespace { .. } => {
+        ref wrong @ ash_mxml::r#gen::GenError::WrongMxmlNamespace { .. } => {
             CompileError::ReportedDiagnostics {
                 source: source.name.clone(),
                 body: super::super::report::file_error(
@@ -244,15 +244,15 @@ pub(super) fn generate_error(
             // variant, so the CLI need not match its rendered text.
             let prolog = matches!(
                 &err,
-                flex_mxml::r#gen::GenError::Parse(flex_mxml::parser::ParseError::PrologContent)
+                ash_mxml::r#gen::GenError::Parse(ash_mxml::parser::ParseError::PrologContent)
             );
             let positioned = match &err {
-                flex_mxml::r#gen::GenError::InvalidIdentifier { line, .. }
-                | flex_mxml::r#gen::GenError::IdentifierUsedMoreThanOnce { line, .. }
-                | flex_mxml::r#gen::GenError::IdentifierMatchesClassName { line, .. }
-                | flex_mxml::r#gen::GenError::InvalidOverrideDeclaration { line }
-                | flex_mxml::r#gen::GenError::NestedDeclaration { line, .. } => {
-                    Some(flex_mxml::r#gen::ValidationError {
+                ash_mxml::r#gen::GenError::InvalidIdentifier { line, .. }
+                | ash_mxml::r#gen::GenError::IdentifierUsedMoreThanOnce { line, .. }
+                | ash_mxml::r#gen::GenError::IdentifierMatchesClassName { line, .. }
+                | ash_mxml::r#gen::GenError::InvalidOverrideDeclaration { line }
+                | ash_mxml::r#gen::GenError::NestedDeclaration { line, .. } => {
+                    Some(ash_mxml::r#gen::ValidationError {
                         line: *line,
                         message: err.to_string(),
                     })
@@ -267,7 +267,7 @@ pub(super) fn generate_error(
                     source,
                     Stage::Generate,
                     err.to_string(),
-                    flex_resolve::SubCompilerFailureKind::PrologRejected,
+                    ash_resolve::SubCompilerFailureKind::PrologRejected,
                 ),
                 None => super::super::fail(source, Stage::Generate, err.to_string()),
             }
@@ -279,7 +279,7 @@ pub(super) fn generate_error(
 /// the file stem must be a legal AS class name.
 pub(super) fn check_component_name(source: &Source) -> Result<(), CompileError> {
     let short = short_name(&source.name);
-    if !flex_mxml::r#gen::is_valid_identifier(&short) {
+    if !ash_mxml::r#gen::is_valid_identifier(&short) {
         return Err(CompileError::ReportedDiagnostics {
             source: source.name.clone(),
             body: super::super::report::file_error(

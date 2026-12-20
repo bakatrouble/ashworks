@@ -4,7 +4,7 @@
 //! (`motionTweenRotate`/`motionTweenRotateTimes`).
 
 use crate::xfl_tween::lerp;
-use flex_xfl::{Frame, Matrix2d};
+use ash_xfl::{Frame, Matrix2d};
 
 /// Decomposed keyframe matrix (orthogonal axes only).
 pub(crate) struct Decomp {

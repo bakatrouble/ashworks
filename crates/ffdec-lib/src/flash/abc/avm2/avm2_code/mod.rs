@@ -52,7 +52,7 @@ pub mod visit_code;
 /// limit, the upstream default).
 pub static TO_SOURCE_LIMIT: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(-1);
 
-use abc_core::structured::Abc;
+use ash_abc_core::structured::Abc;
 
 use crate::graph::graph::print_state::format_address;
 use crate::graph::graph_source_item::GraphSourceItem;
@@ -295,7 +295,7 @@ impl Avm2Code {
     #[must_use]
     pub fn get_important_offsets(
         &self,
-        body: Option<&abc_core::structured::MethodBody>,
+        body: Option<&ash_abc_core::structured::MethodBody>,
         try_ends: bool,
     ) -> HashSet<i64> {
         let mut ret: HashSet<i64> = HashSet::new();

@@ -2,8 +2,8 @@
 //! `Object`-superclass named selectors and computed selectors.
 
 use super::super::frame::Frame;
-use abc_core::constant_pool::Multiname;
-use asc_parser::ast as A;
+use ash_abc_core::constant_pool::Multiname;
+use ash_asc_parser::ast as A;
 
 impl super::super::Emitter<'_> {
     /// Whether the enclosing class's direct superclass is `Object`

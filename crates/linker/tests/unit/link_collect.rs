@@ -1,5 +1,5 @@
 //! `[Embed]` staging tests: metadata args → [`EmbedAsset`] routing.
-use flex_linker::link::{
+use ash_linker::link::{
     AssetKind, CollectError, EmbedSpec, collect_embed_assets, collect_embed_assets_with_context,
     prepare_assets,
 };
@@ -271,7 +271,7 @@ fn collected_png_prepares_to_lossless() {
     assert_eq!(prepared.len(), 1);
     assert!(matches!(
         prepared[0],
-        flex_linker::link::PreparedAsset::Lossless { .. }
+        ash_linker::link::PreparedAsset::Lossless { .. }
     ));
 }
 
@@ -330,9 +330,9 @@ fn leading_slash_source_resolves_under_path_root() {
         }
     );
     let dirs = vec![root.clone()];
-    let path_root = flex_media::path_root_for(&src_dir.join("Skin.as"), &dirs).unwrap();
+    let path_root = ash_media::path_root_for(&src_dir.join("Skin.as"), &dirs).unwrap();
     assert_eq!(path_root, root);
-    let ctx = flex_media::EmbedResolveContext::with_roots(&src_dir, Some(&path_root), &dirs);
+    let ctx = ash_media::EmbedResolveContext::with_roots(&src_dir, Some(&path_root), &dirs);
     let assets = collect_embed_assets_with_context(&src_dir, &[spec], &ctx).unwrap();
     assert_eq!(assets.len(), 1);
     assert_eq!(assets[0].class_name, "Main_ImgP");

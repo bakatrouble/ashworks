@@ -2,15 +2,15 @@
 //! tool.
 //!
 //! The legacy switch table is `macromedia.asc.embedding.Main`
-//! as ported in `flex_sdk_cli::asc` (single-pass scan: each
+//! as ported in `ashworks_compat::asc` (single-pass scan: each
 //! filespec compiles with the switches accumulated up to its
-//! token) over the typed [`flex_asc::options::Options`]. The
+//! token) over the typed [`ash_asc::options::Options`]. The
 //! modern spellings below are the GNU/long forms of those
 //! same switches (one-letter shorts kept: `-p`, `-i`, `-m`,
 //! `-b`, `-f`, `-d`, `-O`); the parsed args become one
 //! `Options` snapshot applied to every filespec and run
 //! through the library's whole-job entry
-//! (`flex_asc::run`, built for this front end), so compiled
+//! (`ash_asc::run`, built for this front end), so compiled
 //! output, diagnostics text and the compile-error exit
 //! convention (errors are diagnostics, exit 0) are the
 //! library's own. Switch-value validation that the legacy
@@ -37,8 +37,8 @@
 use std::io::Write as _;
 use std::process::ExitCode;
 
+use ash_asc::options::{Options, java_trim, parse_config_var};
 use clap::Args as ClapArgs;
-use flex_asc::options::{Options, java_trim, parse_config_var};
 
 use super::kit_bridge::FmtWriter;
 
@@ -286,10 +286,10 @@ pub(crate) fn run(
         let mut captured_out: Vec<u8> = Vec::new();
         let mut captured_err: Vec<u8> = Vec::new();
         let os_args: Vec<std::ffi::OsString> = Vec::new();
-        let mut inv = flex_cli_kit::Invocation::new(os_args, &mut captured_out, &mut captured_err);
+        let mut inv = ash_cli_kit::Invocation::new(os_args, &mut captured_out, &mut captured_err);
         let (format, color) = diag.kit();
         inv.set_report_format(format, color);
-        let code = flex_asc::run(&mut inv, &files).as_u8();
+        let code = ash_asc::run(&mut inv, &files).as_u8();
         let out_text = String::from_utf8_lossy(&captured_out).into_owned();
         let err_text = String::from_utf8_lossy(&captured_err).into_owned();
         let _ = write!(stderr, "{err_text}");
@@ -306,10 +306,10 @@ pub(crate) fn run(
     }
     let mut out = FmtWriter::new(stdout);
     let mut err = FmtWriter::new(stderr);
-    let mut inv = flex_cli_kit::Invocation::new(Vec::new(), &mut out, &mut err);
+    let mut inv = ash_cli_kit::Invocation::new(Vec::new(), &mut out, &mut err);
     let (format, color) = diag.kit();
     inv.set_report_format(format, color);
-    let code = flex_asc::run(&mut inv, &files);
+    let code = ash_asc::run(&mut inv, &files);
     let _ = out.flush();
     let _ = err.flush();
     code.into()

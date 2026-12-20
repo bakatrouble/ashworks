@@ -1,14 +1,14 @@
 use std::collections::HashMap;
 
-use asc_parser::ast::{Expr, ExprKind, StmtKind, TypeRef};
-use asc_parser::visit::Visit;
+use ash_asc_parser::ast::{Expr, ExprKind, StmtKind, TypeRef};
+use ash_asc_parser::visit::Visit;
 
 use super::CheckDiagnostic;
 use super::checks::FileChecks;
 use super::tables::simple_name;
 
 /// Statement/expression walker carrying locals + class context.
-/// Ported onto `asc_parser::visit::Visit` in  (formerly
+/// Ported onto `ash_asc_parser::visit::Visit` in  (formerly
 /// hand-written `stmt`/`expr` recursion); the `package` threaded
 /// through the old signatures is now a field set by the entry point.
 pub(crate) struct Walker<'a, 'b> {
@@ -48,7 +48,7 @@ impl<'ast> Visit<'ast> for Walker<'_, '_> {
         clippy::too_many_lines,
         reason = "exhaustive AST mirror: one arm per statement shape, like the sibling collectors"
     )]
-    fn visit_stmt(&mut self, stmt: &'ast asc_parser::ast::Stmt) {
+    fn visit_stmt(&mut self, stmt: &'ast ash_asc_parser::ast::Stmt) {
         match &stmt.kind {
             StmtKind::Block(stmts) => {
                 for s in stmts {
@@ -151,7 +151,7 @@ impl<'ast> Visit<'ast> for Walker<'_, '_> {
             } => {
                 if let Some(init) = init {
                     match init {
-                        asc_parser::ast::ForInit::Var(v) => {
+                        ash_asc_parser::ast::ForInit::Var(v) => {
                             for b in &v.bindings {
                                 if let Some(init) = &b.init {
                                     self.visit_expr(init);
@@ -162,7 +162,7 @@ impl<'ast> Visit<'ast> for Walker<'_, '_> {
                                 self.declare(&b.name, ty);
                             }
                         }
-                        asc_parser::ast::ForInit::Expr(e) => self.visit_expr(e),
+                        ash_asc_parser::ast::ForInit::Expr(e) => self.visit_expr(e),
                     }
                 }
                 if let Some(cond) = cond {
@@ -182,12 +182,12 @@ impl<'ast> Visit<'ast> for Walker<'_, '_> {
                 ..
             } => {
                 match binding {
-                    asc_parser::ast::ForInBinding::Var(v) => {
+                    ash_asc_parser::ast::ForInBinding::Var(v) => {
                         for b in &v.bindings {
                             self.declare(&b.name, "*".to_string());
                         }
                     }
-                    asc_parser::ast::ForInBinding::Expr(e) => self.visit_expr(e),
+                    ash_asc_parser::ast::ForInBinding::Expr(e) => self.visit_expr(e),
                 }
                 self.visit_expr(target);
                 self.loop_depth += 1;
@@ -276,7 +276,7 @@ impl<'ast> Visit<'ast> for Walker<'_, '_> {
             | ExprKind::Qualified(_) => {}
             ExprKind::Xml { parts, .. } => {
                 for p in parts {
-                    if let asc_parser::ast::XmlPart::Expr(x) = p {
+                    if let ash_asc_parser::ast::XmlPart::Expr(x) = p {
                         self.visit_expr(x);
                     }
                 }

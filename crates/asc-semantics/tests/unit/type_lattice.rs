@@ -1,8 +1,8 @@
 //! Type-lattice tests (was `type_lattice.rs` unit tests).
 
-use asc_parser::ast::TypeRef;
-use asc_parser::lexer::Span;
-use asc_semantics::type_lattice::{
+use ash_asc_parser::ast::TypeRef;
+use ash_asc_parser::lexer::Span;
+use ash_asc_semantics::type_lattice::{
     ClassHierarchy, is_assignable, is_builtin, is_subclass_of, normalize_annotation, qualifier_of,
     short_name,
 };

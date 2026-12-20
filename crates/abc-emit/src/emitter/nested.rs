@@ -1,11 +1,11 @@
 //! Directly-nested function collection (declarations and expressions).
 
-use asc_parser::ast as A;
-use asc_parser::visit::Visit;
+use ash_asc_parser::ast as A;
+use ash_asc_parser::visit::Visit;
 
 /// Enclosing catch-parameter stack (name, declared type),
 /// innermost last.
-pub(super) type CatchParamStack = Vec<(asc_parser::Symbol, Option<A::TypeRef>)>;
+pub(super) type CatchParamStack = Vec<(ash_asc_parser::Symbol, Option<A::TypeRef>)>;
 
 /// Directly-nested functions of a body (declarations and expressions),
 /// in source order. Every expression position is walked: the reference

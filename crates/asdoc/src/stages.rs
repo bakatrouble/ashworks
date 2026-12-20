@@ -39,7 +39,7 @@ pub(crate) fn check_stages<S: std::hash::BuildHasher>(
     args: &AsdocArgs,
     results: &mut [FileResult],
     swc_classes: &HashSet<String, S>,
-    swc_tables: &flex_swc::LibraryMemberTables,
+    swc_tables: &ash_swc::LibraryMemberTables,
 ) -> Result<Vec<String>, SelectFailure> {
     let parse_blocks: Vec<String> = results
         .iter()

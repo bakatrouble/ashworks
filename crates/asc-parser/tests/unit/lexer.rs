@@ -1,8 +1,8 @@
 //! Lexer tests (was `lexer.rs` unit tests).
 
-use asc_parser::Symbol;
-use asc_parser::lexer::string::decode_string_escapes;
-use asc_parser::lexer::{TokenKind, tokenize};
+use ash_asc_parser::Symbol;
+use ash_asc_parser::lexer::string::decode_string_escapes;
+use ash_asc_parser::lexer::{TokenKind, tokenize};
 
 #[test]
 fn logos_longest_matches_and_number_boundaries() {
@@ -44,21 +44,21 @@ fn decimal_suffix_parses_and_reject_forms_fail() {
     };
     for ok in ["1.5m", "1m", "1.5e3m", ".5m", "1.5d", "-2.5m"] {
         let src = wrap(ok);
-        let prog = asc_parser::parser::parse(&src).expect("chumsky parse");
+        let prog = ash_asc_parser::parser::parse(&src).expect("chumsky parse");
         assert!(
             format!("{prog:?}").contains("Number"),
             "accepted form {ok} parses to a number node"
         );
-        asc_parser::parser::parse(&src).expect("handwritten parse");
+        ash_asc_parser::parser::parse(&src).expect("handwritten parse");
     }
     for bad in ["1.5M", "1.5D", "0x1m", "1mm", "1e3i"] {
         let src = wrap(bad);
         assert!(
-            asc_parser::parser::parse(&src).is_err(),
+            ash_asc_parser::parser::parse(&src).is_err(),
             "{bad} must reject (chumsky)"
         );
         assert!(
-            asc_parser::parser::parse(&src).is_err(),
+            ash_asc_parser::parser::parse(&src).is_err(),
             "{bad} must reject (handwritten)"
         );
     }
@@ -323,13 +323,13 @@ fn bare_hex_prefix_is_error_at_the_zero() {
         );
     }
     // Recovery skips the `0`, so `x` still surfaces as an identifier.
-    let (toks, errs) = asc_parser::lexer::tokenize_all("0x");
+    let (toks, errs) = ash_asc_parser::lexer::tokenize_all("0x");
     assert_eq!(render_kind(&toks[0].kind, "0x"), ident("x"));
     assert_eq!(errs.len(), 1);
     assert_eq!((errs[0].offset, errs[0].line, errs[0].column), (0, 1, 1));
     // The skipped `0` leaves the rest of the would-be literal intact.
     for (src, tail) in [("0xZ9", "xZ9"), ("0x_1", "x_1")] {
-        let (toks, errs) = asc_parser::lexer::tokenize_all(src);
+        let (toks, errs) = ash_asc_parser::lexer::tokenize_all(src);
         assert_eq!(render_kind(&toks[0].kind, src), ident(tail), "{src}");
         assert_eq!(errs.len(), 1, "{src}");
         assert_eq!(
@@ -390,7 +390,7 @@ fn punctuation_maximal_munch() {
 fn hex_escape_decodes_to_char() {
     // `\x41` is `A` (the `w-strings-00` pool entry).
     let src = "\"A\\x41\\n\"";
-    let tokens = asc_parser::lexer::tokenize(src).expect("lexes");
+    let tokens = ash_asc_parser::lexer::tokenize(src).expect("lexes");
     let text = tokens
         .iter()
         .find_map(|t| t.string_text(src).map(std::borrow::Cow::into_owned));

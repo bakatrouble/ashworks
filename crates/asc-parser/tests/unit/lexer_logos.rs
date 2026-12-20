@@ -3,7 +3,7 @@
 //! boundaries, recovery streams, and EOF spans. Sibling of `lexer.rs`,
 //! which pins the Logos number/punctuation shapes.
 
-use asc_parser::lexer::{TokenKind, tokenize};
+use ash_asc_parser::lexer::{TokenKind, tokenize};
 
 /// Token kinds with the trailing `Eof` stripped.
 fn kinds(src: &str) -> Vec<TokenKind> {
@@ -13,7 +13,7 @@ fn kinds(src: &str) -> Vec<TokenKind> {
 }
 
 fn ident(s: &str) -> TokenKind {
-    TokenKind::Ident(asc_parser::Symbol::intern(s))
+    TokenKind::Ident(ash_asc_parser::Symbol::intern(s))
 }
 
 #[test]
@@ -144,7 +144,7 @@ fn identifiers_keywords_and_unicode_boundaries() {
 
 #[test]
 fn error_positions_and_recovery_streams() {
-    let (toks, errs) = asc_parser::lexer::tokenize_all("a # b # c");
+    let (toks, errs) = ash_asc_parser::lexer::tokenize_all("a # b # c");
     let got: Vec<TokenKind> = toks.iter().map(|t| t.kind.clone()).collect();
     assert_eq!(
         got,
@@ -158,7 +158,7 @@ fn error_positions_and_recovery_streams() {
     );
     // An unterminated string still yields its `Str` token in recovery.
     let src = "var s = \"unterminated\nvar t = 2;";
-    let (toks, errs) = asc_parser::lexer::tokenize_all(src);
+    let (toks, errs) = ash_asc_parser::lexer::tokenize_all(src);
     assert!(
         toks.iter()
             .any(|t| t.string_text(src).is_some_and(|s| s == "unterminated"))
@@ -167,7 +167,7 @@ fn error_positions_and_recovery_streams() {
     assert_eq!((errs[0].line, errs[0].column), (1, 9));
     assert_eq!(
         errs[0].code,
-        asc_parser::lexer::tokenize("var s = \"x\n\"")
+        ash_asc_parser::lexer::tokenize("var s = \"x\n\"")
             .unwrap_err()
             .code
     );
@@ -236,7 +236,7 @@ fn error_positions_multiline_and_multibyte() {
         );
     }
     // Recovery continues on the next line after skipping the bad char.
-    let (toks, errs) = asc_parser::lexer::tokenize_all("a\n#\nb");
+    let (toks, errs) = ash_asc_parser::lexer::tokenize_all("a\n#\nb");
     assert_eq!(
         toks.iter().map(|t| t.kind.clone()).collect::<Vec<_>>(),
         vec![ident("a"), ident("b"), TokenKind::Eof]
@@ -333,7 +333,7 @@ fn int_and_uint_suffixes_tokenize_as_numbers() {
         assert_eq!(toks[0].number_text(src), Some(num), "{src}: {toks:?}");
         assert_eq!(
             toks[1].kind,
-            TokenKind::Ident(asc_parser::Symbol::intern(ident)),
+            TokenKind::Ident(ash_asc_parser::Symbol::intern(ident)),
             "{src}"
         );
     }
@@ -356,23 +356,23 @@ fn int_uint_suffix_parses_and_reject_forms_fail() {
         "4294967295u",
     ] {
         let src = wrap(ok);
-        let prog = asc_parser::parser::parse(&src).expect("chumsky parse");
+        let prog = ash_asc_parser::parser::parse(&src).expect("chumsky parse");
         assert!(
             format!("{prog:?}").contains("Number"),
             "accepted form {ok} parses to a number node"
         );
-        asc_parser::parser::parse(&src).expect("handwritten parse");
+        ash_asc_parser::parser::parse(&src).expect("handwritten parse");
     }
     for bad in [
         "1.5i", "1.5u", "1e3u", "5f", "1.5f", "5U", "5I", "5uu", "5ui",
     ] {
         let src = wrap(bad);
         assert!(
-            asc_parser::parser::parse(&src).is_err(),
+            ash_asc_parser::parser::parse(&src).is_err(),
             "{bad} must reject (chumsky)"
         );
         assert!(
-            asc_parser::parser::parse(&src).is_err(),
+            ash_asc_parser::parser::parse(&src).is_err(),
             "{bad} must reject (handwritten)"
         );
     }

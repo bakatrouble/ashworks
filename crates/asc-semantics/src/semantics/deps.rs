@@ -3,7 +3,7 @@
 use super::core::{Resolver, Use, UseKind, is_external};
 use super::symbols::{BindingKind, ScopeId, ScopeKind};
 use super::util::package_has;
-use flex_ids::QName;
+use ash_ids::QName;
 use std::collections::HashSet;
 
 /// Per-use dependency kind, mirroring `SwcDependencySet` catalog codes
@@ -299,8 +299,11 @@ impl Resolver {
         path: &str,
         catalog: Option<&dyn DefinitionCatalog>,
     ) -> Option<String> {
-        let base =
-            asc_parser::ast::TypeRef::from_printed(path, asc_parser::lexer::Span::default()).head();
+        let base = ash_asc_parser::ast::TypeRef::from_printed(
+            path,
+            ash_asc_parser::lexer::Span::default(),
+        )
+        .head();
         self.dotted_definition_qname(scope, &base, catalog)
     }
 

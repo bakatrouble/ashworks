@@ -5,7 +5,7 @@
 
 use std::path::PathBuf;
 
-use flex_resolve::{NamespaceManifests, SourcePath};
+use ash_resolve::{NamespaceManifests, SourcePath};
 
 use super::compile::CompileRequest;
 
@@ -40,7 +40,7 @@ pub(crate) fn cache_settings(
     // cache under its `catalogs/` subdirectory (env overrides
     // still win; see `resolve_catalog_cache_dir`).
     if let Some(dir) = &dir {
-        flex_swc::note_catalog_cache_dir(dir);
+        ash_swc::note_catalog_cache_dir(dir);
     }
     let config = &request.config;
     let keep_embed = config

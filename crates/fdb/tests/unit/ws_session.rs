@@ -7,8 +7,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use flex_fdb::protocol::ids;
-use flex_fdb::ws_server::{WsConfig, WsServer};
+use ash_fdb::protocol::ids;
+use ash_fdb::ws_server::{WsConfig, WsServer};
 
 use super::ws_client::RawWsClient;
 use super::ws_player::{FRAME_LINE, FakePlayer, SCRIPT_MODULE, spawn_fake_player};
@@ -55,11 +55,11 @@ fn non_loopback_bind_is_rejected() {
 
 #[test]
 fn token_matches_semantics() {
-    assert!(flex_fdb::ws_server::token_matches("sekret", "sekret"));
-    assert!(!flex_fdb::ws_server::token_matches("sekre", "sekret"));
-    assert!(!flex_fdb::ws_server::token_matches("sekretx", "sekret"));
-    assert!(!flex_fdb::ws_server::token_matches("", "sekret"));
-    assert!(flex_fdb::ws_server::token_matches("", ""));
+    assert!(ash_fdb::ws_server::token_matches("sekret", "sekret"));
+    assert!(!ash_fdb::ws_server::token_matches("sekre", "sekret"));
+    assert!(!ash_fdb::ws_server::token_matches("sekretx", "sekret"));
+    assert!(!ash_fdb::ws_server::token_matches("", "sekret"));
+    assert!(ash_fdb::ws_server::token_matches("", ""));
 }
 
 #[test]

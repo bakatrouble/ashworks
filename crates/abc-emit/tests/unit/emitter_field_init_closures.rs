@@ -11,8 +11,8 @@
 //! emitted.
 
 use super::emitter_helpers::ruffle_abc;
-use abc_core::UnifiedAbc;
-use abc_emit::Emitter;
+use ash_abc_core::UnifiedAbc;
+use ash_abc_emit::Emitter;
 use swf::avm2::types::Op as Instruction;
 
 const SRC: &str = r#"package {
@@ -28,7 +28,7 @@ trace(local());
 type RuffleAbc = swf::avm2::types::AbcFile;
 
 fn emit() -> RuffleAbc {
-    let prog = asc_parser::parser::parse(SRC).expect("fixture must parse");
+    let prog = ash_asc_parser::parser::parse(SRC).expect("fixture must parse");
     let mut em = Emitter::new();
     em.set_debug(true);
     em.emit_program(&prog).expect("fixture must emit");

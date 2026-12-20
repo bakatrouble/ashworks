@@ -1,8 +1,8 @@
 //! Untrusted-input limits: adversarial nesting/lengths must produce a
 //! clean error, never a stack overflow or unbounded allocation.
 
-use asc_parser::lexer::tokenize;
-use asc_parser::parser::parse;
+use ash_asc_parser::lexer::tokenize;
+use ash_asc_parser::parser::parse;
 
 fn unit(body: &str) -> String {
     format!("package {{ public class C {{ public function f():void {{ {body} }} }} }}")

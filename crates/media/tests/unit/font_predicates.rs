@@ -1,7 +1,7 @@
 //! Direct tests for the Java bold/italic predicates
 //! (`FontTranscoder.isBold/isItalic`, `FontFaceRule` statics and
-//! instance overloads) exposed by `flex_media::embed_check`.
-use flex_media::{
+//! instance overloads) exposed by `ash_media::embed_check`.
+use ash_media::{
     FONT_FACE_BOLD, FONT_FACE_ITALIC, FONT_FACE_PLAIN, font_face_is_bold, font_face_is_italic,
     font_face_style, is_bold, is_bold_font_face_rule, is_italic, is_italic_font_face_rule,
 };

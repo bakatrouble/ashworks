@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use abc_core::structured::Abc;
+use ash_abc_core::structured::Abc;
 
 use super::types::{ClassDefKey, ClassIndexRec, PropertyDef, PropertyNsDef, TraitIndexRec};
 

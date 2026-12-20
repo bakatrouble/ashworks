@@ -239,7 +239,7 @@ impl Codegen<'_> {
             self.import("mx.states.AddItems");
         }
         self.import("mx.core.DeferredInstanceFromFunction");
-        let mut lines: Vec<genco_as3::Tokens> = Vec::new();
+        let mut lines: Vec<genco_lang_as3::Tokens> = Vec::new();
         // `StatesModel.setInitialState` (StatesModel.java:139-150)
         // initializes `currentState` to the first state only for
         // `info.getVersion() >= 4` (MXML 2009+) and only when the

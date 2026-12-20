@@ -11,8 +11,8 @@
     reason = "test helper: parse/generate must succeed for synthetic input"
 )]
 
-use flex_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo, ValidationError};
-use flex_mxml::{GenOptions, generate, parse};
+use ash_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo, ValidationError};
+use ash_mxml::{GenOptions, generate, parse};
 use std::collections::{HashMap, HashSet};
 
 #[derive(Debug, Clone)]
@@ -115,7 +115,7 @@ pub(crate) fn opts(model: StubModel, class: &str) -> GenOptions {
     opts
 }
 
-pub(crate) fn doc(body: &str) -> flex_mxml::dom::Document {
+pub(crate) fn doc(body: &str) -> ash_mxml::dom::Document {
     parse(&format!(
         "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
          xmlns:s=\"library://ns.adobe.com/flex/spark\">{body}</s:Application>"
@@ -123,7 +123,7 @@ pub(crate) fn doc(body: &str) -> flex_mxml::dom::Document {
     .unwrap()
 }
 
-pub(crate) fn root_doc(attrs: &str, body: &str) -> flex_mxml::dom::Document {
+pub(crate) fn root_doc(attrs: &str, body: &str) -> ash_mxml::dom::Document {
     parse(&format!(
         "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
          xmlns:s=\"library://ns.adobe.com/flex/spark\" {attrs}>{body}</s:Application>"
@@ -131,19 +131,19 @@ pub(crate) fn root_doc(attrs: &str, body: &str) -> flex_mxml::dom::Document {
     .unwrap()
 }
 
-pub(crate) fn errors(doc: &flex_mxml::dom::Document) -> Vec<ValidationError> {
+pub(crate) fn errors(doc: &ash_mxml::dom::Document) -> Vec<ValidationError> {
     match generate(doc, &opts(StubModel::plain(), "Dispatch")) {
-        Err(flex_mxml::r#gen::GenError::Validation { errors }) => errors,
+        Err(ash_mxml::r#gen::GenError::Validation { errors }) => errors,
         Ok(_) => panic!("expected validation errors"),
         Err(other) => panic!("expected validation errors, got {other}"),
     }
 }
 
-pub(crate) fn messages(doc: &flex_mxml::dom::Document) -> Vec<String> {
+pub(crate) fn messages(doc: &ash_mxml::dom::Document) -> Vec<String> {
     errors(doc).into_iter().map(|e| e.message).collect()
 }
 
-pub(crate) fn code(doc: &flex_mxml::dom::Document) -> String {
+pub(crate) fn code(doc: &ash_mxml::dom::Document) -> String {
     generate(doc, &opts(StubModel::plain(), "Dispatch"))
         .expect("must generate")
         .code

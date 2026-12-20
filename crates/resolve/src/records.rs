@@ -6,7 +6,7 @@
 
 use std::collections::HashSet;
 
-use flex_ids::{DepKinds, QName, Symbol};
+use ash_ids::{DepKinds, QName, Symbol};
 
 use crate::{CompilationUnit, DefKind, Dependency, UnitEmbed, UnitEmbedClass};
 
@@ -72,7 +72,7 @@ pub struct GenerateRecords {
     pub defined_classes: Vec<QName>,
     pub referenced_names: HashSet<QName>,
     pub implements_interfaces: Vec<Symbol>,
-    pub class_census: Vec<abc_emit::emitter::ClassCensus>,
+    pub class_census: Vec<ash_abc_emit::emitter::ClassCensus>,
     pub extra_classes: Vec<QName>,
     pub frame_loader_class: Option<String>,
     pub generated_text: Option<String>,
@@ -145,8 +145,8 @@ impl GenerateRecords {
 /// not also define them. Classes the user wrote are never stripped.
 /// `generated` is the snapshot+recorded embed-class qnames.
 pub fn strip_embed_classes<S: std::hash::BuildHasher>(
-    patched: &mut asc_parser::ast::Program,
-    original: &asc_parser::ast::Program,
+    patched: &mut ash_asc_parser::ast::Program,
+    original: &ash_asc_parser::ast::Program,
     generated: &HashSet<String, S>,
 ) {
     if generated.is_empty() {
@@ -157,15 +157,15 @@ pub fn strip_embed_classes<S: std::hash::BuildHasher>(
     for package in &mut patched.packages {
         let pkg = package.name.as_deref().unwrap_or("");
         package.items.retain(|item| match item {
-            asc_parser::ast::PackageItem::Stmt(stmt) => match &stmt.as_ref().kind {
-                asc_parser::ast::StmtKind::Class(c) => !strip(&qualified(pkg, &c.name)),
+            ash_asc_parser::ast::PackageItem::Stmt(stmt) => match &stmt.as_ref().kind {
+                ash_asc_parser::ast::StmtKind::Class(c) => !strip(&qualified(pkg, &c.name)),
                 _ => true,
             },
-            asc_parser::ast::PackageItem::Import(_) => true,
+            ash_asc_parser::ast::PackageItem::Import(_) => true,
         });
     }
     patched.statements.retain(|stmt| match &stmt.kind {
-        asc_parser::ast::StmtKind::Class(c) => !strip(&c.name),
+        ash_asc_parser::ast::StmtKind::Class(c) => !strip(&c.name),
         _ => true,
     });
 }
@@ -182,20 +182,20 @@ pub fn qualified(package: &str, name: &str) -> String {
 
 /// Dotted QNames of every class declared in `program`.
 #[must_use]
-pub fn class_qnames(program: &asc_parser::ast::Program) -> Vec<String> {
+pub fn class_qnames(program: &ash_asc_parser::ast::Program) -> Vec<String> {
     let mut out = Vec::new();
     for package in &program.packages {
         let pkg = package.name.as_deref().unwrap_or("");
         for item in &package.items {
-            if let asc_parser::ast::PackageItem::Stmt(stmt) = item
-                && let asc_parser::ast::StmtKind::Class(c) = &stmt.as_ref().kind
+            if let ash_asc_parser::ast::PackageItem::Stmt(stmt) = item
+                && let ash_asc_parser::ast::StmtKind::Class(c) = &stmt.as_ref().kind
             {
                 out.push(qualified(pkg, &c.name));
             }
         }
     }
     for stmt in &program.statements {
-        if let asc_parser::ast::StmtKind::Class(c) = &stmt.kind {
+        if let ash_asc_parser::ast::StmtKind::Class(c) = &stmt.kind {
             out.push(c.name.to_string());
         }
     }

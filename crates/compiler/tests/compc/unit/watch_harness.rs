@@ -74,7 +74,7 @@ pub(crate) fn fixture_args(dir: &Path, extra: &[String]) -> Vec<String> {
 }
 
 fn sorted_payloads(swf: &[u8]) -> Vec<(String, Vec<u8>)> {
-    let mut payloads = flex_swc::library_script_payloads(swf);
+    let mut payloads = ash_swc::library_script_payloads(swf);
     payloads.sort();
     payloads
 }
@@ -89,8 +89,8 @@ pub(crate) fn archive_payloads(dir: &Path) -> Vec<(String, Vec<u8>)> {
 /// bounded recheck rebuild can observe a transient state —
 /// pollers retry, like `dir_payloads`).
 pub(crate) fn try_archive_payloads(dir: &Path) -> Option<Vec<(String, Vec<u8>)>> {
-    let archive = flex_swc::SwcArchive::open(&dir.join("lib.swc")).ok()?;
-    let swf = archive.library_bytes(flex_swc::LIBRARY_SWF)?;
+    let archive = ash_swc::SwcArchive::open(&dir.join("lib.swc")).ok()?;
+    let swf = archive.library_bytes(ash_swc::LIBRARY_SWF)?;
     Some(sorted_payloads(swf))
 }
 
@@ -134,7 +134,7 @@ pub(crate) fn clean_payloads(dir: &Path) -> Vec<(String, Vec<u8>)> {
     let args = fixture_args(dir, &[]);
     let mut stdout = String::new();
     let mut stderr = String::new();
-    let code = flex_compiler::compc::run(&args, &mut stdout, &mut stderr);
+    let code = ash_compiler::compc::run(&args, &mut stdout, &mut stderr);
     assert_eq!(
         code,
         std::process::ExitCode::SUCCESS,

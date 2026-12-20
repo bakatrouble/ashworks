@@ -5,7 +5,7 @@
 //! Split from `mxml_styles` for the layout cap.
 
 use super::embed;
-use flex_resolve::{CompileError, Source};
+use ash_resolve::{CompileError, Source};
 
 /// Split the rendered stream into call-site warnings (external
 /// entries only) and the abort result: with errors, the whole
@@ -49,12 +49,12 @@ pub(super) fn check_external_style(
     rendered: &mut Vec<(bool, String)>,
     errors: &mut usize,
 ) {
-    use flex_css::CheckLevel;
-    let generic = |diag: &flex_css::CssDiag| embed::generic_block(path, file_lines, diag);
+    use ash_css::CheckLevel;
+    let generic = |diag: &ash_css::CssDiag| embed::generic_block(path, file_lines, diag);
     if !inner.trim().is_empty() {
         rendered.push((
             true,
-            generic(&flex_css::CssDiag {
+            generic(&ash_css::CssDiag {
                 line: i32::try_from(src_line).unwrap_or(i32::MAX),
                 level: CheckLevel::Warning,
                 sac: false,
@@ -63,11 +63,11 @@ pub(super) fn check_external_style(
             }),
         ));
     }
-    if flex_mxml::r#gen::is_binding_expression(src) {
+    if ash_mxml::r#gen::is_binding_expression(src) {
         *errors += 1;
         rendered.push((
             false,
-            generic(&flex_css::CssDiag {
+            generic(&ash_css::CssDiag {
                 line: i32::try_from(src_line).unwrap_or(i32::MAX),
                 level: CheckLevel::Error,
                 sac: false,
@@ -93,7 +93,7 @@ pub(super) fn check_external_style(
         *errors += 1;
         rendered.push((
             false,
-            generic(&flex_css::CssDiag {
+            generic(&ash_css::CssDiag {
                 line: i32::try_from(src_line).unwrap_or(i32::MAX),
                 level: CheckLevel::Error,
                 sac: false,
@@ -102,10 +102,10 @@ pub(super) fn check_external_style(
         ));
         return;
     };
-    let css_text = flex_resolve::decode_source_text(&bytes);
+    let css_text = ash_resolve::decode_source_text(&bytes);
     let css_path = super::external_xml::display_candidate(&candidate);
     let css_lines: Vec<&str> = css_text.lines().collect();
-    let check = flex_css::check_stylesheet(&css_text, false, 0);
+    let check = ash_css::check_stylesheet(&css_text, false, 0);
     for diag in &check.diags {
         let block = if diag.sac {
             embed::css_error_block(&css_path, &css_lines, diag)

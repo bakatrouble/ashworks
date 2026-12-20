@@ -3,9 +3,9 @@
 use super::resolve_phases_harness::{
     PhaseFake, compile_one, compile_sources, dep_kinds, multi, seeded_symbols,
 };
-use flex_as3::adapters::AscAdapter;
-use flex_driver::{Benchmark, Driver, NullBenchmark};
-use flex_resolve::{CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime};
+use ash_as3::adapters::AscAdapter;
+use ash_driver::{Benchmark, Driver, NullBenchmark};
+use ash_resolve::{CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime};
 
 #[test]
 fn multiname_cache_promotes_without_definition_lookup() {
@@ -52,7 +52,7 @@ fn strict_resolve_import_statements_prunes_unseen_imports() {
     assert_eq!(unit.resolve_state.import_packages, vec!["foo".to_string()]);
     assert_eq!(
         unit.resolve_state.import_definitions,
-        vec![flex_ids::QName::parse_any("foo.Base")]
+        vec![ash_ids::QName::parse_any("foo.Base")]
     );
 }
 
@@ -69,7 +69,7 @@ fn non_strict_keeps_import_statements_unpruned() {
     assert_eq!(unit.resolve_state.import_packages, vec!["nope".to_string()]);
     assert_eq!(
         unit.resolve_state.import_definitions,
-        vec![flex_ids::QName::parse_any("nope.Missing")]
+        vec![ash_ids::QName::parse_any("nope.Missing")]
     );
 }
 
@@ -129,7 +129,7 @@ fn asc_adapter_harvest_promotes_through_driver_phases() {
     assert!(
         unit.resolve_state.inheritance_history.contains(&(
             multi(&["foo"], "Base"),
-            flex_ids::QName::parse_any("foo.Base")
+            ash_ids::QName::parse_any("foo.Base")
         )),
         "inheritance promotion missing: {:?}",
         unit.resolve_state.inheritance_history
@@ -137,7 +137,7 @@ fn asc_adapter_harvest_promotes_through_driver_phases() {
     assert!(
         unit.resolve_state.namespace_history.contains(&(
             multi(&["mx.core"], "mx_internal"),
-            flex_ids::QName::parse_any("mx.core.mx_internal")
+            ash_ids::QName::parse_any("mx.core.mx_internal")
         )),
         "namespace promotion missing: {:?}",
         unit.resolve_state.namespace_history
@@ -145,13 +145,13 @@ fn asc_adapter_harvest_promotes_through_driver_phases() {
     assert!(
         unit.resolve_state.type_history.contains(&(
             multi(&["foo"], "Widget"),
-            flex_ids::QName::parse_any("foo.Widget")
+            ash_ids::QName::parse_any("foo.Widget")
         )),
         "type promotion missing: {:?}",
         unit.resolve_state.type_history
     );
     assert_eq!(
         symbols.is_multi_name_resolved(&multi(&["foo"], "Base")),
-        Some(flex_ids::QName::parse_any("foo.Base"))
+        Some(ash_ids::QName::parse_any("foo.Base"))
     );
 }

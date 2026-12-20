@@ -1,8 +1,8 @@
 //! Dotted-chain dependency tests (split from `semantics_deps` so that
 //! file stays under the layout cap).
 
-use asc_parser::parser::parse;
-use asc_semantics::semantics::{DefinitionCatalog, DepKind, Dependency, Resolver};
+use ash_asc_parser::parser::parse;
+use ash_asc_semantics::semantics::{DefinitionCatalog, DepKind, Dependency, Resolver};
 use std::collections::HashSet;
 
 fn referenced(src: &str, catalog: Option<&dyn DefinitionCatalog>) -> Vec<Dependency> {

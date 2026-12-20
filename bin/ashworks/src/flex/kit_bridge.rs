@@ -76,7 +76,7 @@ impl std::fmt::Write for IoFmt<'_> {
 }
 
 /// One kit tool entry point (the library `run` functions).
-pub(crate) type KitTool = fn(&mut flex_cli_kit::Invocation<'_>) -> flex_cli_kit::ExitCode;
+pub(crate) type KitTool = fn(&mut ash_cli_kit::Invocation<'_>) -> ash_cli_kit::ExitCode;
 
 /// Run a kit tool over `argv` (without argv[0]) directly onto
 /// the caller's streams; the kit exit code maps to the process
@@ -93,7 +93,7 @@ pub(crate) fn run_kit(
     let mut out = FmtWriter::new(stdout);
     let mut err = FmtWriter::new(stderr);
     let os_args: Vec<std::ffi::OsString> = argv.iter().map(std::ffi::OsString::from).collect();
-    let mut inv = flex_cli_kit::Invocation::new(os_args, &mut out, &mut err);
+    let mut inv = ash_cli_kit::Invocation::new(os_args, &mut out, &mut err);
     let (format, color) = diag.kit();
     inv.set_report_format(format, color);
     let code = tool(&mut inv);
@@ -112,7 +112,7 @@ pub(crate) fn capture_kit(
     let mut out: Vec<u8> = Vec::new();
     let mut err: Vec<u8> = Vec::new();
     let os_args: Vec<std::ffi::OsString> = argv.iter().map(std::ffi::OsString::from).collect();
-    let mut inv = flex_cli_kit::Invocation::new(os_args, &mut out, &mut err);
+    let mut inv = ash_cli_kit::Invocation::new(os_args, &mut out, &mut err);
     let (format, color) = diag.kit();
     inv.set_report_format(format, color);
     let code = tool(&mut inv).as_u8();
@@ -133,8 +133,8 @@ pub(crate) fn report_ids_stats(err: &mut dyn std::fmt::Write) {
         let _ = writeln!(
             err,
             "flex-ids stats: distinct_symbols={} arena_bytes={}",
-            flex_ids::symbol::distinct_count(),
-            flex_ids::symbol::arena_bytes()
+            ash_ids::symbol::distinct_count(),
+            ash_ids::symbol::arena_bytes()
         );
     }
 }

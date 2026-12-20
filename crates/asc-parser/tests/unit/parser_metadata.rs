@@ -2,10 +2,10 @@
 //! attachment in `NodeFactory.statementList`): source order in the
 //! AST, `MetaDataEvaluator` value shapes, invalid shapes dropped.
 
-use asc_parser::ast::{MetaData, MetaItem, PackageItem, StmtKind};
-use asc_parser::parser::parse;
+use ash_asc_parser::ast::{MetaData, MetaItem, PackageItem, StmtKind};
+use ash_asc_parser::parser::parse;
 
-fn class_of(src: &str) -> asc_parser::ast::ClassDef {
+fn class_of(src: &str) -> ash_asc_parser::ast::ClassDef {
     let prog = parse(src).expect("fixture must parse");
     for pkg in &prog.packages {
         for item in &pkg.items {
@@ -21,7 +21,7 @@ fn class_of(src: &str) -> asc_parser::ast::ClassDef {
 
 fn item(key: Option<&str>, value: &str) -> MetaItem {
     MetaItem {
-        key: key.map(asc_parser::Symbol::intern),
+        key: key.map(ash_asc_parser::Symbol::intern),
         value: value.to_string(),
     }
 }
@@ -43,14 +43,14 @@ public var x:int;
         class.metadata,
         vec![
             MetaData {
-                id: asc_parser::Symbol::intern("A1"),
+                id: ash_asc_parser::Symbol::intern("A1"),
                 items: vec![],
-                span: asc_parser::lexer::Span::default(),
+                span: ash_asc_parser::lexer::Span::default(),
             },
             MetaData {
-                id: asc_parser::Symbol::intern("A2"),
+                id: ash_asc_parser::Symbol::intern("A2"),
                 items: vec![item(Some("k"), "v")],
-                span: asc_parser::lexer::Span::default(),
+                span: ash_asc_parser::lexer::Span::default(),
             },
         ]
     );
@@ -168,7 +168,7 @@ fn interface_member_metadata_and_name_span() {
     assert_eq!(iface.metadata.len(), 1);
     assert_eq!(iface.metadata[0].id, "FooIface");
     assert!(iface.name_span.is_some());
-    let asc_parser::ast::InterfaceMember::Method {
+    let ash_asc_parser::ast::InterfaceMember::Method {
         metadata,
         name_span,
         ..

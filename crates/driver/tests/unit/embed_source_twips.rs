@@ -2,7 +2,7 @@
 //! (MovieTranscoder.java:292-330): the stage rectangle is emitted in
 //! twips with the `/20` conversion left in the generated ActionScript.
 
-use flex_as3::adapters::top_level_swf_loader_source;
+use ash_as3::adapters::top_level_swf_loader_source;
 
 #[test]
 fn top_level_loader_keeps_twips_division_in_source() {
@@ -11,5 +11,5 @@ fn top_level_loader_keeps_twips_division_in_source() {
     assert!(code.contains("initialHeight=1500/20;"), "{code}");
     assert!(!code.contains("initialWidth=100;"), "{code}");
     assert!(!code.contains("initialHeight=75;"), "{code}");
-    assert!(asc_parser::parser::parse(&code).is_ok(), "{code}");
+    assert!(ash_asc_parser::parser::parse(&code).is_ok(), "{code}");
 }

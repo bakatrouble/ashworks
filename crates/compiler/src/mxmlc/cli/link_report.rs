@@ -15,7 +15,7 @@ use std::collections::HashSet;
 /// bare name and the ABC carries no package either.
 pub(crate) fn probe_package_qualification(
     bare: &str,
-    ctx: Option<&flex_swc::SwcContext>,
+    ctx: Option<&ash_swc::SwcContext>,
 ) -> Option<String> {
     let ctx = ctx?;
     let mut packages: Vec<&String> = ctx.packages().iter().collect();
@@ -31,19 +31,19 @@ pub(crate) fn probe_package_qualification(
         }
     }
     if hits.len() == 1 {
-        return Some(flex_linker::fold_qname(&hits[0]));
+        return Some(ash_linker::fold_qname(&hits[0]));
     }
     let mut externs: Vec<&String> = hits
         .iter()
         .filter(|candidate| {
             ctx.linkage_of(candidate)
-                .is_some_and(flex_swc::Linkage::is_extern)
+                .is_some_and(ash_swc::Linkage::is_extern)
         })
         .collect();
     externs.sort();
     externs.dedup();
     if externs.len() == 1 {
-        return Some(flex_linker::fold_qname(externs[0]));
+        return Some(ash_linker::fold_qname(externs[0]));
     }
     // Several extern hits (cross-player-version collisions like
     // `com.adobe.tvsdk.mediacore:TextFormat` vs `flash.text:TextFormat` —
@@ -53,7 +53,7 @@ pub(crate) fn probe_package_qualification(
     // rather than inventing an edge.
     if !externs.is_empty() {
         externs.sort_by_key(|hit| (hit.matches('.').count(), (*hit).clone()));
-        return Some(flex_linker::fold_qname(externs[0]));
+        return Some(ash_linker::fold_qname(externs[0]));
     }
     None
 }
@@ -66,7 +66,7 @@ pub(crate) fn probe_package_qualification(
 /// and the referenced externals (`ext` = referenced externs actually
 /// depended on, `missing` = referenced but unresolvable — empty on a
 /// successful link, mirroring `dump`). `optimizedsize` is the merged
-/// single-frame size (`report_externs::optimized_size`, `abc_core::merge_abcs`
+/// single-frame size (`report_externs::optimized_size`, `ash_abc_core::merge_abcs`
 /// with debug stripped and peephole on), so it differs from `size` where the
 /// optimizer shrinks a script. Theme-stylesheet units are staged link inputs but never
 /// reference linkables (`dump` emits no `themes/` script), so
@@ -77,9 +77,9 @@ pub(crate) fn probe_package_qualification(
 /// framework context, locale/theme inputs, and the traversal sets that
 /// feed `external-defs`.
 pub(crate) struct ReportRequest<'a> {
-    pub input: &'a flex_driver::LinkInput,
-    pub framework: &'a [flex_linker::FrameworkScript],
-    pub ctx: Option<&'a flex_swc::SwcContext>,
+    pub input: &'a ash_driver::LinkInput,
+    pub framework: &'a [ash_linker::FrameworkScript],
+    pub ctx: Option<&'a ash_swc::SwcContext>,
     pub locales: &'a [String],
     pub theme_sources: &'a HashSet<String>,
     pub reachable: &'a HashSet<String>,
@@ -110,7 +110,7 @@ pub(crate) fn emit_link_report(req: &ReportRequest<'_>) -> String {
     // carries no such edge anywhere. Hermetic configs (no context) keep
     // the prefix rule so reports still round-trip.
     let is_extern = |id: &str| {
-        if req.forced_externs.contains(&flex_linker::fold_qname(id)) {
+        if req.forced_externs.contains(&ash_linker::fold_qname(id)) {
             return true;
         }
         if !id.contains(['.', ':', '$']) {
@@ -118,7 +118,7 @@ pub(crate) fn emit_link_report(req: &ReportRequest<'_>) -> String {
         }
         match req.ctx.and_then(|ctx| ctx.lookup_def(id)) {
             Some(hit) => hit.linkage.is_extern(),
-            None => req.ctx.is_none() && flex_resolve::resolve::is_external_qname(id),
+            None => req.ctx.is_none() && ash_resolve::resolve::is_external_qname(id),
         }
     };
     // Unit ABCs parallel to the local scripts (index-aligned) for the
@@ -136,7 +136,7 @@ pub(crate) fn emit_link_report(req: &ReportRequest<'_>) -> String {
         req.locales,
         req.externs,
     );
-    let mut report = flex_linker::LinkReport {
+    let mut report = ash_linker::LinkReport {
         scripts,
         ..Default::default()
     };
@@ -150,7 +150,7 @@ pub(crate) fn emit_link_report(req: &ReportRequest<'_>) -> String {
     let mut local_abcs = local_abcs.into_iter();
     let mut local_kinds = local_kinds.into_iter();
     let mut local_chain_bases = local_chain_bases.into_iter();
-    let mut resolved: Vec<flex_linker::ReportScript> = Vec::with_capacity(report.scripts.len());
+    let mut resolved: Vec<ash_linker::ReportScript> = Vec::with_capacity(report.scripts.len());
     for mut script in report.scripts {
         if let Some(abc) = local_abcs.next() {
             let kinds = local_kinds.next().unwrap_or_default();
@@ -180,7 +180,7 @@ pub(crate) fn emit_link_report(req: &ReportRequest<'_>) -> String {
         req.traversed,
         req.extern_first,
     );
-    flex_linker::render_link_report(&report)
+    ash_linker::render_link_report(&report)
 }
 
 /// [`emit_link_report`] for RSL builds: the reference `LinkerAPI`
@@ -189,7 +189,7 @@ pub(crate) fn emit_link_report(req: &ReportRequest<'_>) -> String {
 /// the report path stays identical with or without them.
 pub(crate) fn emit_link_report_with_rsls(
     req: &ReportRequest<'_>,
-    _rsl_links: &[flex_linker::RslLink],
+    _rsl_links: &[ash_linker::RslLink],
 ) -> String {
     emit_link_report(req)
 }

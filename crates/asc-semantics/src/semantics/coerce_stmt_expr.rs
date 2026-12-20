@@ -3,8 +3,8 @@
 //! `CoerceVisitor`, whose `Visit` impl delegates here).
 
 use super::coerce_stmt::CoerceVisitor;
-use asc_parser::ast::{Expr, ExprKind, SelectorKind};
-use asc_parser::visit::Visit;
+use ash_asc_parser::ast::{Expr, ExprKind, SelectorKind};
+use ash_asc_parser::visit::Visit;
 
 impl CoerceVisitor<'_, '_> {
     #[expect(
@@ -25,7 +25,7 @@ impl CoerceVisitor<'_, '_> {
             | ExprKind::Qualified(_) => {}
             ExprKind::Xml { parts, .. } => {
                 for part in parts {
-                    if let asc_parser::ast::XmlPart::Expr(inner) = part {
+                    if let ash_asc_parser::ast::XmlPart::Expr(inner) = part {
                         self.visit_expr(inner);
                     }
                 }
@@ -76,7 +76,7 @@ impl CoerceVisitor<'_, '_> {
             ExprKind::Assign { target, value, op } => {
                 self.visit_expr(target);
                 self.visit_expr(value);
-                if *op == asc_parser::ast::AssignOp::Eq
+                if *op == ash_asc_parser::ast::AssignOp::Eq
                     && self.state.with_depth == 0
                     && let Some(expected) = self.resolver.target_type(target, &self.state)
                     && let Some(actual) = self.resolver.infer_type(value, &self.state)
@@ -104,16 +104,16 @@ impl CoerceVisitor<'_, '_> {
                 // comparisons/logical operators do not.
                 if matches!(
                     op,
-                    asc_parser::ast::BinOp::Mul
-                        | asc_parser::ast::BinOp::Div
-                        | asc_parser::ast::BinOp::Mod
-                        | asc_parser::ast::BinOp::Sub
-                        | asc_parser::ast::BinOp::BitOr
-                        | asc_parser::ast::BinOp::BitXor
-                        | asc_parser::ast::BinOp::BitAnd
-                        | asc_parser::ast::BinOp::Shl
-                        | asc_parser::ast::BinOp::Shr
-                        | asc_parser::ast::BinOp::ShrU
+                    ash_asc_parser::ast::BinOp::Mul
+                        | ash_asc_parser::ast::BinOp::Div
+                        | ash_asc_parser::ast::BinOp::Mod
+                        | ash_asc_parser::ast::BinOp::Sub
+                        | ash_asc_parser::ast::BinOp::BitOr
+                        | ash_asc_parser::ast::BinOp::BitXor
+                        | ash_asc_parser::ast::BinOp::BitAnd
+                        | ash_asc_parser::ast::BinOp::Shl
+                        | ash_asc_parser::ast::BinOp::Shr
+                        | ash_asc_parser::ast::BinOp::ShrU
                 ) {
                     self.resolver
                         .check_operand_number(self.file, left, &self.state);

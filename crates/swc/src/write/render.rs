@@ -5,7 +5,7 @@
 
 use std::collections::HashSet;
 
-use genco_xml::Tokens;
+use genco_lang_xml::Tokens;
 
 use super::ordered_catalog::{
     OrderedCatalog, OrderedLibrary, OrderedScript, digests_in_recorded_order,

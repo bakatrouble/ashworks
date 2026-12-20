@@ -17,7 +17,7 @@
 //! element's shape interior instead of XML
 //! `<fills>`/`<strokes>` extraction.
 
-use flex_xfl::{FillStyleEntry, StrokeStyleEntry, TimelineElement};
+use ash_xfl::{FillStyleEntry, StrokeStyleEntry, TimelineElement};
 
 use crate::flash::tags::resolved_tag::ResolvedTag;
 use crate::flash::types::line_style_array::LineStyleArray;
@@ -207,7 +207,7 @@ fn corner_strength(curves: &[Curve], index: usize) -> f64 {
 /// `Sample.elements`, lines 73-101).
 #[must_use]
 pub fn sample_element(sample: &MorphSample) -> TimelineElement {
-    use flex_xfl::{EdgeSegment, ElementKind, RawAttrs, ShapeEdge, ShapeInterior};
+    use ash_xfl::{EdgeSegment, ElementKind, RawAttrs, ShapeEdge, ShapeInterior};
     let mut segments = Vec::with_capacity(sample.curves.len() + 1);
     if let Some(first) = sample.curves.first() {
         segments.push(EdgeSegment::MoveTo(

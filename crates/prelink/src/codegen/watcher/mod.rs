@@ -2,7 +2,7 @@
 //! built as genco-as3 tokens.
 
 use genco::quote;
-use genco_as3::{
+use genco_lang_as3::{
     ClassItem, ExpressionStatementItem, FunctionItem, IfItem, ImportDirectiveItem, MetadataItem,
     NewItem, PackageItem, Parameter, ReturnItem, SuperCallItem, VariableItem,
 };

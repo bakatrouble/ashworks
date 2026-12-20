@@ -1,6 +1,6 @@
 //! `link::types`: split from `link.rs`.
 
-use flex_ids::{DepKinds, QName};
+use ash_ids::{DepKinds, QName};
 
 /// Linker configuration subset (mirrors the `SimpleMovie` ctor reads of
 /// `LinkerConfiguration`: size, framerate, version, bgcolor, debug, network,
@@ -231,7 +231,7 @@ pub enum AssetKind {
     Mp3,
     /// `SVGTranscoder`: `DefineSprite(framecount = 1)` of `DefineShape3` +
     /// `PlaceObject` (+ `DefineBits*` for embedded rasters). Clip-path and
-    /// mask geometry lower to `clipDepth` layers (see `flex_media::svg`).
+    /// mask geometry lower to `clipDepth` layers (see `ash_media::svg`).
     Svg,
     /// `PBJTranscoder` (`application/x-pbj`): the PixelBender bytecode file
     /// rides verbatim into `DefineBinaryData` (magic-validated) owned by
@@ -240,7 +240,7 @@ pub enum AssetKind {
     Pbj,
     /// `FlexFXG2SWFTranscoder` (`text/fxg`): `DefineSprite(framecount = 1)`
     /// of `DefineShape` + `PlaceObject`; `Library/Definition` art inlines
-    /// at the use transform (see `flex_media::fxg`). `images` carries the
+    /// at the use transform (see `ash_media::fxg`). `images` carries the
     /// `BitmapFill` sources the document names (`(source key, PNG bytes)`).
     /// `text_wrappers` carries the generated RichText wrapper class
     /// qualified names in generation (document) order
@@ -254,7 +254,7 @@ pub enum AssetKind {
     /// `MovieTranscoder` symbol extraction (`Embed(source="Assets.swf",
     /// symbol="...")`): verbatim closure copy of one exported symbol from
     /// a source SWF. `ExportAssets` carries `symbol`; `SymbolClass` carries
-    /// `class_name` (see `flex_media::swf_symbol`).
+    /// `class_name` (see `ash_media::swf_symbol`).
     SwfSymbol {
         /// Export name inside the source SWF (e.g.
         /// `mx.skins.cursor.BusyCursor`, `__brokenImage`).

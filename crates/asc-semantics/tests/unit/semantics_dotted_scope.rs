@@ -4,8 +4,8 @@
 //! definition) — catalog knowledge alone never puts a package in
 //! scope, unlike the pre-fix leniency these tests replaced.
 
-use asc_parser::parser::parse;
-use asc_semantics::semantics::{DefinitionCatalog, Resolution, Resolver};
+use ash_asc_parser::parser::parse;
+use ash_asc_semantics::semantics::{DefinitionCatalog, Resolution, Resolver};
 use std::collections::HashSet;
 
 #[test]

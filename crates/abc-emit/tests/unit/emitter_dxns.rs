@@ -4,10 +4,10 @@
 //! (flag + `dxnslate` sequence) unless the ctor body sets its own.
 
 use super::emitter_helpers::{op_sequence, ruffle_abc};
-use abc_emit::Emitter;
+use ash_abc_emit::Emitter;
 
 fn emit_debug(src: &str) -> Vec<u8> {
-    let prog = asc_parser::parser::parse(src).expect("fixture must parse");
+    let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
     let mut em = Emitter::new();
     em.set_debug(true);
     em.emit_program(&prog).expect("fixture must emit");

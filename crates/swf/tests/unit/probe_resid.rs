@@ -5,7 +5,7 @@
 //! `PlaceObject` presence flags (`PlaceObject.java:38-65,
 //! 139-280`).
 
-use flex_swf::roundtrip::{encode, test_header};
+use ash_swf::roundtrip::{encode, test_header};
 use swf::{
     BlendMode, Color, Compression, Fixed8, Font4, FontInfo, FontInfoFlag, FontV1, GlyphEntry,
     Language, Matrix, PlaceObject, PlaceObjectAction, Rectangle, SwfStr, Tag, Text, TextRecord,
@@ -13,11 +13,11 @@ use swf::{
 };
 
 /// Encode `tags`, decompress and parse them back (the same public
-/// pipeline `flex_swf::roundtrip` drives), handing the parsed tag
+/// pipeline `ash_swf::roundtrip` drives), handing the parsed tag
 /// slice to `check` while the buffers stay alive.
 fn with_parsed(tags: &[Tag<'_>], check: impl FnOnce(&[Tag<'_>])) {
     let bytes = encode(&test_header(Compression::None), tags).expect("encode");
-    let buf = flex_swf::limits::decompress_swf_checked(&bytes).expect("decompress");
+    let buf = ash_swf::limits::decompress_swf_checked(&bytes).expect("decompress");
     let movie = swf::parse_swf(&buf).expect("parse");
     check(&movie.tags);
 }

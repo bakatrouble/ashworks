@@ -3,7 +3,7 @@
 //! node defaults, `MaskFilter` deferral on clipped leaves,
 //! loud gates for unsupported/malformed filters. Public API only.
 
-use flex_media::fxg::*;
+use ash_media::fxg::*;
 
 /// Encode a solid 2×2 RGBA PNG for the bitmap cases.
 fn png_2x2() -> Vec<u8> {

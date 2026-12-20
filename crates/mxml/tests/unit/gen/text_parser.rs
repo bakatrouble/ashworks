@@ -5,8 +5,8 @@
 
 #![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
-use flex_mxml::r#gen::{ComponentInfo, ComponentModel, GenError, PropertyInfo};
-use flex_mxml::{GenOptions, generate, parse};
+use ash_mxml::r#gen::{ComponentInfo, ComponentModel, GenError, PropertyInfo};
+use ash_mxml::{GenOptions, generate, parse};
 
 #[derive(Debug)]
 struct TypedModel;
@@ -56,7 +56,7 @@ fn opts() -> GenOptions {
     opts
 }
 
-fn doc(body: &str) -> flex_mxml::dom::Document {
+fn doc(body: &str) -> ash_mxml::dom::Document {
     parse(&format!(
         "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\" \
          xmlns:fx=\"http://ns.adobe.com/mxml/2009\">{body}</s:Application>"

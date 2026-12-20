@@ -56,7 +56,7 @@ pub fn write_define_sprite_header(
 
 /// DoABCTag.getData (:89): `abc.saveToStream`
 /// re-encodes the decoded model (in-tree
-/// `abc_core::structured::encode_abc`); the raw
+/// `ash_abc_core::structured::encode_abc`); the raw
 /// payload is the fallback for model-less tags.
 pub fn write_do_abc(tag: &DoAbcTag, sos: &mut SwfOutputStream) -> SwfOutputResult<()> {
     write_abc_payload(tag.abc.as_ref(), &tag.abc_data, sos)
@@ -65,12 +65,12 @@ pub fn write_do_abc(tag: &DoAbcTag, sos: &mut SwfOutputStream) -> SwfOutputResul
 /// DoABC2Tag.getData (:110) payload half
 /// (`abc.saveToStream`, same fallback).
 fn write_abc_payload(
-    abc: Option<&abc_core::structured::Abc>,
+    abc: Option<&ash_abc_core::structured::Abc>,
     raw: &crate::flash::helpers::byte_array_range::ByteArrayRange,
     sos: &mut SwfOutputStream,
 ) -> SwfOutputResult<()> {
     if let Some(model) = abc {
-        let encoded = abc_core::structured::encode_abc(model).map_err(|ex| {
+        let encoded = ash_abc_core::structured::encode_abc(model).map_err(|ex| {
             crate::flash::swf_output_stream::SwfOutputException::Message(ex.to_string())
         })?;
         sos.write_bytes(&encoded);

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 use crate::common::{body, method};
-use abc_transplant::delete::Valve;
-use abc_transplant::verify::verify_abc;
+use ash_transplant_lib::delete::Valve;
+use ash_transplant_lib::verify::verify_abc;
 use swf::avm2::types::{AbcFile, Class, ConstantPool, MethodBody, Script};
 
 fn abc_with(strings: Vec<Vec<u8>>, n_methods: usize, bodies: Vec<MethodBody>) -> AbcFile {

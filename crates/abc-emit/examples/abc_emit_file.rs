@@ -24,7 +24,7 @@ fn main() {
         // Shared index across all inputs (cross-file inheritance), one ABC
         // per input (mirrors one DoAbc tag per file).
         for (i, path) in args[3..].iter().enumerate() {
-            let mut em = abc_emit::emitter::Emitter::new();
+            let mut em = ash_abc_emit::emitter::Emitter::new();
             // Probe oracles are `-optimize=false` SDK output, which keeps
             // `MethodInfo` debug names and parameter names.
             em.set_debug(true);
@@ -67,7 +67,7 @@ fn main() {
     }
     let src = read_source(&args[1]);
     let prog = parse_source(&args[1], &src);
-    let mut em = abc_emit::emitter::Emitter::new();
+    let mut em = ash_abc_emit::emitter::Emitter::new();
     // Probe oracles are `-optimize=false` SDK output, which keeps
     // `MethodInfo` debug names and parameter names.
     em.set_debug(true);
@@ -111,8 +111,8 @@ fn read_source(path: &str) -> String {
     src.strip_prefix('\u{feff}').unwrap_or(&src).to_string()
 }
 
-fn parse_source(path: &str, src: &str) -> asc_parser::ast::Program {
-    asc_parser::parser::parse(src).unwrap_or_else(|e| {
+fn parse_source(path: &str, src: &str) -> ash_asc_parser::ast::Program {
+    ash_asc_parser::parser::parse(src).unwrap_or_else(|e| {
         eprintln!("parse error in {path}: {e}");
         std::process::exit(2);
     })

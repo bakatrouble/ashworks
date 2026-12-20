@@ -4,7 +4,7 @@
 //! symbol invoked exactly once each, nested instance slots
 //! flattened/deduped, symbol decline gates cleanly.
 
-use flex_xfl_compile::{TimelineGenerator, TimelineIdentity};
+use ash_xfl_compile::{TimelineGenerator, TimelineIdentity};
 use std::{cell::RefCell, rc::Rc};
 
 type Calls = Rc<RefCell<Vec<(String, Vec<(u32, String)>, Vec<(String, String)>)>>>;
@@ -13,9 +13,9 @@ const RECT_SHAPE: &str = r##"<DOMShape name="{name}"><fills><FillStyle index="1"
 
 fn synth_package() -> (
     std::path::PathBuf,
-    flex_xfl::XflPackage,
-    flex_xfl::DomDocument,
-    Vec<flex_xfl::SymbolItem>,
+    ash_xfl::XflPackage,
+    ash_xfl::DomDocument,
+    Vec<ash_xfl::SymbolItem>,
 ) {
     let dir = std::env::temp_dir()
         .join(format!("flex-media-doc-timeline-{}", std::process::id()))
@@ -51,7 +51,7 @@ fn synth_package() -> (
 </DOMSymbolItem>"#;
     std::fs::write(dir.join("DOMDocument.xml"), doc_xml).unwrap();
     std::fs::write(dir.join("LIBRARY/Widget.xml"), widget_xml).unwrap();
-    let package = flex_xfl::XflPackage::open(&dir).unwrap();
+    let package = ash_xfl::XflPackage::open(&dir).unwrap();
     let doc = package.parse_document().unwrap();
     let symbols = package.resolve_symbols(&doc).unwrap();
     (dir, package, doc, symbols)
@@ -89,7 +89,7 @@ fn combined_symbol_and_document_each_invoked_once() {
     let (dir, package, doc, symbols) = synth_package();
     assert_eq!(symbols.len(), 1, "Widget resolved from package");
     let calls: Calls = Rc::new(RefCell::new(Vec::new()));
-    let (tags, classes) = flex_xfl_compile::lower_document_with_package_and_generator(
+    let (tags, classes) = ash_xfl_compile::lower_document_with_package_and_generator(
         &doc,
         &symbols,
         &package,
@@ -130,7 +130,7 @@ fn combined_symbol_and_document_each_invoked_once() {
 fn symbol_decline_gates_without_panic() {
     let (dir, package, doc, symbols) = synth_package();
     let calls: Calls = Rc::new(RefCell::new(Vec::new()));
-    let result = flex_xfl_compile::lower_document_with_package_and_generator(
+    let result = ash_xfl_compile::lower_document_with_package_and_generator(
         &doc,
         &symbols,
         &package,
@@ -195,10 +195,10 @@ fn untyped_bitmap_group_shape_slots_reach_generator() {
         "</elements><Actionscript><script><![CDATA[stop();]]></script></Actionscript></DOMFrame>",
     );
     std::fs::write(dir.join("DOMDocument.xml"), doc_xml).unwrap();
-    let package = flex_xfl::XflPackage::open(&dir).unwrap();
+    let package = ash_xfl::XflPackage::open(&dir).unwrap();
     let doc = package.parse_document().unwrap();
     let calls: Calls = Rc::new(RefCell::new(Vec::new()));
-    let (tags, classes) = flex_xfl_compile::lower_document_with_package_and_generator(
+    let (tags, classes) = ash_xfl_compile::lower_document_with_package_and_generator(
         &doc,
         &[],
         &package,

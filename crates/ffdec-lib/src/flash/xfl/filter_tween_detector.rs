@@ -23,7 +23,7 @@ pub(crate) use super::filter_tween_values::{channel_values, quality_setting};
 
 pub use super::filter_tween_identity::normalize_identity;
 
-use flex_xfl::{FilterEntry, FilterKind};
+use ash_xfl::{FilterEntry, FilterKind};
 
 /// One recognized filter's numeric channels
 /// (Java `FilterTweenDetector.Filter`).

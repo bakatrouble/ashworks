@@ -12,8 +12,8 @@ pub mod simple;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use abc_core::constant_pool::Multiname;
-use abc_core::structured::Abc;
+use ash_abc_core::constant_pool::Multiname;
+use ash_abc_core::structured::Abc;
 
 pub use multiname_usage_detector::{find_all_usage, find_multiname_usage, find_usages};
 pub use multinames::MultinameUsage;

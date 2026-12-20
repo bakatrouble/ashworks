@@ -16,8 +16,8 @@ fn run_legacy_font(legacy: &[String]) -> (i32, String, String) {
     let args: Vec<std::ffi::OsString> = legacy.iter().map(std::ffi::OsString::from).collect();
     let mut out: Vec<u8> = Vec::new();
     let mut err: Vec<u8> = Vec::new();
-    let mut inv = flex_cli_kit::Invocation::new(args, &mut out, &mut err);
-    let code = flex_fontswf::run(&mut inv).as_i32();
+    let mut inv = ash_cli_kit::Invocation::new(args, &mut out, &mut err);
+    let code = ash_fontswf::run(&mut inv).as_i32();
     (
         code,
         String::from_utf8(out).expect("utf8"),
@@ -161,7 +161,7 @@ fn font_help_and_translate() {
     ] {
         assert!(out.contains(flag), "help missing {flag}: {out}");
     }
-    assert!(flex_cli::flex::translate(&["font".to_string(), "A.ttf".to_string()]).is_err());
+    assert!(ashworks::flex::translate(&["font".to_string(), "A.ttf".to_string()]).is_err());
 }
 
 /// Option spellings of the legacy `fontswf` parser with no

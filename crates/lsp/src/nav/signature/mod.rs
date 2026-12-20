@@ -29,9 +29,9 @@
 //! constructors, unparseable documents, MXML, and malformed
 //! params. No signature is ever synthesized from a name alone.
 
-use asc_parser::ast::{Expr, ExprKind, FunctionSig, SelectorKind, StmtKind};
-use asc_parser::lexer::Span;
-use asc_semantics::semantics::{BindingKind, Resolver, SymbolHit};
+use ash_asc_parser::ast::{Expr, ExprKind, FunctionSig, SelectorKind, StmtKind};
+use ash_asc_parser::lexer::Span;
+use ash_asc_semantics::semantics::{BindingKind, Resolver, SymbolHit};
 use serde_json::{Value, json};
 
 use crate::documents::{Document, DocumentKind, DocumentStore};
@@ -116,7 +116,7 @@ fn build<'a>(
         } else {
             &doc.text
         };
-        if let Ok(program) = asc_parser::parser::parse_all(text) {
+        if let Ok(program) = ash_asc_parser::parser::parse_all(text) {
             resolver.add_source(&doc.path, &program);
             parsed.push(Parsed { doc, program });
         }

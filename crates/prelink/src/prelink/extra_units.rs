@@ -2,7 +2,7 @@
 
 use super::batch::GeneratedBatch;
 use super::harvest::push_watcher_unit;
-use flex_resolve::{CompilationUnit, GeneratedKind};
+use ash_resolve::{CompilationUnit, GeneratedKind};
 
 pub(super) fn push(units: &[CompilationUnit], batch: &mut GeneratedBatch) {
     // Companion classes emitted by the MXML generator for

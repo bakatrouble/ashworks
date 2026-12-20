@@ -1,7 +1,7 @@
-//! `flex_as3::metadata` scraping/attach (public API only).
+//! `ash_as3::metadata` scraping/attach (public API only).
 
-use flex_as3::ast::Metadata;
-use flex_as3::metadata::{attach_with_source, scrape};
+use ash_as3::ast::Metadata;
+use ash_as3::metadata::{attach_with_source, scrape};
 
 #[test]
 fn scrapes_plain_and_arg_forms() {

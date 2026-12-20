@@ -5,8 +5,8 @@ use super::coerce_infer::{const_folded, unwrapped};
 use super::core::Resolver;
 use super::symbols::{BindingKind, Diagnostic, ScopeId, Severity};
 use super::util::position_trailer;
-use asc_parser::ast::{Expr, ExprKind, TypeRef};
-use asc_parser::diag::AscCode;
+use ash_asc_parser::ast::{Expr, ExprKind, TypeRef};
+use ash_asc_parser::diag::AscCode;
 
 impl Resolver {
     /// Literal-coercion diagnostics for a value-typed `var` initializer.

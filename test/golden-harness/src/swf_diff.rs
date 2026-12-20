@@ -9,7 +9,7 @@
 
 use std::fmt::Write as _;
 
-use swf_inspect::diff::{AbcUnitDiff, DiffReport, Divergence};
+use ash_inspect::diff::{AbcUnitDiff, DiffReport, Divergence};
 
 fn byte_text(byte: Option<u8>) -> String {
     byte.map_or_else(|| "-".to_owned(), |b| format!("0x{b:02x}"))
@@ -108,7 +108,7 @@ fn pick_unit(report: &DiffReport) -> Option<&AbcUnitDiff> {
 /// in canonicalized volatile fields.
 #[must_use]
 pub fn describe_swf_diff(live: &[u8], blessed: &[u8]) -> Option<String> {
-    let report = swf_inspect::diff_bytes(blessed, live).ok()?;
+    let report = ash_inspect::diff_bytes(blessed, live).ok()?;
     if report.equal {
         return Some("semantically equal after volatile canonicalization".to_owned());
     }
@@ -134,7 +134,7 @@ pub fn describe_swf_diff(live: &[u8], blessed: &[u8]) -> Option<String> {
 /// divergence instead.
 #[must_use]
 pub fn describe_live_tag(bytes: &[u8], index: usize) -> Option<String> {
-    let swf = swf_inspect::parse_bytes(bytes).ok()?;
+    let swf = ash_inspect::parse_bytes(bytes).ok()?;
     let tag = swf.tags.get(index)?;
     let mut text = format!("code={}({}) length={}", tag.code, tag.name, tag.length);
     if !tag.detail.is_empty() {

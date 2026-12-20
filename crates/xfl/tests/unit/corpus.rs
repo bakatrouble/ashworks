@@ -7,17 +7,17 @@
 //! its expectation from the package's own source document: no fixture name
 //! or measured byte threshold is baked into the assertions.
 
-use flex_xfl::{Layer, Timeline, XflPackage};
+use ash_xfl::{Layer, Timeline, XflPackage};
 use std::path::{Path, PathBuf};
 
-fn layer_frames<'a>(layers: &'a [Layer], out: &mut Vec<&'a flex_xfl::Frame>) {
+fn layer_frames<'a>(layers: &'a [Layer], out: &mut Vec<&'a ash_xfl::Frame>) {
     for layer in layers {
         out.extend(&layer.frames);
         layer_frames(&layer.children, out);
     }
 }
 
-fn all_frames(timelines: &[Timeline]) -> Vec<&flex_xfl::Frame> {
+fn all_frames(timelines: &[Timeline]) -> Vec<&ash_xfl::Frame> {
     let mut out = Vec::new();
     for timeline in timelines {
         layer_frames(&timeline.layers, &mut out);

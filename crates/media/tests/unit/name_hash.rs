@@ -1,5 +1,5 @@
-//! Unit tests for `flex_media::name_hash` (public API only).
-use flex_media::name_hash::*;
+//! Unit tests for `ash_media::name_hash` (public API only).
+use ash_media::name_hash::*;
 #[test]
 fn name_hash_is_fnv1a() {
     // FNV-1a 32 over UTF-8 bytes (offset basis for the empty

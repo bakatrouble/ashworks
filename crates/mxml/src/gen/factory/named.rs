@@ -10,7 +10,7 @@ use super::super::{Codegen, FlatChild, GenError};
 impl Codegen<'_> {
     pub(crate) fn emit_named_into(
         &mut self,
-        lines: &mut Vec<genco_as3::Tokens>,
+        lines: &mut Vec<genco_lang_as3::Tokens>,
         target: &str,
         node: &Node,
         class: &str,
@@ -134,10 +134,10 @@ impl Codegen<'_> {
     /// the document root, `StatesModel.java:1674-1677`).
     fn emit_named_value(
         &mut self,
-        lines: &mut Vec<genco_as3::Tokens>,
+        lines: &mut Vec<genco_lang_as3::Tokens>,
         target: &str,
         prop: &str,
-        expr: &genco_as3::Tokens,
+        expr: &genco_lang_as3::Tokens,
         scoped: Option<&String>,
         member: Option<&str>,
     ) {

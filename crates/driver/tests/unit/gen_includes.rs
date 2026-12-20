@@ -4,9 +4,9 @@
 //! reports the reference `Unable to open included file` diagnostic at
 //! its MXML line instead of the follow-on undefined-property cascade.
 
-use flex_as3::adapters::MxmlAdapter;
-use flex_driver::{Driver, LinkInput, NullBenchmark};
-use flex_resolve::{CompileConfig, CompileError, Source, SubCompiler, mime};
+use ash_as3::adapters::MxmlAdapter;
+use ash_driver::{Driver, LinkInput, NullBenchmark};
+use ash_resolve::{CompileConfig, CompileError, Source, SubCompiler, mime};
 
 fn scratch_dir(name: &str) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!("flex_geninc_{}_{}", std::process::id(), name));
@@ -35,8 +35,8 @@ fn compile_app(dir: &std::path::Path) -> Result<LinkInput, String> {
     let mxml = MxmlAdapter::new();
     let source = Source::file(dir.join("Main.mxml"), mime::MXML);
     let mut benchmark = NullBenchmark;
-    let mut symbols = flex_resolve::SymbolTable::default();
-    let mut prelink = flex_resolve::NoPreLink;
+    let mut symbols = ash_resolve::SymbolTable::default();
+    let mut prelink = ash_resolve::NoPreLink;
     let mut driver = Driver::new(
         CompileConfig::default(),
         vec![&mxml as &dyn SubCompiler],
@@ -88,8 +88,8 @@ fn missing_inline_include_is_reported_diagnostics() {
     let mxml = MxmlAdapter::new();
     let source = Source::file(dir.join("Main.mxml"), mime::MXML);
     let mut benchmark = NullBenchmark;
-    let mut symbols = flex_resolve::SymbolTable::default();
-    let mut prelink = flex_resolve::NoPreLink;
+    let mut symbols = ash_resolve::SymbolTable::default();
+    let mut prelink = ash_resolve::NoPreLink;
     let mut driver = Driver::new(
         CompileConfig::default(),
         vec![&mxml as &dyn SubCompiler],

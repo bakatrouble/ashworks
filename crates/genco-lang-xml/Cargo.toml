@@ -15,4 +15,3 @@ quick-xml = { workspace = true }
 workspace = true
 
 [lib]
-name = "genco_xml"

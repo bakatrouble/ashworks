@@ -126,11 +126,8 @@ fn deps_token(token: &str) -> bool {
         if name.contains('.') {
             return true;
         }
-        let full = flex_swc_deps::config::resolve_alias(name);
-        let known = full != name
-            || flex_swc_deps::config::SCHEMA
-                .iter()
-                .any(|row| row.0 == name);
+        let full = ash_swc_deps::config::resolve_alias(name);
+        let known = full != name || ash_swc_deps::config::SCHEMA.iter().any(|row| row.0 == name);
         return known && !REPRESENTED.contains(&full.as_str());
     }
     false

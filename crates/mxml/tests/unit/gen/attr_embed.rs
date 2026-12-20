@@ -1,8 +1,8 @@
 //! MXML `@Embed(...)` attribute carriers (`AbstractBuilder.embed` /
 //! `AtEmbed.create` / `ImplementationGenerator.generateEmbeds`).
 
-use flex_mxml::r#gen::{GenOptions, generate};
-use flex_mxml::parse;
+use ash_mxml::r#gen::{GenOptions, generate};
+use ash_mxml::parse;
 
 #[expect(clippy::unwrap_used, reason = "test helper: fixtures are known-valid")]
 fn gen_with(source: &str, opts: &GenOptions) -> String {
@@ -84,8 +84,8 @@ fn embed_mangled_name_hashes_args_only() {
         format!("{APP}<s:BitmapImage source=\"@Embed(source='basicImage.jpg')\"/></s:Application>");
     let opts = GenOptions::new("", "Main").with_embed_base(&doc.to_string_lossy());
     let code = gen_with(&source, &opts);
-    let hash = flex_css::name_hash::attrs_hash(&[("source", "basicImage.jpg")]);
-    let expected = flex_css::name_hash::create_mangled_name("_embed_mxml_basicImage_jpg", hash);
+    let hash = ash_css::name_hash::attrs_hash(&[("source", "basicImage.jpg")]);
+    let expected = ash_css::name_hash::create_mangled_name("_embed_mxml_basicImage_jpg", hash);
     assert!(
         code.contains(&format!("private var {expected}: Class;")),
         "expected {expected}:\n{code}"
@@ -155,9 +155,9 @@ fn splash_embed_carrier_renders_loader_static_var() {
     // (`AtEmbed.java:127-133`) is a `private static var …:Class;`
     // (the loader-path `create` passes `strType=false`,
     // `AtEmbed.java:218-220`).
-    let carrier = flex_mxml::r#gen::parse_splash_embed("@Embed(source='assets/pic.jpg')", None)
+    let carrier = ash_mxml::r#gen::parse_splash_embed("@Embed(source='assets/pic.jpg')", None)
         .expect("splash carrier");
-    let var = genco_as3::FormatOptions::default()
+    let var = genco_lang_as3::FormatOptions::default()
         .format_file(&carrier.codegen_embed_var())
         .unwrap();
     assert!(var.contains("[Embed(source=\"assets/pic.jpg\")]"), "{var}");
@@ -166,7 +166,7 @@ fn splash_embed_carrier_renders_loader_static_var() {
         "{var}"
     );
     assert!(
-        flex_mxml::r#gen::parse_splash_embed("com.example.Splash", None).is_none(),
+        ash_mxml::r#gen::parse_splash_embed("com.example.Splash", None).is_none(),
         "class-valued splash is not an embed carrier"
     );
 }
@@ -175,16 +175,16 @@ fn splash_embed_carrier_renders_loader_static_var() {
 #[derive(Debug)]
 struct TextLabel;
 
-impl flex_mxml::r#gen::ComponentModel for TextLabel {
+impl ash_mxml::r#gen::ComponentModel for TextLabel {
     fn class_exists(&self, _qname: &str) -> bool {
         true
     }
 
-    fn component_info(&self, _qname: &str) -> Option<flex_mxml::r#gen::ComponentInfo> {
-        let mut info = flex_mxml::r#gen::ComponentInfo::default();
+    fn component_info(&self, _qname: &str) -> Option<ash_mxml::r#gen::ComponentInfo> {
+        let mut info = ash_mxml::r#gen::ComponentInfo::default();
         info.properties.insert(
             "text".into(),
-            flex_mxml::r#gen::PropertyInfo {
+            ash_mxml::r#gen::PropertyInfo {
                 type_name: Some("String".into()),
                 writable: true,
                 ..Default::default()

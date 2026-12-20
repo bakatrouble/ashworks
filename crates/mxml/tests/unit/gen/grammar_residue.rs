@@ -10,7 +10,7 @@
     reason = "test helper: parse/generate must succeed for synthetic input"
 )]
 
-use flex_mxml::parse;
+use ash_mxml::parse;
 
 use super::builder_stub::{code, doc, errors};
 
@@ -18,7 +18,7 @@ const HEAD: &str = "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
      xmlns:s=\"library://ns.adobe.com/flex/spark\" \
      xmlns:mx=\"library://ns.adobe.com/flex/mx\">";
 
-fn full_doc(body: &str) -> flex_mxml::dom::Document {
+fn full_doc(body: &str) -> ash_mxml::dom::Document {
     parse(&format!("{HEAD}{body}</s:Application>")).unwrap()
 }
 

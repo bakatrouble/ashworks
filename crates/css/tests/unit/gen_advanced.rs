@@ -1,10 +1,10 @@
 //! Advanced style-def generation: bucket subjects, null-media clobber,
 //! HashMap property order, fontFamily chains, media rendering.
 
-use flex_css::r#gen::{
+use ash_css::r#gen::{
     CodegenOptions, build_style_defs, emit_style_module, font_face_embeds_with_path,
 };
-use flex_css::parse_stylesheet;
+use ash_css::parse_stylesheet;
 
 fn advanced_opts() -> CodegenOptions {
     CodegenOptions {
@@ -191,7 +191,7 @@ fn font_family_value_is_ident_chain_string() {
 /// `and`-split; the renderer rejoins before splitting queries.
 #[test]
 fn media_list_rendering_matches_batik() {
-    use flex_css::r#gen::escape_media_list;
+    use ash_css::r#gen::escape_media_list;
     let cases: Vec<(Vec<&str>, &str)> = vec![
         (vec!["(os-platform: \"WIN\")"], r#"(os-platform:\"WIN\")"#),
         (

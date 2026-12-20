@@ -39,13 +39,13 @@ pub struct LibraryMemberTables {
     pub interface_types: HashSet<String>,
 }
 
-fn to_library_member(m: &abc_core::catalog::CatalogLibraryMember) -> LibraryMember {
+fn to_library_member(m: &ash_abc_core::catalog::CatalogLibraryMember) -> LibraryMember {
     LibraryMember {
         kind: match m.kind {
-            abc_core::catalog::LibraryMemberKindFact::Method => LibraryMemberKind::Method,
-            abc_core::catalog::LibraryMemberKindFact::Getter => LibraryMemberKind::Getter,
-            abc_core::catalog::LibraryMemberKindFact::Setter => LibraryMemberKind::Setter,
-            abc_core::catalog::LibraryMemberKindFact::Field => LibraryMemberKind::Field,
+            ash_abc_core::catalog::LibraryMemberKindFact::Method => LibraryMemberKind::Method,
+            ash_abc_core::catalog::LibraryMemberKindFact::Getter => LibraryMemberKind::Getter,
+            ash_abc_core::catalog::LibraryMemberKindFact::Setter => LibraryMemberKind::Setter,
+            ash_abc_core::catalog::LibraryMemberKindFact::Field => LibraryMemberKind::Field,
         },
         return_type: m.return_type.clone(),
         namespace_uri: m.namespace_uri.clone(),
@@ -64,7 +64,7 @@ pub fn member_tables_from_library_swf(swf_bytes: &[u8]) -> LibraryMemberTables {
 }
 
 pub(crate) fn member_tables_from_catalog(
-    catalog: &abc_core::catalog::ClassCatalog,
+    catalog: &ash_abc_core::catalog::ClassCatalog,
 ) -> LibraryMemberTables {
     let mut tables = LibraryMemberTables::default();
     for class in catalog.classes() {

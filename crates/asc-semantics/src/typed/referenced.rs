@@ -12,8 +12,8 @@
 //! construction; the long-form/short-form duplication in `ty` is
 //! replicated, not "improved".
 
-use asc_parser::ast as A;
-use flex_ids::QName;
+use ash_asc_parser::ast as A;
+use ash_ids::QName;
 use std::collections::HashSet;
 
 use crate::semantics::Resolver;

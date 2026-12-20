@@ -28,8 +28,8 @@ use super::member_details::member_namespace_view;
 use super::symbols::{Diagnostic, Severity};
 use super::util::position_trailer;
 use crate::typed::{ClassView, NamespaceView, NsKind};
-use asc_parser::NodeId;
-use asc_parser::diag::AscCode;
+use ash_asc_parser::NodeId;
+use ash_asc_parser::diag::AscCode;
 use std::collections::HashSet;
 
 impl Resolver {
@@ -73,7 +73,7 @@ impl Resolver {
             };
             let marked = func
                 .attrs
-                .has_modifier(asc_parser::ast::Modifiers::OVERRIDE);
+                .has_modifier(ash_asc_parser::ast::Modifiers::OVERRIDE);
             let def_ns = provider.normalize_user_ns(&member_namespace_view(
                 &func.attrs,
                 &rec.package,

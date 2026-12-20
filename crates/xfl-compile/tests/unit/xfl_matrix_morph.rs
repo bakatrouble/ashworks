@@ -4,7 +4,7 @@
 //! `morphedShape`). Singular matrices gate.
 
 use super::xfl::{frame_with, layer_with, shape_element, solid, symbol_with, timeline_with};
-use flex_xfl::{EdgeSegment, FillStyleEntry, Matrix2d, MorphHint, ShapeEdge, ShapeInterior};
+use ash_xfl::{EdgeSegment, FillStyleEntry, Matrix2d, MorphHint, ShapeEdge, ShapeInterior};
 
 type Pt = (f64, f64);
 
@@ -51,11 +51,7 @@ fn hint(key: &str, start: Pt, end: Pt) -> MorphHint {
     }
 }
 
-fn morpher(
-    start: ShapeInterior,
-    end: ShapeInterior,
-    hints: Vec<MorphHint>,
-) -> flex_xfl::SymbolItem {
+fn morpher(start: ShapeInterior, end: ShapeInterior, hints: Vec<MorphHint>) -> ash_xfl::SymbolItem {
     let mut start_frame = frame_with(vec![shape_element(start)], 0, Some("shape"));
     start_frame.duration = 4;
     start_frame.has_morph_hints = !hints.is_empty();
@@ -65,16 +61,16 @@ fn morpher(
         "MatrixMorpher",
         timeline_with(vec![layer_with(
             "Art",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![start_frame, end_frame],
         )]),
     )
 }
 
 fn mid_bounds_and_anchors(
-    symbols: &[flex_xfl::SymbolItem],
+    symbols: &[ash_xfl::SymbolItem],
 ) -> (Vec<(i32, i32)>, swf::Rectangle<swf::Twips>) {
-    let mut lowerer = flex_xfl_compile::Lowerer::new(symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let bounds: Vec<swf::Rectangle<swf::Twips>> = lowerer
         .defs()
@@ -244,7 +240,7 @@ fn reflection_matrix_morphs_and_singular_gates() {
         interior(&SQUARE, Some(singular)),
         vec![hint("a", (2000.0, 0.0), (0.0, 0.0))],
     )];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
 }
 

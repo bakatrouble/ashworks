@@ -3,8 +3,8 @@
 //! `ActionBlockEmitter.java:1733-1737` (strip) and `:1766-1778`
 //! (Int/UintNumberConstant coercion).
 
-use abc_core::op::{OP_PUSHBYTE, OP_PUSHUINT};
-use abc_core::structured::Abc;
+use ash_abc_core::op::{OP_PUSHBYTE, OP_PUSHUINT};
+use ash_abc_core::structured::Abc;
 
 use super::emitter_helpers::emit_src;
 
@@ -22,7 +22,7 @@ fn uint_suffix_literal_emits_pushuint() {
     // for values in the int range.
     let (bytes, _) =
         emit_src("package { public class N { public function f():Object { return 5u; } } }");
-    let abc = abc_core::structured::decode_abc(&bytes).expect("structured decode");
+    let abc = ash_abc_core::structured::decode_abc(&bytes).expect("structured decode");
     assert_eq!(abc.pool.uints, [0, 5], "uint pool");
     assert!(any_body_has(&abc, &[OP_PUSHUINT, 1]), "5u -> pushuint 1");
     assert_eq!(u16::from_le_bytes([bytes[0], bytes[1]]), 16, "minor");
@@ -34,7 +34,7 @@ fn int_suffix_literal_emits_int_ladder() {
     // in-range values take the signed ladder (pushbyte here).
     let (bytes, _) =
         emit_src("package { public class N { public function f():Object { return 5i; } } }");
-    let abc = abc_core::structured::decode_abc(&bytes).expect("structured decode");
+    let abc = ash_abc_core::structured::decode_abc(&bytes).expect("structured decode");
     assert!(
         abc.pool.uints.len() <= 1,
         "no uint pool entries: {:?}",
@@ -52,7 +52,7 @@ fn int_suffix_wraps_u32_range_into_i32() {
     let (bytes, _) = emit_src(
         "package { public class N { public function f():Object { return 3000000000i; } } }",
     );
-    let abc = abc_core::structured::decode_abc(&bytes).expect("structured decode");
+    let abc = ash_abc_core::structured::decode_abc(&bytes).expect("structured decode");
     assert!(
         abc.pool.ints.contains(&-1_294_967_296),
         "3000000000i wraps to -1294967296: {:?}",
@@ -69,7 +69,7 @@ fn uint_suffix_wraps_above_u32() {
     let (bytes, _) = emit_src(
         "package { public class N { public function f():Object { return 4294967296u; } } }",
     );
-    let abc = abc_core::structured::decode_abc(&bytes).expect("structured decode");
+    let abc = ash_abc_core::structured::decode_abc(&bytes).expect("structured decode");
     assert_eq!(abc.pool.uints, [0, 0], "2^32 wraps to uint 0");
     assert!(any_body_has(&abc, &[OP_PUSHUINT, 1]), "wrap -> pushuint 1");
 }
@@ -78,12 +78,12 @@ fn uint_suffix_wraps_above_u32() {
 fn hex_suffixes_force_kinds() {
     let (bytes, _) =
         emit_src("package { public class N { public function f():Object { return 0x10u; } } }");
-    let abc = abc_core::structured::decode_abc(&bytes).expect("structured decode");
+    let abc = ash_abc_core::structured::decode_abc(&bytes).expect("structured decode");
     assert_eq!(abc.pool.uints, [0, 16], "0x10u -> uint 16");
     assert!(any_body_has(&abc, &[OP_PUSHUINT, 1]), "0x10u -> pushuint");
     let (bytes, _) =
         emit_src("package { public class N { public function f():Object { return 0x10i; } } }");
-    let abc = abc_core::structured::decode_abc(&bytes).expect("structured decode");
+    let abc = ash_abc_core::structured::decode_abc(&bytes).expect("structured decode");
     assert!(abc.pool.uints.len() <= 1, "0x10i -> no uint entries");
     assert!(
         any_body_has(&abc, &[OP_PUSHBYTE, 16]),
@@ -97,14 +97,14 @@ fn negated_suffix_literals_fold() {
     // magnitude kind, then negation folds like a plain literal.
     let (bytes, _) =
         emit_src("package { public class N { public function f():Object { return -5i; } } }");
-    let abc = abc_core::structured::decode_abc(&bytes).expect("structured decode");
+    let abc = ash_abc_core::structured::decode_abc(&bytes).expect("structured decode");
     assert!(
         any_body_has(&abc, &[OP_PUSHBYTE, 251]),
         "-5i -> pushbyte -5"
     );
     let (bytes, _) =
         emit_src("package { public class N { public function f():Object { return -5u; } } }");
-    let abc = abc_core::structured::decode_abc(&bytes).expect("structured decode");
+    let abc = ash_abc_core::structured::decode_abc(&bytes).expect("structured decode");
     assert!(
         any_body_has(&abc, &[OP_PUSHBYTE, 251]),
         "-5u -> pushbyte -5"
@@ -116,7 +116,7 @@ fn uint_suffix_trait_default_kind() {
     let (bytes, _) = emit_src(
         "package { public class N { public static const K = 5u; public function f():Object { return K; } } }",
     );
-    let abc = abc_core::structured::decode_abc(&bytes).expect("structured decode");
+    let abc = ash_abc_core::structured::decode_abc(&bytes).expect("structured decode");
     assert_eq!(abc.pool.uints, [0, 5], "uint pool");
     let has_uint_default = abc
         .instances

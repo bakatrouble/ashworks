@@ -27,7 +27,7 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-use flex_swc::{SwcArchive, parse_catalog_xml};
+use ash_swc::{SwcArchive, parse_catalog_xml};
 
 /// Resolved SWC inputs: loaded catalogs and their union of class
 /// names (dotted, from `<def>` entries and `<component>`s), plus
@@ -40,7 +40,7 @@ pub struct SwcInputs {
     /// Dotted class names known to the loaded SWC catalogs.
     pub class_names: HashSet<String>,
     /// Split instance/static member tables from the loaded SWCs.
-    pub member_tables: flex_swc::LibraryMemberTables,
+    pub member_tables: ash_swc::LibraryMemberTables,
 }
 
 /// Load error: the formatted `unable to load SWC …` diagnostic.
@@ -58,7 +58,7 @@ pub struct LoadedSwc {
     /// Raw catalog class names (dot/colon indexing at merge time).
     pub class_names: Vec<String>,
     /// Split member tables harvested from `library.swf`.
-    pub tables: flex_swc::LibraryMemberTables,
+    pub tables: ash_swc::LibraryMemberTables,
     /// Canonical-ish SWC location, appended to `loaded` at merge.
     pub location: String,
 }
@@ -99,7 +99,7 @@ pub fn merge_loaded(
         for name in &one.class_names {
             insert_class_name(&mut inputs.class_names, name);
         }
-        flex_swc::merge_member_tables(&mut inputs.member_tables, one.tables);
+        ash_swc::merge_member_tables(&mut inputs.member_tables, one.tables);
         inputs.loaded.push(one.location);
     }
     Ok(inputs)
@@ -114,7 +114,7 @@ fn resolve_group(entry: &str) -> Vec<PathBuf> {
         // differently per call site).
         return Vec::new();
     }
-    if !path.is_dir() || path.join(flex_swc::CATALOG_XML).exists() {
+    if !path.is_dir() || path.join(ash_swc::CATALOG_XML).exists() {
         return vec![path.to_path_buf()];
     }
     let mut out = Vec::new();
@@ -147,8 +147,8 @@ fn resolve_group(entry: &str) -> Vec<PathBuf> {
 /// Real catalogs carry colon-form def ids (`mx.core:UIComponent`);
 /// resolution candidates are dotted — index both forms.
 fn insert_class_name(set: &mut HashSet<String>, name: &str) {
-    set.insert(flex_ids::QName::parse_any(name).to_string());
-    set.insert(flex_ids::QName::parse_any(name).colon().to_string());
+    set.insert(ash_ids::QName::parse_any(name).to_string());
+    set.insert(ash_ids::QName::parse_any(name).colon().to_string());
 }
 
 /// Pure per-SWC load: catalog read/parse (the validating step)
@@ -163,7 +163,7 @@ fn load_one_pure(path: &Path) -> Result<LoadedSwc, SwcLoadError> {
         message: format!("unable to load SWC {base}: {cause}"),
     };
     let catalog_text = if path.is_dir() {
-        let catalog_path = path.join(flex_swc::CATALOG_XML);
+        let catalog_path = path.join(ash_swc::CATALOG_XML);
         let bytes = std::fs::read(&catalog_path)
             .map_err(|e| fail(format!("{} ({e})", catalog_path.display())))?;
         String::from_utf8(bytes).map_err(|e| fail(e.to_string()))?
@@ -172,7 +172,7 @@ fn load_one_pure(path: &Path) -> Result<LoadedSwc, SwcLoadError> {
         let archive = SwcArchive::open(&canonical).map_err(|e| fail(e.to_string()))?;
         let bytes = archive
             .catalog_bytes()
-            .ok_or_else(|| fail(flex_swc::ArchiveError::CatalogMissing.to_string()))?;
+            .ok_or_else(|| fail(ash_swc::ArchiveError::CatalogMissing.to_string()))?;
         String::from_utf8(bytes.to_vec()).map_err(|e| fail(e.to_string()))?
     };
     let catalog = parse_catalog_xml(&catalog_text).map_err(|e| fail(e.to_string()))?;
@@ -187,12 +187,12 @@ fn load_one_pure(path: &Path) -> Result<LoadedSwc, SwcLoadError> {
     // above is the validating step); undecodable payloads yield
     // an empty harvest.
     let tables = if path.is_dir() {
-        std::fs::read(path.join(flex_swc::LIBRARY_SWF)).map_or_else(
-            |_| flex_swc::LibraryMemberTables::default(),
-            |bytes| flex_swc::member_tables_from_library_swf(&bytes),
+        std::fs::read(path.join(ash_swc::LIBRARY_SWF)).map_or_else(
+            |_| ash_swc::LibraryMemberTables::default(),
+            |bytes| ash_swc::member_tables_from_library_swf(&bytes),
         )
     } else {
-        flex_swc::member_tables_from_swc(path).unwrap_or_default()
+        ash_swc::member_tables_from_swc(path).unwrap_or_default()
     };
     let location = std::fs::canonicalize(path)
         .map_or_else(|_| path.display().to_string(), |p| p.display().to_string());

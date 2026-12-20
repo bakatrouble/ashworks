@@ -1,11 +1,11 @@
 //! Typed AS2 compile API tests (phase 4): script and
-//! class compiles through `flex_compiler::compile_as2`, plus
+//! class compiles through `ash_compiler::compile_as2`, plus
 //! structured-error mapping.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use flex_compiler::{As2Project, compile_as2};
+use ash_compiler::{As2Project, compile_as2};
 
 fn scratch(tag: &str) -> PathBuf {
     static NEXT: AtomicU64 = AtomicU64::new(0);
@@ -77,7 +77,7 @@ fn broken_script_maps_to_structured_diagnostics() {
     assert!(
         records
             .iter()
-            .any(|d| d.severity == flex_compiler::Severity::Error),
+            .any(|d| d.severity == ash_compiler::Severity::Error),
         "expected an Error record: {records:?}"
     );
     assert!(
@@ -95,7 +95,7 @@ fn as2_error_byte_span_renders_pretty_with_snippet() {
     // through, so the pretty reporter (flex-cli-kit) can render
     // the source snippet with a labeled caret — mirroring
     // bin/ashworks's `to_kit_diagnostic` conversion.
-    use flex_cli_kit::{
+    use ash_cli_kit::{
         ByteSpan, Diagnostic as KitDiagnostic, ReportFormat, SpanLabel, render_diagnostic,
     };
 
@@ -117,7 +117,7 @@ fn as2_error_byte_span_renders_pretty_with_snippet() {
         Some((6, 7)),
         "byte span of the `=` token in `var x = ;`"
     );
-    let mut kit = if matches!(record.severity, flex_compiler::Severity::Error) {
+    let mut kit = if matches!(record.severity, ash_compiler::Severity::Error) {
         KitDiagnostic::error(record.message.clone())
     } else {
         KitDiagnostic::warning(record.message.clone())

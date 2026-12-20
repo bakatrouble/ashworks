@@ -25,9 +25,9 @@ mod validate;
 
 use crate::config::{Buffer, ConfigError, peek_values};
 use crate::help::{HELP_SUFFIX, VERSION_LINE};
-use flex_cli_kit::flags::help_keywords;
-use flex_cli_kit::report::Reporter;
-use flex_cli_kit::{ExitCode, Invocation};
+use ash_cli_kit::flags::help_keywords;
+use ash_cli_kit::report::Reporter;
+use ash_cli_kit::{ExitCode, Invocation};
 
 const PROGRAM: &str = "swcdepends";
 

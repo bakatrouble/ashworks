@@ -37,27 +37,24 @@ fn resolve_phases_promote_multinames_to_kinded_dependencies() {
     assert!(unit.resolve_state.types.is_empty());
     assert_eq!(
         unit.resolve_state.inheritance_history,
-        vec![(base.clone(), flex_ids::QName::parse_any("foo.Base"))]
+        vec![(base.clone(), ash_ids::QName::parse_any("foo.Base"))]
     );
     assert_eq!(
         unit.resolve_state.namespace_history,
-        vec![(
-            ns.clone(),
-            flex_ids::QName::parse_any("mx.core.mx_internal")
-        )]
+        vec![(ns.clone(), ash_ids::QName::parse_any("mx.core.mx_internal"))]
     );
     assert_eq!(
         unit.resolve_state.type_history,
-        vec![(widget.clone(), flex_ids::QName::parse_any("foo.Widget"))]
+        vec![(widget.clone(), ash_ids::QName::parse_any("foo.Widget"))]
     );
     // Symbol-table effects: MultiName cache + QName registration.
     assert_eq!(
         symbols.is_multi_name_resolved(&base),
-        Some(flex_ids::QName::parse_any("foo.Base"))
+        Some(ash_ids::QName::parse_any("foo.Base"))
     );
     assert_eq!(
         symbols
-            .find_source_by_qname(&flex_ids::QName::from_parts("foo", "Base"))
+            .find_source_by_qname(&ash_ids::QName::from_parts("foo", "Base"))
             .as_deref(),
         Some("foo/Base.as")
     );
@@ -117,8 +114,8 @@ fn ambiguous_multiname_is_recorded_and_stays_unresolved() {
         unit.resolve_state.ambiguous,
         vec![(
             multi(&["foo", "bar"], "Widget"),
-            flex_ids::QName::parse_any("foo.Widget"),
-            flex_ids::QName::parse_any("bar.Widget")
+            ash_ids::QName::parse_any("foo.Widget"),
+            ash_ids::QName::parse_any("bar.Widget")
         )]
     );
     assert!(dep_kinds(unit, "foo.Widget").is_none());

@@ -4,9 +4,9 @@
 //! shape probed against the reference binary (see
 //!).
 
-use flex_as3::adapters::{AscAdapter, MxmlAdapter};
-use flex_driver::{Driver, NullBenchmark};
-use flex_resolve::{
+use ash_as3::adapters::{AscAdapter, MxmlAdapter};
+use ash_driver::{Driver, NullBenchmark};
+use ash_resolve::{
     CompilationUnit, CompileConfig, CompileError, NoPreLink, Source, SubCompiler, SymbolTable, mime,
 };
 

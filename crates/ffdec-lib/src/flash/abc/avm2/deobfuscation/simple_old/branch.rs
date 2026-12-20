@@ -6,7 +6,7 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use abc_core::structured::{Abc, MethodBody};
+use ash_abc_core::structured::{Abc, MethodBody};
 
 use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;

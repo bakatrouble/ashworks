@@ -1,6 +1,6 @@
 //! Per-case harvested metadata rows for the synthetic golden model.
 
-use flex_mxml::r#gen::{ComponentInfo, PropertyInfo};
+use ash_mxml::r#gen::{ComponentInfo, PropertyInfo};
 
 /// Per-case harvested metadata rows (kept out of `component_info` caps).
 pub(super) fn apply_custom_rows(info: &mut ComponentInfo, qname: &str) {

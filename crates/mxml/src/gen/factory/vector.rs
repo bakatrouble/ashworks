@@ -19,7 +19,7 @@ impl super::super::Codegen<'_> {
         children: &[Node],
         id: Option<String>,
         state_filtered: bool,
-    ) -> Result<genco_as3::Tokens, GenError> {
+    ) -> Result<genco_lang_as3::Tokens, GenError> {
         let elem_ty = super::super::exprs::attr_value(attributes, "type")
             .unwrap_or_else(|| "Object".to_string());
         let elem_short = elem_ty.rsplit('.').next().unwrap_or("Object").to_string();
@@ -38,7 +38,7 @@ impl super::super::Codegen<'_> {
             // (`StatesModel.java:227-231`); see factory/mod.rs.
             self.declare(name, &ty, auto, auto && state_filtered, tag.line)?;
         }
-        let mut values: Vec<genco_as3::Tokens> = Vec::new();
+        let mut values: Vec<genco_lang_as3::Tokens> = Vec::new();
         for fc in super::super::flatten(children) {
             match fc.node {
                 Node::Text(t) if t.trim().is_empty() => {}
@@ -48,7 +48,7 @@ impl super::super::Codegen<'_> {
                 _ => values.push(self.inline_value(fc.node, &fc.chain)?),
             }
         }
-        let mut lines: Vec<genco_as3::Tokens> = Vec::new();
+        let mut lines: Vec<genco_lang_as3::Tokens> = Vec::new();
         let ty_ref = &ty;
         if fixed {
             let len = values.len();

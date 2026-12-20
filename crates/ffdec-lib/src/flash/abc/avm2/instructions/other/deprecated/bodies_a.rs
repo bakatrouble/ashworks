@@ -52,7 +52,7 @@ pub mod coerce_b_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             1
         }
@@ -60,7 +60,7 @@ pub mod coerce_b_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             1
         }
@@ -123,7 +123,7 @@ pub mod coerce_d_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             1
         }
@@ -131,7 +131,7 @@ pub mod coerce_d_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             1
         }
@@ -194,7 +194,7 @@ pub mod coerce_i_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             1
         }
@@ -202,7 +202,7 @@ pub mod coerce_i_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             1
         }
@@ -265,7 +265,7 @@ pub mod coerce_u_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             1
         }
@@ -273,7 +273,7 @@ pub mod coerce_u_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             1
         }

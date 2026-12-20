@@ -311,7 +311,7 @@ impl<'a> InterfaceGen<'a> {
         }
         e.push_tokens(super::genco_render::open_brace(""));
         for import in &self.imports {
-            e.embed_tokens_compile_only(genco_as3::ImportDirectiveItem::tokens(import), 0);
+            e.embed_tokens_compile_only(genco_lang_as3::ImportDirectiveItem::tokens(import), 0);
         }
         e.push_blank();
         let (class_ref, super_ref) = (&class_name, &super_class);
@@ -338,7 +338,7 @@ impl<'a> InterfaceGen<'a> {
             // The reference imports member types without dots verbatim
             // (`import Object;`); dotted ones are already collected.
             if !ty.contains('.') {
-                e.embed_tokens_compile_only(genco_as3::ImportDirectiveItem::tokens(ty), 0);
+                e.embed_tokens_compile_only(genco_lang_as3::ImportDirectiveItem::tokens(ty), 0);
             }
             e.push_tokens(super::genco_render::indented(
                 "\t",
@@ -364,7 +364,7 @@ impl<'a> InterfaceGen<'a> {
         e.push_blank();
         if self.has_script {
             let include_path = format!("{class_name}.mxml:0,0");
-            e.push_tokens(genco_as3::IncludeItem::tokens(&include_path));
+            e.push_tokens(genco_lang_as3::IncludeItem::tokens(&include_path));
             e.push_blank();
         }
         e.push_tokens(super::genco_render::punct_line("", "}}"));

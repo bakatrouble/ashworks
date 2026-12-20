@@ -6,7 +6,7 @@
 //! flex-media equivalence pin).
 
 use crate::xfl::{scratch, write_zip};
-use flex_xfl::XflPackage;
+use ash_xfl::XflPackage;
 
 const DOC: &str = r##"<?xml version="1.0" encoding="utf-8"?>
 <DOMDocument xmlns="http://ns.adobe.com/xfl/2008/">
@@ -32,7 +32,7 @@ const DOC: &str = r##"<?xml version="1.0" encoding="utf-8"?>
  </layers></DOMTimeline></timelines>
 </DOMDocument>"##;
 
-fn parsed_frames(scratch_name: &str) -> Vec<flex_xfl::Frame> {
+fn parsed_frames(scratch_name: &str) -> Vec<ash_xfl::Frame> {
     let dir = scratch(scratch_name);
     let path = write_zip(&dir, &[("DOMDocument.xml", DOC.as_bytes())]);
     let package = XflPackage::open(&path).unwrap();

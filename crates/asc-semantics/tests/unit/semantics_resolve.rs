@@ -1,7 +1,7 @@
 //! Resolver scope/import tests (was `semantics.rs` unit tests, part 1).
 
-use asc_parser::parser::parse;
-use asc_semantics::semantics::{Resolution, Resolver};
+use ash_asc_parser::parser::parse;
+use ash_asc_semantics::semantics::{Resolution, Resolver};
 
 fn resolve_one(src: &str) -> Resolution {
     let program = parse(src).expect("fixture parses");
@@ -320,7 +320,7 @@ fn bare_member_read_uses_class_chain() {
     // `message` binds nowhere, but the enclosing `Custom1` chain reaches
     // the player base `Error` through the member tables — silent, like a
     // `this.` read. A fully-known chain lacking the member still errors.
-    use asc_semantics::typed::{ClassCatalog, ClassView};
+    use ash_asc_semantics::typed::{ClassCatalog, ClassView};
     use std::collections::HashMap;
     struct Tables {
         classes: HashMap<String, ClassView>,

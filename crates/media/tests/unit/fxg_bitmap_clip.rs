@@ -4,7 +4,7 @@
 //! beside the FXG (`parseSource`, `:1494-1518`); one `DefineBits` per
 //! source. Public API only.
 
-use flex_media::fxg::*;
+use ash_media::fxg::*;
 
 /// Encode a solid 2×2 RGBA PNG for the bitmap-fill cases.
 fn png_2x2() -> Vec<u8> {

@@ -1,7 +1,7 @@
 //! The Xerces prolog rejection is carried as a structured `ParseError`
 //! variant, never inferred by matching its rendered message.
 
-use flex_mxml::parser::{ParseError, parse, parse_all};
+use ash_mxml::parser::{ParseError, parse, parse_all};
 
 /// Both entry points emit the dedicated variant, so the compiler core can
 /// select the positioned `1:1` recovery block without a substring match.

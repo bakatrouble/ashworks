@@ -1,6 +1,6 @@
 //! Synthetic tests for the Spark skin manifest and state override rules.
 
-use flex_mxml::{GenOptions, generate, parse};
+use ash_mxml::{GenOptions, generate, parse};
 
 #[test]
 fn state_with_no_overrides_still_initializes_overrides_array() {

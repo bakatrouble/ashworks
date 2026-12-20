@@ -7,11 +7,11 @@
 //! AST-built document units; text units keep per-function flags.
 
 use super::emitter_helpers::ruffle_abc;
-use abc_emit::Emitter;
+use ash_abc_emit::Emitter;
 use swf::avm2::types::MethodFlags;
 
 fn emit(src: &str, programmatic: bool) -> Vec<u8> {
-    let prog = asc_parser::parser::parse(src).expect("fixture must parse");
+    let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
     let mut em = Emitter::new();
     em.set_debug(true);
     em.set_programmatic_generation(programmatic);

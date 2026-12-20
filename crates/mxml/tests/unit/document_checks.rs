@@ -2,7 +2,7 @@
 //! language-namespace conflicts, inline-component shape, `className`
 //! registration, `Definition` names, and external-XML wording.
 
-use flex_mxml::{ParseError, parse, parse_all};
+use ash_mxml::{ParseError, parse, parse_all};
 
 const SPARK: &str = "xmlns:s=\"library://ns.adobe.com/flex/spark\"";
 const FX: &str = "xmlns:fx=\"http://ns.adobe.com/mxml/2009\"";
@@ -114,7 +114,7 @@ fn definition_without_name_rejected() {
 
 #[test]
 fn external_xml_problem_wording() {
-    use flex_mxml::parser::xml_problem;
+    use ash_mxml::parser::xml_problem;
     assert_eq!(
         xml_problem("<root><a x='1'>text</a><!-- c --></root>"),
         None

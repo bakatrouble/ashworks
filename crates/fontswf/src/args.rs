@@ -93,26 +93,26 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
             "u" | "unicode-range" => out.unicode_range = Some(take_value(&mut iter)?),
             "b" | "bold" => {
                 out.bold = Some(match inline {
-                    Some(value) => flex_cli_kit::flags::parse_bool_value("-bold", &value)?,
+                    Some(value) => ash_cli_kit::flags::parse_bool_value("-bold", &value)?,
                     None => true,
                 });
             }
             "i" | "italic" => {
                 out.italic = Some(match inline {
-                    Some(value) => flex_cli_kit::flags::parse_bool_value("-italic", &value)?,
+                    Some(value) => ash_cli_kit::flags::parse_bool_value("-italic", &value)?,
                     None => true,
                 });
             }
             "aaa" | "advanced-anti-aliasing" => {
                 out.advanced_anti_aliasing = Some(match inline {
-                    Some(value) => flex_cli_kit::flags::parse_bool_value("-aaa", &value)?,
+                    Some(value) => ash_cli_kit::flags::parse_bool_value("-aaa", &value)?,
                     None => match iter.peek().map(|next| next.as_str()) {
                         Some(next)
                             if next.eq_ignore_ascii_case("true")
                                 || next.eq_ignore_ascii_case("false") =>
                         {
                             let value = iter.next().cloned().unwrap_or_default();
-                            flex_cli_kit::flags::parse_bool_value("-aaa", &value)?
+                            ash_cli_kit::flags::parse_bool_value("-aaa", &value)?
                         }
                         _ => true,
                     },

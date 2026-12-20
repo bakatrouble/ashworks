@@ -310,8 +310,8 @@ pub fn compare_swf(ours: &[u8], blessed: &[u8]) -> SwfParity {
         };
     }
     let (o_tags, b_tags) = (o_movie.tags, b_movie.tags);
-    let o_names: Vec<String> = o_tags.iter().map(flex_swf::roundtrip::tag_name).collect();
-    let b_names: Vec<String> = b_tags.iter().map(flex_swf::roundtrip::tag_name).collect();
+    let o_names: Vec<String> = o_tags.iter().map(ash_swf::roundtrip::tag_name).collect();
+    let b_names: Vec<String> = b_tags.iter().map(ash_swf::roundtrip::tag_name).collect();
     if o_names != b_names {
         // A5: a pure permutation inside maximal Define* runs (with
         // equal id-free payload multisets) masks; anything else in

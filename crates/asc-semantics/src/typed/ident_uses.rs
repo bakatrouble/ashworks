@@ -20,7 +20,7 @@
 //! facts yet. The dual-run tests compare them against the
 //! emitter's own receiver lookups over the fabricated corpus.
 
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 use serde::Serialize;
 use std::collections::HashMap;
 
@@ -52,17 +52,17 @@ pub struct IdentUse {
     /// Source path passed to `add_source`.
     pub file: String,
     /// The `Ident` expression's node id (per file).
-    pub id: asc_parser::NodeId,
+    pub id: ash_asc_parser::NodeId,
     /// The identifier name.
     pub name: String,
     /// Declaring node (binding, parameter, catch parameter or
     /// member declaration) when resolved.
-    pub binding: Option<asc_parser::NodeId>,
+    pub binding: Option<ash_asc_parser::NodeId>,
     /// Declared type in effect; `None` = `*`/unannotated or no
     /// binding (declared-only: assignments never narrow).
     pub declared: Option<A::TypeRef>,
     pub site: IdentSite,
-    pub span: asc_parser::lexer::Span,
+    pub span: ash_asc_parser::lexer::Span,
 }
 
 impl Resolver {

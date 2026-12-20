@@ -12,9 +12,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Barrier;
 use std::time::{Duration, SystemTime};
 
-use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
-use flex_driver::{CachePrunePolicy, Driver, NullBenchmark, PersistentCache, SwcAdapter};
-use flex_resolve::{
+use ash_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use ash_driver::{CachePrunePolicy, Driver, NullBenchmark, PersistentCache, SwcAdapter};
+use ash_resolve::{
     CompilationUnit, CompileConfig, NoPreLink, Source, SourcePath, SubCompiler, SymbolTable, mime,
 };
 

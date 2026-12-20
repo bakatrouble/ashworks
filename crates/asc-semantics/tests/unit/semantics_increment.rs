@@ -5,8 +5,8 @@
 //! have no GET slot, so reads/calls/increments report the
 //! possibly-undefined load-side errors instead.
 
-use asc_parser::parser::parse;
-use asc_semantics::semantics::{Resolution, Resolver};
+use ash_asc_parser::parser::parse;
+use ash_asc_semantics::semantics::{Resolution, Resolver};
 
 fn resolve_one(src: &str) -> Resolution {
     let program = parse(src).expect("fixture parses");

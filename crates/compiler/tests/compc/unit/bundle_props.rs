@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use flex_compiler::compc::library::bundle_props;
+use ash_compiler::compc::library::bundle_props;
 
 fn validate(text: &str) -> bundle_props::Directives {
     bundle_props::validate_directives(text, "bundles/en_US/controls.properties", Path::new("."))
@@ -109,10 +109,10 @@ fn embed_sources_are_harvested_in_file_order() {
 fn resolvable_embed_assets_archive_into_swc() {
     use std::io::Read as _;
 
-    use flex_compiler::compc::args::CompcArgs;
-    use flex_compiler::compc::config::Config;
-    use flex_compiler::compc::library;
-    use flex_compiler::compc::roots::{RootSource, Roots};
+    use ash_compiler::compc::args::CompcArgs;
+    use ash_compiler::compc::config::Config;
+    use ash_compiler::compc::library;
+    use ash_compiler::compc::roots::{RootSource, Roots};
 
     let dir = std::env::temp_dir().join(format!("compc-bundle-embed-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);

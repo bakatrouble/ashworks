@@ -12,7 +12,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex};
 
-use flex_media::{
+use ash_media::{
     FontDatabase, SymbolSource, define_sound_data, extract_symbol_tags, fxg_to_swf_with_images,
     load_system_font_database, probe_mp3, svg_to_swf_with_fonts, svg_to_swf_with_fonts_db,
     transcode_jpeg, transcode_pbj,

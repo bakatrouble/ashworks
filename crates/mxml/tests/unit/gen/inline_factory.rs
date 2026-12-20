@@ -14,8 +14,8 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use flex_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};
-use flex_mxml::{GenOptions, generate, parse};
+use ash_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};
+use ash_mxml::{GenOptions, generate, parse};
 
 const SRC: &str = "<mx:VBox xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
     xmlns:s=\"library://ns.adobe.com/flex/spark\" xmlns:mx=\"library://ns.adobe.com/flex/mx\">\

@@ -30,7 +30,7 @@
 //! `FlexLoggerAdapter` level routing — recorded in
 //! .
 
-use flex_media::fxg::{FlexResourceResolver, fxg_to_swf_with_images, transcode_fxg, validate_fxg};
+use ash_media::fxg::{FlexResourceResolver, fxg_to_swf_with_images, transcode_fxg, validate_fxg};
 
 const NS: &str = "http://ns.adobe.com/fxg/2008";
 
@@ -280,7 +280,7 @@ fn bitmap_fill_v1_repeat_defaults_to_tiling() {
         sprite
             .shapes
             .iter()
-            .filter(|s| s.mapping == flex_media::fxg::FxgMapping::Shape)
+            .filter(|s| s.mapping == ash_media::fxg::FxgMapping::Shape)
             .count(),
         1
     );

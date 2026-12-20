@@ -11,10 +11,10 @@ use super::util::{
     off_strict_silent, position_trailer, printed_ty, starts_uppercase, type_short_span,
     unresolved_code,
 };
-use asc_parser::NodeId;
-use asc_parser::ast::{Expr, ExprKind, FunctionDef, Stmt, StmtKind};
-use asc_parser::diag::AscCode;
-use asc_parser::lexer::Span;
+use ash_asc_parser::NodeId;
+use ash_asc_parser::ast::{Expr, ExprKind, FunctionDef, Stmt, StmtKind};
+use ash_asc_parser::diag::AscCode;
+use ash_asc_parser::lexer::Span;
 
 impl Resolver {
     /// One `Warning: Duplicate variable definition.` at `span`.
@@ -37,7 +37,7 @@ impl Resolver {
         &mut self,
         file: usize,
         scope: ScopeId,
-        name: flex_ids::Symbol,
+        name: ash_ids::Symbol,
         span: Span,
         decl_node: NodeId,
     ) {
@@ -201,7 +201,7 @@ impl Resolver {
 /// Effective member namespace: the user-namespace qualifier attr when
 /// present (`ruffle` in `ruffle function method()`), else the default
 /// (public) namespace. Keyword attrs never count as namespaces.
-fn member_namespace(attrs: &asc_parser::ast::Attrs) -> &str {
+fn member_namespace(attrs: &ash_asc_parser::ast::Attrs) -> &str {
     attrs
         .words()
         .find(|a| {

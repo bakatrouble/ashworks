@@ -3,12 +3,12 @@
 //! spelling/semantics as `mxmlc`; see
 //!) and `--diagnostics-output` as
 //! `Option<String>`. The shared `--diagnostics-format` field
-//! lives in `flex_config::defs::Diagnostics`; `-output` stays
+//! lives in `ash_config::defs::Diagnostics`; `-output` stays
 //! per-consumer because `mxmlc`'s `Option<PathBuf>` rejects an
 //! empty value while `Option<String>` accepts it (a
 //! probe evidence, pinned in `config_parse`).
 
-use flex_config_derive::FlexConfig;
+use ash_config_derive::FlexConfig;
 
 /// Check mode and the structured-diagnostics destination.
 #[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]

@@ -97,7 +97,7 @@ fn masked_tree(root: &Path, dir: &Path) -> Vec<(String, Vec<u8>)> {
 fn run_modern(args: &[String]) -> (ExitCode, String, String) {
     let mut out = String::new();
     let mut err = String::new();
-    let code = flex_cli::flex::run(args, &mut out, &mut err);
+    let code = ashworks::flex::run(args, &mut out, &mut err);
     (code, out, err)
 }
 
@@ -122,7 +122,7 @@ fn asc_compare(tag: &str, text: &str, legacy_prefix: &[&str], modern_suffix: &[&
     legacy_args.push(file_legacy.display().to_string());
     let mut out_legacy = String::new();
     let mut err_legacy = String::new();
-    let code_legacy = flex_sdk_cli::asc::run(&legacy_args, &mut out_legacy, &mut err_legacy);
+    let code_legacy = ashworks_compat::asc::run(&legacy_args, &mut out_legacy, &mut err_legacy);
 
     let mut modern_args = vec!["asc".to_string(), file_modern.display().to_string()];
     modern_args.extend(modern_suffix.iter().map(|s| (*s).to_string()));
@@ -193,7 +193,7 @@ fn parity_asdoc_basic() {
     ];
     let mut out_legacy = String::new();
     let mut err_legacy = String::new();
-    let code_legacy = flex_sdk_cli::asdoc::run(&legacy_args, &mut out_legacy, &mut err_legacy);
+    let code_legacy = ashworks_compat::asdoc::run(&legacy_args, &mut out_legacy, &mut err_legacy);
 
     let (code_modern, out_modern, err_modern) = run_modern(&[
         "doc".to_string(),
@@ -237,7 +237,8 @@ fn fdb_compare(tag: &str, modern_args: &[&str], script: &[&str]) {
         .into_iter();
     let mut out_legacy = String::new();
     let mut err_legacy = String::new();
-    let code_legacy = flex_sdk_cli::fdb::run(&[], &mut input_l, &mut out_legacy, &mut err_legacy);
+    let code_legacy =
+        ashworks_compat::fdb::run(&[], &mut input_l, &mut out_legacy, &mut err_legacy);
 
     let mut input_m = script
         .iter()
@@ -248,7 +249,7 @@ fn fdb_compare(tag: &str, modern_args: &[&str], script: &[&str]) {
     let mut err_modern = String::new();
     let owned: Vec<String> = modern_args.iter().map(|s| (*s).to_string()).collect();
     let code_modern =
-        flex_cli::flex::run_with_stdin(&owned, &mut input_m, &mut out_modern, &mut err_modern);
+        ashworks::flex::run_with_stdin(&owned, &mut input_m, &mut out_modern, &mut err_modern);
 
     assert_eq!(exit_n(code_modern), exit_n(code_legacy), "{tag}");
     assert_eq!(out_modern, out_legacy, "{tag} stdout");
@@ -270,9 +271,9 @@ fn run_legacy_copylocale(sdk: &Path, src: &str, dst: &str) -> (i32, String, Stri
         vec![std::ffi::OsString::from(src), std::ffi::OsString::from(dst)];
     let mut out: Vec<u8> = Vec::new();
     let mut err: Vec<u8> = Vec::new();
-    let env = flex_cli_kit::Env::default().with_var("FLEX_HOME", sdk.as_os_str());
-    let mut inv = flex_cli_kit::Invocation::with_env(args, &mut out, &mut err, env);
-    let code = flex_sdk_cli::copylocale::run(&mut inv).as_i32();
+    let env = ash_cli_kit::Env::default().with_var("FLEX_HOME", sdk.as_os_str());
+    let mut inv = ash_cli_kit::Invocation::with_env(args, &mut out, &mut err, env);
+    let code = ashworks_compat::copylocale::run(&mut inv).as_i32();
     (
         code,
         String::from_utf8(out).expect("utf8"),

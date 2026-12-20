@@ -1,18 +1,18 @@
 //! Resolver run over the generated program against the catalog.
 
 use super::provable_families;
-use flex_resolve::Source;
+use ash_resolve::Source;
 
 pub(super) fn run_generated_resolver(
     source: &Source,
-    program: &asc_parser::ast::Program,
-    symbols: &flex_resolve::SymbolTable,
-    abc: &flex_resolve::resolve::AbcCache,
+    program: &ash_asc_parser::ast::Program,
+    symbols: &ash_resolve::SymbolTable,
+    abc: &ash_resolve::resolve::AbcCache,
     strict: bool,
     strip_trace: bool,
-    source_path: Option<&flex_resolve::SourcePath>,
+    source_path: Option<&ash_resolve::SourcePath>,
 ) -> (
-    asc_semantics::semantics::Resolution,
+    ash_asc_semantics::semantics::Resolution,
     bool,
     std::collections::HashSet<String>,
 ) {
@@ -27,7 +27,7 @@ pub(super) fn run_generated_resolver(
     } else {
         program
     };
-    let mut resolver = asc_semantics::semantics::Resolver::new();
+    let mut resolver = ash_asc_semantics::semantics::Resolver::new();
     resolver.set_strict(strict);
     // Generated classes wildcard-import the player/framework packages;
     // the reference ASC resolves those against the real package
@@ -51,8 +51,8 @@ pub(super) fn run_generated_resolver(
     let thin = !has_swc_seeds;
     let catalog_symbols = augmented.as_ref().unwrap_or(symbols);
     let catalog =
-        flex_resolve::resolve::SymbolCatalog::with_source_path(catalog_symbols, source_path);
-    let tables = flex_resolve::resolve::AbcMemberTables::new(catalog_symbols.snapshot_arc(), abc);
+        ash_resolve::resolve::SymbolCatalog::with_source_path(catalog_symbols, source_path);
+    let tables = ash_resolve::resolve::AbcMemberTables::new(catalog_symbols.snapshot_arc(), abc);
     let resolution = resolver.finish_with_catalog(Some(&catalog), Some(&tables));
     (resolution, thin, provable_families(symbols))
 }

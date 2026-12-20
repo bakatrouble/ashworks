@@ -16,15 +16,15 @@
 //! byte-slice inputs never perform; recorded in
 //! .
 
-use flex_media::EmbedContext;
-use flex_media::transcoder::TranscoderKind;
-use flex_media::{EmbedRequest, EmbedTranscodeError, transcode_embed};
+use ash_media::EmbedContext;
+use ash_media::transcoder::TranscoderKind;
+use ash_media::{EmbedRequest, EmbedTranscodeError, transcode_embed};
 use std::collections::HashMap;
 
 fn run(
     req: &EmbedRequest,
     files: &HashMap<String, Vec<u8>>,
-) -> Result<flex_media::DispatchOutcome, EmbedTranscodeError> {
+) -> Result<ash_media::DispatchOutcome, EmbedTranscodeError> {
     let resolve = |path: &str| files.get(path).cloned();
     let find = |_: &str| false;
     let context = EmbedContext {

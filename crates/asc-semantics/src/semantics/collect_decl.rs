@@ -5,8 +5,8 @@ use super::core::{Resolver, Use, UseKind};
 use super::import_use::ImportUse;
 use super::symbols::{BindingKind, PackageSymbols, ScopeId, ScopeKind, WildcardImport};
 use super::util::{is_external_path, qualify};
-use asc_parser::ast::{Import, ImportPath, Package, PackageItem, StmtKind, TypeRef};
-use asc_parser::lexer::Span;
+use ash_asc_parser::ast::{Import, ImportPath, Package, PackageItem, StmtKind, TypeRef};
+use ash_asc_parser::lexer::Span;
 
 impl CollectVisitor<'_> {
     // ---------- collection ----------
@@ -143,11 +143,11 @@ impl Resolver {
         &mut self,
         file: usize,
         scope: ScopeId,
-        attrs: &asc_parser::ast::Attrs,
+        attrs: &ash_asc_parser::ast::Attrs,
         span: Span,
     ) {
         for attr in attrs.words() {
-            if asc_parser::ast::Modifiers::is_core_keyword(attr) {
+            if ash_asc_parser::ast::Modifiers::is_core_keyword(attr) {
                 continue;
             }
             self.uses.push(Use {

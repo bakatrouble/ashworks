@@ -2,10 +2,10 @@
 //! in entry order — first-super-wins member tables, locations
 //! in entry order, lowest-index error wins.
 
-use flex_asdoc::swcinput::{LoadedSwc, SwcLoadError, merge_loaded};
+use ash_asdoc::swcinput::{LoadedSwc, SwcLoadError, merge_loaded};
 
 fn loaded(name: &str, sup: Option<&str>) -> LoadedSwc {
-    let mut tables = flex_swc::LibraryMemberTables::default();
+    let mut tables = ash_swc::LibraryMemberTables::default();
     if let Some(sup) = sup {
         tables.supers.insert("p.C".to_string(), sup.to_string());
     }

@@ -70,11 +70,11 @@ fn vector_scope_set_appends_vec_last() {
 #[test]
 fn vector_literal_constructs_with_length_and_stores_elements() {
     use swf::avm2::types::Op as Instruction;
-    let prog = asc_parser::parser::parse(
+    let prog = ash_asc_parser::parser::parse(
         "package {\npublic class T {\npublic function run():Vector.<int> { return new <int>[1, 2, 3]; }\npublic function T() {}\n}\n}\n",
     )
     .expect("fixture must parse");
-    let mut em = abc_emit::Emitter::new();
+    let mut em = ash_abc_emit::Emitter::new();
     em.set_debug(true);
     em.emit_program(&prog).expect("fixture must emit");
     let bytes = em.finish();
@@ -139,8 +139,8 @@ fn mn_kind_dotted(
 /// Ops of method `T/run` in a one-class fixture.
 fn run_ops(src: &str) -> (swf::avm2::types::AbcFile, Vec<swf::avm2::types::Op>) {
     use swf::avm2::types::Op as Instruction;
-    let prog = asc_parser::parser::parse(src).expect("fixture must parse");
-    let mut em = abc_emit::Emitter::new();
+    let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
+    let mut em = ash_abc_emit::Emitter::new();
     em.set_debug(true);
     em.emit_program(&prog).expect("fixture must emit");
     let file = ruffle_abc(&em.finish());

@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 /// Java builds one `SwcGroup` from the whole `library-path` array
 /// (`CompilerSwcContext.java:89-94`); the owning SWC's name never enters
 /// that decision.
-pub fn load_locale_dir_flat(libpath: &mut flex_resolve::SwcLibpath, dir: &Path) -> usize {
+pub fn load_locale_dir_flat(libpath: &mut ash_resolve::SwcLibpath, dir: &Path) -> usize {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return 0;
     };
@@ -32,7 +32,7 @@ pub fn load_locale_dir_flat(libpath: &mut flex_resolve::SwcLibpath, dir: &Path) 
 /// `{locale}` expansion). Returns the SWC count loaded. Missing locale dirs
 /// are not fatal (hermetic runs).
 pub fn load_locale_swcs(
-    libpath: &mut flex_resolve::SwcLibpath,
+    libpath: &mut ash_resolve::SwcLibpath,
     flexlib: &str,
     locales: &[String],
 ) -> usize {
@@ -54,9 +54,9 @@ pub fn load_locale_swcs(
 /// entry (`SwcGroup.java:244-248`; strict `>`, so ties keep the first load).
 /// Neither rule looks at the owning SWC's file name.
 pub fn locale_bundle_sources(
-    libpath: &flex_resolve::SwcLibpath,
+    libpath: &ash_resolve::SwcLibpath,
     locales: &[String],
-) -> Vec<flex_resolve::Source> {
+) -> Vec<ash_resolve::Source> {
     // key -> (catalog modtime, text)
     let mut by_key: BTreeMap<String, (i64, String)> = BTreeMap::new();
     for location in libpath.locations() {
@@ -104,7 +104,7 @@ pub fn locale_bundle_sources(
     by_key
         .into_iter()
         .map(|(key, (_, text))| {
-            flex_resolve::Source::inline(key, flex_resolve::mime::PROPERTIES, text)
+            ash_resolve::Source::inline(key, ash_resolve::mime::PROPERTIES, text)
         })
         .collect()
 }

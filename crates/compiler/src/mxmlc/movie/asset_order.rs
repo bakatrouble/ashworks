@@ -6,7 +6,7 @@
 //! `MovieEncoder` then defines (`MovieEncoder.java:139-143`).
 //! [`super::assets::stage_movie_assets`] therefore stable-sorts the
 //! staged assets by owning frame, then by owning-unit position in
-//! the recorded-order walk ([`flex_linker::emission_order`]).
+//! the recorded-order walk ([`ash_linker::emission_order`]).
 //! Define/export order is not runtime-observable (ids bind, the
 //! comparator masks define runs and `SymbolClass` entries), so
 //! the recorded walk replaces the reference's Java-bucket order.
@@ -23,19 +23,19 @@ use super::frame_claims::frame_seeds;
 /// QName fold), else the first framework script defining it.
 fn def_owner(
     class_name: &str,
-    units: &[flex_linker::LinkUnit],
-    framework: &[flex_linker::FrameworkScript],
-) -> Option<flex_linker::EmitNode> {
+    units: &[ash_linker::LinkUnit],
+    framework: &[ash_linker::FrameworkScript],
+) -> Option<ash_linker::EmitNode> {
     let dotted = class_name.replace(':', ".");
     let matches = |def: &String| def.as_str() == class_name || def.replace(':', ".") == dotted;
     for (index, unit) in units.iter().enumerate() {
         if unit.definitions.iter().any(&matches) {
-            return Some(flex_linker::EmitNode::Unit(index));
+            return Some(ash_linker::EmitNode::Unit(index));
         }
     }
     for (index, script) in framework.iter().enumerate() {
         if script.defs.iter().any(&matches) {
-            return Some(flex_linker::EmitNode::Framework(index));
+            return Some(ash_linker::EmitNode::Framework(index));
         }
     }
     None
@@ -46,10 +46,10 @@ fn def_owner(
 /// the per-frame partitioning (`AssetFrame`) is preserved exactly;
 /// unknown owners sort last, keeping staged order among themselves.
 pub(crate) fn sort_staged_assets_by_walker(
-    assets: &mut [(flex_linker::EmbedAsset, AssetFrame)],
-    units: &[flex_linker::LinkUnit],
-    framework: &[flex_linker::FrameworkScript],
-    bootstrap: &flex_linker::FlexBootstrap,
+    assets: &mut [(ash_linker::EmbedAsset, AssetFrame)],
+    units: &[ash_linker::LinkUnit],
+    framework: &[ash_linker::FrameworkScript],
+    bootstrap: &ash_linker::FlexBootstrap,
     loader_scripts: &[usize],
     loader_units: &[usize],
 ) {
@@ -61,8 +61,8 @@ pub(crate) fn sort_staged_assets_by_walker(
         loader_units,
     );
     let (loader_order, app_order) =
-        flex_linker::emission_order(units, framework, &loader_seeds, &app_seeds);
-    let mut positions: HashMap<flex_linker::EmitNode, usize> = HashMap::new();
+        ash_linker::emission_order(units, framework, &loader_seeds, &app_seeds);
+    let mut positions: HashMap<ash_linker::EmitNode, usize> = HashMap::new();
     for (at, node) in loader_order.iter().chain(&app_order).enumerate() {
         positions.entry(*node).or_insert(at);
     }

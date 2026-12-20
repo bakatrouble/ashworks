@@ -4,9 +4,9 @@
 //! modern subcommand's `--help`, or listed in an explicit
 //! `UNREPRESENTED_*` table (never silently dropped). Legacy
 //! tables are read from the libraries themselves where they
-//! publish them (`flex_digest::config::VARS`,
-//! `flex_fontswf::help::OPTION_ROWS`,
-//! `flex_swc_deps::config::SCHEMA` account in
+//! publish them (`ash_digest::config::VARS`,
+//! `ash_fontswf::help::OPTION_ROWS`,
+//! `ash_swc_deps::config::SCHEMA` account in
 //! `deps_locale_parity`); the `asc`/`asdoc`/`fdb` legacy lists
 //! are the reference help/grammar spellings restated from
 //! `flex-sdk-cli`'s adapters.
@@ -105,7 +105,7 @@ fn asc_help_covers_legacy_switches() {
 #[test]
 fn digest_help_covers_legacy_vars() {
     let help = help_of("digest");
-    for var in flex_digest::config::VARS {
+    for var in ash_digest::config::VARS {
         let needle = match var.name {
             "digest.rsl-file" => "RSL-FILE",
             "digest.swc-path" => "--swc-path",
@@ -124,7 +124,7 @@ fn digest_help_covers_legacy_vars() {
 #[test]
 fn font_help_covers_legacy_rows() {
     let help = help_of("font");
-    for row in flex_fontswf::help::OPTION_ROWS {
+    for row in ash_fontswf::help::OPTION_ROWS {
         let needle = match row.spec {
             "-a, -alias" => "--alias",
             "-b, -bold" => "--bold",

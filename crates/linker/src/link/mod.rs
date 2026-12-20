@@ -17,7 +17,7 @@
 //! - `FlexMovie.prelink` multi-frame / `DependencyWalker` full dep kinds
 //!   (`inheritance/signature/namespace/expression`) → gap: only
 //!   `inherits` edges are topo-sorted; `references` are only checked for
-//!   defined-ness (unit defs or [`flex_swc::SwcGroup`], first-SWC-wins).
+//!   defined-ness (unit defs or [`ash_swc::SwcGroup`], first-SWC-wins).
 //! - `flex2.tools.PreLink` (FlexInit/SystemManager gen) and `PostLink`
 //!   (optimizer/version stamps/RSL/FRM wiring/font snapshot) → [`PostLink`]
 //!   hook, [`NoopPostLink`] by default; real passes are gaps.

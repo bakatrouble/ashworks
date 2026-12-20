@@ -8,7 +8,7 @@
 //! parse — mirroring the SAX validator attr loop. Root `Graphic`
 //! has no such check (its `rotation` is an unsupported attribute).
 
-use flex_media::fxg::{fxg_to_swf, validate_fxg};
+use ash_media::fxg::{fxg_to_swf, validate_fxg};
 
 const NS: &str = "http://ns.adobe.com/fxg/2008";
 const GRIDROT: &str = "A Group that defines scale grid cannot specify rotation attribute.";

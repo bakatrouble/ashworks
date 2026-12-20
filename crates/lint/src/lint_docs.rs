@@ -25,15 +25,15 @@ use crate::lint::RuleId;
 use crate::lint_ast::AstLinter;
 use crate::lint_checks::push_diag;
 use crate::lint_comments::CommentInfo;
-use asc_parser::lexer::{Span, Token, TokenKind};
+use ash_asc_parser::lexer::{Span, Token, TokenKind};
 
 impl AstLinter<'_> {
     /// `missing-asdoc` for one declaration whose keyword
     /// starts at `kw_offset` (its `def.span` start) and whose
     /// node span is `node_span`. Gated on an explicit
     /// `public` attribute, as Royale's `hasNamespace("public")`.
-    pub(crate) fn check_asdoc(&mut self, attrs: &asc_parser::ast::Attrs, node_span: Span) {
-        if !attrs.has_modifier(asc_parser::ast::Modifiers::PUBLIC) {
+    pub(crate) fn check_asdoc(&mut self, attrs: &ash_asc_parser::ast::Attrs, node_span: Span) {
+        if !attrs.has_modifier(ash_asc_parser::ast::Modifiers::PUBLIC) {
             return;
         }
         match attached_comment(&self.comments, self.toks, node_span.offset) {

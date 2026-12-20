@@ -3,13 +3,13 @@
 
 use super::super::Result;
 use super::super::frame::{Frame, LogicalTy};
-use abc_core::op::{
+use ash_abc_core::op::{
     OP_ADD, OP_BITAND, OP_BITOR, OP_BITXOR, OP_COERCE_A, OP_CONVERT_B, OP_DIVIDE, OP_DUP,
     OP_EQUALS, OP_GREATEREQUALS, OP_GREATERTHAN, OP_IFFALSE, OP_IFTRUE, OP_IN, OP_LESSEQUALS,
     OP_LESSTHAN, OP_LSHIFT, OP_MODULO, OP_MULTIPLY, OP_NOT, OP_POP, OP_RSHIFT, OP_STRICTEQUALS,
     OP_SUBTRACT, OP_URSHIFT,
 };
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 impl super::super::Emitter<'_> {
     /// Whether an `&&`/`||` operand already yields `Boolean`, so the

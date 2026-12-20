@@ -6,7 +6,7 @@
 
 use crate::diagnostics::Anchored;
 use crate::documents::Document;
-use flex_driver::structdiag::{DiagnosticRecord, Severity};
+use ash_driver::structdiag::{DiagnosticRecord, Severity};
 
 /// AS2-only surface markers: documents containing these are
 /// diagnosed through the `flex-as2` frontend instead of the AS3
@@ -31,10 +31,10 @@ pub(crate) fn looks_like_as2(text: &str) -> bool {
 /// AS2 parse diagnostics via `flex-as2` (syntax level only;
 /// whole-program resolve needs the on-disk source set, which
 /// the LSP document store does not provide — see the module
-/// docs in `flex_as2`).
+/// docs in `ash_as2`).
 pub(crate) fn as2_records(doc: &Document) -> Vec<Anchored> {
-    let bom_adjust = doc.text.len() - flex_as2::lexer::strip_bom(&doc.text).len();
-    match flex_as2::parse_document(&doc.text, flex_as2::FileId::new(0), Some(doc.path.clone())) {
+    let bom_adjust = doc.text.len() - ash_as2::lexer::strip_bom(&doc.text).len();
+    match ash_as2::parse_document(&doc.text, ash_as2::FileId::new(0), Some(doc.path.clone())) {
         Ok(_) => Vec::new(),
         Err(diags) => diags
             .into_iter()
@@ -44,8 +44,8 @@ pub(crate) fn as2_records(doc: &Document) -> Vec<Anchored> {
                     line: d.line,
                     column: d.column,
                     severity: match d.severity {
-                        flex_as2::Severity::Error => Severity::Error,
-                        flex_as2::Severity::Warning => Severity::Warning,
+                        ash_as2::Severity::Error => Severity::Error,
+                        ash_as2::Severity::Warning => Severity::Warning,
                     },
                     message: d.message.clone(),
                     code: d.code.clone(),

@@ -114,7 +114,7 @@ pub(crate) struct ParsePending {
     pub(crate) payload: Option<ParsedPayload>,
     /// Entry census snapshot for seeding adapters;
     /// `None` for adapters whose `parse1` never defines.
-    pub(crate) pre_definitions: Option<HashMap<flex_ids::QName, flex_ids::Symbol>>,
+    pub(crate) pre_definitions: Option<HashMap<ash_ids::QName, ash_ids::Symbol>>,
 }
 
 impl PersistentCache {

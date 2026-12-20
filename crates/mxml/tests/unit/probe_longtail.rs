@@ -13,7 +13,7 @@
 //! first request child is taken (`RequestChildNodeHandler`
 //! `requestCount` gate, `:141-161`).
 
-use flex_mxml::{GenOptions, generate, parse};
+use ash_mxml::{GenOptions, generate, parse};
 
 const MX: &str = "xmlns:mx=\"library://ns.adobe.com/flex/mx\"";
 const FX: &str = "xmlns:fx=\"http://ns.adobe.com/mxml/2009\"";

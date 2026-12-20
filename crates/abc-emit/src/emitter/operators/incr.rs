@@ -14,12 +14,12 @@ pub(super) enum IncrResultKind {
 
 use super::super::Result;
 use super::super::frame::Frame;
-use abc_core::op::{
+use ash_abc_core::op::{
     OP_CONVERT_D, OP_CONVERT_I, OP_DECREMENT, OP_DECREMENT_I, OP_DUP, OP_FINDPROPSTRICT,
     OP_GETPROPERTY, OP_GETSCOPEOBJECT, OP_GETSLOT, OP_INCREMENT, OP_INCREMENT_I, OP_KILL,
     OP_SETPROPERTY, OP_SETSLOT, OP_SWAP,
 };
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 impl super::super::Emitter<'_> {
     /// Whether `e` is an `int` local (register): typed increments use

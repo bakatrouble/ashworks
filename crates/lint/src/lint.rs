@@ -22,7 +22,7 @@
 
 use crate::lint_suppress::Suppressions;
 use crate::{lint_ast, lint_tokens};
-use asc_parser::parser::parse;
+use ash_asc_parser::parser::parse;
 use std::collections::BTreeSet;
 
 /// One linter rule. The names are Royale's `aslint` option names.
@@ -257,7 +257,7 @@ impl Diagnostic {
         )
     }
 
-    pub(crate) fn at(rule: RuleId, span: asc_parser::lexer::Span, message: String) -> Self {
+    pub(crate) fn at(rule: RuleId, span: ash_asc_parser::lexer::Span, message: String) -> Self {
         Self {
             rule: Some(rule),
             offset: span.offset,
@@ -286,7 +286,7 @@ pub struct ParseFailure {
 }
 
 impl ParseFailure {
-    fn from_parse(err: asc_parser::parser::ParseError) -> Self {
+    fn from_parse(err: ash_asc_parser::parser::ParseError) -> Self {
         Self {
             offset: err.offset,
             line: err.line,
@@ -295,7 +295,7 @@ impl ParseFailure {
         }
     }
 
-    fn from_lex(err: asc_parser::lexer::LexError) -> Self {
+    fn from_lex(err: ash_asc_parser::lexer::LexError) -> Self {
         Self {
             offset: err.offset,
             line: err.line,
@@ -337,7 +337,7 @@ pub fn lint_source(src: &str, opts: &LintOptions) -> Result<Vec<Diagnostic>, Par
         Err(_) if opts.ignore_parsing_problems => return Ok(Vec::new()),
         Err(err) => return Err(ParseFailure::from_parse(err)),
     };
-    let toks = match asc_parser::lexer::tokenize(src) {
+    let toks = match ash_asc_parser::lexer::tokenize(src) {
         Ok(toks) => toks,
         Err(_) if opts.ignore_parsing_problems => return Ok(Vec::new()),
         Err(err) => return Err(ParseFailure::from_lex(err)),

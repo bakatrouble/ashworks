@@ -3,7 +3,7 @@
 
 use std::rc::Rc;
 
-use abc_core::structured::Trait;
+use ash_abc_core::structured::Trait;
 
 use crate::graph::graph_part::GraphPartRef;
 

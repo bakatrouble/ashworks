@@ -44,7 +44,7 @@ impl Codegen<'_> {
         }
         e.push_tokens(super::super::super::genco_render::indented(
             "        ",
-            genco_as3::CommentItem::tokens("layer initializers"),
+            genco_lang_as3::CommentItem::tokens("layer initializers"),
         ));
         for (line, mxml_line) in &self.layers.init_lines {
             // Layer initializer calls flush the DesignLayer
@@ -56,7 +56,7 @@ impl Codegen<'_> {
         e.push_tokens(super::super::super::genco_render::raw("       "));
         e.push_tokens(super::super::super::genco_render::indented(
             "        ",
-            genco_as3::CommentItem::tokens("properties"),
+            genco_lang_as3::CommentItem::tokens("properties"),
         ));
         for line in &self.body {
             e.push_tokens(indented(INDENT, line.clone()));
@@ -75,7 +75,7 @@ impl Codegen<'_> {
         e.push_blank();
         e.push_tokens(super::super::super::genco_render::indented(
             "        ",
-            genco_as3::CommentItem::tokens("events"),
+            genco_lang_as3::CommentItem::tokens("events"),
         ));
         for line in &self.root_events {
             e.push_tokens(indented(INDENT, line.clone()));

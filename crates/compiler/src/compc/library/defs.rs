@@ -5,7 +5,7 @@
 //! whose output `Swc.buildLibrary` writes as the script's `<def>` set
 //! (`Swc.java:206-212`).
 
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 /// `As3Compiler.isNotPrivate` (`As3Compiler.java:996-1008`): a
 /// definition transfers unless its attribute list carries `private`.

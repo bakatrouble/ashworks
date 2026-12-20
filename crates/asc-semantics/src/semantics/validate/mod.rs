@@ -70,7 +70,7 @@ impl CheckDiagnostic {
     }
 }
 
-use asc_parser::ast::Program;
+use ash_asc_parser::ast::Program;
 
 /// Check sibling `.as` sources: `files` is `(path, text)` in a stable order.
 /// Parse failures are skipped (the driver reports those itself).
@@ -90,7 +90,7 @@ pub fn check_sources_both(
 ) -> (Vec<CheckDiagnostic>, Vec<CheckDiagnostic>) {
     let mut parsed: Vec<(&str, &str, Option<Program>)> = Vec::new();
     for (path, text) in files {
-        let program = asc_parser::parser::parse(text).ok();
+        let program = ash_asc_parser::parser::parse(text).ok();
         parsed.push((path, text, program));
     }
     let mut tables = tables::Tables::default();

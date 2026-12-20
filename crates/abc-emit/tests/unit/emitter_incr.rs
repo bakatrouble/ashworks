@@ -7,13 +7,13 @@
 //! no storage slot type on the getter name).
 
 use super::emitter_helpers::ruffle_abc;
-use abc_core::UnifiedAbc;
-use abc_emit::Emitter;
+use ash_abc_core::UnifiedAbc;
+use ash_abc_emit::Emitter;
 
 /// Debug-format op names of the method body named `method`
 /// (`Main/f` with debug names on).
 fn ops_of(src: &str, method: &str) -> Vec<String> {
-    let prog = asc_parser::parser::parse(src).expect("fixture must parse");
+    let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
     let mut em = Emitter::new();
     em.set_debug(true);
     em.emit_program(&prog).expect("fixture must emit");

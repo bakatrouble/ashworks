@@ -3,7 +3,7 @@
 //! (`Configuration.java:368,393`), file layer sets them, CLI layer
 //! wins in both directions.
 
-use flex_config::{CliOverrides, FlexConfig, Source, TokenContext};
+use ash_config::{CliOverrides, FlexConfig, Source, TokenContext};
 
 fn tokens() -> TokenContext {
     TokenContext::new("/sdk/frameworks", "flex")

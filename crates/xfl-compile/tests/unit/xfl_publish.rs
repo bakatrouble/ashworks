@@ -9,7 +9,7 @@
 //! ABC generation downstream (see `omit_trace` dispositions).
 
 use super::xfl::{frame_with, instance_element, layer_with, timeline_with};
-use flex_xfl::{Matrix2d, MediaItem, MediaKind};
+use ash_xfl::{Matrix2d, MediaItem, MediaKind};
 use std::collections::BTreeMap;
 
 // 2x2 RGBA PNG (same payload as the `xfl_bitmap` suite).
@@ -20,16 +20,16 @@ const PNG_2X2: &[u8] = &[
     96, 130,
 ];
 
-fn flash_props(quality: Option<u8>) -> flex_xfl::PublishFlashProps {
-    flex_xfl::PublishFlashProps {
+fn flash_props(quality: Option<u8>) -> ash_xfl::PublishFlashProps {
+    ash_xfl::PublishFlashProps {
         quality,
         ..Default::default()
     }
 }
 
-fn settings_with(flash: flex_xfl::PublishFlashProps) -> flex_xfl::PublishSettings {
-    flex_xfl::PublishSettings {
-        profiles: vec![flex_xfl::PublishProfile {
+fn settings_with(flash: ash_xfl::PublishFlashProps) -> ash_xfl::PublishSettings {
+    ash_xfl::PublishSettings {
+        profiles: vec![ash_xfl::PublishProfile {
             name: Some("Default".to_string()),
             current: true,
             format: None,
@@ -40,15 +40,15 @@ fn settings_with(flash: flex_xfl::PublishFlashProps) -> flex_xfl::PublishSetting
     }
 }
 
-fn document_with_bitmap() -> flex_xfl::DomDocument {
+fn document_with_bitmap() -> ash_xfl::DomDocument {
     let mut el = instance_element("unused", Matrix2d::default());
-    el.kind = flex_xfl::ElementKind::BitmapInstance;
+    el.kind = ash_xfl::ElementKind::BitmapInstance;
     el.library_item_ref = None;
     el.bitmap_item_ref = Some("img.png".to_string());
     el.name = None;
     el.color = None;
-    flex_xfl::DomDocument {
-        stage: flex_xfl::Stage::default(),
+    ash_xfl::DomDocument {
+        stage: ash_xfl::Stage::default(),
         raw_attrs: BTreeMap::new(),
         folders: vec![],
         media: vec![MediaItem {
@@ -63,17 +63,17 @@ fn document_with_bitmap() -> flex_xfl::DomDocument {
         symbol_includes: vec![],
         timelines: vec![timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(vec![el], 0, None)],
         )])],
     }
 }
 
-fn lower_with(settings: Option<flex_xfl::PublishSettings>) -> Option<Vec<u8>> {
+fn lower_with(settings: Option<ash_xfl::PublishSettings>) -> Option<Vec<u8>> {
     let document = document_with_bitmap();
-    let resolver: flex_xfl_compile::FileResolver<'static> =
+    let resolver: ash_xfl_compile::FileResolver<'static> =
         Box::new(|name| (name == "img.png").then(|| PNG_2X2.to_vec()));
-    let mut lowerer = flex_xfl_compile::Lowerer::new_with_resolver(&[], Some(resolver));
+    let mut lowerer = ash_xfl_compile::Lowerer::new_with_resolver(&[], Some(resolver));
     if let Some(settings) = settings {
         lowerer = lowerer.with_publish_settings(settings);
     }
@@ -86,8 +86,8 @@ fn lower_with(settings: Option<flex_xfl::PublishSettings>) -> Option<Vec<u8>> {
 
 #[test]
 fn publish_quality_is_the_default_jpeg_quality() {
-    let expected65 = flex_media::transcode_jpeg3(PNG_2X2, 65).unwrap().jpeg_data;
-    let expected_default = flex_media::transcode_jpeg3(PNG_2X2, 80).unwrap().jpeg_data;
+    let expected65 = ash_media::transcode_jpeg3(PNG_2X2, 65).unwrap().jpeg_data;
+    let expected_default = ash_media::transcode_jpeg3(PNG_2X2, 80).unwrap().jpeg_data;
     assert_ne!(
         expected65, expected_default,
         "fixture distinguishes qualities"
@@ -113,7 +113,7 @@ fn unownable_publish_settings_gate_the_document() {
         settings_with(flash)
     };
     let mut swf_disabled = settings_with(flash_props(Some(80)));
-    swf_disabled.profiles[0].format = Some(flex_xfl::PublishFormatProps {
+    swf_disabled.profiles[0].format = Some(ash_xfl::PublishFormatProps {
         flash_enabled: Some(false),
         raw: BTreeMap::new(),
     });
@@ -134,11 +134,11 @@ fn unownable_publish_settings_gate_the_document() {
 
 #[test]
 fn publish_header_options_derive_from_profile() {
-    use flex_xfl_compile::PublishHeaderOptions;
+    use ash_xfl_compile::PublishHeaderOptions;
     // No profile / no flash section: config defaults untouched.
-    let empty = flex_xfl::PublishSettings { profiles: vec![] };
+    let empty = ash_xfl::PublishSettings { profiles: vec![] };
     assert_eq!(
-        flex_xfl_compile::publish_header_options(&empty),
+        ash_xfl_compile::publish_header_options(&empty),
         Some(PublishHeaderOptions {
             compress: None,
             lzma: false,
@@ -149,7 +149,7 @@ fn publish_header_options_derive_from_profile() {
     let mut flash = flash_props(Some(80));
     flash.compress_movie = Some(false);
     flash.version = Some(21);
-    let opts = flex_xfl_compile::publish_header_options(&settings_with(flash)).expect("options");
+    let opts = ash_xfl_compile::publish_header_options(&settings_with(flash)).expect("options");
     assert_eq!(opts.compress, Some(false));
     assert!(!opts.lzma);
     assert_eq!(opts.version, Some(21));
@@ -157,7 +157,7 @@ fn publish_header_options_derive_from_profile() {
     let mut flash = flash_props(Some(80));
     flash.compress_movie = Some(true);
     flash.compression_type = Some(true);
-    let opts = flex_xfl_compile::publish_header_options(&settings_with(flash)).expect("options");
+    let opts = ash_xfl_compile::publish_header_options(&settings_with(flash)).expect("options");
     assert_eq!(opts.compress, Some(true));
     assert!(opts.lzma);
 }
@@ -170,11 +170,11 @@ fn document_class_matching_derived_lowers_mismatch_gates() {
     // a root override this lowering cannot honor -> gate.
     let lower_pkg = |document_class: &str| {
         let document = document_with_bitmap();
-        let resolver: flex_xfl_compile::FileResolver<'static> =
+        let resolver: ash_xfl_compile::FileResolver<'static> =
             Box::new(|name| (name == "img.png").then(|| PNG_2X2.to_vec()));
         let mut flash = flash_props(Some(80));
         flash.document_class = Some(document_class.to_string());
-        let lowerer = flex_xfl_compile::Lowerer::new_with_resolver(&[], Some(resolver))
+        let lowerer = ash_xfl_compile::Lowerer::new_with_resolver(&[], Some(resolver))
             .with_document_package("Test_fla".to_string())
             .with_publish_settings(settings_with(flash));
         let mut lowerer = lowerer;
@@ -197,14 +197,14 @@ fn as3_strict_and_optimize_dispositions() {
     let mut strict0 = flash_props(Some(80));
     strict0.as3_strict = Some(false);
     assert_eq!(
-        flex_xfl_compile::publish_as3_strict(&settings_with(strict0)),
+        ash_xfl_compile::publish_as3_strict(&settings_with(strict0)),
         Some(Some(false))
     );
     let mut strict_bad = flash_props(Some(80));
     strict_bad
         .raw
         .insert("AS3Strict".to_string(), "banana".to_string());
-    assert!(flex_xfl_compile::publish_as3_strict(&settings_with(strict_bad)).is_none());
+    assert!(ash_xfl_compile::publish_as3_strict(&settings_with(strict_bad)).is_none());
     // AS3Optimize=true has no optimizer-selection owner on
     // the XFL path -> document gates; false/absent lower.
     let mut opt = flash_props(Some(80));
@@ -223,7 +223,7 @@ fn omit_trace_actions_dispositions() {
     let mut on = flash_props(Some(80));
     on.omit_trace_actions = Some(true);
     assert_eq!(
-        flex_xfl_compile::publish_omit_trace(&settings_with(on.clone())),
+        ash_xfl_compile::publish_omit_trace(&settings_with(on.clone())),
         Some(Some(true))
     );
     assert!(lower_with(Some(settings_with(on))).is_some());
@@ -231,13 +231,13 @@ fn omit_trace_actions_dispositions() {
     let mut off = flash_props(Some(80));
     off.omit_trace_actions = Some(false);
     assert_eq!(
-        flex_xfl_compile::publish_omit_trace(&settings_with(off.clone())),
+        ash_xfl_compile::publish_omit_trace(&settings_with(off.clone())),
         Some(Some(false))
     );
     assert!(lower_with(Some(settings_with(off))).is_some());
     // Absent derives unauthored (outer Some, inner None).
     assert_eq!(
-        flex_xfl_compile::publish_omit_trace(&settings_with(flash_props(Some(80)))),
+        ash_xfl_compile::publish_omit_trace(&settings_with(flash_props(Some(80)))),
         Some(None)
     );
     // Malformed authored text gates in derivation and in
@@ -245,7 +245,7 @@ fn omit_trace_actions_dispositions() {
     let mut bad = flash_props(Some(80));
     bad.raw
         .insert("OmitTraceActions".to_string(), "banana".to_string());
-    assert!(flex_xfl_compile::publish_omit_trace(&settings_with(bad.clone())).is_none());
+    assert!(ash_xfl_compile::publish_omit_trace(&settings_with(bad.clone())).is_none());
     assert!(lower_with(Some(settings_with(bad))).is_none());
 }
 
@@ -267,7 +267,7 @@ fn publish_header_options_gate_malformed() {
     zero_version.version = Some(0);
     for flash in [banana_compress, banana_version, big_version, zero_version] {
         let settings = settings_with(flash);
-        assert!(flex_xfl_compile::publish_header_options(&settings).is_none());
+        assert!(ash_xfl_compile::publish_header_options(&settings).is_none());
         // And the document gate agrees.
         assert!(lower_with(Some(settings)).is_none());
     }
@@ -290,15 +290,15 @@ fn document_class_mismatch_gates_scripted_before_generation() {
         document.timelines[0].layers[0].frames[0].script = Some("trace(1);".to_string());
         let calls = Rc::new(Cell::new(0usize));
         let generator_calls = Rc::clone(&calls);
-        let generator: flex_xfl_compile::TimelineGenerator<'static> = Box::new(move |_| {
+        let generator: ash_xfl_compile::TimelineGenerator<'static> = Box::new(move |_| {
             generator_calls.set(generator_calls.get() + 1);
             Some(vec![1u8])
         });
         let mut flash = flash_props(Some(80));
         flash.document_class = Some(document_class.to_string());
-        let resolver: flex_xfl_compile::FileResolver<'static> =
+        let resolver: ash_xfl_compile::FileResolver<'static> =
             Box::new(|name| (name == "img.png").then(|| PNG_2X2.to_vec()));
-        let mut lowerer = flex_xfl_compile::Lowerer::new_with_resolver(&[], Some(resolver))
+        let mut lowerer = ash_xfl_compile::Lowerer::new_with_resolver(&[], Some(resolver))
             .with_timeline_generator(generator)
             .with_document_package("Test_fla".to_string())
             .with_publish_settings(settings_with(flash));

@@ -6,7 +6,7 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use abc_core::structured::{Abc, MethodBody, Trait};
+use ash_abc_core::structured::{Abc, MethodBody, Trait};
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::is_slot_const_trait;

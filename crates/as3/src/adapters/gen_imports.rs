@@ -1,8 +1,8 @@
 //! Generated-unit import shaping for the shared ASC→ABC tail.
 
-use asc_parser::ast::{PackageItem, Program};
+use ash_asc_parser::ast::{PackageItem, Program};
 
-use flex_resolve::{GeneratedKind, Source};
+use ash_resolve::{GeneratedKind, Source};
 
 /// Drop top-level *function* imports (`flash.utils.getDefinitionByName`)
 /// from the generated `mx.managers.SystemManager` loader subclass unit

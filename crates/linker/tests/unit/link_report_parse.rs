@@ -2,7 +2,7 @@
 //! reader shares the `first_divergence` walk, so these pin the
 //! render→parse round-trip, the strict-size/lenient-mod split, and
 //! saved-text → why-linked equality with the in-memory report.
-use flex_linker::{
+use ash_linker::{
     LinkReport, LinkReportParseError, ReportScript, analyze_why_linked, parse_link_report,
     render_link_report, render_why_linked,
 };

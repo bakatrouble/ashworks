@@ -1,12 +1,12 @@
 //! Generated loader/watcher/bundle/resource emitters (split from `generated`).
 
-use flex_prelink::codegen::{
+use ash_prelink::codegen::{
     LoaderData, LoaderKind, ResourceModuleData, WatcherData, emit_loader,
     emit_resource_bundle_info, emit_resource_module, emit_watcher_setup_util,
 };
 
 fn parses(code: &str) -> bool {
-    asc_parser::parser::parse(code).is_ok()
+    ash_asc_parser::parser::parse(code).is_ok()
 }
 
 #[test]
@@ -45,11 +45,11 @@ fn resource_module_emitter_parses() {
 
 /// Stub framework definitions for the loader template's bare inherited
 /// references, mirroring the SWC catalog production provisions.
-fn loader_stub_symbols() -> flex_resolve::SymbolTable {
+fn loader_stub_symbols() -> ash_resolve::SymbolTable {
     const STUBS: &str = "mx.events.EventDispatcher|EventDispatcher.as|package mx.events{public class EventDispatcher{public function addEventListener(t:String,l:Function,u:Boolean=false,p:int=0,w:Boolean=true):void{}}}\nmx.core.FlexModuleFactory|FlexModuleFactory.as|package mx.core{import mx.events.EventDispatcher;public class FlexModuleFactory extends EventDispatcher{public function create(...params):Object{return null;}public function get allowDomainsInNewRSLs():Boolean{return true;}public function get allowInsecureDomainsInNewRSLs():Boolean{return true;}}}\nmx.managers.SystemManager|SystemManager.as|package mx.managers{import mx.core.FlexModuleFactory;public class SystemManager extends FlexModuleFactory{}}\nflashx.textLayout.compose.ISWFContext|ISWFContext.as|package flashx.textLayout.compose{public interface ISWFContext{function callInContext(fn:Function,thisArg:Object,argArray:Array,returns:Boolean=true):*;}}";
     let dir = std::env::temp_dir().join(format!("flex-gen-stubs-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let mut symbols = flex_resolve::SymbolTable::default();
+    let mut symbols = ash_resolve::SymbolTable::default();
     for line in STUBS.lines() {
         let mut parts = line.splitn(3, '|');
         if let (Some(qname), Some(file), Some(text)) = (parts.next(), parts.next(), parts.next()) {
@@ -68,9 +68,9 @@ fn system_manager_loader_analyzes_clean() {
     // framework definitions above (production provisions the real
     // SWC catalog). A strict-method failure here breaks every
     // `<s:Application>` compile at `Analyze1`.
-    use flex_as3::adapters::AscAdapter;
-    use flex_driver::{Driver, NullBenchmark};
-    use flex_resolve::{CompileConfig, NoPreLink, Source, SubCompiler};
+    use ash_as3::adapters::AscAdapter;
+    use ash_driver::{Driver, NullBenchmark};
+    use ash_resolve::{CompileConfig, NoPreLink, Source, SubCompiler};
     let loader = emit_loader(&LoaderData {
         resource_bundles: Vec::new(),
         class_name: "_Main_mx_managers_SystemManager".into(),
@@ -92,13 +92,13 @@ fn system_manager_loader_analyzes_clean() {
         cd_rsls: Vec::new(),
         placeholder_rsls: Vec::new(),
         rsls: Vec::new(),
-        defaults: flex_prelink::codegen::LoaderDefaults::default(),
+        defaults: ash_prelink::codegen::LoaderDefaults::default(),
     });
     assert!(parses(&loader), "{loader}");
     let asc = AscAdapter::new();
     let source = Source::inline(
         "_Main_mx_managers_SystemManager.as",
-        flex_resolve::mime::AS,
+        ash_resolve::mime::AS,
         loader,
     );
     let mut benchmark = NullBenchmark;

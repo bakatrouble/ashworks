@@ -9,8 +9,8 @@
 
 use std::collections::HashMap;
 
-use asc_parser::ast as A;
-use flex_ids::{QName, Symbol};
+use ash_asc_parser::ast as A;
+use ash_ids::{QName, Symbol};
 
 use crate::CompilationUnit;
 

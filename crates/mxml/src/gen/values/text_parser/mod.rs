@@ -141,7 +141,7 @@ impl ParsedValue {
     /// the rvalue rendered for an lvalue of `target` type.
     /// `Array` rvalues render through `asArrayLiteral`
     /// (`ValueInitializer.java:1653-1675`) before the target dispatch.
-    pub(crate) fn format_for(&self, target: &str) -> genco_as3::Tokens {
+    pub(crate) fn format_for(&self, target: &str) -> genco_lang_as3::Tokens {
         if let Self::Array(elements) = self {
             let mut tokens = super::super::genco_render::raw("[");
             for (i, element) in elements.iter().enumerate() {
@@ -182,7 +182,7 @@ impl ParsedValue {
 
 /// `literalString(StringUtils.unformatString(value))`
 /// (`ValueInitializer.java:1548-1551,1565`).
-fn quoted_string(s: &str) -> genco_as3::Tokens {
+fn quoted_string(s: &str) -> genco_lang_as3::Tokens {
     super::super::genco_render::quoted(&unformat_string(s))
 }
 

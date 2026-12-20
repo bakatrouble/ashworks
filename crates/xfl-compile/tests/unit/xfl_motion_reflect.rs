@@ -8,9 +8,9 @@
 
 use super::xfl_motion_object::{linear_prop, motion_object};
 use super::xfl_tween::{ball_symbol, instance, mover_symbol, placements_by_frame};
-use flex_xfl::{Matrix2d, MotionObject};
+use ash_xfl::{Matrix2d, MotionObject};
 
-fn reflected_mover(mo: MotionObject) -> Vec<flex_xfl::SymbolItem> {
+fn reflected_mover(mo: MotionObject) -> Vec<ash_xfl::SymbolItem> {
     let start_m = Matrix2d {
         tx: 100.0,
         ty: 50.0,
@@ -35,9 +35,8 @@ fn reflected_mover(mo: MotionObject) -> Vec<flex_xfl::SymbolItem> {
 }
 
 fn lowers_reflected(mo: MotionObject) -> Vec<Vec<super::xfl_tween::OwnedPlace>> {
-    let symbols: &'static [flex_xfl::SymbolItem] =
-        Box::leak(reflected_mover(mo).into_boxed_slice());
-    let mut lowerer = flex_xfl_compile::Lowerer::new(symbols);
+    let symbols: &'static [ash_xfl::SymbolItem] = Box::leak(reflected_mover(mo).into_boxed_slice());
+    let mut lowerer = ash_xfl_compile::Lowerer::new(symbols);
     let sprite_id = lowerer
         .symbol_sprite(&symbols[1])
         .expect("reflected mover lowers");
@@ -89,7 +88,7 @@ fn motion_object_scale_sign_gates() {
         ),
     ] {
         let symbols = reflected_mover(mo);
-        let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+        let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
         assert!(lowerer.symbol_sprite(&symbols[1]).is_none(), "{name} gates");
     }
 }

@@ -19,7 +19,7 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use flex_cli_kit::Invocation;
+use ash_cli_kit::Invocation;
 
 /// The multicall binary's Cargo name (the single constant to
 /// rename under if the provisional name changes).
@@ -174,9 +174,9 @@ pub fn run_named(
     let code = match name {
         "asc" => crate::asc::run(args, out, err),
         "asdoc" => crate::asdoc::run(args, out, err),
-        "acompc" => flex_compiler::compc::run_air(args, out, err),
-        "amxmlc" => flex_compiler::mxmlc::cli::run_air(args, out, err),
-        "compc" => flex_compiler::compc::run(args, out, err),
+        "acompc" => ash_compiler::compc::run_air(args, out, err),
+        "amxmlc" => ash_compiler::mxmlc::cli::run_air(args, out, err),
+        "compc" => ash_compiler::compc::run(args, out, err),
         "copylocale" => {
             let os_args: Vec<OsString> = args.iter().map(OsString::from).collect();
             return run_copylocale(&os_args, out, err);
@@ -187,7 +187,7 @@ pub fn run_named(
             let mut lines = std::io::BufRead::lines(locked).map_while(Result::ok);
             crate::fdb::run(args, &mut lines, out, err)
         }
-        "mxmlc" => flex_compiler::mxmlc::cli::run(args, out, err),
+        "mxmlc" => ash_compiler::mxmlc::cli::run(args, out, err),
         _ => {
             let _ = writeln!(err, "unknown flex-sdk tool '{name}'");
             write_usage(err);
@@ -339,8 +339,8 @@ pub(crate) fn report_ids_stats(err: &mut dyn std::fmt::Write) {
         let _ = writeln!(
             err,
             "flex-ids stats: distinct_symbols={} arena_bytes={}",
-            flex_ids::symbol::distinct_count(),
-            flex_ids::symbol::arena_bytes()
+            ash_ids::symbol::distinct_count(),
+            ash_ids::symbol::arena_bytes()
         );
     }
 }

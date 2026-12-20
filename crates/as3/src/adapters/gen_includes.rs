@@ -14,7 +14,7 @@
 //! dmv `ODGTests`: the missing sibling reports only the open error).
 
 use super::{asc, embed, gen_errors, report, source_text};
-use flex_resolve::{CompileError, Source};
+use ash_resolve::{CompileError, Source};
 
 /// Generated code after include expansion, plus the splice map needed
 /// to translate a parse error's expanded line back to generated lines.
@@ -60,7 +60,7 @@ fn is_nested(segments: &[asc::IncludeSegment], index: usize) -> bool {
 pub(crate) fn expand_generated_includes(
     source: &Source,
     text: &str,
-    generated: &flex_mxml::r#gen::Generated,
+    generated: &ash_mxml::r#gen::Generated,
 ) -> Result<ExpandedGenerated, CompileError> {
     let on_disk = source.file_path.is_some() || std::path::Path::new(&source.name).exists();
     if on_disk {

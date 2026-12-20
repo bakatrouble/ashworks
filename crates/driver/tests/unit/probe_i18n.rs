@@ -4,9 +4,9 @@
 //! (`I18nUtils.java:47-110,200-290,360-390`,
 //! `PropertyTranslationFormat.java:42-95`).
 
-use flex_driver::adapters::I18nAdapter;
-use flex_prelink::codegen::{ResourceModuleData, emit_resource_bundle_info, emit_resource_module};
-use flex_resolve::{CompilationUnit, Source, SubCompiler, SymbolTable};
+use ash_driver::adapters::I18nAdapter;
+use ash_prelink::codegen::{ResourceModuleData, emit_resource_bundle_info, emit_resource_module};
+use ash_resolve::{CompilationUnit, Source, SubCompiler, SymbolTable};
 
 #[test]
 fn bundle_info_lists_locales_and_sorted_names() {
@@ -64,10 +64,10 @@ fn properties_translation_format_supports_only_properties_mime() {
     // `MimeMappings.PROPERTIES` (`text/properties`);
     // `isSupported` is equality against that single entry.
     let adapter = I18nAdapter::new();
-    assert!(adapter.is_supported(flex_resolve::mime::PROPERTIES));
-    assert_eq!(flex_resolve::mime::PROPERTIES, "text/properties");
-    assert!(!adapter.is_supported(flex_resolve::mime::AS));
-    assert!(!adapter.is_supported(flex_resolve::mime::MXML));
+    assert!(adapter.is_supported(ash_resolve::mime::PROPERTIES));
+    assert_eq!(ash_resolve::mime::PROPERTIES, "text/properties");
+    assert!(!adapter.is_supported(ash_resolve::mime::AS));
+    assert!(!adapter.is_supported(ash_resolve::mime::MXML));
 }
 
 #[test]
@@ -81,7 +81,7 @@ fn properties_translation_set_reads_entries_and_missing_file_fails() {
     let mut symbols = SymbolTable::default();
     let source = Source::inline(
         "bundle.properties",
-        flex_resolve::mime::PROPERTIES,
+        ash_resolve::mime::PROPERTIES,
         "hello=Hi\nkey=Value\n",
     );
     let mut unit = CompilationUnit::for_source(&source);
@@ -91,13 +91,13 @@ fn properties_translation_set_reads_entries_and_missing_file_fails() {
     assert!(
         unit.defs
             .definitions()
-            .any(|q| q == flex_ids::QName::parse_any("en_US$bundle_properties"))
+            .any(|q| q == ash_ids::QName::parse_any("en_US$bundle_properties"))
     );
     assert_eq!(unit.context.get("i18n.entries"), Some("2"));
 
     let missing = Source::file(
         std::env::temp_dir().join("flex-i18n-probe-no-such-bundle.properties"),
-        flex_resolve::mime::PROPERTIES,
+        ash_resolve::mime::PROPERTIES,
     );
     let mut unit = CompilationUnit::for_source(&missing);
     let err = adapter

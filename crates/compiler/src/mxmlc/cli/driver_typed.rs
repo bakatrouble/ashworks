@@ -3,7 +3,7 @@
 
 use std::process::ExitCode;
 
-use flex_config::{LocaleOccurrence, TokenContext};
+use ash_config::{LocaleOccurrence, TokenContext};
 
 use super::config_args::mxmlc_args::MxmlcArgs;
 use super::driver::{LoadedConfigParts, LoadedDriverConfig, run_after_parse};
@@ -21,7 +21,7 @@ pub(crate) fn scanned_locale_for<'a>(
     if let Some(occurrences) = locale_override {
         return occurrences;
     }
-    *storage = flex_config::normalize::scan_locale_occurrences(raw);
+    *storage = ash_config::normalize::scan_locale_occurrences(raw);
     storage
 }
 
@@ -40,10 +40,10 @@ pub(crate) fn run_parsed_typed(
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
     let tokens = token_context(parsed, custom_tokens);
-    let format = flex_driver::structdiag::DiagnosticsFormat::from_flag(
+    let format = ash_driver::structdiag::DiagnosticsFormat::from_flag(
         parsed.diagnostics.diagnostics_format.as_deref(),
     );
-    flex_driver::structdiag::run_structured(
+    ash_driver::structdiag::run_structured(
         format,
         "mxmlc",
         env!("CARGO_PKG_VERSION"),

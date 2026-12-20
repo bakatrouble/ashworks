@@ -43,7 +43,7 @@ fn translate_dump_config_full_flag_table() {
         "a=A.swf",
         "Main.as",
     ]);
-    let argv = flex_cli::flex::translate(&owned).expect("translate flex argv");
+    let argv = ashworks::flex::translate(&owned).expect("translate flex argv");
     assert_eq!(
         argv,
         [
@@ -93,7 +93,7 @@ fn dump_config_valid_matches_mxmlc_dump_config_and_falls_through() {
     let (flex_code, flex_out, flex_err) = run_flex(&flex_args);
     assert_eq!(exit_n(flex_code), 0, "flex stderr: {flex_err}");
     let flex_dump = std::fs::read(&dump).expect("flex wrote the dump");
-    let flex_swf = std::fs::read(dir.join("Solo.swf")).expect("flex fell through to compile");
+    let ash_swf = std::fs::read(dir.join("Solo.swf")).expect("flex fell through to compile");
     std::fs::remove_file(&dump).expect("remove flex dump");
     std::fs::remove_file(dir.join("Solo.swf")).expect("remove flex SWF");
 
@@ -125,7 +125,7 @@ fn dump_config_valid_matches_mxmlc_dump_config_and_falls_through() {
         "dump shape"
     );
     assert_eq!(
-        masked_tag_dump(&flex_swf),
+        masked_tag_dump(&ash_swf),
         masked_tag_dump(&mx_swf),
         "masked SWF parity (dump-config falls through to compile like mxmlc)"
     );

@@ -1,8 +1,8 @@
 //! Component-tag collection for `collect_component_model`
 //! (`mxml_model.rs`): split out for the layout line cap.
 
-use flex_mxml::dom::Node;
-use flex_mxml::r#gen::state_tag;
+use ash_mxml::dom::Node;
+use ash_mxml::r#gen::state_tag;
 
 use super::super::mxml_model::children_of;
 
@@ -35,8 +35,8 @@ fn is_object_dynamic_child(parent: &Node, child: &Node) -> bool {
 /// (`SyntaxAnalyzer.traverse` replaces a `DesignLayerNode` with its
 /// children, SyntaxAnalyzer.java:490-518), so a layered component
 /// collects a view — and resolves — exactly like a direct child.
-pub(crate) fn component_tags(doc: &flex_mxml::dom::Document) -> Vec<(flex_mxml::dom::Tag, bool)> {
-    fn walk(node: &Node, root: bool, out: &mut Vec<(flex_mxml::dom::Tag, bool)>, skip_tag: bool) {
+pub(crate) fn component_tags(doc: &ash_mxml::dom::Document) -> Vec<(ash_mxml::dom::Tag, bool)> {
+    fn walk(node: &Node, root: bool, out: &mut Vec<(ash_mxml::dom::Tag, bool)>, skip_tag: bool) {
         match node {
             Node::State { line, .. } => out.push((state_tag(*line), false)),
             Node::Application { tag, .. } | Node::Component { tag, .. }

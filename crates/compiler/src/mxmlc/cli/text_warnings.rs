@@ -73,7 +73,7 @@ pub(crate) fn bindable_warnings(path: &str, text: &str) -> Vec<WarningEntry> {
                         path.to_string(),
                         line,
                         col,
-                        flex_prelink::report::warn_col_colon(
+                        ash_prelink::report::warn_col_colon(
                             path,
                             line,
                             col,
@@ -195,7 +195,7 @@ fn deprecated_call_sites(
                         path.to_string(),
                         line,
                         col,
-                        flex_prelink::report::warn_col(
+                        ash_prelink::report::warn_col(
                             path,
                             line,
                             col,

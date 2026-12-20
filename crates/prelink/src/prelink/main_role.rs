@@ -3,7 +3,7 @@
 
 use super::harvest::{as_window, parse_watcher_chains};
 use crate::codegen;
-use flex_resolve::{CompilationUnit, Source};
+use ash_resolve::{CompilationUnit, Source};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum MainRole {
@@ -52,8 +52,8 @@ pub(super) fn find_main(
     let mut first_component: Option<MainRole> = None;
     // Pass 1: MXML roots (loader roots win immediately, in source order).
     for source in &candidates {
-        if flex_resolve::resolve::mime_for_path(std::path::Path::new(&source.name))
-            != Some(flex_resolve::mime::MXML)
+        if ash_resolve::resolve::mime_for_path(std::path::Path::new(&source.name))
+            != Some(ash_resolve::mime::MXML)
         {
             continue;
         }
@@ -76,14 +76,14 @@ pub(super) fn find_main(
                     } else {
                         format!("{package}.{class}")
                     };
-                    let qname = flex_ids::QName::parse_dotted(&dotted);
+                    let qname = ash_ids::QName::parse_dotted(&dotted);
                     (
                         qname.package().as_str().to_string(),
                         qname.local().as_str().to_string(),
                     )
                 },
                 |raw: &str| {
-                    let qname = flex_ids::QName::parse_dotted(raw);
+                    let qname = ash_ids::QName::parse_dotted(raw);
                     (
                         qname.package().as_str().to_string(),
                         qname.local().as_str().to_string(),
@@ -123,8 +123,8 @@ pub(super) fn find_main(
     }
     // Pass 2: AS roots (an `.as` root is always the target).
     for source in &candidates {
-        if flex_resolve::resolve::mime_for_path(std::path::Path::new(&source.name))
-            == Some(flex_resolve::mime::AS)
+        if ash_resolve::resolve::mime_for_path(std::path::Path::new(&source.name))
+            == Some(ash_resolve::mime::AS)
         {
             return Some(MainRole::As {
                 window: as_window(unit_for(&source.name)),
@@ -133,8 +133,8 @@ pub(super) fn find_main(
     }
     // Pass 3: CSS roots (target stylesheets stage first).
     for source in &candidates {
-        if flex_resolve::resolve::mime_for_path(std::path::Path::new(&source.name))
-            == Some(flex_resolve::mime::CSS)
+        if ash_resolve::resolve::mime_for_path(std::path::Path::new(&source.name))
+            == Some(ash_resolve::mime::CSS)
         {
             return Some(MainRole::Css {
                 stem: codegen::css_stem(&source.name),

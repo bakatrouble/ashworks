@@ -5,7 +5,7 @@
 //! publish, as for static groups).
 
 use super::xfl::{frame_with, layer_with, shape_element, solid, symbol_with, timeline_with};
-use flex_xfl::{EdgeSegment, FillStyleEntry, Matrix2d, MorphHint, ShapeEdge, ShapeInterior};
+use ash_xfl::{EdgeSegment, FillStyleEntry, Matrix2d, MorphHint, ShapeEdge, ShapeInterior};
 
 type Pt = (f64, f64);
 
@@ -41,9 +41,9 @@ fn leaf(points: &[Pt], fill0: u16, fill1: u16, matrix: Option<Matrix2d>) -> Shap
     }
 }
 
-fn group_element(children: Vec<ShapeInterior>) -> flex_xfl::TimelineElement {
+fn group_element(children: Vec<ShapeInterior>) -> ash_xfl::TimelineElement {
     let mut el = shape_element(children[0].clone());
-    el.kind = flex_xfl::ElementKind::Group;
+    el.kind = ash_xfl::ElementKind::Group;
     el.shape = None;
     el.members = children.into_iter().map(shape_element).collect();
     el
@@ -99,7 +99,7 @@ fn group_morpher(
     start_children: Vec<ShapeInterior>,
     end_children: Vec<ShapeInterior>,
     hints: Vec<MorphHint>,
-) -> flex_xfl::SymbolItem {
+) -> ash_xfl::SymbolItem {
     let mut start_frame = frame_with(vec![group_element(start_children)], 0, Some("shape"));
     start_frame.duration = 4;
     start_frame.has_morph_hints = !hints.is_empty();
@@ -109,14 +109,14 @@ fn group_morpher(
         "GroupMorpher",
         timeline_with(vec![layer_with(
             "Art",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![start_frame, end_frame],
         )]),
     )
 }
 
-fn mid_shape(symbols: &[flex_xfl::SymbolItem]) -> (Vec<(i32, i32)>, swf::Rectangle<swf::Twips>) {
-    let mut lowerer = flex_xfl_compile::Lowerer::new(symbols);
+fn mid_shape(symbols: &[ash_xfl::SymbolItem]) -> (Vec<(i32, i32)>, swf::Rectangle<swf::Twips>) {
+    let mut lowerer = ash_xfl_compile::Lowerer::new(symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let shapes: Vec<&swf::Shape> = lowerer
         .defs()
@@ -319,7 +319,7 @@ fn group_child_mismatch_nested_and_singular_gate() {
     );
     for symbol in [mismatched, nested, singular] {
         let symbols = vec![symbol];
-        let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+        let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
         assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
     }
 }

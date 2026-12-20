@@ -1,7 +1,7 @@
 //! `Reader`/`Writer` cursor tests:
 //! `u30` edge values and negative-`int` five-byte forms round-trip.
 
-use abc_core::reader::{Error, Reader, Writer};
+use ash_abc_core::reader::{Error, Reader, Writer};
 
 #[test]
 fn u30_round_trip_edge_values() {

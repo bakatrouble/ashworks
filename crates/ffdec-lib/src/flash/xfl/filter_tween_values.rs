@@ -4,7 +4,7 @@
 //! numeric/color/gradient parsing,
 //! `FilterTweenDetector.java:165-236` subset).
 
-use flex_xfl::GradientEntryData;
+use ash_xfl::GradientEntryData;
 
 fn parse_hex_color(hex: &str) -> Option<u32> {
     let digits = hex.strip_prefix('#')?;

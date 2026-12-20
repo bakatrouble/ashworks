@@ -1,6 +1,6 @@
 //! CLI parsing fixtures: list expansion, boolean flags, unknown variables.
 
-use flex_compiler::compc::args::CompcArgs;
+use ash_compiler::compc::args::CompcArgs;
 
 fn parse(raw: &[&str]) -> CompcArgs {
     let owned: Vec<String> = raw.iter().map(|s| (*s).to_string()).collect();
@@ -61,15 +61,15 @@ fn locale_occurrences_preserve_alias_interleave_and_append() {
     assert_eq!(
         occurrences,
         vec![
-            flex_config::LocaleOccurrence::plain(vec!["fr_FR".to_string(), "de_DE".to_string()]),
-            flex_config::LocaleOccurrence::appended(vec!["ja_JP".to_string()]),
-            flex_config::LocaleOccurrence::plain(vec!["es_ES".to_string()]),
+            ash_config::LocaleOccurrence::plain(vec!["fr_FR".to_string(), "de_DE".to_string()]),
+            ash_config::LocaleOccurrence::appended(vec!["ja_JP".to_string()]),
+            ash_config::LocaleOccurrence::plain(vec!["es_ES".to_string()]),
         ]
     );
     // Fold over a file layer [en_US]: the first plain occurrence
     // discards it; later occurrences prepend in commit order.
     assert_eq!(
-        flex_config::fold_locale_layer(&["en_US".to_string()], &occurrences),
+        ash_config::fold_locale_layer(&["en_US".to_string()], &occurrences),
         ["es_ES", "ja_JP", "fr_FR", "de_DE"]
     );
     // Bare `-locale` scans as one empty (reset) occurrence, the
@@ -77,7 +77,7 @@ fn locale_occurrences_preserve_alias_interleave_and_append() {
     let bare = parse(&["-locale", "-output=o.swc"]);
     assert_eq!(
         bare.locale_occurrences(),
-        Some(vec![flex_config::LocaleOccurrence::plain(vec![])])
+        Some(vec![ash_config::LocaleOccurrence::plain(vec![])])
     );
 }
 

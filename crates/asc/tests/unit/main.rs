@@ -10,8 +10,8 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-use flex_asc::Options;
-use flex_cli_kit::{ExitCode, Invocation};
+use ash_asc::Options;
+use ash_cli_kit::{ExitCode, Invocation};
 
 /// Temp directory removed on drop (runtime lookup only —
 /// no compile-time-baked checkout paths).
@@ -44,7 +44,7 @@ fn run_jobs(files: &[(String, Options)]) -> (ExitCode, String, String) {
     let mut out: Vec<u8> = Vec::new();
     let mut err: Vec<u8> = Vec::new();
     let mut inv = Invocation::new(Vec::<OsString>::new(), &mut out, &mut err);
-    let code = flex_asc::run(&mut inv, files);
+    let code = ash_asc::run(&mut inv, files);
     drop(inv);
     (
         code,
@@ -101,10 +101,10 @@ fn kit_run_stops_at_first_directory_job() {
 
 #[test]
 fn filespec_ext_cases() {
-    assert_eq!(flex_asc::filespec_ext("a.as"), ".as");
-    assert_eq!(flex_asc::filespec_ext("a.es"), ".es");
-    assert_eq!(flex_asc::filespec_ext("a.js"), ".js");
-    assert_eq!(flex_asc::filespec_ext("a.AS"), "");
-    assert_eq!(flex_asc::filespec_ext("noext"), "");
-    assert_eq!(flex_asc::filespec_ext(""), "");
+    assert_eq!(ash_asc::filespec_ext("a.as"), ".as");
+    assert_eq!(ash_asc::filespec_ext("a.es"), ".es");
+    assert_eq!(ash_asc::filespec_ext("a.js"), ".js");
+    assert_eq!(ash_asc::filespec_ext("a.AS"), "");
+    assert_eq!(ash_asc::filespec_ext("noext"), "");
+    assert_eq!(ash_asc::filespec_ext(""), "");
 }

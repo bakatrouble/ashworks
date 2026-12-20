@@ -2,9 +2,9 @@
 //! is published class-style (allocated slot + `getscopeobject 0`), while the
 //! first/only entry keeps the slot-0 `findpropstrict Multiname` interface path.
 
-use abc_core::structured::{Abc, decode_abc};
-use abc_emit::{Emitter, emit_program};
-use asc_parser::parser::parse;
+use ash_abc_core::structured::{Abc, decode_abc};
+use ash_abc_emit::{Emitter, emit_program};
+use ash_asc_parser::parser::parse;
 
 const IFACE_SRC: &str = "package { public interface IFace { function f():void; } }";
 
@@ -28,7 +28,7 @@ fn iface_shape(bytes: &[u8]) -> (u32, u8) {
                     .multinames
                     .get(t.name as usize)
                     .and_then(|mn| match mn {
-                        abc_core::Multiname::QName { name, .. } => Some(*name),
+                        ash_abc_core::Multiname::QName { name, .. } => Some(*name),
                         _ => None,
                     })
                     .and_then(|idx| abc.pool.strings.get(idx as usize))

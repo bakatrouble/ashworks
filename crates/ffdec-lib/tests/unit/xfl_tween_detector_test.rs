@@ -6,14 +6,14 @@
 
 use std::collections::{HashMap, HashSet};
 
+use ash_xfl::{
+    BlurData, ElementKind, FilterEntry, FilterKind, Frame, Matrix2d, RawAttrs, TimelineElement,
+};
 use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::xfl::classic_tween_detector::{apply_classic_tweens, detect_ranges};
 use ffdec_lib::flash::xfl::classic_tween_fit::native_sin;
 use ffdec_lib::flash::xfl::export::convert_swf;
 use ffdec_lib::flash::xfl::{FlaVersion, XflExportSettings};
-use flex_xfl::{
-    BlurData, ElementKind, FilterEntry, FilterKind, Frame, Matrix2d, RawAttrs, TimelineElement,
-};
 
 fn f(i: usize) -> f64 {
     f64::from(u32::try_from(i).unwrap_or(0))

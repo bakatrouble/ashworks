@@ -2,7 +2,7 @@
 //! deterministic sorted order, independent of input sequence, with
 //! content preserved exactly (dedup, non-link ids dropped).
 
-use flex_linker::{LinkReport, ReportScript, render_link_report};
+use ash_linker::{LinkReport, ReportScript, render_link_report};
 
 fn make(pres: &[&str], exts: &[&str], missing: &[&str]) -> LinkReport {
     LinkReport {

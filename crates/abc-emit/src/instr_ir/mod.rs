@@ -5,7 +5,7 @@
 //! Rascal); this module is the AS3 analogue for one subtree: leaf
 //! expressions. [`Instr`] operands are symbolic (literal values,
 //! register numbers, [`LabelId`]s), never pool indices; [`encode`]
-//! resolves them against an [`abc_core::constant_pool::ConstantPool`]
+//! resolves them against an [`ash_abc_core::constant_pool::ConstantPool`]
 //! with the same first-reference dedup the emitter's `PoolBuilder`
 //! applies, so re-encoding a lowered leaf into a clone of the pool
 //! the old byte path used reproduces its bytes exactly. The default

@@ -10,7 +10,7 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use flex_compiler::compc::args::CompcArgs;
+use ash_compiler::compc::args::CompcArgs;
 
 fn argv(raw: &[&str]) -> Vec<String> {
     raw.iter().map(std::string::ToString::to_string).collect()
@@ -36,7 +36,7 @@ fn parse_err(raw: &[&str], needle: &str) {
 pub(super) fn run_cli(args: &[String]) -> (ExitCode, String, String) {
     let mut out = String::new();
     let mut err = String::new();
-    let code = flex_compiler::compc::run(args, &mut out, &mut err);
+    let code = ash_compiler::compc::run(args, &mut out, &mut err);
     (code, out, err)
 }
 
@@ -61,19 +61,19 @@ pub(super) fn flexlib_fixture(dir: &Path, count: usize) -> PathBuf {
     .expect("flex-config.xml");
     for k in 0..count {
         let name = format!("lib{k}/Dep{k}");
-        let script = flex_swc::CatalogScript {
+        let script = ash_swc::CatalogScript {
             name: name.clone(),
             modtime: 0,
             signature_checksum: None,
             defs: vec![format!("lib{k}:Dep{k}")],
             deps: Vec::new(),
         };
-        let bytes = flex_swc::assemble_archive_with_payloads(
+        let bytes = ash_swc::assemble_archive_with_payloads(
             &[script],
             &[],
             &[],
             &[],
-            &[(name, flex_swc::minimal_abc())],
+            &[(name, ash_swc::minimal_abc())],
             &format!("_lib{k}_flash_display_Sprite"),
             &[],
         );
@@ -300,7 +300,7 @@ pub(super) fn build_projection(
     let catalog = std::fs::read_to_string(out_dir.join("catalog.xml"))
         .map_or_default(|text| mask_catalog(&text));
     let swf = std::fs::read(out_dir.join("library.swf")).unwrap_or_default();
-    let mut payloads = flex_swc::library_script_payloads(&swf);
+    let mut payloads = ash_swc::library_script_payloads(&swf);
     payloads.sort();
     (code, out, err, catalog, payloads)
 }
@@ -347,7 +347,7 @@ fn library_at_jobs4_builds_payloads() {
         unset
             .4
             .iter()
-            .any(|(_, abc)| abc.len() > flex_swc::minimal_abc().len()),
+            .any(|(_, abc)| abc.len() > ash_swc::minimal_abc().len()),
         "driver payload path must produce real ABCs, not fallbacks"
     );
     let _ = std::fs::remove_dir_all(&dir);

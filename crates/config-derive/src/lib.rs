@@ -1,12 +1,12 @@
 //! `FlexConfig` proc-macro derive: one annotated struct
 //! definition generates, at compile time, the clap `Args` /
 //! `FromArgMatches` integration, the serde (TOML) surface, and the
-//! `flex_config::group::FlexConfigGroup` glue (field metadata,
+//! `ash_config::group::FlexConfigGroup` glue (field metadata,
 //! layered merge, env fill). See for
 //! the attribute vocabulary (`#[flex(...)]` keys) and codegen targets.
 //!
 //! Codegen targets: generated code names `::clap`, `::serde`, and
-//! `::flex_config::group` — the consumer must depend on `clap`,
+//! `::ash_config::group` — the consumer must depend on `clap`,
 //! `serde`, and `flex-config` alongside this crate. That split is
 //! forced by Rust: a proc-macro crate may export only proc-macro
 //! functions, so this crate cannot provide the runtime types,
@@ -29,7 +29,7 @@ use quote::quote;
 /// Derive generating clap + serde + merge glue for a config group.
 /// Every field must carry `#[flex(...)]` (see `model::FlexArgs`).
 #[proc_macro_derive(FlexConfig, attributes(flex))]
-pub fn flex_config(input: TokenStream) -> TokenStream {
+pub fn ash_config(input: TokenStream) -> TokenStream {
     match expand(input) {
         Ok(tokens) => tokens.into(),
         Err(error) => error.to_compile_error().into(),

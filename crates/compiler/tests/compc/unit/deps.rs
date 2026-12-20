@@ -1,6 +1,6 @@
 //! Dependency classification against the reference catalog sets.
 
-use flex_as3::dependencies::DependencyKind;
+use ash_as3::dependencies::DependencyKind;
 
 const BAR: &str = "package com.acme {
   public class Bar {
@@ -21,8 +21,8 @@ const BAZ: &str = "package com.beta {
 ";
 
 fn deps(source: &str) -> Vec<(String, DependencyKind)> {
-    let program = asc_parser::parser::parse(source).expect("parse");
-    flex_compiler::compc::deps::unit_dependencies(&program)
+    let program = ash_asc_parser::parser::parse(source).expect("parse");
+    ash_compiler::compc::deps::unit_dependencies(&program)
         .into_iter()
         .map(|d| (d.qname, d.kind))
         .collect()
@@ -245,9 +245,9 @@ fn package_var_imported_type_qualifies() {
 
 #[test]
 fn split_always_carries_the_as3_namespace() {
-    let program = asc_parser::parser::parse(BAR).expect("parse");
+    let program = ash_asc_parser::parser::parse(BAR).expect("parse");
     let split =
-        flex_compiler::compc::deps::split(&flex_compiler::compc::deps::unit_dependencies(&program));
+        ash_compiler::compc::deps::split(&ash_compiler::compc::deps::unit_dependencies(&program));
     let [inheritance, types, namespaces, expressions] = split;
     assert_eq!(inheritance, ["Object"]);
     assert_eq!(types, ["com.acme:Foo"]);

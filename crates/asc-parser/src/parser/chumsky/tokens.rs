@@ -122,7 +122,7 @@ pub(crate) struct SpikeState {
     /// Per-parse token stream for span lookups; kept out of cached parsers.
     pub(crate) ctx: Option<Ctx>,
     pub(crate) defines: crate::parser::define_parse::DefineSet, // evaluated -define values
-    pub(crate) extra_config_ns: Vec<flex_ids::Symbol>, // in-source `config namespace` names
+    pub(crate) extra_config_ns: Vec<ash_ids::Symbol>, // in-source `config namespace` names
     pub(crate) config_errors: RollbackStack<SpikeError>, // undefined CONFIG::name reads
 }
 

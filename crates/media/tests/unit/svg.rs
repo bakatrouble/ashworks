@@ -1,7 +1,7 @@
-//! Unit tests for `flex_media::svg` (public API only).
+//! Unit tests for `ash_media::svg` (public API only).
+use ash_media::svg::*;
 use flate2::Compression;
 use flate2::write::GzEncoder;
-use flex_media::svg::*;
 use std::io::Write as _;
 
 const BASICS: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80">
@@ -223,7 +223,7 @@ fn swf_emission_shapes_and_cubics() {
 fn swf_emission_roundtrips_through_sprite() {
     // Full sprite assembly: DefineShape + PlaceObject in a
     // DefineSprite(framecount = 1), like SVGTranscoder's output.
-    use flex_swf::roundtrip::{RoundTripOptions, encode, roundtrip_bytes, test_header};
+    use ash_swf::roundtrip::{RoundTripOptions, encode, roundtrip_bytes, test_header};
     let build = svg_to_swf(BASICS.as_bytes(), 50, 60).expect("emit");
     assert_eq!(build.shapes.len(), 3);
     let mut inner: Vec<swf::Tag<'_>> = Vec::new();

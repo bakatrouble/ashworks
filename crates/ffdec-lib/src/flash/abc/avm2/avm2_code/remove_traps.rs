@@ -8,7 +8,7 @@
 
 use std::rc::Rc;
 
-use abc_core::structured::{Abc, MethodBody, Trait};
+use ash_abc_core::structured::{Abc, MethodBody, Trait};
 
 use crate::flash::abc::avm2::deobfuscation::{
     get_set, jumps, registers_old, simple_old, zero_jumps_null_pushes,

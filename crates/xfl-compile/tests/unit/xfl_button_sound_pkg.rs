@@ -32,9 +32,9 @@ fn synth_button_package(
     sound_layer_frames: &str,
 ) -> (
     std::path::PathBuf,
-    flex_xfl::XflPackage,
-    flex_xfl::DomDocument,
-    Vec<flex_xfl::SymbolItem>,
+    ash_xfl::XflPackage,
+    ash_xfl::DomDocument,
+    Vec<ash_xfl::SymbolItem>,
 ) {
     let dir = std::env::temp_dir()
         .join(format!("flex-media-btn-sound-{}-{tag}", std::process::id()))
@@ -73,7 +73,7 @@ fn synth_button_package(
     );
     std::fs::write(dir.join("DOMDocument.xml"), doc_xml).unwrap();
     std::fs::write(dir.join("LIBRARY/Btn.xml"), btn_xml).unwrap();
-    let package = flex_xfl::XflPackage::open(&dir).unwrap();
+    let package = ash_xfl::XflPackage::open(&dir).unwrap();
     let doc = package.parse_document().unwrap();
     let symbols = package.resolve_symbols(&doc).unwrap();
     (dir, package, doc, symbols)
@@ -95,7 +95,7 @@ fn button_state_sounds_emit_define_button_sound() {
     <DOMFrame index="1" duration="1" soundName="over.wav"><elements/></DOMFrame>
     <DOMFrame index="2" duration="1" soundName="down.wav"><elements/></DOMFrame>"#;
     let (dir, package, doc, symbols) = synth_button_package("states", frames);
-    let tags = flex_xfl_compile::lower_document_with_package(&doc, &symbols, &package)
+    let tags = ash_xfl_compile::lower_document_with_package(&doc, &symbols, &package)
         .expect("button sounds lower");
     let (at, sounds) = button_sounds(&tags);
     // Emitted after the DefineButton2 it references.
@@ -136,7 +136,7 @@ fn button_stream_sync_gates() {
     let frames = r#"<DOMFrame index="1" duration="1" soundName="over.wav" soundSync="stream"><elements/></DOMFrame>"#;
     let (dir, package, doc, symbols) = synth_button_package("stream", frames);
     assert!(
-        flex_xfl_compile::lower_document_with_package(&doc, &symbols, &package).is_none(),
+        ash_xfl_compile::lower_document_with_package(&doc, &symbols, &package).is_none(),
         "stream sync on a button frame gates"
     );
     let _ = std::fs::remove_dir_all(&dir);
@@ -148,7 +148,7 @@ fn button_without_sounds_emits_no_define_button_sound() {
         "silent",
         r#"<DOMFrame index="0" duration="1"><elements/></DOMFrame>"#,
     );
-    let tags = flex_xfl_compile::lower_document_with_package(&doc, &symbols, &package)
+    let tags = ash_xfl_compile::lower_document_with_package(&doc, &symbols, &package)
         .expect("silent button lowers");
     assert!(
         tags.iter()

@@ -4,8 +4,8 @@
 //! on op shapes over synthetic source, not on a frozen reference byte dump.
 
 use super::emitter_helpers::ruffle_abc;
-use abc_core::UnifiedAbc;
-use abc_emit::Emitter;
+use ash_abc_core::UnifiedAbc;
+use ash_abc_emit::Emitter;
 
 /// Synthetic string and int switches with fallthrough labels and both
 /// explicit and implicit defaults.
@@ -44,7 +44,7 @@ fn body_code_named(file: &swf::avm2::types::AbcFile, name: &str) -> Option<Vec<u
 /// chain compares the selector with `ifstrictne`.
 #[test]
 fn switch_body_uses_dispatch_tables_and_kills_temp() {
-    let prog = asc_parser::parser::parse(SWITCH_SRC).expect("fixture must parse");
+    let prog = ash_asc_parser::parser::parse(SWITCH_SRC).expect("fixture must parse");
     let mut em = Emitter::new();
     em.set_debug(true);
     em.emit_program(&prog).expect("fixture must emit");
@@ -118,12 +118,12 @@ fn switch_tables(code: &[u8]) -> Vec<usize> {
 /// (4 and 2 case offsets) intact.
 #[test]
 fn merged_switch_body_decodes_with_both_tables() {
-    let prog = asc_parser::parser::parse(SWITCH_SRC).expect("fixture must parse");
+    let prog = ash_asc_parser::parser::parse(SWITCH_SRC).expect("fixture must parse");
     let mut em = Emitter::new();
     em.set_debug(true);
     em.emit_program(&prog).expect("fixture must emit");
     let unit = em.finish();
-    let merged = abc_core::merge_abcs(&[&unit[..]], &abc_core::MergeOptions::default())
+    let merged = ash_abc_core::merge_abcs(&[&unit[..]], &ash_abc_core::MergeOptions::default())
         .expect("single-unit merge must succeed");
     let file = ruffle_abc(&merged);
     assert!(

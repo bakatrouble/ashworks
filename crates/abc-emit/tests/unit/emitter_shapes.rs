@@ -3,7 +3,7 @@
 //! conversion calls, and class-body namespace definitions.
 
 use super::emitter_helpers::{emit_src, prop_ops, qname_parts, ruffle_abc};
-use abc_core::UnifiedAbc;
+use ash_abc_core::UnifiedAbc;
 
 /// Single-program emission (no sibling `namespace nsA;` unit indexed):
 /// an unknown member attribute still resolves as that user namespace
@@ -12,7 +12,7 @@ use abc_core::UnifiedAbc;
 #[test]
 fn user_ns_attr_falls_back_when_unindexed() {
     use super::emitter_helpers::emit_src;
-    use abc_core::constant_pool::{C_PACKAGE_INTERNAL_NS, Multiname};
+    use ash_abc_core::constant_pool::{C_PACKAGE_INTERNAL_NS, Multiname};
     let src = "package {\npublic class NSHelp {\nnsA function getV():int { return 42; }\n}\n}\n";
     let (bytes, _) = emit_src(src);
     let file = UnifiedAbc::decode(&bytes).expect("decode");
@@ -133,7 +133,7 @@ fn dotted_conversion_call_resolves_qualified() {
 /// `spark` member (which read `layouts` off it at runtime).
 #[test]
 fn dotted_class_name_folds_despite_bound_root() {
-    use abc_core::constant_pool::Multiname;
+    use ash_abc_core::constant_pool::Multiname;
     let (bytes, _) = emit_src(
         "package {\nimport spark.layouts.VerticalLayout;\npublic class Main {\npublic var spark:Object;\npublic function make():Object { return new spark.layouts.VerticalLayout(); }\n}\n}\n",
     );
@@ -148,7 +148,7 @@ fn dotted_class_name_folds_despite_bound_root() {
                     .namespaces
                     .get(*ns as usize)
                     .is_some_and(|(kind, uri)| {
-                        *kind == abc_core::constant_pool::C_PACKAGE_NS
+                        *kind == ash_abc_core::constant_pool::C_PACKAGE_NS
                             && text(*uri) == "spark.layouts"
                     })
         }

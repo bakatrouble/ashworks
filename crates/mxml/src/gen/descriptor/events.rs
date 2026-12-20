@@ -19,7 +19,7 @@ impl Codegen<'_> {
         attributes: &[Attribute],
         id: Option<&str>,
         indent: &str,
-    ) -> Vec<genco_as3::Tokens> {
+    ) -> Vec<genco_lang_as3::Tokens> {
         let events: Vec<&Attribute> = attributes
             .iter()
             .filter(|a| EVENT_ATTRS.contains(&a.name.as_str()))
@@ -54,7 +54,7 @@ impl Codegen<'_> {
         indent: &str,
         info: Option<&ComponentInfo>,
         fxg: bool,
-    ) -> Vec<genco_as3::Tokens> {
+    ) -> Vec<genco_lang_as3::Tokens> {
         let styles: Vec<&Attribute> = attributes
             .iter()
             // State-specific styles render as `SetStyle` overrides

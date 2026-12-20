@@ -4,7 +4,7 @@
 //! exact pre-retirement error strings (see
 //!).
 
-use flex_format::{FormatOptions, format_source};
+use ash_format::{FormatOptions, format_source};
 
 const CORPUS: &[&str] = &[
     "package p{\npublic class C{\npublic function f():void{\nx=1;\n}\n}\n}\n",

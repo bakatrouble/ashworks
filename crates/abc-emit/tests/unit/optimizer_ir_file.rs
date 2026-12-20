@@ -2,11 +2,11 @@
 //! verify → encode, the reported opt-in entry point, and a real
 //! emitter-produced program (try/catch, loop, switch).
 
-use abc_core::OptimizeConfig;
-use abc_core::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
-use abc_core::optimizer::file::{decode_abc_ir, optimize_abc, round_trip_abc};
-use abc_core::reader::Writer;
-use abc_core::verify::verify_abc;
+use ash_abc_core::OptimizeConfig;
+use ash_abc_core::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
+use ash_abc_core::optimizer::file::{decode_abc_ir, optimize_abc, round_trip_abc};
+use ash_abc_core::reader::Writer;
+use ash_abc_core::verify::verify_abc;
 
 fn pool() -> ConstantPool {
     ConstantPool {
@@ -102,7 +102,7 @@ fn whole_file_round_trip_preserves_instructions() {
         assert!(a.same_instructions(b), "body {} changed", a.method);
     }
     // Headers recomputed: inflated 9s shrink to analysis peaks.
-    let structured = abc_core::structured::decode_abc(&out).expect("structured");
+    let structured = ash_abc_core::structured::decode_abc(&out).expect("structured");
     assert_eq!(structured.bodies[0].max_stack, 2);
 }
 
@@ -177,8 +177,8 @@ fn real_emitter_program_round_trips() {
                  catch (e:Error) { s = -1; } \
                  switch (n) { case 1: s += 10; break; default: s += 20; } \
                  return s; } } }";
-    let prog = asc_parser::parser::parse(src).expect("fixture must parse");
-    let (bytes, _stats) = abc_emit::emit_program(&prog).expect("fixture must emit");
+    let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
+    let (bytes, _stats) = ash_abc_emit::emit_program(&prog).expect("fixture must emit");
     let out = round_trip_abc(&bytes).expect("IR round trip of emitted program");
     let report = verify_abc(&out).expect("output decodes");
     assert!(report.is_ok(), "failures: {:?}", report.failures);
@@ -216,7 +216,7 @@ fn real_emitter_program_round_trips() {
         // input bytes (not a canonical re-encode), so optimizer-on
         // with nothing to fire is byte-identical to optimizer-off.
         assert_eq!(bytes2, bytes, "no transforms => original input bytes");
-        assert_eq!(report2.outcome, abc_core::OptimizeOutcome::RanUnchanged);
+        assert_eq!(report2.outcome, ash_abc_core::OptimizeOutcome::RanUnchanged);
     }
 }
 

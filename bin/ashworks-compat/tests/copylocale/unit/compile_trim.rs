@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use flex_swc::{LIBRARY_SWF, SwcArchive, library_script_payloads};
+use ash_swc::{LIBRARY_SWF, SwcArchive, library_script_payloads};
 
 use crate::common::{
     add_project, build_fixture, normalize_output, run_port, run_port_env, standard_project,

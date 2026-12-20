@@ -6,8 +6,8 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::process::ExitCode;
 
-use flex_driver::adapters::xfl;
-use flex_resolve::abc_emit::EmitOptions;
+use ash_driver::adapters::xfl;
+use ash_resolve::abc_emit::EmitOptions;
 
 use super::compile::{CompileRequest, derived_output};
 
@@ -49,12 +49,12 @@ fn stage_background(hex: &str) -> Option<(u8, u8, u8)> {
     reason = "document stage px/rate round before casting; canvas-bounded values"
 )]
 fn publish_movie_config(
-    package: &flex_xfl::XflPackage,
-    document: &flex_xfl::DomDocument,
+    package: &ash_xfl::XflPackage,
+    document: &ash_xfl::DomDocument,
     target: &str,
     stderr: &mut dyn std::fmt::Write,
-) -> Option<flex_linker::FlexMovieConfig> {
-    let mut config = flex_linker::FlexMovieConfig::default();
+) -> Option<ash_linker::FlexMovieConfig> {
+    let mut config = ash_linker::FlexMovieConfig::default();
     let stage = &document.stage;
     if stage.width.is_finite() && stage.width > 0.0 {
         config.width_px = stage.width.round() as u32;
@@ -70,7 +70,7 @@ fn publish_movie_config(
     }
     match package.parse_publish_settings() {
         Ok(Some(settings)) => {
-            let Some(opts) = flex_xfl_compile::publish_header_options(&settings) else {
+            let Some(opts) = ash_xfl_compile::publish_header_options(&settings) else {
                 let _ = writeln!(
                     stderr,
                     "{target}: Error: unsupported publish header settings"
@@ -98,7 +98,7 @@ fn publish_movie_config(
 /// the synthetic root id 101 (document id 0 stays fixed).
 fn remap_sprite_ids(tags: &mut Vec<swf::Tag<'_>>) -> HashMap<u16, u16> {
     let mut remap = HashMap::new();
-    for (index, id) in flex_xfl_compile::defined_sprite_ids(tags)
+    for (index, id) in ash_xfl_compile::defined_sprite_ids(tags)
         .into_iter()
         .enumerate()
     {
@@ -122,13 +122,13 @@ fn remap_sprite_ids(tags: &mut Vec<swf::Tag<'_>>) -> HashMap<u16, u16> {
     reason = "outer None = reported gate; inner None = unauthored"
 )]
 fn publish_strict_override(
-    package: &flex_xfl::XflPackage,
+    package: &ash_xfl::XflPackage,
     target: &str,
     stderr: &mut dyn std::fmt::Write,
 ) -> Option<Option<bool>> {
     match package.parse_publish_settings() {
         Ok(Some(settings)) => {
-            if let Some(strict) = flex_xfl_compile::publish_as3_strict(&settings) {
+            if let Some(strict) = ash_xfl_compile::publish_as3_strict(&settings) {
                 Some(strict)
             } else {
                 let _ = writeln!(
@@ -154,13 +154,13 @@ fn publish_strict_override(
     reason = "outer None = reported gate; inner None = unauthored"
 )]
 fn publish_omit_trace_override(
-    package: &flex_xfl::XflPackage,
+    package: &ash_xfl::XflPackage,
     target: &str,
     stderr: &mut dyn std::fmt::Write,
 ) -> Option<Option<bool>> {
     match package.parse_publish_settings() {
         Ok(Some(settings)) => {
-            if let Some(omit) = flex_xfl_compile::publish_omit_trace(&settings) {
+            if let Some(omit) = ash_xfl_compile::publish_omit_trace(&settings) {
                 Some(omit)
             } else {
                 let _ = writeln!(
@@ -272,12 +272,12 @@ pub(crate) fn compile_xfl_target(
     // symbol's `DefineSprite` id and its registration record identically,
     // starting at the synthetic root id 101 (document id 0 stays fixed).
     let remap = remap_sprite_ids(&mut tags);
-    let records = flex_xfl_compile::remap_registration_records(
-        &flex_xfl_compile::registration_records(&tags, &classes),
+    let records = ash_xfl_compile::remap_registration_records(
+        &ash_xfl_compile::registration_records(&tags, &classes),
         |id| remap.get(&id).copied().unwrap_or(id),
     );
 
-    let units = vec![flex_linker::LinkUnit::new(
+    let units = vec![ash_linker::LinkUnit::new(
         document_class,
         &[document_class.as_str()],
         document_abc.clone(),
@@ -301,7 +301,7 @@ pub(crate) fn compile_xfl_target(
         return ExitCode::SUCCESS;
     }
     let externs = HashSet::new();
-    let bootstrap = flex_linker::FlexBootstrap::single_frame(document_class);
+    let bootstrap = ash_linker::FlexBootstrap::single_frame(document_class);
     let bytes =
         match super::super::movie::link::link_movie(super::super::movie::link::MovieLinkInputs {
             units: &units,

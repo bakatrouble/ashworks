@@ -9,7 +9,7 @@ use std::collections::HashMap;
 /// ready to embed, drop the element, or gate the document.
 pub(crate) enum FreshFonts {
     /// Every uncached key resolved and transcoded.
-    Ready(HashMap<StaticFontKey, flex_media::FontGlyphSet>),
+    Ready(HashMap<StaticFontKey, ash_media::FontGlyphSet>),
     /// A document library face could not be embedded (see
     /// `static_text_char`): the element drops, the document
     /// lowers.
@@ -54,9 +54,9 @@ pub(crate) fn transcode_fresh(
                 FreshFonts::Gate
             };
         };
-        let Ok(transcode) = flex_media::font::transcode_font(
+        let Ok(transcode) = ash_media::font::transcode_font(
             &bytes,
-            &flex_media::font::FontOptions::default(),
+            &ash_media::font::FontOptions::default(),
             &key.3,
         ) else {
             return FreshFonts::Gate;

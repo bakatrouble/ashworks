@@ -3,11 +3,9 @@
 
 #![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
-use flex_as3::adapters::MxmlAdapter;
-use flex_driver::{Driver, NullBenchmark};
-use flex_resolve::{
-    CompileConfig, CompileError, NoPreLink, Source, SubCompiler, SymbolTable, mime,
-};
+use ash_as3::adapters::MxmlAdapter;
+use ash_driver::{Driver, NullBenchmark};
+use ash_resolve::{CompileConfig, CompileError, NoPreLink, Source, SubCompiler, SymbolTable, mime};
 
 const HEAD: &str = "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
     xmlns:s=\"library://ns.adobe.com/flex/spark\" xmlns:mx=\"library://ns.adobe.com/flex/mx\">";
@@ -35,8 +33,8 @@ fn compile_mxml(body: &str) -> (usize, String) {
 
 #[test]
 fn inline_component_bindings_do_not_see_host_members() {
-    use flex_as3::adapters::{AscAdapter, CssAdapter};
-    use flex_driver::SwcAdapter;
+    use ash_as3::adapters::{AscAdapter, CssAdapter};
+    use ash_driver::SwcAdapter;
     // Forward-reference binding probe: an inline
     // `<fx:Component>` is a separate unit
     // (`InterfaceCompiler.createInlineComponentUnit`,
@@ -104,8 +102,8 @@ fn inline_component_bindings_do_not_see_host_members() {
 }
 
 fn compile_doc(source: &str) -> Result<(), CompileError> {
-    use flex_as3::adapters::{AscAdapter, CssAdapter};
-    use flex_driver::SwcAdapter;
+    use ash_as3::adapters::{AscAdapter, CssAdapter};
+    use ash_driver::SwcAdapter;
     let (asc, mxml, css, swc) = (
         AscAdapter::new(),
         MxmlAdapter::new(),
@@ -186,9 +184,9 @@ fn leading_slash_embed_resolves_under_source_path_root() {
     // `/assets/flex_skins.swf` symbols this way. Synthetic layout:
     // <root>/assets/pic.png + <root>/skins/S.mxml with the root on
     // the adapter SourcePath.
-    use flex_as3::adapters::{AscAdapter, CssAdapter};
-    use flex_driver::SwcAdapter;
-    use flex_resolve::SourcePath;
+    use ash_as3::adapters::{AscAdapter, CssAdapter};
+    use ash_driver::SwcAdapter;
+    use ash_resolve::SourcePath;
     let dir = std::env::temp_dir().join(format!("flex-embed-root-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("assets")).expect("assets dir");
@@ -228,8 +226,8 @@ fn host_component_resolves_in_bindings_and_scripts() {
     // and binding roots (`{hostComponent.label}`) resolve like
     // script-declared members. Without the metadata the same loads
     // are undefined.
-    use flex_as3::adapters::{AscAdapter, CssAdapter};
-    use flex_driver::SwcAdapter;
+    use ash_as3::adapters::{AscAdapter, CssAdapter};
+    use ash_driver::SwcAdapter;
     let body = |meta: &str| {
         format!(
             "{meta}<fx:Script><![CDATA[public function go():String {{ return hostComponent.label; }}]]></fx:Script>\
@@ -297,8 +295,8 @@ fn inline_bindings_resolve_inherited_root_members() {
     }
     let libs = format!("{flex}/frameworks/libs");
     let compile_seeded = |source: &str| -> Result<(), CompileError> {
-        use flex_as3::adapters::{AscAdapter, CssAdapter};
-        use flex_driver::SwcAdapter;
+        use ash_as3::adapters::{AscAdapter, CssAdapter};
+        use ash_driver::SwcAdapter;
         let (asc, mxml, css, swc) = (
             AscAdapter::new(),
             MxmlAdapter::new(),

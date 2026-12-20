@@ -5,9 +5,9 @@
 //! from 1 to 2 bytes: after `apply_delta`, every branch/case target must
 //! still resolve to the same instruction, and the fixup must survive a
 //! decode/encode round trip.
-use abc_core::operands::PoolDomain;
-use abc_transplant::cast;
-use abc_transplant::codec::{CodeModel, apply_delta, decode, encode_model, insn_width};
+use ash_abc_core::operands::PoolDomain;
+use ash_transplant_lib::cast;
+use ash_transplant_lib::codec::{CodeModel, apply_delta, decode, encode_model, insn_width};
 
 /// `lookupswitch` at 0, `jump` at 11 over a `newclass` at 15, `returnvoid`
 /// at 17. Switch default targets the `newclass`, case 0 the `returnvoid`,

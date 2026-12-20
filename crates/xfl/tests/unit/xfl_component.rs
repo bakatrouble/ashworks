@@ -4,7 +4,7 @@
 //! flex-media `xfl_component`).
 
 use super::xfl::{SYMBOL_DOC, scratch, write_zip};
-use flex_xfl::{SymbolType, XflPackage};
+use ash_xfl::{SymbolType, XflPackage};
 
 const COMPONENT_XML: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 <DOMComponentItem xmlns="http://ns.adobe.com/xfl/2008/2008" name="Comp" linkageClassName="fl.controls.Button" linkageExportForAS="true" actionscriptClass="fl.controls.Button" tooltip="Button">
@@ -204,7 +204,7 @@ fn component_instance_parses_with_payload() {
     let pkg = XflPackage::open(&path).unwrap();
     let parsed = pkg.parse_document().unwrap();
     let element = &parsed.timelines[0].layers[0].frames[0].elements[0];
-    assert_eq!(element.kind, flex_xfl::ElementKind::SymbolInstance);
+    assert_eq!(element.kind, ash_xfl::ElementKind::SymbolInstance);
     assert_eq!(element.library_item_ref.as_deref(), Some("Comp"));
     assert_eq!(element.name.as_deref(), Some("btn1"));
     let payload = element

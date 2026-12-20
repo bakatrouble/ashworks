@@ -1,10 +1,10 @@
 //! Embed fixtures through the public pass entry points.
 
 use crate::helpers::types_of;
-use flex_as3::ast::render;
-use flex_as3::embed::EmbedExtension;
-use flex_as3::passes::Extension;
-use flex_as3::passes::Level;
+use ash_as3::ast::render;
+use ash_as3::embed::EmbedExtension;
+use ash_as3::passes::Extension;
+use ash_as3::passes::Level;
 
 #[test]
 fn fixture_embed_class_var_rewrite() {
@@ -19,10 +19,10 @@ fn fixture_embed_class_var_rewrite() {
     let asset = &ext.assets[0];
     assert_eq!(asset.asset_class, "com.example.App_icon");
     assert_eq!(asset.source, "assets/icon.png");
-    assert_eq!(asset.kind, flex_as3::embed::DefineKind::Bits);
+    assert_eq!(asset.kind, ash_as3::embed::DefineKind::Bits);
     // Initializer rewritten to the asset class (generateClassInitializer).
     let var = match &p.classes[0].members[0] {
-        flex_as3::ast::Member::Var(v) => v,
+        ash_as3::ast::Member::Var(v) => v,
         m => panic!("expected var, got {m:?}"),
     };
     // Qualified: the carrier reference must carry the class package
@@ -56,7 +56,7 @@ fn parse1_collects_skin_class_dependency() {
     // Java `EmbedSkinClassEvaluator`: every `[Embed(skinClass=...)]`
     // metadata node contributes the skin class to the unit's inheritance
     // deps, whether attached to a var or to the class itself.
-    use flex_as3::ast::{ClassDef, Member, Metadata, Program, VarDef, Visibility};
+    use ash_as3::ast::{ClassDef, Member, Metadata, Program, VarDef, Visibility};
     let skin_meta = || Metadata {
         id: "Embed".into(),
         args: vec![("skinClass".into(), "skins.PlainSkin".into())],
@@ -102,7 +102,7 @@ fn fixture_embed_string_symbol_and_bad_type() {
     assert!(ext.parse2(&mut p, &types).is_empty());
     assert_eq!(ext.assets[0].symbol.as_deref(), Some("Theme"));
     let var = match &p.classes[0].members[0] {
-        flex_as3::ast::Member::Var(v) => v,
+        ash_as3::ast::Member::Var(v) => v,
         m => panic!("expected var, got {m:?}"),
     };
     assert_eq!(var.initializer.as_deref(), Some("\"Lib_theme\""));
@@ -114,10 +114,10 @@ fn fixture_embed_string_symbol_and_bad_type() {
     assert!(diags.iter().any(|d| d.level == Level::Error), "{diags:?}");
     // Compat table: Bitmap vs Sound base is incompatible; unknown base passes.
     assert!(
-        flex_as3::embed::check_compat(flex_as3::embed::DefineKind::Bits, Some("flash.media:Sound"))
+        ash_as3::embed::check_compat(ash_as3::embed::DefineKind::Bits, Some("flash.media:Sound"))
             .is_err()
     );
-    assert!(flex_as3::embed::check_compat(flex_as3::embed::DefineKind::Sound, None).is_ok());
+    assert!(ash_as3::embed::check_compat(ash_as3::embed::DefineKind::Sound, None).is_ok());
     println!("--- after ---\n{}", render(&p));
 }
 
@@ -128,7 +128,7 @@ fn skin_class_embed_generates_skin_subclass_source() {
     // Java `SkinTranscoder.doTranscode`/`generateSource`
     // (SkinTranscoder.java:66-77,87-108): a `skinClass` embed stages a
     // generated subclass of the skin, with the interface implementations.
-    use flex_as3::ast::{ClassDef, Member, Metadata, Program, VarDef, Visibility};
+    use ash_as3::ast::{ClassDef, Member, Metadata, Program, VarDef, Visibility};
     let meta = Metadata {
         id: "Embed".into(),
         args: vec![("skinClass".into(), "skins.PlainSkin".into())],
@@ -193,7 +193,7 @@ fn skin_flags_distinguish_getters_from_functions_and_vars() {
     // `definesFunction(name, true)` (`ClassInfo.java:87-109`,
     // `Info.java:158-198`). A var, setter, or getter of the same name
     // must not satisfy the other kind.
-    use flex_as3::ast::{
+    use ash_as3::ast::{
         ClassDef, GetterDef, Member, Metadata, MethodDef, Program, SetterDef, VarDef, Visibility,
     };
     let meta = Metadata {
@@ -282,7 +282,7 @@ fn skin_flags_distinguish_getters_from_functions_and_vars() {
             },
         ],
     };
-    let types = flex_as3::lowering::build_class_infos(&program);
+    let types = ash_as3::lowering::build_class_infos(&program);
     let mut ext = EmbedExtension::new();
     assert!(ext.parse2(&mut program, &types).is_empty());
     let (_, code) = ext.generated.first().expect("generated skin subclass");

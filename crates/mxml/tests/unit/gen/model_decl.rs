@@ -4,8 +4,8 @@
 //! model data, nested elements get `_c` definitions, and
 //! duplicated names become arrays.
 
-use flex_mxml::dom::Node;
-use flex_mxml::{GenOptions, generate, parse};
+use ash_mxml::dom::Node;
+use ash_mxml::{GenOptions, generate, parse};
 
 const HEAD: &str = "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
      xmlns:s=\"library://ns.adobe.com/flex/spark\">\
@@ -125,7 +125,7 @@ fn model_root_binding_watches_every_segment_as_property_change() {
 fn external_model_fragment_is_an_anonymous_root() {
     // `SyntaxAnalyzer.parseExternalXML` parses the `source=`
     // payload via `parseAnonymousObject`.
-    let node = flex_mxml::parser::parse_xml_fragment("<data><name>zed</name></data>").unwrap();
+    let node = ash_mxml::parser::parse_xml_fragment("<data><name>zed</name></data>").unwrap();
     let Node::Anonymous { tag, children, .. } = node else {
         panic!("fragment root must be anonymous, got {node:?}");
     };

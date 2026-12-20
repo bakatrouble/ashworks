@@ -28,17 +28,17 @@ pub fn is_framework_uri(uri: &str) -> bool {
 
 /// Class-name fold for frame entries: `p.q.C` → `p.q:C` (mirrors
 /// `NameFormatter.toColon`, including its `__AS3__.vec.Vector`
-/// arm, via `flex_ids::QName`).
+/// arm, via `ash_ids::QName`).
 #[must_use]
 pub fn to_colon_class(name: &str) -> String {
-    flex_ids::QName::parse_any(name).colon().to_string()
+    ash_ids::QName::parse_any(name).colon().to_string()
 }
 
 /// Reference error line for a bad `-namespace` value.
 fn namespace_missing_line(source: &str) -> String {
     format!(
         "{source}: Error: {}",
-        flex_config::compat::NAMESPACE_MISSING_MANIFEST_MSG
+        ash_config::compat::NAMESPACE_MISSING_MANIFEST_MSG
     )
 }
 
@@ -46,7 +46,7 @@ fn namespace_missing_line(source: &str) -> String {
 fn bad_frame_line(source: &str) -> String {
     format!(
         "{source}: Error: {}",
-        flex_config::compat::bad_frame_parameters_msg("frames.frame")
+        ash_config::compat::bad_frame_parameters_msg("frames.frame")
     )
 }
 
@@ -54,7 +54,7 @@ fn bad_frame_line(source: &str) -> String {
 fn missing_rsl_url_line(source: &str) -> String {
     format!(
         "{source}: Error: {}",
-        flex_config::compat::missing_argument_msg("runtime-shared-library-path", "rsl-url")
+        ash_config::compat::missing_argument_msg("runtime-shared-library-path", "rsl-url")
     )
 }
 
@@ -65,7 +65,7 @@ fn missing_rsl_url_line(source: &str) -> String {
 pub fn namespace_cli_errors(values: &[String]) -> Vec<String> {
     let mut errors = Vec::new();
     for value in values {
-        if flex_config::compat::NamespaceTable::parse_cli_value(value, "command line").is_err() {
+        if ash_config::compat::NamespaceTable::parse_cli_value(value, "command line").is_err() {
             errors.push(namespace_missing_line("command line"));
         }
     }
@@ -82,7 +82,7 @@ pub fn accumulate_namespaces(
     xml_texts: &[&str],
     cli_values: &[String],
 ) -> (Vec<(String, Vec<String>)>, Vec<String>) {
-    let mut table = flex_config::compat::NamespaceTable::new();
+    let mut table = ash_config::compat::NamespaceTable::new();
     let mut errors = Vec::new();
     for text in xml_texts {
         for grouped in parse_namespaces_grouped(text) {
@@ -94,7 +94,7 @@ pub fn accumulate_namespaces(
         }
     }
     for value in cli_values {
-        match flex_config::compat::NamespaceTable::parse_cli_value(value, "command line") {
+        match ash_config::compat::NamespaceTable::parse_cli_value(value, "command line") {
             Ok((uri, manifests)) => {
                 let mut args = vec![uri];
                 args.extend(manifests);
@@ -201,10 +201,10 @@ pub fn validate_rsl_cli(values: &[String]) -> Vec<String> {
             if non_empty.is_empty() {
                 continue;
             }
-            // `flex_swc::digest::RslEntry::parse_arg` encodes the same rule
+            // `ash_swc::digest::RslEntry::parse_arg` encodes the same rule
             // (None on <2 args or empty URL); reuse it as the oracle.
             let args: Vec<String> = parts.iter().map(std::string::ToString::to_string).collect();
-            if flex_swc::digest::RslEntry::parse_arg(&args).is_none() {
+            if ash_swc::digest::RslEntry::parse_arg(&args).is_none() {
                 errors.push(missing_rsl_url_line("command line"));
             }
         }
@@ -257,7 +257,7 @@ pub fn plan_dynamic_rsls(entries: &[RslEntry], static_link: bool) -> Vec<Dynamic
                 swc: entry.swc.clone(),
                 rsl_url: url.clone(),
                 policy_file_url: String::new(),
-                signed: flex_swc::digest::is_signed_rsl_url(&url),
+                signed: ash_swc::digest::is_signed_rsl_url(&url),
                 digest_present: false,
             });
             i += 1;
@@ -300,7 +300,7 @@ impl RslDigestFailure {
 pub fn dynamic_rsl_links(
     entries: &[RslEntry],
     flexlib: &str,
-) -> (Vec<flex_linker::RslLink>, Vec<RslDigestFailure>) {
+) -> (Vec<ash_linker::RslLink>, Vec<RslDigestFailure>) {
     let mut links = Vec::new();
     let mut failures: Vec<RslDigestFailure> = Vec::new();
     for entry in entries {
@@ -309,7 +309,7 @@ pub fn dynamic_rsl_links(
         if !path.is_file() {
             continue;
         }
-        let mut cache = flex_swc::SwcCache::new();
+        let mut cache = ash_swc::SwcCache::new();
         let locations = cache.load_path(path).unwrap_or_default();
         let catalog = locations
             .first()
@@ -319,13 +319,11 @@ pub fn dynamic_rsl_links(
             if url.is_empty() {
                 continue;
             }
-            let signed = flex_swc::digest::is_signed_rsl_url(url);
-            let key = flex_swc::digest::create_digest_hash_value(
-                flex_swc::types::Digest::SHA_256,
-                signed,
-            );
+            let signed = ash_swc::digest::is_signed_rsl_url(url);
+            let key =
+                ash_swc::digest::create_digest_hash_value(ash_swc::types::Digest::SHA_256, signed);
             let digest = catalog
-                .and_then(|c| c.libraries.get(flex_swc::archive::LIBRARY_SWF))
+                .and_then(|c| c.libraries.get(ash_swc::archive::LIBRARY_SWF))
                 .and_then(|lib| {
                     lib.digests
                         .iter()
@@ -342,7 +340,7 @@ pub fn dynamic_rsl_links(
                     signed,
                 });
             }
-            links.push(flex_linker::RslLink {
+            links.push(ash_linker::RslLink {
                 swc: entry.swc.clone(),
                 rsl_url: url.clone(),
                 policy_file_url: String::new(),
@@ -358,7 +356,7 @@ pub fn dynamic_rsl_links(
 /// `CompilerInfo` level → stdout): the primary URL plus failover count,
 /// grouped by SWC in load order.
 #[must_use]
-pub fn required_rsl_lines(links: &[flex_linker::RslLink]) -> Vec<String> {
+pub fn required_rsl_lines(links: &[ash_linker::RslLink]) -> Vec<String> {
     let mut out = Vec::new();
     let mut index = 0;
     while index < links.len() {

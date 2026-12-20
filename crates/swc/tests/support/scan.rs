@@ -11,7 +11,7 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-use flex_swc::{
+use ash_swc::{
     DigestVerdict, LibrarySwfIndex, Linkage, SwcArchive, SwcCache, SwcCatalog,
     parse_catalog_xml_strict, verify_library_digest,
 };
@@ -235,7 +235,7 @@ fn index_swf_payloads(
                 stats.labels += index.labels.len();
                 // Join coverage: every catalog script of this library
                 // should name a DoABC2 tag.
-                if name == flex_swc::LIBRARY_SWF
+                if name == ash_swc::LIBRARY_SWF
                     && let Some(lib) = catalog.libraries.get(&name)
                 {
                     for script in &lib.scripts {

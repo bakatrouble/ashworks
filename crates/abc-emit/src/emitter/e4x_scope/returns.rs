@@ -1,7 +1,7 @@
 //! Method-call return-type resolution: builtin prototype tables,
 //! same-file declared returns, and harvested library-interface returns.
 
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 impl super::super::Emitter<'_> {
     /// Declared return type of a same-file method/getter on `ty_base`
@@ -42,7 +42,7 @@ impl super::super::Emitter<'_> {
         &self,
         ty_base: &str,
         name: &str,
-        span: asc_parser::lexer::Span,
+        span: ash_asc_parser::lexer::Span,
     ) -> Option<A::TypeRef> {
         let (pkg, short) = self.resolve_type_name(ty_base);
         let dotted = if pkg.is_empty() {

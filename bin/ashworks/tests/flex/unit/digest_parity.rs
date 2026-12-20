@@ -1,7 +1,7 @@
 //! `flex digest` parity:
 //! each modern invocation is run against the equivalent
-//! legacy library invocation (`flex_digest::run` /
-//! `flex_fontswf::run` over the legacy argv) on identical
+//! legacy library invocation (`ash_digest::run` /
+//! `ash_fontswf::run` over the legacy argv) on identical
 //! fixtures in twin scratch dirs; exit codes, stdout/stderr
 //! (paths + timing masked) and the produced artifacts
 //! (SWC catalog entries, font SWF tag dumps) must match
@@ -62,9 +62,9 @@ fn run_legacy_digest(dir: &Path, legacy: &[String]) -> (i32, String, String) {
     let args: Vec<std::ffi::OsString> = legacy.iter().map(std::ffi::OsString::from).collect();
     let mut out: Vec<u8> = Vec::new();
     let mut err: Vec<u8> = Vec::new();
-    let mut inv = flex_cli_kit::Invocation::new(args, &mut out, &mut err);
+    let mut inv = ash_cli_kit::Invocation::new(args, &mut out, &mut err);
     let _ = dir;
-    let code = flex_digest::run(&mut inv).as_i32();
+    let code = ash_digest::run(&mut inv).as_i32();
     (
         code,
         String::from_utf8(out).expect("utf8"),
@@ -225,7 +225,7 @@ fn digest_help_and_translate() {
         assert!(out.contains(flag), "help missing {flag}: {out}");
     }
     assert!(
-        flex_cli::flex::translate(&[
+        ashworks::flex::translate(&[
             "digest".to_string(),
             "--swc-path".to_string(),
             "a.swc".to_string(),
@@ -248,7 +248,7 @@ fn unrepresented_digest_options() {
         "-signed false space-separated boolean (use --signed=false)",
     ];
     // Every represented legacy var has a modern spelling:
-    for var in flex_digest::config::VARS {
+    for var in ash_digest::config::VARS {
         let represented = matches!(
             var.name,
             "digest.rsl-file" | "digest.swc-path" | "digest.signed" | "version" | "help"

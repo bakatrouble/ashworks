@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of
 //! `com.jpexs.decompiler.flash.abc.ABCMethodIndexing`
-//! over in-tree `abc_core::structured::Abc` records.
+//! over in-tree `ash_abc_core::structured::Abc` records.
 //!
 //! Documented deviations:
 //! - Java keys the body map by `MethodInfo` object
@@ -17,7 +17,7 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use abc_core::structured::{Abc, MethodBody, Trait};
+use ash_abc_core::structured::{Abc, MethodBody, Trait};
 
 /// ABC method indexing (Java `ABCMethodIndexing`).
 #[derive(Debug, Clone)]

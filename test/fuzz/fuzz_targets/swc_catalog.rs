@@ -1,5 +1,5 @@
 #![no_main]
-//! Fuzz SWC `catalog.xml` parsing (`flex_swc::parse_catalog_xml`) on
+//! Fuzz SWC `catalog.xml` parsing (`ash_swc::parse_catalog_xml`) on
 //! lossy text: malformed/deep catalogs must fail with typed
 //! `CatalogError`s, never panic or recurse without bound (the reader is
 //! an iterative event loop).
@@ -11,6 +11,6 @@ fuzz_target!(|data: &[u8]| {
         return;
     }
     let text = String::from_utf8_lossy(data);
-    let _ = flex_swc::parse_catalog_xml(&text);
-    let _ = flex_swc::parse_catalog_xml_strict(&text);
+    let _ = ash_swc::parse_catalog_xml(&text);
+    let _ = ash_swc::parse_catalog_xml_strict(&text);
 });

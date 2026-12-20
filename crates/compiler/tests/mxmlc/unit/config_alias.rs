@@ -8,7 +8,7 @@
 //! Held spellings (`-l` folding, `-sp`/`-el`, deep-dotted leaves)
 //! keep their a behavior, pinned below.
 
-use flex_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
+use ash_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
 
 fn argv(raw: &[&str]) -> Vec<String> {
     raw.iter().map(std::string::ToString::to_string).collect()

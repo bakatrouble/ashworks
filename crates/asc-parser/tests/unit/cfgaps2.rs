@@ -3,12 +3,12 @@
 //! script-body define threading, with exact expected outcomes
 //! asserted identically through both parsers.
 
-use asc_parser::AscCode;
-use asc_parser::ast::{ExprKind, Program, Stmt, StmtKind};
-use asc_parser::parser::define_parse::{
+use ash_asc_parser::AscCode;
+use ash_asc_parser::ast::{ExprKind, Program, Stmt, StmtKind};
+use ash_asc_parser::parser::define_parse::{
     parse_script_body_all_with_defines, parse_script_body_with_defines,
 };
-use asc_parser::parser::{ParseError, parse_all_with_defines, parse_with_defines};
+use ash_asc_parser::parser::{ParseError, parse_all_with_defines, parse_with_defines};
 
 fn defs(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
     pairs

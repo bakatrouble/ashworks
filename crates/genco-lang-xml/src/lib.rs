@@ -12,7 +12,7 @@
 //! output.
 //!
 //! ```
-//! use genco_xml::{Attribute, Element, Text, Tokens};
+//! use genco_lang_xml::{Attribute, Element, Text, Tokens};
 //!
 //! let content: Tokens = Text::tokens("one & two");
 //! let output = Element::tokens("item", &[Attribute { name: "id", value: "1" }], &content);

@@ -5,7 +5,7 @@
 //! including the check-mode exclusion: check mode never reads or
 //! writes the cache (diagnostics-only contract).
 
-use flex_resolve::CompileConfig;
+use ash_resolve::CompileConfig;
 
 use crate::compc::args::CompcArgs;
 use crate::compc::config::Config;
@@ -41,11 +41,11 @@ pub(super) fn driver_config(args: &CompcArgs, config: &Config) -> CompileConfig 
     // cache under its `catalogs/` subdirectory (env overrides
     // still win; see `resolve_catalog_cache_dir`).
     if let Some(dir) = &incremental_cache_dir {
-        flex_swc::note_catalog_cache_dir(dir);
+        ash_swc::note_catalog_cache_dir(dir);
     }
     CompileConfig {
         jobs: args.effective_jobs(),
-        benchmark_details: flex_driver::benchmark_details_level(config.benchmark_compiler_details),
+        benchmark_details: ash_driver::benchmark_details_level(config.benchmark_compiler_details),
         incremental_cache_dir,
         incremental_options,
         incremental_source_path: args

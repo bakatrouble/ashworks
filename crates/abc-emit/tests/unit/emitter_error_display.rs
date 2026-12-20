@@ -3,8 +3,8 @@
 //! typed enum must render the historic `emit error: <message>`
 //! strings verbatim.
 
-use abc_emit::EmitError;
-use asc_parser::lexer::Span;
+use ash_abc_emit::EmitError;
+use ash_asc_parser::lexer::Span;
 
 fn span() -> Span {
     Span {

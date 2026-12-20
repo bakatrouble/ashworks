@@ -1,10 +1,10 @@
-//! Test fixture moved from `flex_as3::databinding` (`#[cfg(test)] fixture_bindings`).
+//! Test fixture moved from `ash_as3::databinding` (`#[cfg(test)] fixture_bindings`).
 
-use flex_as3::ast::Program;
+use ash_as3::ast::Program;
 
 #[must_use]
 pub fn fixture_bindings() -> Program {
-    use flex_as3::ast::{BindingExpr, ClassDef};
+    use ash_as3::ast::{BindingExpr, ClassDef};
 
     Program {
         classes: vec![ClassDef {

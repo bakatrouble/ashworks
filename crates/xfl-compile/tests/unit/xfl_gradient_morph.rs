@@ -6,7 +6,7 @@
 //! normalized equality, stop-count and kind gates retained.
 
 use super::xfl::{frame_with, layer_with, shape_element, solid, symbol_with, timeline_with};
-use flex_xfl::{
+use ash_xfl::{
     EdgeSegment, FillKind, FillStyleEntry, GradientEntry, Matrix2d, ShapeEdge, ShapeInterior,
     StrokeStyleEntry,
 };
@@ -52,7 +52,7 @@ fn interior(fill: FillKind, points: &[Pt]) -> ShapeInterior {
     }
 }
 
-fn morpher(start: ShapeInterior, end: ShapeInterior) -> flex_xfl::SymbolItem {
+fn morpher(start: ShapeInterior, end: ShapeInterior) -> ash_xfl::SymbolItem {
     let mut start_frame = frame_with(vec![shape_element(start)], 0, Some("shape"));
     start_frame.duration = 4;
     let end_frame = frame_with(vec![shape_element(end)], 4, None);
@@ -60,14 +60,14 @@ fn morpher(start: ShapeInterior, end: ShapeInterior) -> flex_xfl::SymbolItem {
         "GradientMorpher",
         timeline_with(vec![layer_with(
             "Art",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![start_frame, end_frame],
         )]),
     )
 }
 
-fn shapes_of(symbols: &[flex_xfl::SymbolItem]) -> Vec<swf::Shape> {
-    let mut lowerer = flex_xfl_compile::Lowerer::new(symbols);
+fn shapes_of(symbols: &[ash_xfl::SymbolItem]) -> Vec<swf::Shape> {
+    let mut lowerer = ash_xfl_compile::Lowerer::new(symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     lowerer
         .defs()
@@ -346,7 +346,7 @@ fn gradient_morph_retained_gates() {
     );
     for symbol in [count_mismatch, kind_mismatch, spread_mismatch, singular] {
         let symbols = vec![symbol];
-        let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+        let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
         assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
     }
 }

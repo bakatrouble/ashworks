@@ -13,8 +13,8 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use flex_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};
-use flex_mxml::{GenOptions, generate, parse};
+use ash_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};
+use ash_mxml::{GenOptions, generate, parse};
 
 #[derive(Debug)]
 struct HaloDeclModel;
@@ -79,7 +79,7 @@ impl ComponentModel for HaloDeclModel {
     }
 }
 
-fn gen_doc(body: &str) -> flex_mxml::r#gen::Generated {
+fn gen_doc(body: &str) -> ash_mxml::r#gen::Generated {
     let text = format!(
         "<mx:Application xmlns:mx=\"http://www.adobe.com/2006/mxml\">\
          <mx:Script><![CDATA[[Bindable] public var dummy:String = \"d\";]]></mx:Script>\

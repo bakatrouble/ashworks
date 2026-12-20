@@ -7,7 +7,7 @@
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use abc_core::structured::{Abc, Trait};
+use ash_abc_core::structured::{Abc, Trait};
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 
@@ -103,10 +103,10 @@ fn scan_ns_sets(
     let mut users: HashMap<u32, Vec<u32>> = HashMap::new();
     for (idx, mn) in abc.pool.multinames.iter().enumerate().skip(1) {
         let set_idx = match mn {
-            abc_core::constant_pool::Multiname::Multiname { ns_set, .. }
-            | abc_core::constant_pool::Multiname::MultinameA { ns_set, .. }
-            | abc_core::constant_pool::Multiname::MultinameL { ns_set }
-            | abc_core::constant_pool::Multiname::MultinameLA { ns_set } => *ns_set,
+            ash_abc_core::constant_pool::Multiname::Multiname { ns_set, .. }
+            | ash_abc_core::constant_pool::Multiname::MultinameA { ns_set, .. }
+            | ash_abc_core::constant_pool::Multiname::MultinameL { ns_set }
+            | ash_abc_core::constant_pool::Multiname::MultinameLA { ns_set } => *ns_set,
             _ => continue,
         };
         users

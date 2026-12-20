@@ -21,7 +21,7 @@
 //! signature formatting), full list — prefix filtering is the
 //! client's, as in member completion.
 
-use asc_semantics::semantics::{BindingKind, ScopeContext, SymbolHit};
+use ash_asc_semantics::semantics::{BindingKind, ScopeContext, SymbolHit};
 use serde_json::{Value, json};
 
 use crate::documents::{Document, DocumentStore};
@@ -83,8 +83,8 @@ pub(super) fn mxml_script_completion(doc: &Document, cursor: usize) -> Option<Va
 
 /// One fragment completion attempt over `primary`.
 fn try_fragment(doc: &Document, primary: &str, seed: usize) -> Option<Value> {
-    let program = asc_parser::parser::parse_script_body_all(primary).ok()?;
-    let mut resolver = asc_semantics::semantics::Resolver::new();
+    let program = ash_asc_parser::parser::parse_script_body_all(primary).ok()?;
+    let mut resolver = ash_asc_semantics::semantics::Resolver::new();
     resolver.add_source(&doc.path, &program);
     let scope = resolver.symbols_in_scope_at(&doc.path, seed)?;
     let items: Vec<Value> = scope

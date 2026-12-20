@@ -5,8 +5,8 @@
 
 use std::collections::HashSet;
 
-use flex_linker::link::{LinkUnit, unresolved_symbols_with_framework};
-use flex_linker::link_report::{LinkReport, render_link_report};
+use ash_linker::link::{LinkUnit, unresolved_symbols_with_framework};
+use ash_linker::link_report::{LinkReport, render_link_report};
 
 #[test]
 fn empty_report_renders_no_scripts_or_ids() {
@@ -78,14 +78,12 @@ fn unresolved_excludes_externs_and_deduplicates() {
     // A name found in extdefs is unresolved-but-external (filtered
     // from missing); an unknown name joins unresolved once.
     let mut main = LinkUnit::new("Main.as", &["Main"], vec![1], true);
-    main.inherits
-        .push(flex_ids::QName::parse_any("pkg.Missing"));
-    main.inherits
-        .push(flex_ids::QName::parse_any("pkg.Missing"));
+    main.inherits.push(ash_ids::QName::parse_any("pkg.Missing"));
+    main.inherits.push(ash_ids::QName::parse_any("pkg.Missing"));
     main.references
-        .push(flex_ids::QName::parse_any("flash.externals:Widget"));
+        .push(ash_ids::QName::parse_any("flash.externals:Widget"));
     main.references
-        .push(flex_ids::QName::parse_any("pkg.Missing"));
+        .push(ash_ids::QName::parse_any("pkg.Missing"));
     let externs: HashSet<String> = ["flash.externals:Widget".to_string()].into_iter().collect();
     let missing = unresolved_symbols_with_framework(&[main], &[], None, &externs);
     assert_eq!(missing, vec!["pkg.Missing".to_string()]);

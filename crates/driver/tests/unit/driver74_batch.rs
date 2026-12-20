@@ -7,8 +7,8 @@ use std::collections::HashSet;
 use std::sync::Arc;
 use std::sync::Mutex;
 
-use flex_driver::{Driver, NullBenchmark};
-use flex_resolve::{
+use ash_driver::{Driver, NullBenchmark};
+use ash_resolve::{
     CompilationUnit, CompileConfig, CompileError, CompilerSlot, GeneratedKind, NoPreLink, Source,
     Stage, SubCompiler, SubCompilerFailureKind, SymbolTable, UnitEmbedClass, mime,
 };
@@ -62,7 +62,7 @@ impl SubCompiler for FailFake {
     ) -> Result<(), CompileError> {
         self.record(Stage::Parse1, source)?;
         unit.defs
-            .add_top_level(flex_ids::QName::parse_any(&(source.name.clone())));
+            .add_top_level(ash_ids::QName::parse_any(&(source.name.clone())));
         Ok(())
     }
     fn parse2(&self, source: &Source, _: &mut CompilationUnit) -> Result<(), CompileError> {
@@ -93,7 +93,7 @@ impl SubCompiler for FailFake {
         unit.generated.set_bytes(vec![0xAB]);
         if self.embed {
             unit.assets.embed_classes.push(UnitEmbedClass {
-                qname: flex_ids::QName::parse_any("app.Gadget"),
+                qname: ash_ids::QName::parse_any("app.Gadget"),
                 code: "package app { public class Gadget {} }".to_string(),
                 kind: GeneratedKind::EmbedAsset,
             });
@@ -111,7 +111,7 @@ fn run(
     fails: &[(&str, Stage)],
     names: &[&str],
 ) -> (
-    Result<flex_driver::LinkInput, CompileError>,
+    Result<ash_driver::LinkInput, CompileError>,
     Vec<String>,
     Vec<CompileError>,
 ) {
@@ -125,7 +125,7 @@ fn run_embed(
     names: &[&str],
     embed: bool,
 ) -> (
-    Result<flex_driver::LinkInput, CompileError>,
+    Result<ash_driver::LinkInput, CompileError>,
     Vec<String>,
     Vec<CompileError>,
 ) {

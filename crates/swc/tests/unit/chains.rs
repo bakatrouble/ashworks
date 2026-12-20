@@ -1,6 +1,6 @@
 //! Inheritance chains from compiled SWC libraries (see `chains`).
 
-use flex_swc::{
+use ash_swc::{
     ancestor_chain, class_effect_triggers_from_swc, class_inheriting_styles_from_swc,
     dynamic_classes_from_swc, effect_trigger_from_items, inheriting_style_from_items,
     merge_superclass_maps, superclass_map_from_swc,
@@ -195,7 +195,7 @@ fn framework_mixin_classes_match_source_census() {
     ) else {
         return;
     };
-    let classes = flex_swc::mixin_classes_from_swc(&swc).expect("framework.swc must decode");
+    let classes = ash_swc::mixin_classes_from_swc(&swc).expect("framework.swc must decode");
     let expected: std::collections::HashSet<&str> = [
         "mx.utils.LegacyMobileThemeOverride",
         "mx.utils.IOSPlatformVersionOverride",
@@ -275,8 +275,8 @@ fn catalog_from_swc_memoizes_per_location() {
     ) else {
         return;
     };
-    let first = flex_swc::catalog_from_swc(&swc).expect("playerglobal catalog builds");
-    let second = flex_swc::catalog_from_swc(&swc).expect("playerglobal catalog builds");
+    let first = ash_swc::catalog_from_swc(&swc).expect("playerglobal catalog builds");
+    let second = ash_swc::catalog_from_swc(&swc).expect("playerglobal catalog builds");
     assert!(
         std::sync::Arc::ptr_eq(&first, &second),
         "second call must serve the process-wide memo, not rebuild"
@@ -289,7 +289,7 @@ fn catalog_cache_dir_resolution_precedence() {
     use std::ffi::OsStr;
     use std::path::{Path, PathBuf};
 
-    use flex_swc::resolve_catalog_cache_dir;
+    use ash_swc::resolve_catalog_cache_dir;
 
     let os = |value: &'static str| Some(OsStr::new(value));
     let noted = Path::new("/noted");

@@ -15,7 +15,7 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use flex_xfl::{RawAttrs, SymbolItem};
+use ash_xfl::{RawAttrs, SymbolItem};
 
 use super::context::Converter;
 use super::library::convert_one_symbol;
@@ -219,7 +219,7 @@ fn rewrite_symbol(
 }
 
 fn rewrite_layer(
-    layer: &mut flex_xfl::Layer,
+    layer: &mut ash_xfl::Layer,
     colors: &[String],
     items: &[String],
     uids: &[String],
@@ -250,7 +250,7 @@ fn rewrite_layer(
 }
 
 pub(crate) fn rewrite_element(
-    element: &mut flex_xfl::TimelineElement,
+    element: &mut ash_xfl::TimelineElement,
     colors: &[String],
     items: &[String],
     uids: &[String],
@@ -291,7 +291,7 @@ pub(crate) fn rewrite_element(
 /// collapsed frames (scene-level merge,
 /// step 2). Colors/itemIDs never appear inside frames.
 pub(crate) fn rewrite_frames(
-    frames: &mut [flex_xfl::Frame],
+    frames: &mut [ash_xfl::Frame],
     uids: &[String],
     imp: &[(String, String)],
 ) {

@@ -5,7 +5,7 @@
 //! language tag) diverges in the port — recorded in
 //! .
 
-use flex_mxml::{GenOptions, generate, parse};
+use ash_mxml::{GenOptions, generate, parse};
 
 #[test]
 fn xml_root_watcher_chain_truncates_at_xml_segment() {

@@ -3,7 +3,7 @@
 //!.
 
 use genco::quote;
-use genco_as3::{
+use genco_lang_as3::{
     ClassItem, CommentItem, ExpressionStatementItem, FunctionItem, IfItem, IfStatementItem,
     ImportDirectiveItem, MetadataItem, PackageItem, Parameter, ReturnItem, SuperCallItem,
     VariableItem,
@@ -51,7 +51,7 @@ pub struct LoaderData {
     pub resource_bundles: Vec<String>,
     /// `@font-face` declarations (empty omits the embedded-font block:
     /// registry imports, `create()` registration, `info()` fonts entry).
-    pub fonts: Vec<flex_mxml::r#gen::FontFaceInfo>,
+    pub fonts: Vec<ash_mxml::r#gen::FontFaceInfo>,
     pub frames: Vec<FrameInfo>,
     /// `preloader` info value (`None` omits the key — the CSS-factory
     /// shape: Java puts the entry only when root attributes exist).
@@ -330,7 +330,7 @@ pub fn emit_library_root_factory(
         resource_bundles: Vec::new(),
         fonts: fonts
             .iter()
-            .map(|(family, bold, italic)| flex_mxml::r#gen::FontFaceInfo {
+            .map(|(family, bold, italic)| ash_mxml::r#gen::FontFaceInfo {
                 family: family.clone(),
                 bold: *bold,
                 italic: *italic,

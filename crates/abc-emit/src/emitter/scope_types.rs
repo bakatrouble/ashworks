@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 /// Import + same-file scope for qualifying otherwise-public names
 /// (explicit imports, dotted annotations, same-file classes).

@@ -3,8 +3,8 @@
 //! off): the error carries the first diagnostic from the same
 //! single-error pipeline the compiler driver uses.
 
-use asc_parser::lexer::LexError;
-use asc_parser::parser::ParseError;
+use ash_asc_parser::lexer::LexError;
+use ash_asc_parser::parser::ParseError;
 
 /// Why a source text could not be formatted.
 #[derive(Debug, thiserror::Error)]

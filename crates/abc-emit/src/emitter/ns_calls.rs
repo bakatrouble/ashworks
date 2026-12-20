@@ -5,10 +5,10 @@
 
 use super::Result;
 use super::frame::Frame;
-use abc_core::op::{
+use ash_abc_core::op::{
     OP_CALL, OP_CALLPROPERTY, OP_DUP, OP_FINDPROPSTRICT, OP_GETPROPERTY, OP_KILL, OP_POP,
 };
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 impl super::Emitter<'_> {
     /// Bare `ns::name(…)` call: namespace value, holder search with the

@@ -6,9 +6,9 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
-use asc_parser::ast::Program;
-use asc_parser::lexer::Span;
-use asc_parser::parser::ParseError;
+use ash_asc_parser::ast::Program;
+use ash_asc_parser::lexer::Span;
+use ash_asc_parser::parser::ParseError;
 
 use crate::options::Options;
 use crate::outputs;
@@ -158,7 +158,7 @@ fn parse_imports(
         if spec.ends_with(".abc") {
             match std::fs::read(spec) {
                 Ok(abc_bytes) => {
-                    if abc_core::UnifiedAbc::decode(&abc_bytes).is_err() {
+                    if ash_abc_core::UnifiedAbc::decode(&abc_bytes).is_err() {
                         rows.push(DiagRow::unpositioned(
                             Some(1111),
                             format!("The file {spec} is not a valid ABC file."),
@@ -181,8 +181,8 @@ fn parse_imports(
         }
         match std::fs::read(spec) {
             Ok(import_bytes) => {
-                let import_text = flex_resolve::decode_source_text(&import_bytes);
-                match asc_parser::parser::parse_all_with_defines(&import_text, defines) {
+                let import_text = ash_resolve::decode_source_text(&import_bytes);
+                match ash_asc_parser::parser::parse_all_with_defines(&import_text, defines) {
                     Ok(program) => {
                         push_checks(rows, &program, spec, &import_text);
                         imported.push(Imported {
@@ -222,8 +222,8 @@ fn parse_includes(
     let mut included: Vec<Included> = Vec::new();
     for spec in specs {
         let inc_text = std::fs::read(spec)
-            .map_or_else(|_| String::new(), |b| flex_resolve::decode_source_text(&b));
-        let program = match asc_parser::parser::parse_all_with_defines(&inc_text, defines) {
+            .map_or_else(|_| String::new(), |b| ash_resolve::decode_source_text(&b));
+        let program = match ash_asc_parser::parser::parse_all_with_defines(&inc_text, defines) {
             Ok(program) => {
                 push_checks(rows, &program, spec, &inc_text);
                 Some(program)
@@ -270,7 +270,7 @@ pub fn compile_file(
             return Flow::Stop(1);
         }
     };
-    let text = flex_resolve::decode_source_text(&bytes);
+    let text = ash_resolve::decode_source_text(&bytes);
     let pathspec = outputs::canonical_parent(path);
     let file_name = path
         .file_name()
@@ -312,7 +312,7 @@ pub fn compile_file(
     let imported = parse_imports(&flags.import_filespecs, &defines, &mut rows);
 
     // Main program, then includes (reference parse order).
-    let main_program = match asc_parser::parser::parse_all_with_defines(&text, &defines) {
+    let main_program = match ash_asc_parser::parser::parse_all_with_defines(&text, &defines) {
         Ok(program) => {
             push_checks(&mut rows, &program, display, &text);
             Some(program)
@@ -363,7 +363,7 @@ pub fn compile_file(
     }
 
     // Merged program for output (includes spliced before main).
-    let mut statements: Vec<asc_parser::ast::Stmt> = Vec::new();
+    let mut statements: Vec<ash_asc_parser::ast::Stmt> = Vec::new();
     for (_, _, program) in &included {
         if let Some(program) = program {
             statements.extend(program.statements.clone());

@@ -3,7 +3,7 @@
 //! (SWF19 frame subdivision), plus overlap gates
 //! (loop/envelope/seek pins: `xfl_sound_stream_loop`).
 
-use flex_xfl_compile::lower_document_with_package;
+use ash_xfl_compile::lower_document_with_package;
 
 use super::xfl_sound_pkg::{mp3_frames, wav_pcm16_mono};
 
@@ -27,8 +27,8 @@ pub(super) fn pcm_stream_package(
     extra_layers: &str,
 ) -> (
     std::path::PathBuf,
-    flex_xfl::XflPackage,
-    flex_xfl::DomDocument,
+    ash_xfl::XflPackage,
+    ash_xfl::DomDocument,
 ) {
     let dir = std::env::temp_dir()
         .join(format!("flex-media-sound-pkg-{}-{tag}", std::process::id()))
@@ -47,7 +47,7 @@ pub(super) fn pcm_stream_package(
  </DOMDocument>"#
     );
     std::fs::write(dir.join("DOMDocument.xml"), doc_xml).unwrap();
-    let package = flex_xfl::XflPackage::open(&dir).unwrap();
+    let package = ash_xfl::XflPackage::open(&dir).unwrap();
     let doc = package.parse_document().unwrap();
     (dir, package, doc)
 }
@@ -115,8 +115,8 @@ fn pcm_stream_slices_by_cumulative_ideal_samples() {
 
 fn mp3_stream_package() -> (
     std::path::PathBuf,
-    flex_xfl::XflPackage,
-    flex_xfl::DomDocument,
+    ash_xfl::XflPackage,
+    ash_xfl::DomDocument,
 ) {
     let dir = std::env::temp_dir()
         .join(format!(
@@ -135,7 +135,7 @@ fn mp3_stream_package() -> (
   </layers></DOMTimeline></timelines>
  </DOMDocument>"#;
     std::fs::write(dir.join("DOMDocument.xml"), doc_xml).unwrap();
-    let package = flex_xfl::XflPackage::open(&dir).unwrap();
+    let package = ash_xfl::XflPackage::open(&dir).unwrap();
     let doc = package.parse_document().unwrap();
     (dir, package, doc)
 }
@@ -202,8 +202,8 @@ pub(super) fn trim_package(
     files: &[(&str, &[u8])],
 ) -> (
     std::path::PathBuf,
-    flex_xfl::XflPackage,
-    flex_xfl::DomDocument,
+    ash_xfl::XflPackage,
+    ash_xfl::DomDocument,
 ) {
     let dir = std::env::temp_dir()
         .join(format!("flex-media-sound-pkg-{}-{tag}", std::process::id()))
@@ -227,7 +227,7 @@ pub(super) fn trim_package(
  </DOMDocument>"#
     );
     std::fs::write(dir.join("DOMDocument.xml"), doc_xml).unwrap();
-    let package = flex_xfl::XflPackage::open(&dir).unwrap();
+    let package = ash_xfl::XflPackage::open(&dir).unwrap();
     let doc = package.parse_document().unwrap();
     (dir, package, doc)
 }

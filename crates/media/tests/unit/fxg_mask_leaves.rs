@@ -3,7 +3,7 @@
 //! leaf-mask `MaskFilter` deferral, root mask clip depth, and
 //! mask-content (`isPartofClipMask`) degradation.
 
-use flex_media::fxg::*;
+use ash_media::fxg::*;
 
 const MASK: &str = "<mask><Group><Ellipse width=\"120\" height=\"90\"><fill><SolidColor color=\"#000000\"/></fill></Ellipse></Group></mask>";
 const BLUR: &str = "<filters><BlurFilter blurX=\"3\"/></filters>";

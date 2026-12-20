@@ -1,4 +1,4 @@
-use genco_xml::{Attribute, AttributeQuote, Element, EmptyElement, FormatOptions, Text};
+use genco_lang_xml::{Attribute, AttributeQuote, Element, EmptyElement, FormatOptions, Text};
 
 #[test]
 fn defaults_use_double_quotes_compact_empty_elements_and_file_newline() {

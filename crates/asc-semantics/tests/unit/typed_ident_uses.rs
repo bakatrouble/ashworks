@@ -2,9 +2,9 @@
 //! rule — parameters, most-recent preceding declaration, no flow
 //! narrowing from assignments, catch/captured/member sites.
 
-use asc_parser::parser::parse;
-use asc_semantics::semantics::Resolver;
-use asc_semantics::typed::{IdentSite, IdentUse, Lowering};
+use ash_asc_parser::parser::parse;
+use ash_asc_semantics::semantics::Resolver;
+use ash_asc_semantics::typed::{IdentSite, IdentUse, Lowering};
 
 fn lowering_of(src: &str) -> Lowering {
     let program = parse(src).expect("fixture parses");
@@ -24,7 +24,7 @@ fn uses_named<'a>(lowering: &'a Lowering, name: &str) -> Vec<&'a IdentUse> {
 fn declared_head(use_: &IdentUse) -> Option<String> {
     use_.declared
         .as_ref()
-        .map(asc_parser::ast::TypeRef::qualified)
+        .map(ash_asc_parser::ast::TypeRef::qualified)
 }
 
 fn per_point_lowering() -> Lowering {

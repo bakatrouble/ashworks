@@ -2,9 +2,9 @@
 //! and per-class `ns_defs` defaults, mirroring the emitter's
 //! `index.rs` side tables.
 
-use asc_parser::parser::parse;
-use asc_semantics::semantics::Resolver;
-use asc_semantics::typed::{Lowering, NsDefKind};
+use ash_asc_parser::parser::parse;
+use ash_asc_semantics::semantics::Resolver;
+use ash_asc_semantics::typed::{Lowering, NsDefKind};
 
 fn lowering_of(src: &str) -> Lowering {
     let program = parse(src).expect("fixture parses");

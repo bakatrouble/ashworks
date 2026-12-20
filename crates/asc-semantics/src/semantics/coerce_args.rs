@@ -16,8 +16,8 @@ use super::inherit_provider::Provider;
 use super::symbols::{Diagnostic, Severity};
 use super::util::position_trailer;
 use crate::typed::builtin_calls::ArityViolation;
-use asc_parser::ast::{Expr, ExprKind, SelectorKind};
-use asc_parser::diag::AscCode;
+use ash_asc_parser::ast::{Expr, ExprKind, SelectorKind};
+use ash_asc_parser::diag::AscCode;
 
 pub(crate) fn is_numeric(ty: &str) -> bool {
     matches!(ty, "int" | "uint" | "Number" | "double" | "decimal")
@@ -33,7 +33,8 @@ pub(crate) fn is_value_type(ty: &str) -> bool {
 /// Colon-QName printing for class types (`flash.display:DisplayObject`),
 /// mirroring `TypeValue.getName` in the Java diagnostic texts.
 pub(crate) fn printed_type(ty: &str) -> String {
-    let parsed = asc_parser::ast::TypeRef::from_printed(ty, asc_parser::lexer::Span::default());
+    let parsed =
+        ash_asc_parser::ast::TypeRef::from_printed(ty, ash_asc_parser::lexer::Span::default());
     if parsed.is_apply() || ty.contains(':') {
         return ty.to_string();
     }
@@ -195,9 +196,9 @@ impl Resolver {
             // Templatized: exact-one rule. Bare `Vector`/`*`/`Object`:
             // dynamic slot, silent — never the catalog-arity path.
             if super::vector_coerce::is_vector_type(&receiver_ty)
-                && asc_parser::ast::TypeRef::from_printed(
+                && ash_asc_parser::ast::TypeRef::from_printed(
                     &receiver_ty,
-                    asc_parser::lexer::Span::default(),
+                    ash_asc_parser::lexer::Span::default(),
                 )
                 .is_apply()
             {

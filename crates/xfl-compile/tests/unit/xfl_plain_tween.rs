@@ -12,7 +12,7 @@
 use super::xfl::{frame_with, instance_element, layer_with, symbol_with, timeline_with};
 use super::xfl_graphic::{graphic_symbol, placed_characters_per_frame};
 use super::xfl_tween::{looped_grouped, mover_symbol, mover_tx};
-use flex_xfl::Matrix2d;
+use ash_xfl::Matrix2d;
 
 #[test]
 fn graphic_plain_shape_span_group_member_pairs_lower() {
@@ -29,7 +29,7 @@ fn graphic_plain_shape_span_group_member_pairs_lower() {
         None,
     );
     let symbols = vec![graphic, parent];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     let sprite_id = lowerer
         .symbol_sprite(&symbols[1])
         .expect("plain-end group pair lowers");
@@ -55,7 +55,7 @@ fn graphic_plain_shape_span_top_level_pair_lowers() {
         None,
     );
     let symbols = vec![graphic, parent];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     let sprite_id = lowerer
         .symbol_sprite(&symbols[1])
         .expect("plain shape pair lowers");
@@ -76,7 +76,7 @@ fn graphic_plain_classic_span_pair_lowers() {
         None,
     );
     let symbols = vec![graphic, parent];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     let sprite_id = lowerer
         .symbol_sprite(&symbols[1])
         .expect("plain classic pair lowers");
@@ -99,7 +99,7 @@ fn graphic_gated_spec_shape_span_pair_still_gates() {
             None,
         );
         let symbols = vec![graphic, parent];
-        let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+        let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
         assert!(
             lowerer.symbol_sprite(&symbols[1]).is_none(),
             "{mode_a}->{mode_b} gates"
@@ -137,13 +137,13 @@ fn graphic_loop_inside_shape_tween_differing_plain_end_lowers() {
         "Parent",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![start_frame, end_frame],
         )]),
     );
     let symbols = vec![graphic, parent];
-    let leaked: &'static [flex_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
-    let mut lowerer = flex_xfl_compile::Lowerer::new(leaked);
+    let leaked: &'static [ash_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
+    let mut lowerer = ash_xfl_compile::Lowerer::new(leaked);
     let parent_id = lowerer
         .symbol_sprite(&leaked[1])
         .expect("differing plain-end pair lowers");

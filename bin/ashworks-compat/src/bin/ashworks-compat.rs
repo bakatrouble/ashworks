@@ -1,5 +1,5 @@
 //! `ashworks-compat` multicall binary: forwards real stdio
-//! to [`flex_sdk_cli::dispatch::run_multicall`], which picks
+//! to [`ashworks_compat::dispatch::run_multicall`], which picks
 //! the legacy tool by invoked program name (or explicit
 //! first argument) and forwards argv (thin main; the
 //! pipelines live in the tool modules and `flex-compiler`).
@@ -30,7 +30,7 @@ fn main() -> ExitCode {
     let argv0 = args.next().unwrap_or_default();
     let rest: Vec<OsString> = args.collect();
     let exe = std::env::current_exe().unwrap_or_else(|_| std::path::PathBuf::from(&argv0));
-    flex_sdk_cli::dispatch::run_multicall(
+    ashworks_compat::dispatch::run_multicall(
         &argv0,
         &rest,
         &exe,

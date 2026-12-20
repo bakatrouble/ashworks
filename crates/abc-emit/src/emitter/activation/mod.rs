@@ -9,9 +9,11 @@
 use super::frame::{ActSlot, Frame};
 use super::scan::HoistedVar;
 use super::{TRAIT_SLOT, TraitRec};
-use abc_core::constant_pool::C_PACKAGE_INTERNAL_NS;
-use abc_core::op::{OP_FINDPROPSTRICT, OP_GETPROPERTY, OP_GETSCOPEOBJECT, OP_GETSLOT, OP_SETSLOT};
-use asc_parser::ast as A;
+use ash_abc_core::constant_pool::C_PACKAGE_INTERNAL_NS;
+use ash_abc_core::op::{
+    OP_FINDPROPSTRICT, OP_GETPROPERTY, OP_GETSCOPEOBJECT, OP_GETSLOT, OP_SETSLOT,
+};
+use ash_asc_parser::ast as A;
 use std::collections::HashSet;
 
 mod defaults_needed;
@@ -35,7 +37,7 @@ impl super::Emitter<'_> {
             slots.insert(
                 params.len(),
                 ActSlot {
-                    name: asc_parser::Symbol::intern("arguments"),
+                    name: ash_asc_parser::Symbol::intern("arguments"),
                     ty: Some(A::TypeRef::simple("Array", span)),
                     is_fn: false,
                     is_rest: false,
@@ -60,7 +62,7 @@ impl super::Emitter<'_> {
     pub(super) fn declared_names(
         params: &[A::Param],
         body: &[A::Stmt],
-    ) -> Vec<(asc_parser::Symbol, Option<A::TypeRef>, bool)> {
+    ) -> Vec<(ash_asc_parser::Symbol, Option<A::TypeRef>, bool)> {
         super::act_slots::collect_act_slots(params, body)
             .into_iter()
             .map(|s| (s.name, if s.is_fn { None } else { s.ty }, s.is_fn))
@@ -75,7 +77,7 @@ impl super::Emitter<'_> {
         &mut self,
         fr: &mut Frame,
         hoisted: &[HoistedVar],
-        captured: &HashSet<asc_parser::Symbol>,
+        captured: &HashSet<ash_asc_parser::Symbol>,
     ) {
         let by_name: std::collections::HashMap<&str, &HoistedVar> =
             hoisted.iter().map(|h| (h.name.as_str(), h)).collect();
@@ -89,9 +91,9 @@ impl super::Emitter<'_> {
             if slot_is_fn {
                 if captured.contains(&slot_name) {
                     fr.op1(OP_GETSCOPEOBJECT, fr.act_depth, 1);
-                    fr.op0(abc_core::op::OP_PUSHNULL, 1);
+                    fr.op0(ash_abc_core::op::OP_PUSHNULL, 1);
                     let mn = self.qname_public("Function");
-                    fr.op1(abc_core::op::OP_COERCE, mn, 0);
+                    fr.op1(ash_abc_core::op::OP_COERCE, mn, 0);
                     fr.op1(OP_SETSLOT, slot_id, -2);
                 }
                 continue;

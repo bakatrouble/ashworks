@@ -9,7 +9,7 @@ use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::time::Duration;
 
-use flex_fdb::ws_frame::encode_client_frame;
+use ash_fdb::ws_frame::encode_client_frame;
 
 const MASK: [u8; 4] = [0x11, 0x22, 0x33, 0x44];
 

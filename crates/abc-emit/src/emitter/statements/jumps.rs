@@ -4,11 +4,11 @@
 
 use super::super::frame::Frame;
 use super::super::{EmitError, Result};
-use abc_core::op::{
+use ash_abc_core::op::{
     OP_COERCE_A, OP_CONSTRUCTSUPER, OP_DUP, OP_DXNSLATE, OP_KILL, OP_POPSCOPE, OP_PUSHWITH,
     OP_RETURNVALUE, OP_RETURNVOID, OP_THROW,
 };
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 impl super::super::Emitter<'_> {
     /// Jump/scope statements: returns, breaks, throws, labels, `super()`
@@ -99,7 +99,7 @@ impl super::super::Emitter<'_> {
     }
 
     /// `break` (labeled or innermost loop).
-    fn gen_break(fr: &mut Frame, l: Option<&str>, span: asc_parser::lexer::Span) -> Result<()> {
+    fn gen_break(fr: &mut Frame, l: Option<&str>, span: ash_asc_parser::lexer::Span) -> Result<()> {
         let (t, depth) = match l {
             Some(name) => fr
                 .labeled
@@ -120,7 +120,11 @@ impl super::super::Emitter<'_> {
     }
 
     /// `continue` (labeled or innermost loop).
-    fn gen_continue(fr: &mut Frame, l: Option<&str>, span: asc_parser::lexer::Span) -> Result<()> {
+    fn gen_continue(
+        fr: &mut Frame,
+        l: Option<&str>,
+        span: ash_asc_parser::lexer::Span,
+    ) -> Result<()> {
         let (t, depth) = match l {
             Some(name) => {
                 let (_, _, cdepth, _) = fr

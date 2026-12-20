@@ -4,9 +4,9 @@
 //! partial ovals and inner-radius ovals stay unshaped (gate).
 
 use super::xfl::{scratch, write_zip};
-use flex_xfl::{EdgeSegment, ElementKind, FillKind, XflPackage};
+use ash_xfl::{EdgeSegment, ElementKind, FillKind, XflPackage};
 
-fn prim_element(name: &str, inner: &str) -> flex_xfl::TimelineElement {
+fn prim_element(name: &str, inner: &str) -> ash_xfl::TimelineElement {
     let doc = format!(
         r#"<?xml version="1.0" encoding="utf-8"?>
  <DOMDocument xmlns="http://ns.adobe.com/xfl/2008/">
@@ -124,7 +124,7 @@ fn oval_prim_full_synthesizes_closed_curve_outline() {
     }
 }
 
-fn curve_ends(edge: &flex_xfl::ShapeEdge) -> Vec<(f64, f64)> {
+fn curve_ends(edge: &ash_xfl::ShapeEdge) -> Vec<(f64, f64)> {
     edge.segments
         .iter()
         .filter_map(|s| match s {

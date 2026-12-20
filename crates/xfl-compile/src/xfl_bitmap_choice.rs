@@ -3,7 +3,7 @@
 //! -> jpeg/imported-JPEG/lossless + quality, registered
 //! by item name and href for the bitmap lowerer.
 
-use flex_xfl::{MediaItem, MediaKind};
+use ash_xfl::{MediaItem, MediaKind};
 use std::collections::HashMap;
 
 /// Per-item bitmap encoding choice from `MediaItem` attrs:

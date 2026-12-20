@@ -15,10 +15,10 @@ use super::xfl_text::{symbol_with_text, text_element};
 pub(super) fn sans_font_available() -> bool {
     ["Arial", "DejaVu Sans", "Liberation Sans", "Noto Sans"]
         .iter()
-        .any(|family| flex_media::find_system_font(family, false, false).is_some())
+        .any(|family| ash_media::find_system_font(family, false, false).is_some())
 }
 
-pub(super) fn define_text2(lowerer: &flex_xfl_compile::Lowerer<'_>) -> swf::Text {
+pub(super) fn define_text2(lowerer: &ash_xfl_compile::Lowerer<'_>) -> swf::Text {
     lowerer
         .defs()
         .iter()
@@ -29,7 +29,7 @@ pub(super) fn define_text2(lowerer: &flex_xfl_compile::Lowerer<'_>) -> swf::Text
         .expect("DefineText2 tag")
 }
 
-fn embedded_font<'a>(lowerer: &'a flex_xfl_compile::Lowerer<'a>, id: u16) -> &'a swf::Font<'a> {
+fn embedded_font<'a>(lowerer: &'a ash_xfl_compile::Lowerer<'a>, id: u16) -> &'a swf::Font<'a> {
     lowerer
         .defs()
         .iter()
@@ -48,7 +48,7 @@ fn static_single_run_lowers_define_text2_with_glyphs() {
     }
     let symbol = symbol_with_text("Static", text_element(false, "Hello", "_sans", 60.0, 20.0));
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     assert!(
         !lowerer
@@ -128,7 +128,7 @@ fn static_multi_run_records_sequence_on_one_line() {
     element.text.as_mut().unwrap().runs.push(second);
     let symbol = symbol_with_text("StaticMulti", element);
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let text = define_text2(&lowerer);
     assert_eq!(text.records.len(), 2);
@@ -148,7 +148,7 @@ fn static_multi_run_records_sequence_on_one_line() {
 
 #[test]
 fn static_named_face_resolves_system_font() {
-    if flex_media::find_system_font("DejaVu Sans", false, false).is_none() {
+    if ash_media::find_system_font("DejaVu Sans", false, false).is_none() {
         eprintln!("skip: DejaVu Sans not installed on this box");
         return;
     }
@@ -157,7 +157,7 @@ fn static_named_face_resolves_system_font() {
         text_element(false, "Hi", "DejaVu Sans", 40.0, 20.0),
     );
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let text = define_text2(&lowerer);
     assert_eq!(text.records[0].glyphs.len(), 2);
@@ -173,7 +173,7 @@ fn static_unresolved_and_unknown_alignment_gate() {
     unknown.text.as_mut().unwrap().runs[0].alignment = Some("start".to_string());
     let unknown = symbol_with_text("StaticUnknownAlign", unknown);
     let symbols = vec![unresolved, unknown];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     for symbol in &symbols {
         assert!(lowerer.symbol_sprite(symbol).is_none());
     }
@@ -199,7 +199,7 @@ fn static_missing_glyph_and_empty_text_gate() {
     );
     let empty = symbol_with_text("StaticEmpty", text_element(false, "", "_sans", 40.0, 20.0));
     let symbols = vec![missing, empty];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     for symbol in &symbols {
         assert!(lowerer.symbol_sprite(symbol).is_none());
     }
@@ -215,7 +215,7 @@ fn static_missing_glyph_and_empty_text_gate() {
 /// Scaled (ascent, descent) at the record height (240 twips
 /// from the fixture's bitmapSize), read from the emitted
 /// font tag layout so expectations track the resolved font.
-fn scaled_font_metrics(lowerer: &flex_xfl_compile::Lowerer<'_>) -> (i32, i32) {
+fn scaled_font_metrics(lowerer: &ash_xfl_compile::Lowerer<'_>) -> (i32, i32) {
     let font = lowerer
         .defs()
         .iter()
@@ -245,7 +245,7 @@ fn static_multiline_explicit_newlines_layout() {
     let element = text_element(false, "AB\r\nCD\nEF", "_sans", 60.0, 20.0);
     let symbol = symbol_with_text("StaticLines", element);
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let text = define_text2(&lowerer);
     let (ascent, descent) = scaled_font_metrics(&lowerer);
@@ -282,7 +282,7 @@ fn static_blank_lines_advance_without_records() {
     let element = text_element(false, "\rA\n\nB", "_sans", 60.0, 20.0);
     let symbol = symbol_with_text("StaticBlank", element);
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let text = define_text2(&lowerer);
     let (ascent, descent) = scaled_font_metrics(&lowerer);
@@ -306,7 +306,7 @@ fn static_run_starting_with_cr_breaks_line() {
     element.text.as_mut().unwrap().runs.push(second);
     let symbol = symbol_with_text("StaticRunBreak", element);
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let text = define_text2(&lowerer);
     let (ascent, descent) = scaled_font_metrics(&lowerer);
@@ -326,7 +326,7 @@ fn static_center_and_right_alignment_offset_by_box() {
         element.text.as_mut().unwrap().runs[0].alignment = Some(align.to_string());
         let symbol = symbol_with_text("StaticAlign", element);
         let symbols = vec![symbol];
-        let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+        let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
         assert!(
             lowerer.symbol_sprite(&symbols[0]).is_some(),
             "{align} lowers"
@@ -360,7 +360,7 @@ fn static_center_without_box_width_gates() {
     element.text.as_mut().unwrap().runs[0].alignment = Some("center".to_string());
     let symbol = symbol_with_text("StaticNoBox", element);
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
     assert!(lowerer.defs().is_empty());
 }

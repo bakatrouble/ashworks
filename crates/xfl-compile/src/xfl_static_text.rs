@@ -81,7 +81,7 @@ fn scaled_tag(value: i16, units_per_em: u16) -> u16 {
 /// names as fallback; named faces match case-insensitively.
 pub(crate) fn resolve_font_bytes(face: &str, bold: bool, italic: bool) -> Option<Vec<u8>> {
     if !matches!(face, "_sans" | "_serif" | "_typewriter") {
-        return flex_media::font::find_system_font(face, bold, italic).map(|hit| hit.bytes);
+        return ash_media::font::find_system_font(face, bold, italic).map(|hit| hit.bytes);
     }
     let dirs: Vec<std::path::PathBuf> = match std::env::var("FLEX_SYSTEM_FONT_DIRS") {
         Ok(dirs) if !dirs.is_empty() => dirs
@@ -134,9 +134,9 @@ pub(crate) fn resolve_font_bytes(face: &str, bold: bool, italic: bool) -> Option
             "Helvetica",
         ],
     };
-    candidates.iter().find_map(|c| {
-        flex_media::font::find_system_font_in(&dirs, c, bold, italic).map(|h| h.bytes)
-    })
+    candidates
+        .iter()
+        .find_map(|c| ash_media::font::find_system_font_in(&dirs, c, bold, italic).map(|h| h.bytes))
 }
 
 /// Font file bytes for one face in `db` (mirrors `find_system_font_in`).
@@ -149,13 +149,13 @@ fn face_bytes(db: &usvg::fontdb::Database, id: usvg::fontdb::ID) -> Option<Vec<u
     }
 }
 
-pub(crate) fn run_flag(run: &flex_xfl::TextRun, name: &str) -> bool {
+pub(crate) fn run_flag(run: &ash_xfl::TextRun, name: &str) -> bool {
     run.raw_attrs.get(name).is_some_and(|v| v == "true")
 }
 
 /// Validated dynamic-text paragraph alignment (XSD enum;
 /// absent = left; unknown values gate, as static).
-pub(crate) fn dynamic_align(run: &flex_xfl::TextRun) -> Option<&'static str> {
+pub(crate) fn dynamic_align(run: &ash_xfl::TextRun) -> Option<&'static str> {
     match run.alignment.as_deref() {
         None | Some("left") => Some("left"),
         Some("center") => Some("center"),
@@ -178,7 +178,7 @@ pub(crate) fn fmt_points(value: f64) -> String {
 /// TLF TextFieldHtmlExporter form, LTR mapping:
 /// leftMargin/rightMargin/indent). Empty when all
 /// zero/absent; malformed or non-finite gates.
-pub(crate) fn textformat_open_tag(run: &flex_xfl::TextRun) -> Option<String> {
+pub(crate) fn textformat_open_tag(run: &ash_xfl::TextRun) -> Option<String> {
     let margin = |name: &str| -> Option<f64> {
         match run.raw_attrs.get(name) {
             None => Some(0.0),
@@ -239,7 +239,7 @@ fn remap_keys(
 /// Layout data for one key (cached clone or fresh build).
 fn font_data(
     key: &StaticFontKey,
-    fresh: &HashMap<StaticFontKey, flex_media::FontGlyphSet>,
+    fresh: &HashMap<StaticFontKey, ash_media::FontGlyphSet>,
     cache: &HashMap<StaticFontKey, EmbeddedFont>,
 ) -> Option<FontData> {
     if let Some(font) = cache.get(key) {
@@ -255,7 +255,7 @@ fn font_data(
                 g.character,
                 (
                     i as u32,
-                    flex_media::font::advance_tag_units(g, set.units_per_em, false),
+                    ash_media::font::advance_tag_units(g, set.units_per_em, false),
                 ),
             )
         })
@@ -301,7 +301,7 @@ impl<'a> Lowerer<'a> {
     /// commercial fonts no compile host may install (the sample
     /// round-trip faces). Resolvable library faces embed as
     /// usual; non-library failures still gate.
-    pub(crate) fn static_text_char(&mut self, data: &'a flex_xfl::TextData) -> Option<TextChar> {
+    pub(crate) fn static_text_char(&mut self, data: &'a ash_xfl::TextData) -> Option<TextChar> {
         let mut lines = crate::xfl_static_layout::plan_lines(data)?;
         let keys = merged_keys(&lines);
         remap_keys(&mut lines, &keys)?;
@@ -371,7 +371,7 @@ impl<'a> Lowerer<'a> {
                     .find(|p| p.key == *key)
                     .map(|p| p.face)?;
                 let mut font =
-                    flex_media::font::to_swf_font(set, swf::SwfStr::from_utf8_str(name), 2);
+                    ash_media::font::to_swf_font(set, swf::SwfStr::from_utf8_str(name), 2);
                 font.id = entry.id;
                 self.defs.push(swf::Tag::DefineFont2(Box::new(font)));
                 self.static_fonts.insert(

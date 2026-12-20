@@ -28,7 +28,7 @@ pub(crate) struct LinePlan<'a> {
 }
 
 /// Run height (twips): `size`*20, else `bitmapSize`, else 240.
-fn run_height(run: &flex_xfl::TextRun) -> Option<i32> {
+fn run_height(run: &ash_xfl::TextRun) -> Option<i32> {
     let height = match (run.size, run.bitmap_size) {
         (Some(size), _) => (size * 20.0).round(),
         (None, Some(bitmap)) => bitmap.round(),
@@ -37,7 +37,7 @@ fn run_height(run: &flex_xfl::TextRun) -> Option<i32> {
     (height > 0.0 && height <= f64::from(u16::MAX)).then_some(height as i32)
 }
 
-fn run_color(run: &flex_xfl::TextRun) -> swf::Color {
+fn run_color(run: &ash_xfl::TextRun) -> swf::Color {
     run.fill_color
         .as_deref()
         .and_then(crate::xfl::parse_color)
@@ -71,7 +71,7 @@ fn stamp_boundary(lines: &mut Vec<LinePlan<'_>>, prev: Option<usize>) {
     clippy::cognitive_complexity,
     reason = "single planning loop over runs/segments; boundary stamping is inseparable state"
 )]
-pub(crate) fn plan_lines<'a>(data: &'a flex_xfl::TextData) -> Option<Vec<LinePlan<'a>>> {
+pub(crate) fn plan_lines<'a>(data: &'a ash_xfl::TextData) -> Option<Vec<LinePlan<'a>>> {
     let mut lines: Vec<LinePlan<'a>> = vec![blank_line()];
     let mut any_plan = false;
     let explicit = data.runs.iter().any(|run| run.paragraph_start);

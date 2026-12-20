@@ -1,11 +1,12 @@
-//! `flex_as3::codegen` declaration builders (public API only).
+//! `ash_as3::codegen` declaration builders (public API only).
 
-use flex_as3::ast::Visibility;
-use flex_as3::codegen::*;
+use ash_as3::ast::Visibility;
+use ash_as3::codegen::*;
 
 fn parses_as_member(decl: &str) {
     let src = format!("package __R {{ class __C {{ {decl} }} }}");
-    asc_parser::parser::parse(&src).unwrap_or_else(|e| panic!("decl does not parse: {decl}\n{e}"));
+    ash_asc_parser::parser::parse(&src)
+        .unwrap_or_else(|e| panic!("decl does not parse: {decl}\n{e}"));
 }
 
 #[test]
@@ -136,14 +137,14 @@ fn misc_decls_parse() {
         "name",
         "String",
         "_name",
-        flex_as3::managed::ManagedMode::Hier,
+        ash_as3::managed::ManagedMode::Hier,
         false,
     ));
     parses_as_member(&managed_getter(
         "child",
         "Object",
         "_child",
-        flex_as3::managed::ManagedMode::Assoc,
+        ash_as3::managed::ManagedMode::Assoc,
         true,
     ));
     parses_as_member(&managed_setter("manager", "Employee", "_manager"));
@@ -170,7 +171,7 @@ fn misc_decls_parse() {
         "child",
         "Object",
         "_child",
-        flex_as3::managed::ManagedMode::Assoc,
+        ash_as3::managed::ManagedMode::Assoc,
         false,
     );
     assert!(assoc.contains("currentValue, false"), "{assoc}");
@@ -185,17 +186,17 @@ fn misc_decls_parse() {
 
 #[test]
 fn setup_util_source_parses() {
-    let plans = vec![flex_as3::databinding::BindingPlan {
+    let plans = vec![ash_as3::databinding::BindingPlan {
         binding_id: 0,
         source: "user.name".into(),
         steps: vec![
-            flex_as3::databinding::WatcherStep::Property("user".into()),
-            flex_as3::databinding::WatcherStep::Property("name".into()),
+            ash_as3::databinding::WatcherStep::Property("user".into()),
+            ash_as3::databinding::WatcherStep::Property("name".into()),
         ],
         commit_events: vec!["propertyChange".into()],
     }];
     let src = setup_util_source("com.example", "Doc_watcherSetupUtil", &plans);
-    asc_parser::parser::parse(&src).expect("setup util parses");
+    ash_asc_parser::parser::parse(&src).expect("setup util parses");
 }
 
 #[test]

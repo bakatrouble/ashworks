@@ -6,12 +6,12 @@
 
 use std::collections::HashMap;
 
-use flex_mxml::dom::{Attribute, Document, Node, Tag};
-use flex_mxml::r#gen::{ComponentInfo, PackageClassCheck, ValidationError};
+use ash_mxml::dom::{Attribute, Document, Node, Tag};
+use ash_mxml::r#gen::{ComponentInfo, PackageClassCheck, ValidationError};
 
 use super::mxml_model::{children_of, class_info};
 use super::states_checks::Gathered;
-use flex_resolve::resolve::{AbcCache, AbcMemberTables};
+use ash_resolve::resolve::{AbcCache, AbcMemberTables};
 
 /// All builder errors in walk order, plus warnings (`(line, message)`).
 pub fn builder_errors(
@@ -352,12 +352,12 @@ fn at_function_params(value: &str) -> &str {
 /// port in `flex-mxml::gen`): the first unescaped `{` with its
 /// matching unescaped `}` (`StringUtils.findClosingToken` nesting).
 fn is_binding_expression(value: &str) -> bool {
-    flex_mxml::r#gen::is_binding_expression(value)
+    ash_mxml::r#gen::is_binding_expression(value)
 }
 
 /// `TextParser.isTwoWayBindingExpression` (`TextParser.java:955-976`):
 /// the first unescaped `{` immediately after the first unescaped
 /// `@`, with its matching `}`.
 fn is_two_way_binding(value: &str) -> bool {
-    flex_mxml::r#gen::is_two_way_binding_expression(value)
+    ash_mxml::r#gen::is_two_way_binding_expression(value)
 }

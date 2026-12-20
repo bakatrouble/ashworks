@@ -9,8 +9,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::Mutex;
 
-use flex_driver::{Driver, NullBenchmark};
-use flex_resolve::{
+use ash_driver::{Driver, NullBenchmark};
+use ash_resolve::{
     CompilationUnit, CompileConfig, CompileError, CompilerSlot, NoPreLink, Source, SubCompiler,
     SymbolTable, mime,
 };
@@ -60,10 +60,10 @@ impl SubCompiler for Fake {
         source
             .load_text()
             .map_err(|_| CompileError::SubCompilerFailed {
-                stage: flex_resolve::Stage::Preprocess,
+                stage: ash_resolve::Stage::Preprocess,
                 source: source.name.clone(),
                 message: "unreadable".to_string(),
-                kind: flex_resolve::SubCompilerFailureKind::Other,
+                kind: ash_resolve::SubCompilerFailureKind::Other,
             })?;
         Ok(())
     }
@@ -79,7 +79,7 @@ impl SubCompiler for Fake {
         for line in text.lines() {
             if let Some(qname) = line.strip_prefix("class ") {
                 unit.defs
-                    .add_top_level(flex_ids::QName::parse_any(qname.trim()));
+                    .add_top_level(ash_ids::QName::parse_any(qname.trim()));
             }
         }
         if source.name.ends_with("A.as") {

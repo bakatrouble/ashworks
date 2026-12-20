@@ -58,8 +58,8 @@ mod watcher_xml;
 mod watcher_xmlroot;
 pub mod xml_genco;
 use self::label_model::LabelModel;
-use flex_mxml::r#gen::GenError;
-use flex_mxml::{GenOptions, generate, parse};
+use ash_mxml::r#gen::GenError;
+use ash_mxml::{GenOptions, generate, parse};
 #[test]
 fn paren_text_is_property_only_events_listen() {
     // Regression for the `spark-form` gen rejection: parenthesized text

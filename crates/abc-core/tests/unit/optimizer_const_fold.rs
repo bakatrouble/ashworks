@@ -2,13 +2,13 @@
 //! overflow / signed-zero / coercing / dynamic / cross-block /
 //! handler / coverage / unreachable shapes never fire.
 
-use abc_core::optimizer::const_fold::fold_constants;
-use abc_core::verify::ExceptionEntry;
+use ash_abc_core::optimizer::const_fold::fold_constants;
+use ash_abc_core::verify::ExceptionEntry;
 
 use super::optimizer_const_harness::{
     TYPED, body_code, code_of, decode, emit_code, exc, ops, pb, pool, pshort,
 };
-use abc_core::optimizer::ir::IrError;
+use ash_abc_core::optimizer::ir::IrError;
 
 type FoldCase = (Vec<u8>, Vec<u8>, u8, u8, Vec<u32>);
 
@@ -137,10 +137,12 @@ fn fold_declines_handler_target_and_coverage_boundary() {
 #[test]
 fn broken_ir_is_rejected_before_const_fold() {
     let mut ir = decode(&body_code(vec![0x24, 1, 0x24, 2, 0xc5, 0x48]));
-    ir.blocks[0].successors.push(abc_core::optimizer::ir::Edge {
-        to_block: 7,
-        kind: abc_core::optimizer::ir::EdgeKind::Branch,
-    });
+    ir.blocks[0]
+        .successors
+        .push(ash_abc_core::optimizer::ir::Edge {
+            to_block: 7,
+            kind: ash_abc_core::optimizer::ir::EdgeKind::Branch,
+        });
     assert!(matches!(
         fold_constants(&pool(), &ir),
         Err(IrError::InvalidIr(_))

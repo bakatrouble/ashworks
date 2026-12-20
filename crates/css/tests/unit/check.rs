@@ -1,6 +1,6 @@
 //! Regression tests for stylesheet validation (`check_stylesheet`).
 
-use flex_css::{CheckLevel, check_stylesheet, check_stylesheet_compat};
+use ash_css::{CheckLevel, check_stylesheet, check_stylesheet_compat};
 
 #[test]
 fn bare_pseudo_conditions_warn_only_in_legacy_mode() {

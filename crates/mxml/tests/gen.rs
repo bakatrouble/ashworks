@@ -18,8 +18,8 @@ use std::env;
 use std::fs;
 use std::path::PathBuf;
 
-use flex_mxml::r#gen::PackageClassCheck;
-use flex_mxml::{GenOptions, parse_and_generate};
+use ash_mxml::r#gen::PackageClassCheck;
+use ash_mxml::{GenOptions, parse_and_generate};
 
 mod gen_support;
 
@@ -276,8 +276,8 @@ fn air_compiles_seed_air_only_imports() {
     for seed in air_seeds {
         assert!(air_code.contains(seed), "air code missing {seed}");
     }
-    let doc = flex_mxml::parser::parse(SRC).expect("parses");
-    let iface = flex_mxml::generate_interface(&doc, &air).expect("air interface generates");
+    let doc = ash_mxml::parser::parse(SRC).expect("parses");
+    let iface = ash_mxml::generate_interface(&doc, &air).expect("air interface generates");
     for seed in air_seeds {
         assert!(iface.contains(seed), "air interface missing {seed}");
     }

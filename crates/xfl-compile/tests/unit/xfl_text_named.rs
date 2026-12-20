@@ -20,7 +20,7 @@ fn named_device_face_dynamic_lowers_empty_device_font() {
         text_element(true, "vars", "TimesNewRomanPSMT", 41.0, 21.8),
     );
     let symbols = vec![named];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let font = lowerer
         .defs()
@@ -45,7 +45,7 @@ fn named_device_face_dynamic_lowers_empty_device_font() {
     );
 }
 
-fn styled(element: &mut flex_xfl::TimelineElement, bold: bool, italic: bool) {
+fn styled(element: &mut ash_xfl::TimelineElement, bold: bool, italic: bool) {
     let run = &mut element.text.as_mut().unwrap().runs[0];
     if bold {
         run.raw_attrs.insert("bold".to_string(), "true".to_string());
@@ -56,7 +56,7 @@ fn styled(element: &mut flex_xfl::TimelineElement, bold: bool, italic: bool) {
     }
 }
 
-fn fonts_of<'a>(lowerer: &'a flex_xfl_compile::Lowerer<'a>) -> Vec<&'a swf::Font<'a>> {
+fn fonts_of<'a>(lowerer: &'a ash_xfl_compile::Lowerer<'a>) -> Vec<&'a swf::Font<'a>> {
     lowerer
         .defs()
         .iter()
@@ -77,7 +77,7 @@ fn bold_italic_named_device_font_carries_style_flags() {
     styled(&mut element, true, true);
     let symbol = symbol_with_text("BoldItalic", element);
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let fonts = fonts_of(&lowerer);
     assert_eq!(fonts.len(), 1);
@@ -107,7 +107,7 @@ fn styled_named_faces_dedup_apart_from_plain() {
         symbol_with_text("BoldA", bold_a),
         symbol_with_text("BoldB", bold_b),
     ];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     for symbol in &symbols {
         assert!(lowerer.symbol_sprite(symbol).is_some());
     }
@@ -139,7 +139,7 @@ fn generic_bold_keeps_landed_empty_font() {
         symbol_with_text("GenPlain", text_element(true, "x", "_sans", 10.0, 10.0)),
         symbol_with_text("GenBold", bold),
     ];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     for symbol in &symbols {
         assert!(lowerer.symbol_sprite(symbol).is_some());
     }
@@ -162,7 +162,7 @@ fn multi_run_unknown_starred_and_empty_dynamic_gate() {
         symbol_with_text("Starred", starred),
         symbol_with_text("EmptyFace", empty),
     ];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     for symbol in &symbols {
         assert!(
             lowerer.symbol_sprite(symbol).is_none(),
@@ -181,13 +181,13 @@ fn library_font_face_dynamic_gates_document() {
     // lowering. The same face without a library entry
     // lowers as a device font.
     let mk_doc = |with_library: bool| {
-        let mut doc = flex_xfl::DomDocument {
-            stage: flex_xfl::Stage::default(),
+        let mut doc = ash_xfl::DomDocument {
+            stage: ash_xfl::Stage::default(),
             raw_attrs: std::collections::BTreeMap::new(),
             folders: vec![],
             media: vec![],
             fonts: if with_library {
-                vec![flex_xfl::FontItem {
+                vec![ash_xfl::FontItem {
                     name: Some("MyLibFont".to_string()),
                     raw_attrs: std::collections::BTreeMap::new(),
                 }]
@@ -197,7 +197,7 @@ fn library_font_face_dynamic_gates_document() {
             symbol_includes: vec![],
             timelines: vec![timeline_with(vec![layer_with(
                 "L",
-                flex_xfl::LayerType::Normal,
+                ash_xfl::LayerType::Normal,
                 vec![frame_with(
                     vec![text_element(true, "x", "MyLibFont", 10.0, 10.0)],
                     0,
@@ -214,13 +214,13 @@ fn library_font_face_dynamic_gates_document() {
         doc
     };
     let gated_doc = mk_doc(true);
-    let mut gated = flex_xfl_compile::Lowerer::new(&[]);
+    let mut gated = ash_xfl_compile::Lowerer::new(&[]);
     assert!(
         gated.document_tags(&gated_doc).is_none(),
         "library font face gates"
     );
     let device_doc = mk_doc(false);
-    let mut device = flex_xfl_compile::Lowerer::new(&[]);
+    let mut device = ash_xfl_compile::Lowerer::new(&[]);
     assert!(
         device.document_tags(&device_doc).is_some(),
         "same face without library entry is a device font"
@@ -230,7 +230,7 @@ fn library_font_face_dynamic_gates_document() {
 pub(super) fn sans_family() -> Option<String> {
     ["DejaVu Sans", "Liberation Sans", "Arial", "Noto Sans"]
         .iter()
-        .find(|f| flex_media::find_system_font(f, false, false).is_some())
+        .find(|f| ash_media::find_system_font(f, false, false).is_some())
         .map(|f| (*f).to_string())
 }
 
@@ -245,20 +245,20 @@ pub(super) fn library_doc(
     face: &str,
     initial: &str,
     font_attrs: std::collections::BTreeMap<String, String>,
-) -> flex_xfl::DomDocument {
-    flex_xfl::DomDocument {
-        stage: flex_xfl::Stage::default(),
+) -> ash_xfl::DomDocument {
+    ash_xfl::DomDocument {
+        stage: ash_xfl::Stage::default(),
         raw_attrs: std::collections::BTreeMap::new(),
         folders: vec![],
         media: vec![],
-        fonts: vec![flex_xfl::FontItem {
+        fonts: vec![ash_xfl::FontItem {
             name: Some("MyLibFont".to_string()),
             raw_attrs: font_attrs,
         }],
         symbol_includes: vec![],
         timelines: vec![timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(
                 vec![text_element(true, initial, face, 40.0, 20.0)],
                 0,
@@ -288,7 +288,7 @@ fn library_font_dynamic_embeds_authored_subset() {
             ("embeddedCharacters", "!"),
         ]),
     );
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&[]);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&[]);
     let tags = lowerer.document_tags(&doc).expect("library dynamic lowers");
     let font = tags
         .iter()
@@ -329,7 +329,7 @@ fn starred_library_face_resolves_by_stripped_name() {
         "5",
         attrs(&[("font", &family), ("embedRanges", "3")]),
     );
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&[]);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&[]);
     let tags = lowerer
         .document_tags(&doc)
         .expect("starred library face lowers");
@@ -375,7 +375,7 @@ fn library_font_dynamic_gates_unevidenced_subsets() {
     ];
     for font_attrs in cases {
         let doc = library_doc("MyLibFont", "5", font_attrs);
-        let mut lowerer = flex_xfl_compile::Lowerer::new(&[]);
+        let mut lowerer = ash_xfl_compile::Lowerer::new(&[]);
         assert!(
             lowerer.document_tags(&doc).is_none(),
             "unevidenced subset gates"

@@ -18,10 +18,10 @@
 //! and the `ClassInfo` name/imports/variables surface have no Rust
 //! counterparts — recorded in.
 
-use flex_as3::ast::{ClassDef, Member, Metadata, Program, VarDef, Visibility};
-use flex_as3::lowering::build_class_infos;
-use flex_as3::passes::Extension;
-use flex_as3::style::StyleExtension;
+use ash_as3::ast::{ClassDef, Member, Metadata, Program, VarDef, Visibility};
+use ash_as3::lowering::build_class_infos;
+use ash_as3::passes::Extension;
+use ash_as3::style::StyleExtension;
 use std::collections::HashMap;
 
 fn var(name: &str, metadata: Vec<Metadata>) -> Member {

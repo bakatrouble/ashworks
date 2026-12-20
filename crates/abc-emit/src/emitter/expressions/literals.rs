@@ -3,12 +3,12 @@
 
 use super::super::frame::Frame;
 use super::super::{EmitError, Result};
-use abc_core::constant_pool::Multiname;
-use abc_core::op::{
+use ash_abc_core::constant_pool::Multiname;
+use ash_abc_core::op::{
     OP_APPLYTYPE, OP_POP, OP_PUSHBYTE, OP_PUSHDECIMAL, OP_PUSHDOUBLE, OP_PUSHINT, OP_PUSHNAN,
     OP_PUSHNULL, OP_PUSHSHORT, OP_PUSHUINT, OP_PUSHUNDEFINED,
 };
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 impl super::super::Emitter<'_> {
     /// Parenthesized sequence: the reference drops leading items that are
@@ -54,7 +54,7 @@ impl super::super::Emitter<'_> {
         &mut self,
         fr: &mut Frame,
         raw: &str,
-        span: asc_parser::lexer::Span,
+        span: ash_asc_parser::lexer::Span,
     ) -> Result<()> {
         let raw = raw.trim();
         // `i`/`u` integer suffix forcing (`ActionBlockEmitter.java
@@ -258,7 +258,7 @@ impl super::super::Emitter<'_> {
                 .namespaces
                 .get(*ns as usize)
                 .is_some_and(|(kind, uri)| {
-                    *kind == abc_core::constant_pool::C_PACKAGE_NS
+                    *kind == ash_abc_core::constant_pool::C_PACKAGE_NS
                         && self
                             .pool
                             .strings

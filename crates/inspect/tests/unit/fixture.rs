@@ -1,11 +1,11 @@
 //! Hand-built SWF fixtures: one byte-by-byte minimal SWF and one
 //! writer-built rich SWF (via `swf` + `flex-swf::roundtrip::encode`)
-//! carrying a hand-built ABC payload (via `abc_core::Writer`).
+//! carrying a hand-built ABC payload (via `ash_abc_core::Writer`).
 
 use std::path::PathBuf;
 
-use abc_core::{ConstantPool, Multiname, Writer};
-use flex_swf::roundtrip::{encode, test_header};
+use ash_abc_core::{ConstantPool, Multiname, Writer};
+use ash_swf::roundtrip::{encode, test_header};
 use swf::{
     Color, Compression, DefineBitsLossless, DoAbc2, DoAbc2Flag, ExportedAsset, FileAttributes,
     FillStyle, FrameLabel, Header, PlaceObject, PlaceObjectAction, ProductInfo, Rectangle, Shape,

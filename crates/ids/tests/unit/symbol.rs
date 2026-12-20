@@ -3,8 +3,8 @@
 //! ordering properties rather than absolute counts (other tests in
 //! the same process intern concurrently).
 
-use flex_ids::Symbol;
-use flex_ids::symbol::{arena_bytes, distinct_count};
+use ash_ids::Symbol;
+use ash_ids::symbol::{arena_bytes, distinct_count};
 use std::borrow::Borrow;
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU32, Ordering};

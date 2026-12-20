@@ -2,7 +2,7 @@
 //! argument counts, bad metadata, private access, override mismatches,
 //! unimplemented interface methods and duplicate definitions.
 
-use asc_semantics::semantics::validate::{
+use ash_asc_semantics::semantics::validate::{
     CheckDiagnostic, DiagKind, check_sources, check_sources_both,
 };
 

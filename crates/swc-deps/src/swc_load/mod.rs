@@ -6,8 +6,8 @@
 
 use std::path::{Path, PathBuf};
 
-use flex_cli_kit::text_io::io_strerror;
-use flex_swc::{ArchiveError, SwcArchive, is_newer_lib_version, parse_catalog_xml_strict};
+use ash_cli_kit::text_io::io_strerror;
+use ash_swc::{ArchiveError, SwcArchive, is_newer_lib_version, parse_catalog_xml_strict};
 
 /// One script dependency in catalog order: `(type, id)`. The
 /// type is `None` for a typeless `<dep>` (Java `null`).
@@ -101,7 +101,7 @@ fn resolve_targets(path: &str) -> Result<Vec<TargetKind>, LoadFailure> {
     if !p.exists() {
         return Err(LoadFailure::Silent);
     }
-    let catalog_inside = p.join(flex_swc::CATALOG_XML);
+    let catalog_inside = p.join(ash_swc::CATALOG_XML);
     if !p.is_dir() || catalog_inside.exists() {
         let kind = if p.is_dir() {
             TargetKind::Exploded(p.to_path_buf())
@@ -157,7 +157,7 @@ fn load_one(
     let last_modified = mtime_millis(&path);
 
     let catalog_text: String = if is_dir {
-        let catalog_path = path.join(flex_swc::CATALOG_XML);
+        let catalog_path = path.join(ash_swc::CATALOG_XML);
         let bytes = std::fs::read(&catalog_path).map_err(|e| {
             not_loaded(
                 &base_name,

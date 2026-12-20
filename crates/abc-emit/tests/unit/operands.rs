@@ -2,8 +2,8 @@
 //! and a decode-walk over a real emitted body.
 
 use super::emitter_helpers::{emit_src, ruffle_abc};
-use abc_core::op::*;
-use abc_core::operands::{
+use ash_abc_core::op::*;
+use ash_abc_core::operands::{
     PoolDomain, Width, is_branch, is_lookupswitch, is_representable, is_version_gated_numeric,
     operands_for,
 };
@@ -56,7 +56,7 @@ fn convert_m_p_twin_gated_by_minor() {
     assert_eq!(defs.len(), 1);
     assert_eq!(defs[0].width, Width::U30);
     assert_eq!(defs[0].domain, PoolDomain::Raw);
-    assert_eq!(abc_core::MINOR_WITH_DECIMAL, 17);
+    assert_eq!(ash_abc_core::MINOR_WITH_DECIMAL, 17);
 }
 
 #[test]

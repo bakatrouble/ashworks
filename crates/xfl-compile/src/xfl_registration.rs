@@ -19,7 +19,7 @@
 
 use crate::xfl_scripts::{TimelineClasses, TimelineGenerator};
 use crate::xfl_sprite::Lowerer;
-use flex_xfl::{DomDocument, SymbolItem};
+use ash_xfl::{DomDocument, SymbolItem};
 use swf::Tag;
 
 /// One symbol timeline class to register as `SymbolClassLink`
@@ -184,7 +184,7 @@ pub fn registration_report(
 pub fn lower_document_with_package_and_generator_report<'a>(
     document: &'a DomDocument,
     symbols: &'a [SymbolItem],
-    package: &'a flex_xfl::XflPackage,
+    package: &'a ash_xfl::XflPackage,
     generator: TimelineGenerator<'a>,
 ) -> (
     Option<(Vec<swf::Tag<'a>>, TimelineClasses)>,

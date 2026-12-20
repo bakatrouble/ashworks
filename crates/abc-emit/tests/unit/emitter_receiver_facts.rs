@@ -7,20 +7,20 @@
 //! verdict derived from the fact's site/binding.
 
 use super::instr_ir::manifest_dir;
-use abc_emit::emitter::{Emitter, RecvKind, RecvLookup};
-use asc_parser::ast as A;
-use asc_semantics::semantics::Resolver;
-use asc_semantics::typed::{IdentSite, IdentUse};
+use ash_abc_emit::emitter::{Emitter, RecvKind, RecvLookup};
+use ash_asc_parser::ast as A;
+use ash_asc_semantics::semantics::Resolver;
+use ash_asc_semantics::typed::{IdentSite, IdentUse};
 use std::collections::HashMap;
 use std::path::PathBuf;
 
 /// Member node id → emitter `member_is_fn` verdict (method/getter
 /// members, or `Function`-typed slots), from the program AST.
-fn member_fn_map(prog: &A::Program) -> HashMap<asc_parser::NodeId, bool> {
+fn member_fn_map(prog: &A::Program) -> HashMap<ash_asc_parser::NodeId, bool> {
     struct Scan {
-        map: HashMap<asc_parser::NodeId, bool>,
+        map: HashMap<ash_asc_parser::NodeId, bool>,
     }
-    impl<'ast> asc_parser::visit::Visit<'ast> for Scan {
+    impl<'ast> ash_asc_parser::visit::Visit<'ast> for Scan {
         fn visit_class_def(&mut self, c: &'ast A::ClassDef) {
             for m in &c.members {
                 match &m.kind {
@@ -42,7 +42,7 @@ fn member_fn_map(prog: &A::Program) -> HashMap<asc_parser::NodeId, bool> {
                     _ => {}
                 }
             }
-            asc_parser::visit::walk_class_def(self, c);
+            ash_asc_parser::visit::walk_class_def(self, c);
         }
         fn visit_interface_def(&mut self, i: &'ast A::InterfaceDef) {
             let _ = i;
@@ -51,7 +51,7 @@ fn member_fn_map(prog: &A::Program) -> HashMap<asc_parser::NodeId, bool> {
     let mut scan = Scan {
         map: HashMap::new(),
     };
-    asc_parser::visit::Visit::visit_program(&mut scan, prog);
+    ash_asc_parser::visit::Visit::visit_program(&mut scan, prog);
     scan.map
 }
 
@@ -62,7 +62,7 @@ fn normalized_declared(fact: &IdentUse) -> Option<String> {
         .map(A::TypeRef::qualified)
 }
 
-fn fact_is_function(fact: &IdentUse, member_fns: &HashMap<asc_parser::NodeId, bool>) -> bool {
+fn fact_is_function(fact: &IdentUse, member_fns: &HashMap<ash_asc_parser::NodeId, bool>) -> bool {
     match fact.site {
         IdentSite::Local | IdentSite::Param | IdentSite::Catch | IdentSite::Activation => fact
             .declared
@@ -79,8 +79,8 @@ fn fact_is_function(fact: &IdentUse, member_fns: &HashMap<asc_parser::NodeId, bo
 
 fn check_lookup(
     rec: &RecvLookup,
-    facts: &HashMap<asc_parser::NodeId, &IdentUse>,
-    member_fns: &HashMap<asc_parser::NodeId, bool>,
+    facts: &HashMap<ash_asc_parser::NodeId, &IdentUse>,
+    member_fns: &HashMap<ash_asc_parser::NodeId, bool>,
 ) -> Option<String> {
     let Some(fact) = facts.get(&rec.node) else {
         return Some(format!(
@@ -118,11 +118,11 @@ fn check_lookup(
 }
 
 fn dual_run(src: &str) -> Vec<RecvLookup> {
-    let program = asc_parser::parser::parse(src).expect("fixture parses");
+    let program = ash_asc_parser::parser::parse(src).expect("fixture parses");
     let mut resolver = Resolver::new();
     resolver.add_source("test.as", &program);
     let lowering = resolver.lowering(None, None);
-    let facts: HashMap<asc_parser::NodeId, &IdentUse> =
+    let facts: HashMap<ash_asc_parser::NodeId, &IdentUse> =
         lowering.ident_uses.iter().map(|u| (u.id, u)).collect();
     let member_fns = member_fn_map(&program);
 
@@ -339,7 +339,7 @@ fn dual_run_fabricated_corpus() {
         let Ok(text) = std::fs::read_to_string(file) else {
             continue;
         };
-        let Ok(program) = asc_parser::parser::parse(&text) else {
+        let Ok(program) = ash_asc_parser::parser::parse(&text) else {
             continue;
         };
         let rel = file
@@ -351,7 +351,7 @@ fn dual_run_fabricated_corpus() {
             let mut resolver = Resolver::new();
             resolver.add_source("", &program);
             let lowering = resolver.lowering(None, None);
-            let facts: HashMap<asc_parser::NodeId, &IdentUse> =
+            let facts: HashMap<ash_asc_parser::NodeId, &IdentUse> =
                 lowering.ident_uses.iter().map(|u| (u.id, u)).collect();
             let member_fns = member_fn_map(&program);
             let mut emitter = Emitter::new();

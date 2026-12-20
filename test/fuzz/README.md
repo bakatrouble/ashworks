@@ -20,14 +20,14 @@ not be used for the fuzz build.
 
 | target | entry point | properties asserted |
 |---|---|---|
-| `asc_tokenize` | `asc_parser::lexer::{tokenize,tokenize_all}` | success ⇒ token/ident/literal caps hold |
-| `asc_parse` | `asc_parser::parser::{parse,parse_all}` | completes; depth/chain caps turn attacks into typed errors |
+| `asc_tokenize` | `ash_asc_parser::lexer::{tokenize,tokenize_all}` | success ⇒ token/ident/literal caps hold |
+| `asc_parse` | `ash_asc_parser::parser::{parse,parse_all}` | completes; depth/chain caps turn attacks into typed errors |
 | `asc_xml` | lexer+parser on `<a>{bytes}</a>` wrapper | XML nesting/embedding caps |
-| `swf_decompress` | `flex_swf::limits::decompress_swf_checked` + `roundtrip_bytes` | accepted body ≤ `MAX_FILE_LENGTH` |
-| `swc_archive` | `flex_swc::SwcArchive::from_reader` + `parse_catalog` | entry count / per-entry / total caps |
-| `swc_catalog` | `flex_swc::parse_catalog_xml{,_strict}` | completes on lossy text |
-| `abc_read` | `flex_swf::limits::read_abc_checked` (count pre-walk + `swf::avm2` read) | pool/section counts ≤ input length |
-| `mxml_parse` | `flex_mxml::parser::{parse,parse_all}` | completes on lossy text |
+| `swf_decompress` | `ash_swf::limits::decompress_swf_checked` + `roundtrip_bytes` | accepted body ≤ `MAX_FILE_LENGTH` |
+| `swc_archive` | `ash_swc::SwcArchive::from_reader` + `parse_catalog` | entry count / per-entry / total caps |
+| `swc_catalog` | `ash_swc::parse_catalog_xml{,_strict}` | completes on lossy text |
+| `abc_read` | `ash_swf::limits::read_abc_checked` (count pre-walk + `swf::avm2` read) | pool/section counts ≤ input length |
+| `mxml_parse` | `ash_mxml::parser::{parse,parse_all}` | completes on lossy text |
 
 All targets early-return above 64 KiB input; runs use
 `-max_len=65536 -timeout=10 -rss_limit_mb=2048`.
@@ -60,7 +60,7 @@ test in the owning crate's `tests/unit`.
 
 - `abc_read` — **crash found & fixed**: OOM within seconds on a forged
   `u30` pool count (Ruffle reader `collect()`/`with_capacity(count)`
-  preallocation). Fixed by `flex_swf::limits::read_abc_checked`
+  preallocation). Fixed by `ash_swf::limits::read_abc_checked`
   (pre-walk: every count must fit the remaining bytes) + regression
   tests in `flex-swf/tests/unit/limits.rs`; the original artifact
   (`artifacts/abc_read/oom-06e50298…`) now errors cleanly. Rerun:

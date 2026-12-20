@@ -8,8 +8,8 @@
 //! equality holds by construction; the synthetic coverage now
 //! stands in via the remaining batch tests).
 
-use abc_core::constant_pool::{ConstantPool, Multiname};
-use abc_core::structured::{Abc, Method, MethodBody, Script, Trait};
+use ash_abc_core::constant_pool::{ConstantPool, Multiname};
+use ash_abc_core::structured::{Abc, Method, MethodBody, Script, Trait};
 use ffdec_lib::flash::abc::types::method_body::{decompile_bodies_sequential, panic_message};
 
 /// Multi-body ABC: 8 bodies cycling straight-line

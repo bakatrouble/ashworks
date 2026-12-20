@@ -5,7 +5,7 @@
 
 use std::sync::Arc;
 
-use ffdec_cli::progress::{PlainTicker, ProgressState, poll_plain, timing_lines};
+use ash_decompiler::progress::{PlainTicker, ProgressState, poll_plain, timing_lines};
 use ffdec_lib::flash::xfl::progress::{XflPhase, XflProgressSink};
 
 #[test]
@@ -120,15 +120,19 @@ fn plain_ticker_does_not_deadlock_stderr_writers() {
     use std::io::Write as _;
 
     let state = Arc::new(ProgressState::new());
-    let result = ffdec_cli::progress::run_tracked(&state, ffdec_cli::progress::Mode::Plain, || {
-        for _ in 0..5 {
-            let mut stderr = std::io::stderr().lock();
-            let _ = writeln!(stderr, "progress-test: work stderr write");
-            drop(stderr);
-            std::thread::sleep(std::time::Duration::from_millis(80));
-        }
-        42_u8
-    });
+    let result = ash_decompiler::progress::run_tracked(
+        &state,
+        ash_decompiler::progress::Mode::Plain,
+        || {
+            for _ in 0..5 {
+                let mut stderr = std::io::stderr().lock();
+                let _ = writeln!(stderr, "progress-test: work stderr write");
+                drop(stderr);
+                std::thread::sleep(std::time::Duration::from_millis(80));
+            }
+            42_u8
+        },
+    );
     assert_eq!(result, 42);
 }
 

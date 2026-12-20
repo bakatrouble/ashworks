@@ -3,7 +3,7 @@
 //! and first-error order, with duplicate font occurrences
 //! sharing one immutable glyph-set `Arc`.
 
-use flex_linker::{AssetKind, EmbedAsset, prepare_assets_with_jobs};
+use ash_linker::{AssetKind, EmbedAsset, prepare_assets_with_jobs};
 
 use super::prepare_parallel::{PIXEL_PNG, SVG_RECT, err_string, font_asset, jpeg_bytes, sdk_font};
 
@@ -119,10 +119,10 @@ fn prepare_parallel_large_shares_font_payloads() {
     // Duplicate font occurrences share the one immutable
     // glyph set (slice 27 `Arc` payloads); the narrow-range
     // representatives hold their own.
-    let sets: Vec<&std::sync::Arc<flex_media::FontGlyphSet>> = prep
+    let sets: Vec<&std::sync::Arc<ash_media::FontGlyphSet>> = prep
         .iter()
         .filter_map(|p| match p {
-            flex_linker::PreparedAsset::Font { set, .. } => Some(set),
+            ash_linker::PreparedAsset::Font { set, .. } => Some(set),
             _ => None,
         })
         .collect();

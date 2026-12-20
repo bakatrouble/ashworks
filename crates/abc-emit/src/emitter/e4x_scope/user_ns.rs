@@ -1,6 +1,6 @@
 //! `use namespace` collection for scope-set construction.
 
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 /// `use namespace` names declared in a statement list (any depth,
 /// nested function bodies excluded), in document order. The

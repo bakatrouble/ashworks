@@ -14,8 +14,8 @@
 //! `Digest` unsupported-algorithm arm have no Rust surface —
 //! recorded in.
 
-use flex_resolve::resolve::mime_extension;
-use flex_resolve::{CompilationUnit, Source};
+use ash_resolve::resolve::mime_extension;
+use ash_resolve::{CompilationUnit, Source};
 
 #[test]
 fn compilation_unit_dependencies_dedup_and_accumulate_kinds() {
@@ -30,8 +30,8 @@ fn compilation_unit_dependencies_dedup_and_accumulate_kinds() {
     // their kind code to the stored set string.
     let source = Source::root("Main.as", "text/as");
     let mut unit = CompilationUnit::for_source(&source);
-    unit.deps.add(flex_ids::QName::parse_any("some.Dep"));
-    unit.deps.add(flex_ids::QName::parse_any("some.Dep"));
+    unit.deps.add(ash_ids::QName::parse_any("some.Dep"));
+    unit.deps.add(ash_ids::QName::parse_any("some.Dep"));
     assert_eq!(
         unit.deps.names().map(|q| q.to_string()).collect::<Vec<_>>(),
         ["some.Dep"]
@@ -45,16 +45,16 @@ fn compilation_unit_dependencies_dedup_and_accumulate_kinds() {
         [""]
     );
     unit.deps.add_kinded(
-        flex_ids::QName::parse_any("some.Dep"),
-        flex_ids::DepKinds::from_codes("e"),
+        ash_ids::QName::parse_any("some.Dep"),
+        ash_ids::DepKinds::from_codes("e"),
     );
     unit.deps.add_kinded(
-        flex_ids::QName::parse_any("some.Dep"),
-        flex_ids::DepKinds::from_codes("i"),
+        ash_ids::QName::parse_any("some.Dep"),
+        ash_ids::DepKinds::from_codes("i"),
     );
     unit.deps.add_kinded(
-        flex_ids::QName::parse_any("some.Dep"),
-        flex_ids::DepKinds::from_codes("e"),
+        ash_ids::QName::parse_any("some.Dep"),
+        ash_ids::DepKinds::from_codes("e"),
     );
     assert_eq!(
         unit.deps.names().map(|q| q.to_string()).collect::<Vec<_>>(),
@@ -69,8 +69,8 @@ fn compilation_unit_dependencies_dedup_and_accumulate_kinds() {
         ["ie"]
     );
     unit.deps.add_kinded(
-        flex_ids::QName::parse_any("other.Dep"),
-        flex_ids::DepKinds::from_codes("n"),
+        ash_ids::QName::parse_any("other.Dep"),
+        ash_ids::DepKinds::from_codes("n"),
     );
     assert_eq!(
         unit.deps.names().map(|q| q.to_string()).collect::<Vec<_>>(),

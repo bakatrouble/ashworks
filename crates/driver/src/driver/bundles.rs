@@ -92,7 +92,7 @@ pub(super) fn check_resource_bundles(units: &mut [CompilationUnit], symbols: &Sy
         if !unit.assets.resource_bundle_history.is_empty() {
             unit.assets.resource_bundles = resolved
                 .iter()
-                .map(|d| flex_ids::QName::parse_any(d))
+                .map(|d| ash_ids::QName::parse_any(d))
                 .collect();
         }
     }

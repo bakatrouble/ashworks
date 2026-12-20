@@ -1,8 +1,8 @@
 //! Effect-push repetition rules (Java `StyleDef` /
 //! `StyleDeclaration` block merging).
 
-use flex_css::r#gen::{CodegenOptions, build_style_defs, emit_style_def_class};
-use flex_css::parse_stylesheet;
+use ash_css::r#gen::{CodegenOptions, build_style_defs, emit_style_def_class};
+use ash_css::parse_stylesheet;
 
 fn advanced_opts() -> CodegenOptions {
     CodegenOptions {

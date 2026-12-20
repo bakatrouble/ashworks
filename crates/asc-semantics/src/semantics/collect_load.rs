@@ -5,8 +5,8 @@ use super::collect_visit::CollectVisitor;
 use super::core::{Receiver, Resolver, Use, UseKind};
 use super::symbols::{BindingKind, ScopeId};
 use super::util::after_dot;
-use asc_parser::NodeId;
-use asc_parser::ast::{Expr, ExprKind, SelectorKind, UNNUMBERED_NODE};
+use ash_asc_parser::NodeId;
+use ash_asc_parser::ast::{Expr, ExprKind, SelectorKind, UNNUMBERED_NODE};
 
 impl CollectVisitor<'_> {
     /// Collect one member expression: shared notes/selector collection
@@ -89,7 +89,7 @@ impl Resolver {
         file: usize,
         scope: ScopeId,
         base: &Expr,
-        selector: &asc_parser::ast::Selector,
+        selector: &ash_asc_parser::ast::Selector,
     ) {
         if let SelectorKind::Name(name) = &selector.kind
             && let Some(receiver) = self.load_receiver_static(scope, base)
@@ -189,7 +189,7 @@ impl Resolver {
     ) -> Option<Receiver> {
         if let Some(path) = self.qualified_chain(scope, base) {
             return Some(Receiver::StaticClass(
-                asc_parser::ast::QNameRef::from_dotted(&path),
+                ash_asc_parser::ast::QNameRef::from_dotted(&path),
             ));
         }
         match &base.kind {
@@ -223,12 +223,12 @@ impl Resolver {
                 self.call_cast_receiver(scope, callee)
             }
             ExprKind::New { callee, .. } => match &callee.kind {
-                ExprKind::Ident(name) => {
-                    Some(Receiver::Class(asc_parser::ast::QNameRef::single(*name)))
-                }
+                ExprKind::Ident(name) => Some(Receiver::Class(
+                    ash_asc_parser::ast::QNameRef::single(*name),
+                )),
                 _ => self
                     .qualified_chain(scope, callee)
-                    .map(|p| Receiver::Class(asc_parser::ast::QNameRef::from_dotted(&p))),
+                    .map(|p| Receiver::Class(ash_asc_parser::ast::QNameRef::from_dotted(&p))),
             },
             _ => self.receiver_static(scope, base),
         }
@@ -246,14 +246,14 @@ impl Resolver {
                     BindingKind::Class | BindingKind::Interface | BindingKind::Import { .. }
                 )
                 .then(|| {
-                    Receiver::Cast(asc_parser::ast::TypeRef::named(
-                        asc_parser::ast::QNameRef::single(*name),
+                    Receiver::Cast(ash_asc_parser::ast::TypeRef::named(
+                        ash_asc_parser::ast::QNameRef::single(*name),
                         callee.span,
                     ))
                 })
             }
             ExprKind::Member { .. } => {
-                let mut parts: Vec<flex_ids::Symbol> = Vec::new();
+                let mut parts: Vec<ash_ids::Symbol> = Vec::new();
                 let mut current = callee;
                 loop {
                     match &current.kind {
@@ -281,8 +281,8 @@ impl Resolver {
                     return None;
                 }
                 parts.reverse();
-                Some(Receiver::Cast(asc_parser::ast::TypeRef::named(
-                    asc_parser::ast::QNameRef::from_segments(parts),
+                Some(Receiver::Cast(ash_asc_parser::ast::TypeRef::named(
+                    ash_asc_parser::ast::QNameRef::from_segments(parts),
                     callee.span,
                 )))
             }

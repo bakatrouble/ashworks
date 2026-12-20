@@ -9,8 +9,8 @@
 
 use std::sync::Arc;
 
-use flex_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};
-use flex_mxml::{GenOptions, generate, generate_interface, parse};
+use ash_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};
+use ash_mxml::{GenOptions, generate, generate_interface, parse};
 
 #[derive(Debug)]
 struct RepeaterModel;

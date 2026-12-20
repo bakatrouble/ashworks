@@ -28,7 +28,7 @@ fn type_args_with<'a>(ctx: &Ctx, ty: BP<'a, TypeRef>) -> BP<'a, Vec<TypeRef>> {
                 Ok(a) => a,
                 Err(e) => {
                     emit_now(inp, e);
-                    let adopted = skip_to_match(inp, &TokenKind::Ident(flex_ids::Symbol::empty()));
+                    let adopted = skip_to_match(inp, &TokenKind::Ident(ash_ids::Symbol::empty()));
                     let span = tok_at(state_ctx(inp.state()), start_idx).span;
                     match adopted {
                         Some(tok) => TypeRef::named(QNameRef::single(ident_text(&tok)), span),
@@ -243,8 +243,8 @@ pub(crate) fn committed_type<'a>(ctx: &Ctx) -> BP<'a, TypeRef> {
 /// Dotted name with optional `*` segments (mirrors
 /// `Parser::parse_dotted_name_allow_star`): returns
 /// `(segments, last_dot_span, start_span)`.
-pub(crate) fn dotted_name<'a>(_ctx: &Ctx) -> BP<'a, (Vec<flex_ids::Symbol>, Option<Span>, Span)> {
-    let star = || flex_ids::Symbol::intern("*");
+pub(crate) fn dotted_name<'a>(_ctx: &Ctx) -> BP<'a, (Vec<ash_ids::Symbol>, Option<Span>, Span)> {
+    let star = || ash_ids::Symbol::intern("*");
     let first = kind_is(&TokenKind::Star)
         .to(star())
         .or(ident_tok().map(|tok| ident_text(&tok)));
@@ -257,8 +257,8 @@ pub(crate) fn dotted_name<'a>(_ctx: &Ctx) -> BP<'a, (Vec<flex_ids::Symbol>, Opti
         .then(segment.repeated().collect::<Vec<_>>())
         .map_with(
             |(head, segments): (
-                flex_ids::Symbol,
-                Vec<(super::tokens::Tok<'_>, flex_ids::Symbol)>,
+                ash_ids::Symbol,
+                Vec<(super::tokens::Tok<'_>, ash_ids::Symbol)>,
             ),
              extra| {
                 let start_idx = extra.span().start;

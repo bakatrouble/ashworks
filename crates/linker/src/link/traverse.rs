@@ -256,14 +256,14 @@ fn local_dep_insertion(
             .dep_kinds
             .get(index)
             .copied()
-            .unwrap_or(flex_ids::DepKinds::NONE);
-        if kinds.contains(flex_ids::DepKinds::EXPRESSION) {
+            .unwrap_or(ash_ids::DepKinds::NONE);
+        if kinds.contains(ash_ids::DepKinds::EXPRESSION) {
             grouped[0].push(dotted.clone());
         }
-        if kinds.contains(flex_ids::DepKinds::NAMESPACE) {
+        if kinds.contains(ash_ids::DepKinds::NAMESPACE) {
             grouped[1].push(dotted.clone());
         }
-        if kinds.contains(flex_ids::DepKinds::SIGNATURE) {
+        if kinds.contains(ash_ids::DepKinds::SIGNATURE) {
             grouped[2].push(dotted.clone());
         }
         if kinds.is_empty() {

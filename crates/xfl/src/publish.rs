@@ -220,8 +220,8 @@ pub fn parse_publish_settings(text: &str, entry: &str) -> Result<PublishSettings
     Ok(PublishSettings { profiles })
 }
 
-fn section_xml(tag: &str, section_raw: &BTreeMap<String, String>) -> genco_xml::Tokens {
-    let children: Vec<genco_xml::Tokens> = section_raw
+fn section_xml(tag: &str, section_raw: &BTreeMap<String, String>) -> genco_lang_xml::Tokens {
+    let children: Vec<genco_lang_xml::Tokens> = section_raw
         .iter()
         .map(|(name, value)| element(name, &[], &text(value)))
         .collect();
@@ -237,7 +237,7 @@ fn section_xml(tag: &str, section_raw: &BTreeMap<String, String>) -> genco_xml::
 /// PNG/JPEG/RNWK sections — are not emitted).
 #[must_use]
 pub fn publish_settings_to_xml(settings: &PublishSettings) -> String {
-    let profiles: Vec<genco_xml::Tokens> = settings
+    let profiles: Vec<genco_lang_xml::Tokens> = settings
         .profiles
         .iter()
         .map(|profile| {
@@ -250,7 +250,7 @@ pub fn publish_settings_to_xml(settings: &PublishSettings) -> String {
             if profile.current && !profile.raw_attrs.contains_key("current") {
                 attrs.push(pair("current", "true"));
             }
-            let mut parts: Vec<genco_xml::Tokens> = Vec::new();
+            let mut parts: Vec<genco_lang_xml::Tokens> = Vec::new();
             if let Some(format) = &profile.format {
                 parts.push(section_xml("PublishFormatProperties", &format.raw));
             }

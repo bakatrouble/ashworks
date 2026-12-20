@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use flex_compiler::mxmlc::cli::project::{compc_argv, parse_project_str};
+use ash_compiler::mxmlc::cli::project::{compc_argv, parse_project_str};
 
 use super::project_convert::converted;
 use super::project_toml_run::{base_args, decompressed_diff_count, parse_swf, run_args, scratch};

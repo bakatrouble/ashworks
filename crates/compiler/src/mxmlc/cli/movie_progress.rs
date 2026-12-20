@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use flex_linker::{FrameworkScript, RslLink};
+use ash_linker::{FrameworkScript, RslLink};
 
 /// Absolute display form of the target (reference diagnostic paths).
 #[must_use]

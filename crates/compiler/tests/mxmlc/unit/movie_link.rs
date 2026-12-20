@@ -3,15 +3,15 @@
 
 use std::collections::HashSet;
 
-use flex_compiler::mxmlc::movie::link::{MovieLinkInputs, link_movie};
-use flex_compiler::mxmlc::movie::settings::{infer_bootstrap, parse_frame_flag};
-use flex_compiler::mxmlc::staging::FrameEntry;
+use ash_compiler::mxmlc::movie::link::{MovieLinkInputs, link_movie};
+use ash_compiler::mxmlc::movie::settings::{infer_bootstrap, parse_frame_flag};
+use ash_compiler::mxmlc::staging::FrameEntry;
 
 #[test]
 fn bootstrap_names_match_reference_loader_shapes() {
     // CSS style-module factory frame.
     let css = infer_bootstrap(
-        flex_resolve::mime::CSS,
+        ash_resolve::mime::CSS,
         "",
         "spark_cobalt",
         "spark_cobalt.css",
@@ -24,7 +24,7 @@ fn bootstrap_names_match_reference_loader_shapes() {
     );
     // MXML Application frame.
     let mxml = infer_bootstrap(
-        flex_resolve::mime::MXML,
+        ash_resolve::mime::MXML,
         "<s:Application xmlns:s=\"x\"></s:Application>",
         "HelloWorld",
         "HelloWorld.mxml",
@@ -37,7 +37,7 @@ fn bootstrap_names_match_reference_loader_shapes() {
     );
     // MXML component: single frame.
     let component = infer_bootstrap(
-        flex_resolve::mime::MXML,
+        ash_resolve::mime::MXML,
         "<mx:Canvas xmlns:mx=\"x\"></mx:Canvas>",
         "RectBasic3",
         "RectBasic3.mxml",
@@ -46,7 +46,7 @@ fn bootstrap_names_match_reference_loader_shapes() {
     assert!(component.loader_class.is_none());
     // AS3: single frame.
     let plain = infer_bootstrap(
-        flex_resolve::mime::AS,
+        ash_resolve::mime::AS,
         "package {}",
         "TinyMain",
         "TinyMain.as",
@@ -56,7 +56,7 @@ fn bootstrap_names_match_reference_loader_shapes() {
     assert_eq!(plain.app_class, "TinyMain");
     // AS root extending ModuleBase (resource-module shape): factory frame.
     let module = infer_bootstrap(
-        flex_resolve::mime::AS,
+        ash_resolve::mime::AS,
         "package { import mx.modules.ModuleBase; public class GeneratedResourceModule1 extends ModuleBase {} }",
         "GeneratedResourceModule1",
         "GeneratedResourceModule1.as",
@@ -69,7 +69,7 @@ fn bootstrap_names_match_reference_loader_shapes() {
     );
     // Qualified extends without import also takes the factory branch.
     let qualified = infer_bootstrap(
-        flex_resolve::mime::AS,
+        ash_resolve::mime::AS,
         "package { public class M extends mx.modules.ModuleBase {} }",
         "M",
         "M.as",
@@ -92,7 +92,7 @@ fn mxml_root_loader_class_gets_loader_frame() {
     // `Module.as:28`); the generated name form arrives via
     // `frame.loader_class` on the root unit.
     let module = infer_bootstrap(
-        flex_resolve::mime::MXML,
+        ash_resolve::mime::MXML,
         "<mx:Module xmlns:mx=\"x\"></mx:Module>",
         "Mod",
         "Mod.mxml",
@@ -107,7 +107,7 @@ fn mxml_root_loader_class_gets_loader_frame() {
     // generated name is derived exactly as `DocumentBuilder`
     // derives it (`_` + class + `_` + base, sanitized).
     let base = infer_bootstrap(
-        flex_resolve::mime::MXML,
+        ash_resolve::mime::MXML,
         "<s:Module xmlns:s=\"x\"></s:Module>",
         "Mod",
         "Mod.mxml",
@@ -120,7 +120,7 @@ fn mxml_root_loader_class_gets_loader_frame() {
     // The rule keys on the recorded loader class, not the root tag:
     // any MXML root whose unit carries one gets the loader frame.
     let custom = infer_bootstrap(
-        flex_resolve::mime::MXML,
+        ash_resolve::mime::MXML,
         "<mx:Canvas xmlns:mx=\"x\"></mx:Canvas>",
         "Thing",
         "Thing.mxml",
@@ -132,7 +132,7 @@ fn mxml_root_loader_class_gets_loader_frame() {
     );
     // An empty recorded value never frames (no census, no metadata).
     let no_loader = infer_bootstrap(
-        flex_resolve::mime::MXML,
+        ash_resolve::mime::MXML,
         "<mx:Canvas xmlns:mx=\"x\"></mx:Canvas>",
         "Thing",
         "Thing.mxml",
@@ -171,29 +171,29 @@ fn tag_names(bytes: &[u8]) -> (u8, u16, Vec<String>) {
 }
 
 pub(crate) fn link_inputs<'a>(
-    units: &'a [flex_linker::LinkUnit],
-    bootstrap: &'a flex_linker::FlexBootstrap,
+    units: &'a [ash_linker::LinkUnit],
+    bootstrap: &'a ash_linker::FlexBootstrap,
     reachable: &'a HashSet<String>,
 ) -> MovieLinkInputs<'a> {
-    static EMPTY_FRAMEWORK: &[flex_linker::FrameworkScript] = &[];
+    static EMPTY_FRAMEWORK: &[ash_linker::FrameworkScript] = &[];
     static EMPTY_EXTERNS: std::sync::LazyLock<HashSet<String>> =
         std::sync::LazyLock::new(HashSet::new);
     static EMPTY_FRAMES: &[FrameEntry] = &[];
-    static EMPTY_RSLS: &[flex_linker::RslLink] = &[];
+    static EMPTY_RSLS: &[ash_linker::RslLink] = &[];
     MovieLinkInputs {
         units,
         framework: EMPTY_FRAMEWORK,
         externs: &EMPTY_EXTERNS,
         bootstrap,
         extra_frames: EMPTY_FRAMES,
-        config: flex_linker::FlexMovieConfig {
+        config: ash_linker::FlexMovieConfig {
             swf_version: 38,
             width_px: 176,
             height_px: 81,
             background: (0, 0, 255),
             metadata_date: Some("Dec 10, 2026".to_string()),
             product_date: Some(0),
-            ..flex_linker::FlexMovieConfig::default()
+            ..ash_linker::FlexMovieConfig::default()
         },
         debug: false,
         optimize: true,
@@ -209,14 +209,14 @@ pub(crate) fn link_inputs<'a>(
 
 #[test]
 fn single_frame_layout_matches_basic_loader_shape() {
-    let units = vec![flex_linker::LinkUnit::new(
+    let units = vec![ash_linker::LinkUnit::new(
         "basicLoader",
         &["basicLoader"],
-        flex_linker::minimal_abc_bytes(),
+        ash_linker::minimal_abc_bytes(),
         true,
     )];
     let reachable: HashSet<String> = units.iter().map(|u| u.name.clone()).collect();
-    let bootstrap = flex_linker::FlexBootstrap::single_frame("basicLoader");
+    let bootstrap = ash_linker::FlexBootstrap::single_frame("basicLoader");
     let bytes = link_movie(link_inputs(&units, &bootstrap, &reachable)).expect("link");
     let (version, frames, names) = tag_names(&bytes);
     assert_eq!((version, frames), (38, 1));
@@ -238,14 +238,13 @@ fn single_frame_layout_matches_basic_loader_shape() {
 
 #[test]
 fn preloaded_layout_splits_loader_and_app_frames() {
-    let units = vec![flex_linker::LinkUnit::new(
+    let units = vec![ash_linker::LinkUnit::new(
         "Test",
         &["Test"],
-        flex_linker::minimal_abc_bytes(),
+        ash_linker::minimal_abc_bytes(),
         true,
     )];
-    let bootstrap =
-        flex_linker::FlexBootstrap::preloaded("Test", "_Test_mx_managers_SystemManager");
+    let bootstrap = ash_linker::FlexBootstrap::preloaded("Test", "_Test_mx_managers_SystemManager");
     let reachable: HashSet<String> = units.iter().map(|u| u.name.clone()).collect();
     let bytes = link_movie(link_inputs(&units, &bootstrap, &reachable)).expect("link");
     let (_, frames, names) = tag_names(&bytes);
@@ -284,16 +283,16 @@ fn preloaded_layout_splits_loader_and_app_frames() {
 
 /// Merged frame ABC metadata names for one linked movie.
 fn merged_metadata_names(
-    framework: &[flex_linker::FrameworkScript],
+    framework: &[ash_linker::FrameworkScript],
     user_keep: Vec<String>,
 ) -> Vec<String> {
-    let abc = flex_resolve::abc_emit::emit_source_abc(
+    let abc = ash_resolve::abc_emit::emit_source_abc(
         "package { public class T { [Bindable] public var x:int; public function T() {} } }",
     )
     .expect("unit emits");
-    let units = vec![flex_linker::LinkUnit::new("T", &["T"], abc, true)];
+    let units = vec![ash_linker::LinkUnit::new("T", &["T"], abc, true)];
     let reachable: HashSet<String> = units.iter().map(|u| u.name.clone()).collect();
-    let bootstrap = flex_linker::FlexBootstrap::single_frame("T");
+    let bootstrap = ash_linker::FlexBootstrap::single_frame("T");
     let inputs = MovieLinkInputs {
         framework,
         keep_metadata: user_keep,
@@ -305,7 +304,7 @@ fn merged_metadata_names(
     let mut names = Vec::new();
     for tag in &movie.tags {
         if let swf::Tag::DoAbc2(d) = tag {
-            let abc = abc_core::structured::decode_abc(d.data).expect("merged decode");
+            let abc = ash_abc_core::structured::decode_abc(d.data).expect("merged decode");
             for entry in &abc.metadata {
                 names.push(
                     abc.pool
@@ -319,14 +318,14 @@ fn merged_metadata_names(
     names
 }
 
-fn framework_with_metadata(names: &[&str]) -> flex_linker::FrameworkScript {
-    flex_linker::FrameworkScript {
+fn framework_with_metadata(names: &[&str]) -> ash_linker::FrameworkScript {
+    ash_linker::FrameworkScript {
         script_name: "lib/W".to_string(),
         swc_location: "fw.swc".to_string(),
-        linkage: flex_swc::Linkage::Library,
+        linkage: ash_swc::Linkage::Library,
         defs: vec!["lib.W".to_string()],
         deps: Vec::new(),
-        abc: flex_linker::minimal_abc_bytes(),
+        abc: ash_linker::minimal_abc_bytes(),
         pres: Vec::new(),
         deps_insertion: Vec::new(),
         library_metadata: names.iter().map(ToString::to_string).collect(),
@@ -360,10 +359,9 @@ fn postlink_keep_set_is_user_union_linked_libraries() {
 #[test]
 fn ghost_reference_still_fails_like_linker_exception() {
     let mut unit =
-        flex_linker::LinkUnit::new("Test", &["Test"], flex_linker::minimal_abc_bytes(), true);
-    unit.references
-        .push(flex_ids::QName::parse_any("ghost.Def"));
-    let bootstrap = flex_linker::FlexBootstrap::single_frame("Test");
+        ash_linker::LinkUnit::new("Test", &["Test"], ash_linker::minimal_abc_bytes(), true);
+    unit.references.push(ash_ids::QName::parse_any("ghost.Def"));
+    let bootstrap = ash_linker::FlexBootstrap::single_frame("Test");
     let reachable: HashSet<String> = std::slice::from_ref(&unit)
         .iter()
         .map(|u| u.name.clone())
@@ -374,5 +372,5 @@ fn ghost_reference_still_fails_like_linker_exception() {
         &reachable,
     ))
     .expect_err("ghost must fail");
-    assert!(matches!(err, flex_linker::LinkError::UndefinedSymbol(_)));
+    assert!(matches!(err, ash_linker::LinkError::UndefinedSymbol(_)));
 }

@@ -7,12 +7,12 @@
 /// chains (harvested member-return tables).
 #[test]
 fn library_member_return_walks_classes_and_interfaces() {
-    use abc_emit::emitter::ClassChainSource;
-    use flex_resolve::abc_emit::PlayerglobalChains;
+    use ash_abc_emit::emitter::ClassChainSource;
+    use ash_resolve::abc_emit::PlayerglobalChains;
     use std::collections::HashMap;
 
     let iface =
-        |members: &[&str], bases: &[&str], returns: &[(&str, &str)]| flex_swc::LibraryInterface {
+        |members: &[&str], bases: &[&str], returns: &[(&str, &str)]| ash_swc::LibraryInterface {
             members: members
                 .iter()
                 .map(std::string::ToString::to_string)

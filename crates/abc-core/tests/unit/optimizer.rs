@@ -1,7 +1,7 @@
 //! `OptimizeConfig` flag tests:
 //! the optimizer stays off and passes bytes through.
 
-use abc_core::OptimizeConfig;
+use ash_abc_core::OptimizeConfig;
 
 #[test]
 fn disabled_is_identity() {

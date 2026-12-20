@@ -126,7 +126,7 @@ fn fixture_swf(with_registration: bool) -> Swf {
 }
 
 #[expect(clippy::expect_used, reason = "test fixture sizes are tiny")]
-fn acc_element(swf: &Swf) -> flex_xfl::TimelineElement {
+fn acc_element(swf: &Swf) -> ash_xfl::TimelineElement {
     let export = ffdec_lib::flash::xfl::export::convert_swf(
         swf,
         ffdec_lib::flash::xfl::XflExportSettings::default(),

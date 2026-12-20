@@ -104,7 +104,8 @@ impl Avm2Graph {
         let Some(backup) = backup else {
             return;
         };
-        let Ok(backup_pair) = backup.downcast::<(Vec<abc_core::structured::Exception>, Vec<i32>)>()
+        let Ok(backup_pair) =
+            backup.downcast::<(Vec<ash_abc_core::structured::Exception>, Vec<i32>)>()
         else {
             return;
         };

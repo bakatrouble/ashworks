@@ -6,8 +6,8 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use flex_config::TokenContext;
-use flex_resolve::{NamespaceManifests, Source, SourcePath, SwcLibpath, SymbolTable};
+use ash_config::TokenContext;
+use ash_resolve::{NamespaceManifests, Source, SourcePath, SwcLibpath, SymbolTable};
 
 use super::config_args::mxmlc_args::MxmlcArgs;
 use super::diagnostics;
@@ -19,13 +19,13 @@ use crate::mxmlc::staging;
 /// duplicates, distinct names, first occurrence kept)`. `None` when
 /// the text does not parse (syntax diagnostics own that file).
 fn visible_census(text: &str) -> Option<(usize, Vec<String>)> {
-    use asc_parser::ast::{PackageItem, StmtKind};
+    use ash_asc_parser::ast::{PackageItem, StmtKind};
     fn push_visible(visible: &mut Vec<String>, name: &str) {
         if !visible.iter().any(|v| v == name) {
             visible.push(name.to_string());
         }
     }
-    let program = asc_parser::parser::parse(text).ok()?;
+    let program = ash_asc_parser::parser::parse(text).ok()?;
     let mut total = 0usize;
     let mut visible: Vec<String> = Vec::new();
     for pkg in &program.packages {
@@ -83,7 +83,7 @@ pub(crate) fn check_package_rule(
     text: &str,
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<(), ExitCode> {
-    if mime != flex_resolve::mime::AS {
+    if mime != ash_resolve::mime::AS {
         return Ok(());
     }
     // `as_package_of` runs twice (probe is a cheap scan); clarity over
@@ -175,7 +175,7 @@ pub(crate) fn sort_theme_roots(
             .map(str::to_ascii_lowercase)
             .as_deref()
         {
-            Some("css") => css_roots.push(Source::file(theme, flex_resolve::mime::CSS)),
+            Some("css") => css_roots.push(Source::file(theme, ash_resolve::mime::CSS)),
             Some("swc") => theme_swcs.push(theme.clone()),
             _ => {
                 let _ = writeln!(
@@ -203,7 +203,7 @@ pub(crate) struct Staged {
     /// Strict `-frames.frame` entries (config + CLI merged).
     pub(crate) frames: Vec<staging::FrameEntry>,
     /// Dynamic RSL link entries (empty when statically linked).
-    pub(crate) rsl_links: Vec<flex_linker::RslLink>,
+    pub(crate) rsl_links: Vec<ash_linker::RslLink>,
     /// `true` when dynamic RSLs are configured (loader `Required RSLs:`).
     pub(crate) rsl_configured: bool,
     /// Bare runtime URLs printed under `Required RSLs:` with a loader.

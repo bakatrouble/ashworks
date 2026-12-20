@@ -3,7 +3,7 @@
 //! `namespaceSetToString` rendering for ASM export
 //! (layout split of `asm_render`).
 
-use abc_core::constant_pool::Multiname;
+use ash_abc_core::constant_pool::Multiname;
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::graph::dotted_chain::DottedChain;

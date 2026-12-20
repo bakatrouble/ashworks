@@ -1,8 +1,8 @@
 //! Generated class-file header tests (public API only).
 
-use flex_mxml::r#gen::LineMapping;
-use flex_mxml::r#gen::header::HEADER_LINES;
-use flex_mxml::{GenOptions, generate, parse};
+use ash_mxml::r#gen::LineMapping;
+use ash_mxml::r#gen::header::HEADER_LINES;
+use ash_mxml::{GenOptions, generate, parse};
 
 #[test]
 fn classdef_header_is_structural() {

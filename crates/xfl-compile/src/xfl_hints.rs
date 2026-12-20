@@ -8,7 +8,7 @@ use crate::xfl_leaves::{hinted_leaves, leaf_layout, lerp_segments, plan_matrices
 use crate::xfl_leftover::PairPlan;
 use crate::xfl_measure::{Measured, Piece, outline_pieces, piece_point, split_quad, wrap01};
 use crate::xfl_tween::lerp;
-use flex_xfl::{EdgeSegment, ElementKind, MorphHint, ShapeEdge, TimelineElement};
+use ash_xfl::{EdgeSegment, ElementKind, MorphHint, ShapeEdge, TimelineElement};
 
 /// Max hint snap distance (2px, anicraft SNAP).
 const SNAP_TWIPS: f64 = 40.0;
@@ -50,7 +50,7 @@ fn build_knots(pairs_in: &[(f64, f64)]) -> Option<KnotMap> {
 /// onto a neighboring branch of a folded outline).
 fn nearest_contour(
     measured: &[Measured],
-    inv: &[flex_xfl::Matrix2d],
+    inv: &[ash_xfl::Matrix2d],
     p: (f64, f64),
 ) -> Option<(usize, f64, f64)> {
     measured
@@ -70,9 +70,9 @@ fn nearest_contour(
 /// to each contour's local space by its inverse, Phoenix `local()`).
 pub(crate) fn snapped_pairs(
     ma: &[Measured],
-    inv_a: &[flex_xfl::Matrix2d],
+    inv_a: &[ash_xfl::Matrix2d],
     mb: &[Measured],
-    inv_b: &[flex_xfl::Matrix2d],
+    inv_b: &[ash_xfl::Matrix2d],
     hints: &[MorphHint],
 ) -> Option<Vec<(usize, usize, f64, f64)>> {
     let mut out = Vec::with_capacity(hints.len());

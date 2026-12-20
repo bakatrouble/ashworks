@@ -5,7 +5,7 @@
 
 use std::rc::Rc;
 
-use abc_core::structured::{Abc, Trait};
+use ash_abc_core::structured::{Abc, Trait};
 
 use super::super::namespaces::GeneratedNamespaces;
 use super::build_imports;

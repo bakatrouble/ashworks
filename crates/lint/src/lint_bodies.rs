@@ -16,8 +16,8 @@
 use crate::lint::{Diagnostic, LintOptions, RuleId};
 use crate::lint_checks::push_diag;
 use crate::lint_suppress::Suppressions;
-use asc_parser::ast::{ExprKind, FunctionDef, SelectorKind, Stmt, StmtKind};
-use asc_parser::lexer::{Token, TokenKind};
+use ash_asc_parser::ast::{ExprKind, FunctionDef, SelectorKind, Stmt, StmtKind};
+use ash_asc_parser::lexer::{Token, TokenKind};
 
 /// `missing-constructor-super`: a constructor (direct class
 /// member whose name is the class name) whose body contains
@@ -96,7 +96,10 @@ pub(crate) fn check_override_super(
     suppressions: &Suppressions,
     def: &FunctionDef,
 ) {
-    if !def.attrs.has_modifier(asc_parser::ast::Modifiers::OVERRIDE) {
+    if !def
+        .attrs
+        .has_modifier(ash_asc_parser::ast::Modifiers::OVERRIDE)
+    {
         return;
     }
     let Some(body) = &def.body else {
@@ -141,7 +144,7 @@ pub(crate) fn check_override_super(
 /// The parameter-list container span (Royale's problem
 /// position for both max rules): the `(` token after the
 /// function name, falling back to the first parameter.
-fn params_container_span(toks: &[Token], def: &FunctionDef) -> asc_parser::lexer::Span {
+fn params_container_span(toks: &[Token], def: &FunctionDef) -> ash_asc_parser::lexer::Span {
     toks.iter()
         .find(|tok| matches!(tok.kind, TokenKind::LParen) && tok.span.offset >= def.span.offset)
         .map_or_else(

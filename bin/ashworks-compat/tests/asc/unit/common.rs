@@ -100,7 +100,7 @@ pub fn normalize_output(text: &str, root: &Path) -> String {
 /// file-private `$ticket` names dropped, and section counts.
 #[must_use]
 pub fn abc_summary(bytes: &[u8]) -> String {
-    match abc_core::UnifiedAbc::decode(bytes) {
+    match ash_abc_core::UnifiedAbc::decode(bytes) {
         Ok(file) => {
             let mut strings: Vec<String> = file
                 .pool

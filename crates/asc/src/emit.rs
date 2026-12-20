@@ -5,7 +5,7 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
-use asc_parser::ast::Program;
+use ash_asc_parser::ast::Program;
 
 use crate::compile::{Flow, flush_sink, summary};
 use crate::options::Options;
@@ -286,16 +286,16 @@ pub fn emit_outputs(
     // collide), and ident facts key by NodeId. Numbering is
     // idempotent on single-file programs.
     let mut numbered = merged.clone();
-    asc_parser::visit::number_nodes(&mut numbered);
+    ash_asc_parser::visit::number_nodes(&mut numbered);
     let facts = {
-        let mut resolver = asc_semantics::semantics::Resolver::new();
+        let mut resolver = ash_asc_semantics::semantics::Resolver::new();
         resolver.add_source("", &numbered);
         resolver.lowering(None, None)
     };
 
     // Emit through the abc emitter directly (asc-alone: no
     // playerglobal chains, trace kept, file-private rank 0).
-    let mut emitter = abc_emit::Emitter::new();
+    let mut emitter = ash_abc_emit::Emitter::new();
     emitter.set_import_facts(facts.imports);
     emitter.set_class_facts(facts.classes);
     emitter.set_namespace_facts(facts.namespaces);

@@ -13,7 +13,7 @@
 //! compiler-toggle home — the same driver-knob placement as
 //! `mxmlc`'s `Compiler::jobs`); the value semantics (bare-flag
 //! `auto` sentinel, resolved worker count, reference-shaped
-//! validation) live in `flex_cli_kit::flags` since  —
+//! validation) live in `ash_cli_kit::flags` since  —
 //! this module re-exports them under the historical names and
 //! keeps the `CompcArgs` accessor. Semantics: absent = `1`
 //! (the exact serial baseline); a bare flag =
@@ -22,13 +22,13 @@
 //! every value: the count only changes how much independent
 //! work runs concurrently, never collection order.
 
-pub(crate) use flex_cli_kit::flags::{effective_jobs_value, jobs_error};
+pub(crate) use ash_cli_kit::flags::{effective_jobs_value, jobs_error};
 
 use crate::compc::args::CompcArgs;
 
 impl CompcArgs {
     /// Effective `-jobs` worker count (delegates to the shared
-    /// value resolution in `flex_cli_kit::flags`; the definition
+    /// value resolution in `ash_cli_kit::flags`; the definition
     /// lives on the `Toggles` derive group).
     #[must_use]
     pub fn effective_jobs(&self) -> usize {

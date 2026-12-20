@@ -14,7 +14,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use flex_swc::{CatalogScript, SwcArchive, compute_sha256_hex};
+use ash_swc::{CatalogScript, SwcArchive, compute_sha256_hex};
 
 /// Digest over the all-kinds dep-closure seeded by `seeds`
 /// (colon-form defs) across `catalogs` (candidate scripts from
@@ -60,7 +60,7 @@ pub fn closure_digest(seeds: &[String], catalogs: &[CatalogScript]) -> String {
 /// for Java's DefineFont asset list at root-naming time.
 #[must_use]
 pub fn fonts_present_in_source(text: &str) -> bool {
-    flex_as3::metadata::scrape(text).iter().any(|scraped| {
+    ash_as3::metadata::scrape(text).iter().any(|scraped| {
         let meta = &scraped.meta;
         meta.id == "Embed"
             && meta.args.iter().any(|(key, value)| {

@@ -8,7 +8,7 @@
 //! staging-read semantics, not just parse shape; see
 //!).
 
-use flex_config_derive::FlexConfig;
+use ash_config_derive::FlexConfig;
 
 /// Source/library path lists and locales.
 #[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]
@@ -113,7 +113,7 @@ impl Paths {
     /// (merged in argv order, as Java `cfgLocale` merges).
     #[must_use]
     pub fn locale_values(&self) -> Option<Vec<String>> {
-        flex_config::normalize::split_multi(&self.locale)
+        ash_config::normalize::split_multi(&self.locale)
     }
 
     /// Locale occurrences from the parsed field; `None` when unset.
@@ -122,8 +122,8 @@ impl Paths {
     /// interleave and `+=` flags the fields lose); see
     /// `cli_overrides`.
     #[must_use]
-    pub fn locale_occurrences(&self) -> Option<Vec<flex_config::LocaleOccurrence>> {
-        let occurrences = flex_config::locale_occurrences_from_raw(&self.locale);
+    pub fn locale_occurrences(&self) -> Option<Vec<ash_config::LocaleOccurrence>> {
+        let occurrences = ash_config::locale_occurrences_from_raw(&self.locale);
         (!occurrences.is_empty()).then_some(occurrences)
     }
 }

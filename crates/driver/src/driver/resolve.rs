@@ -48,11 +48,11 @@
 //! MXML parse1 transfers DocumentInfo MultiNames,
 //! `InterfaceCompiler.java:284`), so their resolve sets stay empty and these phases are correct no-ops for their units.
 
-use asc_semantics::semantics::DefinitionCatalog as _;
+use ash_asc_semantics::semantics::DefinitionCatalog as _;
 
 use crate::resolve::SymbolCatalog;
 use crate::{CompilationUnit, Driver, MultiName, Source, SymbolTable};
-use flex_ids::{DepKinds, QName, Symbol};
+use ash_ids::{DepKinds, QName, Symbol};
 
 /// Record one promoted QName dependency with its category kind.
 fn record_dep(unit: &mut CompilationUnit, qname: QName, kind: DepKinds) {
@@ -168,8 +168,8 @@ impl Driver<'_> {
         }
         // Port provisioning (thin configs only): minimal stubs for the
         // generated factory's bare framework references; see
-        // `flex_as3::adapters::asc::symbols` `seed_factory_stubs`.
-        flex_as3::adapters::seed_factory_stubs(symbols);
+        // `ash_as3::adapters::asc::symbols` `seed_factory_stubs`.
+        ash_as3::adapters::seed_factory_stubs(symbols);
         self.replay_promotions(units, symbols, |s| &s.inheritance_history, committed);
         for unit in units.iter_mut() {
             if !committed(unit) || unit.resolve_state.inheritance.is_empty() {

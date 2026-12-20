@@ -22,14 +22,14 @@ impl Codegen<'_> {
     pub(super) fn render_properties_factory(
         &mut self,
         attributes: &[Attribute],
-        named: &[(String, genco_as3::Tokens)],
-        child_descs: &[Vec<genco_as3::Tokens>],
+        named: &[(String, genco_lang_as3::Tokens)],
+        child_descs: &[Vec<genco_lang_as3::Tokens>],
         indent: &str,
         top: bool,
         info: Option<&ComponentInfo>,
-    ) -> Vec<genco_as3::Tokens> {
+    ) -> Vec<genco_lang_as3::Tokens> {
         let fxg = self.is_fxg;
-        let mut props: Vec<(String, genco_as3::Tokens)> = Vec::new();
+        let mut props: Vec<(String, genco_lang_as3::Tokens)> = Vec::new();
         for attr in attributes {
             if self.is_id_attr(attr)
                 || attr.name == "implements"

@@ -4,7 +4,7 @@
 //! import's subtree); generate-added edges (resolved component
 //! classes, watcher util, styles/FlexInit frame edges) always stay.
 
-use flex_resolve::{CompilationUnit, SymbolTable};
+use ash_resolve::{CompilationUnit, SymbolTable};
 
 /// MXML `generate` entry: computes the generate-added keep edges
 /// (resolved component classes, watcher util, styles/FlexInit frame
@@ -15,10 +15,10 @@ use flex_resolve::{CompilationUnit, SymbolTable};
 )]
 pub(super) fn refresh_mxml_dependencies(
     unit: &mut CompilationUnit,
-    program: &asc_parser::ast::Program,
+    program: &ash_asc_parser::ast::Program,
     source_name: &str,
     symbols: &SymbolTable,
-    source_path: Option<&flex_resolve::SourcePath>,
+    source_path: Option<&ash_resolve::SourcePath>,
     is_package_function: &dyn Fn(&str) -> bool,
     resolved: &std::sync::Arc<std::sync::Mutex<Vec<String>>>,
     generated_code: &str,
@@ -34,11 +34,11 @@ pub(super) fn refresh_mxml_dependencies(
     // Watcher keep-edge from the generation event
     // (`DataBindingExtension.java:153-160`), not the emitted text.
     if has_bindings {
-        keep_extra.push(flex_prelink::codegen::watcher_setup_class(package, class));
+        keep_extra.push(ash_prelink::codegen::watcher_setup_class(package, class));
     }
     if generated_code.contains(&format!("[Frame(extraClass=\"_{root_class}_FlexInit\")]")) {
-        keep_extra.push(flex_prelink::codegen::styles_class(root_class));
-        keep_extra.push(flex_prelink::codegen::flex_init_class(root_class));
+        keep_extra.push(ash_prelink::codegen::styles_class(root_class));
+        keep_extra.push(ash_prelink::codegen::flex_init_class(root_class));
     }
     // `[Event(type=…)]` / `[Style(type=…)]` metadata embedded from
     // `<fx:Metadata>` names expression deps in the generated AS
@@ -48,16 +48,16 @@ pub(super) fn refresh_mxml_dependencies(
     // Unresolved MultiNames drop silently (`CompilerAPI.java:3766-3777`);
     // `TypeTable` primitive names resolve (`TypeTable.java:87-103`).
     {
-        use asc_semantics::semantics::DefinitionCatalog as _;
-        let catalog = flex_resolve::resolve::SymbolCatalog::with_source_path(symbols, source_path);
-        for dep in flex_prelink::codegen::scrape_metadata_type_deps(generated_code) {
-            if flex_resolve::resolve::is_external_qname(&dep)
-                || flex_resolve::resolve::is_primitive_type_name(&dep)
+        use ash_asc_semantics::semantics::DefinitionCatalog as _;
+        let catalog = ash_resolve::resolve::SymbolCatalog::with_source_path(symbols, source_path);
+        for dep in ash_prelink::codegen::scrape_metadata_type_deps(generated_code) {
+            if ash_resolve::resolve::is_external_qname(&dep)
+                || ash_resolve::resolve::is_primitive_type_name(&dep)
                 || catalog.has_definition(&dep)
             {
                 unit.deps.add_kinded(
-                    flex_ids::QName::parse_any(&dep),
-                    flex_ids::DepKinds::EXPRESSION,
+                    ash_ids::QName::parse_any(&dep),
+                    ash_ids::DepKinds::EXPRESSION,
                 );
                 keep_extra.push(dep);
             }
@@ -81,10 +81,10 @@ pub(super) fn refresh_mxml_dependencies(
 /// (expression-kind package functions are not link deps).
 pub(super) fn refresh_dependencies(
     unit: &mut CompilationUnit,
-    program: &asc_parser::ast::Program,
+    program: &ash_asc_parser::ast::Program,
     source_name: &str,
     symbols: &SymbolTable,
-    source_path: Option<&flex_resolve::SourcePath>,
+    source_path: Option<&ash_resolve::SourcePath>,
     keep_extra: &[String],
     is_package_function: &dyn Fn(&str) -> bool,
 ) {
@@ -93,31 +93,31 @@ pub(super) fn refresh_dependencies(
     // with no import) records its dependency edge here, which is
     // what the driver's missing-source pull (`findDefinition`,
     // `CompilerAPI.java:3230-3268`) stages the file from.
-    let catalog = flex_resolve::resolve::SymbolCatalog::with_source_path(symbols, source_path);
+    let catalog = ash_resolve::resolve::SymbolCatalog::with_source_path(symbols, source_path);
     let used_deps: Vec<_> =
-        flex_resolve::resolve::asc_dependency_qnames(program, source_name, Some(&catalog), true)
+        ash_resolve::resolve::asc_dependency_qnames(program, source_name, Some(&catalog), true)
             .into_iter()
             .filter(|dep| {
-                dep.kind != asc_semantics::semantics::DepKind::Expression
+                dep.kind != ash_asc_semantics::semantics::DepKind::Expression
                     || !is_package_function(&dep.qname)
             })
             .collect();
-    let mut keep: std::collections::HashSet<flex_ids::QName> = used_deps
+    let mut keep: std::collections::HashSet<ash_ids::QName> = used_deps
         .iter()
-        .map(|dep| flex_ids::QName::parse_any(&dep.qname))
+        .map(|dep| ash_ids::QName::parse_any(&dep.qname))
         .collect();
     keep.extend(
         keep_extra
             .iter()
-            .map(|extra| flex_ids::QName::parse_any(extra)),
+            .map(|extra| ash_ids::QName::parse_any(extra)),
     );
     unit.deps.retain(|dep| {
-        !flex_resolve::resolve::is_wildcard_spec(&dep.to_string()) && keep.contains(dep)
+        !ash_resolve::resolve::is_wildcard_spec(&dep.to_string()) && keep.contains(dep)
     });
     for dep in used_deps {
         unit.deps.add_kinded(
-            flex_ids::QName::parse_any(&dep.qname),
-            flex_ids::DepKinds::from_codes(dep.kind.code()),
+            ash_ids::QName::parse_any(&dep.qname),
+            ash_ids::DepKinds::from_codes(dep.kind.code()),
         );
     }
 }

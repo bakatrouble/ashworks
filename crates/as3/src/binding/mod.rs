@@ -70,7 +70,7 @@ impl BindableInfo {
     /// `AccessorInfo.getBackingPropertyName` and the static
     /// `mangledName`, `:458`).
     ///
-    /// The hash is the shared FNV-1a naming hash (`flex_css::
+    /// The hash is the shared FNV-1a naming hash (`ash_css::
     /// name_hash`): backing names are generated and consumed
     /// within the same compile (external SWC traits are never
     /// recomputed here), and the comparator masks the digit run
@@ -81,7 +81,7 @@ impl BindableInfo {
     /// property itself.
     #[must_use]
     pub fn backing(name: &str) -> String {
-        format!("_{}{name}", flex_css::name_hash::name_hash(name))
+        format!("_{}{name}", ash_css::name_hash::name_hash(name))
     }
 }
 

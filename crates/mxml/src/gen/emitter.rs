@@ -28,7 +28,7 @@ pub struct LineMapping {
 /// line mappings. Every emitter takes `&mut Emitter`.
 #[derive(Debug, Default)]
 pub struct Emitter {
-    out: genco_as3::Tokens,
+    out: genco_lang_as3::Tokens,
     line: usize,
     map: Vec<LineMapping>,
 }
@@ -55,7 +55,7 @@ impl Emitter {
     /// rendered line count advances the counter (multi-line items
     /// such as doc blocks count every rendered line), so mappings
     /// stay exact.
-    pub(crate) fn push_tokens(&mut self, tokens: genco_as3::Tokens) {
+    pub(crate) fn push_tokens(&mut self, tokens: genco_lang_as3::Tokens) {
         self.line += rendered_lines(&tokens);
         self.out.append(tokens);
         self.out.append("\n");
@@ -67,7 +67,7 @@ impl Emitter {
         clippy::needless_pass_by_value,
         reason = "call sites build owned token lines; rendering borrows internally"
     )]
-    pub(crate) fn push_signature_tokens(&mut self, tokens: genco_as3::Tokens) {
+    pub(crate) fn push_signature_tokens(&mut self, tokens: genco_lang_as3::Tokens) {
         let rendered = super::genco_render::render_signature_tokens(&tokens);
         self.raw_line(&rendered);
     }
@@ -77,14 +77,18 @@ impl Emitter {
         clippy::needless_pass_by_value,
         reason = "call sites build owned token lines; rendering borrows internally"
     )]
-    pub(crate) fn embed_signature_tokens(&mut self, tokens: genco_as3::Tokens, mxml_line: usize) {
+    pub(crate) fn embed_signature_tokens(
+        &mut self,
+        tokens: genco_lang_as3::Tokens,
+        mxml_line: usize,
+    ) {
         let rendered = super::genco_render::render_signature_tokens(&tokens);
         self.embed_text(&rendered, mxml_line);
     }
 
     /// [`Emitter::push_tokens`] with a permanent/smaller line
     /// mapping (the `embedText` carrier for token lines).
-    pub(crate) fn embed_tokens(&mut self, tokens: genco_as3::Tokens, mxml_line: usize) {
+    pub(crate) fn embed_tokens(&mut self, tokens: genco_lang_as3::Tokens, mxml_line: usize) {
         let gen_line = self.line + 1;
         let gen_lines = rendered_lines(&tokens);
         self.out.append(tokens);
@@ -103,7 +107,7 @@ impl Emitter {
     /// [`Emitter::embed_tokens`] with a compile-errors-only mapping.
     pub(crate) fn embed_tokens_compile_only(
         &mut self,
-        tokens: genco_as3::Tokens,
+        tokens: genco_lang_as3::Tokens,
         mxml_line: usize,
     ) {
         let gen_line = self.line + 1;
@@ -158,7 +162,7 @@ impl Emitter {
 }
 
 /// Rendered line count of a token stream (at least 1).
-fn rendered_lines(tokens: &genco_as3::Tokens) -> usize {
+fn rendered_lines(tokens: &genco_lang_as3::Tokens) -> usize {
     super::genco_render::render_line(tokens)
         .lines()
         .count()

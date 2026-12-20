@@ -3,11 +3,11 @@
 
 use std::sync::Arc;
 
-use flex_mxml::r#gen::{
+use ash_mxml::r#gen::{
     ComponentInfo, ComponentModel, PropertyInfo, binding_dest_type, is_assignable_to,
     is_subclass_of,
 };
-use flex_mxml::{GenOptions, generate, parse};
+use ash_mxml::{GenOptions, generate, parse};
 
 /// Synthetic model: `spark.components.Label.text` exists but carries no
 /// declared type (`type_name: None`, a `*`-typed trait), so

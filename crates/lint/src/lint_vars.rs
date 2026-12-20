@@ -9,7 +9,7 @@
 use crate::lint::{Diagnostic, LintOptions, RuleId};
 use crate::lint_checks::push_diag;
 use crate::lint_suppress::Suppressions;
-use asc_parser::ast::{
+use ash_asc_parser::ast::{
     Expr, ExprKind, ForInBinding, ForInit, FunctionDef, InterfaceMember, SelectorKind, Stmt,
     StmtKind, VarBinding, XmlPart,
 };

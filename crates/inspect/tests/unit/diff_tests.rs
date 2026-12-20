@@ -3,8 +3,8 @@
 
 use swf::Compression;
 
-use swf_inspect::diff::diff_bytes;
-use swf_inspect::model::parse_bytes;
+use ash_inspect::diff::diff_bytes;
+use ash_inspect::model::parse_bytes;
 
 use crate::fixture::{BODY0_CODE, Variant, rich_abc, rich_swf};
 

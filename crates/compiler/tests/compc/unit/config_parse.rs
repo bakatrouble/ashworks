@@ -4,9 +4,9 @@
 //! public [`CompcArgs::parse`] entry point, so the migration onto
 //! the shared `flex-config` definitions is behavior-identical.
 //! Driver-level behavior is covered by the other unit suites
-//! through `flex_compiler::compc::run`.
+//! through `ash_compiler::compc::run`.
 
-use flex_compiler::compc::args::CompcArgs;
+use ash_compiler::compc::args::CompcArgs;
 
 fn argv(raw: &[&str]) -> Vec<String> {
     raw.iter().map(std::string::ToString::to_string).collect()

@@ -14,7 +14,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use abc_core::structured::{Abc, Trait};
+use ash_abc_core::structured::{Abc, Trait};
 
 use crate::ir::{ExprKind, Stmt};
 
@@ -56,7 +56,8 @@ impl TraitKey {
 
 /// Restored-statement filter (Java
 /// `restoredStatementFilter` functional interface).
-pub type RestoredStatementFilter = Rc<dyn Fn(&abc_core::structured::MethodBody, &mut Vec<Stmt>)>;
+pub type RestoredStatementFilter =
+    Rc<dyn Fn(&ash_abc_core::structured::MethodBody, &mut Vec<Stmt>)>;
 
 /// Data for conversion (Java `ConvertData`).
 #[expect(
@@ -119,7 +120,7 @@ pub struct ConvertData {
     pub method_cache: HashMap<MethodCacheKey, CachedMethodRef>,
     /// Pre-rendered method-body tokens produced on pool workers
     /// during the pre-pass (keyed like `method_cache`).
-    pub rendered_methods: HashMap<MethodCacheKey, Rc<genco_as3::Tokens>>,
+    pub rendered_methods: HashMap<MethodCacheKey, Rc<genco_lang_as3::Tokens>>,
     /// Parallel render seed (set only by the parallel batch).
     pub parallel_seed: Option<Arc<MethodRenderSeed>>,
     /// Position of this pack's ABC in the seed snapshot.
@@ -172,7 +173,7 @@ impl ConvertData {
 
     /// Pre-rendered method-body tokens, if already rendered.
     #[must_use]
-    pub fn rendered_method(&self, key: &MethodCacheKey) -> Option<Rc<genco_as3::Tokens>> {
+    pub fn rendered_method(&self, key: &MethodCacheKey) -> Option<Rc<genco_lang_as3::Tokens>> {
         self.rendered_methods.get(key).cloned()
     }
 

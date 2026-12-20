@@ -12,7 +12,7 @@ impl Default for MxmlAdapter {
             optimize: true,
             keep_embed_metadata: false,
             strict: true,
-            abc: flex_resolve::resolve::AbcCache::new(),
+            abc: ash_resolve::resolve::AbcCache::new(),
             main_source: None,
             show_binding_warnings: true,
             warnings: true,
@@ -31,7 +31,7 @@ impl MxmlAdapter {
     /// Adapter that resolves package-form component tags through the
     /// driver's source path (`.as`, `.mxml`, `.fxg` implementations).
     #[must_use]
-    pub fn with_source_path(source_path: flex_resolve::SourcePath) -> Self {
+    pub fn with_source_path(source_path: ash_resolve::SourcePath) -> Self {
         MxmlAdapter {
             source_path: Some(source_path),
             keep_generated: None,
@@ -39,7 +39,7 @@ impl MxmlAdapter {
             optimize: true,
             keep_embed_metadata: false,
             strict: true,
-            abc: flex_resolve::resolve::AbcCache::new(),
+            abc: ash_resolve::resolve::AbcCache::new(),
             main_source: None,
             show_binding_warnings: true,
             warnings: true,
@@ -107,7 +107,7 @@ impl MxmlAdapter {
     /// Adapter that also writes kept generated sources (main +
     /// interface) under `-keep-generated-actionscript`.
     #[must_use]
-    pub fn with_keep_generated(mut self, config: flex_prelink::codegen::PreLinkConfig) -> Self {
+    pub fn with_keep_generated(mut self, config: ash_prelink::codegen::PreLinkConfig) -> Self {
         self.keep_generated = Some(config);
         self
     }
@@ -119,9 +119,9 @@ impl MxmlAdapter {
     /// before its model-source substitution mutates it.
     pub(super) fn parse_memoized(
         &self,
-        source: &flex_resolve::Source,
+        source: &ash_resolve::Source,
         text: &str,
-    ) -> Result<std::sync::Arc<flex_mxml::dom::Document>, flex_resolve::CompileError> {
+    ) -> Result<std::sync::Arc<ash_mxml::dom::Document>, ash_resolve::CompileError> {
         let key = super::super::memo_text_key(text, &[]);
         if let Some(hit) = self.parse_memo.get(key) {
             return Ok(hit);

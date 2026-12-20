@@ -124,7 +124,7 @@ fn duplicate_def_roots_at_jobs8() {
         let catalog = std::fs::read_to_string(out_dir.join("catalog.xml"))
             .map_or_default(|text| super::jobs::mask_catalog(&text));
         let swf = std::fs::read(out_dir.join("library.swf")).unwrap_or_default();
-        let mut payloads = flex_swc::library_script_payloads(&swf);
+        let mut payloads = ash_swc::library_script_payloads(&swf);
         payloads.sort();
         (code, out, err, catalog, payloads)
     };

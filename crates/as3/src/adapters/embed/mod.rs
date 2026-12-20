@@ -4,7 +4,7 @@
 //! (`modules/compiler/src/java/flex2/compiler/as3/...`). Metadata blocks
 //! are scraped with the same [`crate::metadata::scrape`] the lowering
 //! uses and attached to the following declaration with the same gap rule,
-//! then validated by [`flex_media::embed_check`]; failures render with
+//! then validated by [`ash_media::embed_check`]; failures render with
 //! [`super::report::embed_block`] and abort the compile with the reference
 //! exit code (the `Error:` count).
 
@@ -14,10 +14,10 @@ mod scrape;
 
 use std::path::{Path, PathBuf};
 
-use flex_media::{EmbedDiag, EmbedMeta, EmbedResolveContext, check_embed_with_context};
+use ash_media::{EmbedDiag, EmbedMeta, EmbedResolveContext, check_embed_with_context};
 
 use super::report;
-use flex_resolve::{CompileError, Source};
+use ash_resolve::{CompileError, Source};
 
 pub(crate) use render::{css_diagnostics_error, css_error_block, generic_block};
 
@@ -75,15 +75,15 @@ pub fn display_path(source: &Source) -> String {
 
 /// Whether `name` resolves as a skin class (symbol table in dot or colon
 /// form, or a matching file on disk).
-fn class_known(symbols: &flex_resolve::SymbolTable, base_dir: &Path, name: &str) -> bool {
+fn class_known(symbols: &ash_resolve::SymbolTable, base_dir: &Path, name: &str) -> bool {
     symbols.lookup_str(name).is_some() || skin_file_exists(base_dir, name)
 }
 
 /// Absolutized `SourcePath` directories plus the owning file's path
-/// root (`flex_media::path_root_for`, first containing entry).
+/// root (`ash_media::path_root_for`, first containing entry).
 fn embed_roots(
     source: &Source,
-    source_path: Option<&flex_resolve::SourcePath>,
+    source_path: Option<&ash_resolve::SourcePath>,
 ) -> (Vec<PathBuf>, Option<PathBuf>) {
     let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
     let dirs: Vec<PathBuf> = source_path.map_or_else(Vec::new, |sp| {
@@ -105,7 +105,7 @@ fn embed_roots(
         } else {
             cwd.join(file)
         };
-        flex_media::path_root_for(&abs, &dirs)
+        ash_media::path_root_for(&abs, &dirs)
     });
     (dirs, root)
 }
@@ -137,10 +137,10 @@ fn base_dir_of(source: &Source) -> PathBuf {
 /// file to resolve against, so validation is limited to on-disk sources.
 pub fn validate_embeds(
     source: &Source,
-    program: &asc_parser::ast::Program,
+    program: &ash_asc_parser::ast::Program,
     text: &str,
-    symbols: &flex_resolve::SymbolTable,
-    source_path: Option<&flex_resolve::SourcePath>,
+    symbols: &ash_resolve::SymbolTable,
+    source_path: Option<&ash_resolve::SourcePath>,
 ) -> Result<(), CompileError> {
     if source.file_path.is_none() {
         return Ok(());
@@ -197,9 +197,9 @@ pub fn validate_embeds(
 pub fn validate_mxml_embeds(
     source: &Source,
     text: &str,
-    symbols: &flex_resolve::SymbolTable,
+    symbols: &ash_resolve::SymbolTable,
     defines: &[(String, String)],
-    source_path: Option<&flex_resolve::SourcePath>,
+    source_path: Option<&ash_resolve::SourcePath>,
 ) -> Result<(), CompileError> {
     if source.file_path.is_none() {
         return Ok(());
@@ -286,7 +286,7 @@ fn script_embed_metas(text: &str, defines: &[(String, String)]) -> Vec<EmbedMeta
             None => 1,
         };
         let Ok(program) =
-            asc_parser::parser::define_parse::parse_script_body_with_defines(body, defines)
+            ash_asc_parser::parser::define_parse::parse_script_body_with_defines(body, defines)
         else {
             continue;
         };

@@ -2,7 +2,7 @@
 //! `this` loads and other-receiver loads (see `e4x.rs`).
 
 use super::frame::Frame;
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 impl super::Emitter<'_> {
     /// `this.x` load multiname: member multinames (own, else

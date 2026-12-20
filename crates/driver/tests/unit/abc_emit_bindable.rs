@@ -2,9 +2,9 @@
 //! user-managed members and class-level): retained verbatim in the
 //! unit ABC; PostLink strips in the optimized SWF.
 
-use flex_as3::adapters::AscAdapter;
-use flex_driver::{Driver, NullBenchmark};
-use flex_resolve::{CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime};
+use ash_as3::adapters::AscAdapter;
+use ash_driver::{Driver, NullBenchmark};
+use ash_resolve::{CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime};
 
 fn compile_bytes(source: &str) -> Vec<u8> {
     let asc = AscAdapter::new();
@@ -24,7 +24,7 @@ fn compile_bytes(source: &str) -> Vec<u8> {
 }
 
 fn meta_table(bytes: &[u8]) -> Vec<(String, Vec<String>, Vec<String>)> {
-    let abc = abc_core::structured::decode_abc(bytes).expect("structured decode");
+    let abc = ash_abc_core::structured::decode_abc(bytes).expect("structured decode");
     let text = |idx: u32| {
         abc.pool
             .strings
@@ -44,7 +44,7 @@ fn meta_table(bytes: &[u8]) -> Vec<(String, Vec<String>, Vec<String>)> {
 }
 
 fn meta_names_for(bytes: &[u8], trait_name: &str) -> Vec<String> {
-    let abc = abc_core::structured::decode_abc(bytes).expect("structured decode");
+    let abc = ash_abc_core::structured::decode_abc(bytes).expect("structured decode");
     let text = |idx: u32| {
         abc.pool
             .strings
@@ -53,7 +53,8 @@ fn meta_names_for(bytes: &[u8], trait_name: &str) -> Vec<String> {
     };
     let name_of = |mn: u32| match abc.pool.multinames.get(mn as usize) {
         Some(
-            abc_core::Multiname::QName { name, .. } | abc_core::Multiname::QNameA { name, .. },
+            ash_abc_core::Multiname::QName { name, .. }
+            | ash_abc_core::Multiname::QNameA { name, .. },
         ) => text(*name),
         _ => String::new(),
     };
@@ -75,7 +76,7 @@ fn meta_names_for(bytes: &[u8], trait_name: &str) -> Vec<String> {
 }
 
 fn trait_names_for_class(bytes: &[u8], class_name: &str) -> Vec<String> {
-    let abc = abc_core::structured::decode_abc(bytes).expect("structured decode");
+    let abc = ash_abc_core::structured::decode_abc(bytes).expect("structured decode");
     let text = |idx: u32| {
         abc.pool
             .strings
@@ -84,7 +85,8 @@ fn trait_names_for_class(bytes: &[u8], class_name: &str) -> Vec<String> {
     };
     let name_of = |mn: u32| match abc.pool.multinames.get(mn as usize) {
         Some(
-            abc_core::Multiname::QName { name, .. } | abc_core::Multiname::QNameA { name, .. },
+            ash_abc_core::Multiname::QName { name, .. }
+            | ash_abc_core::Multiname::QNameA { name, .. },
         ) => text(*name),
         _ => String::new(),
     };
@@ -212,7 +214,7 @@ fn wrapped_var_metadata_moves_to_generated_getter() {
     );
     // No other trait (in particular not the backing slot) carries
     // Inspectable.
-    let abc = abc_core::structured::decode_abc(&bytes).expect("structured decode");
+    let abc = ash_abc_core::structured::decode_abc(&bytes).expect("structured decode");
     let text = |idx: u32| {
         abc.pool
             .strings
@@ -221,7 +223,8 @@ fn wrapped_var_metadata_moves_to_generated_getter() {
     };
     let name_of = |mn: u32| match abc.pool.multinames.get(mn as usize) {
         Some(
-            abc_core::Multiname::QName { name, .. } | abc_core::Multiname::QNameA { name, .. },
+            ash_abc_core::Multiname::QName { name, .. }
+            | ash_abc_core::Multiname::QNameA { name, .. },
         ) => text(*name),
         _ => String::new(),
     };
@@ -257,10 +260,11 @@ fn class_level_bindable_event_is_retained_on_script_trait() {
     assert_eq!(meta_names_for(&bytes, "T"), vec!["Bindable".to_string()]);
     assert!(meta_names_for(&bytes, "title").is_empty());
     // No generated accessors: the var stays a plain slot trait.
-    let abc = abc_core::structured::decode_abc(&bytes).expect("structured decode");
+    let abc = ash_abc_core::structured::decode_abc(&bytes).expect("structured decode");
     let name_of = |mn: u32| match abc.pool.multinames.get(mn as usize) {
         Some(
-            abc_core::Multiname::QName { name, .. } | abc_core::Multiname::QNameA { name, .. },
+            ash_abc_core::Multiname::QName { name, .. }
+            | ash_abc_core::Multiname::QNameA { name, .. },
         ) => String::from_utf8_lossy(
             abc.pool
                 .strings
@@ -274,7 +278,7 @@ fn class_level_bindable_event_is_retained_on_script_trait() {
         .traits
         .iter()
         .filter(|t| name_of(t.name) == "title")
-        .map(abc_core::structured::Trait::tag)
+        .map(ash_abc_core::structured::Trait::tag)
         .collect();
     assert_eq!(tags, vec![0], "plain var slot only: {tags:?}");
 }

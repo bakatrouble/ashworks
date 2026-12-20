@@ -51,7 +51,7 @@
 //! the recovered AST — retained divergence).
 
 use crate::lint::{Diagnostic, LintOptions, ParseFailure, RuleId};
-use asc_parser::lexer::Span;
+use ash_asc_parser::lexer::Span;
 use roxmltree::Document;
 
 /// `MXMLIDRule.DEFAULT_NAME_PATTERN`.

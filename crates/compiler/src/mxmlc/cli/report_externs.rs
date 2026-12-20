@@ -14,13 +14,14 @@ pub(crate) fn optimized_size(abc: &[u8]) -> u64 {
     if abc.is_empty() {
         return 0;
     }
-    let options = abc_core::MergeOptions {
+    let options = ash_abc_core::MergeOptions {
         debug: false,
         keep_metadata: HashSet::new(),
         peephole: true,
         jobs: 1,
     };
-    abc_core::merge_abcs(&[abc], &options).map_or(abc.len() as u64, |merged| merged.len() as u64)
+    ash_abc_core::merge_abcs(&[abc], &options)
+        .map_or(abc.len() as u64, |merged| merged.len() as u64)
 }
 
 /// `external-defs`: traversed-but-unlinked ids, split into externs
@@ -47,7 +48,7 @@ pub(crate) fn optimized_size(abc: &[u8]) -> u64 {
               and every caller/test passes the std hasher"
 )]
 pub fn collect_externals(
-    report: &mut flex_linker::LinkReport,
+    report: &mut ash_linker::LinkReport,
     linked: &HashSet<String>,
     is_extern: &dyn Fn(&str) -> bool,
     inheritance_only: bool,
@@ -64,7 +65,7 @@ pub fn collect_externals(
     let push = |id: &str, ordered: &mut Vec<String>, seen: &mut HashSet<String>| {
         // Canonical colon fold: closure roots arrive dotted while script
         // edges are already folded — compare and emit one form.
-        let folded = flex_linker::fold_qname(id);
+        let folded = ash_linker::fold_qname(id);
         if linked.contains(folded.as_str()) {
             return;
         }
@@ -82,12 +83,12 @@ pub fn collect_externals(
         .scripts
         .iter()
         .flat_map(|script| script.deps.iter().chain(script.pres.iter()))
-        .map(|id| flex_linker::fold_qname(id))
+        .map(|id| ash_linker::fold_qname(id))
         .collect();
     let mut first: Vec<&String> = extern_first.iter().collect();
     first.sort();
     for id in first {
-        if depended.contains(&flex_linker::fold_qname(id)) {
+        if depended.contains(&ash_linker::fold_qname(id)) {
             push(id, &mut ordered, &mut seen);
         }
     }
@@ -100,7 +101,7 @@ pub fn collect_externals(
         // Resource-bundle edges are recorded while their scripts still
         // link via the `I18n` driver slot (open gap): known future defs,
         // neither externs nor missing.
-        if flex_linker::is_resource_bundle_id(&id) {
+        if ash_linker::is_resource_bundle_id(&id) {
             continue;
         }
         if is_extern(&id) {

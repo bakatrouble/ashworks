@@ -24,8 +24,8 @@ use super::AscAdapter;
 use super::lower_asc_program;
 use super::strip_trace::strip_trace_statements;
 use crate::asc_lower::{emit_prepared, finish_generate_with, prepare_finish};
-use flex_resolve::prepared::PreparedGenerate;
-use flex_resolve::{CompilationUnit, CompileError, Source, Stage};
+use ash_resolve::prepared::PreparedGenerate;
+use ash_resolve::{CompilationUnit, CompileError, Source, Stage};
 
 impl AscAdapter {
     /// Shared prologue: include-expanded parse, trace strip, and
@@ -33,7 +33,7 @@ impl AscAdapter {
     fn parse_for_generate(
         &self,
         source: &Source,
-    ) -> Result<(asc_parser::ast::Program, String, String), CompileError> {
+    ) -> Result<(ash_asc_parser::ast::Program, String, String), CompileError> {
         // Generate sees the same include-expanded text as every other phase
         // (included declarations must reach ABC, not just resolution), and
         // the same multi-error recovery: a direct `generate` call on a
@@ -56,8 +56,8 @@ impl AscAdapter {
 
     /// Emission options from adapter config + the unit's filled
     /// context (built at emit time, after the driver's replay).
-    fn emit_options(&self, unit: &CompilationUnit) -> flex_resolve::abc_emit::EmitOptions {
-        flex_resolve::abc_emit::EmitOptions {
+    fn emit_options(&self, unit: &CompilationUnit) -> ash_resolve::abc_emit::EmitOptions {
+        ash_resolve::abc_emit::EmitOptions {
             strict: self.strict,
             debug: self.debug,
             omit_trace_statements: self.omit_trace_statements,
@@ -105,7 +105,7 @@ impl AscAdapter {
     ) -> Result<(), CompileError> {
         //  union: serial generate probes ride the payload
         // (overwrites analyze records; analyze delta already stored).
-        let session = flex_resolve::resolve::ProbeSession::start();
+        let session = ash_resolve::resolve::ProbeSession::start();
         let result = self.generate_with_inner(source, unit);
         let probes = session.finish();
         if result.is_ok() {
@@ -135,7 +135,7 @@ impl AscAdapter {
     ) -> Result<PreparedGenerate, CompileError> {
         //  union: record-phase probes via the prepared
         // entry (worker-thread session, applied at replay).
-        let session = flex_resolve::resolve::ProbeSession::start();
+        let session = ash_resolve::resolve::ProbeSession::start();
         let result = self.prepare_generate_inner(source, unit);
         let probes = session.finish();
         let mut prepared = result?;
@@ -150,7 +150,7 @@ impl AscAdapter {
     ) -> Result<PreparedGenerate, CompileError> {
         let (program, text, code) = self.parse_for_generate(source)?;
         let mut prepared = prepare_finish(source, unit, &program, &text, None)?;
-        let (extras, loader) = flex_resolve::unit::frame_metadata_deltas(&text);
+        let (extras, loader) = ash_resolve::unit::frame_metadata_deltas(&text);
         prepared.set_prologue(code, extras, loader);
         Ok(prepared)
     }

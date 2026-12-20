@@ -154,7 +154,7 @@ fn morph_ratio_progression_recovers_shape_tween() {
     )
     .expect("conversion succeeds");
     let timeline = &export.document.timelines[0];
-    let shape_frames: Vec<&flex_xfl::Frame> = timeline
+    let shape_frames: Vec<&ash_xfl::Frame> = timeline
         .layers
         .iter()
         .flat_map(|layer| &layer.frames)
@@ -195,7 +195,7 @@ fn reused_morph_becomes_wrapper_symbol() {
         .symbols
         .iter()
         .find(|(name, symbol)| {
-            name.contains("Symbol 15") && symbol.symbol_type == flex_xfl::SymbolType::MovieClip
+            name.contains("Symbol 15") && symbol.symbol_type == ash_xfl::SymbolType::MovieClip
         })
         .expect("reused morph wraps as a movie clip symbol");
     let timeline = wrapper.1.timeline.as_ref().expect("wrapper timeline");
@@ -209,7 +209,7 @@ fn reused_morph_becomes_wrapper_symbol() {
         .flat_map(|t| &t.layers)
         .flat_map(|l| &l.frames)
         .flat_map(|f| &f.elements)
-        .any(|e| e.kind == flex_xfl::ElementKind::SymbolInstance);
+        .any(|e| e.kind == ash_xfl::ElementKind::SymbolInstance);
     assert!(has_instance, "document: {:?}", export.document.timelines);
     assert!(
         export

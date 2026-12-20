@@ -39,7 +39,7 @@
 //! plus a per-method size table. Exit codes: `0` equal, `1`
 //! different, `2` error; malformed input is an error, never a panic.
 //!
-//! `linked` renders the why-linked analysis (`flex_linker`) of a
+//! `linked` renders the why-linked analysis (`ash_linker`) of a
 //! saved link-report XML: pulling roots/chains and size rollups
 //! per script, per root, and per package.
 //!

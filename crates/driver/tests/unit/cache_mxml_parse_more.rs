@@ -2,7 +2,7 @@
 //! for the 400-line layout cap).
 
 use super::cache_mxml_parse::{APP_HEAD, run, scratch, write};
-use flex_resolve::{Source, mime};
+use ash_resolve::{Source, mime};
 
 #[test]
 fn corrupt_parsed_entry_heals_and_timing_note() {

@@ -5,7 +5,7 @@
 
 use std::path::PathBuf;
 
-use flex_resolve::{Source, decode_source_text, mime};
+use ash_resolve::{Source, decode_source_text, mime};
 
 fn scratch(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("flex_core_srcid_{}_{name}", std::process::id()));

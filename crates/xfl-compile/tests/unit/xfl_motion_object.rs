@@ -6,7 +6,7 @@
 //! formulas, independently of the implementation.
 
 use super::xfl_tween::{ball_symbol, instance, mover_symbol, placements_by_frame};
-use flex_xfl::{MotionKeyframe, MotionObject, MotionProperty, MotionSettings, TimeMap};
+use ash_xfl::{MotionKeyframe, MotionObject, MotionProperty, MotionSettings, TimeMap};
 
 fn key(time: f64, anchor: f64, prev: (f64, f64), next: (f64, f64)) -> MotionKeyframe {
     MotionKeyframe {
@@ -56,13 +56,13 @@ pub(super) fn motion_object(properties: Vec<MotionProperty>) -> MotionObject {
     }
 }
 
-pub(super) fn mover_with(mo: MotionObject, end_tx: f64) -> Vec<flex_xfl::SymbolItem> {
-    let start_m = flex_xfl::Matrix2d {
+pub(super) fn mover_with(mo: MotionObject, end_tx: f64) -> Vec<ash_xfl::SymbolItem> {
+    let start_m = ash_xfl::Matrix2d {
         tx: 100.0,
         ty: 50.0,
         ..Default::default()
     };
-    let end_m = flex_xfl::Matrix2d {
+    let end_m = ash_xfl::Matrix2d {
         tx: end_tx,
         ty: 50.0,
         ..Default::default()
@@ -81,9 +81,9 @@ pub(super) fn mover_with(mo: MotionObject, end_tx: f64) -> Vec<flex_xfl::SymbolI
 pub(super) fn lowers(mo: MotionObject, end_tx: f64) -> Vec<Vec<super::xfl_tween::OwnedPlace>> {
     // Leak symbols: the Lowerer borrows them; tests are
     // short-lived and the placement snapshot is owned.
-    let symbols: &'static [flex_xfl::SymbolItem] =
+    let symbols: &'static [ash_xfl::SymbolItem] =
         Box::leak(mover_with(mo, end_tx).into_boxed_slice());
-    let mut lowerer = flex_xfl_compile::Lowerer::new(symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(symbols);
     let sprite_id = lowerer.symbol_sprite(&symbols[1]).expect("mover lowers");
     placements_by_frame(&lowerer, sprite_id)
 }
@@ -222,14 +222,14 @@ fn motion_object_gated_forms_gate() {
         ("orient-to-path", oriented_mo),
     ] {
         let symbols = mover_with(mo, 140.0);
-        let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+        let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
         assert!(lowerer.symbol_sprite(&symbols[1]).is_none(), "{name} gates");
     }
     // No motion object payload at all gates (the classic
     // path does not apply to this tween type).
     let mut symbols = mover_with(motion_object(vec![]), 140.0);
     symbols[1].timeline.as_mut().unwrap().layers[0].frames[0].motion_object = None;
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(
         lowerer.symbol_sprite(&symbols[1]).is_none(),
         "absent payload gates"
@@ -276,7 +276,7 @@ fn motion_object_transform_point_offset_varying_transform_gates() {
     ]);
     mo.settings.xform_pt_x_offset_pct = 0.5;
     let symbols = mover_with(mo, 140.0);
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(
         lowerer.symbol_sprite(&symbols[1]).is_none(),
         "varying scale + nonzero pct gates"
@@ -337,7 +337,7 @@ fn motion_object_wave_timemaps_progress() {
             intervals,
         }];
         let symbols = mover_with(mo, 140.0);
-        let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+        let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
         assert!(
             lowerer.symbol_sprite(&symbols[1]).is_none(),
             "{kind} invalid gates"

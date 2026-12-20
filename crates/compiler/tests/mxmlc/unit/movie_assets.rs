@@ -1,12 +1,12 @@
 //! `movie` asset-staging tests: the wanted binary/cursor class rules,
-//! driven through the public [`flex_compiler::mxmlc::movie::link::link_movie`] with
+//! driven through the public [`ash_compiler::mxmlc::movie::link::link_movie`] with
 //! synthetic asset SWCs so the same wanted-class sets are asserted on the
 //! emitted tags.
 
 use std::collections::HashSet;
 
-use flex_compiler::mxmlc::movie::link::{MovieLinkInputs, link_movie};
-use flex_compiler::mxmlc::staging::FrameEntry;
+use ash_compiler::mxmlc::movie::link::{MovieLinkInputs, link_movie};
+use ash_compiler::mxmlc::staging::FrameEntry;
 
 pub(crate) const MASK_SHADER_CLASS: &str =
     "mx.graphics.shaderClasses.LuminosityMaskShader_ShaderClass";
@@ -113,14 +113,14 @@ pub(crate) fn framework_with(
     dir: &std::path::Path,
     swc: &str,
     defs: &[&str],
-) -> flex_linker::FrameworkScript {
-    flex_linker::FrameworkScript {
+) -> ash_linker::FrameworkScript {
+    ash_linker::FrameworkScript {
         script_name: "assets".to_string(),
         swc_location: dir.join("libs").join(swc).to_string_lossy().into_owned(),
-        linkage: flex_swc::Linkage::Library,
+        linkage: ash_swc::Linkage::Library,
         defs: defs.iter().map(ToString::to_string).collect(),
         deps: Vec::new(),
-        abc: flex_linker::minimal_abc_bytes(),
+        abc: ash_linker::minimal_abc_bytes(),
         pres: Vec::new(),
         deps_insertion: Vec::new(),
         library_metadata: Vec::new(),
@@ -138,29 +138,29 @@ pub(crate) fn asset_flexlib(binaries: &[(u16, &str, &[u8])]) -> std::path::PathB
 
 /// Same inputs as the layout tests but with linked framework scripts.
 pub(crate) fn link_inputs_with<'a>(
-    units: &'a [flex_linker::LinkUnit],
-    bootstrap: &'a flex_linker::FlexBootstrap,
-    framework: &'a [flex_linker::FrameworkScript],
+    units: &'a [ash_linker::LinkUnit],
+    bootstrap: &'a ash_linker::FlexBootstrap,
+    framework: &'a [ash_linker::FrameworkScript],
     reachable: &'a HashSet<String>,
 ) -> MovieLinkInputs<'a> {
     static EMPTY_EXTERNS: std::sync::LazyLock<HashSet<String>> =
         std::sync::LazyLock::new(HashSet::new);
     static EMPTY_FRAMES: &[FrameEntry] = &[];
-    static EMPTY_RSLS: &[flex_linker::RslLink] = &[];
+    static EMPTY_RSLS: &[ash_linker::RslLink] = &[];
     MovieLinkInputs {
         units,
         framework,
         externs: &EMPTY_EXTERNS,
         bootstrap,
         extra_frames: EMPTY_FRAMES,
-        config: flex_linker::FlexMovieConfig {
+        config: ash_linker::FlexMovieConfig {
             swf_version: 38,
             width_px: 176,
             height_px: 81,
             background: (0, 0, 255),
             metadata_date: Some("Dec 10, 2026".to_string()),
             product_date: Some(0),
-            ..flex_linker::FlexMovieConfig::default()
+            ..ash_linker::FlexMovieConfig::default()
         },
         debug: false,
         optimize: true,
@@ -175,7 +175,7 @@ pub(crate) fn link_inputs_with<'a>(
 }
 
 /// Names of `units`, for tests where every compiled unit links.
-pub(crate) fn reachable_of(units: &[flex_linker::LinkUnit]) -> HashSet<String> {
+pub(crate) fn reachable_of(units: &[ash_linker::LinkUnit]) -> HashSet<String> {
     units.iter().map(|unit| unit.name.clone()).collect()
 }
 
@@ -200,11 +200,11 @@ fn wanted_binaries_follow_the_linked_closure() {
         "mx.graphics.shaderClasses:LuminosityMaskShader_ShaderClass",
         "mx.graphics.shaderClasses:HueShader_ShaderClass",
     ]);
-    let single = flex_linker::FlexBootstrap::single_frame("ButtonTests");
-    let units = vec![flex_linker::LinkUnit::new(
+    let single = ash_linker::FlexBootstrap::single_frame("ButtonTests");
+    let units = vec![ash_linker::LinkUnit::new(
         "ButtonTests",
         &["ButtonTests"],
-        flex_linker::minimal_abc_bytes(),
+        ash_linker::minimal_abc_bytes(),
         true,
     )];
     let framework = vec![framework_with(
@@ -246,7 +246,7 @@ fn wanted_binaries_follow_the_linked_closure() {
         vec!["mx.graphics.shaderClasses.LuminosityShader_ShaderClass".to_string()]
     );
     // Empty closure (css targets before the style closure lands) → none.
-    let empty: &[flex_linker::FrameworkScript] = &[];
+    let empty: &[ash_linker::FrameworkScript] = &[];
     let bytes = link_movie(link_inputs_with(
         &units,
         &single,
@@ -273,15 +273,15 @@ fn mask_binary_follows_linked_closure_not_loader_class() {
         ),
     ]);
     let sysmanager =
-        flex_linker::FlexBootstrap::preloaded("Test", "_Test_mx_managers_SystemManager");
-    let factory = flex_linker::FlexBootstrap::preloaded(
+        ash_linker::FlexBootstrap::preloaded("Test", "_Test_mx_managers_SystemManager");
+    let factory = ash_linker::FlexBootstrap::preloaded(
         "spark_cobalt",
         "spark_cobalt_mx_core_FlexModuleFactory",
     );
-    let units = vec![flex_linker::LinkUnit::new(
+    let units = vec![ash_linker::LinkUnit::new(
         "Test",
         &["Test"],
-        flex_linker::minimal_abc_bytes(),
+        ash_linker::minimal_abc_bytes(),
         true,
     )];
 
@@ -331,7 +331,7 @@ fn mask_binary_follows_linked_closure_not_loader_class() {
     );
 
     // Empty closure → no mask even with the loader (never invent).
-    let empty: &[flex_linker::FrameworkScript] = &[];
+    let empty: &[ash_linker::FrameworkScript] = &[];
     let bare = link_movie(link_inputs_with(
         &units,
         &sysmanager,
@@ -362,17 +362,17 @@ fn doabc_names(bytes: &[u8]) -> Vec<String> {
 #[test]
 fn optimize_false_emits_per_script_units() {
     let units = vec![
-        flex_linker::LinkUnit::new("Main", &["Main"], flex_linker::minimal_abc_bytes(), true),
-        flex_linker::LinkUnit::new(
+        ash_linker::LinkUnit::new("Main", &["Main"], ash_linker::minimal_abc_bytes(), true),
+        ash_linker::LinkUnit::new(
             "Helper",
             &["Helper"],
-            flex_linker::minimal_abc_bytes(),
+            ash_linker::minimal_abc_bytes(),
             false,
         ),
     ];
-    let bootstrap = flex_linker::FlexBootstrap::single_frame("Main");
+    let bootstrap = ash_linker::FlexBootstrap::single_frame("Main");
     let reachable = reachable_of(&units);
-    let empty: &[flex_linker::FrameworkScript] = &[];
+    let empty: &[ash_linker::FrameworkScript] = &[];
 
     let merged = link_movie(link_inputs_with(&units, &bootstrap, empty, &reachable))
         .expect("optimized link");

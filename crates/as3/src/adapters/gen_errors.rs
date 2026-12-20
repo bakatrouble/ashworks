@@ -5,10 +5,10 @@
 //! the Script body's MXML line via the generated-code locator suffix
 //! (`flex2/compiler/util/LocalLogger.java:571`, `checkPath`).
 
-use flex_mxml::dom::Node;
+use ash_mxml::dom::Node;
 
 use super::{embed, fail, report};
-use flex_resolve::{CompileError, Source, Stage};
+use ash_resolve::{CompileError, Source, Stage};
 
 /// Parse generated AS3 with statement-level recovery: the reference
 /// ASC pass collects every syntax diagnostic (`Parser.java`
@@ -19,15 +19,15 @@ use flex_resolve::{CompileError, Source, Stage};
 pub(crate) fn parse_generated(
     source: &Source,
     text: &str,
-    generated: &flex_mxml::r#gen::Generated,
+    generated: &ash_mxml::r#gen::Generated,
     defines: &[(String, String)],
-) -> Result<asc_parser::ast::Program, CompileError> {
+) -> Result<ash_asc_parser::ast::Program, CompileError> {
     // The reference ASC pass expands `include` directives while
     // scanning the generated class (`Parser.java:4780-4828`), so script
     // bodies that include sibling files compile with the spliced text
     // (and a missing sibling reports the open error at its MXML line).
     let expanded = super::gen_includes::expand_generated_includes(source, text, generated)?;
-    match asc_parser::parser::parse_all_with_defines(&expanded.code, defines) {
+    match ash_asc_parser::parser::parse_all_with_defines(&expanded.code, defines) {
         Ok(program) => Ok(program),
         Err(errors) => {
             // AST-mode fragment semantics first (the reference
@@ -94,7 +94,7 @@ fn script_fragment_blocks(
     text: &str,
     defines: &[(String, String)],
 ) -> Option<Vec<String>> {
-    let doc = flex_mxml::parser::parse(text).ok()?;
+    let doc = ash_mxml::parser::parse(text).ok()?;
     let mut scripts = Vec::new();
     collect_scripts(&doc.root, &mut scripts, false);
     let path = embed::display_path(source);
@@ -105,7 +105,7 @@ fn script_fragment_blocks(
             continue;
         }
         if let Err(errors) =
-            asc_parser::parser::define_parse::parse_script_body_all_with_defines(body, defines)
+            ash_asc_parser::parser::define_parse::parse_script_body_all_with_defines(body, defines)
         {
             for err in &errors {
                 let mxml_line = tag_line + err.line.saturating_sub(1);
@@ -126,10 +126,10 @@ fn script_fragment_blocks(
 /// target when an unclosed Script brace swallows the closers.
 fn script_end_line(
     text: &str,
-    generated: &flex_mxml::r#gen::Generated,
+    generated: &ash_mxml::r#gen::Generated,
     gen_line: u32,
 ) -> Option<u32> {
-    let doc = flex_mxml::parser::parse(text).ok()?;
+    let doc = ash_mxml::parser::parse(text).ok()?;
     let mut scripts = Vec::new();
     collect_scripts(&doc.root, &mut scripts, false);
     let mut end: Option<u32> = None;
@@ -157,7 +157,7 @@ fn script_end_line(
 /// reference emits no debug line for internal generated code).
 pub(crate) fn debug_line_map(
     text: &str,
-    generated: &flex_mxml::r#gen::Generated,
+    generated: &ash_mxml::r#gen::Generated,
 ) -> Vec<Option<u32>> {
     let mut map = vec![None; generated.code.matches('\n').count() + 2];
     let fill = |map: &mut Vec<Option<u32>>, gen_line: usize, gen_lines: usize, mxml_line: usize| {
@@ -178,7 +178,7 @@ pub(crate) fn debug_line_map(
             mapping.mxml_line,
         );
     }
-    if let Ok(doc) = flex_mxml::parser::parse(text) {
+    if let Ok(doc) = ash_mxml::parser::parse(text) {
         let mut scripts = Vec::new();
         collect_scripts(&doc.root, &mut scripts, false);
         for (body, tag_line, _) in scripts {
@@ -218,8 +218,8 @@ pub(crate) fn debug_line_map(
 fn fill_root_boilerplate(
     map: &mut [Option<u32>],
     text: &str,
-    doc: &flex_mxml::dom::Document,
-    generated: &flex_mxml::r#gen::Generated,
+    doc: &ash_mxml::dom::Document,
+    generated: &ash_mxml::r#gen::Generated,
 ) {
     if let Some(root_line) = super::gen_root_line::root_tag_close_line(text, doc) {
         let lines: Vec<&str> = generated.code.lines().collect();
@@ -297,7 +297,7 @@ fn fill_root_boilerplate(
 /// body segment `i` sits on MXML line `script tag line + i`).
 pub(crate) fn remap_line(
     text: &str,
-    generated: &flex_mxml::r#gen::Generated,
+    generated: &ash_mxml::r#gen::Generated,
     gen_line: u32,
 ) -> Option<u32> {
     let gen_line = usize::try_from(gen_line).ok()?;
@@ -307,7 +307,7 @@ pub(crate) fn remap_line(
             return u32::try_from(mapping.mxml_line + offset).ok();
         }
     }
-    let doc = flex_mxml::parser::parse(text).ok()?;
+    let doc = ash_mxml::parser::parse(text).ok()?;
     let mut scripts = Vec::new();
     collect_scripts(&doc.root, &mut scripts, false);
     for (body, tag_line, _) in scripts {

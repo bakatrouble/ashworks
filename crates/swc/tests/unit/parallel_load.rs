@@ -9,7 +9,7 @@
 use std::io::{Cursor, Write as _};
 use std::path::{Path, PathBuf};
 
-use flex_swc::{SwcCache, SwcContext};
+use ash_swc::{SwcCache, SwcContext};
 
 use super::support::fixture_swf_bytes;
 
@@ -35,13 +35,13 @@ fn swc_bytes(i: usize) -> Vec<u8> {
         let mut writer = zip::ZipWriter::new(&mut buf);
         let opts = zip::write::SimpleFileOptions::default();
         writer
-            .start_file(flex_swc::CATALOG_XML, opts)
+            .start_file(ash_swc::CATALOG_XML, opts)
             .expect("catalog entry");
         writer
             .write_all(catalog(i).as_bytes())
             .expect("catalog bytes");
         writer
-            .start_file(flex_swc::LIBRARY_SWF, opts)
+            .start_file(ash_swc::LIBRARY_SWF, opts)
             .expect("library entry");
         writer
             .write_all(&fixture_swf_bytes(10, swf::Compression::Zlib))
@@ -256,7 +256,7 @@ fn jobs_zero_normalizes_to_serial_and_context_is_sync() {
     fn assert_send_sync<T: Send + Sync>() {}
     assert_send_sync::<SwcContext>();
     assert_send_sync::<SwcCache>();
-    assert_send_sync::<flex_swc::SwcGroup>();
+    assert_send_sync::<ash_swc::SwcGroup>();
     let mut cache = SwcCache::new();
     assert_eq!(cache.jobs(), 1);
     cache.set_jobs(0);

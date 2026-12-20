@@ -22,11 +22,11 @@
 
 use super::super::frame::{FinallyCtx, Frame};
 use super::super::{PendingExc, Result};
-use abc_core::op::{
+use ash_abc_core::op::{
     OP_COERCE_A, OP_DUP, OP_KILL, OP_LOOKUPSWITCH, OP_NEWCATCH, OP_POP, OP_POPSCOPE, OP_PUSHBYTE,
     OP_PUSHSCOPE, OP_SETSLOT, OP_SWAP, OP_THROW,
 };
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 /// Marker pushed by normal completion.
 const MARKER_NORMAL: u8 = 255;

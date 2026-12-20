@@ -6,7 +6,7 @@ use std::process::ExitCode;
 fn run(args: &[String]) -> (ExitCode, String, String) {
     let mut out = String::new();
     let mut err = String::new();
-    let code = flex_compiler::compc::run(args, &mut out, &mut err);
+    let code = ash_compiler::compc::run(args, &mut out, &mut err);
     (code, out, err)
 }
 
@@ -57,7 +57,7 @@ fn missing_output_error_is_structured_with_same_exit_code() {
 
 #[test]
 fn diagnostics_flags_parse() {
-    let parsed = flex_compiler::compc::args::CompcArgs::parse(&[
+    let parsed = ash_compiler::compc::args::CompcArgs::parse(&[
         "-diagnostics-format=sarif".to_string(),
         "-diagnostics-output=out.sarif".to_string(),
         "-output=out.swc".to_string(),

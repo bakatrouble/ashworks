@@ -10,7 +10,7 @@ use crate::xfl_place::MAX_NESTING_DEPTH;
 use crate::xfl_place::{Placement, compose, cxform, swf_matrix};
 use crate::xfl_scripts::{TimelineClasses, TimelineGenerator, TimelinePrep, TimelineSlot};
 use crate::xfl_sprite::{FileResolver, Lowerer};
-use flex_xfl::{
+use ash_xfl::{
     DomDocument, ElementKind, Layer, Matrix2d, MediaItem, SymbolItem, SymbolType, Timeline,
     TimelineElement,
 };
@@ -89,7 +89,7 @@ pub fn lower_document<'a>(
 pub fn lower_document_with_package<'a>(
     document: &'a DomDocument,
     symbols: &'a [SymbolItem],
-    package: &'a flex_xfl::XflPackage,
+    package: &'a ash_xfl::XflPackage,
 ) -> Option<Vec<swf::Tag<'a>>> {
     let resolver: FileResolver<'a> = Box::new(move |name: &str| package.read(name).ok());
     let lowerer = Lowerer::new_with_resolver(symbols, Some(resolver));
@@ -120,7 +120,7 @@ pub fn lower_document_with_generator<'a>(
 pub fn lower_document_with_package_and_generator<'a>(
     document: &'a DomDocument,
     symbols: &'a [SymbolItem],
-    package: &'a flex_xfl::XflPackage,
+    package: &'a ash_xfl::XflPackage,
     generator: TimelineGenerator<'a>,
 ) -> Option<(Vec<swf::Tag<'a>>, TimelineClasses)> {
     let resolver: FileResolver<'a> = Box::new(move |name: &str| package.read(name).ok());
@@ -145,7 +145,7 @@ impl<'a> Lowerer<'a> {
             && choice.imported_jpeg
         {
             // Imported JPEG bytes publish verbatim.
-            let asset = flex_media::image::transcode_jpeg(&bytes).ok()?;
+            let asset = ash_media::image::transcode_jpeg(&bytes).ok()?;
             if let Some(id) = self.imported_jpeg_ids.get(&asset.data) {
                 return Some(*id);
             }
@@ -161,7 +161,7 @@ impl<'a> Lowerer<'a> {
         if let Some(choice) = self.bitmap_media.get(source).copied()
             && choice.jpeg
         {
-            let asset = flex_media::image::transcode_jpeg3(&bytes, choice.quality).ok()?;
+            let asset = ash_media::image::transcode_jpeg3(&bytes, choice.quality).ok()?;
             let key = (
                 asset.width,
                 asset.height,
@@ -185,8 +185,8 @@ impl<'a> Lowerer<'a> {
                 }));
             return Some(id);
         }
-        let asset = flex_media::image::transcode_png(&bytes).ok()?;
-        let zlib = flex_media::zlib::zlib_compress_best(&asset.argb);
+        let asset = ash_media::image::transcode_png(&bytes).ok()?;
+        let zlib = ash_media::zlib::zlib_compress_best(&asset.argb);
         let key = (asset.width, asset.height, zlib.clone());
         if let Some(id) = self.bitmap_ids.get(&key) {
             return Some(*id);
@@ -293,7 +293,7 @@ impl<'a> Lowerer<'a> {
 
     fn walk_slot_element(
         &self,
-        element: &flex_xfl::TimelineElement,
+        element: &ash_xfl::TimelineElement,
         out: &mut Vec<TimelineSlot>,
         nesting: usize,
     ) {
@@ -316,7 +316,7 @@ impl<'a> Lowerer<'a> {
 
     /// Derived type qname for one named stage element (see
     /// `document_instance_slots` for the rules).
-    fn slot_type_qname(&self, element: &flex_xfl::TimelineElement) -> String {
+    fn slot_type_qname(&self, element: &ash_xfl::TimelineElement) -> String {
         match element.kind {
             ElementKind::SymbolInstance => {
                 let Some(reference) = element.library_item_ref.as_deref() else {

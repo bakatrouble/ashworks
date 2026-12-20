@@ -4,10 +4,10 @@
 //! (`ConstantEvaluator.java:1782-1787`, `Context.java:765-788`),
 //! probed against reference mxmlc 4.16.1 (see Round 8 follow-up).
 
-use asc_parser::AscCode;
-use asc_parser::parser::define_parse::parse_with_defines;
-use asc_parser::parser::{ParseError, parse_all_with_defines};
-use asc_semantics::semantics::{Resolution, Resolver, Severity};
+use ash_asc_parser::AscCode;
+use ash_asc_parser::parser::define_parse::parse_with_defines;
+use ash_asc_parser::parser::{ParseError, parse_all_with_defines};
+use ash_asc_semantics::semantics::{Resolution, Resolver, Severity};
 
 fn defs(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
     pairs

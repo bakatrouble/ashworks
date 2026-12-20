@@ -7,7 +7,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 
-use flex_ids::{QName, Symbol};
+use ash_ids::{QName, Symbol};
 
 use crate::resolve_state::UnitResolveState;
 use crate::{
@@ -46,7 +46,7 @@ pub(crate) struct UnitPayload {
     /// keys read earlier units' censuses through the external-
     /// class fill — a hit must replay that overwrite or every
     /// later key moves.
-    pub(crate) census: Vec<abc_emit::emitter::ClassCensus>,
+    pub(crate) census: Vec<ash_abc_emit::emitter::ClassCensus>,
 }
 
 impl UnitPayload {
@@ -165,16 +165,16 @@ pub(crate) struct ParsedPayload {
     pub(crate) resource_bundles: Vec<QName>,
     pub(crate) embeds: Vec<UnitEmbed>,
     pub(crate) assets: Vec<UnitAsset>,
-    pub(crate) census: Vec<abc_emit::emitter::ClassCensus>,
+    pub(crate) census: Vec<ash_abc_emit::emitter::ClassCensus>,
     pub(crate) resolve_state: UnitResolveState,
     /// MXML component-model harvest (`mxml_components`):
     /// merged views `parse1` collected into the unit. Empty for
     /// adapters that do not harvest.
-    pub(crate) mxml_components: Vec<(flex_ids::QName, flex_mxml::r#gen::ComponentInfo)>,
+    pub(crate) mxml_components: Vec<(ash_ids::QName, ash_mxml::r#gen::ComponentInfo)>,
     /// Definitions `parse1` itself registered into the symbol
     /// table (seeding capture; driver-diffed at
     /// `finish_parse1`), replayed define-if-absent on restore.
-    pub(crate) seeded_symbols: Vec<(flex_ids::QName, flex_ids::Symbol)>,
+    pub(crate) seeded_symbols: Vec<(ash_ids::QName, ash_ids::Symbol)>,
     /// Recorded source-path probes: re-probed at
     /// restore; any outcome/content drift misses live.
     pub(crate) probes: Vec<StoredProbe>,

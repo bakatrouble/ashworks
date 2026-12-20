@@ -7,7 +7,7 @@
 //! entries, `<packageRec>` for commented packages, and the
 //! namespace marker for namespace definitions.
 
-use asc_parser::ast::{
+use ash_asc_parser::ast::{
     Attrs, ClassDef, InterfaceDef, InterfaceMember, MetaData, PackageItem, Program, Stmt, StmtKind,
 };
 
@@ -121,7 +121,7 @@ fn collect_unit(
 }
 
 enum TopEntry<'a> {
-    Package(&'a asc_parser::ast::Package),
+    Package(&'a ash_asc_parser::ast::Package),
     Stmt(&'a Stmt),
 }
 
@@ -299,9 +299,9 @@ fn collect_interface(
             sig,
         } = member
         {
-            let suffix = if attrs.has_modifier(asc_parser::ast::Modifiers::GET) {
+            let suffix = if attrs.has_modifier(ash_asc_parser::ast::Modifiers::GET) {
                 "/get"
-            } else if attrs.has_modifier(asc_parser::ast::Modifiers::SET) {
+            } else if attrs.has_modifier(ash_asc_parser::ast::Modifiers::SET) {
                 "/set"
             } else {
                 ""

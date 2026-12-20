@@ -4,9 +4,9 @@
 //! propagate the provider's error, and unparseable text adds
 //! nothing.
 
-use asc_parser::parser::{parse, parse_all};
-use asc_semantics::semantics::{Resolution, Resolver};
-use flex_source::{InMemorySourceProvider, SourceProvider};
+use ash_asc_parser::parser::{parse, parse_all};
+use ash_asc_semantics::semantics::{Resolution, Resolver};
+use ash_source::{InMemorySourceProvider, SourceProvider};
 use std::collections::BTreeSet;
 use std::io::ErrorKind;
 

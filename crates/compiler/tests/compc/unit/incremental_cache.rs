@@ -10,7 +10,7 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use flex_compiler::compc::args::CompcArgs;
+use ash_compiler::compc::args::CompcArgs;
 
 fn scratch(name: &str) -> PathBuf {
     static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
@@ -102,10 +102,10 @@ fn build_with(dir: &Path, out_name: &str, cache: Option<&Path>, extra: &[&str]) 
     args.extend(extra.iter().map(|s| (*s).to_string()));
     let mut stdout = String::new();
     let mut stderr = String::new();
-    let code = flex_compiler::compc::run(&args, &mut stdout, &mut stderr);
+    let code = ash_compiler::compc::run(&args, &mut stdout, &mut stderr);
     assert_eq!(code, ExitCode::SUCCESS, "compc stderr: {stderr}");
     let swf = std::fs::read(out.join("library.swf")).expect("read library.swf");
-    let mut payloads = flex_swc::library_script_payloads(&swf);
+    let mut payloads = ash_swc::library_script_payloads(&swf);
     payloads.sort();
     assert!(
         payloads.iter().any(|(_, abc)| !abc.is_empty()),

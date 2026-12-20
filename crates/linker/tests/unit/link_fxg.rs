@@ -4,7 +4,7 @@
 //! `DefineShape4` per shape with the style arrays in the `ShapeWithStyle`
 //! header, then one `DefineSprite` with no frames holding the placements.
 
-use flex_linker::{AssetKind, EmbedAsset, emit_asset_tags, fxg_text_wrapper_names, prepare_assets};
+use ash_linker::{AssetKind, EmbedAsset, emit_asset_tags, fxg_text_wrapper_names, prepare_assets};
 
 const VIEW_X0: &str = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\" viewWidth=\"100\" viewHeight=\"100\"><Rect x=\"10\" y=\"10\" width=\"50\" height=\"50\"><fill><SolidColor color=\"#FF0000\" alpha=\"0.8\"/></fill></Rect></Graphic>";
 

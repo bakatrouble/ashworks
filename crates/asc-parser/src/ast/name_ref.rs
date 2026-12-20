@@ -1,7 +1,7 @@
 //! Written qualified-name paths ([`QNameRef`]):
 //! the identifier path exactly as written in type position.
 
-use flex_ids::Symbol;
+use ash_ids::Symbol;
 
 /// One step of a written qualified name path.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

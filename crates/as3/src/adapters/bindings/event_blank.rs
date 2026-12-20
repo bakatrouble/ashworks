@@ -111,5 +111,5 @@ fn collect_tag_values(text: &str, open: usize, end: usize, spans: &mut Vec<(usiz
 fn is_event_attr(name: &str) -> bool {
     let local = name.rsplit(':').next().unwrap_or(name);
     let base = local.split('.').next().unwrap_or(local);
-    flex_mxml::r#gen::EVENT_ATTRS.contains(&base)
+    ash_mxml::r#gen::EVENT_ATTRS.contains(&base)
 }

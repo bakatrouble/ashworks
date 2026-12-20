@@ -9,7 +9,7 @@
 //!   tag (`TagList.java:87-381`). The Rust port has no `TagList`
 //!   type: the collector surface is a `Vec<swf::Tag>` and the
 //!   visit/equality rules are asserted at the wire level through
-//!   `flex_swf::roundtrip` (stream order = visit order).
+//!   `ash_swf::roundtrip` (stream order = visit order).
 //! - `ActionFactory.java:58-160`: flyweight single-byte actions for
 //!   codes `0..0x7F` (`createAction(0)` = `sactionNone` 0x00,
 //!   `createAction(4)` = `sactionNextFrame` 0x04,
@@ -40,7 +40,7 @@
 //! indices >= 256, and `createStrictMode` (opcode 0x89 has no
 //! `Action` variant in the Rust AVM1 model).
 
-use flex_swf::roundtrip::{RoundTripOptions, encode, roundtrip_bytes, test_header};
+use ash_swf::roundtrip::{RoundTripOptions, encode, roundtrip_bytes, test_header};
 use swf::avm1::read::Reader as Avm1Reader;
 use swf::avm1::types::{Action, StoreRegister, Value, WaitForFrame};
 use swf::avm1::write::Writer as Avm1Writer;

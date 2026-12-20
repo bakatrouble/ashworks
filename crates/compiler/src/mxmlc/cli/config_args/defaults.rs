@@ -1,6 +1,6 @@
 //! Movie-defaults group (defined once via `#[derive(FlexConfig)]`).
 
-use flex_config_derive::FlexConfig;
+use ash_config_derive::FlexConfig;
 
 /// Movie defaults (`-use-network`, `-default-*`).
 #[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]

@@ -31,7 +31,7 @@
 //! token text, never a gap, so it can never be a directive.
 
 use crate::trivia::{Segment, split_gap};
-use asc_parser::lexer::{Token, TokenKind};
+use ash_asc_parser::lexer::{Token, TokenKind};
 
 /// Royale's `LINTER_TAG_OFF` in `ASLinter.java`.
 const TAG_OFF: &str = "@linter:off";

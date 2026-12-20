@@ -3,7 +3,7 @@
 //! that the rules rewrite (`inclocal_i`, `pushbyte`, dropped converts) stay
 //! parseable by the Ruffle AVM2 reader.
 use super::emitter_helpers::{emit_src, ruffle_abc};
-use abc_core::{MergeOptions, merge_abcs};
+use ash_abc_core::{MergeOptions, merge_abcs};
 
 fn options(peephole: bool) -> MergeOptions {
     MergeOptions {
@@ -83,7 +83,7 @@ fn pushbyte_repeat_fold_keeps_negative_unfolded() {
     }
     let merged_code = |src: &[u8]| {
         let merged = merge_abcs(&[&with_code(src)], &options(true)).unwrap();
-        let decoded = abc_core::structured::decode_abc(&merged).unwrap();
+        let decoded = ash_abc_core::structured::decode_abc(&merged).unwrap();
         decoded.bodies[0].code.clone()
     };
     // pushbyte -1; pushbyte -1; returnvalue — no fold (255 != -1):

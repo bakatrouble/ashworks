@@ -3,7 +3,7 @@
 use super::decls::{class_member_decls, interface_member_decls, ns_def_default};
 use super::namespaces::{dotted_qname, qualify_pkg};
 use super::{EmitStats, Result};
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 use std::collections::{HashMap, HashSet};
 
 impl super::Emitter<'_> {

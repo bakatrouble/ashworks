@@ -35,9 +35,9 @@
 //! `toCanonicalString`, member `origToken`) has no parser-level
 //! counterpart and is recorded as a gap, not asserted.
 
-use asc_parser::ast::StmtKind;
-use asc_parser::ast::{ExprKind, ObjectKey, PackageItem, Param, PragmaArg, SelectorKind, Stmt};
-use asc_parser::parser::parse;
+use ash_asc_parser::ast::StmtKind;
+use ash_asc_parser::ast::{ExprKind, ObjectKey, PackageItem, Param, PragmaArg, SelectorKind, Stmt};
+use ash_asc_parser::parser::parse;
 
 fn only_stmt(src: &str) -> Stmt {
     let program = parse(src).expect("fixture parses");
@@ -48,7 +48,7 @@ fn only_stmt(src: &str) -> Stmt {
         .expect("one top-level statement")
 }
 
-fn expr_of(src: &str) -> asc_parser::ast::Expr {
+fn expr_of(src: &str) -> ash_asc_parser::ast::Expr {
     match only_stmt(src).kind {
         StmtKind::Expr(e) => e,
         other => panic!("expected expression statement, got {other:?}"),
@@ -85,7 +85,7 @@ fn member_selector_forms() {
     // GetExpressionNode `.name`.
     assert_eq!(
         member_selector("a.b;"),
-        SelectorKind::Name(asc_parser::Symbol::intern("b"))
+        SelectorKind::Name(ash_asc_parser::Symbol::intern("b"))
     );
     // Brackets `[e]`.
     match member_selector("a[c];") {
@@ -122,7 +122,10 @@ fn member_qualified_and_attribute_forms() {
     // Descendants `..name` (DOUBLEDOT_TOKEN).
     match member_selector("a..b;") {
         SelectorKind::Descendants(inner) => {
-            assert_eq!(*inner, SelectorKind::Name(asc_parser::Symbol::intern("b")));
+            assert_eq!(
+                *inner,
+                SelectorKind::Name(ash_asc_parser::Symbol::intern("b"))
+            );
         }
         other => panic!("expected Descendants, got {other:?}"),
     }
@@ -241,7 +244,7 @@ fn interface_method_uses_function_signature_shape() {
     assert_eq!(def.name, "I");
     assert_eq!(def.members.len(), 1);
     match &def.members[0] {
-        asc_parser::ast::InterfaceMember::Method { name, sig, .. } => {
+        ash_asc_parser::ast::InterfaceMember::Method { name, sig, .. } => {
             assert_eq!(name.as_deref(), Some("m"));
             assert_eq!(sig.params.len(), 1);
             assert_eq!(
@@ -249,7 +252,7 @@ fn interface_method_uses_function_signature_shape() {
                 "String"
             );
         }
-        other @ asc_parser::ast::InterfaceMember::Init(_) => {
+        other @ ash_asc_parser::ast::InterfaceMember::Init(_) => {
             panic!("expected interface method, got {other:?}")
         }
     }

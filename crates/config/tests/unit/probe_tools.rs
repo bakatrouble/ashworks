@@ -5,8 +5,8 @@
 //! (`ToolsConfiguration.java:300-340`, `LicensesConfiguration.java:38-72`,
 //! `CommandLineConfiguration.java:180-240`).
 
-use flex_config::strict::validate_text;
-use flex_config::{FlexConfig, Source, Tracked};
+use ash_config::strict::validate_text;
+use ash_config::{FlexConfig, Source, Tracked};
 
 #[test]
 fn tools_defaults_match_java_field_defaults() {

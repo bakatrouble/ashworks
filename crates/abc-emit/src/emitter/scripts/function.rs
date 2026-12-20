@@ -1,6 +1,6 @@
 //! Script-level function trait emission (split from `scripts`).
 
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 use super::super::frame::Frame;
 use super::super::functions::qualify_debug;

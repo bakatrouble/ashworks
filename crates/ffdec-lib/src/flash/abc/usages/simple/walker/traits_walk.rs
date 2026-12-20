@@ -6,7 +6,7 @@
 use std::collections::HashSet;
 use std::hash::BuildHasher;
 
-use abc_core::structured::{Abc, Trait};
+use ash_abc_core::structured::{Abc, Trait};
 
 use super::optional::{optional_handle_class, optional_handle_method_info};
 use super::{AbcWalker, WalkType};

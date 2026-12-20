@@ -32,7 +32,7 @@ impl CliError {
 /// line (caller prints `StartMessage` + this line + the help suffix).
 pub(crate) fn validate_cli(
     args: &MxmlcArgs,
-    config: &flex_config::FlexConfig,
+    config: &ash_config::FlexConfig,
     config_texts: &[String],
 ) -> Result<(), String> {
     if let Some(err) = check_versions(args, config_texts) {
@@ -131,7 +131,7 @@ use super::validate_versions::check_versions;
 
 /// `-as3=false -es=false` (effective values after layering): the reference
 /// requires at least one object model.
-fn check_as3_es(args: &MxmlcArgs, config: &flex_config::FlexConfig) -> Option<CliError> {
+fn check_as3_es(args: &MxmlcArgs, config: &ash_config::FlexConfig) -> Option<CliError> {
     let as3 = args.compiler.as3.unwrap_or(config.compiler.as3.value);
     let es = args.compiler.es.unwrap_or(config.compiler.es.value);
     if (as3 && es) || (!as3 && !es) {

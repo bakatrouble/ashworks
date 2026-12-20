@@ -4,12 +4,12 @@ use super::frame::Frame;
 use super::metadata::span_offset;
 use super::namespaces::qualify_pkg;
 use super::{ImportScope, Result, ScriptRec, TRAIT_CLASS, TraitRec};
-use abc_core::constant_pool::Multiname;
-use abc_core::op::{
+use ash_abc_core::constant_pool::Multiname;
+use ash_abc_core::op::{
     OP_COERCE_A, OP_FINDPROPSTRICT, OP_GETPROPERTY, OP_GETSCOPEOBJECT, OP_INITPROPERTY, OP_KILL,
     OP_NEWCLASS, OP_POP, OP_POPSCOPE, OP_PUSHSCOPE, OP_RETURNVALUE, OP_RETURNVOID,
 };
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 use std::collections::HashMap;
 
 mod function;

@@ -48,7 +48,7 @@ pub(super) fn bitmap_images(text: &str, source: &Source) -> Vec<crate::UnitImage
 }
 
 /// Java `parseSource` normalization for a raw `source` attribute value
-/// (mirrors `flex_media`'s emitter-side key; the `=` split covers the
+/// (mirrors `ash_media`'s emitter-side key; the `=` split covers the
 /// `@Embed(source='…')` spelling).
 fn parse_source_key(raw: &str) -> Option<String> {
     let trimmed = raw.trim();

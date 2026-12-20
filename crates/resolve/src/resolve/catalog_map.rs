@@ -1,12 +1,12 @@
 //! Catalog -> stored-class projection: the typed
 //! member/meta tables the MXML builder and resolve walks consume,
-//! projected from the shared `abc_core::catalog::ClassCatalog`
+//! projected from the shared `ash_abc_core::catalog::ClassCatalog`
 //! (replacing the Ruffle-reader harvest in the former
 //! `abc_parse`/`abc_meta`/`abc_sig` modules).
 
 use std::collections::{HashMap, HashSet};
 
-use abc_core::catalog::{
+use ash_abc_core::catalog::{
     CatalogClassMeta, CatalogMember, CatalogMemberDetail, ClassCatalog, NsKindFact,
 };
 
@@ -63,7 +63,7 @@ pub(crate) struct StoredClass {
     pub base: Option<String>,
     pub interfaces: Vec<String>,
     pub meta: ClassMeta,
-    pub member_details: Vec<asc_semantics::typed::MemberDetail>,
+    pub member_details: Vec<ash_asc_semantics::typed::MemberDetail>,
     pub is_interface: bool,
     pub is_final: bool,
     pub is_dynamic: bool,
@@ -106,8 +106,8 @@ fn to_meta(m: &CatalogClassMeta) -> ClassMeta {
     }
 }
 
-fn to_detail(d: &CatalogMemberDetail) -> asc_semantics::typed::MemberDetail {
-    use asc_semantics::typed::{MemberDetail, NamespaceView, NsKind};
+fn to_detail(d: &CatalogMemberDetail) -> ash_asc_semantics::typed::MemberDetail {
+    use ash_asc_semantics::typed::{MemberDetail, NamespaceView, NsKind};
     MemberDetail {
         name: d.name.clone(),
         namespaces: d

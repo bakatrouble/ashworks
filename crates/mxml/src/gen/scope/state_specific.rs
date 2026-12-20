@@ -127,7 +127,7 @@ pub(crate) struct ContentSibling {
 pub(crate) fn content_sibling_id(
     codegen: &super::super::Codegen<'_>,
     attributes: &[crate::dom::Attribute],
-    call: &genco_as3::Tokens,
+    call: &genco_lang_as3::Tokens,
 ) -> Option<String> {
     if let Some(id) = codegen.id_value(attributes) {
         return Some(id);

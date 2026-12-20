@@ -19,7 +19,7 @@
 use crate::xfl_place::{Placement, compose, cxform, swf_matrix};
 use crate::xfl_sprite::Lowerer;
 use crate::xfl_text_html::{effective_style, initial_text, multi_run_html};
-use flex_xfl::Matrix2d;
+use ash_xfl::Matrix2d;
 use std::collections::HashMap;
 
 impl<'a> Lowerer<'a> {
@@ -34,7 +34,7 @@ impl<'a> Lowerer<'a> {
     )]
     pub(crate) fn place_text_element(
         &mut self,
-        element: &'a flex_xfl::TimelineElement,
+        element: &'a ash_xfl::TimelineElement,
         parent: &Matrix2d,
         depth: u16,
         active: &mut HashMap<u16, Placement<'a>>,
@@ -105,7 +105,7 @@ impl<'a> Lowerer<'a> {
     /// `static_text_char`); `Some(Char(id))` is the char.
     pub(crate) fn text_char(
         &mut self,
-        element: &'a flex_xfl::TimelineElement,
+        element: &'a ash_xfl::TimelineElement,
     ) -> Option<crate::xfl_static_text::TextChar> {
         let data = element.text.as_ref()?;
         if !data.dynamic {
@@ -134,7 +134,7 @@ impl<'a> Lowerer<'a> {
     /// publish empty fonts keyed by name+style, generics
     /// keep their landed style-ignoring shape. Returns the
     /// font id and the display face for initial HTML.
-    fn resolve_field_font(&mut self, run: &'a flex_xfl::TextRun) -> Option<(u16, &'a str)> {
+    fn resolve_field_font(&mut self, run: &'a ash_xfl::TextRun) -> Option<(u16, &'a str)> {
         let face = run.face.as_deref()?;
         if face.is_empty() {
             return None;
@@ -177,7 +177,7 @@ impl<'a> Lowerer<'a> {
     /// encode `<a href target>` inside the segment
     /// `<font>` (TLF exporter nesting). All gates fire
     /// before any allocation.
-    fn multi_run_text_char(&mut self, data: &'a flex_xfl::TextData) -> Option<u16> {
+    fn multi_run_text_char(&mut self, data: &'a ash_xfl::TextData) -> Option<u16> {
         let first = &data.runs[0];
         first.face.as_deref()?;
         // Validate every run before any allocation; collect
@@ -224,8 +224,8 @@ impl<'a> Lowerer<'a> {
     /// `run` (run 0 for multi-run), initial HTML given.
     fn emit_edit_text(
         &mut self,
-        data: &'a flex_xfl::TextData,
-        run: &'a flex_xfl::TextRun,
+        data: &'a ash_xfl::TextData,
+        run: &'a ash_xfl::TextRun,
         font_id: u16,
         initial: &'a str,
     ) -> Option<u16> {

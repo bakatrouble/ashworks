@@ -25,7 +25,7 @@ impl Codegen<'_> {
         attributes: &[Attribute],
         children: &[Node],
         root_line: u32,
-    ) -> Result<Vec<genco_as3::Tokens>, GenError> {
+    ) -> Result<Vec<genco_lang_as3::Tokens>, GenError> {
         let mut lines = vec![
             super::genco_render::raw(
                 "private var _documentDescriptor_ : mx.core.UIComponentDescriptor = ",
@@ -64,7 +64,7 @@ impl Codegen<'_> {
         line: u32,
         force_member: bool,
         chain: &[super::LayerInfo],
-    ) -> Result<(Vec<genco_as3::Tokens>, Option<String>), GenError> {
+    ) -> Result<(Vec<genco_lang_as3::Tokens>, Option<String>), GenError> {
         self.import("mx.core.UIComponentDescriptor");
         let info = self.component_info_for(class);
         let mut lines = vec![super::genco_render::indented(indent, quote!(type: $class))];
@@ -270,8 +270,8 @@ impl Codegen<'_> {
         &mut self,
         children: &[Node],
         class: &str,
-    ) -> Result<Vec<(String, genco_as3::Tokens)>, GenError> {
-        let mut props: Vec<(String, genco_as3::Tokens)> = Vec::new();
+    ) -> Result<Vec<(String, genco_lang_as3::Tokens)>, GenError> {
+        let mut props: Vec<(String, genco_lang_as3::Tokens)> = Vec::new();
         for fc in super::flatten(children) {
             let child = fc.node;
             if let Node::Component { tag, .. } = child
@@ -297,7 +297,7 @@ impl Codegen<'_> {
         node: &Node,
         class: &str,
         chain: &[super::LayerInfo],
-    ) -> Result<genco_as3::Tokens, GenError> {
+    ) -> Result<genco_lang_as3::Tokens, GenError> {
         match node {
             Node::Component {
                 tag,
@@ -326,7 +326,7 @@ impl Codegen<'_> {
         children: &[Node],
         class: &str,
         owner_line: u32,
-    ) -> Result<genco_as3::Tokens, GenError> {
+    ) -> Result<genco_lang_as3::Tokens, GenError> {
         let info = self.component_info_for(class);
         let elements: Vec<super::FlatChild<'_>> = super::flatten(children)
             .into_iter()

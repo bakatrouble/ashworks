@@ -18,7 +18,7 @@ pub(crate) fn append_get_definition_by_name(
     fm: &crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item,
     local_data: &LocalData,
 ) -> bool {
-    use abc_core::constant_pool::Multiname;
+    use ash_abc_core::constant_pool::Multiname;
 
     if fm.multiname_index <= 0 {
         return false;

@@ -2,11 +2,11 @@
 
 use super::Result;
 use super::frame::Frame;
-use abc_core::op::{
+use ash_abc_core::op::{
     OP_APPLYTYPE, OP_CALL, OP_CALLPROPERTY, OP_CALLPROPLEX, OP_CALLSUPER, OP_CONSTRUCT,
     OP_CONSTRUCTPROP, OP_FINDPROPSTRICT, OP_GETGLOBALSCOPE,
 };
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 impl super::Emitter<'_> {
     pub(super) fn gen_call(

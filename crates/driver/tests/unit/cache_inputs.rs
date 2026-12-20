@@ -9,9 +9,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::Mutex;
 
-use flex_as3::adapters::CssAdapter;
-use flex_driver::{Driver, NullBenchmark};
-use flex_resolve::{
+use ash_as3::adapters::CssAdapter;
+use ash_driver::{Driver, NullBenchmark};
+use ash_resolve::{
     CompilationUnit, CompileConfig, CompileError, CompilerSlot, NamespaceManifests, NoPreLink,
     Source, SourcePath, SubCompiler, SymbolTable, UnitAsset, UnitImage, mime,
 };
@@ -81,7 +81,7 @@ impl SubCompiler for Fake {
             if let Some(qname) = line.strip_prefix("asset ") {
                 let bytes = self.asset_bytes.lock().unwrap().as_bytes().to_vec();
                 unit.assets.assets.push(UnitAsset {
-                    class_name: flex_ids::QName::parse_any(qname.trim()),
+                    class_name: ash_ids::QName::parse_any(qname.trim()),
                     mime: "image/png".to_string(),
                     bytes: bytes.clone(),
                     images: vec![UnitImage {
@@ -169,10 +169,10 @@ impl SubCompiler for Fake {
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
         if unit.generated.bytes().is_none() {
             return Err(CompileError::SubCompilerFailed {
-                stage: flex_resolve::Stage::Postprocess,
+                stage: ash_resolve::Stage::Postprocess,
                 source: source.name.clone(),
                 message: "no bytes".to_string(),
-                kind: flex_resolve::SubCompilerFailureKind::Other,
+                kind: ash_resolve::SubCompilerFailureKind::Other,
             });
         }
         Ok(())

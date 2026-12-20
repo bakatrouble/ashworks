@@ -87,7 +87,7 @@ fn main() {
             continue;
         };
         let src = src.strip_prefix('\u{feff}').unwrap_or(&src);
-        let prog = match asc_parser::parser::parse(src) {
+        let prog = match ash_asc_parser::parser::parse(src) {
             Ok(p) => p,
             Err(e) => {
                 fail += 1;
@@ -98,9 +98,9 @@ fn main() {
                 continue;
             }
         };
-        match abc_emit::emit_program(&prog) {
+        match ash_abc_emit::emit_program(&prog) {
             Ok((bytes, stats)) => {
-                let ours = abc_core::UnifiedAbc::round_trip(&bytes).is_ok();
+                let ours = ash_abc_core::UnifiedAbc::round_trip(&bytes).is_ok();
                 let ruffle = swf::avm2::read::Reader::new(&bytes).read().is_ok();
                 let outcome = if let (true, true) = (ours, ruffle) {
                     ok += 1;

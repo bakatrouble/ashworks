@@ -6,11 +6,11 @@
 
 use std::time::Instant;
 
-use abc_core::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
-use abc_core::optimizer::file::optimize_abc_with;
-use abc_core::reader::Writer;
-use abc_core::verify::verify_abc;
-use abc_core::{
+use ash_abc_core::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
+use ash_abc_core::optimizer::file::optimize_abc_with;
+use ash_abc_core::reader::Writer;
+use ash_abc_core::verify::verify_abc;
+use ash_abc_core::{
     EffectiveMode, OptimizeConfig, OptimizeOutcome, OptimizePass, OptimizeSkip, PassSelection,
 };
 
@@ -248,7 +248,7 @@ fn unsupported_input_falls_back_with_reason_in_reported_form() {
     assert!(cfg.optimize(&file).is_err());
     assert!(cfg.optimize(&[1, 2, 3]).is_err());
     // `round_trip_abc`/`optimize_abc` file helpers stay loud too.
-    assert!(abc_core::optimizer::file::optimize_abc(&file).is_err());
+    assert!(ash_abc_core::optimizer::file::optimize_abc(&file).is_err());
 }
 
 #[test]
@@ -333,8 +333,8 @@ fn metrics_sizes_and_time_on_representative_fixtures() {
                  catch (e:Error) { s = -1; } \
                  switch (n) { case 1: s += 10; break; default: s += 20; } \
                  return s; } } }";
-    let prog = asc_parser::parser::parse(src).expect("fixture must parse");
-    let (emitted, _) = abc_emit::emit_program(&prog).expect("fixture must emit");
+    let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
+    let (emitted, _) = ash_abc_emit::emit_program(&prog).expect("fixture must emit");
     let cfg = OptimizeConfig::new(true);
     for (label, input) in [("nop-heavy", &heavy), ("emitter-try-loop-switch", &emitted)] {
         let started = Instant::now();

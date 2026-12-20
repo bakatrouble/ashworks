@@ -59,16 +59,19 @@ impl Provider<'_> {
                             rank,
                             ClassView {
                                 qname: fq,
-                                base: info.base.as_ref().map(asc_parser::ast::TypeRef::qualified),
+                                base: info
+                                    .base
+                                    .as_ref()
+                                    .map(ash_asc_parser::ast::TypeRef::qualified),
                                 interfaces: if is_interface {
                                     info.bases
                                         .iter()
-                                        .map(asc_parser::ast::TypeRef::qualified)
+                                        .map(ash_asc_parser::ast::TypeRef::qualified)
                                         .collect()
                                 } else {
                                     info.interfaces
                                         .iter()
-                                        .map(asc_parser::ast::TypeRef::qualified)
+                                        .map(ash_asc_parser::ast::TypeRef::qualified)
                                         .collect()
                                 },
                                 members: info.sorted_member_names(),

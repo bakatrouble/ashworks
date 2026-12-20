@@ -1,7 +1,7 @@
 //! Unified `[Embed]` dispatch + font loop + FXG symbol class +
 //! SVG text gate. Synthetic inputs only.
 
-use flex_media::{
+use ash_media::{
     EmbedContext, EmbedMeta, EmbedRequest, EmbedTranscodeError, FlexResourceResolver,
     TranscodedAsset, check_embed, mime_for_source, route_embed, transcode_embed,
     transcode_fxg_symbol_class,
@@ -30,7 +30,7 @@ fn run(
     req: &EmbedRequest,
     files: &HashMap<String, Vec<u8>>,
     skin_found: bool,
-) -> Result<flex_media::DispatchOutcome, EmbedTranscodeError> {
+) -> Result<ash_media::DispatchOutcome, EmbedTranscodeError> {
     let resolve = |path: &str| files.get(path).cloned();
     let find = |_: &str| skin_found;
     let context = EmbedContext {
@@ -380,7 +380,7 @@ fn dispatch_svg_text_is_gated_not_dropped() {
 fn svg_emit_with_empty_fonts_gates_dropped_text() {
     let text = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\">\
         <text x=\"1\" y=\"8\" font-size=\"6\" fill=\"black\">Hi</text></svg>";
-    let build = flex_media::svg_to_swf_with_fonts(text.as_bytes(), 1, 1, &[], false).expect("emit");
+    let build = ash_media::svg_to_swf_with_fonts(text.as_bytes(), 1, 1, &[], false).expect("emit");
     assert!(
         build.gates.iter().any(|g| g.element == "text"),
         "dropped text must gate: {:?}",

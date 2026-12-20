@@ -15,8 +15,8 @@
 //! script-init trailing flush covers the never-flushed remainder.
 
 use super::frame::Frame;
-use abc_core::op::{OP_DEBUG, OP_DEBUGFILE, OP_DEBUGLINE};
-use asc_parser::ast as A;
+use ash_abc_core::op::{OP_DEBUG, OP_DEBUGFILE, OP_DEBUGLINE};
+use ash_asc_parser::ast as A;
 
 /// `OP_debug` kind byte for locals (`DI_LOCAL` in Java).
 const DI_LOCAL: u8 = 1;

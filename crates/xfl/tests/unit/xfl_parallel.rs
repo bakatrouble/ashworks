@@ -7,8 +7,8 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-use flex_xfl::write::write_package_dir_with_files_and_jobs;
-use flex_xfl::{DomDocument, RawAttrs, Stage, SymbolItem, SymbolType, XflError, XflPackage};
+use ash_xfl::write::write_package_dir_with_files_and_jobs;
+use ash_xfl::{DomDocument, RawAttrs, Stage, SymbolItem, SymbolType, XflError, XflPackage};
 
 use super::xfl::scratch;
 

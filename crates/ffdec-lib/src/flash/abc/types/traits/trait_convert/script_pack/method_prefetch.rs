@@ -10,7 +10,7 @@ use std::collections::HashSet;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use abc_core::structured::{Abc, Trait};
+use ash_abc_core::structured::{Abc, Trait};
 use rayon::prelude::*;
 
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
@@ -77,7 +77,7 @@ impl Params {
         &self,
         task: &RenderTask,
         ctx: &RenderCtx,
-    ) -> Option<(MethodCacheKey, genco_as3::Tokens)> {
+    ) -> Option<(MethodCacheKey, genco_lang_as3::Tokens)> {
         let abc_rc = ctx.abc_rc.as_ref()?;
         let body = abc_rc.bodies.get(task.body_index)?.clone();
         let body_rc = Rc::new(body.clone());
@@ -176,7 +176,7 @@ pub(crate) fn prefetch_method_bodies(
     if tasks.is_empty() {
         return;
     }
-    let results: Vec<(MethodCacheKey, genco_as3::Tokens)> = tasks
+    let results: Vec<(MethodCacheKey, genco_lang_as3::Tokens)> = tasks
         .par_iter()
         .map_init(
             || {

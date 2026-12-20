@@ -6,7 +6,7 @@ use super::{exit_n, run_flex_strs};
 
 fn translate_strs(args: &[&str]) -> Vec<String> {
     let owned: Vec<String> = args.iter().map(std::string::ToString::to_string).collect();
-    flex_cli::flex::translate(&owned).expect("translate flex argv")
+    ashworks::flex::translate(&owned).expect("translate flex argv")
 }
 
 #[test]

@@ -15,7 +15,7 @@ use super::visit_mut::{
 use crate::ast::{
     ClassDef, Expr, FunctionDef, InterfaceDef, Param, Program, Stmt, VarBinding, VarDef,
 };
-use flex_ids::NodeId;
+use ash_ids::NodeId;
 
 /// Assign every numbered node in `program` its per-file id, in
 /// source (pre-order) order: `Expr`, `Stmt`, class/interface/

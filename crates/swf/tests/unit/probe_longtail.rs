@@ -40,7 +40,7 @@
 //!   semi-shallow — `DefineSprite.java:44-54`).
 //! - `MovieEncoder.export` / `SwfEncoder.minBits:331-351`: header
 //!   (version, frame rate, stage size) + tags + one ShowFrame per
-//!   frame. `flex_swf::roundtrip::encode` is the same surface.
+//!   frame. `ash_swf::roundtrip::encode` is the same surface.
 //!
 //! Already covered by earlier lanes and not re-tested here:
 //! `DoAction`/`DoInitAction`/`SoundStreamHead` wire round-trips
@@ -52,7 +52,7 @@
 //! `embed_font_face.rs` / `swf_symbol.rs` tests; there is no Rust
 //! `Dictionary` type).
 
-use flex_swf::roundtrip::{RoundTripOptions, encode, roundtrip_bytes, test_header};
+use ash_swf::roundtrip::{RoundTripOptions, encode, roundtrip_bytes, test_header};
 use swf::{
     ButtonAction, ButtonActionCondition, Color, Compression, Fixed16, GlyphEntry, Matrix, Point,
     SoundEnvelopePoint, SoundEvent, SoundInfo, StartSound, Tag, TextRecord, Twips,

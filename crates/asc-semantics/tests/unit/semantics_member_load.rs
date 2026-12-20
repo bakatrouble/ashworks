@@ -5,8 +5,8 @@
 //! accessibility, dynamic/partial suppression, `super.` loads, and
 //! cast/member-chain receivers.
 
-use asc_parser::parser::parse;
-use asc_semantics::semantics::{Resolution, Resolver};
+use ash_asc_parser::parser::parse;
+use ash_asc_semantics::semantics::{Resolution, Resolver};
 
 fn resolve_one(src: &str) -> Resolution {
     let program = parse(src).expect("fixture parses");

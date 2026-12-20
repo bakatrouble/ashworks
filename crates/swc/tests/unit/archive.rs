@@ -2,7 +2,7 @@
 
 use std::io::{Cursor, Write as _};
 
-use flex_swc::{ArchiveError, CATALOG_XML, LIBRARY_SWF, LibraryError, SwcArchive};
+use ash_swc::{ArchiveError, CATALOG_XML, LIBRARY_SWF, LibraryError, SwcArchive};
 
 use super::support::{SAMPLE, fixture_swc};
 

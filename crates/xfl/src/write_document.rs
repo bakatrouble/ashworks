@@ -8,7 +8,7 @@
 
 use std::path::Path;
 
-use genco_xml::Tokens;
+use genco_lang_xml::Tokens;
 
 use crate::error::XflError;
 use crate::model::{DomDocument, MediaKind, SymbolItem, SymbolType};

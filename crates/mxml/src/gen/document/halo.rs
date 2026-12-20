@@ -12,7 +12,7 @@ impl Codegen<'_> {
     /// Root property lines collected here so declarations (sorted by id)
     /// and content land in the constructor's `// properties` section in
     /// reference order: named props, content line, declaration calls.
-    pub(super) fn root_props_push(&mut self, line: genco_as3::Tokens) {
+    pub(super) fn root_props_push(&mut self, line: genco_lang_as3::Tokens) {
         self.body.push(line);
     }
 

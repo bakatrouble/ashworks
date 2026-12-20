@@ -13,8 +13,8 @@ use super::xfl::{
     frame_with, layer_with, rect_interior, shape_element, symbol_with, timeline_with,
 };
 use super::xfl_tween::{ball_symbol, instance, mover_symbol, placements_by_frame};
-use flex_xfl::Matrix2d;
-use flex_xfl_compile::{TimelineGenerator, TimelineIdentity};
+use ash_xfl::Matrix2d;
+use ash_xfl_compile::{TimelineGenerator, TimelineIdentity};
 use std::{cell::RefCell, rc::Rc};
 
 type Calls = Rc<RefCell<Vec<(String, Vec<(u32, String)>)>>>;
@@ -35,7 +35,7 @@ fn fake_generator(calls: Calls, result: Option<Vec<u8>>) -> TimelineGenerator<'s
     })
 }
 
-fn scripted_symbol(name: &str, tweened: bool) -> flex_xfl::SymbolItem {
+fn scripted_symbol(name: &str, tweened: bool) -> ash_xfl::SymbolItem {
     let mut f0 = frame_with(
         vec![shape_element(rect_interior())],
         0,
@@ -48,18 +48,18 @@ fn scripted_symbol(name: &str, tweened: bool) -> flex_xfl::SymbolItem {
         name,
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![f0, f2],
         )]),
     )
 }
 
-fn scriptless_twin(name: &str) -> flex_xfl::SymbolItem {
+fn scriptless_twin(name: &str) -> ash_xfl::SymbolItem {
     symbol_with(
         name,
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
         )]),
     )
@@ -69,7 +69,7 @@ fn scriptless_twin(name: &str) -> flex_xfl::SymbolItem {
 fn scripted_symbol_with_generator_lowers_and_records_once() {
     let calls: Calls = Rc::new(RefCell::new(Vec::new()));
     let symbols = vec![scripted_symbol("glitter/sparkle", false)];
-    let mut lowerer = flex_xfl_compile::Lowerer::new_with_timeline_generator(
+    let mut lowerer = ash_xfl_compile::Lowerer::new_with_timeline_generator(
         &symbols,
         Some(fake_generator(calls.clone(), Some(vec![1, 2, 3]))),
     );
@@ -98,7 +98,7 @@ fn scripted_symbol_with_generator_lowers_and_records_once() {
 #[test]
 fn scripted_symbol_without_generator_gates_as_before() {
     let symbols = vec![scripted_symbol("glitter/sparkle", false)];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
     assert!(lowerer.timeline_classes().is_empty());
 }
@@ -107,7 +107,7 @@ fn scripted_symbol_without_generator_gates_as_before() {
 fn generator_declining_gates() {
     let calls: Calls = Rc::new(RefCell::new(Vec::new()));
     let symbols = vec![scripted_symbol("glitter/sparkle", false)];
-    let mut lowerer = flex_xfl_compile::Lowerer::new_with_timeline_generator(
+    let mut lowerer = ash_xfl_compile::Lowerer::new_with_timeline_generator(
         &symbols,
         Some(fake_generator(calls.clone(), None)),
     );
@@ -122,7 +122,7 @@ fn scriptless_twin_never_calls_generator() {
     // lowers with a generator present and never invokes it.
     let calls: Calls = Rc::new(RefCell::new(Vec::new()));
     let symbols = vec![scriptless_twin("glitter/sparkleSansShine")];
-    let mut lowerer = flex_xfl_compile::Lowerer::new_with_timeline_generator(
+    let mut lowerer = ash_xfl_compile::Lowerer::new_with_timeline_generator(
         &symbols,
         Some(fake_generator(calls.clone(), Some(vec![9]))),
     );
@@ -162,7 +162,7 @@ fn scripted_tweened_symbol_lowers_and_records() {
     mover.timeline.as_mut().expect("timeline").layers[0].frames[0].script =
         Some("stop();".to_string());
     let symbols = vec![ball_symbol(), mover];
-    let mut lowerer = flex_xfl_compile::Lowerer::new_with_timeline_generator(
+    let mut lowerer = ash_xfl_compile::Lowerer::new_with_timeline_generator(
         &symbols,
         Some(fake_generator(calls.clone(), Some(vec![1]))),
     );
@@ -189,7 +189,7 @@ fn scripted_tweened_symbol_lowers_and_records() {
 fn builder_attaches_generator_after_resolver_constructor() {
     let calls: Calls = Rc::new(RefCell::new(Vec::new()));
     let symbols = vec![scripted_symbol("glitter/sparkle", false)];
-    let mut lowerer = flex_xfl_compile::Lowerer::new_with_resolver(&symbols, None)
+    let mut lowerer = ash_xfl_compile::Lowerer::new_with_resolver(&symbols, None)
         .with_timeline_generator(fake_generator(calls.clone(), Some(vec![7])));
     let id = lowerer.symbol_sprite(&symbols[0]).expect("lowered");
     assert_eq!(calls.borrow().len(), 1);
@@ -206,8 +206,8 @@ fn document_scripts_still_gate_document_paths() {
     // exactly as before (see integration spec).
     let mut f0 = frame_with(vec![shape_element(rect_interior())], 0, None);
     f0.script = Some("stop();".to_string());
-    let doc = flex_xfl::DomDocument {
-        stage: flex_xfl::Stage::default(),
+    let doc = ash_xfl::DomDocument {
+        stage: ash_xfl::Stage::default(),
         raw_attrs: std::collections::BTreeMap::new(),
         folders: vec![],
         media: vec![],
@@ -215,16 +215,16 @@ fn document_scripts_still_gate_document_paths() {
         symbol_includes: vec![],
         timelines: vec![timeline_with(vec![layer_with(
             "Main",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![f0],
         )])],
     };
-    assert!(flex_xfl_compile::lower_document(&doc, &[]).is_none());
+    assert!(ash_xfl_compile::lower_document(&doc, &[]).is_none());
 
     let dir = std::env::temp_dir().join(format!("flex-media-timeline-test-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let package = flex_xfl::XflPackage::open(&dir).unwrap();
-    assert!(flex_xfl_compile::lower_document_with_package(&doc, &[], &package).is_none());
+    let package = ash_xfl::XflPackage::open(&dir).unwrap();
+    assert!(ash_xfl_compile::lower_document_with_package(&doc, &[], &package).is_none());
     let _ = std::fs::remove_dir_all(&dir);
 }

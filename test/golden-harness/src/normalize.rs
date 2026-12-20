@@ -118,7 +118,7 @@ pub const ALLOWED_DIFFS: &[(&str, &str)] = &[
          `Jan 1, 1970` vs 12-char `Dec 17, 2026`). The reference stamps the bless-day wall \
          clock (`MetadataConfiguration.java:121` `DateFormat.getDateInstance().format(new \
          Date())`, emitted at `:124`); the port stamps the reproducible epoch (, \
-         `flex_linker::movie::metadata_xml`), so the raw size flipped on the ambient \
+         `ash_linker::movie::metadata_xml`), so the raw size flipped on the ambient \
          SOURCE_DATE_EPOCH day width. Comparator-only structural excuse like SVG-SHAPE-SCALE \
          (`swf::metadata_date_size_excused`): fingerprints store no blessed Metadata bytes, \
          and any other delta, non-MEDIUM date, or multi-date payload stays byte-exact",

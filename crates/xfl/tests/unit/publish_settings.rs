@@ -4,7 +4,7 @@
 //! `Publish{Format,Html,Flash}Properties` element values).
 
 use crate::xfl::{scratch, write_zip};
-use flex_xfl::XflPackage;
+use ash_xfl::XflPackage;
 
 const SETTINGS_XML: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 <flash_profiles>
@@ -77,7 +77,7 @@ fn publish_settings_parse_typed_and_raw() {
     );
 }
 
-fn assert_default_flash(flash: &flex_xfl::PublishFlashProps) {
+fn assert_default_flash(flash: &ash_xfl::PublishFlashProps) {
     assert_eq!(flash.quality, Some(65));
     assert_eq!(flash.omit_trace_actions, Some(false));
     assert!(!flash.override_sounds);

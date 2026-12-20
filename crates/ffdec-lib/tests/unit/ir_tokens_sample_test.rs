@@ -222,7 +222,7 @@ fn ir_tokens_match_old_printer_for_all_sample_bodies() {
     let mut support_failures: Vec<String> = Vec::new();
     let mut panics: Vec<String> = Vec::new();
     for block in &blocks {
-        let Ok(abc) = abc_core::structured::decode_abc(block) else {
+        let Ok(abc) = ash_abc_core::structured::decode_abc(block) else {
             continue;
         };
         let abc = Rc::new(abc);

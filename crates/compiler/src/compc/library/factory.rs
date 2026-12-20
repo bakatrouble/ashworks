@@ -14,7 +14,7 @@ use std::path::Path;
 /// to the embedded file's stem.
 #[must_use]
 pub fn font_faces(text: &str) -> Vec<(String, bool, bool)> {
-    flex_as3::metadata::scrape(text)
+    ash_as3::metadata::scrape(text)
         .iter()
         .filter(|scraped| scraped.meta.id == "Embed")
         .filter_map(|scraped| {
@@ -40,10 +40,10 @@ pub fn font_faces(text: &str) -> Vec<(String, bool, bool)> {
             // weight >= 700; equals `italic`/`oblique`.
             let bold = args
                 .iter()
-                .any(|(k, v)| k == "fontWeight" && flex_media::is_bold(Some(v.as_str())));
+                .any(|(k, v)| k == "fontWeight" && ash_media::is_bold(Some(v.as_str())));
             let italic = args
                 .iter()
-                .any(|(k, v)| k == "fontStyle" && flex_media::is_italic(Some(v.as_str())));
+                .any(|(k, v)| k == "fontStyle" && ash_media::is_italic(Some(v.as_str())));
             Some((family, bold, italic))
         })
         .collect()
@@ -60,7 +60,7 @@ pub fn root_source(root_class: &str, fonts: &[(String, bool, bool)]) -> String {
     if fonts.is_empty() {
         return rsl_root_source(root_class);
     }
-    flex_prelink::codegen::emit_library_root_factory(
+    ash_prelink::codegen::emit_library_root_factory(
         root_class,
         fonts,
         // getPreloaderClass falls back to the default progress bar

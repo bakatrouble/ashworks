@@ -31,7 +31,7 @@
 
 use super::core::{Resolver, Use, UseKind};
 use super::symbols::{BindingKind, ScopeId};
-use asc_parser::lexer::Span;
+use ash_asc_parser::lexer::Span;
 use std::collections::HashSet;
 
 /// One resolved symbol for a declaration or use at a source offset.
@@ -322,8 +322,8 @@ impl Resolver {
             file: self.files.get(file).cloned().unwrap_or_default(),
             declared_type: self
                 .decl_types
-                .get(&(scope, flex_ids::Symbol::intern(name)))
-                .map(asc_parser::ast::TypeRef::head),
+                .get(&(scope, ash_ids::Symbol::intern(name)))
+                .map(ash_asc_parser::ast::TypeRef::head),
         }
     }
 

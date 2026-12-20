@@ -32,7 +32,7 @@ use super::unit_setup;
 use crate::{
     CompilationUnit, CompileError, Driver, PreLink, Source, Stage, SubCompiler, SymbolTable,
 };
-use flex_resolve::prepared::PreparedGenerate;
+use ash_resolve::prepared::PreparedGenerate;
 
 /// Replay outcomes aligned by pending position.
 struct ReplayState {

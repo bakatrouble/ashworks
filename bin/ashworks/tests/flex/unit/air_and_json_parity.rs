@@ -1,8 +1,8 @@
 //! AIR (`--air`, the `amxmlc`/`acompc` launcher variants) and
 //! `--json` parity: modern invocations
 //! against the legacy AIR entries
-//! (`flex_compiler::mxmlc::cli::run_air` /
-//! `flex_compiler::compc::run_air`, which inject
+//! (`ash_compiler::mxmlc::cli::run_air` /
+//! `ash_compiler::compc::run_air`, which inject
 //! `+configname=air`) and against `--diagnostics-format=json`
 //! on the legacy side. The AIR fixtures make the two config
 //! presets distinguishable: `flex-config.xml` is garbage, so
@@ -24,14 +24,14 @@ fn to_owned(args: &[&str]) -> Vec<String> {
 fn run_air_app(args: &[String]) -> (std::process::ExitCode, String, String) {
     let mut out = String::new();
     let mut err = String::new();
-    let code = flex_compiler::mxmlc::cli::run_air(args, &mut out, &mut err);
+    let code = ash_compiler::mxmlc::cli::run_air(args, &mut out, &mut err);
     (code, out, err)
 }
 
 fn run_air_lib(args: &[String]) -> (std::process::ExitCode, String, String) {
     let mut out = String::new();
     let mut err = String::new();
-    let code = flex_compiler::compc::run_air(args, &mut out, &mut err);
+    let code = ash_compiler::compc::run_air(args, &mut out, &mut err);
     (code, out, err)
 }
 
@@ -285,7 +285,7 @@ fn build_json_matches_diagnostics_format_json() {
     legacy_args.push(src_arg);
     let mut legacy_out = String::new();
     let mut legacy_err = String::new();
-    let code_l = flex_compiler::mxmlc::cli::run(&legacy_args, &mut legacy_out, &mut legacy_err);
+    let code_l = ash_compiler::mxmlc::cli::run(&legacy_args, &mut legacy_out, &mut legacy_err);
 
     assert_eq!(exit_n(code_m), exit_n(code_l));
     assert_eq!(exit_n(code_m), 2);
@@ -301,7 +301,7 @@ fn build_json_matches_diagnostics_format_json() {
 
 #[test]
 fn translate_air_and_json_rows() {
-    let argv = flex_cli::flex::translate(&to_owned(&[
+    let argv = ashworks::flex::translate(&to_owned(&[
         "build",
         "--air",
         "--json",
@@ -319,7 +319,7 @@ fn translate_air_and_json_rows() {
         "argv: {argv:?}"
     );
 
-    let argv = flex_cli::flex::translate(&to_owned(&[
+    let argv = ashworks::flex::translate(&to_owned(&[
         "library", "--air", "--json", "--output", "lib.swc",
     ]))
     .expect("translate library --air --json");
@@ -333,7 +333,7 @@ fn translate_air_and_json_rows() {
     );
 
     // Explicit configname/format win over the shorthands.
-    let argv = flex_cli::flex::translate(&to_owned(&[
+    let argv = ashworks::flex::translate(&to_owned(&[
         "build",
         "--air",
         "--configname",

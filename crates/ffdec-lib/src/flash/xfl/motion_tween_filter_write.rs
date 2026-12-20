@@ -3,7 +3,7 @@
 //! `FilterTweenDetector.write` / `writeKeys` /
 //! `writeGradient`, lines 333-430, model form).
 
-use flex_xfl::{MotionKeyframe, MotionProperty, RawAttrs};
+use ash_xfl::{MotionKeyframe, MotionProperty, RawAttrs};
 
 use crate::flash::xfl::classic_tween_detector::Sample;
 use crate::flash::xfl::filter_tween_detector::strength_percent;

@@ -10,8 +10,8 @@
 
 use std::sync::Arc;
 
-use flex_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo, generate};
-use flex_mxml::{GenOptions, parse};
+use ash_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo, generate};
+use ash_mxml::{GenOptions, parse};
 
 #[derive(Debug)]
 struct TextModel;

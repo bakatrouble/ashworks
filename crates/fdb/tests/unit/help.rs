@@ -1,4 +1,4 @@
-use flex_fdb::help::{BANNER, topic};
+use ash_fdb::help::{BANNER, topic};
 
 #[test]
 fn banner_matches_reference_about_and_copyright() {

@@ -2,7 +2,7 @@
 //! `[Embed]` declarations, generated embed classes, resource
 //! bundles, and license requirements.
 
-use flex_ids::{QName, Symbol};
+use ash_ids::{QName, Symbol};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 

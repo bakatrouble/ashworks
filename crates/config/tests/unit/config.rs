@@ -1,6 +1,6 @@
-//! `flex_config` layering tests (moved from `src/lib.rs`, public API only).
+//! `ash_config` layering tests (moved from `src/lib.rs`, public API only).
 
-use flex_config::{CliOverrides, ConfigError, FlexConfig, Source, TokenContext};
+use ash_config::{CliOverrides, ConfigError, FlexConfig, Source, TokenContext};
 
 fn tokens() -> TokenContext {
     TokenContext::new("/sdk/frameworks", "flex")
@@ -271,7 +271,7 @@ fn token_context_default_config_path() {
 
 #[test]
 fn system_property_tokens_carry_real_values() {
-    use flex_config::{TokenContext, expand_tokens, system_property};
+    use ash_config::{TokenContext, expand_tokens, system_property};
 
     let cwd = std::env::current_dir()
         .expect("cwd")

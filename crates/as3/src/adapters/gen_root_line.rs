@@ -2,8 +2,8 @@
 //! (extracted from `gen_errors.rs` for the layout cap).
 
 /// Line (1-based) of the root opening tag's closing `>` in MXML source.
-pub(super) fn root_tag_close_line(text: &str, doc: &flex_mxml::dom::Document) -> Option<u32> {
-    use flex_mxml::dom::Node;
+pub(super) fn root_tag_close_line(text: &str, doc: &ash_mxml::dom::Document) -> Option<u32> {
+    use ash_mxml::dom::Node;
     let start_line = match &doc.root {
         Node::Application { tag, .. }
         | Node::Component { tag, .. }

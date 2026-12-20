@@ -8,10 +8,10 @@
 
 #![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
-use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
-use flex_driver::{Driver, NullBenchmark, SwcAdapter};
-use flex_prelink::prelink::DependencyPreLink;
-use flex_resolve::{CompileConfig, Source, SourcePath, SubCompiler, SymbolTable, mime};
+use ash_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use ash_driver::{Driver, NullBenchmark, SwcAdapter};
+use ash_prelink::prelink::DependencyPreLink;
+use ash_resolve::{CompileConfig, Source, SourcePath, SubCompiler, SymbolTable, mime};
 
 /// Minimal framework stubs (same set as `sibling_resolution`).
 fn stub_symbols() -> SymbolTable {

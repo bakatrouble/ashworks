@@ -8,7 +8,7 @@
 
 use super::fmt_lint_support::run_format_with_stdin as run_format_cli;
 use super::fmt_lint_support::run_lint_with_stdin as run_lint_cli;
-use flex_lint::par_files::{has_duplicate_paths, indexed_parallel, resolve_threads};
+use ash_lint::par_files::{has_duplicate_paths, indexed_parallel, resolve_threads};
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;

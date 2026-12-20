@@ -5,10 +5,10 @@
 use super::core::Resolver;
 use super::symbols::{BindingKind, Diagnostic, ScopeId, ScopeKind, Severity};
 use super::util::position_trailer;
-use asc_parser::ast::{Expr, FunctionDef, Stmt, StmtKind};
-use asc_parser::diag::AscCode;
-use asc_parser::lexer::Span;
-use asc_parser::visit::Visit as _;
+use ash_asc_parser::ast::{Expr, FunctionDef, Stmt, StmtKind};
+use ash_asc_parser::diag::AscCode;
+use ash_asc_parser::lexer::Span;
+use ash_asc_parser::visit::Visit as _;
 
 impl Resolver {
     /// The existing definition binding for `name` in `scope`, when it is
@@ -109,7 +109,7 @@ impl Resolver {
         &mut self,
         file: usize,
         scope: ScopeId,
-        name: flex_ids::Symbol,
+        name: ash_ids::Symbol,
         span: Span,
     ) {
         if self.implicit_globals.contains(&(scope, name)) {
@@ -230,10 +230,10 @@ impl Resolver {
     /// the value (`Return value must be undefined.`, mirroring the
     /// reference caret at the `;`).
     pub(crate) fn check_return_value(&mut self, file: usize, value: &Expr) {
-        let in_void = self
-            .fn_returns
-            .last()
-            .is_some_and(|r| r.as_ref().is_some_and(asc_parser::ast::TypeRef::is_void));
+        let in_void = self.fn_returns.last().is_some_and(|r| {
+            r.as_ref()
+                .is_some_and(ash_asc_parser::ast::TypeRef::is_void)
+        });
         if !in_void {
             return;
         }
@@ -292,7 +292,7 @@ struct ReturnsValue {
     found: bool,
 }
 
-impl<'ast> asc_parser::visit::Visit<'ast> for ReturnsValue {
+impl<'ast> ash_asc_parser::visit::Visit<'ast> for ReturnsValue {
     fn visit_stmt(&mut self, stmt: &'ast Stmt) {
         if self.found {
             return;

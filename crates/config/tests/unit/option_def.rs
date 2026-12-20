@@ -4,10 +4,10 @@
 //! TOML/env/merge interpreters over those rows match the
 //! generated serde/env/merge surfaces.
 
-use flex_config::defs::{Diagnostics, InvocationTokens, OutputFile, TargetPlayer};
-use flex_config::group::FlexConfigGroup;
-use flex_config::option_def::{Arity, Merge, OptionDef, ValueKind};
-use flex_config::option_loader::{ConfigBuffer, Layer, Value, apply_env, load_toml};
+use ash_config::defs::{Diagnostics, InvocationTokens, OutputFile, TargetPlayer};
+use ash_config::group::FlexConfigGroup;
+use ash_config::option_def::{Arity, Merge, OptionDef, ValueKind};
+use ash_config::option_loader::{ConfigBuffer, Layer, Value, apply_env, load_toml};
 
 fn assert_meta_agrees<G: FlexConfigGroup>(group: &str) {
     let metas = G::field_meta();

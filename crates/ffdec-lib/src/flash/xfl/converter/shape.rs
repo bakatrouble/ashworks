@@ -24,7 +24,7 @@
 //! overlapping-edge splits, tiny-loop removal)
 //! are a named residual in the port map.
 
-use flex_xfl::{EdgeSegment, Matrix2d, RawAttrs, ShapeEdge, ShapeInterior};
+use ash_xfl::{EdgeSegment, Matrix2d, RawAttrs, ShapeEdge, ShapeInterior};
 
 use crate::flash::tags::resolved_tag::ResolvedTag;
 use crate::flash::types::fill_style::FillStyle;

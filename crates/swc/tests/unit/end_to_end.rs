@@ -3,7 +3,7 @@
 
 use std::io::{Cursor, Write as _};
 
-use flex_swc::{CATALOG_XML, LIBRARY_SWF, SwcArchive, SwcCache, SwcGroup};
+use ash_swc::{CATALOG_XML, LIBRARY_SWF, SwcArchive, SwcCache, SwcGroup};
 
 use super::support::{SAMPLE, fixture_swf_bytes};
 

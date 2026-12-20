@@ -1,6 +1,6 @@
 //! Adapter-level tests: `processArgs` argv grammar and the
 //! banner/`(fdb)`-prompt EOF path of
-//! [`flex_sdk_cli::fdb::run`].
+//! [`ashworks_compat::fdb::run`].
 
 use std::process::ExitCode;
 
@@ -22,7 +22,7 @@ fn parse_args_covers_process_args_spellings() {
     .map(str::to_string)
     .collect();
     let mut err = String::new();
-    let startup = flex_sdk_cli::fdb::parse_args(&args, &mut err);
+    let startup = ashworks_compat::fdb::parse_args(&args, &mut err);
     assert!(err.is_empty(), "stderr: {err}");
     assert!(startup.unit);
     assert!(startup.fullname);
@@ -36,7 +36,7 @@ fn parse_args_covers_process_args_spellings() {
 #[test]
 fn parse_args_reports_unknown_option_verbatim() {
     let mut err = String::new();
-    let startup = flex_sdk_cli::fdb::parse_args(&["-bogus".to_string()], &mut err);
+    let startup = ashworks_compat::fdb::parse_args(&["-bogus".to_string()], &mut err);
     assert_eq!(err, "Unknown command-line argument: -bogus\n");
     assert_eq!(startup.run_lines, Vec::<String>::new());
 }
@@ -49,11 +49,11 @@ fn run_at_eof_prints_banner_and_prompt_only() {
     let mut input = Vec::<String>::new().into_iter();
     let mut out = String::new();
     let mut err = String::new();
-    let code = flex_sdk_cli::fdb::run(&[], &mut input, &mut out, &mut err);
+    let code = ashworks_compat::fdb::run(&[], &mut input, &mut out, &mut err);
     assert_eq!(code, ExitCode::SUCCESS);
     assert!(err.is_empty(), "stderr: {err}");
     assert!(
-        out.starts_with(flex_fdb::help::BANNER),
+        out.starts_with(ash_fdb::help::BANNER),
         "stdout should start with the banner, got: {out}"
     );
     assert!(out.contains("(fdb) "), "stdout should prompt: {out}");

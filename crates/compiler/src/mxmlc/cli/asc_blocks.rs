@@ -62,7 +62,7 @@ fn strip_stage_head(piece: &str) -> &str {
 /// separator-dot trailer) become imports; anything else drops.
 fn classify_chunk(diag: &str) -> Chunk {
     if diag.starts_with("Call to a possibly undefined method ") {
-        if let Some((head, line, column)) = flex_as3::method_calls::parse_trailer(diag) {
+        if let Some((head, line, column)) = ash_as3::method_calls::parse_trailer(diag) {
             return Chunk::Block { head, line, column };
         }
         return Chunk::Drop;
@@ -70,7 +70,7 @@ fn classify_chunk(diag: &str) -> Chunk {
     // One diagnostic per chunk: an optional ` [at L:C]` trailer plus
     // the backticked path (the trailer only exists for dotted paths —
     // the parser records the separator-dot span).
-    if let Some((head, line, column)) = flex_as3::method_calls::parse_trailer(diag) {
+    if let Some((head, line, column)) = ash_as3::method_calls::parse_trailer(diag) {
         if let Some(path) = import_path(&head) {
             return Chunk::Import {
                 path,
@@ -146,7 +146,7 @@ pub(crate) fn render_asc_diagnostics(
                     file.to_string(),
                     line,
                     column,
-                    flex_as3::method_calls::render_block(
+                    ash_as3::method_calls::render_block(
                         &display_path(file),
                         line,
                         column,
@@ -195,7 +195,7 @@ pub(crate) fn render_asc_diagnostics(
     for import in &imports {
         if let (Some(line), Some(column)) = (import.line, import.column) {
             let excerpt = excerpt_for(import.file, target, text, file_text, line);
-            ordered_blocks.push(flex_as3::method_calls::render_block(
+            ordered_blocks.push(ash_as3::method_calls::render_block(
                 &display_path(import.file),
                 line,
                 column,

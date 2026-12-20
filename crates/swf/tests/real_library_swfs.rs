@@ -1,7 +1,7 @@
 //! Whole-tree deep parse: every `*.swf` payload inside the real binary SDK
 //! `.../apache-flex-sdk-4.16.1-bin/frameworks/**/*.swc` must decompress and
 //! tag-parse via Ruffle `swf` (same full load as
-//! `flex_swc::SwcArchive::verify_library_swf`).
+//! `ash_swc::SwcArchive::verify_library_swf`).
 //!
 //! Run: `cargo test -p ash-swf --test real_library_swfs -- --nocapture`.
 //! Root defaults to the shared locator's install path, overridable

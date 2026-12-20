@@ -16,9 +16,9 @@
 //! `sourcepath_resolve.rs`, and leading-slash `SourcePath.resolve`
 //! there too.
 
-use flex_prelink::mxml_class::derive_mxml_class_in;
-use flex_resolve::resolve::mime_extension;
-use flex_resolve::{CompilationUnit, MultiName, NamespaceManifests, Source, UnitResolveState};
+use ash_prelink::mxml_class::derive_mxml_class_in;
+use ash_resolve::resolve::mime_extension;
+use ash_resolve::{CompilationUnit, MultiName, NamespaceManifests, Source, UnitResolveState};
 
 #[test]
 fn mime_extension_covers_default_table_rows_not_yet_pinned() {
@@ -116,9 +116,9 @@ fn unit_definition_and_dependency_adds_are_idempotent() {
     // (`:104-115`) likewise skips an existing edge via
     // `dependencyExists`.
     let mut unit = CompilationUnit::for_source(&Source::root("CU.as", "text/as"));
-    unit.defs.add_top_level(flex_ids::QName::parse_any("p.A"));
-    unit.defs.add_top_level(flex_ids::QName::parse_any("p.A"));
-    unit.defs.add_top_level(flex_ids::QName::parse_any("p.B"));
+    unit.defs.add_top_level(ash_ids::QName::parse_any("p.A"));
+    unit.defs.add_top_level(ash_ids::QName::parse_any("p.A"));
+    unit.defs.add_top_level(ash_ids::QName::parse_any("p.B"));
     assert_eq!(
         unit.defs
             .definitions()
@@ -126,8 +126,8 @@ fn unit_definition_and_dependency_adds_are_idempotent() {
             .collect::<Vec<_>>(),
         vec!["p.A".to_string(), "p.B".to_string()]
     );
-    unit.deps.add(flex_ids::QName::parse_any("p.B"));
-    unit.deps.add(flex_ids::QName::parse_any("p.B"));
+    unit.deps.add(ash_ids::QName::parse_any("p.B"));
+    unit.deps.add(ash_ids::QName::parse_any("p.B"));
     assert_eq!(
         unit.deps.names().map(|q| q.to_string()).collect::<Vec<_>>(),
         vec!["p.B".to_string()]
@@ -141,8 +141,8 @@ fn resolve_state_sets_dedup_and_skip_history_promotions() {
     // MultiName is a no-op, and a name its history already promoted
     // is skipped (`As3Compiler.transferDependencies:1201-1204`).
     let multi = MultiName::new(
-        vec![flex_ids::Symbol::intern("probe")],
-        flex_ids::Symbol::intern("DeepProbe"),
+        vec![ash_ids::Symbol::intern("probe")],
+        ash_ids::Symbol::intern("DeepProbe"),
     );
     let mut state = UnitResolveState::default();
     state.add_type(multi.clone());
@@ -150,7 +150,7 @@ fn resolve_state_sets_dedup_and_skip_history_promotions() {
     assert_eq!(state.types, vec![multi.clone()]);
     state
         .type_history
-        .push((multi.clone(), flex_ids::QName::parse_any("probe.DeepProbe")));
+        .push((multi.clone(), ash_ids::QName::parse_any("probe.DeepProbe")));
     state.add_type(multi.clone());
     assert_eq!(state.types.len(), 1, "promoted name stays out of the set");
     state.add_expression(multi.clone());

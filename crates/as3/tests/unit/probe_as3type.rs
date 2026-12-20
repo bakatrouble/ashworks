@@ -11,11 +11,11 @@
 //! parameters, short-name info keys, unresolvable-interface punts)
 //! are recorded in , not asserted.
 
-use flex_as3::ast::{Member, Program, Visibility};
-use flex_as3::binding::first_pass as bindable_first_pass;
-use flex_as3::host_component::HostComponentExtension;
-use flex_as3::lowering::{build_class_infos, lower_typed};
-use flex_as3::passes::{Extension, Level};
+use ash_as3::ast::{Member, Program, Visibility};
+use ash_as3::binding::first_pass as bindable_first_pass;
+use ash_as3::host_component::HostComponentExtension;
+use ash_as3::lowering::{build_class_infos, lower_typed};
+use ash_as3::passes::{Extension, Level};
 
 const SRC: &str = r#"package probe {
   [Bindable]
@@ -33,7 +33,7 @@ const SRC: &str = r#"package probe {
 }"#;
 
 fn lowered() -> Program {
-    let program = asc_parser::parser::parse(SRC).expect("fixture parses");
+    let program = ash_asc_parser::parser::parse(SRC).expect("fixture parses");
     lower_typed(&program, SRC)
 }
 

@@ -5,7 +5,7 @@
 //! Used by both the delete compactor (per-operand `setOperand` parity) and
 //! the merge engine (per-instruction `setOperands` parity).
 use crate::cast;
-use abc_core::operands::{self, PoolDomain, Width, is_branch};
+use ash_abc_core::operands::{self, PoolDomain, Width, is_branch};
 use swf::avm2::types::Exception;
 
 #[must_use]
@@ -35,7 +35,7 @@ pub struct CodeModel {
 /// only a truncated final instruction leaves a tail.
 #[must_use]
 pub fn decode(code: &[u8], minor: u16) -> CodeModel {
-    let mut le = abc_core::Reader::new(code);
+    let mut le = ash_abc_core::Reader::new(code);
     let mut insns = Vec::new();
     while le.remaining() > 0 {
         let start = le.pos();
@@ -150,7 +150,7 @@ pub fn insn_width(ins: &CodeIns) -> usize {
             Width::U8 | Width::S8 => 1,
             // S16 is U30 on the wire (FFDec OPT_S16 parity).
             Width::S24 => 3,
-            Width::U30 | Width::S16 | Width::Cases => abc_core::Reader::u30_len(o.value),
+            Width::U30 | Width::S16 | Width::Cases => ash_abc_core::Reader::u30_len(o.value),
         })
         .sum::<usize>()
 }
@@ -185,7 +185,7 @@ pub fn apply_delta(model: &mut CodeModel, exc: &mut [Exception], a: i64, delta: 
                 t,
                 i64::from(cast::wrap_i32(ins.ops[0].value)),
             ));
-        } else if ins.op == abc_core::op::OP_LOOKUPSWITCH {
+        } else if ins.op == ash_abc_core::op::OP_LOOKUPSWITCH {
             // lookupswitch: operands[0] = default, [1] = count, [2..] = cases.
             let t = ins.addr + i64::from(cast::wrap_i32(ins.ops[0].value));
             ins.ops[0].value = cast::trunc_u32(upd(
@@ -259,7 +259,7 @@ pub fn remap_ops(
 
 #[must_use]
 pub fn encode_model(model: &CodeModel) -> Vec<u8> {
-    let mut w = abc_core::Writer::new();
+    let mut w = ash_abc_core::Writer::new();
     {
         for ins in &model.insns {
             w.write_u8(ins.op);

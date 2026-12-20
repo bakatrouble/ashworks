@@ -17,7 +17,7 @@ use crate::lexer::Lexer;
 use crate::resolver::resolve_hir;
 use crate::sources::SourceSet;
 use crate::span::Span;
-use flex_source::SourceProvider;
+use ash_source::SourceProvider;
 use indexmap::IndexSet;
 
 #[expect(

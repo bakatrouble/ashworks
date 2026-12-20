@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
-use flex_resolve::{SwcLibpath, SymbolTable};
+use ash_resolve::{SwcLibpath, SymbolTable};
 
 fn catalog(def: &str) -> String {
     format!(
@@ -53,7 +53,7 @@ fn project(
     usize,
     Vec<String>,
     Option<String>,
-    HashMap<flex_ids::QName, flex_ids::Symbol>,
+    HashMap<ash_ids::QName, ash_ids::Symbol>,
 ) {
     (
         libpath.swc_count(),

@@ -35,7 +35,7 @@
 //! outside this module (see `FxgTextWrapper` consumers).
 
 use super::textgen::generate_rich_text_body;
-use genco_as3::{
+use genco_lang_as3::{
     CallItem, ClassItem, CommentItem, ExpressionStatementItem, FormatOptions, FunctionItem,
     NewItem, PackageItem, Parameter, SequenceItem, Tokens, UseNamespaceItem, VariableItem,
 };

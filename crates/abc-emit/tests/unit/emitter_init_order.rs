@@ -79,8 +79,8 @@ fn cinit_emits_static_inits_before_bare_blocks() {
          private static function traceStatic():int { trace(\"static\"); return 1; }\n\
          }\n\
          }\n";
-    let prog = asc_parser::parser::parse(src).expect("fixture must parse");
-    let mut em = abc_emit::Emitter::new();
+    let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
+    let mut em = ash_abc_emit::Emitter::new();
     em.set_debug(true);
     em.set_omit_trace(false);
     em.emit_program(&prog).expect("fixture must emit");

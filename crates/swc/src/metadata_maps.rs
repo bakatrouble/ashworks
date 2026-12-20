@@ -1,7 +1,7 @@
 //! Class-level metadata maps harvested from compiled SWC
 //! libraries: script-trait metadata values and presence by
 //! dotted class name. Since these project from the
-//! shared [`abc_core::catalog::ClassCatalog`] script-metadata
+//! shared [`ash_abc_core::catalog::ClassCatalog`] script-metadata
 //! record (one decompress/parse/decode per image).
 
 use std::collections::{HashMap, HashSet};
@@ -42,7 +42,7 @@ pub fn class_metadata_map_from_library_swf(
 }
 
 pub(crate) fn class_metadata_map_from_catalog(
-    catalog: &abc_core::catalog::ClassCatalog,
+    catalog: &ash_abc_core::catalog::ClassCatalog,
     metadata_name: &str,
     key: Option<&str>,
 ) -> HashMap<String, String> {
@@ -72,7 +72,7 @@ pub fn class_metadata_presence_from_library_swf(
 }
 
 pub(crate) fn class_metadata_presence_from_catalog(
-    catalog: &abc_core::catalog::ClassCatalog,
+    catalog: &ash_abc_core::catalog::ClassCatalog,
     metadata_name: &str,
 ) -> HashSet<String> {
     let mut classes = HashSet::new();
@@ -118,7 +118,7 @@ pub fn class_metadata_all_from_library_swf(swf_bytes: &[u8]) -> SwcClassMetadata
 }
 
 pub(crate) fn class_metadata_all_from_catalog(
-    catalog: &abc_core::catalog::ClassCatalog,
+    catalog: &ash_abc_core::catalog::ClassCatalog,
 ) -> SwcClassMetadata {
     let mut out = SwcClassMetadata::default();
     for (class, name, items) in catalog.script_metadata() {

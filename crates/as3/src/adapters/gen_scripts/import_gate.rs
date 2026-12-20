@@ -11,7 +11,7 @@
 /// or player package absent either. Only a catalog seeded from the
 /// actual globals SWCs (production staging) proves absence.
 pub(crate) fn provable_families(
-    symbols: &flex_resolve::SymbolTable,
+    symbols: &ash_resolve::SymbolTable,
 ) -> std::collections::HashSet<String> {
     let mut families = std::collections::HashSet::new();
     for (qname, source) in symbols.definitions() {

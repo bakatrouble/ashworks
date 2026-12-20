@@ -21,12 +21,12 @@ impl Codegen<'_> {
     /// binding execution.
     pub(crate) fn emit_id_wiring(
         &mut self,
-        lines: &mut Vec<genco_as3::Tokens>,
+        lines: &mut Vec<genco_lang_as3::Tokens>,
         class: &str,
         info: Option<&ComponentInfo>,
         member: Option<&str>,
         chain: &[LayerInfo],
-        pre_member: &[genco_as3::Tokens],
+        pre_member: &[genco_lang_as3::Tokens],
     ) -> Result<(), GenError> {
         let layer_parent_id = self.ensure_layers(chain)?;
         let is_layer_self = class == "mx.core.DesignLayer";

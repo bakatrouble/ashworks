@@ -1,8 +1,8 @@
-//! Test fixtures moved from `flex_as3::style` (`#[cfg(test)] pub mod fixtures`).
+//! Test fixtures moved from `ash_as3::style` (`#[cfg(test)] pub mod fixtures`).
 //!
 //! Hand-built ASTs standing in for parsed AS3; public-API only.
 
-use flex_as3::ast::*;
+use ash_as3::ast::*;
 
 fn class(name: &str, meta: Vec<Metadata>, members: Vec<Member>) -> ClassDef {
     ClassDef {

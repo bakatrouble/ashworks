@@ -3,15 +3,15 @@
 //! 400-line layout gate; shared helpers live there).
 
 use super::instr_ir::{expr, manifest_dir, old_body};
-use abc_emit::instr_ir::{encode, lower_leaf};
-use asc_parser::ast as A;
+use ash_abc_emit::instr_ir::{encode, lower_leaf};
+use ash_asc_parser::ast as A;
 use std::path::PathBuf;
 
 struct Collector<'ast> {
     hits: Vec<&'ast A::Expr>,
 }
 
-impl<'ast> asc_parser::visit::Visit<'ast> for Collector<'ast> {
+impl<'ast> ash_asc_parser::visit::Visit<'ast> for Collector<'ast> {
     fn visit_expr(&mut self, node: &'ast A::Expr) {
         if matches!(
             node.kind,
@@ -23,7 +23,7 @@ impl<'ast> asc_parser::visit::Visit<'ast> for Collector<'ast> {
         ) {
             self.hits.push(node);
         }
-        asc_parser::visit::walk_expr(self, node);
+        ash_asc_parser::visit::walk_expr(self, node);
     }
 }
 
@@ -31,7 +31,7 @@ struct Finder {
     kind: Option<A::ExprKind>,
 }
 
-impl asc_parser::visit::Visit<'_> for Finder {
+impl ash_asc_parser::visit::Visit<'_> for Finder {
     fn visit_expr(&mut self, node: &A::Expr) {
         if self.kind.is_none()
             && matches!(
@@ -46,7 +46,7 @@ impl asc_parser::visit::Visit<'_> for Finder {
             self.kind = Some(node.kind.clone());
             return;
         }
-        asc_parser::visit::walk_expr(self, node);
+        ash_asc_parser::visit::walk_expr(self, node);
     }
 }
 
@@ -74,7 +74,7 @@ fn collect_as_files(dir: &std::path::Path, out: &mut Vec<PathBuf>) {
 /// fabricated cases") beyond the authored ladder-edge table.
 #[test]
 fn dual_run_fabricated_corpus_leaves() {
-    use asc_parser::visit::Visit;
+    use ash_asc_parser::visit::Visit;
     use std::collections::BTreeSet;
 
     let root = manifest_dir()
@@ -96,7 +96,7 @@ fn dual_run_fabricated_corpus_leaves() {
         let Ok(text) = std::fs::read_to_string(file) else {
             continue;
         };
-        let Ok(prog) = asc_parser::parser::parse(&text) else {
+        let Ok(prog) = ash_asc_parser::parser::parse(&text) else {
             continue;
         };
         let mut col = Collector { hits: Vec::new() };
@@ -139,11 +139,11 @@ fn dual_run_fabricated_corpus_leaves() {
 
 /// Parse `return <snippet>;` and return the leaf kind of its value.
 fn parse_leaf_kind_snippet(snippet: &str) -> Option<A::ExprKind> {
-    use asc_parser::visit::Visit;
+    use ash_asc_parser::visit::Visit;
     let src = format!(
         "package {{ public class Main {{ public function f():* {{ return {snippet}; }} }} }}"
     );
-    let prog = asc_parser::parser::parse(&src).ok()?;
+    let prog = ash_asc_parser::parser::parse(&src).ok()?;
     let mut f = Finder { kind: None };
     f.visit_program(&prog);
     f.kind

@@ -1,6 +1,6 @@
 //! Slice 2 end-to-end tests: `--target <name>` selection and
 //! library-kind routing through compc, through the public
-//! [`flex_compiler::mxmlc::cli::run`] (helpers shared with `project_toml_run`).
+//! [`ash_compiler::mxmlc::cli::run`] (helpers shared with `project_toml_run`).
 
 use std::path::{Path, PathBuf};
 

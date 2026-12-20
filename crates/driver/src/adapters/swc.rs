@@ -68,7 +68,7 @@ impl SubCompiler for SwcAdapter {
         let bytes = load_bytes(source).map_err(|message| fail(source, Stage::Parse1, message))?;
         unit.generated.set_bytes(bytes);
         unit.defs
-            .add_top_level(flex_ids::QName::parse_any(&file_stem(&source.name)));
+            .add_top_level(ash_ids::QName::parse_any(&file_stem(&source.name)));
         Ok(())
     }
 
@@ -83,7 +83,7 @@ impl SubCompiler for SwcAdapter {
         items: &mut [(&Source, &mut CompilationUnit)],
         symbols: &crate::SymbolTable,
         jobs: usize,
-    ) -> Option<Vec<flex_resolve::api::Parse1Prepared>> {
+    ) -> Option<Vec<ash_resolve::api::Parse1Prepared>> {
         Some(self.two_phase_parse1_prepare(items, symbols, jobs))
     }
 
@@ -131,7 +131,7 @@ impl SubCompiler for SwcAdapter {
         source: &Source,
         unit: &CompilationUnit,
         _symbols: &crate::SymbolTable,
-    ) -> Result<flex_resolve::prepared::PreparedGenerate, CompileError> {
+    ) -> Result<ash_resolve::prepared::PreparedGenerate, CompileError> {
         let payload = if unit.generated.has_bytes() {
             None
         } else {
@@ -139,7 +139,7 @@ impl SubCompiler for SwcAdapter {
                 load_bytes(source).map_err(|message| fail(source, Stage::Generate, message))?,
             ))
         };
-        Ok(flex_resolve::prepared::PreparedGenerate::payload_only(
+        Ok(ash_resolve::prepared::PreparedGenerate::payload_only(
             payload,
         ))
     }
@@ -149,8 +149,8 @@ impl SubCompiler for SwcAdapter {
         items: &[(&Source, &CompilationUnit)],
         symbols: &crate::SymbolTable,
         jobs: usize,
-    ) -> Option<Vec<Result<flex_resolve::prepared::PreparedGenerate, CompileError>>> {
-        Some(flex_resolve::pool::rayon_batch(items, jobs, |item| {
+    ) -> Option<Vec<Result<ash_resolve::prepared::PreparedGenerate, CompileError>>> {
+        Some(ash_resolve::pool::rayon_batch(items, jobs, |item| {
             self.generate_prepare_one(item.0, item.1, symbols)
         }))
     }
@@ -159,7 +159,7 @@ impl SubCompiler for SwcAdapter {
         &self,
         _source: &Source,
         unit: &mut CompilationUnit,
-        prepared: &flex_resolve::prepared::PreparedGenerate,
+        prepared: &ash_resolve::prepared::PreparedGenerate,
         _symbols: &crate::SymbolTable,
     ) -> Result<(), CompileError> {
         if let Some(bytes) = prepared.payload() {
@@ -171,11 +171,11 @@ impl SubCompiler for SwcAdapter {
     fn generate_emit_batch(
         &self,
         items: &mut [(&Source, &mut CompilationUnit)],
-        prepared: &mut [Option<flex_resolve::prepared::PreparedGenerate>],
+        prepared: &mut [Option<ash_resolve::prepared::PreparedGenerate>],
         symbols: &crate::SymbolTable,
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
-        Some(flex_resolve::pool::rayon_batch_zip_mut(
+        Some(ash_resolve::pool::rayon_batch_zip_mut(
             items,
             prepared,
             jobs,
@@ -194,7 +194,7 @@ impl SubCompiler for SwcAdapter {
         &self,
         _source: &Source,
         unit: &mut CompilationUnit,
-        prepared: flex_resolve::prepared::PreparedGenerate,
+        prepared: ash_resolve::prepared::PreparedGenerate,
         _symbols: &crate::SymbolTable,
     ) -> Result<(), CompileError> {
         if let Some(bytes) = prepared.payload() {
@@ -208,7 +208,7 @@ impl SubCompiler for SwcAdapter {
         items: &mut [(&Source, &mut CompilationUnit)],
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
-        Some(flex_resolve::pool::rayon_batch_mut(items, jobs, |item| {
+        Some(ash_resolve::pool::rayon_batch_mut(items, jobs, |item| {
             self.postprocess(item.0, item.1)
         }))
     }

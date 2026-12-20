@@ -7,7 +7,7 @@
 
 use std::collections::{BTreeMap, HashSet};
 
-use flex_xfl::{Frame as XflFrame, MorphHint, RawAttrs};
+use ash_xfl::{Frame as XflFrame, MorphHint, RawAttrs};
 
 use super::classic_tween_detector::TweenRange;
 use super::morph_shape_tween::{Curve, MorphSample, sample_element};

@@ -3,8 +3,8 @@
 use super::import_use::ImportUse;
 use super::super_context::{FnCtx, SuperPos};
 use super::symbols::{Binding, BindingKind, Diagnostic, PackageSymbols, Scope, ScopeId, ScopeKind};
-use asc_parser::NodeId;
-use asc_parser::{
+use ash_asc_parser::NodeId;
+use ash_asc_parser::{
     Symbol,
     ast::{QNameRef, TypeRef},
     lexer::Span,
@@ -245,7 +245,7 @@ pub struct Resolver {
     /// Retained programs for finish-time expression walks (binary
     /// operand coercions mirror `ConstantEvaluator` analyze passes,
     /// which run over the finished tree).
-    pub(crate) programs: Vec<asc_parser::ast::Program>,
+    pub(crate) programs: Vec<ash_asc_parser::ast::Program>,
     /// Class-level `var`/`const` definitions for the inherited-conflict
     /// check (`FlowAnalyzer.java:3324-3448`).
     pub(crate) class_vars: Vec<super::inherit_provider::ClassVarRec>,
@@ -322,7 +322,7 @@ impl Resolver {
                 Binding {
                     kind: BindingKind::Builtin,
                     span: Span::default(),
-                    node: asc_parser::ast::UNNUMBERED_NODE,
+                    node: ash_asc_parser::ast::UNNUMBERED_NODE,
                 },
             );
         }

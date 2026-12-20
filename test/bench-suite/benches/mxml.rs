@@ -10,24 +10,24 @@ use std::hint::black_box;
 
 use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
 
-fn test_opts(class: &str) -> flex_mxml::GenOptions {
-    flex_mxml::GenOptions::new("", class)
+fn test_opts(class: &str) -> ash_mxml::GenOptions {
+    ash_mxml::GenOptions::new("", class)
 }
 
 fn bench_mxml(c: &mut Criterion) {
     let mut group = c.benchmark_group("mxml");
     let opts = test_opts("BenchApp");
-    let doc = flex_mxml::parse(bench_suite::MXML_MEDIUM).expect("fixture must parse");
+    let doc = ash_mxml::parse(bench_suite::MXML_MEDIUM).expect("fixture must parse");
 
     group.bench_function(BenchmarkId::new("parse", "medium"), |b| {
-        b.iter(|| black_box(flex_mxml::parse(black_box(bench_suite::MXML_MEDIUM))));
+        b.iter(|| black_box(ash_mxml::parse(black_box(bench_suite::MXML_MEDIUM))));
     });
     group.bench_function(BenchmarkId::new("generate", "medium"), |b| {
-        b.iter(|| black_box(flex_mxml::generate(black_box(&doc), &opts)));
+        b.iter(|| black_box(ash_mxml::generate(black_box(&doc), &opts)));
     });
     group.bench_function(BenchmarkId::new("parse_and_generate", "medium"), |b| {
         b.iter(|| {
-            black_box(flex_mxml::parse_and_generate(
+            black_box(ash_mxml::parse_and_generate(
                 black_box(bench_suite::MXML_MEDIUM),
                 &opts,
             ))
@@ -41,19 +41,19 @@ fn bench_mxml(c: &mut Criterion) {
         bench_suite::sdk_src("frameworks/tests/basicTests/spark/views/HelloWorld.mxml");
     if let Ok(src) = std::fs::read_to_string(&hello_path) {
         let file_opts = test_opts("HelloWorld");
-        if flex_mxml::parse_and_generate(&src, &file_opts).is_ok() {
+        if ash_mxml::parse_and_generate(&src, &file_opts).is_ok() {
             group.bench_with_input(
                 BenchmarkId::new("parse", "file_hello_world"),
                 &src,
                 |b, s| {
-                    b.iter(|| black_box(flex_mxml::parse(black_box(s))));
+                    b.iter(|| black_box(ash_mxml::parse(black_box(s))));
                 },
             );
             group.bench_with_input(
                 BenchmarkId::new("parse_and_generate", "file_hello_world"),
                 &src,
                 |b, s| {
-                    b.iter(|| black_box(flex_mxml::parse_and_generate(black_box(s), &file_opts)));
+                    b.iter(|| black_box(ash_mxml::parse_and_generate(black_box(s), &file_opts)));
                 },
             );
         }

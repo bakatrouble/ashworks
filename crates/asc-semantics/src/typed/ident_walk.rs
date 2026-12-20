@@ -2,9 +2,9 @@
 //! (fact shape in `ident_uses`, statement/expression
 //! walks in `ident_walk_stmt`/`ident_walk_expr`).
 
-use asc_parser::NodeId;
-use asc_parser::ast as A;
-use asc_parser::visit::Visit;
+use ash_asc_parser::NodeId;
+use ash_asc_parser::ast as A;
+use ash_asc_parser::visit::Visit;
 use std::collections::{HashMap, HashSet};
 
 use crate::typed::ident_uses::{IdentSite, IdentUse};
@@ -169,10 +169,10 @@ impl<'ast> Visit<'ast> for ActScan {
             A::StmtKind::Function(f) => self.scan_function(f),
             A::StmtKind::With { .. } | A::StmtKind::Try { .. } => {
                 self.with_try = true;
-                asc_parser::visit::walk_stmt(self, s);
+                ash_asc_parser::visit::walk_stmt(self, s);
             }
             A::StmtKind::Class(_) | A::StmtKind::Interface(_) => {}
-            _ => asc_parser::visit::walk_stmt(self, s),
+            _ => ash_asc_parser::visit::walk_stmt(self, s),
         }
     }
 
@@ -188,13 +188,13 @@ impl<'ast> Visit<'ast> for ActScan {
                 self.visit_expr(base);
                 if matches!(selector.kind, A::SelectorKind::Filter(_)) {
                     self.depth += 1;
-                    asc_parser::visit::walk_expr(self, e);
+                    ash_asc_parser::visit::walk_expr(self, e);
                     self.depth -= 1;
                 } else {
-                    asc_parser::visit::walk_expr(self, e);
+                    ash_asc_parser::visit::walk_expr(self, e);
                 }
             }
-            _ => asc_parser::visit::walk_expr(self, e),
+            _ => ash_asc_parser::visit::walk_expr(self, e),
         }
     }
 }

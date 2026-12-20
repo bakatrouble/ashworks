@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use flex_swc::{
+use ash_swc::{
     CatalogComponent, CatalogFile, CatalogInput, CatalogScript, SwcArchive,
     assemble_archive_with_payloads, compute_sha256_hex, library_swf_with_payloads, render,
 };
@@ -23,7 +23,7 @@ use crate::compc::roots::Roots;
 /// call-site stability.
 pub(crate) fn file_modtime(path: &Path) -> i64 {
     let _ = path;
-    flex_swc::write::dostime::repro_epoch_millis()
+    ash_swc::write::dostime::repro_epoch_millis()
 }
 
 /// Stamp for generated (in-memory) sources: the reproducible epoch
@@ -31,7 +31,7 @@ pub(crate) fn file_modtime(path: &Path) -> i64 {
 /// generation instant (`io/TextFile.java:30-33` via
 /// `CompcPreLink.java:396-401`); that made every compc run differ.
 pub(crate) fn generated_modtime() -> i64 {
-    flex_swc::write::dostime::repro_epoch_millis()
+    ash_swc::write::dostime::repro_epoch_millis()
 }
 
 pub(super) fn external_def_count(flexlib: &str, player: &str) -> usize {

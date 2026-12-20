@@ -35,7 +35,7 @@
 //!
 //! Missing `options` entirely yields formatter defaults.
 
-use flex_format::{FormatOptions, format_source};
+use ash_format::{FormatOptions, format_source};
 use serde_json::{Value, json};
 
 use crate::documents::{DocumentKind, DocumentStore, parse_position, text_document_uri};

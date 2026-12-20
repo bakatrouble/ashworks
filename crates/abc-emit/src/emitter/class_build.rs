@@ -7,10 +7,10 @@ use super::scan::scan_body_flags;
 use super::{
     METHOD_NEED_ACTIVATION, METHOD_NEED_ARGUMENTS, METHOD_NEED_REST, METHOD_SET_DXNS, Result,
 };
-use abc_core::op::{
+use ash_abc_core::op::{
     OP_CONSTRUCTSUPER, OP_FINDPROPERTY, OP_INITPROPERTY, OP_RETURNVOID, OP_SETPROPERTY,
 };
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 impl super::Emitter<'_> {
     /// Build the class `cinit`: nested first, then static inits/statements.
@@ -238,7 +238,7 @@ impl super::Emitter<'_> {
                 fr.next_local += 1;
                 if !needs_act {
                     fr.locals.insert(
-                        asc_parser::Symbol::intern("arguments"),
+                        ash_asc_parser::Symbol::intern("arguments"),
                         f.sig.params.len() as u32 + 1,
                     );
                 }
@@ -258,7 +258,7 @@ impl super::Emitter<'_> {
                     let this_name = format!("{name}$0");
                     self.dbg_this_slot(&mut fr, &this_name);
                 }
-                let declared_set: std::collections::HashSet<asc_parser::Symbol> =
+                let declared_set: std::collections::HashSet<ash_asc_parser::Symbol> =
                     declared.iter().map(|(n, _, _)| *n).collect();
                 let defaults_needed =
                     super::activation::act_defaults_needed(&body, &declared_set, &f.sig.params);

@@ -1,6 +1,6 @@
 //! Reference-shaped syntax diagnostics (Java `Parser`/`Scanner` wordings).
 
-use asc_parser::parser::{parse, parse_script_body};
+use ash_asc_parser::parser::{parse, parse_script_body};
 
 fn message(src: &str) -> (u32, u32, String) {
     let err = parse(src).unwrap_err();
@@ -31,8 +31,10 @@ fn script_body_parses_as_class_fragment() {
         .statements
         .iter()
         .filter_map(|stmt| match &stmt.kind {
-            asc_parser::ast::StmtKind::Var(var) => var.bindings.first().map(|b| b.name.to_string()),
-            asc_parser::ast::StmtKind::Function(func) => func.name.map(|name| name.to_string()),
+            ash_asc_parser::ast::StmtKind::Var(var) => {
+                var.bindings.first().map(|b| b.name.to_string())
+            }
+            ash_asc_parser::ast::StmtKind::Function(func) => func.name.map(|name| name.to_string()),
             _ => None,
         })
         .collect();

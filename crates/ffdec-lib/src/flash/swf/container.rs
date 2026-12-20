@@ -255,7 +255,7 @@ impl Swf {
     /// ABCs of the top-level `ABCContainerTag`s
     /// (Java `getAbcList`).
     #[must_use]
-    pub fn abc_list(&self) -> Vec<Rc<abc_core::structured::Abc>> {
+    pub fn abc_list(&self) -> Vec<Rc<ash_abc_core::structured::Abc>> {
         let mut result = Vec::new();
         for tag in &self.tags {
             let abc = match tag {

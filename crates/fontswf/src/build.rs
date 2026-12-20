@@ -6,9 +6,9 @@
 //! only, `FontBuilder.java:342-349`) → `ExportAssets[(1, alias)]`
 //! → `ShowFrame`. Header follows the `flex-swf` test-header
 //! convention (SWF 10, 550×400, 24fps, zlib) and emission goes
-//! through `flex_swf::write::write_swf_java`.
+//! through `ash_swf::write::write_swf_java`.
 
-use flex_media::font::{
+use ash_media::font::{
     FontOptions, parse_unicode_ranges, to_swf_font, transcode_font, ttc_face_count,
 };
 
@@ -185,7 +185,7 @@ pub fn build_font_swf(bytes: &[u8], args: &Args) -> Result<BuiltFontSwf, String>
     tags.push(swf::Tag::ShowFrame);
 
     let mut out = Vec::new();
-    flex_swf::write::write_swf_java(&header(), &tags, &mut out)
+    ash_swf::write::write_swf_java(&header(), &tags, &mut out)
         .map_err(|e| format!("writing SWF: {e}"))?;
     Ok(BuiltFontSwf {
         bytes: out,

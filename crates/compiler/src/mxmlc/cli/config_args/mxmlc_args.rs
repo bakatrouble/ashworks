@@ -2,7 +2,7 @@
 //! `mxmlc`, its consumer): the config groups flattened
 //! into one clap `Parser` (plus the file-spec positional);
 //! slice 3a splits the shared groups (tokens/output-core/
-//! diagnostics) into `flex_config::defs`, consumed here. It
+//! diagnostics) into `ash_config::defs`, consumed here. It
 //! mirrors the former hand-written `Args` field-for-field
 //! (including separate dotted/prefix-less spellings) so parse
 //! behavior is unchanged; the `*_value` resolved accessors on the
@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 /// `mxmlc` command-line surface (unified definition).
 /// Help names, usage and disabled built-ins mirror `mxmlc`'s `Args`;
 /// single-dash Java spellings are accepted via
-/// [`flex_config::normalize::normalize_java_flags`] in [`parse_compat`].
+/// [`ash_config::normalize::normalize_java_flags`] in [`parse_compat`].
 #[derive(Debug, Default, Clone, PartialEq, Eq, Parser, Serialize, Deserialize)]
 #[command(
     name = "mxmlc",
@@ -32,30 +32,30 @@ pub struct MxmlcArgs {
     #[serde(flatten)]
     pub invocation: super::invocation::Invocation,
 
-    /// Shared flexlib/configname tokens (`flex_config::defs`).
+    /// Shared flexlib/configname tokens (`ash_config::defs`).
     #[command(flatten)]
     #[serde(flatten)]
-    pub tokens: flex_config::defs::InvocationTokens,
+    pub tokens: ash_config::defs::InvocationTokens,
 
-    /// Shared output-file flag (`flex_config::defs`).
+    /// Shared output-file flag (`ash_config::defs`).
     #[command(flatten)]
     #[serde(flatten)]
-    pub output: flex_config::defs::OutputFile,
+    pub output: ash_config::defs::OutputFile,
 
-    /// Shared target-player flag (`flex_config::defs`).
+    /// Shared target-player flag (`ash_config::defs`).
     #[command(flatten)]
     #[serde(flatten)]
-    pub target_player: flex_config::defs::TargetPlayer,
+    pub target_player: ash_config::defs::TargetPlayer,
 
     /// `mxmlc`-only output flags (swf-version/dump-config/target).
     #[command(flatten)]
     #[serde(flatten)]
     pub output_extras: super::output::OutputExtras,
 
-    /// Shared structured-diagnostics flags (`flex_config::defs`).
+    /// Shared structured-diagnostics flags (`ash_config::defs`).
     #[command(flatten)]
     #[serde(flatten)]
-    pub diagnostics: flex_config::defs::Diagnostics,
+    pub diagnostics: ash_config::defs::Diagnostics,
 
     /// Port-only check mode and diagnostics-output file.
     #[command(flatten)]
@@ -101,7 +101,7 @@ pub struct MxmlcArgs {
 impl MxmlcArgs {
     /// The compat clap `Command` generated from this definition
     /// (single-dash Java longs are fed through
-    /// [`flex_config::normalize::normalize_java_flags`] before parsing; see
+    /// [`ash_config::normalize::normalize_java_flags`] before parsing; see
     /// [`parse_compat`]).
     #[must_use]
     pub fn compat_command() -> clap::Command {
@@ -113,10 +113,10 @@ impl MxmlcArgs {
     /// `-load-config+=` append detection mirrors the `mxmlc`
     /// driver probe. The `AmbiguousParse` list-var check is the
     /// caller's pre-parse step, as in `mxmlc` (see
-    /// [`flex_config::normalize::ambiguous_list_var`]).
+    /// [`ash_config::normalize::ambiguous_list_var`]).
     pub fn parse_compat(raw: &[String]) -> Result<Self, clap::Error> {
         let append = raw.iter().any(|a| a.contains("load-config+="));
-        let normalized = flex_config::normalize::normalize_java_flags(raw);
+        let normalized = ash_config::normalize::normalize_java_flags(raw);
         Self::try_parse_from(std::iter::once("mxmlc".to_string()).chain(normalized)).map(
             |mut parsed| {
                 parsed.invocation.load_config_append = append;

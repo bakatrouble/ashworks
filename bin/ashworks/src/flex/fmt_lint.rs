@@ -1,7 +1,7 @@
 //! `ashworks fmt` / `ashworks lint` delegation: the
 //! clap subcommands in [`super::args`] translate to the
-//! argv-free library runners (`flex_format::format_run` /
-//! `flex_lint::lint_run`) with the former standalone
+//! argv-free library runners (`ash_format::format_run` /
+//! `ash_lint::lint_run`) with the former standalone
 //! `asformat`/`aslint` flag surface unchanged, so help
 //! text, config layering, per-file output ordering and
 //! exit codes are single-sourced in the libraries. The
@@ -26,7 +26,7 @@ use super::kit_bridge::FmtWriter;
 
 /// `ashworks fmt` arguments: the former `asformat` flag
 /// surface verbatim, translated to
-/// `flex_format::format_run::FormatRunParams` by
+/// `ash_format::format_run::FormatRunParams` by
 /// [`run_fmt`]. Compilation is never involved; the
 /// project layer never applies. (Defined here since
 /// freed `args.rs`'s line budget for the tool subcommands;
@@ -85,7 +85,7 @@ pub struct FmtArgs {
 
 /// `ashworks lint` arguments: the former `aslint` flag
 /// surface verbatim, translated
-/// to `flex_lint::lint_run::LintRunParams` by [`run_lint`].
+/// to `ash_lint::lint_run::LintRunParams` by [`run_lint`].
 /// Compilation is never involved; the project layer never
 /// applies. (Defined here since; `args::LintArgs`
 /// re-exports this type.)
@@ -136,8 +136,8 @@ pub struct LintArgs {
 
 /// `ashworks fmt` arguments to library parameters (the
 /// former standalone adapter's conversion, verbatim).
-fn fmt_params(args: &FmtArgs) -> flex_format::format_run::FormatRunParams {
-    flex_format::format_run::FormatRunParams {
+fn fmt_params(args: &FmtArgs) -> ash_format::format_run::FormatRunParams {
+    ash_format::format_run::FormatRunParams {
         write_files: args.write_files,
         list_files: args.list_files,
         check: args.check,
@@ -164,7 +164,7 @@ pub fn run_fmt_with_stdin_in_dir(
     config_dir: &Path,
 ) -> ExitCode {
     let params = fmt_params(args);
-    flex_format::format_run::run_with_stdin_in_dir(&params, stdin, stdout, stderr, config_dir)
+    ash_format::format_run::run_with_stdin_in_dir(&params, stdin, stdout, stderr, config_dir)
 }
 
 /// Run `ashworks fmt`: delegate to the `flex-format` library
@@ -200,7 +200,7 @@ pub fn run_lint_with_stdin_in_dir(
     config_dir: &Path,
 ) -> ExitCode {
     let params = lint_params(args);
-    flex_lint::lint_run::run_with_stdin_in_dir(&params, stdin, stdout, stderr, config_dir)
+    ash_lint::lint_run::run_with_stdin_in_dir(&params, stdin, stdout, stderr, config_dir)
 }
 
 /// Run `ashworks lint`: delegate to the `flex-lint` library
@@ -227,8 +227,8 @@ pub(crate) fn run_lint(
     code
 }
 
-fn lint_params(args: &LintArgs) -> flex_lint::lint_run::LintRunParams {
-    flex_lint::lint_run::LintRunParams {
+fn lint_params(args: &LintArgs) -> ash_lint::lint_run::LintRunParams {
+    ash_lint::lint_run::LintRunParams {
         enable: args.enable.clone(),
         disable: args.disable.clone(),
         list_rules: args.list_rules,
@@ -254,7 +254,7 @@ fn run_lint_json(
     let (code, code_n) = {
         let mut out = FmtWriter::new(&mut captured_out);
         let mut err = FmtWriter::new(&mut captured_err);
-        let code = flex_lint::lint_run::run(&params, &mut out, &mut err);
+        let code = ash_lint::lint_run::run(&params, &mut out, &mut err);
         let _ = out.flush();
         let _ = err.flush();
         // `ExitCode` has no stable numeric accessor: probe.

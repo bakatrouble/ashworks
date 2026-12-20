@@ -2,7 +2,7 @@
 //! oracle probed before the migration (build/check/dump-config
 //! help, parse accept/reject behavior for every flag, exit-2
 //! error text, completions shape), pinned here against the
-//! migrated surface — shared `flex_config::defs` groups flattened
+//! migrated surface — shared `ash_config::defs` groups flattened
 //! plus the `flex`-only derive groups in `config_args`. Every
 //! accepted row must translate to the identical `mxmlc` argv the
 //! hand-written surface produced; every rejected row must stay a
@@ -14,7 +14,7 @@ use super::{exit_n, run_flex_strs};
 
 fn translate_ok(args: &[&str]) -> Vec<String> {
     let owned: Vec<String> = args.iter().map(std::string::ToString::to_string).collect();
-    flex_cli::flex::translate(&owned).expect("translate flex argv")
+    ashworks::flex::translate(&owned).expect("translate flex argv")
 }
 
 /// Help text with all whitespace runs collapsed, so pins survive

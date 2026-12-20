@@ -42,7 +42,7 @@ pub(crate) fn escape_as3_string(s: &str) -> String {
 /// rejection at `TextParser.java:611-719`), else the raw text as a
 /// string; `#RRGGBB` reads as a hex integer through
 /// `Integer.decode`).
-pub(crate) fn value_expr(value: &str) -> genco_as3::Tokens {
+pub(crate) fn value_expr(value: &str) -> genco_lang_as3::Tokens {
     match parse_typed_value(value, "*", TextFlags::default()) {
         Ok(parsed) => parsed.format_for("*"),
         // `parseObject` always yields a value (its fallthrough is
@@ -116,7 +116,7 @@ fn dispatch_render(
     ty: &str,
     info: Option<&ComponentInfo>,
     fxg: bool,
-) -> Option<(Option<String>, genco_as3::Tokens)> {
+) -> Option<(Option<String>, genco_lang_as3::Tokens)> {
     let (percent_name, allow_pct) = match info.and_then(|i| i.properties.get(name)) {
         Some(prop) if prop.percent_proxy => (
             prop.percent_proxy_name.clone(),
@@ -152,7 +152,7 @@ pub(crate) fn style_value_expr(
     value: &str,
     info: Option<&ComponentInfo>,
     fxg: bool,
-) -> genco_as3::Tokens {
+) -> genco_lang_as3::Tokens {
     if let Some(ty) = info
         .and_then(|info| info.styles.get(name))
         .cloned()
@@ -176,7 +176,7 @@ pub(crate) fn prop_assignment(
     value: &str,
     info: Option<&ComponentInfo>,
     fxg: bool,
-) -> (String, genco_as3::Tokens) {
+) -> (String, genco_lang_as3::Tokens) {
     if let Some((target, expr)) = percent_prop(prop, value, info) {
         return (target, super::genco_render::raw(&expr));
     }
@@ -217,7 +217,7 @@ pub(crate) fn resource_bundle_key(value: &str) -> Option<(String, String)> {
 pub(crate) fn resource_assignment(
     prop: &str,
     value: &str,
-) -> Option<(genco_as3::Tokens, String, genco_as3::Tokens)> {
+) -> Option<(genco_lang_as3::Tokens, String, genco_lang_as3::Tokens)> {
     let (bundle, key) = resource_bundle_key(value)?;
     Some((
         genco::quote!(temp.$prop = ResourceManager.getInstance().getString($(super::genco_render::quoted(&bundle)), $(super::genco_render::quoted(&key)));),
@@ -232,7 +232,7 @@ pub(crate) fn resource_assignment(
 /// `StringUtils.findClosingToken` nesting counts), returned without
 /// braces, trimmed, non-empty, each flagged when the span is
 /// two-way (`@{…}`).
-pub(crate) fn extract_binding_sources(value: &str) -> Vec<(genco_as3::Tokens, bool)> {
+pub(crate) fn extract_binding_sources(value: &str) -> Vec<(genco_lang_as3::Tokens, bool)> {
     let mut out = Vec::new();
     let mut rest = value;
     while let Some(l) = find_nth_unescaped(b'{', 1, rest) {
@@ -259,8 +259,8 @@ pub(crate) fn extract_binding_sources(value: &str) -> Vec<(genco_as3::Tokens, bo
 /// (:338-342). `None` keeps the per-span collection for a bare
 /// single span (no literal text), two-way spans, and literals
 /// containing backslash escapes.
-pub(crate) fn compose_binding_source(value: &str) -> Option<genco_as3::Tokens> {
-    let mut parts: Vec<genco_as3::Tokens> = Vec::new();
+pub(crate) fn compose_binding_source(value: &str) -> Option<genco_lang_as3::Tokens> {
+    let mut parts: Vec<genco_lang_as3::Tokens> = Vec::new();
     let mut exprs = 0usize;
     let mut has_literal = false;
     let mut rest = value;
@@ -309,7 +309,7 @@ pub(crate) fn compose_binding_source(value: &str) -> Option<genco_as3::Tokens> {
     if exprs < 2 && !has_literal {
         return None;
     }
-    let mut joined = genco_as3::Tokens::new();
+    let mut joined = genco_lang_as3::Tokens::new();
     for (i, part) in parts.into_iter().enumerate() {
         if i > 0 {
             joined.append(" + ");

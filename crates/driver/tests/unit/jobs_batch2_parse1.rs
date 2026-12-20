@@ -4,8 +4,8 @@
 //! itself reads sibling registrations made between
 //! parse1s (blocker for deferred promotion).
 
-use flex_as3::adapters::AscAdapter;
-use flex_resolve::{CompilationUnit, Source, SubCompiler, SymbolTable, mime};
+use ash_as3::adapters::AscAdapter;
+use ash_resolve::{CompilationUnit, Source, SubCompiler, SymbolTable, mime};
 
 /// Mirror of `driver/resolve.rs::resolve_inheritance` promotion
 /// (definitions registration + MultiName promotion), for the
@@ -32,8 +32,8 @@ fn register_and_promote(units: &mut [CompilationUnit], symbols: &mut SymbolTable
                 qnames.push(qname);
                 continue;
             }
-            let mut found: Option<flex_ids::QName> = None;
-            let mut ambiguous: Option<flex_ids::QName> = None;
+            let mut found: Option<ash_ids::QName> = None;
+            let mut ambiguous: Option<ash_ids::QName> = None;
             for ns in &multi.namespaces {
                 let Some(_src) = symbols.find_source_by_qname(&multi.candidate_qname(*ns)) else {
                     continue;
@@ -70,7 +70,7 @@ fn register_and_promote(units: &mut [CompilationUnit], symbols: &mut SymbolTable
         unit.resolve_state.inheritance = remaining;
         for qname in qnames {
             unit.deps
-                .add_kinded(qname, flex_ids::DepKinds::from_codes("i"));
+                .add_kinded(qname, ash_ids::DepKinds::from_codes("i"));
         }
     }
 }
@@ -120,7 +120,7 @@ fn parse1_grouping_changes_promotion_outcomes() {
             .resolve_state
             .inheritance_history
             .iter()
-            .any(|(_, q)| *q == flex_ids::QName::parse_any("pkg.Worker")),
+            .any(|(_, q)| *q == ash_ids::QName::parse_any("pkg.Worker")),
         "serial schedule must promote Uses extends Worker to pkg.Worker: {:?}",
         uses_serial.resolve_state.inheritance_history
     );
@@ -153,7 +153,7 @@ fn parse1_grouping_changes_promotion_outcomes() {
             .resolve_state
             .inheritance_history
             .iter()
-            .any(|(_, q)| *q == flex_ids::QName::parse_any("pkg.Worker")),
+            .any(|(_, q)| *q == ash_ids::QName::parse_any("pkg.Worker")),
         "grouped schedule must not promote to pkg.Worker"
     );
 }

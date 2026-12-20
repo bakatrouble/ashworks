@@ -6,8 +6,8 @@ use super::{
     METHOD_HAS_PARAM_NAMES, METHOD_NEED_REST, MethodRec, Result,
 };
 
-use abc_core::reader::Writer;
-use asc_parser::ast as A;
+use ash_abc_core::reader::Writer;
+use ash_asc_parser::ast as A;
 use std::collections::HashMap;
 use std::collections::HashSet;
 

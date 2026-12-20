@@ -12,16 +12,16 @@ use super::xfl::{
     timeline_with,
 };
 
-fn component_symbol(name: &str, linked: bool) -> flex_xfl::SymbolItem {
+fn component_symbol(name: &str, linked: bool) -> ash_xfl::SymbolItem {
     let mut symbol = symbol_with(
         name,
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
         )]),
     );
-    symbol.symbol_type = flex_xfl::SymbolType::Component;
+    symbol.symbol_type = ash_xfl::SymbolType::Component;
     if linked {
         symbol.linkage_attrs.insert(
             "linkageClassName".to_string(),
@@ -41,7 +41,7 @@ fn component_symbol_gates_before_emission() {
         component_symbol("CompPlain", false),
         component_symbol("CompLinked", true),
     ];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     for symbol in &symbols {
         assert!(
             lowerer.symbol_sprite(symbol).is_none(),
@@ -54,8 +54,8 @@ fn component_symbol_gates_before_emission() {
 
 #[test]
 fn document_instancing_component_gates() {
-    let doc = flex_xfl::DomDocument {
-        stage: flex_xfl::Stage::default(),
+    let doc = ash_xfl::DomDocument {
+        stage: ash_xfl::Stage::default(),
         raw_attrs: std::collections::BTreeMap::new(),
         folders: vec![],
         media: vec![],
@@ -63,19 +63,16 @@ fn document_instancing_component_gates() {
         symbol_includes: vec![],
         timelines: vec![timeline_with(vec![layer_with(
             "Main",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(
-                vec![instance_element(
-                    "CompLinked",
-                    flex_xfl::Matrix2d::default(),
-                )],
+                vec![instance_element("CompLinked", ash_xfl::Matrix2d::default())],
                 0,
                 None,
             )],
         )])],
     };
     let symbols = vec![component_symbol("CompLinked", true)];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.document_tags(&doc).is_none());
 }
 
@@ -87,12 +84,12 @@ fn ordinary_symbol_same_timeline_still_lowers() {
         "PlainComp",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
         )]),
     );
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     assert!(
         lowerer
@@ -110,13 +107,13 @@ fn component_definition_with_params_still_gates() {
     // still gates whole-symbol (no class-binding /
     // initializer owner).
     let mut symbol = component_symbol("CompParams", true);
-    symbol.component_params = vec![flex_xfl::ComponentParam {
+    symbol.component_params = vec![ash_xfl::ComponentParam {
         id: "label".to_string(),
         inspectable: [("defaultValue".to_string(), "OK".to_string())].into(),
     }];
     symbol.parameters_xml = Some("<property id=\"label\"/>".to_string());
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
     assert!(lowerer.defs().is_empty());
 }

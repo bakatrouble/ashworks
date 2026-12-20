@@ -6,9 +6,9 @@
 
 #![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
 
-use abc_transplant::doabc::join_doabc2;
-use flex_swf::raw::TAG_DO_ABC2;
-use flex_swf::raw::{HeaderForm, TagOut, assemble_zlib};
+use ash_swf::raw::TAG_DO_ABC2;
+use ash_swf::raw::{HeaderForm, TagOut, assemble_zlib};
+use ash_transplant_lib::doabc::join_doabc2;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use swf::avm2::types::{
@@ -171,7 +171,7 @@ fn write_swf(path: &Path, abc: &AbcFile) {
         .write(abc.clone())
         .expect("serialize ABC");
     let payload = join_doabc2(0, b"frame1", &abc_bytes);
-    let header = flex_swf::roundtrip::test_header(swf::Compression::Zlib);
+    let header = ash_swf::roundtrip::test_header(swf::Compression::Zlib);
     let tags = [TagOut::borrowed(TAG_DO_ABC2, HeaderForm::Long, &payload)];
     let bytes = assemble_zlib(&header, &tags).expect("assemble SWF");
     std::fs::write(path, bytes).expect("write SWF");

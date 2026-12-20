@@ -8,8 +8,8 @@
 //! recoverable from the source text (the gap between two tokens), which
 //! is the lossless layer the prototype in `crates/asformat-cli` uses.
 
-use asc_parser::lexer::{TokenKind, tokenize};
-use asc_parser::parser::parse;
+use ash_asc_parser::lexer::{TokenKind, tokenize};
+use ash_asc_parser::parser::parse;
 
 /// Kinds plus the one retained trivia bit, spans excluded.
 /// Literal payloads render resolved against `src` (span-carried

@@ -39,7 +39,7 @@ impl Codegen<'_> {
     )]
     pub(crate) fn emit_default_content(
         &mut self,
-        lines: &mut Vec<genco_as3::Tokens>,
+        lines: &mut Vec<genco_lang_as3::Tokens>,
         target: &str,
         class: &str,
         defaults: Vec<FlatChild<'_>>,
@@ -69,7 +69,7 @@ impl Codegen<'_> {
         if is_collection_class(class) || class == "Array" {
             // `ArrayCollection` et al take `source` items; a bare `Array`
             // value assigns the literal.
-            let mut items: Vec<genco_as3::Tokens> = Vec::new();
+            let mut items: Vec<genco_lang_as3::Tokens> = Vec::new();
             let mut texts: Vec<String> = Vec::new();
             let single_array = defaults_is_single_array(&defaults);
             for fc in defaults {
@@ -123,7 +123,7 @@ impl Codegen<'_> {
             let class_name = self.opts.class_name.clone();
             let fname = format!("_{class_name}_Array{n}_c");
             let mark = self.support.len();
-            let mut sub_items: Vec<genco_as3::Tokens> = Vec::new();
+            let mut sub_items: Vec<genco_lang_as3::Tokens> = Vec::new();
             let mut preceding: Vec<ContentSibling> = Vec::new();
             // Default content was declared (the synthetic `Array`
             // model exists) even if every entry below is filtered
@@ -238,7 +238,7 @@ impl Codegen<'_> {
         &mut self,
         node: &Node,
         chain: &[LayerInfo],
-    ) -> Result<genco_as3::Tokens, GenError> {
+    ) -> Result<genco_lang_as3::Tokens, GenError> {
         match node {
             Node::Component {
                 tag,
@@ -339,7 +339,7 @@ impl Codegen<'_> {
     pub(crate) fn array_literal(
         &mut self,
         children: &[Node],
-    ) -> Result<genco_as3::Tokens, GenError> {
+    ) -> Result<genco_lang_as3::Tokens, GenError> {
         let mut parts = Vec::new();
         for child in children {
             match child {

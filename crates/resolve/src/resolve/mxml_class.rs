@@ -21,8 +21,8 @@
 use std::collections::HashMap;
 use std::fmt::Write as _;
 
-use flex_mxml::dom::{Attribute, Node, Tag};
-use flex_mxml::r#gen::{is_valid_identifier, resolve_tag_class, service_tag};
+use ash_mxml::dom::{Attribute, Node, Tag};
+use ash_mxml::r#gen::{is_valid_identifier, resolve_tag_class, service_tag};
 
 /// Synthesized superclass form of one sibling `.mxml` document:
 /// the AS text of its generated class plus the resolved root
@@ -214,7 +214,7 @@ fn resolve_interface(name: &str, package: &str, imports: &HashMap<String, String
 /// from the canonical prefix, class name from the file stem.
 pub(super) fn mxml_superclass(location: &str, canonical: &str) -> Option<MxmlSuperclass> {
     let text = std::fs::read_to_string(location).ok()?;
-    let doc = flex_mxml::parser::parse(&text).ok()?;
+    let doc = ash_mxml::parser::parse(&text).ok()?;
     let stem = std::path::Path::new(location)
         .file_stem()
         .map(|stem| stem.to_string_lossy().into_owned())?;

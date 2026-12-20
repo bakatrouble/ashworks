@@ -62,7 +62,7 @@ pub mod get_scope_object_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             1
         }
@@ -128,7 +128,7 @@ pub mod get_slot_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             1
         }
@@ -136,7 +136,7 @@ pub mod get_slot_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             1
         }
@@ -198,7 +198,7 @@ pub mod get_super_ins {
         fn stack_pop_count(
             &self,
             ins: &Avm2Instruction,
-            abc: Option<&abc_core::structured::Abc>,
+            abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             let multiname_index = ins.operands.first().copied().unwrap_or(0);
             1 + multiname_stack_extra(abc, multiname_index)
@@ -207,7 +207,7 @@ pub mod get_super_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             1
         }
@@ -276,7 +276,7 @@ pub mod has_next2_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             1
         }
@@ -329,7 +329,7 @@ pub mod has_next_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             2
         }
@@ -337,7 +337,7 @@ pub mod has_next_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             1
         }

@@ -25,7 +25,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use asc_parser::ast::{Expr, ExprKind, SelectorKind};
+use ash_asc_parser::ast::{Expr, ExprKind, SelectorKind};
 
 use crate::news_walk::NewsWalker;
 use crate::resolve::candidates_for;
@@ -79,7 +79,7 @@ pub(crate) fn walk_expr(
         scope,
         surface,
     };
-    asc_parser::visit::Visit::visit_expr(&mut walker, expr);
+    ash_asc_parser::visit::Visit::visit_expr(&mut walker, expr);
 }
 
 pub(crate) fn param_init_ref(stage: RefStage, offset: usize) -> SurfaceRef {

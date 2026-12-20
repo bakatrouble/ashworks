@@ -3,7 +3,7 @@
 //! for the layout cap).
 
 use super::embed;
-use flex_resolve::{CompileError, Source};
+use ash_resolve::{CompileError, Source};
 
 /// Validate inline `<fx:Style>` / `<mx:Style>` blocks with the
 /// document-mode CSS check (`StyleSheet.parse(mxmlPath, …)` semantics).
@@ -27,7 +27,7 @@ pub(crate) fn check_mxml_styles(
     source: &Source,
     text: &str,
 ) -> (Vec<String>, Result<(), CompileError>) {
-    use flex_css::CheckLevel;
+    use ash_css::CheckLevel;
     let path = embed::display_path(source);
     let file_lines: Vec<&str> = text.lines().collect();
     // `(surface_on_success, rendered block)` in document order.
@@ -51,7 +51,7 @@ pub(crate) fn check_mxml_styles(
         // Style text starts mid-`tag_line` (right after `>`), so style
         // line L maps to file line `tag_line + L - 1`.
         let check =
-            flex_css::check_stylesheet(style_text, true, i32::try_from(tag_line).unwrap_or(0) - 1);
+            ash_css::check_stylesheet(style_text, true, i32::try_from(tag_line).unwrap_or(0) - 1);
         for diag in &check.diags {
             if diag.level == CheckLevel::Error {
                 errors += 1;
@@ -95,9 +95,9 @@ pub(crate) fn check_mxml_styles(
                 continue;
             }
             let (style_text, tag_line) = (&block.inner, block.tag_line);
-            let sheet = flex_css::parse_stylesheet(style_text);
+            let sheet = ash_css::parse_stylesheet(style_text);
             for rule in &sheet.rules {
-                let flex_css::Rule::Style(style_rule) = rule else {
+                let ash_css::Rule::Style(style_rule) = rule else {
                     continue;
                 };
                 if !style_rule
@@ -112,16 +112,16 @@ pub(crate) fn check_mxml_styles(
                         continue;
                     }
                     let raw = match &decl.value {
-                        flex_css::CssValue::IdentQuoted(s) | flex_css::CssValue::Quoted(s) => {
+                        ash_css::CssValue::IdentQuoted(s) | ash_css::CssValue::Quoted(s) => {
                             Some(s.as_str())
                         }
                         _ => None,
                     };
                     if let Some(raw) = raw {
                         let line = tag_line + decl.line as usize - 1;
-                        let diag = flex_css::CssDiag {
+                        let diag = ash_css::CssDiag {
                             line: i32::try_from(line).unwrap_or(i32::MAX),
-                            level: flex_css::CheckLevel::Error,
+                            level: ash_css::CheckLevel::Error,
                             sac: false,
                             message: format!("Invalid background color: {raw}"),
                         };

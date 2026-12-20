@@ -17,8 +17,8 @@
 
 use std::path::PathBuf;
 
-use flex_config::strict::{validate_file, validate_text};
-use flex_config::{FlexConfig, TokenContext};
+use ash_config::strict::{validate_file, validate_text};
+use ash_config::{FlexConfig, TokenContext};
 
 #[test]
 fn fonts_setters_accept_probe_values() {

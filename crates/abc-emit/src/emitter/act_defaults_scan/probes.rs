@@ -1,8 +1,8 @@
 //! Expression probes for the filter-touch scan (split from `filter.rs`
 //! for the line cap;).
 
-use asc_parser::ast as A;
-use asc_parser::visit::Visit;
+use ash_asc_parser::ast as A;
+use ash_asc_parser::visit::Visit;
 
 /// Whether `e` contains an E4X filter selector (member-chain bases and
 /// computed selector expressions descended; nested function bodies

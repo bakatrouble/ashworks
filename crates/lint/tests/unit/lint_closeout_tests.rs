@@ -4,7 +4,7 @@
 //! grep over the fetched source at), and the §6
 //! appendix table bound to `RuleId::ALL` by name+order.
 
-use flex_lint::{LintOptions, RuleId};
+use ash_lint::{LintOptions, RuleId};
 
 #[test]
 fn default_enabled_set_matches_royale_configuration() {

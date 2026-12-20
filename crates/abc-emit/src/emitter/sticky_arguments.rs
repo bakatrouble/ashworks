@@ -36,8 +36,8 @@
 
 use std::collections::HashMap;
 
-use asc_parser::ast as A;
-use asc_parser::visit::Visit;
+use ash_asc_parser::ast as A;
+use ash_asc_parser::visit::Visit;
 
 /// Clone-stable identity for one function definition: emission
 /// clones `FunctionDef`s (class-member split, body clones for

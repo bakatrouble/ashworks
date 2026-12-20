@@ -5,7 +5,7 @@
 //! from the option table below by the kit's row renderer;
 //! output is byte-identical to the former hand-written text block.
 
-use flex_cli_kit::help::{OptionRow, render_option_rows};
+use ash_cli_kit::help::{OptionRow, render_option_rows};
 
 /// First line printed by every invocation mode.
 pub const BANNER: &str = "fontswf (open replacement for the Adobe Font SWF Conversion Utility)\n";

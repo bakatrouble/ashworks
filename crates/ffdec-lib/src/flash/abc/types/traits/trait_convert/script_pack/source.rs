@@ -159,7 +159,7 @@ impl ScriptPack {
         script_initializer_is_empty: bool,
         used_deobfuscations: &HashSet<String>,
         generated: &mut GeneratedNamespaces,
-    ) -> genco_as3::Tokens {
+    ) -> genco_lang_as3::Tokens {
         script_pack_tokens(
             self,
             abc_index,

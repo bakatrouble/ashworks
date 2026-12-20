@@ -12,7 +12,7 @@
 
 use super::name_ref::{QNameRef, TopLevelCommas, parse_qname_ref, split_apply};
 use crate::lexer::Span;
-use flex_ids::Symbol;
+use ash_ids::Symbol;
 
 /// A type in type position, with its source span and trailing `?`.
 /// Mirrors `TypeExpressionNode` (which wraps the parsed type;

@@ -21,7 +21,7 @@
 //! precedent: the derive emits doc text verbatim, and omitting
 //! the period kept the former hand-written help identical).
 
-use flex_config_derive::FlexConfig;
+use ash_config_derive::FlexConfig;
 
 /// Compiler toggles, defines and driver knobs shared by
 /// `build`/`check`/`dump-config`.

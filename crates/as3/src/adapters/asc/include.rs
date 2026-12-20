@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use flex_resolve::Source;
+use ash_resolve::Source;
 
 /// One spliced include region in expanded-text byte coordinates (nested
 /// includes nest; the deepest containing region owns a diagnostic).

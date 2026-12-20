@@ -5,7 +5,7 @@
 //! the client opts in via `initializationOptions`
 //! (`projectCheck: true` plus `flexlib`): then `didChange` and
 //! `didSave` additionally run the real pipeline in check-only
-//! mode through `flex_compiler::compile_typed` and publish its
+//! mode through `ash_compiler::compile_typed` and publish its
 //! diagnostics for the changed/saved document, replacing the
 //! parse-only set for that file. Every open document's buffer
 //! rides along as a source overlay, so the check compiles the
@@ -97,7 +97,7 @@ pub fn check_document(
         return Vec::new();
     }
     let main = PathBuf::from(&doc.path);
-    let mut args = flex_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs::default();
+    let mut args = ash_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs::default();
     args.tokens.flexlib = Some(config.flexlib.to_string_lossy().into_owned());
     args.invocation.load_config = config
         .load_config
@@ -112,13 +112,13 @@ pub fn check_document(
     args.output.output = Some(main.with_extension("swf").to_string_lossy().into_owned());
     args.diagnostics_extras.check = Some(true);
     args.file_specs = vec![doc.path.clone()];
-    let mut req = flex_compiler::CompileRequest::application(args);
+    let mut req = ash_compiler::CompileRequest::application(args);
     req.source_overlays = overlays.to_vec();
-    let records = match flex_compiler::compile_typed(&req) {
+    let records = match ash_compiler::compile_typed(&req) {
         Ok(result) => result.diagnostics,
         Err(diagnostics) => diagnostics.records().to_vec(),
     };
-    let named: Vec<&flex_compiler::Diagnostic> = records
+    let named: Vec<&ash_compiler::Diagnostic> = records
         .iter()
         .filter(|record| {
             record
@@ -127,7 +127,7 @@ pub fn check_document(
                 .is_some_and(|file| Path::new(file) == main)
         })
         .collect();
-    let selected: Vec<&flex_compiler::Diagnostic> = if named.is_empty() {
+    let selected: Vec<&ash_compiler::Diagnostic> = if named.is_empty() {
         records.iter().collect()
     } else {
         named
@@ -154,13 +154,13 @@ pub fn check_document(
 /// One compile diagnostic as an LSP diagnostic JSON value
 /// (positions re-resolved against the saved text, the same
 /// char-column rule the parse-only path uses).
-fn to_json(text: &str, record: &flex_compiler::Diagnostic, encoding: PositionEncoding) -> Value {
+fn to_json(text: &str, record: &ash_compiler::Diagnostic, encoding: PositionEncoding) -> Value {
     let offset = record.line.map_or(0, |line| {
         positions::line_col_to_offset(text, line, record.column.unwrap_or(1))
     });
     let (start, end) = positions::range_at_offset(text, offset.min(text.len()), encoding);
     let severity = match record.severity {
-        flex_compiler::Severity::Error => 1,
+        ash_compiler::Severity::Error => 1,
         _ => 2,
     };
     let mut diagnostic = json!({

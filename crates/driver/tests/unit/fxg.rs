@@ -5,9 +5,9 @@
 //! dependencies that re-land the CSS cursor-block closure, and `.fxg`
 //! source-path discovery.
 
-use flex_as3::adapters::CssAdapter;
-use flex_driver::{Driver, FxgAdapter, NullBenchmark};
-use flex_resolve::{
+use ash_as3::adapters::CssAdapter;
+use ash_driver::{Driver, FxgAdapter, NullBenchmark};
+use ash_resolve::{
     CompileConfig, CompileError, CompilerSlot, NoPreLink, Source, SubCompiler, SymbolTable, mime,
 };
 
@@ -20,7 +20,7 @@ const BAD_VER: &str =
 const GOOD_X0: &str = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\" viewWidth=\"100\" viewHeight=\"100\"><Rect x=\"10\" y=\"10\" width=\"50\" height=\"50\"><fill><SolidColor color=\"#FF0000\" alpha=\"0.8\"/></fill></Rect></Graphic>";
 const RICH_TEXT_X9: &str = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\" viewWidth=\"100\" viewHeight=\"100\"><RichText color=\"#112233\" fontSize=\"14\"><content><p><span>Rich </span></p></content></RichText></Graphic>";
 
-fn drive_fxg(name: &str, text: &str) -> Result<flex_driver::LinkInput, CompileError> {
+fn drive_fxg(name: &str, text: &str) -> Result<ash_driver::LinkInput, CompileError> {
     let fxg = FxgAdapter::new();
     let mut bench = NullBenchmark;
     let mut driver = Driver::new(
@@ -109,7 +109,7 @@ fn fxg_adapter_defines_component_qname_and_skeleton() {
     assert!(
         unit.defs
             .definitions()
-            .any(|def| def == flex_ids::QName::parse_any("fxg.views.x0")),
+            .any(|def| def == ash_ids::QName::parse_any("fxg.views.x0")),
         "{:?}",
         unit.defs.definitions().collect::<Vec<_>>()
     );
@@ -162,7 +162,7 @@ fn fxg_adapter_emits_text_wrapper_units() {
     // harvest (PreLink.java:848-857): `spark.components.RichText` reaches
     // `spark.utils.TextUtil`, whose metadata carries the bundle name. Only
     // assert the derived roots here — the name itself comes from the SWC.
-    let roots = flex_prelink::codegen::scrape_as3_imports(source);
+    let roots = ash_prelink::codegen::scrape_as3_imports(source);
     assert!(
         roots.iter().any(|name| name == "spark.components.RichText"),
         "wrapper imports must seed the metadata harvest: {roots:?}"
@@ -175,7 +175,7 @@ fn fxg_adapter_emits_text_wrapper_units() {
             .assets
             .embed_classes
             .iter()
-            .flat_map(|c| flex_prelink::codegen::scrape_as3_imports(&c.code))
+            .flat_map(|c| ash_prelink::codegen::scrape_as3_imports(&c.code))
             .next()
             .is_none()
     );
@@ -187,7 +187,7 @@ fn fxg_adapter_emits_text_wrapper_units() {
 fn fxg_wrapper_import_roots_skip_wildcards() {
     let source = "import flash.events.Event;\nimport flashx.textLayout.elements.*;\nimport mx.core.mx_internal;\nimport spark.components.RichText;\n";
     assert_eq!(
-        flex_prelink::codegen::scrape_as3_imports(source),
+        ash_prelink::codegen::scrape_as3_imports(source),
         vec![
             "flash.events.Event".to_string(),
             "mx.core.mx_internal".to_string(),
@@ -247,7 +247,7 @@ fn source_path_discovers_fxg_views() {
     std::fs::create_dir_all(dir.join("fxg/views")).expect("temp dir");
     std::fs::write(dir.join("fxg/views/x0.fxg"), GOOD_X0).expect("temp fxg");
     let path =
-        flex_resolve::SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
+        ash_resolve::SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
     let found = path.find_file("fxg.views.x0").expect("no duplicate");
     assert_eq!(found, Some(dir.join("fxg/views/x0.fxg")));
     let source = path.resolve_source("fxg.views.x0").expect("resolves");
@@ -299,7 +299,7 @@ fn fxg_unit_registers_its_view_as_a_movie_asset() {
     assert_eq!(assets.len(), 1, "{assets:?}");
     let asset = assets
         .iter()
-        .find(|a| a.class_name == flex_ids::QName::parse_any("fxg.views.x0"))
+        .find(|a| a.class_name == ash_ids::QName::parse_any("fxg.views.x0"))
         .expect("view asset registered by class name");
     assert_eq!(asset.mime, mime::FXG);
     assert_eq!(asset.bytes, GOOD_X0.as_bytes());
@@ -311,7 +311,7 @@ fn fxg_unit_registers_its_view_as_a_movie_asset() {
     let other_asset = &other.units[0].assets.assets[0];
     assert_eq!(
         other_asset.class_name,
-        flex_ids::QName::parse_any("fxg.views.x9")
+        ash_ids::QName::parse_any("fxg.views.x9")
     );
     assert_ne!(other_asset.bytes, asset.bytes);
 }

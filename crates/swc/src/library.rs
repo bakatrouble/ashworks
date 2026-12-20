@@ -63,7 +63,7 @@ pub struct LibrarySwfIndex {
 impl LibrarySwfIndex {
     /// Build the index from raw `library.swf` bytes (any compression).
     pub fn parse(swf_bytes: &[u8]) -> Result<Self, LibraryIndexError> {
-        let buf = flex_swf::limits::decompress_swf_checked(swf_bytes)
+        let buf = ash_swf::limits::decompress_swf_checked(swf_bytes)
             .map_err(|e| LibraryIndexError::Swf(e.to_string()))?;
         let movie = swf::parse_swf(&buf).map_err(|e| LibraryIndexError::Swf(e.to_string()))?;
         let mut index = LibrarySwfIndex {
@@ -112,7 +112,7 @@ impl LibrarySwfIndex {
     pub fn symbol_id(&self, class_name: &str) -> Option<u16> {
         self.symbol_class.get(class_name).copied().or_else(|| {
             self.symbol_class
-                .get(&flex_ids::QName::parse_any(class_name).dotted().to_string())
+                .get(&ash_ids::QName::parse_any(class_name).dotted().to_string())
                 .copied()
         })
     }
@@ -124,7 +124,7 @@ impl LibrarySwfIndex {
         let mut names: Vec<String> = self
             .symbol_classes
             .iter()
-            .map(|(c, _)| flex_ids::QName::parse_any(c).colon().to_string())
+            .map(|(c, _)| ash_ids::QName::parse_any(c).colon().to_string())
             .collect();
         names.sort();
         names.dedup();

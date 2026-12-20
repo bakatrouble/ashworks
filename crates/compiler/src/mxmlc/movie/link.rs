@@ -7,12 +7,12 @@ use crate::mxmlc::staging::FrameEntry;
 /// Shared link inputs for [`link_movie`] (mirrors the `LinkerAPI.link`
 /// slice the CLI owns: units, framework closure, externs, bootstrap).
 pub struct MovieLinkInputs<'a> {
-    pub units: &'a [flex_linker::LinkUnit],
-    pub framework: &'a [flex_linker::FrameworkScript],
+    pub units: &'a [ash_linker::LinkUnit],
+    pub framework: &'a [ash_linker::FrameworkScript],
     pub externs: &'a HashSet<String>,
-    pub bootstrap: &'a flex_linker::FlexBootstrap,
+    pub bootstrap: &'a ash_linker::FlexBootstrap,
     pub extra_frames: &'a [FrameEntry],
-    pub config: flex_linker::FlexMovieConfig,
+    pub config: ash_linker::FlexMovieConfig,
     pub debug: bool,
     /// `-compiler.optimize`: gates the PostLink Encoder peephole in
     /// the frame merge (off ⇒ `callproperty; pop` stays as emitted).
@@ -22,14 +22,14 @@ pub struct MovieLinkInputs<'a> {
     ///). `None` (the default
     /// everywhere, including a resolved `compiler.optimize=true`)
     /// keeps merge output byte-identical.
-    pub optimizer: Option<abc_core::OptimizeConfig>,
+    pub optimizer: Option<ash_abc_core::OptimizeConfig>,
     /// Units reachable from the link roots (reference
     /// `DependencyWalker.traverse`): only these export ABCs onto frames.
     pub reachable: &'a std::collections::HashSet<String>,
     /// Dynamic RSL link entries: the loader frame's ABC carries them in its
     /// constant pool (mirrors the reference loader's `cdRsls` array).
     /// Empty when statically linked.
-    pub rsl_links: &'a [flex_linker::RslLink],
+    pub rsl_links: &'a [ash_linker::RslLink],
     /// User `-compiler.keep-as3-metadata` names (PostLink keep-set
     /// base; linked libraries' catalog lists union onto it).
     pub keep_metadata: Vec<String>,
@@ -41,7 +41,7 @@ pub struct MovieLinkInputs<'a> {
     /// XFL §3 timeline registration records (from lowering).
     /// Empty for every non-XFL compile — the emitter behavior is
     /// unchanged then. The payload adapter supplies the records.
-    pub registration_records: &'a [flex_xfl_compile::RegistrationRecord],
+    pub registration_records: &'a [ash_xfl_compile::RegistrationRecord],
     /// Pre-staged XFL `defs()` tags (character definitions, e.g.
     /// `DefineSprite`) for the app frame. Empty on non-XFL paths;
     /// ids must already carry the same remap as `registration_records`.
@@ -67,7 +67,7 @@ pub struct MovieLinkInputs<'a> {
 /// the `PostLink` options; a merge failure falls back to a stub (mirrors
 /// `PostLink` skipping a frame that fails to merge — linking never fails
 /// because of this pass).
-pub fn link_movie(inputs: MovieLinkInputs<'_>) -> Result<Vec<u8>, flex_linker::LinkError> {
+pub fn link_movie(inputs: MovieLinkInputs<'_>) -> Result<Vec<u8>, ash_linker::LinkError> {
     link_movie_reported(inputs).map(|(bytes, _reports)| bytes)
 }
 
@@ -76,7 +76,7 @@ pub fn link_movie(inputs: MovieLinkInputs<'_>) -> Result<Vec<u8>, flex_linker::L
 /// optimizer was requested.
 pub fn link_movie_reported(
     inputs: MovieLinkInputs<'_>,
-) -> Result<(Vec<u8>, Vec<abc_core::OptimizeReport>), flex_linker::LinkError> {
+) -> Result<(Vec<u8>, Vec<ash_abc_core::OptimizeReport>), ash_linker::LinkError> {
     let MovieLinkInputs {
         units,
         framework,
@@ -94,12 +94,12 @@ pub fn link_movie_reported(
         registration_records,
         defs_tags,
     } = inputs;
-    let mut registration = flex_linker::RegistrationOutputs::from_records(registration_records);
+    let mut registration = ash_linker::RegistrationOutputs::from_records(registration_records);
 
     super::frames::check_link_inputs(units, framework, externs, bootstrap, extra_frames)?;
     // App-frame merge plus per-extra-frame exports (frame classes move
     // off the app frame onto their frames).
-    let rsl_stub = (!rsl_links.is_empty()).then(|| flex_linker::rsl_abc_bytes(rsl_links));
+    let rsl_stub = (!rsl_links.is_empty()).then(|| ash_linker::rsl_abc_bytes(rsl_links));
     let (mut loader_merged, mut merged, mut extra_abcs) = super::frames::merge_frame_abcs(
         units,
         framework,
@@ -124,7 +124,7 @@ pub fn link_movie_reported(
     // moving it ahead of the optimize point changes no output.
     let staged = stage_movie_assets(units, reachable, framework, bootstrap, extra_frames);
     let (staged_assets, staged_frames): (
-        Vec<flex_linker::EmbedAsset>,
+        Vec<ash_linker::EmbedAsset>,
         Vec<super::assets::AssetFrame>,
     ) = staged.into_iter().unzip();
     let has_loader = bootstrap.loader_class.is_some();
@@ -133,7 +133,7 @@ pub fn link_movie_reported(
         .iter()
         .map(|frame| frame.slot(has_loader))
         .collect();
-    let (prepared, font_names) = flex_linker::prepare_assets_with_jobs(&staged_assets, jobs)?;
+    let (prepared, font_names) = ash_linker::prepare_assets_with_jobs(&staged_assets, jobs)?;
     let assets = super::asset_block::prepare_asset_block(
         &prepared,
         &staged_assets,
@@ -169,7 +169,7 @@ pub fn link_movie_reported(
             || !merged.extra.is_empty()
             || extra_abcs.iter().any(Option::is_some),
     );
-    let mut optimize_reports: Vec<abc_core::OptimizeReport> = Vec::new();
+    let mut optimize_reports: Vec<ash_abc_core::OptimizeReport> = Vec::new();
     if let Some(config) = optimizer {
         optimize_frames(
             &mut loader_merged,
@@ -200,12 +200,12 @@ pub fn link_movie_reported(
     apply_registration(&mut frames, &mut registration, extra_frames.len());
     let top_level_class = registration.root_class.unwrap_or(top_level_class);
 
-    let spec = flex_linker::FlexMovieSpec {
+    let spec = ash_linker::FlexMovieSpec {
         config,
         top_level_class: Some(top_level_class),
         frames,
     };
-    let bytes = flex_linker::movie::emit_movie(spec)?;
+    let bytes = ash_linker::movie::emit_movie(spec)?;
     Ok((bytes, optimize_reports))
 }
 
@@ -213,8 +213,8 @@ pub fn link_movie_reported(
 /// unmerged DoABC tail (the document-class override stays at the
 /// call site; its id-0 root link is appended by the emit walk).
 fn apply_registration(
-    frames: &mut [flex_linker::movie::FlexFrame<'_>],
-    registration: &mut flex_linker::RegistrationOutputs,
+    frames: &mut [ash_linker::movie::FlexFrame<'_>],
+    registration: &mut ash_linker::RegistrationOutputs,
     extra_frames_len: usize,
 ) {
     if !registration.symbols.is_empty() || registration.root_class.is_some() {
@@ -232,29 +232,29 @@ fn loader_frame_abc(
     loader_merged: Option<super::frame_abcs::FrameAbcs>,
 ) -> super::frame_abcs::FrameAbcs {
     loader_merged
-        .unwrap_or_else(|| super::frame_abcs::FrameAbcs::stub(&flex_linker::frame_abc_name(0)))
+        .unwrap_or_else(|| super::frame_abcs::FrameAbcs::stub(&ash_linker::frame_abc_name(0)))
 }
 
 /// App-frame label: the bootstrap label, else the dotted app class.
-fn app_frame_label(bootstrap: &flex_linker::FlexBootstrap) -> String {
+fn app_frame_label(bootstrap: &ash_linker::FlexBootstrap) -> String {
     bootstrap
         .app_label
         .clone()
-        .unwrap_or_else(|| flex_linker::frame_label_for_dotted(&bootstrap.app_class))
+        .unwrap_or_else(|| ash_linker::frame_label_for_dotted(&bootstrap.app_class))
 }
 
 /// Stage 5b root supply for this movie: extract the SWF
 /// reachability roots from the staged asset block/bookkeeping
 /// and apply the closed-world gate (see `super::optroots`).
 fn movie_shake_roots(
-    bootstrap: &flex_linker::FlexBootstrap,
+    bootstrap: &ash_linker::FlexBootstrap,
     assets: &super::asset_block::AssetBlock<'_>,
     extra_frames: &[FrameEntry],
-    registration: &flex_linker::RegistrationOutputs,
+    registration: &ash_linker::RegistrationOutputs,
     rsl_present: bool,
     loader_present: bool,
     multiple_units: bool,
-) -> abc_core::TreeShakeRoots {
+) -> ash_abc_core::TreeShakeRoots {
     let asset_symbols = assets.all_symbols();
     let asset_exports = assets.all_exports();
     let swf_roots = super::optroots::SwfReachabilityRoots::from_movie(
@@ -289,10 +289,10 @@ fn optimize_frames(
     loader: &mut Option<super::frame_abcs::FrameAbcs>,
     merged: &mut super::frame_abcs::FrameAbcs,
     extras: &mut [Option<super::frame_abcs::FrameAbcs>],
-    config: abc_core::OptimizeConfig,
+    config: ash_abc_core::OptimizeConfig,
     jobs: usize,
-    shake_roots: &abc_core::TreeShakeRoots,
-    reports: &mut Vec<abc_core::OptimizeReport>,
+    shake_roots: &ash_abc_core::TreeShakeRoots,
+    reports: &mut Vec<ash_abc_core::OptimizeReport>,
 ) {
     super::frame_abcs::optimize_frames_jobs(
         loader,
@@ -305,7 +305,7 @@ fn optimize_frames(
     );
 }
 
-/// Build the [`flex_linker::FlexMovieConfig`] from resolved [`MovieSettings`]
+/// Build the [`ash_linker::FlexMovieConfig`] from resolved [`MovieSettings`]
 /// (volatile stamps left `None` = now, mirroring the reference stamping
 /// `System.currentTimeMillis()` / today into `ProductInfo` / `Metadata`).
 #[must_use]
@@ -316,7 +316,7 @@ pub fn movie_config(
     debug: bool,
     advanced_telemetry: bool,
     compress: bool,
-) -> flex_linker::FlexMovieConfig {
+) -> ash_linker::FlexMovieConfig {
     // The SWF field is a 16.16 Fixed; clamp to 2^24 so the u32 -> f32 cast is
     // exact (`parse_positive` only rejects non-positive input, so a huge CLI
     // value would otherwise lose precision; anything above 2^24 fps is
@@ -326,7 +326,7 @@ pub fn movie_config(
         reason = "clamped to 2^24, exactly representable in f32, so the u32 cast cannot lose precision"
     )]
     let frame_rate = settings.frame_rate.min(1 << 24) as f32;
-    flex_linker::FlexMovieConfig {
+    ash_linker::FlexMovieConfig {
         swf_version,
         width_px: settings.width,
         height_px: settings.height,
@@ -342,7 +342,7 @@ pub fn movie_config(
         metadata_date: None,
         metadata_xml: metadata_payload,
         script_limits: Some(settings.script_limits),
-        product_build: flex_linker::FLEX_BUILD_NUMBER,
+        product_build: ash_linker::FLEX_BUILD_NUMBER,
         product_date: None,
         compress,
         lzma: false,

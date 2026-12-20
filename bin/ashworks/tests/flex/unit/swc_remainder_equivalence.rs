@@ -19,7 +19,7 @@ fn to_owned(args: &[&str]) -> Vec<String> {
 }
 
 fn translate_ok(args: &[&str]) -> Vec<String> {
-    flex_cli::flex::translate(&to_owned(args)).expect("translate flex argv")
+    ashworks::flex::translate(&to_owned(args)).expect("translate flex argv")
 }
 
 #[test]
@@ -74,7 +74,7 @@ fn translate_swc_remainder_rows_match_mxmlc_canonical() {
     // parser, like the other toggles).
     for flag in ["--benchmark=", "--static-link-runtime-shared-libraries="] {
         assert!(
-            flex_cli::flex::translate(&to_owned(&["build", flag])).is_err(),
+            ashworks::flex::translate(&to_owned(&["build", flag])).is_err(),
             "{flag} empty bool must reject"
         );
     }
@@ -161,7 +161,7 @@ fn build_with_swc_remainder_matches_mxmlc_and_writes_list() {
             .any(|l| l.starts_with("Total time: ") && l.ends_with("ms")),
         "benchmark lines present: {flex_out}"
     );
-    let flex_swf = std::fs::read(&out).expect("flex wrote the SWF");
+    let ash_swf = std::fs::read(&out).expect("flex wrote the SWF");
     let flex_list = std::fs::read(&list).expect("flex wrote the bundle list");
     std::fs::remove_file(&out).expect("remove flex SWF");
     std::fs::remove_file(&list).expect("remove flex list");
@@ -183,7 +183,7 @@ fn build_with_swc_remainder_matches_mxmlc_and_writes_list() {
         "stdout parity modulo SWF byte-count and benchmark measurements (durations, peak memory)"
     );
     assert_eq!(
-        masked_tag_dump(&flex_swf),
+        masked_tag_dump(&ash_swf),
         masked_tag_dump(&mx_swf),
         "masked SWF parity (modulo compilation_date/DebugId)"
     );

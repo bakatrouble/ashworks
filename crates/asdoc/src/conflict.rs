@@ -21,8 +21,8 @@
 
 use std::collections::HashMap;
 
-use asc_parser::ast::{Attrs, Param};
-use asc_parser::lexer::Span;
+use ash_asc_parser::ast::{Attrs, Param};
+use ash_asc_parser::lexer::Span;
 
 use crate::memberdecl::DeclAccess;
 use crate::surface::{RefStage, Surface, SurfaceRef};
@@ -73,7 +73,7 @@ pub(crate) fn body_ref(surface: &mut Surface, offset: usize, body: String) {
 /// specifier wins; otherwise a user-namespace qualifier is
 /// custom; otherwise internal (the AS3 default).
 #[must_use]
-pub(crate) fn decl_access(attrs: &asc_parser::ast::Attrs) -> DeclAccess {
+pub(crate) fn decl_access(attrs: &ash_asc_parser::ast::Attrs) -> DeclAccess {
     for attr in attrs.words() {
         match attr.as_str() {
             "public" => return DeclAccess::Public,
@@ -106,7 +106,7 @@ pub(crate) fn decl_access(attrs: &asc_parser::ast::Attrs) -> DeclAccess {
 /// Whether an attribute list carries `static`.
 #[must_use]
 pub(crate) fn is_static(attrs: &Attrs) -> bool {
-    attrs.has_modifier(asc_parser::ast::Modifiers::STATIC)
+    attrs.has_modifier(ash_asc_parser::ast::Modifiers::STATIC)
 }
 
 /// Member function shape for duplicate checks.

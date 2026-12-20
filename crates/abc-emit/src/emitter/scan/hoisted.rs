@@ -1,7 +1,7 @@
 //! Hoisted `var` slot collection.
 
-use asc_parser::ast as A;
-use asc_parser::visit::Visit;
+use ash_asc_parser::ast as A;
+use ash_asc_parser::visit::Visit;
 
 /// One function-scoped `var` slot: name, declared type, whether it has an
 /// initializer. AS3 `var` is function-scoped (hoisted), so the reference
@@ -10,7 +10,7 @@ use asc_parser::visit::Visit;
 /// `for`-initializer bindings always take the top default as well (their
 /// initializer runs again as an assignment at loop entry).
 pub(in crate::emitter) struct HoistedVar {
-    pub(in crate::emitter) name: asc_parser::Symbol,
+    pub(in crate::emitter) name: ash_asc_parser::Symbol,
     pub(in crate::emitter) ty: Option<A::TypeRef>,
     pub(in crate::emitter) has_init: bool,
     pub(in crate::emitter) force_default: bool,

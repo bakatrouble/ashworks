@@ -4,7 +4,7 @@
 //! parity key; reference runs via `-Duser.language=<lang>` +
 //! `mxmlc_<locale>.jar`).
 
-use flex_localization::{
+use ash_localization::{
     DA_BUNDLE_COUNT, DA_ENTRY_COUNT, FI_BUNDLE_COUNT, FI_ENTRY_COUNT, NB_BUNDLE_COUNT,
     NB_ENTRY_COUNT, SV_BUNDLE_COUNT, SV_ENTRY_COUNT, format_locale,
 };

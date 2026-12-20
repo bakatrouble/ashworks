@@ -21,7 +21,7 @@
 //! `:3597-3606`). The `SymbolTable` itself lives in
 //! `symbol_table.rs`.
 
-use flex_ids::{QName, Symbol};
+use ash_ids::{QName, Symbol};
 use serde::{Deserialize, Serialize};
 
 /// An unresolved name: candidate namespace URIs plus the local part.

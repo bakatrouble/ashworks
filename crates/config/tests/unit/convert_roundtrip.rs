@@ -2,11 +2,11 @@
 //! preferred flat spellings, target folding, lossy
 //! pins, reverse warnings/errors.
 
-use flex_config::convert::{flat_to_project, project_to_flat};
+use ash_config::convert::{flat_to_project, project_to_flat};
 
 use super::convert::{arr, b, doc, get, meta, s};
 
-fn to_flat(text: &str) -> flex_config::convert::ConvertedDocument {
+fn to_flat(text: &str) -> ash_config::convert::ConvertedDocument {
     project_to_flat(&doc(text), &meta()).unwrap_or_else(|e| panic!("conversion succeeds: {e}"))
 }
 

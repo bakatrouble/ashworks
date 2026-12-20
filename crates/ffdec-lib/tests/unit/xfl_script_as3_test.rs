@@ -11,9 +11,9 @@
 
 // ---- S3: AS3 frame-script recovery ----
 
-fn as3_fixture_abc() -> std::rc::Rc<abc_core::structured::Abc> {
-    use abc_core::constant_pool::{ConstantPool, Multiname};
-    use abc_core::structured::{Abc, Class, Instance, Method, MethodBody, Script, Trait};
+fn as3_fixture_abc() -> std::rc::Rc<ash_abc_core::structured::Abc> {
+    use ash_abc_core::constant_pool::{ConstantPool, Multiname};
+    use ash_abc_core::structured::{Abc, Class, Instance, Method, MethodBody, Script, Trait};
 
     // Pool indices: strings 0="",1="Doc",2="frame1",3="addFrameScript",
     // 4="trace",5="hello frame",6="frame2"; namespaces 0=dummy,

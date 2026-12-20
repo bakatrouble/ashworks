@@ -1,43 +1,43 @@
 //! Implements-entry ordinal signal (public API only).
 
-use flex_resolve::implements::{
+use ash_resolve::implements::{
     fill_implements_entry_ordinals, implements_entry_ordinals, implements_interfaces,
 };
-use flex_resolve::{CompilationUnit, CompilerContext, Workflow};
+use ash_resolve::{CompilationUnit, CompilerContext, Workflow};
 
-fn unit(name: &str, defined: &[&str], interfaces: &[flex_ids::Symbol]) -> CompilationUnit {
+fn unit(name: &str, defined: &[&str], interfaces: &[ash_ids::Symbol]) -> CompilationUnit {
     CompilationUnit {
         source_name: name.into(),
         unit_id: None,
-        resolve_state: flex_resolve::UnitResolveState::default(),
+        resolve_state: ash_resolve::UnitResolveState::default(),
         workflow: Workflow::default(),
         context: CompilerContext::default(),
-        assets: flex_resolve::Assets::default(),
-        defs: flex_resolve::Defs {
+        assets: ash_resolve::Assets::default(),
+        defs: ash_resolve::Defs {
             list: defined
                 .iter()
                 .map(|d| {
-                    flex_resolve::Definition::new(
-                        flex_ids::QName::from_parts("", d),
-                        flex_resolve::DefKind::DefinedClass,
+                    ash_resolve::Definition::new(
+                        ash_ids::QName::from_parts("", d),
+                        ash_resolve::DefKind::DefinedClass,
                         None,
                     )
                 })
                 .collect(),
-            ..flex_resolve::Defs::default()
+            ..ash_resolve::Defs::default()
         },
-        deps: flex_resolve::Deps {
+        deps: ash_resolve::Deps {
             implements: interfaces.to_vec(),
-            ..flex_resolve::Deps::default()
+            ..ash_resolve::Deps::default()
         },
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
-        diags: flex_resolve::Diags::default(),
+        diags: ash_resolve::Diags::default(),
         mxml_components: Vec::new(),
         parse_probes: Vec::new(),
         file_private_rank: None,
         file_includes: Vec::new(),
-        generated: flex_resolve::GeneratedArtifact::new(flex_resolve::GeneratedKind::None),
+        generated: ash_resolve::GeneratedArtifact::new(ash_resolve::GeneratedKind::None),
     }
 }
 
@@ -47,17 +47,17 @@ fn two_entry_implements_yields_ordinals_zero_and_one() {
     // in declaration order, so IMid is 0 and IExtra is 1.
     let src = "package { public interface IMid {} public interface IExtra {} \
                public class Impl implements IMid, IExtra {} }";
-    let program = asc_parser::parser::parse(src).expect("fixture must parse");
+    let program = ash_asc_parser::parser::parse(src).expect("fixture must parse");
     let names = implements_interfaces(&program);
     assert_eq!(names, ["IMid", "IExtra"]);
 
     let ordinals = implements_entry_ordinals(&[unit("Impl.as", &[], &names)]);
     assert_eq!(
-        ordinals.get(&flex_ids::Symbol::intern("IMid")),
+        ordinals.get(&ash_ids::Symbol::intern("IMid")),
         None,
         "first entry defaults to 0"
     );
-    assert_eq!(ordinals.get(&flex_ids::Symbol::intern("IExtra")), Some(&1));
+    assert_eq!(ordinals.get(&ash_ids::Symbol::intern("IExtra")), Some(&1));
 
     let mut units = vec![
         unit("IMid.as", &["IMid"], &[]),
@@ -72,7 +72,7 @@ fn two_entry_implements_yields_ordinals_zero_and_one() {
 #[test]
 fn single_implements_stays_zero() {
     let src = "package { public interface P {} public class Impl implements P {} }";
-    let program = asc_parser::parser::parse(src).expect("fixture must parse");
+    let program = ash_asc_parser::parser::parse(src).expect("fixture must parse");
     let names = implements_interfaces(&program);
     assert_eq!(names, ["P"]);
     let mut units = vec![unit("P.as", &["P"], &[]), unit("Impl.as", &[], &names)];

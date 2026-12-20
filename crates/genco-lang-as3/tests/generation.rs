@@ -1,6 +1,8 @@
 use genco::{quote, tokens::quoted};
-use genco_as3::Tokens;
-use genco_as3::{As3, BlockItem, CallItem, FunctionItem, PackageItem, Parameter, VariableItem};
+use genco_lang_as3::Tokens;
+use genco_lang_as3::{
+    As3, BlockItem, CallItem, FunctionItem, PackageItem, Parameter, VariableItem,
+};
 
 #[test]
 fn package_imports_and_nested_declarations_parse() {
@@ -12,7 +14,7 @@ fn package_imports_and_nested_declarations_parse() {
         .expect("format");
     assert!(output.find("package demo").unwrap() < output.find("import ").unwrap());
     assert!(output.find("import ").unwrap() < output.find("public class").unwrap());
-    asc_parser::parser::parse(&output).expect("generated AS3 parses");
+    ash_asc_parser::parser::parse(&output).expect("generated AS3 parses");
 }
 
 #[test]
@@ -22,7 +24,7 @@ fn quoted_strings_escape_controls_and_preserve_unicode() {
     let rendered = literal.to_string().expect("format");
     assert!(rendered.contains("π 😀"));
     let source = format!("var value:String = {rendered};");
-    let tokens = asc_parser::lexer::tokenize(&source).expect("lex");
+    let tokens = ash_asc_parser::lexer::tokenize(&source).expect("lex");
     let value = tokens
         .iter()
         .find_map(|token| token.string_text(&source).map(std::borrow::Cow::into_owned));
@@ -35,7 +37,7 @@ fn empty_package_and_block_parse() {
     let output = PackageItem::tokens("", &[], &class)
         .to_file_string()
         .expect("format");
-    asc_parser::parser::parse(&output).expect("generated AS3 parses");
+    ash_asc_parser::parser::parse(&output).expect("generated AS3 parses");
 }
 
 #[test]
@@ -68,7 +70,7 @@ fn structured_functions_variables_and_calls_parse() {
     )
     .to_file_string()
     .expect("format");
-    asc_parser::parser::parse(&output).expect("generated AS3 parses");
+    ash_asc_parser::parser::parse(&output).expect("generated AS3 parses");
 }
 
 #[test]
@@ -97,7 +99,7 @@ fn optional_declaration_parts_and_multiple_arguments() {
     let source = PackageItem::tokens("", &[], &function)
         .to_file_string()
         .unwrap();
-    asc_parser::parser::parse(&source).expect("generated AS3 parses");
+    ash_asc_parser::parser::parse(&source).expect("generated AS3 parses");
 }
 
 #[test]
@@ -108,7 +110,7 @@ fn all_control_characters_round_trip_through_lexer() {
         .collect();
     let literal: Tokens = quote!($(quoted(&text)));
     let source = format!("var value:String = {};", literal.to_string().unwrap());
-    let tokens = asc_parser::lexer::tokenize(&source).expect("lex");
+    let tokens = ash_asc_parser::lexer::tokenize(&source).expect("lex");
     let value = tokens
         .iter()
         .find_map(|token| token.string_text(&source).map(std::borrow::Cow::into_owned));
@@ -117,7 +119,7 @@ fn all_control_characters_round_trip_through_lexer() {
 
 #[test]
 fn import_is_a_composable_genco_language_item() {
-    let import = genco_as3::Import("flash.utils.Dictionary".to_owned());
+    let import = genco_lang_as3::Import("flash.utils.Dictionary".to_owned());
     let rendered: Tokens = quote!($(&import));
     assert_eq!(
         rendered.to_string().unwrap(),
@@ -133,18 +135,18 @@ fn import_is_a_composable_genco_language_item() {
     })
     .to_file_string()
     .unwrap();
-    asc_parser::parser::parse(&source).expect("generated AS3 parses");
+    ash_asc_parser::parser::parse(&source).expect("generated AS3 parses");
 }
 
 #[test]
 fn grammar_families_use_language_items_and_preserve_layout() {
-    let value = genco_as3::BinaryItem::tokens(&quote!(left), "+", &quote!(right));
-    let statement = genco_as3::ReturnItem::tokens(Some(&value));
+    let value = genco_lang_as3::BinaryItem::tokens(&quote!(left), "+", &quote!(right));
+    let statement = genco_lang_as3::ReturnItem::tokens(Some(&value));
     let declaration = FunctionItem::tokens("public", "sum", &[], Some("int"), &statement);
     assert_eq!(value.iter_lang().count(), 1);
     assert_eq!(statement.iter_lang().count(), 1);
     assert_eq!(declaration.iter_lang().count(), 1);
-    let composed: Tokens = quote!($(genco_as3::Declaration(declaration)));
+    let composed: Tokens = quote!($(genco_lang_as3::Declaration(declaration)));
     let source = PackageItem::tokens(
         "",
         &[],
@@ -153,18 +155,18 @@ fn grammar_families_use_language_items_and_preserve_layout() {
     .to_file_string()
     .unwrap();
     assert!(source.contains("        return (left) + (right);"));
-    asc_parser::parser::parse(&source).expect("generated AS3 parses");
+    ash_asc_parser::parser::parse(&source).expect("generated AS3 parses");
 }
 
 #[test]
 fn construct_specific_items_interpolate_directly() {
-    let sum = genco_as3::BinaryItem {
+    let sum = genco_lang_as3::BinaryItem {
         left: quote!(left),
         operator: "+".to_owned(),
         right: quote!(right),
     };
     let value: Tokens = quote!($sum);
-    let branch = genco_as3::IfItem {
+    let branch = genco_lang_as3::IfItem {
         condition: quote!(ready),
         then_body: quote!(return 1;),
         else_body: None,
@@ -174,19 +176,19 @@ fn construct_specific_items_interpolate_directly() {
     let source = FunctionItem::tokens("", "run", &[], None, &body)
         .to_file_string()
         .unwrap();
-    asc_parser::parser::parse(&source).expect("generated AS3 parses");
+    ash_asc_parser::parser::parse(&source).expect("generated AS3 parses");
 }
 
 #[test]
 fn language_items_render_owned_fields_after_construction() {
-    let mut expression = genco_as3::BinaryItem {
+    let mut expression = genco_lang_as3::BinaryItem {
         left: quote!(first),
         operator: "+".into(),
         right: quote!(second),
     };
     expression.operator = "*".into();
     expression.right = quote!(third);
-    let mut statement = genco_as3::ReturnItem {
+    let mut statement = genco_lang_as3::ReturnItem {
         value: Some(quote!($expression)),
     };
     let initial: Tokens = quote!($(&statement));

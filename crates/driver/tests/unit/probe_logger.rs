@@ -23,7 +23,7 @@
 //! `ThreadLocalToolkit` logger slot) has no Rust logger type —
 //! recorded in  (util slice).
 
-use flex_prelink::report::{
+use ash_prelink::report::{
     asc_block, embed_block, error_line, generic, join_blocks, pathless_error,
     stylesheet_parse_error, warn_col, warn_col_colon,
 };

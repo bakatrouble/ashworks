@@ -16,8 +16,8 @@ impl Codegen<'_> {
         &self,
         e: &mut Emitter,
         idx: usize,
-        source: &genco_as3::Tokens,
-        dest: &genco_as3::Tokens,
+        source: &genco_lang_as3::Tokens,
+        dest: &genco_lang_as3::Tokens,
         line: u32,
     ) {
         e.push_tokens(super::super::genco_render::binding_head(

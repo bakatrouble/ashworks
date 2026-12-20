@@ -4,7 +4,7 @@
 //! `XFLConverter.java:1555-1691`). Emission
 //! is genco-xml tokens (see `write_tokens`).
 
-use genco_xml::Tokens;
+use genco_lang_xml::Tokens;
 
 use crate::filters::{
     AdjustColorData, BevelData, BlurData, DropShadowData, FilterEntry, FilterKind, GlowData,

@@ -9,9 +9,9 @@
 //! adapter modules.
 
 use super::{FxgAdapter, I18nAdapter, SwcAdapter};
-use flex_resolve::{CompilationUnit, CompileError, Source, SubCompiler, SymbolTable};
+use ash_resolve::{CompilationUnit, CompileError, Source, SubCompiler, SymbolTable};
 
-type PrepareResults = Vec<flex_resolve::api::Parse1Prepared>;
+type PrepareResults = Vec<ash_resolve::api::Parse1Prepared>;
 
 fn no_payload(results: Vec<Result<(), CompileError>>) -> PrepareResults {
     results.into_iter().map(|r| r.map(|()| None)).collect()
@@ -24,7 +24,7 @@ impl SwcAdapter {
         _symbols: &SymbolTable,
         jobs: usize,
     ) -> PrepareResults {
-        no_payload(flex_resolve::pool::rayon_batch_mut(items, jobs, |item| {
+        no_payload(ash_resolve::pool::rayon_batch_mut(items, jobs, |item| {
             let mut scratch = SymbolTable::default();
             self.parse1(item.0, item.1, &mut scratch)
         }))
@@ -38,7 +38,7 @@ impl FxgAdapter {
         _symbols: &SymbolTable,
         jobs: usize,
     ) -> PrepareResults {
-        no_payload(flex_resolve::pool::rayon_batch_mut(items, jobs, |item| {
+        no_payload(ash_resolve::pool::rayon_batch_mut(items, jobs, |item| {
             let mut scratch = SymbolTable::default();
             self.parse1(item.0, item.1, &mut scratch)
         }))
@@ -52,7 +52,7 @@ impl I18nAdapter {
         _symbols: &SymbolTable,
         jobs: usize,
     ) -> PrepareResults {
-        no_payload(flex_resolve::pool::rayon_batch_mut(items, jobs, |item| {
+        no_payload(ash_resolve::pool::rayon_batch_mut(items, jobs, |item| {
             let mut scratch = SymbolTable::default();
             self.parse1(item.0, item.1, &mut scratch)
         }))

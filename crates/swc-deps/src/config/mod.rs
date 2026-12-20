@@ -221,7 +221,7 @@ impl Buffer {
     pub fn get_token(&self, token: &str) -> Option<String> {
         match self.tokens.get(token) {
             Some(v) => Some(v.clone()),
-            None => flex_config::system_property(token),
+            None => ash_config::system_property(token),
         }
     }
     #[must_use]

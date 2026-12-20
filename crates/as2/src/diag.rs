@@ -4,10 +4,10 @@
 //! Rascal 0.3.6 renders errors with the `annotate-snippets` crate;
 //! per the lead decision
 //! this crate instead emits structured records mirroring the
-//! workspace-wide `flex_driver::structdiag::DiagnosticRecord` fields
+//! workspace-wide `ash_driver::structdiag::DiagnosticRecord` fields
 //! (`file`, `line`, `column`, `severity`, `message`, `code`,
 //! `target`) plus the byte `span` for LSP ranges. Conversion to
-//! `DiagnosticRecord` / `flex_compiler::Diagnostic` happens in the
+//! `DiagnosticRecord` / `ash_compiler::Diagnostic` happens in the
 //! wiring crates (phase 4) — this leaf crate cannot depend on
 //! `flex-driver` (it would create a cycle: flex-driver will depend
 //! on flex-as2). Text rendering here emits the same header grammar

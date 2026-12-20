@@ -7,7 +7,7 @@
 //! seam. The historical `copylocale` binary stays in this
 //! crate as a thin main over [`run`].
 
-use flex_cli_kit::{ExitCode, Invocation};
+use ash_cli_kit::{ExitCode, Invocation};
 
 /// Adapter letting the legacy `compc` pipeline (a
 /// `fmt::Write` tool) write to the kit's `io::Write`
@@ -31,9 +31,9 @@ pub fn run(inv: &mut Invocation<'_>) -> ExitCode {
         |args: &[String], out: &mut dyn std::io::Write, err: &mut dyn std::io::Write| {
             // `CopyLocale.compileSWC` drops the compc result
             // (errors are only logged), exactly as before.
-            let _ = flex_compiler::compc::run(args, &mut IoFmt(out), &mut IoFmt(err));
+            let _ = ash_compiler::compc::run(args, &mut IoFmt(out), &mut IoFmt(err));
         };
-    let code = flex_copylocale::run(inv, &mut compc);
+    let code = ash_copylocale::run(inv, &mut compc);
     crate::dispatch::report_ids_stats(&mut IoFmt(inv.stderr()));
     code
 }

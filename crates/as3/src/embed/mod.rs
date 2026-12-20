@@ -198,7 +198,7 @@ impl Extension for EmbedExtension {
                     format!("{pkg}.{asset_short}")
                 };
                 self.type_deps
-                    .push(flex_ids::QName::parse_any(&qualified).colon().to_string());
+                    .push(ash_ids::QName::parse_any(&qualified).colon().to_string());
                 // Ordered params; `source` may carry `#symbol`.
                 let mut embed_map: Vec<(String, String)> = vec![];
                 let mut source: Option<String> = None;
@@ -291,7 +291,7 @@ impl Extension for EmbedExtension {
                     ));
                     // PBJ additionalAssets sibling dep (ByteArray).
                     self.type_deps.push(
-                        flex_ids::QName::parse_any(&format!("{qualified}ByteArray"))
+                        ash_ids::QName::parse_any(&format!("{qualified}ByteArray"))
                             .colon()
                             .to_string(),
                     );

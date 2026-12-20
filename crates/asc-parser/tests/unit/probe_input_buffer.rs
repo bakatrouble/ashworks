@@ -25,7 +25,7 @@
 //!   lowercase (`Ll`), other-letter (`Lo`) and `$`-led identifiers
 //!   scan as single identifiers.
 
-use asc_parser::lexer::{TokenKind, decode_xml_text, tokenize};
+use ash_asc_parser::lexer::{TokenKind, decode_xml_text, tokenize};
 
 fn first_str(src: &str) -> String {
     match tokenize(src)

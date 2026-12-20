@@ -12,7 +12,7 @@ fn run_cli(raw_args: &[&str]) -> (ExitCode, String, String) {
         .collect();
     let mut stdout = String::new();
     let mut stderr = String::new();
-    let code = flex_sdk_cli::asdoc::run(&owned, &mut stdout, &mut stderr);
+    let code = ashworks_compat::asdoc::run(&owned, &mut stdout, &mut stderr);
     (code, stdout, stderr)
 }
 

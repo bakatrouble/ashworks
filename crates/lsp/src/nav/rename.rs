@@ -29,8 +29,8 @@
 
 use std::collections::BTreeMap;
 
-use asc_parser::lexer::{Span, TokenKind};
-use asc_semantics::semantics::BindingKind;
+use ash_asc_parser::lexer::{Span, TokenKind};
+use ash_asc_semantics::semantics::BindingKind;
 use serde_json::{Value, json};
 
 use crate::documents::{Document, DocumentStore};
@@ -98,7 +98,7 @@ pub(crate) fn rename(
 /// Whether `new_name` lexes as exactly one identifier token
 /// (keywords lex to their keyword kinds, never `Ident`).
 fn valid_new_name(new_name: &str) -> Option<()> {
-    let (tokens, errors) = asc_parser::lexer::tokenize_all(new_name);
+    let (tokens, errors) = ash_asc_parser::lexer::tokenize_all(new_name);
     if !errors.is_empty() {
         return None;
     }

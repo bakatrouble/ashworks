@@ -10,7 +10,7 @@ fn run_cli(raw_args: &[&str]) -> (ExitCode, String, String) {
         .collect();
     let mut stdout = String::new();
     let mut stderr = String::new();
-    let code = flex_sdk_cli::asdoc::run(&owned, &mut stdout, &mut stderr);
+    let code = ashworks_compat::asdoc::run(&owned, &mut stdout, &mut stderr);
     (code, stdout, stderr)
 }
 
@@ -282,14 +282,14 @@ fn token_and_load_config_errors_and_layering() {
 
     // Config file supplies compiler.library-path: the SWC class name
     // resolves the source's baseclass.
-    let scripts = [flex_swc::write::CatalogScript {
+    let scripts = [ash_swc::write::CatalogScript {
         name: "scripts/__Packages".to_string(),
         modtime: 0,
         signature_checksum: None,
         defs: vec!["mx.core.UIComponent".to_string()],
         deps: Vec::new(),
     }];
-    let swc_bytes = flex_swc::write::assemble_archive(
+    let swc_bytes = ash_swc::write::assemble_archive(
         &scripts,
         &[],
         &[],

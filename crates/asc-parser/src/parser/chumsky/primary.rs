@@ -276,7 +276,7 @@ fn new_or_primary<'a>(
                         .collect::<Vec<_>>()
                         .join(", ");
                     let span = tys.first().map_or_else(Default::default, |t| t.span);
-                    TypeRef::named(QNameRef::single(flex_ids::Symbol::intern(&joined)), span)
+                    TypeRef::named(QNameRef::single(ash_ids::Symbol::intern(&joined)), span)
                 };
                 ExprKind::Vector { ty, items }
             });

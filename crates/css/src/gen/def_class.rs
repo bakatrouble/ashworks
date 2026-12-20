@@ -58,7 +58,7 @@ pub fn emit_style_def_class(
         em.raw_line("import mx.utils.ObjectUtil;");
     }
     for import in &imports {
-        em.line(genco_as3::ImportDirectiveItem::tokens(&import.path));
+        em.line(genco_lang_as3::ImportDirectiveItem::tokens(&import.path));
     }
     em.raw_line("[ExcludeClass]");
     em.blank();

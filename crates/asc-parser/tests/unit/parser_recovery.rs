@@ -1,7 +1,7 @@
 //! Multi-error recovery (`parse_all`): the reference reports every error,
 //! not just the first.
 
-use asc_parser::parser::parse_all;
+use ash_asc_parser::parser::parse_all;
 use std::fmt::Write as _;
 
 fn burst_source() -> String {
@@ -103,7 +103,7 @@ fn clean_programs_still_parse() {
 fn single_error_matches_parse() {
     // Without recovery pressure, `parse_all` agrees with `parse`.
     let src = "package { public class T { public function f():void { try { } } }";
-    let single = asc_parser::parser::parse(src).expect_err("must fail");
+    let single = ash_asc_parser::parser::parse(src).expect_err("must fail");
     let all = parse_all(src).expect_err("must fail");
     assert!(!all.is_empty());
     assert_eq!(all[0].message, single.message);

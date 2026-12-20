@@ -4,7 +4,7 @@
 
 use super::core::Resolver;
 use super::util::classes_and_interfaces;
-use flex_ids::QName;
+use ash_ids::QName;
 
 impl crate::type_lattice::ClassHierarchy for Resolver {
     /// Direct superclass (printed form, dotted when qualified), if the
@@ -18,7 +18,7 @@ impl crate::type_lattice::ClassHierarchy for Resolver {
             .get(qname.local().as_str())?
             .base
             .as_ref()
-            .map(asc_parser::ast::TypeRef::qualified)
+            .map(ash_asc_parser::ast::TypeRef::qualified)
     }
 
     /// Implemented interfaces (classes) or extended interfaces
@@ -35,7 +35,7 @@ impl crate::type_lattice::ClassHierarchy for Resolver {
             return class
                 .interfaces
                 .iter()
-                .map(asc_parser::ast::TypeRef::qualified)
+                .map(ash_asc_parser::ast::TypeRef::qualified)
                 .collect();
         }
         symbols
@@ -45,7 +45,7 @@ impl crate::type_lattice::ClassHierarchy for Resolver {
                 iface
                     .bases
                     .iter()
-                    .map(asc_parser::ast::TypeRef::qualified)
+                    .map(ash_asc_parser::ast::TypeRef::qualified)
                     .collect()
             })
     }

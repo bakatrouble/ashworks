@@ -7,9 +7,7 @@
 //! identity, ratio 0, color black, alpha opaque, focal 0.
 
 use crate::xfl_tween::lerp;
-use flex_xfl::{
-    FillKind, FillStyleEntry, GradientEntry, Matrix2d, ShapeInterior, StrokeStyleEntry,
-};
+use ash_xfl::{FillKind, FillStyleEntry, GradientEntry, Matrix2d, ShapeInterior, StrokeStyleEntry};
 
 /// Spread key with the lowering default (None = pad).
 fn spread_key(s: Option<&str>) -> &str {

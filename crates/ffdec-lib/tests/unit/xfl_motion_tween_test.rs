@@ -5,10 +5,10 @@
 
 use std::collections::{HashMap, HashSet};
 
+use ash_xfl::{ElementKind, Frame, InstanceColor, Matrix2d, RawAttrs, TimelineElement};
 use ffdec_lib::flash::xfl::classic_tween_detector::apply_classic_tweens;
 use ffdec_lib::flash::xfl::native_time_map::{NativeTimeMap, TimeMapType};
 use ffdec_lib::flash::xfl::preset_easing::{Family, progress as preset_progress};
-use flex_xfl::{ElementKind, Frame, InstanceColor, Matrix2d, RawAttrs, TimelineElement};
 
 fn translate_frame(index: usize, tx: f64) -> Frame {
     Frame {
@@ -106,8 +106,8 @@ fn smoothstep_translation_recovers_motion_object() {
     assert_eq!(motion_x.keyframes[1].anchor, 100.0);
     assert_eq!(motion_x.keyframes[1].previous, (-(8000.0 / 3.0), 100.0));
     // Writer emission carries the AnimationCore payload.
-    let document = flex_xfl::DomDocument {
-        stage: flex_xfl::Stage {
+    let document = ash_xfl::DomDocument {
+        stage: ash_xfl::Stage {
             width: 100.0,
             height: 100.0,
             background_color: "#ffffff".to_string(),
@@ -119,11 +119,11 @@ fn smoothstep_translation_recovers_motion_object() {
         media: Vec::new(),
         fonts: Vec::new(),
         symbol_includes: Vec::new(),
-        timelines: vec![flex_xfl::Timeline {
+        timelines: vec![ash_xfl::Timeline {
             name: Some("Scene 1".to_string()),
-            layers: vec![flex_xfl::Layer {
+            layers: vec![ash_xfl::Layer {
                 name: Some("Layer 1".to_string()),
-                layer_type: flex_xfl::LayerType::Normal,
+                layer_type: ash_xfl::LayerType::Normal,
                 parent_layer_index: None,
                 frames: applied,
                 children: Vec::new(),
@@ -132,7 +132,7 @@ fn smoothstep_translation_recovers_motion_object() {
             raw_attrs: RawAttrs::new(),
         }],
     };
-    let xml = flex_xfl::write::document_to_xml(&document);
+    let xml = ash_xfl::write::document_to_xml(&document);
     assert!(xml.contains("<motionObjectXML>"), "{xml}");
     assert!(xml.contains("<AnimationCore"), "{xml}");
     assert!(xml.contains("type=\"Quadratic\""), "{xml}");

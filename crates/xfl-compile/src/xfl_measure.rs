@@ -8,7 +8,7 @@
 //! single-piece subcurves.
 
 use crate::xfl_tween::lerp;
-use flex_xfl::{EdgeSegment, ShapeEdge};
+use ash_xfl::{EdgeSegment, ShapeEdge};
 
 type Pt = (f64, f64);
 

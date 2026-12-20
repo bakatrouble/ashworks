@@ -5,10 +5,10 @@
 //! metadata-driven. Forward pins/warnings/errors live in
 //! `convert_values`; reverse + round-trips in `convert_roundtrip`.
 
-use flex_config::convert::flat_to_project;
-use flex_config::defs::{Diagnostics, InvocationTokens, OutputFile, TargetPlayer};
-use flex_config::group::{FieldMeta, FlexConfigGroup};
-use flex_config_derive::FlexConfig;
+use ash_config::convert::flat_to_project;
+use ash_config::defs::{Diagnostics, InvocationTokens, OutputFile, TargetPlayer};
+use ash_config::group::{FieldMeta, FlexConfigGroup};
+use ash_config_derive::FlexConfig;
 
 #[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]
 pub struct InvocationDummy {
@@ -162,7 +162,7 @@ pub(crate) fn b(flag: bool) -> toml::Value {
     toml::Value::Boolean(flag)
 }
 
-pub(crate) fn convert(text: &str) -> flex_config::convert::ConvertedDocument {
+pub(crate) fn convert(text: &str) -> ash_config::convert::ConvertedDocument {
     flat_to_project(&doc(text), &meta()).unwrap_or_else(|e| panic!("conversion succeeds: {e}"))
 }
 

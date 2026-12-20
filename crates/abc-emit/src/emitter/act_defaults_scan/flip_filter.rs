@@ -9,9 +9,9 @@
 //! excluded. The flip's own result variable is not defaulted by this
 //! scan (see `filter_default_names` for its separate rule).
 
-use asc_parser::Symbol;
-use asc_parser::ast as A;
-use asc_parser::visit::Visit;
+use ash_asc_parser::Symbol;
+use ash_asc_parser::ast as A;
+use ash_asc_parser::visit::Visit;
 use std::collections::HashSet;
 
 use super::probes::expr_flags;

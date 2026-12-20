@@ -21,7 +21,7 @@
 
 use std::borrow::Cow;
 
-use genco_xml::{Element, EmptyElement, FormatOptions, OwnedAttribute, Text, Tokens};
+use genco_lang_xml::{Element, EmptyElement, FormatOptions, OwnedAttribute, Text, Tokens};
 
 /// One owned `(name, value)` attribute pair;
 /// values are passed unescaped (genco-xml

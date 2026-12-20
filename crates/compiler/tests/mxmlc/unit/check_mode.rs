@@ -1,12 +1,12 @@
 //! `--check` parity tests: same-dir normal vs check runs through
-//! [`flex_compiler::mxmlc::cli::run`]. Errors match stdout/stderr/exit exactly;
+//! [`ash_compiler::mxmlc::cli::run`]. Errors match stdout/stderr/exit exactly;
 //! successes match stderr/exit modulo the output-progress line.
 //! See for exceptions.
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use flex_compiler::mxmlc::cli::run;
+use ash_compiler::mxmlc::cli::run;
 
 fn run_cli(args: &[String]) -> (ExitCode, String, String) {
     let mut out = String::new();

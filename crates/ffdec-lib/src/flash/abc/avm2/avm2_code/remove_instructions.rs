@@ -22,7 +22,7 @@
 //!   instructions; exception offsets are validated
 //!   the same way, so the fallback is defensive.
 
-use abc_core::structured::MethodBody;
+use ash_abc_core::structured::MethodBody;
 
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::avm2_instructions;

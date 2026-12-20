@@ -1,9 +1,9 @@
 //! Declared-identifier collectors for the filter-touch scan (split
 //! from `filter.rs` for the line cap;).
 
-use asc_parser::Symbol;
-use asc_parser::ast as A;
-use asc_parser::visit::Visit;
+use ash_asc_parser::Symbol;
+use ash_asc_parser::ast as A;
+use ash_asc_parser::visit::Visit;
 use std::collections::HashSet;
 
 /// All declared identifiers referenced in `e` (nested function bodies

@@ -8,7 +8,7 @@
 //! (`config_args::compiler::Compiler::jobs`, the single definition
 //! since); the value semantics (bare-flag `auto`
 //! sentinel, resolved worker count, reference-shaped validation)
-//! live in `flex_cli_kit::flags` since  — this module
+//! live in `ash_cli_kit::flags` since  — this module
 //! re-exports them under the historical names and keeps the
 //! `MxmlcArgs` accessor. Semantics: absent = `1` (the exact
 //! serial baseline); a bare flag = `available_parallelism`;
@@ -17,7 +17,7 @@
 //! how much independent work runs concurrently, never
 //! collection order.
 
-pub(crate) use flex_cli_kit::flags::{effective_jobs_value, jobs_error};
+pub(crate) use ash_cli_kit::flags::{effective_jobs_value, jobs_error};
 
 use super::config_args::mxmlc_args::MxmlcArgs;
 

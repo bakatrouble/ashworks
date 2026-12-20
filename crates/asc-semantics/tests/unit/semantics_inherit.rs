@@ -4,9 +4,9 @@
 //! `FlowAnalyzer.java:3324-3448`, `ConstantEvaluator.java:1560-1882`
 //! + `:2627-2655` + `:3611`, `Context.java:765-789`.
 
-use asc_parser::parser::parse;
-use asc_semantics::semantics::{Resolution, Resolver, Severity};
-use asc_semantics::typed::{ClassView, MemberDetail, NamespaceView, NsKind, SharedTables};
+use ash_asc_parser::parser::parse;
+use ash_asc_semantics::semantics::{Resolution, Resolver, Severity};
+use ash_asc_semantics::typed::{ClassView, MemberDetail, NamespaceView, NsKind, SharedTables};
 
 fn resolve_files(files: &[(&str, &str)]) -> Resolution {
     let mut resolver = Resolver::new();

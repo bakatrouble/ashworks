@@ -19,7 +19,7 @@
 
 use std::collections::HashMap;
 
-use asc_parser::ast::{PackageItem, Stmt, StmtKind};
+use ash_asc_parser::ast::{PackageItem, Stmt, StmtKind};
 
 use super::chain::{Chain, Segment, parse_chain, script_vars};
 use super::report;
@@ -34,8 +34,8 @@ pub(crate) fn binding_warnings(
     lines: &[&str],
     text: &str,
     bindings: &[Binding],
-    script_programs: &[asc_parser::ast::Program],
-    symbols: &flex_resolve::SymbolTable,
+    script_programs: &[ash_asc_parser::ast::Program],
+    symbols: &ash_resolve::SymbolTable,
     show_binding_warnings: bool,
 ) -> Vec<String> {
     // `-compiler.show-binding-warnings=false` silences the whole
@@ -62,8 +62,8 @@ pub(crate) fn binding_warnings(
     }
     let (vars, imports) = script_vars(script_programs);
     let id_classes = text::id_classes(text);
-    let cache = flex_resolve::resolve::AbcCache::new();
-    let tables = flex_resolve::resolve::AbcMemberTables::new(symbols.snapshot_arc(), &cache);
+    let cache = ash_resolve::resolve::AbcCache::new();
+    let tables = ash_resolve::resolve::AbcMemberTables::new(symbols.snapshot_arc(), &cache);
     let ctx = ChainCtx {
         vars: &vars,
         imports: &imports,
@@ -139,8 +139,8 @@ struct ChainCtx<'a> {
     vars: &'a HashMap<String, super::chain::ScriptVar>,
     imports: &'a [String],
     id_classes: &'a HashMap<String, String>,
-    tables: &'a flex_resolve::resolve::AbcMemberTables<'a>,
-    cache: &'a flex_resolve::resolve::AbcCache,
+    tables: &'a ash_resolve::resolve::AbcMemberTables<'a>,
+    cache: &'a ash_resolve::resolve::AbcCache,
 }
 
 impl ChainCtx<'_> {
@@ -173,7 +173,7 @@ impl ChainCtx<'_> {
             if owner == "Object" || owner == "*" || owner == "XML" || owner == "XMLList" {
                 break;
             }
-            let Some(info) = flex_resolve::resolve::component_info(self.tables, self.cache, &owner)
+            let Some(info) = ash_resolve::resolve::component_info(self.tables, self.cache, &owner)
             else {
                 break;
             };
@@ -207,7 +207,7 @@ impl ChainCtx<'_> {
 
 /// Record names of `XML`/`XMLList`-typed script variables (their
 /// bracket accesses are XML-context, warning-exempt).
-fn collect_xml_vars(program: &asc_parser::ast::Program, out: &mut Vec<String>) {
+fn collect_xml_vars(program: &ash_asc_parser::ast::Program, out: &mut Vec<String>) {
     for pkg in &program.packages {
         for item in &pkg.items {
             if let PackageItem::Stmt(stmt) = item {

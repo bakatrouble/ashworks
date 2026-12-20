@@ -1,10 +1,10 @@
 //! Vector/XML child checks (`check_vector`/`check_xml`): split from
 //! `mxml_builder_checks.rs` for the layout line cap.
 
-use flex_mxml::dom::{Attribute, Node};
-use flex_mxml::r#gen::ValidationError;
+use ash_mxml::dom::{Attribute, Node};
+use ash_mxml::r#gen::ValidationError;
 
-use flex_mxml::r#gen::is_assignable_to;
+use ash_mxml::r#gen::is_assignable_to;
 
 use super::mxml_builder_checks::WalkCtx;
 use super::states_checks::attr_value;
@@ -17,7 +17,7 @@ pub(super) fn check_vector(
     out: &mut Vec<ValidationError>,
 ) {
     if let Some(fixed) = attributes.iter().find(|a| a.name == "fixed")
-        && flex_mxml::r#gen::is_binding_expression(&fixed.value)
+        && ash_mxml::r#gen::is_binding_expression(&fixed.value)
     {
         out.push(ValidationError {
             line,
@@ -35,7 +35,7 @@ pub(super) fn check_vector(
             // Binding-expression text rides the binding checks.
             Node::Text(t) => {
                 !t.trim().is_empty()
-                    && !flex_mxml::r#gen::is_binding_expression(t.trim())
+                    && !ash_mxml::r#gen::is_binding_expression(t.trim())
                     && !matches!(elem, "*" | "Object")
             }
             Node::Primitive { kind, .. } => !primitive_assignable(kind.as_str(), elem),

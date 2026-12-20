@@ -18,10 +18,10 @@
 
 use std::path::{Path, PathBuf};
 
-use flex_mxml::dom::{Attribute, Document, Node};
+use ash_mxml::dom::{Attribute, Document, Node};
 
 use super::report;
-use flex_resolve::{CompileError, Source};
+use ash_resolve::{CompileError, Source};
 
 /// Validate every `<fx:Script source="…"/>` fragment of `doc`
 /// (`SyntaxAnalyzer.script`, `SyntaxAnalyzer.java:591-627`): an
@@ -149,7 +149,7 @@ fn check_script(
             "Ignoring inline script because a source was specified.".to_string(),
         ));
     }
-    if flex_mxml::r#gen::is_binding_expression(&attr.value) {
+    if ash_mxml::r#gen::is_binding_expression(&attr.value) {
         blocks.push(report::generic(
             source_display,
             i32::try_from(include_line).unwrap_or(i32::MAX),
@@ -178,12 +178,12 @@ fn check_script(
         ));
         return;
     };
-    let text = flex_resolve::decode_source_text(&bytes);
+    let text = ash_resolve::decode_source_text(&bytes);
     // The reference turns the tag into `include "file";` inside the
     // generated class body, so the fragment parses in member context and
     // positions map onto the include site (`include_line`).
     let wrapped = format!("package {{\npublic class __Inc {{\n{text}\n}}\n}}\n");
-    let Err(errors) = asc_parser::parser::parse_all(&wrapped) else {
+    let Err(errors) = ash_asc_parser::parser::parse_all(&wrapped) else {
         return;
     };
     let shown = display(&path);

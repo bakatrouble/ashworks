@@ -7,7 +7,7 @@
 //! distinct fonts. (The serial-vs-parallel equality
 //! asserts were cut by.)
 
-use flex_linker::{
+use ash_linker::{
     AssetKind, EmbedAsset, PreparedAsset, emit_asset_tags, emit_asset_tags_with_jobs,
     prepare_assets_with_jobs,
 };
@@ -145,9 +145,9 @@ fn emit_parallel_first_error_attributed_to_bad_sym() {
     // Fonts around a SwfSymbol whose extract fails at emit:
     // manual prepared list (prepare would reject the symbol
     // up front, so this shapes the emit error directly).
-    let header = flex_swf::roundtrip::test_header(swf::Compression::None);
+    let header = ash_swf::roundtrip::test_header(swf::Compression::None);
     let swf_bytes =
-        flex_swf::roundtrip::encode(&header, &[swf::Tag::ShowFrame]).expect("encode swf");
+        ash_swf::roundtrip::encode(&header, &[swf::Tag::ShowFrame]).expect("encode swf");
     let roboto = sdk_font(ROBOTO);
     let font_assets = vec![
         font_full_asset("A_font", None, roboto.clone()),
@@ -172,7 +172,7 @@ fn emit_parallel_first_error_attributed_to_bad_sym() {
     let prepared = vec![
         first,
         PreparedAsset::SwfSymbol {
-            source: flex_media::SymbolSource::load(&swf_bytes).expect("load swf"),
+            source: ash_media::SymbolSource::load(&swf_bytes).expect("load swf"),
             symbol: "Missing".to_string(),
             scale9: None,
         },

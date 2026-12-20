@@ -6,10 +6,10 @@
 //! keeps its strict error. Source-defined ancestors answer from their own
 //! parsed class table; SWC-only tables cannot see them.
 
-use asc_semantics::semantics::Resolver;
-use asc_semantics::typed::ClassCatalog as _;
-use flex_resolve::SymbolTable;
-use flex_resolve::resolve::{AbcCache, AbcMemberTables, SymbolCatalog};
+use ash_asc_semantics::semantics::Resolver;
+use ash_asc_semantics::typed::ClassCatalog as _;
+use ash_resolve::SymbolTable;
+use ash_resolve::resolve::{AbcCache, AbcMemberTables, SymbolCatalog};
 
 const BASE_SRC: &str =
     "package {\npublic class Base3 {\npublic var q:int = 2;\npublic function run():void {}\n}\n}\n";
@@ -27,7 +27,7 @@ fn resolve_child(body: &str, base_path: &str) -> Vec<String> {
     let child = format!(
         "package {{\npublic class N extends Base3 {{\npublic function N() {{\n{body}\n}}\n}}\n}}\n"
     );
-    let program = asc_parser::parser::parse(&child).unwrap();
+    let program = ash_asc_parser::parser::parse(&child).unwrap();
     let mut symbols = SymbolTable::default();
     symbols.define_str("Base3", base_path);
     let cache = AbcCache::new();
@@ -113,7 +113,7 @@ fn interface_chain(tag: &str) -> (String, String) {
 fn method_inherited_through_sibling_interface_resolves() {
     let (mid, base) = interface_chain("typed");
     let body = "package {\npublic class U {\npublic function u():void {\nvar x:IMid = null;\ntrace(x.getName() + x.base());\n}\n}\n}\n";
-    let program = asc_parser::parser::parse(body).unwrap();
+    let program = ash_asc_parser::parser::parse(body).unwrap();
     let mut symbols = SymbolTable::default();
     symbols.define_str("IMid", &mid);
     symbols.define_str("IBase", &base);

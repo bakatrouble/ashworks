@@ -25,7 +25,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use asc_parser::ast::{ClassDef, StmtKind};
+use ash_asc_parser::ast::{ClassDef, StmtKind};
 
 use crate::memberdecl::MemberDecl;
 

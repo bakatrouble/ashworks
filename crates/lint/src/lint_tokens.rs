@@ -25,7 +25,7 @@
 use crate::lint::{Diagnostic, LintOptions, RuleId};
 use crate::lint_suppress::Suppressions;
 use crate::spacing::value_like;
-use asc_parser::lexer::{Span, Token, TokenKind};
+use ash_asc_parser::lexer::{Span, Token, TokenKind};
 
 /// One open bracket while scanning. Only `[` frames carry sparse
 /// state; the others exist so commas are attributed to the

@@ -7,7 +7,7 @@
 //! and suppression. Plus config/CLI enable checks.
 
 use super::fmt_lint_support::run_lint_with_stdin_in_dir as run_with_stdin_in_dir;
-use flex_lint::{Diagnostic, LintOptions, RuleId, lint_source};
+use ash_lint::{Diagnostic, LintOptions, RuleId, lint_source};
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;

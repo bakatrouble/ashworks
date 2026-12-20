@@ -10,13 +10,13 @@ mod structured;
 
 use super::Result;
 use super::frame::Frame;
-use abc_core::op::{
+use ash_abc_core::op::{
     OP_ASTYPE, OP_ASTYPELATE, OP_COERCE, OP_CONSTRUCT, OP_CONVERT_O, OP_CONVERT_S,
     OP_FINDPROPSTRICT, OP_GETGLOBALSCOPE, OP_GETPROPERTY, OP_GETSLOT, OP_HASNEXT, OP_INSTANCEOF,
     OP_ISTYPELATE, OP_NEWARRAY, OP_NEWOBJECT, OP_POP, OP_PUSHFALSE, OP_PUSHNULL, OP_PUSHSTRING,
     OP_PUSHTRUE, OP_PUSHUNDEFINED,
 };
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 impl super::Emitter<'_> {
     #[expect(

@@ -9,7 +9,7 @@ use crate::compc::roots::Roots;
 
 use super::Unit;
 
-fn norm_defs(unit: &flex_resolve::CompilationUnit) -> Vec<String> {
+fn norm_defs(unit: &ash_resolve::CompilationUnit) -> Vec<String> {
     unit.defs.definitions().map(|q| q.to_string()).collect()
 }
 
@@ -31,13 +31,13 @@ pub(super) fn compile_payloads(
     units: &mut [Unit],
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
-    bench: &mut dyn flex_driver::Benchmark,
+    bench: &mut dyn ash_driver::Benchmark,
 ) {
-    use flex_as3::adapters::AscAdapter;
-    use flex_driver::Driver;
-    use flex_prelink::codegen::PreLinkConfig;
-    use flex_prelink::prelink::DependencyPreLink;
-    use flex_resolve::{Source, SourcePath, SubCompiler, SwcLibpath, SymbolTable};
+    use ash_as3::adapters::AscAdapter;
+    use ash_driver::Driver;
+    use ash_prelink::codegen::PreLinkConfig;
+    use ash_prelink::prelink::DependencyPreLink;
+    use ash_resolve::{Source, SourcePath, SubCompiler, SwcLibpath, SymbolTable};
     let libs = Path::new(&config.flexlib).join("libs");
     let player_dir = libs.join("player").join(&config.target_player);
     let mut dirs = vec![libs];
@@ -88,7 +88,7 @@ pub(super) fn compile_payloads(
         .sources
         .iter()
         .map(|root| {
-            let mut source = Source::file(root.path.clone(), flex_resolve::mime::AS);
+            let mut source = Source::file(root.path.clone(), ash_resolve::mime::AS);
             source.relative_path = Some(crate::compc::roots::relative_dir(&root.source_name));
             source
         })
@@ -97,7 +97,7 @@ pub(super) fn compile_payloads(
     // (`CompcPreLink.java:396-401`): no Debug* ops, names/metadata stay.
     let mut root_source = Source::inline(
         format!("{root_class}.as"),
-        flex_resolve::mime::AS,
+        ash_resolve::mime::AS,
         root_text.to_string(),
     );
     root_source.is_debuggable = false;
@@ -112,7 +112,7 @@ pub(super) fn compile_payloads(
     // Java `validateCompilationUnits` mark (`CompilerAPI.java:2385`,
     // details-gated), then `stopTime(PRECOMPILE)` (`Compc.java:359`)
     // just before `CompilerAPI.compile`.
-    if flex_driver::benchmark_details_level(config.benchmark_compiler_details) > 0 {
+    if ash_driver::benchmark_details_level(config.benchmark_compiler_details) > 0 {
         driver.benchmark.mark_total("validateCompilationUnits");
     }
     driver.benchmark.stop_timed("precompile");

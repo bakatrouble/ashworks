@@ -19,7 +19,7 @@
 
 use super::{fail, file_stem};
 use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
-use flex_as3::asc_lower::finish_generate_with;
+use ash_as3::asc_lower::finish_generate_with;
 
 mod constructors;
 pub use constructors::I18nAdapter;
@@ -148,12 +148,12 @@ impl SubCompiler for I18nAdapter {
         // class names `transform` generates from one source).
         for locale in &self.locales {
             unit.defs
-                .add_top_level(flex_ids::QName::parse_any(&bundle_class_name(
+                .add_top_level(ash_ids::QName::parse_any(&bundle_class_name(
                     locale, &short,
                 )));
         }
         unit.assets
-            .add_resource_bundle(flex_ids::QName::from_parts("", &short));
+            .add_resource_bundle(ash_ids::QName::from_parts("", &short));
         unit.context
             .set("i18n.entries", parsed.entries.len().to_string());
         Ok(())
@@ -170,7 +170,7 @@ impl SubCompiler for I18nAdapter {
         items: &mut [(&Source, &mut CompilationUnit)],
         symbols: &crate::SymbolTable,
         jobs: usize,
-    ) -> Option<Vec<flex_resolve::api::Parse1Prepared>> {
+    ) -> Option<Vec<ash_resolve::api::Parse1Prepared>> {
         Some(self.two_phase_parse1_prepare(items, symbols, jobs))
     }
 
@@ -186,7 +186,7 @@ impl SubCompiler for I18nAdapter {
         items: &mut [(&Source, &mut CompilationUnit)],
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
-        Some(flex_resolve::pool::rayon_batch_mut(items, jobs, |item| {
+        Some(ash_resolve::pool::rayon_batch_mut(items, jobs, |item| {
             self.parse2(item.0, item.1)
         }))
     }
@@ -246,7 +246,7 @@ impl SubCompiler for I18nAdapter {
         source: &Source,
         unit: &CompilationUnit,
         _symbols: &crate::SymbolTable,
-    ) -> Result<flex_resolve::prepared::PreparedGenerate, CompileError> {
+    ) -> Result<ash_resolve::prepared::PreparedGenerate, CompileError> {
         self.prepare_generate(source, unit)
     }
 
@@ -254,7 +254,7 @@ impl SubCompiler for I18nAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-        prepared: &flex_resolve::prepared::PreparedGenerate,
+        prepared: &ash_resolve::prepared::PreparedGenerate,
         _symbols: &crate::SymbolTable,
     ) -> Result<(), CompileError> {
         self.emit_prepared_unit(source, unit, prepared)
@@ -264,7 +264,7 @@ impl SubCompiler for I18nAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-        prepared: flex_resolve::prepared::PreparedGenerate,
+        prepared: ash_resolve::prepared::PreparedGenerate,
         _symbols: &crate::SymbolTable,
     ) -> Result<(), CompileError> {
         self.emit_prepared_unit(source, unit, &prepared)
@@ -275,8 +275,8 @@ impl SubCompiler for I18nAdapter {
         items: &[(&Source, &CompilationUnit)],
         symbols: &crate::SymbolTable,
         jobs: usize,
-    ) -> Option<Vec<Result<flex_resolve::prepared::PreparedGenerate, CompileError>>> {
-        Some(flex_resolve::pool::rayon_batch(items, jobs, |item| {
+    ) -> Option<Vec<Result<ash_resolve::prepared::PreparedGenerate, CompileError>>> {
+        Some(ash_resolve::pool::rayon_batch(items, jobs, |item| {
             self.generate_prepare_one(item.0, item.1, symbols)
         }))
     }
@@ -284,11 +284,11 @@ impl SubCompiler for I18nAdapter {
     fn generate_emit_batch(
         &self,
         items: &mut [(&Source, &mut CompilationUnit)],
-        prepared: &mut [Option<flex_resolve::prepared::PreparedGenerate>],
+        prepared: &mut [Option<ash_resolve::prepared::PreparedGenerate>],
         symbols: &crate::SymbolTable,
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
-        Some(flex_resolve::pool::rayon_batch_zip_mut(
+        Some(ash_resolve::pool::rayon_batch_zip_mut(
             items,
             prepared,
             jobs,
@@ -308,7 +308,7 @@ impl SubCompiler for I18nAdapter {
         items: &mut [(&Source, &mut CompilationUnit)],
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
-        Some(flex_resolve::pool::rayon_batch_mut(items, jobs, |item| {
+        Some(ash_resolve::pool::rayon_batch_mut(items, jobs, |item| {
             self.postprocess(item.0, item.1)
         }))
     }

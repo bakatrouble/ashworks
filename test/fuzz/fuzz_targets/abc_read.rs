@@ -12,7 +12,7 @@ fuzz_target!(|data: &[u8]| {
     if data.len() > 65536 {
         return;
     }
-    let Ok(abc) = flex_swf::limits::read_abc_checked(data) else {
+    let Ok(abc) = ash_swf::limits::read_abc_checked(data) else {
         return;
     };
     let pool = &abc.constant_pool;

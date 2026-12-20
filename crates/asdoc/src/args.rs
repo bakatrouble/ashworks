@@ -3,7 +3,7 @@
 //!
 //! This is the library's config value: the legacy adapter in
 //! `ashworks-compat` owns the argv grammar that produces it (clap
-//! derive over normalized Java spellings, `flex_config::normalize`,
+//! derive over normalized Java spellings, `ash_config::normalize`,
 //! boolean `require_equals` — see the adapter's `args`/`clap_args`
 //! modules there). Setter/validate-time checks live in
 //! [`crate::validate`].

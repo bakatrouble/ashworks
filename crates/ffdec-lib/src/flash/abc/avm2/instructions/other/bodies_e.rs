@@ -48,7 +48,7 @@ pub mod in_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             2
         }
@@ -56,7 +56,7 @@ pub mod in_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             1
         }
@@ -150,7 +150,7 @@ pub mod next_name_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             2
         }
@@ -158,7 +158,7 @@ pub mod next_name_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             1
         }
@@ -211,7 +211,7 @@ pub mod next_value_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             2
         }
@@ -219,7 +219,7 @@ pub mod next_value_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             1
         }
@@ -331,7 +331,7 @@ pub mod return_value_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             1
         }

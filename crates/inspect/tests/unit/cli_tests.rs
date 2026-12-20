@@ -1,7 +1,7 @@
 //! CLI exit codes (0 equal/ok, 1 different, 2 error) and output.
 
-use swf_inspect::cli::{ParseFailure, parse_args, run};
-use swf_inspect::dump::AbcSection;
+use ash_inspect::cli::{ParseFailure, parse_args, run};
+use ash_inspect::dump::AbcSection;
 
 use crate::fixture::{Variant, manual_swf, rich_swf, temp_path};
 
@@ -114,7 +114,7 @@ fn parse_dump_leaf_flags_symbolic_wins() {
         .iter()
         .map(|s| (*s).to_string())
         .collect();
-    let swf_inspect::cli::ParsedCommand::Dump(leaf) = parse_args(&owned).expect("dump parse")
+    let ash_inspect::cli::ParsedCommand::Dump(leaf) = parse_args(&owned).expect("dump parse")
     else {
         panic!("expected dump command");
     };
@@ -131,7 +131,7 @@ fn parse_diff_accepts_shared_leaf_flags() {
         .iter()
         .map(|s| (*s).to_string())
         .collect();
-    let swf_inspect::cli::ParsedCommand::Diff(leaf) = parse_args(&owned).expect("diff parse")
+    let ash_inspect::cli::ParsedCommand::Diff(leaf) = parse_args(&owned).expect("diff parse")
     else {
         panic!("expected diff command");
     };
@@ -146,7 +146,7 @@ fn parse_swc_dump_and_unknowns() {
         .iter()
         .map(|s| (*s).to_string())
         .collect();
-    let swf_inspect::cli::ParsedCommand::SwcDump(leaf) =
+    let ash_inspect::cli::ParsedCommand::SwcDump(leaf) =
         parse_args(&owned).expect("swc dump parse")
     else {
         panic!("expected swc dump command");

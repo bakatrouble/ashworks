@@ -3,7 +3,7 @@
 //! MXML `<fx:Script>` programs (`analyze_script_surface`), split
 //! out of `surface` (which owns the shared ref/stage types).
 //!
-//! Ported onto `asc_parser::visit::Visit` in the
+//! Ported onto `ash_asc_parser::visit::Visit` in the
 //! hand `visit_stmt` recursion is the `SurfaceWalker` visitor
 //! below (class/interface member hooks in `classwalk`), with
 //! dispatch shaped by walker state — script mode (MXML
@@ -13,10 +13,10 @@
 
 use std::collections::{HashMap, HashSet};
 
-use asc_parser::ast::{
+use ash_asc_parser::ast::{
     ClassDef, FunctionDef, InterfaceDef, InterfaceMember, PackageItem, Program, Stmt, StmtKind,
 };
-use asc_parser::visit::Visit;
+use ash_asc_parser::visit::Visit;
 
 use crate::conflict::MemberFrame;
 use crate::memberdecl::{DeclAccess, DeclKind, MemberDecl};
@@ -337,7 +337,9 @@ impl SurfaceWalker<'_> {
                         crate::conflict::MemberFnKind::Setter => DeclKind::Setter,
                     },
                     is_static: crate::conflict::is_static(&fun.attrs),
-                    is_override: fun.attrs.has_modifier(asc_parser::ast::Modifiers::OVERRIDE),
+                    is_override: fun
+                        .attrs
+                        .has_modifier(ash_asc_parser::ast::Modifiers::OVERRIDE),
                     offset: fun.name_span.map_or(fun.span.offset, |s| s.offset),
                     attrs_offset: fun.span.offset,
                     access: DeclAccess::Public,

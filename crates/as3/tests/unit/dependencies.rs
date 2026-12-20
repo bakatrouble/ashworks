@@ -1,7 +1,7 @@
-//! `flex_as3::dependencies` per-use dependency lists (public API only).
+//! `ash_as3::dependencies` per-use dependency lists (public API only).
 
-use flex_as3::ast::{ClassDef, Member, Program, VarDef, Visibility};
-use flex_as3::dependencies::*;
+use ash_as3::ast::{ClassDef, Member, Program, VarDef, Visibility};
+use ash_as3::dependencies::*;
 
 fn var(name: &str, ty: &str) -> Member {
     Member::Var(VarDef {

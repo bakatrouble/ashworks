@@ -2,8 +2,8 @@
 //! initialize, and a Boolean-typed static member needs no test conversion.
 
 use super::emitter_helpers::ruffle_abc;
-use abc_core::UnifiedAbc;
-use abc_emit::Emitter;
+use ash_abc_core::UnifiedAbc;
+use ash_abc_emit::Emitter;
 
 use swf::avm2::types::Op as Instruction;
 
@@ -12,7 +12,7 @@ struct LibraryStub {
     capability_type: &'static str,
 }
 
-impl abc_emit::emitter::ClassChainSource for LibraryStub {
+impl ash_abc_emit::emitter::ClassChainSource for LibraryStub {
     fn chain_for(&self, _package: &str, _class: &str) -> Option<Vec<String>> {
         None
     }
@@ -42,12 +42,12 @@ impl abc_emit::emitter::ClassChainSource for LibraryStub {
 }
 
 fn emit_with(stub: &LibraryStub, src: &str) -> Vec<u8> {
-    let prog = asc_parser::parser::parse(src).expect("fixture must parse");
+    let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
     let mut em = Emitter::new();
     em.set_debug(true);
     em.emit_program_with(
         &prog,
-        Some(stub as &dyn abc_emit::emitter::ClassChainSource),
+        Some(stub as &dyn ash_abc_emit::emitter::ClassChainSource),
     )
     .expect("fixture must emit");
     let bytes = em.finish();

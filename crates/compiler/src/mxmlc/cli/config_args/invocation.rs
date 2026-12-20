@@ -2,13 +2,13 @@
 //! `#[derive(FlexConfig)]`): version/help triggers, config-file
 //! selection and the port-only `-project` flag. The `flexlib`/
 //! `configname` tokens are shared with `compc` and live in
-//! `flex_config::defs::InvocationTokens` (slice 3a); the shapes
+//! `ash_config::defs::InvocationTokens` (slice 3a); the shapes
 //! here diverge from `compc`'s (version is a `SetTrue` flag and
 //! help is a keyword list in `mxmlc`, both optional-value bools
 //! in `compc`; `-load-config` takes a required value here and an
 //! optional one there), so they stay per-consumer.
 
-use flex_config_derive::FlexConfig;
+use ash_config_derive::FlexConfig;
 
 /// Invocation-level flags (version/help, `-load-config`, `-project`).
 #[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]

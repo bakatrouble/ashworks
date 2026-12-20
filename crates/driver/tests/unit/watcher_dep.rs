@@ -3,39 +3,39 @@
 //! gains an expression dep on that watcher class; other units (and
 //! other watcher names) gain nothing.
 
-use flex_prelink::codegen;
-use flex_resolve::{CompilationUnit, CompilerContext, Workflow};
+use ash_prelink::codegen;
+use ash_resolve::{CompilationUnit, CompilerContext, Workflow};
 
 fn unit(name: &str, definitions: &[&str]) -> CompilationUnit {
     CompilationUnit {
         source_name: name.into(),
         unit_id: None,
-        resolve_state: flex_resolve::UnitResolveState::default(),
+        resolve_state: ash_resolve::UnitResolveState::default(),
         workflow: Workflow::default(),
         context: CompilerContext::default(),
-        assets: flex_resolve::Assets::default(),
-        defs: flex_resolve::Defs {
+        assets: ash_resolve::Assets::default(),
+        defs: ash_resolve::Defs {
             list: definitions
                 .iter()
                 .map(|d| {
-                    flex_resolve::Definition::new(
-                        flex_ids::QName::parse_any(d),
-                        flex_resolve::DefKind::TopLevel,
+                    ash_resolve::Definition::new(
+                        ash_ids::QName::parse_any(d),
+                        ash_resolve::DefKind::TopLevel,
                         None,
                     )
                 })
                 .collect(),
-            ..flex_resolve::Defs::default()
+            ..ash_resolve::Defs::default()
         },
-        deps: flex_resolve::Deps::default(),
+        deps: ash_resolve::Deps::default(),
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
-        diags: flex_resolve::Diags::default(),
+        diags: ash_resolve::Diags::default(),
         mxml_components: Vec::new(),
         parse_probes: Vec::new(),
         file_private_rank: None,
         file_includes: Vec::new(),
-        generated: flex_resolve::GeneratedArtifact::new(flex_resolve::GeneratedKind::None),
+        generated: ash_resolve::GeneratedArtifact::new(ash_resolve::GeneratedKind::None),
     }
 }
 

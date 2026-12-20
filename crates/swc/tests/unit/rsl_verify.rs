@@ -1,7 +1,7 @@
 //! `verify_rsl_entries` / `collect_all_rsl_links` (integration half).
 
-use flex_swc::digest::{RslConfig, RslEntry, collect_all_rsl_links, verify_rsl_entries};
-use flex_swc::types::{Digest, SwcCatalog, SwcLibrary};
+use ash_swc::digest::{RslConfig, RslEntry, collect_all_rsl_links, verify_rsl_entries};
+use ash_swc::types::{Digest, SwcCatalog, SwcLibrary};
 
 fn catalog_with_both_slots() -> SwcCatalog {
     let mut catalog = SwcCatalog::default();

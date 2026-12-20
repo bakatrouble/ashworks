@@ -1,12 +1,12 @@
 //! Implicit-iinit construction (split from `class_build`).
 
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 use super::Result;
 use super::classes::ClassCtx;
 use super::decls::ns_def_default;
 use super::functions::qualify_debug;
-use abc_core::op::{OP_CONSTRUCTSUPER, OP_INITPROPERTY, OP_RETURNVOID};
+use ash_abc_core::op::{OP_CONSTRUCTSUPER, OP_INITPROPERTY, OP_RETURNVOID};
 
 impl super::Emitter<'_> {
     /// Implicit iinit (no ctor): after members; field inits before super (`doCtorSetup`).

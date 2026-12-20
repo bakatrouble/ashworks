@@ -1,6 +1,6 @@
 //! `link::prepare`: split from `link.rs`.
 use super::types::{AssetKind, EmbedAsset, LinkError};
-use flex_media::{
+use ash_media::{
     FontOptions, SymbolSource, transcode_font, transcode_lossless_compressed, transcode_png,
 };
 
@@ -10,7 +10,7 @@ use flex_media::{
 /// unknown MIME types.
 #[must_use]
 pub fn asset_tag_hint(mime: &str) -> Option<&'static str> {
-    flex_media::TranscoderKind::for_mime(mime).map(|k| k.output_tag())
+    ash_media::TranscoderKind::for_mime(mime).map(|k| k.output_tag())
 }
 
 /// Prepared (transcoded, owned) buffers for one [`EmbedAsset`].
@@ -30,7 +30,7 @@ pub enum PreparedAsset {
         // duplicate occurrences share one `Arc` instead of
         // deep-cloning the glyph set per occurrence (the serial
         // loop transcoded per occurrence and never cloned).
-        set: std::sync::Arc<flex_media::FontGlyphSet>,
+        set: std::sync::Arc<ash_media::FontGlyphSet>,
         version: u8,
         /// `DefineFontName.copyright` (name-table notice, fsType text
         /// fallback).
@@ -43,27 +43,27 @@ pub enum PreparedAsset {
         cff: std::sync::Arc<Vec<u8>>,
     },
     Jpeg {
-        asset: std::sync::Arc<flex_media::JpegAsset>,
+        asset: std::sync::Arc<ash_media::JpegAsset>,
     },
     Lossless {
-        asset: std::sync::Arc<flex_media::LosslessAsset>,
+        asset: std::sync::Arc<ash_media::LosslessAsset>,
         /// zlib-wrapped pixel data; the SWF writer does not compress
         /// `DefineBitsLossless` payloads, so it is prepared here and the
         /// emitted tag borrows it.
         zlib: std::sync::Arc<Vec<u8>>,
     },
     Jpeg3 {
-        asset: std::sync::Arc<flex_media::Jpeg3Asset>,
+        asset: std::sync::Arc<ash_media::Jpeg3Asset>,
     },
     Mp3 {
-        info: std::sync::Arc<flex_media::Mp3SoundInfo>,
+        info: std::sync::Arc<ash_media::Mp3SoundInfo>,
         data: std::sync::Arc<Vec<u8>>,
     },
     Svg {
-        build: std::sync::Arc<flex_media::SvgSwfSprite>,
+        build: std::sync::Arc<ash_media::SvgSwfSprite>,
     },
     Fxg {
-        build: std::sync::Arc<flex_media::FxgSwf>,
+        build: std::sync::Arc<ash_media::FxgSwf>,
     },
     SwfSymbol {
         source: SymbolSource,
@@ -213,11 +213,11 @@ pub(super) fn prepare_png_asset(
         if quality.is_some() {
             return Err(asset_err(
                 a,
-                flex_media::ImageError::QualityRequiresCompression.to_string(),
+                ash_media::ImageError::QualityRequiresCompression.to_string(),
             ));
         }
         let asset = transcode_png(&a.bytes).map_err(|e| asset_err(a, e.to_string()))?;
-        let zlib = flex_media::zlib_compress_best(asset.argb.as_slice());
+        let zlib = ash_media::zlib_compress_best(asset.argb.as_slice());
         Ok(PreparedAsset::Lossless {
             asset: std::sync::Arc::new(asset),
             zlib: std::sync::Arc::new(zlib),

@@ -5,12 +5,12 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
+use ash_inspect::abc_symbolic::{render_symbolic_abc, render_symbolic_bytes, render_symbolic_unit};
+use ash_inspect::model::parse_bytes;
 use swf::avm2::types::{
     AbcFile, Class, ConstantPool, DefaultValue, Index, Instance, Method, MethodBody, MethodFlags,
     MethodParam, Multiname, Namespace, Script, Trait, TraitKind,
 };
-use swf_inspect::abc_symbolic::{render_symbolic_abc, render_symbolic_bytes, render_symbolic_unit};
-use swf_inspect::model::parse_bytes;
 
 use crate::fixture::{Variant, rich_swf, temp_path};
 
@@ -62,7 +62,7 @@ fn cli_abc_symbolic_flag_and_malformed_unit() {
     std::fs::write(&good, rich_swf(&Variant::default())).unwrap();
     let mut out = String::new();
     let mut err = String::new();
-    let code = swf_inspect::cli::run(
+    let code = ash_inspect::cli::run(
         &[
             "dump".to_owned(),
             good.to_string_lossy().into_owned(),
@@ -86,7 +86,7 @@ fn cli_abc_symbolic_flag_and_malformed_unit() {
     std::fs::write(&bad, rich_swf(&bad_variant)).unwrap();
     let mut out = String::new();
     let mut err = String::new();
-    let code = swf_inspect::cli::run(
+    let code = ash_inspect::cli::run(
         &[
             "dump".to_owned(),
             bad.to_string_lossy().into_owned(),

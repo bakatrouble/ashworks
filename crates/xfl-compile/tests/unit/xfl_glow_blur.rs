@@ -8,23 +8,23 @@
 
 use super::xfl_text::{symbol_with_text, text_element};
 
-fn filter_entry(kind: flex_xfl::FilterKind) -> flex_xfl::FilterEntry {
-    flex_xfl::FilterEntry {
+fn filter_entry(kind: ash_xfl::FilterKind) -> ash_xfl::FilterEntry {
+    ash_xfl::FilterEntry {
         kind,
         raw_attrs: std::collections::BTreeMap::new(),
     }
 }
 
-fn glow_entry(data: flex_xfl::GlowData) -> flex_xfl::FilterEntry {
-    filter_entry(flex_xfl::FilterKind::Glow(data))
+fn glow_entry(data: ash_xfl::GlowData) -> ash_xfl::FilterEntry {
+    filter_entry(ash_xfl::FilterKind::Glow(data))
 }
 
-fn blur_entry(data: flex_xfl::BlurData) -> flex_xfl::FilterEntry {
-    filter_entry(flex_xfl::FilterKind::Blur(data))
+fn blur_entry(data: ash_xfl::BlurData) -> ash_xfl::FilterEntry {
+    filter_entry(ash_xfl::FilterKind::Blur(data))
 }
 
-fn placed_filters(symbols: &[flex_xfl::SymbolItem]) -> Vec<swf::Filter> {
-    let mut lowerer = flex_xfl_compile::Lowerer::new(symbols);
+fn placed_filters(symbols: &[ash_xfl::SymbolItem]) -> Vec<swf::Filter> {
+    let mut lowerer = ash_xfl_compile::Lowerer::new(symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let sprite = lowerer
         .defs()
@@ -46,7 +46,7 @@ fn placed_filters(symbols: &[flex_xfl::SymbolItem]) -> Vec<swf::Filter> {
     place.filters.clone().expect("filters present")
 }
 
-fn text_with_filters(filters: Vec<flex_xfl::FilterEntry>) -> Vec<flex_xfl::SymbolItem> {
+fn text_with_filters(filters: Vec<ash_xfl::FilterEntry>) -> Vec<ash_xfl::SymbolItem> {
     let mut element = text_element(true, "", "_sans", 45.8, 15.9);
     element.filters = filters;
     vec![symbol_with_text("Stats", element)]
@@ -57,7 +57,7 @@ fn glow_filter_defaults_encode() {
     // Absent attrs: red opaque (Animate paired default),
     // blur 5/5 px, strength 1 (Fixed8 raw 256), 1 pass +
     // composite source, no inner/knockout.
-    let symbols = text_with_filters(vec![glow_entry(flex_xfl::GlowData::default())]);
+    let symbols = text_with_filters(vec![glow_entry(ash_xfl::GlowData::default())]);
     let filters = placed_filters(&symbols);
     let swf::Filter::GlowFilter(g) = &filters[0] else {
         panic!("expected glow filter");
@@ -82,7 +82,7 @@ fn glow_filter_defaults_encode() {
 
 #[test]
 fn glow_filter_authored_values_encode() {
-    let symbols = text_with_filters(vec![glow_entry(flex_xfl::GlowData {
+    let symbols = text_with_filters(vec![glow_entry(ash_xfl::GlowData {
         blur_x: Some(3.0),
         blur_y: Some(4.0),
         strength: Some(1.15),
@@ -118,7 +118,7 @@ fn glow_filter_authored_values_encode() {
 
 #[test]
 fn blur_filter_defaults_and_authored_encode() {
-    let symbols = text_with_filters(vec![blur_entry(flex_xfl::BlurData::default())]);
+    let symbols = text_with_filters(vec![blur_entry(ash_xfl::BlurData::default())]);
     let filters = placed_filters(&symbols);
     let swf::Filter::BlurFilter(b) = &filters[0] else {
         panic!("expected blur filter");
@@ -126,7 +126,7 @@ fn blur_filter_defaults_and_authored_encode() {
     assert_eq!((b.blur_x.get(), b.blur_y.get()), (5 << 16, 5 << 16));
     assert_eq!(b.flags, swf::BlurFilterFlags::from_passes(1));
 
-    let symbols = text_with_filters(vec![blur_entry(flex_xfl::BlurData {
+    let symbols = text_with_filters(vec![blur_entry(ash_xfl::BlurData {
         blur_x: Some(2.0),
         blur_y: Some(8.0),
         quality: Some(3.0),
@@ -142,11 +142,11 @@ fn blur_filter_defaults_and_authored_encode() {
 #[test]
 fn mixed_kinds_lower_in_order_and_malformed_glow_color_gates() {
     let symbols = text_with_filters(vec![
-        filter_entry(flex_xfl::FilterKind::DropShadow(
-            flex_xfl::DropShadowData::default(),
+        filter_entry(ash_xfl::FilterKind::DropShadow(
+            ash_xfl::DropShadowData::default(),
         )),
-        glow_entry(flex_xfl::GlowData::default()),
-        blur_entry(flex_xfl::BlurData::default()),
+        glow_entry(ash_xfl::GlowData::default()),
+        blur_entry(ash_xfl::BlurData::default()),
     ]);
     let filters = placed_filters(&symbols);
     assert_eq!(filters.len(), 3);
@@ -154,10 +154,10 @@ fn mixed_kinds_lower_in_order_and_malformed_glow_color_gates() {
     assert!(matches!(filters[1], swf::Filter::GlowFilter(_)));
     assert!(matches!(filters[2], swf::Filter::BlurFilter(_)));
 
-    let symbols = text_with_filters(vec![glow_entry(flex_xfl::GlowData {
+    let symbols = text_with_filters(vec![glow_entry(ash_xfl::GlowData {
         color: Some("banana".to_string()),
-        ..flex_xfl::GlowData::default()
+        ..ash_xfl::GlowData::default()
     })]);
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
 }

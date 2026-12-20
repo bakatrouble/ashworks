@@ -12,7 +12,7 @@
 //! else `$HOME/Applications/apache-flex-sdk-4.16.1-bin`) is used when
 //! present, falling back to the in-repo source trees.
 
-use flex_swf::roundtrip::{RoundTripOptions, compression_name, roundtrip_bytes, tag_name};
+use ash_swf::roundtrip::{RoundTripOptions, compression_name, roundtrip_bytes, tag_name};
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -124,7 +124,7 @@ impl Tally {
         }
     }
 
-    fn tally_ok(&mut self, payload: &Payload, mem: &flex_swf::roundtrip::RoundTripMemory) {
+    fn tally_ok(&mut self, payload: &Payload, mem: &ash_swf::roundtrip::RoundTripMemory) {
         self.parsed += 1;
         self.total_tags += mem.num_tags;
         *self
@@ -152,7 +152,7 @@ impl Tally {
     fn tally_nonidentical(
         &mut self,
         payload: &Payload,
-        mem: &flex_swf::roundtrip::RoundTripMemory,
+        mem: &ash_swf::roundtrip::RoundTripMemory,
         off: usize,
     ) {
         let mut seen = std::collections::HashSet::new();

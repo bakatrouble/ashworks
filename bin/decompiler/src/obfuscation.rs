@@ -265,7 +265,7 @@ pub fn scan_blocks(blocks: &[Vec<u8>]) -> ObfuscationCounts {
     for block in blocks {
         let scanned = catch_unwind(AssertUnwindSafe(|| {
             let mut counts = ObfuscationCounts::default();
-            if let Ok(abc) = abc_core::structured::decode_abc(block) {
+            if let Ok(abc) = ash_abc_core::structured::decode_abc(block) {
                 for body in &abc.bodies {
                     let flags = catch_unwind(AssertUnwindSafe(|| {
                         let mut code = Avm2Code::from_code_bytes(&body.code, Some(body));

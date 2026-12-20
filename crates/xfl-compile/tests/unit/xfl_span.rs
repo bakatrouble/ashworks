@@ -7,34 +7,34 @@ use super::xfl::{
     frame_with, instance_element, layer_with, rect_interior, shape_element, symbol_with,
     timeline_with,
 };
-use flex_xfl::Matrix2d;
+use ash_xfl::Matrix2d;
 
-fn labeled(mut frame: flex_xfl::Frame, name: &str) -> flex_xfl::Frame {
+fn labeled(mut frame: ash_xfl::Frame, name: &str) -> ash_xfl::Frame {
     frame.label = Some(name.to_string());
     frame
 }
 
-fn inner_symbol() -> flex_xfl::SymbolItem {
+fn inner_symbol() -> ash_xfl::SymbolItem {
     symbol_with(
         "Inner",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
         )]),
     )
 }
 
-fn tan_fill_like(labels: bool) -> flex_xfl::SymbolItem {
+fn tan_fill_like(labels: bool) -> ash_xfl::SymbolItem {
     let inst = || instance_element("Inner", Matrix2d::default());
-    let wrap = |frame: flex_xfl::Frame, name: &str| {
+    let wrap = |frame: ash_xfl::Frame, name: &str| {
         if labels { labeled(frame, name) } else { frame }
     };
     symbol_with(
         "TanLike",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![
                 wrap(frame_with(vec![], 0, None), "None"),
                 wrap(frame_with(vec![inst()], 1, None), "Full"),
@@ -46,7 +46,7 @@ fn tan_fill_like(labels: bool) -> flex_xfl::SymbolItem {
     )
 }
 
-fn sprite_tokens(lowerer: &flex_xfl_compile::Lowerer<'_>, sprite_id: u16) -> Vec<String> {
+fn sprite_tokens(lowerer: &ash_xfl_compile::Lowerer<'_>, sprite_id: u16) -> Vec<String> {
     let sprite = lowerer
         .defs()
         .iter()
@@ -84,7 +84,7 @@ fn empty_edge_frames_pad_showframes_and_framecount() {
     // Tan Fill shape without labels: SF per empty frame, removal
     // only when the element actually disappears, frameCount=5.
     let symbols = vec![inner_symbol(), tan_fill_like(false)];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     let id = lowerer.symbol_sprite(&symbols[1]).expect("sprite");
     let tokens = sprite_tokens(&lowerer, id);
     assert_eq!(tokens[0], "SF");
@@ -104,7 +104,7 @@ fn empty_edge_frames_pad_showframes_and_framecount() {
 #[test]
 fn frame_labels_emit_after_removes_before_placements() {
     let symbols = vec![inner_symbol(), tan_fill_like(true)];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     let id = lowerer.symbol_sprite(&symbols[1]).expect("sprite");
     let tokens = sprite_tokens(&lowerer, id);
     assert_eq!(tokens[0], "FL(None)");
@@ -127,7 +127,7 @@ fn all_empty_symbol_pads_every_frame() {
         "Empty",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![
                 frame_with(vec![], 0, None),
                 frame_with(vec![], 1, None),
@@ -136,17 +136,17 @@ fn all_empty_symbol_pads_every_frame() {
         )]),
     );
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     let id = lowerer.symbol_sprite(&symbols[0]).expect("sprite");
     assert_eq!(sprite_tokens(&lowerer, id), ["SF", "SF", "SF"]);
 }
 
 fn group_element(
     matrix: Option<Matrix2d>,
-    members: Vec<flex_xfl::TimelineElement>,
-) -> flex_xfl::TimelineElement {
-    let mut element = shape_element(flex_xfl::ShapeInterior::default());
-    element.kind = flex_xfl::ElementKind::Group;
+    members: Vec<ash_xfl::TimelineElement>,
+) -> ash_xfl::TimelineElement {
+    let mut element = shape_element(ash_xfl::ShapeInterior::default());
+    element.kind = ash_xfl::ElementKind::Group;
     element.shape = None;
     element.matrix = matrix;
     element.members = members;
@@ -154,7 +154,7 @@ fn group_element(
 }
 
 pub(super) fn placements_of(
-    lowerer: &flex_xfl_compile::Lowerer<'_>,
+    lowerer: &ash_xfl_compile::Lowerer<'_>,
     sprite_id: u16,
 ) -> Vec<(u16, i32, bool)> {
     let sprite = lowerer
@@ -211,12 +211,12 @@ fn group_matrix_is_dropped_and_consumes_no_depth() {
         "Outer",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(vec![grouped], 0, None)],
         )]),
     );
     let symbols = vec![inner, outer];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     let id = lowerer.symbol_sprite(&symbols[1]).expect("sprite");
     assert_eq!(
         placements_of(&lowerer, id),
@@ -247,12 +247,12 @@ fn nested_groups_flatten_depths() {
         "Outer",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(vec![grouped], 0, None)],
         )]),
     );
     let symbols = vec![inner, outer];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     let id = lowerer.symbol_sprite(&symbols[1]).expect("sprite");
     assert_eq!(
         placements_of(&lowerer, id),
@@ -264,13 +264,13 @@ fn nested_groups_flatten_depths() {
 fn group_carrying_filters_gates() {
     let inner = inner_symbol();
     let mut grouped = group_element(None, vec![instance_element("Inner", Matrix2d::default())]);
-    grouped.filters = vec![flex_xfl::FilterEntry {
-        kind: flex_xfl::FilterKind::DropShadow(flex_xfl::DropShadowData {
+    grouped.filters = vec![ash_xfl::FilterEntry {
+        kind: ash_xfl::FilterKind::DropShadow(ash_xfl::DropShadowData {
             blur_x: Some(3.0),
             blur_y: Some(3.0),
             strength: Some(1.15),
             quality: Some(3.0),
-            ..flex_xfl::DropShadowData::default()
+            ..ash_xfl::DropShadowData::default()
         }),
         raw_attrs: std::collections::BTreeMap::new(),
     }];
@@ -278,12 +278,12 @@ fn group_carrying_filters_gates() {
         "Outer",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(vec![grouped], 0, None)],
         )]),
     );
     let symbols = vec![inner, outer];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[1]).is_none());
 }
 
@@ -301,12 +301,12 @@ fn group_carrying_blend_mode_gates() {
         "Outer",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(vec![grouped], 0, None)],
         )]),
     );
     let symbols = vec![inner, outer];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[1]).is_none());
 }
 
@@ -324,12 +324,12 @@ fn group_carrying_cache_as_bitmap_gates() {
         "Outer",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(vec![grouped], 0, None)],
         )]),
     );
     let symbols = vec![inner, outer];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[1]).is_none());
 }
 
@@ -337,16 +337,16 @@ fn group_carrying_cache_as_bitmap_gates() {
 fn conflicting_labels_at_same_index_gate() {
     let layer_a = layer_with(
         "A",
-        flex_xfl::LayerType::Normal,
+        ash_xfl::LayerType::Normal,
         vec![labeled(frame_with(vec![], 0, None), "one")],
     );
     let layer_b = layer_with(
         "B",
-        flex_xfl::LayerType::Normal,
+        ash_xfl::LayerType::Normal,
         vec![labeled(frame_with(vec![], 0, None), "two")],
     );
     let symbol = symbol_with("Conflict", timeline_with(vec![layer_a, layer_b]));
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
 }

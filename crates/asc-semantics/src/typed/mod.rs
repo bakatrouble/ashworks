@@ -32,9 +32,9 @@
 //! fields never change meaning. Severity rules (errors vs warnings) stay in
 //! [`crate::semantics`]; this module only *reports*.
 
-use asc_parser::ast::TypeRef;
-use asc_parser::lexer::Span;
-use flex_ids::QName;
+use ash_asc_parser::ast::TypeRef;
+use ash_asc_parser::lexer::Span;
+use ash_ids::QName;
 use serde::Serialize;
 
 /// How a call site invokes its callee.

@@ -6,8 +6,8 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use abc_core::constant_pool::{ConstantPool, Multiname};
-use abc_core::structured::{Abc, Class, Instance, Method, MethodBody, Script, Trait};
+use ash_abc_core::constant_pool::{ConstantPool, Multiname};
+use ash_abc_core::structured::{Abc, Class, Instance, Method, MethodBody, Script, Trait};
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
 use ffdec_lib::flash::abc::types::traits::trait_convert::{script_packs, write_imports};

@@ -18,7 +18,7 @@
 
 use std::collections::{HashSet, VecDeque};
 
-use asc_parser::ast::PackageItem;
+use ash_asc_parser::ast::PackageItem;
 
 /// Seed source-path import classes into the definition census
 /// (the reference resolves them through `SourcePath.findFile`,
@@ -38,10 +38,10 @@ use asc_parser::ast::PackageItem;
 /// transitively ([`seed_transitive`]): the closure stops at files
 /// already visited or already in the census.
 pub(super) fn seed_source_path_imports(
-    doc: &flex_mxml::dom::Document,
+    doc: &ash_mxml::dom::Document,
     text: &str,
-    symbols: &mut flex_resolve::SymbolTable,
-    source_path: Option<&flex_resolve::SourcePath>,
+    symbols: &mut ash_resolve::SymbolTable,
+    source_path: Option<&ash_resolve::SourcePath>,
 ) {
     let Some(source_path) = source_path else {
         return;
@@ -50,7 +50,7 @@ pub(super) fn seed_source_path_imports(
     let mut queue: VecDeque<(String, String)> = VecDeque::new();
     let mut referenced: Option<HashSet<String>> = None;
     for import in &imports {
-        if flex_resolve::resolve::is_wildcard_spec(import) {
+        if ash_resolve::resolve::is_wildcard_spec(import) {
             let Some(package) = import
                 .strip_suffix(".*")
                 .or_else(|| import.strip_suffix(":*"))
@@ -78,8 +78,8 @@ pub(super) fn seed_source_path_imports(
 /// the census on a hit; newly defined siblings queue for the
 /// transitive closure.
 fn probe_define(
-    symbols: &mut flex_resolve::SymbolTable,
-    source_path: &flex_resolve::SourcePath,
+    symbols: &mut ash_resolve::SymbolTable,
+    source_path: &ash_resolve::SourcePath,
     qname: &str,
     queue: &mut VecDeque<(String, String)>,
 ) {
@@ -100,8 +100,8 @@ fn probe_define(
 /// the document's imports did, recursing into new hits. Files
 /// are visited once, so import cycles terminate.
 fn seed_transitive_closure(
-    symbols: &mut flex_resolve::SymbolTable,
-    source_path: &flex_resolve::SourcePath,
+    symbols: &mut ash_resolve::SymbolTable,
+    source_path: &ash_resolve::SourcePath,
     queue: &mut VecDeque<(String, String)>,
 ) {
     let mut visited: HashSet<String> = HashSet::new();
@@ -120,7 +120,7 @@ fn seed_transitive_closure(
         // import (`TypeResolver` in `resolve/source_class.rs`).
         let own_package = qname.rsplit_once('.').map_or("", |(pkg, _)| pkg);
         for import in &imports {
-            if flex_resolve::resolve::is_wildcard_spec(import) {
+            if ash_resolve::resolve::is_wildcard_spec(import) {
                 let Some(package) = import
                     .strip_suffix(".*")
                     .or_else(|| import.strip_suffix(":*"))
@@ -140,8 +140,8 @@ fn seed_transitive_closure(
 /// expansion rule, shared by wildcard imports and the sibling's
 /// own package).
 fn probe_package_idents(
-    symbols: &mut flex_resolve::SymbolTable,
-    source_path: &flex_resolve::SourcePath,
+    symbols: &mut ash_resolve::SymbolTable,
+    source_path: &ash_resolve::SourcePath,
     package: &str,
     idents: &HashSet<String>,
     queue: &mut VecDeque<(String, String)>,
@@ -166,7 +166,7 @@ fn sibling_imports(location: &str) -> Option<Vec<String>> {
     let lower = extension.to_ascii_lowercase();
     let text = std::fs::read_to_string(location).ok()?;
     if lower == "as" {
-        let program = asc_parser::parser::parse(&text).ok()?;
+        let program = ash_asc_parser::parser::parse(&text).ok()?;
         let mut imports = Vec::new();
         for package in &program.packages {
             for item in &package.items {
@@ -181,7 +181,7 @@ fn sibling_imports(location: &str) -> Option<Vec<String>> {
         return Some(imports);
     }
     if lower == "mxml" {
-        let doc = flex_mxml::parser::parse(&text).ok()?;
+        let doc = ash_mxml::parser::parse(&text).ok()?;
         return Some(super::super::mxml_model::script_imports(&doc));
     }
     None

@@ -122,7 +122,7 @@ pub(crate) fn switch_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt
         let span = super::tokens::tok_at(super::tokens::state_ctx(inp.state()), idx).span;
         Ok(Case {
             value: Some(Expr::new(
-                crate::ast::ExprKind::Ident(flex_ids::Symbol::empty()),
+                crate::ast::ExprKind::Ident(ash_ids::Symbol::empty()),
                 span,
             )),
             body: Vec::new(),
@@ -148,7 +148,7 @@ pub(crate) fn try_stmt<'a>(ctx: &Ctx, expr_b: BP<'a, Expr>, stmt_b: BP<'a, Stmt>
         .ignore_then(expect_insert(ctx, TokenKind::LParen))
         .then(expect_insert(
             ctx,
-            TokenKind::Ident(flex_ids::Symbol::empty()),
+            TokenKind::Ident(ash_ids::Symbol::empty()),
         ))
         .then(
             kind_is(&TokenKind::Colon)

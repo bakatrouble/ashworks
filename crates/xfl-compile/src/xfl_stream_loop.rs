@@ -15,7 +15,7 @@
 )]
 
 use crate::xfl_sound::mark44_to_sample;
-use flex_xfl::{Frame, SoundEnvelopePoint};
+use ash_xfl::{Frame, SoundEnvelopePoint};
 
 /// Authored stream repetitions, mirroring the event
 /// route's `soundLoopMode`/`soundLoop` dispositions.

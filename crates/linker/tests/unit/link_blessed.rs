@@ -4,8 +4,8 @@ use crate::link_common::{
     blessed_swf, fixture_bytes, framework_shader_assets, harness_config, pbj_asset,
     swf_symbol_asset, tag_sizes,
 };
-use flex_linker::link::{FlexBootstrap, link_flex_movie};
-use flex_media::class_embed_css_name;
+use ash_linker::link::{FlexBootstrap, link_flex_movie};
+use ash_media::class_embed_css_name;
 use std::collections::HashSet;
 
 fn assets_swf() -> Option<Vec<u8>> {
@@ -41,7 +41,7 @@ fn blessed_assets_resolved_source() -> String {
     .replace('\\', "/")
 }
 
-fn shader_assets(with_mask: bool) -> Option<Vec<flex_linker::link::EmbedAsset>> {
+fn shader_assets(with_mask: bool) -> Option<Vec<ash_linker::link::EmbedAsset>> {
     let mut assets = framework_shader_assets()?;
     if with_mask {
         assets.push(
@@ -55,7 +55,7 @@ fn shader_assets(with_mask: bool) -> Option<Vec<flex_linker::link::EmbedAsset>> 
     Some(assets)
 }
 
-fn link_assets(assets: &[flex_linker::link::EmbedAsset], bootstrap: &FlexBootstrap, case: &str) {
+fn link_assets(assets: &[ash_linker::link::EmbedAsset], bootstrap: &FlexBootstrap, case: &str) {
     let bytes = link_flex_movie(
         &[],
         &harness_config(),

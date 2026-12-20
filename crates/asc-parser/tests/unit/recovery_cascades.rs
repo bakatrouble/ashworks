@@ -5,7 +5,7 @@
 
 // Handwritten-parser oracle: these cases pin the reference recovery
 // cascades not yet ported to the Chumsky default.
-use asc_parser::parser::parse_all;
+use ash_asc_parser::parser::parse_all;
 
 #[test]
 fn recovery_matches_inject_lbrace_cascade() {
@@ -337,7 +337,7 @@ fn stray_closer_after_reference_statement_expects_identifier() {
 fn non_recovery_try_without_catch_stays_single_error() {
     // The non-recovery `parse` path keeps only the first error.
     let src = "package {\npublic class T {\npublic function f():void {\ntry {\n}\n}\n}\n}\n";
-    let err = asc_parser::parser::parse(src).expect_err("must fail");
+    let err = ash_asc_parser::parser::parse(src).expect_err("must fail");
     assert_eq!(
         err.message,
         "Syntax error: expecting a catch or a finally clause."

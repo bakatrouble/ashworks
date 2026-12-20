@@ -12,7 +12,7 @@
 //! identifier resolves to. The string qualifier is the generated
 //! source form that carries that provenance through the ASC parse.
 
-use flex_mxml::{GenOptions, generate, parse};
+use ash_mxml::{GenOptions, generate, parse};
 
 #[test]
 fn module_factory_style_declaration_uses_literal_qualifier() {

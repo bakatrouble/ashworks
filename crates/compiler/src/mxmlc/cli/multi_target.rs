@@ -31,7 +31,7 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::sync::Mutex;
 
-use flex_config::{FlexConfig, TokenContext};
+use ash_config::{FlexConfig, TokenContext};
 
 use super::compile::{CompileRequest, compile_target};
 use super::config_args::mxmlc_args::MxmlcArgs;

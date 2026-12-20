@@ -5,20 +5,20 @@
 //! `tests/stage_snapshots_golden/` in this package (mirroring the source
 //! tree):
 //!
-//! - **tokens** (`<file>.tokens.txt`): `asc_parser::lexer::tokenize_all`
+//! - **tokens** (`<file>.tokens.txt`): `ash_asc_parser::lexer::tokenize_all`
 //!   output, one token per line (`@offset line:col+len KindDebug`,
 //!   ` NL` suffix when a line terminator preceded the token), then
 //!   any lex errors. A lexer change that does not move the parse
 //!   (e.g. `newline_before` tracking) fails only this tier.
 //! - **ast** (`<file>.ast.txt`): the numbered program from
-//!   `asc_parser::parser::parse_all` as pretty `Debug` (NodeIds come
+//!   `ash_asc_parser::parser::parse_all` as pretty `Debug` (NodeIds come
 //!   from the post-parse numbering pass, so they are per-file source
 //!   order and process-independent), with scalar blocks (spans,
 //!   symbols, small structs/vecs) collapsed to one line by
 //!   [`collapse_debug`] — presentation only, spans stay pinned by
 //!   the tokens tier. Unparseable inputs snapshot their
 //!   `parse_all` diagnostics instead (`! line:col: message`).
-//! - **facts** (`<file>.facts.json`): `asc_semantics` `Lowering`
+//! - **facts** (`<file>.facts.json`): `ash_asc_semantics` `Lowering`
 //!   (calls + vars, serde JSON in declaration order) for the parsed
 //!   unit, resolved in per-unit isolation (`Resolver::new` +
 //!   `add_source` + `lowering(None, None)`; no sibling staging, no
@@ -176,7 +176,7 @@ pub fn invalid_utf8_marker(bytes: &[u8]) -> String {
 /// lex errors.
 #[must_use]
 pub fn render_tokens(src: &str) -> String {
-    let (tokens, errors) = asc_parser::lexer::tokenize_all(src);
+    let (tokens, errors) = ash_asc_parser::lexer::tokenize_all(src);
     let mut out = String::new();
     for token in &tokens {
         let span = &token.span;
@@ -196,11 +196,11 @@ pub fn render_tokens(src: &str) -> String {
 /// diagnostics when the unit does not parse cleanly.
 #[must_use]
 pub fn render_ast(src: &str) -> String {
-    match asc_parser::parser::parse_all(src) {
+    match ash_asc_parser::parser::parse_all(src) {
         Ok(mut program) => {
             // parse_all already numbers; idempotent re-number keeps
             // the tier honest if dispatch ever stops numbering.
-            asc_parser::number_nodes(&mut program);
+            ash_asc_parser::number_nodes(&mut program);
             collapse_debug(&format!("{program:#?}"))
         }
         Err(errors) => render_parse_errors(&errors),
@@ -339,7 +339,7 @@ fn try_collapse(lines: &[String], i: usize) -> Option<(String, usize)> {
     Some((indented, j + 1))
 }
 
-fn render_parse_errors(errors: &[asc_parser::parser::ParseError]) -> String {
+fn render_parse_errors(errors: &[ash_asc_parser::parser::ParseError]) -> String {
     let mut out = String::from("parse-errors:\n");
     for error in errors {
         let _ = writeln!(out, "! {error} {:?}", error.code);
@@ -353,9 +353,9 @@ fn render_parse_errors(errors: &[asc_parser::parser::ParseError]) -> String {
 /// in every fact's `file` field.
 #[must_use]
 pub fn render_facts(src: &str, rel: &str) -> String {
-    match asc_parser::parser::parse_all(src) {
+    match ash_asc_parser::parser::parse_all(src) {
         Ok(program) => {
-            let mut resolver = asc_semantics::semantics::Resolver::new();
+            let mut resolver = ash_asc_semantics::semantics::Resolver::new();
             resolver.add_source(rel, &program);
             let lowering = resolver.lowering(None, None);
             // Plain-data serialization cannot fail; Err keeps tier total.
@@ -370,7 +370,7 @@ pub fn render_facts(src: &str, rel: &str) -> String {
         Err(errors) => {
             let first = errors.first().map_or_else(
                 || "<none>".to_string(),
-                asc_parser::parser::ParseError::to_string,
+                ash_asc_parser::parser::ParseError::to_string,
             );
             let more = errors.len().saturating_sub(1);
             if more == 0 {

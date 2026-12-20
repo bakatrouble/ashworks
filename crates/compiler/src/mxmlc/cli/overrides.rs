@@ -3,11 +3,11 @@
 //! resolved accessors (short spellings win, as before).
 
 use super::config_args::mxmlc_args::MxmlcArgs;
-use flex_config::{CliOverrides, LocaleOccurrence};
+use ash_config::{CliOverrides, LocaleOccurrence};
 
 impl MxmlcArgs {
     /// Build the CLI layer. `scanned_locale` is the raw-argv locale
-    /// occurrence scan (`flex_config::normalize::scan_locale_occurrences`,
+    /// occurrence scan (`ash_config::normalize::scan_locale_occurrences`,
     /// computed by the driver from the pre-normalize argv): when it
     /// found occurrences it is authoritative (argv interleave of the
     /// two spellings and `+=` append flags survive only there);

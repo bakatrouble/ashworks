@@ -125,7 +125,7 @@ pub(crate) fn named_factory(
     codegen: &mut Codegen<'_>,
     value: &str,
     line: u32,
-) -> Result<Option<genco_as3::Tokens>, GenError> {
+) -> Result<Option<genco_lang_as3::Tokens>, GenError> {
     let name = value.trim();
     let opts = codegen.opts.clone();
     let Some(unit) = named(&opts, name) else {
@@ -163,7 +163,7 @@ pub(crate) fn inline_factory_expr(
     codegen: &mut Codegen<'_>,
     children: &[Node],
     owner_line: u32,
-) -> Result<Option<genco_as3::Tokens>, GenError> {
+) -> Result<Option<genco_lang_as3::Tokens>, GenError> {
     let Some(doc) = inline_document(children) else {
         return Ok(None);
     };
@@ -298,7 +298,7 @@ pub(crate) fn inline_factory_assignment(
     target: &str,
     prop: &str,
     children: &[Node],
-    lines: &mut Vec<genco_as3::Tokens>,
+    lines: &mut Vec<genco_lang_as3::Tokens>,
     owner_line: u32,
 ) -> Result<bool, GenError> {
     let Some(expr) = inline_factory_expr(codegen, children, owner_line)? else {

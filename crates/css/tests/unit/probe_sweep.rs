@@ -15,13 +15,13 @@
 //! `@page`/`@import`/`@namespace` handling (`parse` tests) and
 //! universal-subject clearing (`gen_advanced`).
 
-use flex_css::r#gen::{build_style_defs, collect_imports};
-use flex_css::{Declaration, Rule, parse_stylesheet};
+use ash_css::r#gen::{build_style_defs, collect_imports};
+use ash_css::{Declaration, Rule, parse_stylesheet};
 
 fn advanced_decl<'a>(
-    defs: &'a [flex_css::r#gen::StyleDefIr],
+    defs: &'a [ash_css::r#gen::StyleDefIr],
     subject: &str,
-) -> &'a flex_css::r#gen::AdvancedDeclIr {
+) -> &'a ash_css::r#gen::AdvancedDeclIr {
     defs.iter()
         .find(|def| def.subject == subject)
         .and_then(|def| def.declarations.first())
@@ -154,7 +154,7 @@ fn media_list_queries_join_with_comma_space() {
         .expect("@media rule");
     assert_eq!(media.line, 1);
     assert_eq!(media.rules.len(), 1);
-    let escaped = flex_css::r#gen::escape_media_list(&media.queries);
+    let escaped = ash_css::r#gen::escape_media_list(&media.queries);
     assert_eq!(escaped, "screen, print");
 }
 

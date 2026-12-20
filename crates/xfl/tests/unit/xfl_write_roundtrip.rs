@@ -7,9 +7,9 @@
 
 use std::collections::BTreeMap;
 
-use flex_xfl::write::{document_to_xml, symbol_to_xml, write_package_dir};
-use flex_xfl::{BlurData, FilterEntry, FilterKind};
-use flex_xfl::{
+use ash_xfl::write::{document_to_xml, symbol_to_xml, write_package_dir};
+use ash_xfl::{BlurData, FilterEntry, FilterKind};
+use ash_xfl::{
     DomDocument, EdgeSegment, ElementKind, FillKind, FillStyleEntry, FontItem, GradientEntry,
     Layer, LayerType, LibraryFolder, Matrix2d, MediaItem, MediaKind, ShapeEdge, ShapeInterior,
     Stage, StrokeStyleEntry, SymbolItem, SymbolType, TextData, TextRun, Timeline, TimelineElement,
@@ -155,7 +155,7 @@ fn text_element() -> TimelineElement {
 }
 
 fn roundtrip_document() -> DomDocument {
-    let frame = flex_xfl::Frame {
+    let frame = ash_xfl::Frame {
         index: 0,
         duration: 3,
         tween_type: Some("motion".to_string()),
@@ -272,7 +272,7 @@ fn genco_xml_escaping_diffs_are_benign_and_parse_equal() {
     assert!(xml.contains("name=\"a'b&quot;cd\""), "xml: {xml}");
     assert!(xml.contains("a&#xD;bc"), "xml: {xml}");
     assert!(xml.contains("<![CDATA[x]]]]><![CDATA[>y]]>"), "xml: {xml}");
-    let parsed = flex_xfl::parse_document(&xml, "DOMDocument.xml").expect("document parses");
+    let parsed = ash_xfl::parse_document(&xml, "DOMDocument.xml").expect("document parses");
     assert_eq!(
         parsed.timelines[0].layers[0].name.as_deref(),
         Some("a'b\"cd")
@@ -289,7 +289,7 @@ fn genco_xml_escaping_diffs_are_benign_and_parse_equal() {
 fn document_and_symbol_round_trip_through_writer() {
     let document = roundtrip_document();
     let xml = document_to_xml(&document);
-    let parsed = flex_xfl::parse_document(&xml, "DOMDocument.xml").expect("document parses");
+    let parsed = ash_xfl::parse_document(&xml, "DOMDocument.xml").expect("document parses");
     assert_eq!(parsed.folders.len(), 1);
     assert_eq!(parsed.media.len(), 1);
     assert_eq!(parsed.fonts.len(), 1);
@@ -306,7 +306,7 @@ fn document_and_symbol_round_trip_through_writer() {
         &[("Graphics/Symbol 1".to_string(), symbol)],
     )
     .expect("package writes");
-    let package = flex_xfl::XflPackage::open(&dir).expect("package opens");
+    let package = ash_xfl::XflPackage::open(&dir).expect("package opens");
     let symbols = [package
         .parse_symbol("LIBRARY/Graphics/Symbol 1.xml")
         .expect("symbol parses")];

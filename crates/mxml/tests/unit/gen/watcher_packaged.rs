@@ -5,7 +5,7 @@
 //! initializer by `ImplementationGenerator.java:3095-3105`. The
 //! default package keeps the bare `_ClassWatcherSetupUtil` shape.
 
-use flex_mxml::{GenOptions, generate, parse};
+use ash_mxml::{GenOptions, generate, parse};
 
 const PACKAGED_DOC: &str = r#"<s:VGroup xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark">
     <fx:Script><![CDATA[
@@ -16,7 +16,7 @@ const PACKAGED_DOC: &str = r#"<s:VGroup xmlns:fx="http://ns.adobe.com/mxml/2009"
 </s:VGroup>"#;
 
 #[expect(clippy::expect_used, reason = "test helper: fixtures are known-valid")]
-fn generate_packaged(package: &str, class: &str) -> flex_mxml::r#gen::Generated {
+fn generate_packaged(package: &str, class: &str) -> ash_mxml::r#gen::Generated {
     let doc = parse(PACKAGED_DOC).expect("packaged fixture parses");
     generate(&doc, &GenOptions::new(package, class)).expect("packaged fixture generates")
 }

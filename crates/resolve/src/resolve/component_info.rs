@@ -11,7 +11,7 @@
 
 use std::collections::HashSet;
 
-use flex_mxml::r#gen::{ComponentInfo, PropertyInfo};
+use ash_mxml::r#gen::{ComponentInfo, PropertyInfo};
 
 use super::abc_tables::AbcMemberTables;
 use super::catalog_map::StoredClass;
@@ -298,7 +298,7 @@ fn merge_stored(info: &mut ComponentInfo, stored: &StoredClass) {
     if info.deprecated.is_none()
         && let Some((since, replacement, message)) = &stored.meta.deprecated
     {
-        info.deprecated = Some(flex_mxml::r#gen::DeprecatedInfo {
+        info.deprecated = Some(ash_mxml::r#gen::DeprecatedInfo {
             since: since.clone(),
             replacement: replacement.clone(),
             message: message.clone(),

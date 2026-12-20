@@ -4,7 +4,7 @@
 //! as for static groups).
 
 use crate::xfl_measure::{Measured, outline_pieces};
-use flex_xfl::{EdgeSegment, ElementKind, ShapeInterior, TimelineElement};
+use ash_xfl::{EdgeSegment, ElementKind, ShapeInterior, TimelineElement};
 
 /// Leaf shape elements of a morph element: the element itself,
 /// or a depth-1 group's shape/primitive members (nested groups
@@ -78,7 +78,7 @@ pub(crate) fn hinted_leaves(
 pub(crate) struct LeafLayout {
     pub(crate) measures: Vec<Measured>,
     pub(crate) leaf_of: Vec<usize>,
-    pub(crate) inv: Vec<flex_xfl::Matrix2d>,
+    pub(crate) inv: Vec<ash_xfl::Matrix2d>,
     pub(crate) starts: Vec<usize>,
 }
 
@@ -116,9 +116,9 @@ pub(crate) fn leaf_layout(leaves: &[ShapeInterior]) -> Option<LeafLayout> {
 pub(crate) fn lerp_segments(
     segs_a: &[EdgeSegment],
     segs_b: &[EdgeSegment],
-    ms: &flex_xfl::Matrix2d,
-    me: &flex_xfl::Matrix2d,
-    inv_ms: &flex_xfl::Matrix2d,
+    ms: &ash_xfl::Matrix2d,
+    me: &ash_xfl::Matrix2d,
+    inv_ms: &ash_xfl::Matrix2d,
     progress: f64,
 ) -> Vec<EdgeSegment> {
     segs_a
@@ -133,7 +133,7 @@ pub(crate) fn plan_matrices(
     s_leaves: &[ShapeInterior],
     e_leaves: &[ShapeInterior],
     leaf: usize,
-) -> Option<(flex_xfl::Matrix2d, flex_xfl::Matrix2d, flex_xfl::Matrix2d)> {
+) -> Option<(ash_xfl::Matrix2d, ash_xfl::Matrix2d, ash_xfl::Matrix2d)> {
     let ms = s_leaves[leaf].matrix.unwrap_or_default();
     let me = e_leaves[leaf].matrix.unwrap_or_default();
     let inv_ms = crate::xfl_morph::invert_matrix(&ms)?;

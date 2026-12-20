@@ -1,8 +1,8 @@
 //! RPC service creator generation: `operations` property-phase
 //! ordering and `argumentNames` anon consumption.
 
-use flex_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};
-use flex_mxml::{GenOptions, generate, parse};
+use ash_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};
+use ash_mxml::{GenOptions, generate, parse};
 
 /// Synthetic type table for the RPC creator test: the two service
 /// classes carry a `result` event (`mx.rpc.events.ResultEvent`)

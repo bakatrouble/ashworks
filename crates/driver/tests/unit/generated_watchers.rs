@@ -1,10 +1,10 @@
 //! WatcherSetupUtil extended-segment emission tests (split from
 //! `generated.rs` for the 400-line cap).
 
-use flex_prelink::codegen::{WatcherData, emit_watcher_setup_util};
+use ash_prelink::codegen::{WatcherData, emit_watcher_setup_util};
 
 fn parses(code: &str) -> bool {
-    asc_parser::parser::parse(code).is_ok()
+    ash_asc_parser::parser::parse(code).is_ok()
 }
 
 /// Extended watcher segments (flex-mxml encodings): a suppressed

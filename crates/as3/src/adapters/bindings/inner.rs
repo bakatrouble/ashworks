@@ -1,7 +1,7 @@
 //! Inline-component scope construction and resolver wrapper building
 //! for binding validation (split from `mod.rs` for the layout cap).
 
-use asc_parser::ast::{Stmt, StmtKind};
+use ash_asc_parser::ast::{Stmt, StmtKind};
 
 use super::regions::inline_component_regions;
 use super::scrape::{Binding, blanked_for_bindings, scrape_ids, script_bodies};
@@ -74,8 +74,8 @@ pub(super) fn inner_scopes(
     scope_statements: &[Stmt],
     defines: &[(String, String)],
     bindings: &[Binding],
-    source_path: Option<&flex_resolve::SourcePath>,
-    tables: &flex_resolve::resolve::AbcMemberTables<'_>,
+    source_path: Option<&ash_resolve::SourcePath>,
+    tables: &ash_resolve::resolve::AbcMemberTables<'_>,
 ) -> Vec<Option<Vec<Stmt>>> {
     let regions = inline_component_regions(&blanked_for_bindings(text));
     let host_imports: Vec<Stmt> = scope_statements
@@ -132,7 +132,8 @@ pub(super) fn inline_scope(
     let mut programs = Vec::new();
     for body in &bodies {
         programs.push(
-            asc_parser::parser::define_parse::parse_script_body_with_defines(body, defines).ok()?,
+            ash_asc_parser::parser::define_parse::parse_script_body_with_defines(body, defines)
+                .ok()?,
         );
     }
     let declared = script_declared_names(&programs);
@@ -148,14 +149,14 @@ pub(super) fn inline_scope(
         statements.extend(declaration_only(&program.statements));
     }
     if !id_decls.is_empty() {
-        statements.extend(asc_parser::parser::parse(&id_decls).ok()?.statements);
+        statements.extend(ash_asc_parser::parser::parse(&id_decls).ok()?.statements);
     }
     // An inner `[HostComponent(…)]` injects `hostComponent` into the
     // inner unit's scope exactly as in the host document (see
     // `host_scope_statements`).
     if !declared.iter().any(|d| d == "hostComponent")
         && super::regions::metadata_declares_host_component(slice)
-        && let Ok(decl) = asc_parser::parser::parse("var hostComponent:*;")
+        && let Ok(decl) = ash_asc_parser::parser::parse("var hostComponent:*;")
     {
         statements.extend(decl.statements);
     }
@@ -169,7 +170,7 @@ pub(super) fn collect_wrappers(
     scope_statements: &[Stmt],
     inner_scopes: &[Option<Vec<Stmt>>],
     syntax: &[Vec<(u32, String)>],
-    resolver: &mut asc_semantics::semantics::Resolver,
+    resolver: &mut ash_asc_semantics::semantics::Resolver,
 ) -> Vec<Option<usize>> {
     let mut wrapper_for: Vec<Option<usize>> = Vec::new();
     for (index, binding) in bindings.iter().enumerate() {
@@ -181,7 +182,7 @@ pub(super) fn collect_wrappers(
         let wrapper = format!(
             "package __B {{\npublic class __W {{\nfunction __b():void {{\nvar __v:* = ({expr});\n}}\n}}\n}}"
         );
-        match asc_parser::parser::parse(&wrapper) {
+        match ash_asc_parser::parser::parse(&wrapper) {
             Ok(mut program) => {
                 let scope: &[Stmt] = binding
                     .inline_region
@@ -199,7 +200,7 @@ pub(super) fn collect_wrappers(
                 });
                 if binding.in_item_renderer
                     && !declares_data
-                    && let Ok(decl) = asc_parser::parser::parse("var data:*;")
+                    && let Ok(decl) = ash_asc_parser::parser::parse("var data:*;")
                 {
                     program.statements.extend(decl.statements);
                 }
@@ -208,7 +209,7 @@ pub(super) fn collect_wrappers(
                 // 80-84`), so explicit `outerDocument.x` binding
                 // sources resolve inside inline bodies.
                 if binding.inline_region.is_some()
-                    && let Ok(decl) = asc_parser::parser::parse("var outerDocument:*;")
+                    && let Ok(decl) = ash_asc_parser::parser::parse("var outerDocument:*;")
                 {
                     program.statements.extend(decl.statements);
                 }

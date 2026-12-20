@@ -3,7 +3,7 @@
 
 use std::process::ExitCode;
 
-use flex_swc::write::{CatalogScript, assemble_archive};
+use ash_swc::write::{CatalogScript, assemble_archive};
 
 fn run_cli(raw_args: &[&str]) -> (ExitCode, String, String) {
     let owned: Vec<String> = raw_args
@@ -12,7 +12,7 @@ fn run_cli(raw_args: &[&str]) -> (ExitCode, String, String) {
         .collect();
     let mut stdout = String::new();
     let mut stderr = String::new();
-    let code = flex_sdk_cli::asdoc::run(&owned, &mut stdout, &mut stderr);
+    let code = ashworks_compat::asdoc::run(&owned, &mut stdout, &mut stderr);
     (code, stdout, stderr)
 }
 
@@ -85,7 +85,7 @@ fn swc_inputs_public_api_exposes_class_names_without_docs() {
     let dir = crate::scratch("swc-api");
     let swc = dir.join("lib.swc");
     write_ui_component_swc(&swc);
-    let inputs = flex_asdoc::swcinput::load(&[swc.to_string_lossy().into_owned()]).unwrap();
+    let inputs = ash_asdoc::swcinput::load(&[swc.to_string_lossy().into_owned()]).unwrap();
     assert_eq!(inputs.loaded.len(), 1);
     assert!(inputs.class_names.contains("mx.core.UIComponent"));
     let _ = std::fs::remove_dir_all(&dir);

@@ -51,21 +51,21 @@ fn folder_doc(depth: usize) -> String {
 
 #[test]
 fn deep_layer_nesting_errors() {
-    let err = flex_xfl::parse_document(&layer_doc(1000), "DOMDocument.xml")
+    let err = ash_xfl::parse_document(&layer_doc(1000), "DOMDocument.xml")
         .expect_err("1000-deep folder layers must error, not overflow");
     assert!(err.to_string().contains("layer nesting"), "{err}");
 }
 
 #[test]
 fn deep_group_nesting_errors() {
-    let err = flex_xfl::parse_document(&group_doc(1000), "DOMDocument.xml")
+    let err = ash_xfl::parse_document(&group_doc(1000), "DOMDocument.xml")
         .expect_err("1000-deep groups must error, not overflow");
     assert!(err.to_string().contains("element nesting"), "{err}");
 }
 
 #[test]
 fn deep_folder_nesting_errors() {
-    let err = flex_xfl::parse_document(&folder_doc(1000), "DOMDocument.xml")
+    let err = ash_xfl::parse_document(&folder_doc(1000), "DOMDocument.xml")
         .expect_err("1000-deep library folders must error, not overflow");
     assert!(err.to_string().contains("folder nesting"), "{err}");
 }
@@ -77,32 +77,32 @@ fn boundary_nesting_at_cap() {
     // depth 128, i.e. 129 chain nodes pass and the 130th errors.
     // - layers: `depth` folders + leaf layer -> leaf at depth
     //   `depth`; 128 folders pass, 129 error.
-    assert!(flex_xfl::parse_document(&layer_doc(127), "DOMDocument.xml").is_ok());
-    assert!(flex_xfl::parse_document(&layer_doc(128), "DOMDocument.xml").is_ok());
-    let err = flex_xfl::parse_document(&layer_doc(129), "DOMDocument.xml")
+    assert!(ash_xfl::parse_document(&layer_doc(127), "DOMDocument.xml").is_ok());
+    assert!(ash_xfl::parse_document(&layer_doc(128), "DOMDocument.xml").is_ok());
+    let err = ash_xfl::parse_document(&layer_doc(129), "DOMDocument.xml")
         .expect_err("129-deep folder layers must error");
     assert!(err.to_string().contains("layer nesting"), "{err}");
 
     // - groups: `depth` DOMGroups + shape -> shape at depth
     //   `depth`; 128 groups pass, 129 error.
-    assert!(flex_xfl::parse_document(&group_doc(127), "DOMDocument.xml").is_ok());
-    assert!(flex_xfl::parse_document(&group_doc(128), "DOMDocument.xml").is_ok());
-    let err = flex_xfl::parse_document(&group_doc(129), "DOMDocument.xml")
+    assert!(ash_xfl::parse_document(&group_doc(127), "DOMDocument.xml").is_ok());
+    assert!(ash_xfl::parse_document(&group_doc(128), "DOMDocument.xml").is_ok());
+    let err = ash_xfl::parse_document(&group_doc(129), "DOMDocument.xml")
         .expect_err("129-deep groups must error");
     assert!(err.to_string().contains("element nesting"), "{err}");
 
     // - library folders: `depth` nested folders at depths
     //   0..depth-1; 129 pass, 130 error (no leaf offset).
-    assert!(flex_xfl::parse_document(&folder_doc(128), "DOMDocument.xml").is_ok());
-    assert!(flex_xfl::parse_document(&folder_doc(129), "DOMDocument.xml").is_ok());
-    let err = flex_xfl::parse_document(&folder_doc(130), "DOMDocument.xml")
+    assert!(ash_xfl::parse_document(&folder_doc(128), "DOMDocument.xml").is_ok());
+    assert!(ash_xfl::parse_document(&folder_doc(129), "DOMDocument.xml").is_ok());
+    let err = ash_xfl::parse_document(&folder_doc(130), "DOMDocument.xml")
         .expect_err("130-deep library folders must error");
     assert!(err.to_string().contains("folder nesting"), "{err}");
 }
 
 #[test]
 fn moderate_nesting_parses() {
-    let doc = flex_xfl::parse_document(&layer_doc(10), "DOMDocument.xml").unwrap();
+    let doc = ash_xfl::parse_document(&layer_doc(10), "DOMDocument.xml").unwrap();
     let mut n = 0usize;
     let mut cur = &doc.timelines[0].layers[0];
     loop {
@@ -114,7 +114,7 @@ fn moderate_nesting_parses() {
     }
     assert_eq!(n, 11);
 
-    let doc = flex_xfl::parse_document(&group_doc(10), "DOMDocument.xml").unwrap();
+    let doc = ash_xfl::parse_document(&group_doc(10), "DOMDocument.xml").unwrap();
     let mut n = 0usize;
     let mut cur = &doc.timelines[0].layers[0].frames[0].elements[0];
     loop {
@@ -126,7 +126,7 @@ fn moderate_nesting_parses() {
     }
     assert_eq!(n, 11);
 
-    let doc = flex_xfl::parse_document(&folder_doc(10), "DOMDocument.xml").unwrap();
+    let doc = ash_xfl::parse_document(&folder_doc(10), "DOMDocument.xml").unwrap();
     let mut n = 0usize;
     let mut cur = &doc.folders[0];
     loop {

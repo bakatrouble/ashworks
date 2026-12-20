@@ -10,7 +10,7 @@
 //! - Instruction operands come from decoding the
 //!   body bytes (Java `body.getCode()`).
 
-use abc_core::structured::{Abc, MethodBody};
+use ash_abc_core::structured::{Abc, MethodBody};
 
 pub mod all_usage;
 pub mod single_usage;

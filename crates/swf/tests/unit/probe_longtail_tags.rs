@@ -6,7 +6,7 @@
 //! defines (equal tags encode identically; a differing field
 //! changes the bytes; payloads round-trip byte-identically).
 
-use flex_swf::roundtrip::{RoundTripOptions, encode, roundtrip_bytes, test_header};
+use ash_swf::roundtrip::{RoundTripOptions, encode, roundtrip_bytes, test_header};
 use swf::{
     ButtonColorTransform, ColorTransform, Compression, DoAbc2, DoAbc2Flag, EditText, ExportedAsset,
     FileAttributes, Fixed8, Header, Rectangle, RemoveObject, Sprite, SwfStr, Tag, Twips,
@@ -232,7 +232,7 @@ fn rectangle_coords_round_trip_at_boundary_magnitudes() {
         };
         let bytes = encode(&header, &[Tag::ShowFrame]).unwrap();
         assert_eq!(&bytes[..3], b"FWS");
-        let parsed = flex_swf::limits::decompress_swf_checked(&bytes).unwrap();
+        let parsed = ash_swf::limits::decompress_swf_checked(&bytes).unwrap();
         let movie = swf::parse_swf(&parsed).unwrap();
         assert_eq!(
             *movie.header.stage_size(),
@@ -268,7 +268,7 @@ fn movie_export_header_carries_version_rate_and_size() {
     let bytes = encode(&header, &tags).unwrap();
     assert_eq!(&bytes[..3], b"FWS", "uncompressed export");
     assert_eq!(bytes[3], 8, "version byte");
-    let parsed_header = flex_swf::limits::decompress_swf_checked(&bytes).unwrap();
+    let parsed_header = ash_swf::limits::decompress_swf_checked(&bytes).unwrap();
     let movie = swf::parse_swf(&parsed_header).unwrap();
     assert_eq!(movie.header.version(), 8);
     assert_eq!(movie.header.frame_rate(), Fixed8::from_f32(12.0));

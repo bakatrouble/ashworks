@@ -163,7 +163,7 @@ fn compile_argv_app(argv: &[String]) -> Result<CompileOutput, Diagnostics> {
     let mut stdout = String::new();
     let mut stderr = String::new();
     let append = filtered.iter().any(|a| a.contains("load-config+="));
-    let normalized = flex_config::normalize::normalize_java_flags(&filtered);
+    let normalized = ash_config::normalize::normalize_java_flags(&filtered);
     let parsed = match crate::mxmlc::cli::driver::parse_cli_args(
         normalized,
         append,
@@ -190,7 +190,7 @@ fn compile_argv_app(argv: &[String]) -> Result<CompileOutput, Diagnostics> {
         let (code, out, err) = run_capture(TargetKind::Application, argv);
         return finish_argv(argv, code, out, err);
     }
-    let locale_scan = flex_config::normalize::scan_locale_occurrences(&filtered);
+    let locale_scan = ash_config::normalize::scan_locale_occurrences(&filtered);
     let req = CompileRequest {
         config: CompileConfig::Application(parsed),
         custom_tokens,
@@ -244,7 +244,7 @@ fn finish_argv(
         .iter()
         .any(|arg| arg == "--check" || arg == "-check" || arg.starts_with("--check="));
     let output_path = scan_output_path(argv);
-    let diagnostics: Vec<Diagnostic> = flex_driver::structdiag::parse_text_diagnostics(&stderr)
+    let diagnostics: Vec<Diagnostic> = ash_driver::structdiag::parse_text_diagnostics(&stderr)
         .iter()
         .map(Diagnostic::from)
         .collect();

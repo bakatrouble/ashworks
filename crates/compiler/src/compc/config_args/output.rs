@@ -3,12 +3,12 @@
 //! `CompcConfiguration.cfgDirectory`), `-size-report`, and
 //! `-link-report` as `Option<String>`. The shared
 //! `-output`/`-target-player` fields live in
-//! `flex_config::defs::{OutputFile, TargetPlayer}`; `-link-report` stays
+//! `ash_config::defs::{OutputFile, TargetPlayer}`; `-link-report` stays
 //! per-consumer because `mxmlc`'s `Option<PathBuf>` rejects an
 //! empty `--link-report=` value while `Option<String>` accepts
 //! it (a probe evidence, pinned in `config_parse`).
 
-use flex_config_derive::FlexConfig;
+use ash_config_derive::FlexConfig;
 
 /// Directory mode and size report.
 #[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]

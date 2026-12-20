@@ -6,8 +6,8 @@
 //! designed (upstream rejects the first two and miscompiles the
 //! third).
 
-use flex_as2::ProgramBuilder;
-use flex_source::FileSystemSourceProvider;
+use ash_as2::ProgramBuilder;
+use ash_source::FileSystemSourceProvider;
 use std::path::{Path, PathBuf};
 
 fn fixtures() -> PathBuf {
@@ -158,7 +158,7 @@ fn scratch_dir(files: &[(&str, &str)]) -> PathBuf {
     dir
 }
 
-fn build_in(dir: &Path, script: &str) -> Result<flex_as2::Program, flex_as2::Error> {
+fn build_in(dir: &Path, script: &str) -> Result<ash_as2::Program, ash_as2::Error> {
     let mut builder = ProgramBuilder::new(FileSystemSourceProvider::with_root(dir.to_path_buf()));
     builder.add_script(script);
     builder.build()

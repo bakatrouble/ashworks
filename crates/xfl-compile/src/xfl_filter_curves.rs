@@ -5,7 +5,7 @@
 
 use crate::xfl_motion_object::{effective_time_map, evaluated, property};
 use crate::xfl_timemap::time_map_progress;
-use flex_xfl::{MotionObject, TimelineElement};
+use ash_xfl::{MotionObject, TimelineElement};
 
 pub(crate) use crate::xfl_filter_support::filter_curves_supported;
 
@@ -83,7 +83,7 @@ fn evaluated_gradient(
 
 fn apply_gradient(
     mo: &MotionObject,
-    data: &mut flex_xfl::GradientFilterData,
+    data: &mut ash_xfl::GradientFilterData,
     prefix: &str,
     t_frames: f64,
     span_frames: f64,
@@ -129,24 +129,24 @@ pub(crate) fn apply_filter_curves(
 ) -> Option<()> {
     for entry in &mut placed.filters {
         match &mut entry.kind {
-            flex_xfl::FilterKind::Blur(data) => apply_blur(mo, data, t_frames, span_frames, fps)?,
-            flex_xfl::FilterKind::Glow(data) => apply_glow(mo, data, t_frames, span_frames, fps)?,
-            flex_xfl::FilterKind::Bevel(data) => {
+            ash_xfl::FilterKind::Blur(data) => apply_blur(mo, data, t_frames, span_frames, fps)?,
+            ash_xfl::FilterKind::Glow(data) => apply_glow(mo, data, t_frames, span_frames, fps)?,
+            ash_xfl::FilterKind::Bevel(data) => {
                 apply_bevel(mo, data, t_frames, span_frames, fps)?;
             }
-            flex_xfl::FilterKind::GradientGlow(data) => {
+            ash_xfl::FilterKind::GradientGlow(data) => {
                 apply_gradient(mo, data, "GradientGlow", t_frames, span_frames, fps)?;
             }
-            flex_xfl::FilterKind::GradientBevel(data) => {
+            ash_xfl::FilterKind::GradientBevel(data) => {
                 apply_gradient(mo, data, "GradientBevel", t_frames, span_frames, fps)?;
             }
-            flex_xfl::FilterKind::AdjustColor(data) => {
+            ash_xfl::FilterKind::AdjustColor(data) => {
                 apply_adjust(mo, data, t_frames, span_frames, fps)?;
             }
-            flex_xfl::FilterKind::DropShadow(data) => {
+            ash_xfl::FilterKind::DropShadow(data) => {
                 apply_shadow(mo, data, t_frames, span_frames, fps)?;
             }
-            flex_xfl::FilterKind::Unknown(_) => {}
+            ash_xfl::FilterKind::Unknown(_) => {}
         }
     }
     Some(())
@@ -159,7 +159,7 @@ fn ev(mo: &MotionObject, id: &str, t: f64, s: f64, fps: f64) -> Option<Option<f6
 
 fn apply_adjust(
     mo: &MotionObject,
-    data: &mut flex_xfl::AdjustColorData,
+    data: &mut ash_xfl::AdjustColorData,
     t_frames: f64,
     span_frames: f64,
     fps: f64,
@@ -181,7 +181,7 @@ fn apply_adjust(
 
 fn apply_bevel(
     mo: &MotionObject,
-    data: &mut flex_xfl::BevelData,
+    data: &mut ash_xfl::BevelData,
     t_frames: f64,
     span_frames: f64,
     fps: f64,
@@ -218,7 +218,7 @@ fn apply_bevel(
 
 fn apply_blur(
     mo: &MotionObject,
-    data: &mut flex_xfl::BlurData,
+    data: &mut ash_xfl::BlurData,
     t_frames: f64,
     span_frames: f64,
     fps: f64,
@@ -234,7 +234,7 @@ fn apply_blur(
 
 fn apply_glow(
     mo: &MotionObject,
-    data: &mut flex_xfl::GlowData,
+    data: &mut ash_xfl::GlowData,
     t_frames: f64,
     span_frames: f64,
     fps: f64,
@@ -257,7 +257,7 @@ fn apply_glow(
 
 fn apply_shadow(
     mo: &MotionObject,
-    data: &mut flex_xfl::DropShadowData,
+    data: &mut ash_xfl::DropShadowData,
     t_frames: f64,
     span_frames: f64,
     fps: f64,

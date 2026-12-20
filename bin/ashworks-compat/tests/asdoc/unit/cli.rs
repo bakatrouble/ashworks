@@ -9,7 +9,7 @@ fn run_cli(raw_args: &[&str]) -> (ExitCode, String, String) {
         .collect();
     let mut stdout = String::new();
     let mut stderr = String::new();
-    let code = flex_sdk_cli::asdoc::run(&owned, &mut stdout, &mut stderr);
+    let code = ashworks_compat::asdoc::run(&owned, &mut stdout, &mut stderr);
     (code, stdout, stderr)
 }
 
@@ -193,7 +193,7 @@ fn repeated_runs_are_byte_identical() {
         ]);
         let mut stdout = String::new();
         let mut stderr = String::new();
-        let code = flex_sdk_cli::asdoc::run(&argv, &mut stdout, &mut stderr);
+        let code = ashworks_compat::asdoc::run(&argv, &mut stdout, &mut stderr);
         assert_eq!(code, ExitCode::SUCCESS, "stderr: {stderr}");
         let xml = std::fs::read_to_string(out.join("toplevel.xml")).unwrap();
         let json = std::fs::read_to_string(out.join("asdoc-model.json")).unwrap();

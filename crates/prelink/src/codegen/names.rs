@@ -25,7 +25,7 @@ pub fn sanitize(name: &str) -> String {
 /// (`ComponentInfo.frame_factory_class`) carries the value; without a
 /// type table no loader root is known.
 #[must_use]
-pub fn is_loader_root(info: Option<&flex_mxml::r#gen::ComponentInfo>) -> bool {
+pub fn is_loader_root(info: Option<&ash_mxml::r#gen::ComponentInfo>) -> bool {
     info.is_some_and(|info| info.frame_factory_class.is_some())
 }
 
@@ -119,11 +119,11 @@ pub fn watcher_setup_source(class: &str) -> String {
 /// dep (`CompilerAPI.java:3740-3780`). The host is the unit defining
 /// `X` — for a generated renderer AS unit, that unit itself, not
 /// the enclosing MXML document.
-pub fn record_watcher_dependency(unit: &mut flex_resolve::CompilationUnit, text: &str) {
+pub fn record_watcher_dependency(unit: &mut ash_resolve::CompilationUnit, text: &str) {
     for watcher in watcher_dependency_names(&unit.defs.definitions().collect::<Vec<_>>(), text) {
         unit.deps.add_kinded(
-            flex_ids::QName::parse_any(&watcher),
-            flex_ids::DepKinds::EXPRESSION,
+            ash_ids::QName::parse_any(&watcher),
+            ash_ids::DepKinds::EXPRESSION,
         );
     }
 }
@@ -132,7 +132,7 @@ pub fn record_watcher_dependency(unit: &mut flex_resolve::CompilationUnit, text:
 /// records for `definitions` against `text` (record
 /// phase: same names, collected without mutating a unit).
 #[must_use]
-pub fn watcher_dependency_names(definitions: &[flex_ids::QName], text: &str) -> Vec<String> {
+pub fn watcher_dependency_names(definitions: &[ash_ids::QName], text: &str) -> Vec<String> {
     let mut names = Vec::new();
     for def in definitions {
         let (package, class) = (def.package.as_str(), def.name.as_str());

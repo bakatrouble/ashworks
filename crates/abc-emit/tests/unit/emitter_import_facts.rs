@@ -4,9 +4,9 @@
 //! packaged, absorbed, statements-only, multi-package and
 //! class-body import shapes.
 
-use abc_emit::Emitter;
-use asc_parser::parser::parse;
-use asc_semantics::semantics::Resolver;
+use ash_abc_emit::Emitter;
+use ash_asc_parser::parser::parse;
+use ash_asc_semantics::semantics::Resolver;
 
 fn emit(src: &str, facts: bool) -> Vec<u8> {
     let program = parse(src).expect("fixture parses");

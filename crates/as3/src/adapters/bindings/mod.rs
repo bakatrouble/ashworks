@@ -25,7 +25,7 @@ mod syntax;
 mod text;
 mod warnings;
 
-use asc_parser::ast::{PackageItem, Stmt, StmtKind};
+use ash_asc_parser::ast::{PackageItem, Stmt, StmtKind};
 use scrape::{Binding, scrape_bindings, scrape_ids, script_bodies};
 
 /// Script bodies of an MXML document (inline bodies plus external
@@ -35,7 +35,7 @@ use syntax::binding_syntax;
 
 use super::embed::display_path;
 use super::report;
-use flex_resolve::{CompileError, Source};
+use ash_resolve::{CompileError, Source};
 use includes::{expand_script_includes, load_external_scripts};
 
 /// Validate every binding expression against the document scope (Script
@@ -49,9 +49,9 @@ use includes::{expand_script_includes, load_external_scripts};
 pub fn validate_mxml_bindings(
     source: &Source,
     text: &str,
-    symbols: &flex_resolve::SymbolTable,
-    source_path: Option<&flex_resolve::SourcePath>,
-    unit: &mut flex_resolve::CompilationUnit,
+    symbols: &ash_resolve::SymbolTable,
+    source_path: Option<&ash_resolve::SourcePath>,
+    unit: &mut ash_resolve::CompilationUnit,
     show_binding_warnings: bool,
     strict: bool,
     defines: &[(String, String)],
@@ -110,7 +110,7 @@ pub fn validate_mxml_bindings(
         // the bare-program parse rejects exactly those members and
         // would silence binding validation for typical documents.
         let Ok(program) =
-            asc_parser::parser::define_parse::parse_script_body_with_defines(body, defines)
+            ash_asc_parser::parser::define_parse::parse_script_body_with_defines(body, defines)
         else {
             return bail_with_warnings(
                 source,
@@ -131,8 +131,8 @@ pub fn validate_mxml_bindings(
     // sibling `.as` or SWC) are in scope for bare binding roots,
     // exactly as in the generated class (`super_scope`); inline
     // regions scope through their root class's chain the same way.
-    let cache = flex_resolve::resolve::AbcCache::new();
-    let tables = flex_resolve::resolve::AbcMemberTables::new(symbols.snapshot_arc(), &cache);
+    let cache = ash_resolve::resolve::AbcCache::new();
+    let tables = ash_resolve::resolve::AbcMemberTables::new(symbols.snapshot_arc(), &cache);
     let inner_scopes = inner::inner_scopes(
         text,
         &scope_statements,
@@ -148,7 +148,7 @@ pub fn validate_mxml_bindings(
         source_path,
         &tables,
     ));
-    let mut resolver = asc_semantics::semantics::Resolver::new();
+    let mut resolver = ash_asc_semantics::semantics::Resolver::new();
     // Binding undefined-name errors are strict diagnostics
     // (`useStaticSemantics()`): `-strict=false` suppresses them
     // like the plain-AS loads they mirror.
@@ -160,7 +160,7 @@ pub fn validate_mxml_bindings(
         &syntax,
         &mut resolver,
     );
-    let catalog = flex_resolve::resolve::SymbolCatalog::new(symbols);
+    let catalog = ash_resolve::resolve::SymbolCatalog::new(symbols);
     let resolution = resolver.finish_with_catalog(Some(&catalog), None);
     // Binding warnings are stashed on the unit context and appended
     // by `generate` after the generated-Script lint pass: the
@@ -226,7 +226,10 @@ pub fn validate_mxml_bindings(
 /// Script statements shared by every binding scope (document scope is
 /// one file scope: scripts, id declarations and the wrapper merge into
 /// a single program per binding, so names resolve across them).
-fn host_scope_statements(text: &str, script_programs: &[asc_parser::ast::Program]) -> Vec<Stmt> {
+fn host_scope_statements(
+    text: &str,
+    script_programs: &[ash_asc_parser::ast::Program],
+) -> Vec<Stmt> {
     let declared = script_declared_names(script_programs);
     let ids = scrape_ids(text);
     let mut id_decls = String::new();
@@ -241,7 +244,7 @@ fn host_scope_statements(text: &str, script_programs: &[asc_parser::ast::Program
     let id_program = if id_decls.is_empty() {
         None
     } else {
-        asc_parser::parser::parse(&id_decls).ok()
+        ash_asc_parser::parser::parse(&id_decls).ok()
     };
     let mut scope_statements = Vec::new();
     for program in script_programs {
@@ -257,7 +260,7 @@ fn host_scope_statements(text: &str, script_programs: &[asc_parser::ast::Program
     // named `hostComponent` resolve like script-declared members.
     if !declared.iter().any(|d| d == "hostComponent")
         && regions::metadata_declares_host_component(text)
-        && let Ok(decl) = asc_parser::parser::parse("var hostComponent:*;")
+        && let Ok(decl) = ash_asc_parser::parser::parse("var hostComponent:*;")
     {
         scope_statements.extend(decl.statements);
     }
@@ -278,8 +281,8 @@ fn bail_with_warnings(
     text: &str,
     bindings: &[Binding],
     syntax: &[Vec<(u32, String)>],
-    symbols: &flex_resolve::SymbolTable,
-    unit: &mut flex_resolve::CompilationUnit,
+    symbols: &ash_resolve::SymbolTable,
+    unit: &mut ash_resolve::CompilationUnit,
     show_binding_warnings: bool,
 ) -> Result<(), CompileError> {
     binding_blocks::stash_binding_warnings(
@@ -352,7 +355,7 @@ fn normalized_expr(expr: &str) -> String {
 
 /// Top-level `var` / `function` / `class` / `interface` names declared by
 /// the Script programs (used to skip redundant `id` declarations).
-fn script_declared_names(programs: &[asc_parser::ast::Program]) -> Vec<String> {
+fn script_declared_names(programs: &[ash_asc_parser::ast::Program]) -> Vec<String> {
     let mut out = Vec::new();
     for program in programs {
         for pkg in &program.packages {

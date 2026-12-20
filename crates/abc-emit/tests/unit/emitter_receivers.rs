@@ -2,8 +2,8 @@
 //! resolve through the base-chain harvest (GA operand shapes).
 
 use super::emitter_helpers::{has_op, prop_ops, qname_parts, ruffle_abc};
-use abc_core::UnifiedAbc;
-use abc_emit::Emitter;
+use ash_abc_core::UnifiedAbc;
+use ash_abc_emit::Emitter;
 
 /// Inherited external getter receiver (`styleManager`-shaped): the
 /// harvested return on the base chain types bare/`this.` receivers,
@@ -12,7 +12,7 @@ use abc_emit::Emitter;
 #[test]
 fn inherited_library_getter_receiver_uses_declaring_namespace() {
     struct StubChains;
-    impl abc_emit::emitter::ClassChainSource for StubChains {
+    impl ash_abc_emit::emitter::ClassChainSource for StubChains {
         fn chain_for(&self, _p: &str, _c: &str) -> Option<Vec<String>> {
             None
         }
@@ -43,7 +43,7 @@ fn inherited_library_getter_receiver_uses_declaring_namespace() {
             (d == "demo.lib.App" && m == "sm").then(|| "IBase2".to_string())
         }
     }
-    let prog = asc_parser::parser::parse(
+    let prog = ash_asc_parser::parser::parse(
         "package {\nimport demo.lib.App;\npublic class Main extends App {\npublic function run():void {\nsm.init();\nthis.sm.init();\n}\npublic function Main() {}\n}\n}\n",
     )
     .expect("fixture must parse");
@@ -51,7 +51,7 @@ fn inherited_library_getter_receiver_uses_declaring_namespace() {
     em.set_debug(true);
     em.emit_program_with(
         &prog,
-        Some(&StubChains as &dyn abc_emit::emitter::ClassChainSource),
+        Some(&StubChains as &dyn ash_abc_emit::emitter::ClassChainSource),
     )
     .expect("fixture must emit");
     let bytes = em.finish();
@@ -70,7 +70,7 @@ fn inherited_library_getter_receiver_uses_declaring_namespace() {
 fn this_library_base_boolean_call_test_has_no_convertb() {
     use swf::avm2::types::Op as Instruction;
     struct StubChains;
-    impl abc_emit::emitter::ClassChainSource for StubChains {
+    impl ash_abc_emit::emitter::ClassChainSource for StubChains {
         fn chain_for(&self, _package: &str, _class: &str) -> Option<Vec<String>> {
             None
         }
@@ -87,7 +87,7 @@ fn this_library_base_boolean_call_test_has_no_convertb() {
             }
         }
     }
-    let prog = asc_parser::parser::parse(
+    let prog = ash_asc_parser::parser::parse(
         "package {\nimport demo.lib.App;\npublic class Main extends App {\npublic function run():void { if (this.hasEventListener(\"x\")) { trace(1); } }\npublic function runStr():void { if (this.title()) { trace(2); } }\npublic function Main() {}\n}\n}\n",
     )
     .expect("fixture must parse");
@@ -95,7 +95,7 @@ fn this_library_base_boolean_call_test_has_no_convertb() {
     em.set_debug(true);
     em.emit_program_with(
         &prog,
-        Some(&StubChains as &dyn abc_emit::emitter::ClassChainSource),
+        Some(&StubChains as &dyn ash_abc_emit::emitter::ClassChainSource),
     )
     .expect("fixture must emit");
     let bytes = em.finish();
@@ -141,7 +141,7 @@ fn this_library_base_boolean_call_test_has_no_convertb() {
 #[test]
 fn bare_instance_call_in_nested_closure_scope_searches() {
     use swf::avm2::types::Op as Instruction;
-    let prog = asc_parser::parser::parse(
+    let prog = ash_asc_parser::parser::parse(
         "package {\npublic class Main {\n\
          public function helper():String { return \"x\"; }\n\
          public function run():String {\n\

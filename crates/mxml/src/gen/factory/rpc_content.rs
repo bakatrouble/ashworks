@@ -13,7 +13,7 @@ impl Codegen<'_> {
     /// returns whether the class was handled.
     pub(super) fn emit_rpc_content(
         &mut self,
-        lines: &mut Vec<genco_as3::Tokens>,
+        lines: &mut Vec<genco_lang_as3::Tokens>,
         target: &str,
         class: &str,
         defaults: &[FlatChild<'_>],
@@ -74,7 +74,7 @@ impl Codegen<'_> {
     /// (`ValueInitializer.java:804-821`), not in default content.
     pub(super) fn emit_rpc_operations(
         &mut self,
-        lines: &mut Vec<genco_as3::Tokens>,
+        lines: &mut Vec<genco_lang_as3::Tokens>,
         target: &str,
         class: &str,
         defaults: &[FlatChild<'_>],

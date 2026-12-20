@@ -1,6 +1,6 @@
 //! The 89-name framework-union vector (see `flexinit_order`).
 
-use flex_prelink::prelink::flexinit_harvest::inheriting_style_order;
+use ash_prelink::prelink::flexinit_harvest::inheriting_style_order;
 
 const RAW_V5: &[&[(&str, bool)]] = &[
     &[

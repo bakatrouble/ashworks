@@ -11,7 +11,7 @@
 //! within the same entity.`, ...), surfaced through
 //! `MxmlScanner`/`InterfaceCompiler.java:598-644`.
 
-use flex_mxml::parse;
+use ash_mxml::parse;
 
 const SPARK: &str = "xmlns:s=\"library://ns.adobe.com/flex/spark\"";
 const FX: &str = "xmlns:fx=\"http://ns.adobe.com/mxml/2009\"";
@@ -214,7 +214,7 @@ fn wrong_mxml_namespace_root_rejected() {
     // base-class resolution (`WrongMXMLNamespace`, catalog :438).
     let doc = parse("<s:Application xmlns:s=\"http://www.macromedia.com/2003/mxml\"/>")
         .expect("generic root parses");
-    let err = flex_mxml::generate(&doc, &flex_mxml::GenOptions::new("", "Main")).unwrap_err();
+    let err = ash_mxml::generate(&doc, &ash_mxml::GenOptions::new("", "Main")).unwrap_err();
     assert_eq!(
         err.to_string(),
         "unsupported MXML namespace found ('http://www.macromedia.com/2003/mxml'). \
@@ -267,7 +267,7 @@ fn model_cdata_then_plain_text_is_invalid_token() {
         app("<fx:Declarations><fx:Model id=\"m\"><![CDATA[a]]>b</fx:Model></fx:Declarations>");
     let err = parse(&source).expect_err("second text token must be rejected");
     match err {
-        flex_mxml::ParseError::InvalidToken {
+        ash_mxml::ParseError::InvalidToken {
             parent,
             child,
             line,
@@ -345,7 +345,7 @@ fn language_root_position_skips_prolog() {
     let source = format!("<?xml version=\"1.0\"?>\n{tag}");
     let err = parse(&source).expect_err("language-tag root must be rejected");
     match err {
-        flex_mxml::ParseError::InvalidToken {
+        ash_mxml::ParseError::InvalidToken {
             parent,
             child,
             line,

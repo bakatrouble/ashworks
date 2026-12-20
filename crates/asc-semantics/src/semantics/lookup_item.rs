@@ -8,10 +8,10 @@ use super::lookup::SymbolHit;
 use super::lookup_search::find_stmt;
 use super::symbols::{BindingKind, ItemInfo, ScopeKind};
 use super::util::accessor_name;
-use asc_parser::NodeId;
-use asc_parser::ast::{InterfaceMember, PackageItem, StmtKind, UNNUMBERED_NODE};
-use asc_parser::lexer::Span;
-use flex_ids::QName;
+use ash_asc_parser::NodeId;
+use ash_asc_parser::ast::{InterfaceMember, PackageItem, StmtKind, UNNUMBERED_NODE};
+use ash_asc_parser::lexer::Span;
+use ash_ids::QName;
 use std::collections::HashSet;
 
 impl Resolver {
@@ -193,7 +193,7 @@ impl Resolver {
                                 declared_type: b
                                     .ty
                                     .as_ref()
-                                    .map(asc_parser::ast::TypeRef::qualified),
+                                    .map(ash_asc_parser::ast::TypeRef::qualified),
                             }),
                         _ => None,
                     };
@@ -291,7 +291,7 @@ impl Resolver {
                     declared_type: None,
                 });
             }
-            let parents: Vec<asc_parser::ast::TypeRef> = info
+            let parents: Vec<ash_asc_parser::ast::TypeRef> = info
                 .base
                 .iter()
                 .chain(info.bases.iter())

@@ -4,11 +4,11 @@
 
 use std::collections::HashMap;
 
-use flex_mxml::dom::Node;
-use flex_mxml::r#gen::ComponentInfo;
+use ash_mxml::dom::Node;
+use ash_mxml::r#gen::ComponentInfo;
 
 use super::mxml_model::{children_of, class_info};
-use flex_resolve::resolve::{AbcCache, AbcMemberTables};
+use ash_resolve::resolve::{AbcCache, AbcMemberTables};
 
 /// `ComponentBuilder.SparkPrimitiveInHalo`: a spark graphic element
 /// (`spark.core.IGraphicElement`) nested under a component with no
@@ -17,13 +17,13 @@ use flex_resolve::resolve::{AbcCache, AbcMemberTables};
 /// ride a default property (none exists). Halo navigators report their
 /// own error instead, so they are skipped here.
 pub(crate) fn halo_primitive_errors(
-    doc: &flex_mxml::dom::Document,
+    doc: &ash_mxml::dom::Document,
     tables: &AbcMemberTables,
     cache: &AbcCache,
-    check: Option<&flex_mxml::r#gen::PackageClassCheck>,
+    check: Option<&ash_mxml::r#gen::PackageClassCheck>,
     views: &HashMap<String, ComponentInfo>,
-) -> Vec<flex_mxml::r#gen::ValidationError> {
-    let info_of = |tag: &flex_mxml::dom::Tag| class_info(tag, tables, cache, check, views);
+) -> Vec<ash_mxml::r#gen::ValidationError> {
+    let info_of = |tag: &ash_mxml::dom::Tag| class_info(tag, tables, cache, check, views);
     let mut errors = Vec::new();
     walk_halo(&doc.root, &info_of, &mut errors);
     errors
@@ -31,8 +31,8 @@ pub(crate) fn halo_primitive_errors(
 
 fn walk_halo(
     node: &Node,
-    info_of: &dyn Fn(&flex_mxml::dom::Tag) -> Option<(String, ComponentInfo)>,
-    out: &mut Vec<flex_mxml::r#gen::ValidationError>,
+    info_of: &dyn Fn(&ash_mxml::dom::Tag) -> Option<(String, ComponentInfo)>,
+    out: &mut Vec<ash_mxml::r#gen::ValidationError>,
 ) {
     if let Node::Application { tag, children, .. } | Node::Component { tag, children, .. } = node
         && !tag.local.starts_with(|c: char| c.is_ascii_lowercase())
@@ -58,7 +58,7 @@ fn walk_halo(
                     && child_info.ancestors.contains("spark.core.IGraphicElement")
                     && !child_info.ancestors.contains("mx.core.IUIComponent")
                 {
-                    out.push(flex_mxml::r#gen::ValidationError {
+                    out.push(ash_mxml::r#gen::ValidationError {
                                     line: child_tag.line,
                                     message: format!(
                                         "'{}' is a graphic primitive that should be wrapped in a Group in order to be added to '{}'.",

@@ -46,7 +46,7 @@ use crate::graph::model::local_data::LocalData;
 use crate::ir::names::PrintCtx;
 use crate::ir::tokens::{as2_body_tokens, as2_tokens_to_string};
 use genco::quote;
-use genco_as2::Tokens;
+use genco_lang_as2::Tokens;
 
 /// AS1/2 frame action tags -> source text
 /// (Java `convertActionScript12(da)` per

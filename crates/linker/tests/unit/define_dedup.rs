@@ -1,7 +1,7 @@
 //! Content-dedup walk tests.
 use std::collections::HashMap;
 
-use flex_linker::{dedup_defines, dedup_defines_by_frame, dedup_defines_with_grids};
+use ash_linker::{dedup_defines, dedup_defines_by_frame, dedup_defines_with_grids};
 
 fn red_shape(id: u16) -> swf::Tag<'static> {
     swf::Tag::DefineShape(Box::new(swf::Shape {

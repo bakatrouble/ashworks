@@ -117,7 +117,7 @@ fn xfl_project_file_kind() {
         fixture_config().display()
     );
     // Parse-level: the kind survives resolution.
-    let file = flex_cli::flex::project::parse_project_str(&text).expect("xfl kind parses");
+    let file = ashworks::flex::project::parse_project_str(&text).expect("xfl kind parses");
     assert_eq!(file.targets[0].kind.as_str(), "xfl");
     let resolved = file.resolved_targets(&dir);
     assert_eq!(resolved[0].kind.as_str(), "xfl");

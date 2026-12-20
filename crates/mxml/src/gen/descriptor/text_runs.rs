@@ -52,10 +52,10 @@ pub(super) enum TextDefault {
     Mixed,
     /// A scalar (String/Object/unknown-typed) default property:
     /// `prop: "joined text"` as (prop, quoted value tokens).
-    Scalar((String, genco_as3::Tokens)),
+    Scalar((String, genco_lang_as3::Tokens)),
     /// An Array-typed default property: each run is one string
     /// element (`OkCoerceToArray`).
-    ArrayItems(Vec<genco_as3::Tokens>),
+    ArrayItems(Vec<genco_lang_as3::Tokens>),
 }
 
 /// Resolve the text-run disposition for descriptor node `class`
@@ -177,8 +177,8 @@ pub(super) fn apply_text_default(
     info: Option<&ComponentInfo>,
     texts: &[String],
     has_elements: bool,
-    default_items: &mut Vec<genco_as3::Tokens>,
-) -> Option<(String, genco_as3::Tokens)> {
+    default_items: &mut Vec<genco_lang_as3::Tokens>,
+) -> Option<(String, genco_lang_as3::Tokens)> {
     match descriptor_text_default(class, info, texts, has_elements) {
         TextDefault::ArrayItems(items) => {
             default_items.extend(items);
@@ -246,9 +246,9 @@ pub(super) fn resolve_text_runs(
     child_count: usize,
     texts: &[String],
     has_elements: bool,
-    default_items: &mut Vec<genco_as3::Tokens>,
+    default_items: &mut Vec<genco_lang_as3::Tokens>,
     validation_errors: &mut Vec<ValidationError>,
-) -> Option<(String, genco_as3::Tokens)> {
+) -> Option<(String, genco_lang_as3::Tokens)> {
     validation_errors.extend(check_descriptor_text_runs(
         class,
         info,

@@ -32,8 +32,8 @@
 //! class. Anything else is `NotClosed` with a bounded reason —
 //! roots are never guessed.
 
-use flex_linker::movie::{FlexExport, FlexSymbol};
-use flex_linker::{FlexBootstrap, RegistrationOutputs, format_symbol_class_name};
+use ash_linker::movie::{FlexExport, FlexSymbol};
+use ash_linker::{FlexBootstrap, RegistrationOutputs, format_symbol_class_name};
 
 use crate::mxmlc::staging::FrameEntry;
 
@@ -177,28 +177,28 @@ pub struct ClosedWorldShape {
 pub fn closed_world_roots(
     roots: &SwfReachabilityRoots,
     shape: &ClosedWorldShape,
-) -> abc_core::TreeShakeRoots {
-    use abc_core::optimizer::reach::{
+) -> ash_abc_core::TreeShakeRoots {
+    use ash_abc_core::optimizer::reach::{
         SKIP_NOT_CLOSED_EXTRA_FRAMES, SKIP_NOT_CLOSED_LOADER, SKIP_NOT_CLOSED_MULTI_UNIT,
         SKIP_NOT_CLOSED_NO_DOCUMENT, SKIP_NOT_CLOSED_REGISTRATION, SKIP_NOT_CLOSED_RSL,
     };
     if shape.rsl_present {
-        return abc_core::TreeShakeRoots::NotClosed(SKIP_NOT_CLOSED_RSL);
+        return ash_abc_core::TreeShakeRoots::NotClosed(SKIP_NOT_CLOSED_RSL);
     }
     if shape.loader_present {
-        return abc_core::TreeShakeRoots::NotClosed(SKIP_NOT_CLOSED_LOADER);
+        return ash_abc_core::TreeShakeRoots::NotClosed(SKIP_NOT_CLOSED_LOADER);
     }
     if shape.registration_present {
-        return abc_core::TreeShakeRoots::NotClosed(SKIP_NOT_CLOSED_REGISTRATION);
+        return ash_abc_core::TreeShakeRoots::NotClosed(SKIP_NOT_CLOSED_REGISTRATION);
     }
     if shape.extra_frames_present {
-        return abc_core::TreeShakeRoots::NotClosed(SKIP_NOT_CLOSED_EXTRA_FRAMES);
+        return ash_abc_core::TreeShakeRoots::NotClosed(SKIP_NOT_CLOSED_EXTRA_FRAMES);
     }
     if shape.multiple_units {
-        return abc_core::TreeShakeRoots::NotClosed(SKIP_NOT_CLOSED_MULTI_UNIT);
+        return ash_abc_core::TreeShakeRoots::NotClosed(SKIP_NOT_CLOSED_MULTI_UNIT);
     }
     if roots.document_class.is_none() {
-        return abc_core::TreeShakeRoots::NotClosed(SKIP_NOT_CLOSED_NO_DOCUMENT);
+        return ash_abc_core::TreeShakeRoots::NotClosed(SKIP_NOT_CLOSED_NO_DOCUMENT);
     }
-    abc_core::TreeShakeRoots::Closed(roots.combined())
+    ash_abc_core::TreeShakeRoots::Closed(roots.combined())
 }

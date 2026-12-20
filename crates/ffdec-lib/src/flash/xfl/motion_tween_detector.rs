@@ -12,7 +12,7 @@
 //! per sample read in the fit loops (//! `consume` convention) plus the alpha
 //! search's per-pair charge.
 
-use flex_xfl::MotionObject;
+use ash_xfl::MotionObject;
 
 use crate::flash::xfl::classic_tween_detector::Sample;
 use crate::flash::xfl::motion_tween_alpha::fit_alpha;

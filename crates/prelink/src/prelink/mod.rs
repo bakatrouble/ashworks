@@ -2,7 +2,7 @@
 //!
 //! Java sources: `flex2.compiler.PreLink` (interface), `flex2.tools.PreLink` (`run` returning whether new sources arrived, `postRun` emitting synthetic link-in units), driven by `CompilerAPI.compile`'s `count < 1000` loop, fed by `getMessagingClasses` / `getIncludeClasses` / `getIncludeResources`.
 //!
-//! [`DependencyPreLink`] covers the dependency-injection core over [`flex_resolve::resolve`] discovery plus the generated `postRun` units (FlexInit, loader subclass, `_Styles`, bundle info, watcher). Explicit `mixins` model the include-passes (`--includes`, messaging classes) as always-injected QNames.
+//! [`DependencyPreLink`] covers the dependency-injection core over [`ash_resolve::resolve`] discovery plus the generated `postRun` units (FlexInit, loader subclass, `_Styles`, bundle info, watcher). Explicit `mixins` model the include-passes (`--includes`, messaging classes) as always-injected QNames.
 //!
 //! Gaps (linker-crate work, noted not hidden): RSL/FRM wiring, font
 //! embedding, style/deps loops, license classes, `displayWarnings`;
@@ -11,7 +11,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::codegen::{self, PreLinkConfig};
-use flex_resolve::{
+use ash_resolve::{
     CompilationUnit, GeneratedKind, PreLink, Source, SourcePath, SymbolTable, mime,
     resolve::{SwcLibpath, discover_missing_sources},
 };
@@ -285,7 +285,7 @@ impl PreLink for DependencyPreLink {
         for unit in units.iter_mut() {
             if unit.generated.kind() == GeneratedKind::Styles {
                 for class in &self.embed_classes {
-                    unit.deps.add(flex_ids::QName::parse_any(class));
+                    unit.deps.add(ash_ids::QName::parse_any(class));
                 }
             }
             // A stylesheet main depends on its own `_<Stem>_Styles` body
@@ -296,7 +296,7 @@ impl PreLink for DependencyPreLink {
             if is_css {
                 let styles = codegen::styles_class(&codegen::css_stem(&unit.source_name));
                 if self.injected.contains(&format!("{styles}.as")) {
-                    unit.deps.add(flex_ids::QName::parse_any(&styles));
+                    unit.deps.add(ash_ids::QName::parse_any(&styles));
                 }
             }
         }
@@ -308,7 +308,7 @@ impl PreLink for DependencyPreLink {
             clippy::expect_used,
             reason = "fixed stamp source always emits ABC; failure is a programming error"
         )]
-        let bytes = flex_resolve::abc_emit::emit_version_stamp_abc()
+        let bytes = ash_resolve::abc_emit::emit_version_stamp_abc()
             .expect("fixed stamp source must emit ABC");
         let mut stamp = CompilationUnit::for_source(&Source::inline(
             "_framework_version",
@@ -318,14 +318,14 @@ impl PreLink for DependencyPreLink {
         stamp.workflow.mark_done();
         stamp.context.set("prelink.version_stamp", "4.16.1");
         stamp.context.set("abc.bytes", bytes.len().to_string());
-        stamp.generated = flex_resolve::GeneratedArtifact::new(GeneratedKind::FrameworkVersion);
+        stamp.generated = ash_resolve::GeneratedArtifact::new(GeneratedKind::FrameworkVersion);
         stamp.generated.set_bytes(bytes);
         stamp
             .defs
-            .add_top_level(flex_ids::QName::from_parts("", "_FrameworkVersion"));
+            .add_top_level(ash_ids::QName::from_parts("", "_FrameworkVersion"));
         stamp
             .defs
-            .replace_defined_classes(vec![flex_ids::QName::from_parts("", "_FrameworkVersion")]);
+            .replace_defined_classes(vec![ash_ids::QName::from_parts("", "_FrameworkVersion")]);
         stamp
             .generated
             .set_text("public class _FrameworkVersion {}".to_string());

@@ -72,7 +72,7 @@ fn new_enclosing_class_in_static_member_loads_this() {
 /// line. A real static var keeps its own mapped line.
 #[test]
 fn synthetic_static_var_slot_uses_carried_ctor_line() {
-    use asc_parser::ast as A;
+    use ash_asc_parser::ast as A;
     let src = "package {\n\
         public class C {\n\
         public function C() {}\n\
@@ -80,7 +80,7 @@ fn synthetic_static_var_slot_uses_carried_ctor_line() {
         private static var _real:Object = {};\n\
         }\n\
         }";
-    let mut prog = asc_parser::parser::parse(src).expect("fixture must parse");
+    let mut prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
     for pkg in &mut prog.packages {
         for item in &mut pkg.items {
             if let A::PackageItem::Stmt(stmt) = item
@@ -104,7 +104,7 @@ fn synthetic_static_var_slot_uses_carried_ctor_line() {
     map[3] = Some(30);
     map[4] = Some(40);
     map[5] = Some(50);
-    let mut em = abc_emit::Emitter::new();
+    let mut em = ash_abc_emit::Emitter::new();
     em.set_debug(true);
     em.set_debug_ops(true);
     em.set_debug_line_map(Some(map));

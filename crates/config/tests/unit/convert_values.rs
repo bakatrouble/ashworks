@@ -2,7 +2,7 @@
 //! conversions, alias-resolution warnings, uncovered warn-and-omit,
 //! target attachment, and malformed-value hard errors.
 
-use flex_config::convert::flat_to_project;
+use ash_config::convert::flat_to_project;
 
 use super::convert::{arr, b, convert, doc, get, meta, s};
 

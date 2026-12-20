@@ -7,8 +7,8 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use flex_driver::Benchmark;
-use flex_resolve::{Source, SymbolTable};
+use ash_driver::Benchmark;
+use ash_resolve::{Source, SymbolTable};
 
 use super::diagnostics;
 use super::framework;
@@ -69,7 +69,7 @@ pub(crate) fn stage_inputs(
     let locales = config.compiler.locale.value.clone();
     // Compat option errors surface before any compile work (exit 1).
     let cli_rsl_errors = staging::validate::validate_rsl_cli(&swc_rsl.runtime_shared_library_path);
-    let (_, cfg_rsl_errors) = flex_config::compat::wire::resolve_rsls(&text_refs, &[]);
+    let (_, cfg_rsl_errors) = ash_config::compat::wire::resolve_rsls(&text_refs, &[]);
     if !cli_rsl_errors.is_empty() || !cfg_rsl_errors.is_empty() {
         for line in &cli_rsl_errors {
             let _ = writeln!(stderr, "{line}");
@@ -105,9 +105,8 @@ pub(crate) fn stage_inputs(
     } else {
         (Vec::new(), Vec::new())
     };
-    let loaderless = mime == flex_resolve::mime::AS
-        && swc_rsl.frames_frame.is_empty()
-        && extra.frames.is_empty();
+    let loaderless =
+        mime == ash_resolve::mime::AS && swc_rsl.frames_frame.is_empty() && extra.frames.is_empty();
     let explicit_dynamic = swc_rsl.static_link_rsl == Some(false);
     let digest_fatal = !digest_failures.is_empty()
         && (!loaderless
@@ -134,7 +133,7 @@ pub(crate) fn stage_inputs(
     // Strict frames: label-first + colon-folded, config + CLI merged
     // (`BadFrameParameters` exit 1, like `FramesConfiguration.cfgFrame`).
     let (strict_frames, frame_errors) =
-        flex_config::compat::wire::resolve_frames(&text_refs, &swc_rsl.frames_frame);
+        ash_config::compat::wire::resolve_frames(&text_refs, &swc_rsl.frames_frame);
     if !frame_errors.is_empty() {
         for err in &frame_errors {
             let _ = writeln!(stderr, "{err}");
@@ -156,7 +155,7 @@ pub(crate) fn stage_inputs(
 
     // AS3 semantic probe errors surface here in reference shape (exit ==
     // `Error:` count), so a driver abort can never mask them.
-    if mime == flex_resolve::mime::AS {
+    if mime == ash_resolve::mime::AS {
         let probe =
             super::validate_stage::as3_semantic_probe(target, text, config.compiler.strict.value);
         if !probe.is_empty() {
@@ -213,7 +212,7 @@ pub(crate) fn stage_inputs(
 
     // Extra roots: MXML siblings + themes + `.properties` bundles.
     let mut roots = vec![Source::file(target, mime)];
-    if mime == flex_resolve::mime::MXML {
+    if mime == ash_resolve::mime::MXML {
         roots.extend(staging::paths::stage_mxml_components(
             text,
             &source_path,
@@ -227,7 +226,7 @@ pub(crate) fn stage_inputs(
     // `resolveInheritance`): unprovided syntactic references become roots.
     roots.extend(staging::pull::stage_sibling_sources(&roots, &source_path));
     // Unresolvable custom-namespace uses collected for per-site errors.
-    let pre_probe: Vec<String> = if mime == flex_resolve::mime::MXML {
+    let pre_probe: Vec<String> = if mime == ash_resolve::mime::MXML {
         diagnostics::mxml_unknown_types(target, text, &|uri, local| {
             source_path
                 .resolve_component(uri, local, &manifests)
@@ -254,7 +253,7 @@ pub(crate) fn stage_inputs(
             let _ = writeln!(
                 stderr,
                 "{}",
-                flex_config::compat::CompatError::cannot_open(source, missing).to_reference_line()
+                ash_config::compat::CompatError::cannot_open(source, missing).to_reference_line()
             );
         }
         return Err(ExitCode::from(1));
@@ -268,7 +267,7 @@ pub(crate) fn stage_inputs(
         None => staging::env::stage_properties_bundles(&tokens.flexlib, &locales),
     };
     for bundle in flexlib_bundles {
-        let source = Source::file(&bundle, flex_resolve::mime::PROPERTIES);
+        let source = Source::file(&bundle, ash_resolve::mime::PROPERTIES);
         if !roots.iter().any(|root| root.name == source.name) {
             roots.push(source);
         }
@@ -278,7 +277,7 @@ pub(crate) fn stage_inputs(
     // a bundle named by `@Resource` is resolved through `sourcePath`, so
     // the file must be a compilation root to reach the `I18n` slot.
     for bundle in staging::env::stage_source_path_properties(&source_path) {
-        let source = Source::file(&bundle, flex_resolve::mime::PROPERTIES);
+        let source = Source::file(&bundle, ash_resolve::mime::PROPERTIES);
         if !roots.iter().any(|root| root.name == source.name) {
             roots.push(source);
         }
@@ -350,7 +349,7 @@ pub(crate) fn stage_inputs(
     // the append form (`+=`) keeps the default config's globals, as does
     // an empty CLI config list (hermetic fixture runs).
     let replacement_config = !args.invocation.load_config.is_empty() && !args.load_config_append();
-    if mime == flex_resolve::mime::AS
+    if mime == ash_resolve::mime::AS
         && extern_declared
         && replacement_config
         && let Some(diagnostic) =

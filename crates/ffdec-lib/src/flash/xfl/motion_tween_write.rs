@@ -6,7 +6,7 @@
 //! `FilterTweenDetector.write` /
 //! `writeAlphaMotion`, model form).
 
-use flex_xfl::{MotionKeyframe, MotionObject, MotionProperty, MotionSettings, RawAttrs, TimeMap};
+use ash_xfl::{MotionKeyframe, MotionObject, MotionProperty, MotionSettings, RawAttrs, TimeMap};
 
 use crate::flash::xfl::classic_tween_detector::Sample;
 use crate::flash::xfl::motion_tween_segments::Segment;

@@ -3,8 +3,8 @@
 //! the navigation resolver (`nav::build`) runs purely over
 //! in-memory buffers — never the disk copies.
 
-use flex_lsp::documents::{Document, DocumentStore, StoreProvider};
-use flex_source::SourceProvider;
+use ash_lsp::documents::{Document, DocumentStore, StoreProvider};
+use ash_source::SourceProvider;
 use std::io::ErrorKind;
 
 fn store() -> DocumentStore {

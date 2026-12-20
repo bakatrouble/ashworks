@@ -10,7 +10,7 @@
 //! [`parse_properties`] (`adapters/i18n/props.rs`, port of
 //! `load2`/`loadProperty`/`unescape`).
 
-use flex_driver::adapters::parse_properties;
+use ash_driver::adapters::parse_properties;
 
 #[test]
 fn stored_forms_load_like_orderedproperties_round_trip() {

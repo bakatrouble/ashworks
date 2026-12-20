@@ -6,7 +6,6 @@ rust-version.workspace = true
 license.workspace = true
 
 [lib]
-name = "flex_config"
 path = "src/lib.rs"
 
 [dependencies]

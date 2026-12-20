@@ -12,8 +12,8 @@
 //! `characters`/`GeneralRef` callbacks into a single token), and
 //! whitespace-only text never becomes a child (dropped in tokenize).
 
-use flex_mxml::dom::{Attribute, Node};
-use flex_mxml::r#gen::ValidationError;
+use ash_mxml::dom::{Attribute, Node};
+use ash_mxml::r#gen::ValidationError;
 
 use super::states_checks::attr_value;
 
@@ -71,7 +71,7 @@ fn service_scalar(
     let Some(text) = scalar_text(children) else {
         return false;
     };
-    if flex_mxml::r#gen::is_two_way_binding_expression(&text) {
+    if ash_mxml::r#gen::is_two_way_binding_expression(&text) {
         push(
             out,
             line,
@@ -79,7 +79,7 @@ fn service_scalar(
         );
         return true;
     }
-    if flex_mxml::r#gen::is_binding_expression(&text) {
+    if ash_mxml::r#gen::is_binding_expression(&text) {
         return true;
     }
     only_scalar(out, line, request_name);
@@ -158,7 +158,7 @@ fn check_model(
         return;
     }
     if let Some(text) = scalar_text(children) {
-        if !flex_mxml::r#gen::is_binding_expression(&text) {
+        if !ash_mxml::r#gen::is_binding_expression(&text) {
             let id = attr_value(attributes, "id").unwrap_or("");
             only_scalar(out, line, id);
         }
@@ -282,7 +282,7 @@ fn check_xml_request(children: &[Node], line: u32, out: &mut Vec<ValidationError
         return;
     }
     if let Some(text) = scalar_text(children) {
-        if flex_mxml::r#gen::is_binding_expression(&text) {
+        if ash_mxml::r#gen::is_binding_expression(&text) {
             push(
                 out,
                 line,

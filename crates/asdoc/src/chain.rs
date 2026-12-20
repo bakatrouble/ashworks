@@ -5,7 +5,7 @@
 //! shapes probed against the binary SDK (see `builtins.rs`
 //! for the checked/unchecked boundary).
 
-use asc_parser::ast::{Expr, ExprKind, Selector};
+use ash_asc_parser::ast::{Expr, ExprKind, Selector};
 
 use crate::news::{ExprScope, param_init_ref, walk_expr};
 use crate::resolve::candidates_for;

@@ -3,7 +3,7 @@
 //! at the grammar sites via the recording sinks; lines
 //! are never joined or split beyond brace-driven layout.
 
-use flex_format::{FormatOptions, Semicolons, format_source};
+use ash_format::{FormatOptions, Semicolons, format_source};
 
 fn fmt(src: &str, mode: Semicolons) -> String {
     format_source(

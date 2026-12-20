@@ -8,9 +8,9 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
-use flex_driver::{Driver, NullBenchmark, SwcAdapter};
-use flex_resolve::{
+use ash_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use ash_driver::{Driver, NullBenchmark, SwcAdapter};
+use ash_resolve::{
     CompilationUnit, CompileConfig, NoPreLink, Source, SourcePath, SubCompiler, SymbolTable, mime,
 };
 
@@ -34,7 +34,7 @@ struct Outcome {
     units: Vec<Projection>,
     parse_hits: u64,
     parse_stores: u64,
-    definitions: HashMap<flex_ids::QName, flex_ids::Symbol>,
+    definitions: HashMap<ash_ids::QName, ash_ids::Symbol>,
 }
 
 fn run(cache: Option<&Path>, dirs: &[PathBuf], roots: Vec<Source>) -> Outcome {

@@ -1,7 +1,7 @@
 //! Compile-input context: newest-modtime merge, extern/include sets,
 //! unknown-def errors, all through the public `SwcContext` entry points.
 
-use flex_swc::{ContextError, Linkage, SwcContext};
+use ash_swc::{ContextError, Linkage, SwcContext};
 
 use super::support::fixture_cache;
 

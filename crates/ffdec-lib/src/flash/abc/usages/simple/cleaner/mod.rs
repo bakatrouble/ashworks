@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `ABCCleaner.java`
 //! (flash/abc/usages/simple/ABCCleaner.java:53-436)
-//! onto in-tree `abc_core::structured::Abc` records.
+//! onto in-tree `ash_abc_core::structured::Abc` records.
 //! Trait remapping lives in `traits_walk`, the pool
 //! rebuild in `pool` (layout-gate splits).
 //!
@@ -26,8 +26,8 @@ pub mod traits_walk;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use abc_core::constant_pool::Multiname;
-use abc_core::structured::Abc;
+use ash_abc_core::constant_pool::Multiname;
+use ash_abc_core::structured::Abc;
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;

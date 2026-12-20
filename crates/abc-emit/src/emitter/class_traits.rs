@@ -5,7 +5,7 @@ use super::classes::{BuiltMember, OrderedTrait, SplitMembers};
 use super::decls::{method_trait_flags, ns_def_default};
 use super::metadata::span_offset;
 use super::{TRAIT_CLASS, TRAIT_CONST, TRAIT_GETTER, TRAIT_METHOD, TRAIT_SETTER, TRAIT_SLOT};
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 impl super::Emitter<'_> {
     /// Static var/const and namespace traits plus static member traits,

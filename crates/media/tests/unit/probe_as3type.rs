@@ -9,7 +9,7 @@
 
 use std::collections::HashMap;
 
-use flex_media::{
+use ash_media::{
     EmbedContext, EmbedRequest, EmbedTranscodeError, FontOptions, TranscoderKind, extract_ttf,
     route_embed, transcode_embed, transcode_font,
 };
@@ -124,7 +124,7 @@ fn sound_attribute_gate_rejects_bogus_but_skips_source() {
     assert_eq!(outcome.kind, TranscoderKind::Mp3Sound);
     assert!(matches!(
         outcome.asset,
-        flex_media::TranscodedAsset::Sound { .. }
+        ash_media::TranscodedAsset::Sound { .. }
     ));
 }
 

@@ -4,10 +4,10 @@
 
 use std::sync::{Arc, Mutex};
 
-use flex_driver::{
+use ash_driver::{
     Benchmark, Driver, Freshness, IncrementalCache, NullBenchmark, RecordingBenchmark,
 };
-use flex_resolve::{
+use ash_resolve::{
     CompilationUnit, CompileConfig, CompileError, CompilerSlot, NoPreLink, PreLink, Source, Stage,
     SubCompiler, SymbolTable, mime,
 };
@@ -53,7 +53,7 @@ impl FakeCompiler {
                 stage,
                 source: name.to_string(),
                 message: "injected failure".into(),
-                kind: flex_resolve::SubCompilerFailureKind::Other,
+                kind: ash_resolve::SubCompilerFailureKind::Other,
             });
         }
         Ok(())
@@ -85,7 +85,7 @@ impl SubCompiler for FakeCompiler {
         let name = unit.source_name.clone();
         self.record(Stage::Parse1, &name);
         unit.defs
-            .add_top_level(flex_ids::QName::parse_any(&format!("QName({name})")));
+            .add_top_level(ash_ids::QName::parse_any(&format!("QName({name})")));
         Ok(())
     }
     fn parse2(&self, _source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
@@ -230,11 +230,11 @@ fn batch2_converges_and_registers_definitions() {
     assert!(link.units.iter().all(|u| u.workflow.is_done()));
     assert_eq!(
         symbols.lookup_str("QName(A.as)"),
-        Some(flex_ids::Symbol::intern("A.as"))
+        Some(ash_ids::Symbol::intern("A.as"))
     );
     assert_eq!(
         symbols.lookup_str("QName(B.as)"),
-        Some(flex_ids::Symbol::intern("B.as"))
+        Some(ash_ids::Symbol::intern("B.as"))
     );
 }
 

@@ -242,7 +242,7 @@ fn run_diff_auto(
 
 /// Read + parse one saved link-report for `linked`, writing the
 /// `ashworks inspect linked: <path>: …` error line on failure.
-fn read_link_report(path: &str, err: &mut dyn std::fmt::Write) -> Option<flex_linker::LinkReport> {
+fn read_link_report(path: &str, err: &mut dyn std::fmt::Write) -> Option<ash_linker::LinkReport> {
     let text = match std::fs::read_to_string(path) {
         Ok(text) => text,
         Err(e) => {
@@ -250,7 +250,7 @@ fn read_link_report(path: &str, err: &mut dyn std::fmt::Write) -> Option<flex_li
             return None;
         }
     };
-    match flex_linker::parse_link_report(&text) {
+    match ash_linker::parse_link_report(&text) {
         Ok(report) => Some(report),
         Err(e) => {
             let _ = writeln!(err, "ashworks inspect linked: {path}: {e}");
@@ -260,9 +260,9 @@ fn read_link_report(path: &str, err: &mut dyn std::fmt::Write) -> Option<flex_li
 }
 
 /// `linked <report.xml>`: why-linked rendering of a saved
-/// link-report (see `flex_linker::render_why_linked`).
+/// link-report (see `ash_linker::render_why_linked`).
 /// `linked <before.xml> <after.xml>`: size delta between the two
-/// (see `flex_linker::render_why_linked_delta`); exit 1 when the
+/// (see `ash_linker::render_why_linked_delta`); exit 1 when the
 /// delta is non-empty, mirroring `diff`.
 fn run_linked(
     flags: &LeafArgs,
@@ -285,17 +285,17 @@ fn run_linked(
         return 2;
     };
     if flags.files.len() == 1 {
-        let analysis = flex_linker::analyze_why_linked(&first, &flags.roots);
-        write_out(out, &flex_linker::render_why_linked(&analysis));
+        let analysis = ash_linker::analyze_why_linked(&first, &flags.roots);
+        write_out(out, &ash_linker::render_why_linked(&analysis));
         return 0;
     }
     let Some(second) = read_link_report(&flags.files[1], err) else {
         return 2;
     };
-    let before = flex_linker::analyze_why_linked(&first, &flags.roots);
-    let after = flex_linker::analyze_why_linked(&second, &flags.roots);
-    let delta = flex_linker::diff_why_linked(&before, &after);
-    write_out(out, &flex_linker::render_why_linked_delta(&delta));
+    let before = ash_linker::analyze_why_linked(&first, &flags.roots);
+    let after = ash_linker::analyze_why_linked(&second, &flags.roots);
+    let delta = ash_linker::diff_why_linked(&before, &after);
+    write_out(out, &ash_linker::render_why_linked_delta(&delta));
     u8::from(!delta.equal)
 }
 

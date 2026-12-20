@@ -13,8 +13,8 @@
 
 use std::sync::Arc;
 
-use flex_mxml::r#gen::{ComponentInfo, ComponentModel, GenOptions, PropertyInfo};
-use flex_mxml::{generate, parse};
+use ash_mxml::r#gen::{ComponentInfo, ComponentModel, GenOptions, PropertyInfo};
+use ash_mxml::{generate, parse};
 
 #[derive(Debug)]
 struct BindingModel;

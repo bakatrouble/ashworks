@@ -9,7 +9,7 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use flex_compiler::mxmlc::cli::run;
+use ash_compiler::mxmlc::cli::run;
 
 fn scratch(name: &str) -> PathBuf {
     static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);

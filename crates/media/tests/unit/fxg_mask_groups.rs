@@ -3,7 +3,7 @@
 //! `MaskFilter` sprite and also ride the group placement; a sole
 //! content child's list hoists; otherwise children carry directly.
 
-use flex_media::fxg::*;
+use ash_media::fxg::*;
 
 const MASK: &str = "<mask><Group><Ellipse width=\"120\" height=\"90\"><fill><SolidColor color=\"#000000\"/></fill></Ellipse></Group></mask>";
 const BLUR: &str = "<filters><BlurFilter blurX=\"3\"/></filters>";

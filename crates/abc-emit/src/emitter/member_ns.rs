@@ -1,8 +1,8 @@
 //! Class-member namespace resolution: visibility attributes to pool
 //! namespaces (class names keep the enclosing package namespace).
 
-use abc_core::constant_pool::{C_NAMESPACE, C_PACKAGE_INTERNAL_NS};
-use asc_parser::ast as A;
+use ash_abc_core::constant_pool::{C_NAMESPACE, C_PACKAGE_INTERNAL_NS};
+use ash_asc_parser::ast as A;
 
 impl super::Emitter<'_> {
     /// Namespace for a class/interface name: `private` → the class's own

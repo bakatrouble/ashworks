@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 use crate::common::{body, idx_class, idx_method, idx_mn, idx_ns, idx_string, method};
-use abc_core::operands::PoolDomain;
-use abc_transplant::codec::{apply_delta, decode, encode_model};
-use abc_transplant::merge::transplant_replace_batch;
-use abc_transplant::walk;
+use ash_abc_core::operands::PoolDomain;
+use ash_transplant_lib::codec::{apply_delta, decode, encode_model};
+use ash_transplant_lib::merge::transplant_replace_batch;
+use ash_transplant_lib::walk;
 use swf::avm2::types::{
     AbcFile, Class, ConstantPool, Instance, Multiname, Namespace, Script, Trait, TraitKind,
 };

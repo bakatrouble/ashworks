@@ -6,7 +6,6 @@ rust-version.workspace = true
 license.workspace = true
 
 [lib]
-name = "asc_semantics"
 path = "src/lib.rs"
 
 [dependencies]

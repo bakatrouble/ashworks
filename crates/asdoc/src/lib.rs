@@ -95,7 +95,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::path::Path;
 
 use crate::html::HtmlOptions;
-use flex_config::TokenContext;
+use ash_config::TokenContext;
 
 /// Terminal outcome of one [`generate`] call. The caller
 /// (the legacy adapter) renders the error variants to the
@@ -287,7 +287,7 @@ pub(crate) struct ParsedFile {
 }
 
 /// Parse and extract one source file, collecting every syntax
-/// diagnostic (`asc_parser::parser::parse_all`, mirroring the
+/// diagnostic (`ash_asc_parser::parser::parse_all`, mirroring the
 /// reference parser recovery) as `ConsoleLogger`-shaped blocks.
 pub(crate) fn parse_file(path: &Path) -> ParsedFile {
     let displayed = path.display().to_string();
@@ -322,7 +322,7 @@ pub(crate) fn parse_file(path: &Path) -> ParsedFile {
             },
         };
     }
-    match asc_parser::parser::parse_all(&src) {
+    match ash_asc_parser::parser::parse_all(&src) {
         Ok(program) => ParsedFile {
             document: Some(extract_as::extract_source(&src, &displayed, &program)),
             surface: Some(walk::analyze_surface(&src, &program)),

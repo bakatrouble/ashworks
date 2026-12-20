@@ -21,7 +21,7 @@
 use crate::cast;
 use crate::codec::{CodeModel, decode, insn_width};
 use crate::delete::Valve;
-use abc_core::operands::{PoolDomain, is_branch};
+use ash_abc_core::operands::{PoolDomain, is_branch};
 use std::collections::HashSet;
 use std::hash::{Hash, Hasher};
 use swf::avm2::types::AbcFile;
@@ -217,7 +217,7 @@ fn target_failures(abc: &AbcFile) -> HashSet<TargetFailure> {
                         kind: 0,
                     });
                 }
-            } else if ins.op == abc_core::op::OP_LOOKUPSWITCH {
+            } else if ins.op == ash_abc_core::op::OP_LOOKUPSWITCH {
                 // operands[0] = default, [1] = count, [2..] cases.
                 let mut bad = false;
                 for (j, o) in ins.ops.iter().enumerate() {
@@ -297,7 +297,7 @@ fn verify_body(
                     ),
                 });
             }
-        } else if ins.op == abc_core::op::OP_LOOKUPSWITCH {
+        } else if ins.op == ash_abc_core::op::OP_LOOKUPSWITCH {
             let mut bad = None;
             for (j, o) in ins.ops.iter().enumerate() {
                 if j == 1 {

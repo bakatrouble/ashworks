@@ -19,7 +19,7 @@ use std::collections::HashSet;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use abc_core::structured::{Abc, MethodBody};
+use ash_abc_core::structured::{Abc, MethodBody};
 use rayon::prelude::*;
 
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;

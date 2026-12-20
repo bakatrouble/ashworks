@@ -15,22 +15,22 @@ use super::xfl::{
     timeline_with,
 };
 use super::xfl_graphic::{graphic_symbol, placed_characters_per_frame};
-use flex_xfl::Matrix2d;
+use ash_xfl::Matrix2d;
 
-pub(super) fn ball_symbol() -> flex_xfl::SymbolItem {
+pub(super) fn ball_symbol() -> ash_xfl::SymbolItem {
     symbol_with(
         "Ball",
         timeline_with(vec![layer_with(
             "Art",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
         )]),
     )
 }
 
-pub(super) fn instance(matrix: Matrix2d, alpha: f64) -> flex_xfl::TimelineElement {
+pub(super) fn instance(matrix: Matrix2d, alpha: f64) -> ash_xfl::TimelineElement {
     let mut el = instance_element("Ball", matrix);
-    el.color = Some(flex_xfl::InstanceColor {
+    el.color = Some(ash_xfl::InstanceColor {
         alpha_multiplier: Some(alpha),
         ..Default::default()
     });
@@ -40,12 +40,12 @@ pub(super) fn instance(matrix: Matrix2d, alpha: f64) -> flex_xfl::TimelineElemen
 /// Outer symbol whose single layer carries one motion span:
 /// start key at 0 (duration = span), end key at `span`.
 pub(super) fn mover_symbol(
-    start: flex_xfl::TimelineElement,
-    end: flex_xfl::TimelineElement,
+    start: ash_xfl::TimelineElement,
+    end: ash_xfl::TimelineElement,
     span: usize,
     tween_type: &str,
     acceleration: Option<&str>,
-) -> flex_xfl::SymbolItem {
+) -> ash_xfl::SymbolItem {
     let mut start_frame = frame_with(vec![start], 0, Some(tween_type));
     start_frame.duration = span as u32;
     if let Some(accel) = acceleration {
@@ -58,7 +58,7 @@ pub(super) fn mover_symbol(
         "Mover",
         timeline_with(vec![layer_with(
             "Move",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![start_frame, end_frame],
         )]),
     )
@@ -72,7 +72,7 @@ pub(super) struct OwnedPlace {
 
 /// Placements grouped by frame (split at each `ShowFrame`).
 pub(super) fn placements_by_frame(
-    lowerer: &flex_xfl_compile::Lowerer<'_>,
+    lowerer: &ash_xfl_compile::Lowerer<'_>,
     sprite_id: u16,
 ) -> Vec<Vec<OwnedPlace>> {
     let sprite = lowerer
@@ -102,8 +102,8 @@ pub(super) fn placements_by_frame(
 }
 
 fn mover_sprite<'a>(
-    lowerer: &mut flex_xfl_compile::Lowerer<'a>,
-    symbols: &'a [flex_xfl::SymbolItem],
+    lowerer: &mut ash_xfl_compile::Lowerer<'a>,
+    symbols: &'a [ash_xfl::SymbolItem],
 ) -> u16 {
     lowerer.symbol_sprite(&symbols[1]).expect("mover lowers")
 }
@@ -136,7 +136,7 @@ fn motion_tween_interpolates_matrix_and_alpha_linearly() {
             None,
         ),
     ];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     let sprite_id = mover_sprite(&mut lowerer, &symbols);
     let frames = placements_by_frame(&lowerer, sprite_id);
     assert_eq!(frames.len(), 5, "span frames plus the end keyframe");
@@ -189,7 +189,7 @@ fn motion_tween_eases_with_acceleration_progress() {
             Some("50"),
         ),
     ];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     let sprite_id = mover_sprite(&mut lowerer, &symbols);
     let frames = placements_by_frame(&lowerer, sprite_id);
     // Pinned progress: p = t - (50/100)*t*(1-t); at t=0.5, p=0.375.
@@ -228,7 +228,7 @@ fn motion_tween_rotation_takes_shortest_path() {
             None,
         ),
     ];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     let sprite_id = mover_sprite(&mut lowerer, &symbols);
     let frames = placements_by_frame(&lowerer, sprite_id);
     // Shortest path 170 -> 190 (=-170+360): midpoint is 180deg, a=-1.
@@ -248,7 +248,7 @@ fn non_motion_tweens_and_bad_spans_gate() {
         tx: 10.0,
         ..Matrix2d::default()
     };
-    let cases: Vec<flex_xfl::SymbolItem> = vec![
+    let cases: Vec<ash_xfl::SymbolItem> = vec![
         // Motion-object span on instances without curve
         // tracks stays gated. (Classic/shape instance
         // pairs without loop attrs are Plain-spec pairs
@@ -284,14 +284,14 @@ fn non_motion_tweens_and_bad_spans_gate() {
         "Orphan",
         timeline_with(vec![layer_with(
             "Move",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![orphan_frame],
         )]),
     );
     cases.push(orphan);
     for symbol in &cases {
         let symbols = vec![ball_symbol(), symbol.clone()];
-        let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+        let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
         assert!(
             lowerer.symbol_sprite(&symbols[1]).is_none(),
             "span on {} must gate",
@@ -305,7 +305,7 @@ pub(super) fn looped_grouped(
     mode: &str,
     first: &str,
     depth: usize,
-) -> flex_xfl::TimelineElement {
+) -> ash_xfl::TimelineElement {
     let mut inst = instance_element(
         "GSym",
         Matrix2d {
@@ -320,12 +320,12 @@ pub(super) fn looped_grouped(
         return inst;
     }
     let mut group = instance_element("GSym", Matrix2d::default());
-    group.kind = flex_xfl::ElementKind::Group;
+    group.kind = ash_xfl::ElementKind::Group;
     group.members = vec![looped_grouped(tx, mode, first, depth - 1)];
     group
 }
 
-pub(super) fn mover_tx(lowerer: &flex_xfl_compile::Lowerer<'_>, sprite_id: u16) -> Vec<i32> {
+pub(super) fn mover_tx(lowerer: &ash_xfl_compile::Lowerer<'_>, sprite_id: u16) -> Vec<i32> {
     placements_by_frame(lowerer, sprite_id)
         .iter()
         .map(|frame| frame[0].matrix.map_or(0, |m| m.tx.get()))
@@ -359,7 +359,7 @@ fn graphic_loop_shape_span_group_members_bake() {
             None,
         );
         let symbols = vec![graphic, parent];
-        let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+        let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
         let sprite_id = mover_sprite(&mut lowerer, &symbols);
         let sequence = placed_characters_per_frame(&lowerer, sprite_id);
         assert_eq!(sequence.len(), 4, "{sequence:?}");

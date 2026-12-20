@@ -12,8 +12,8 @@ use super::main_role::MainRole;
 use super::rsl_harvest::{harvest_loader_config, mxml_loader_data};
 use super::styles_unit::push_styles_unit;
 use crate::codegen::{self, FlexInitData, LoaderKind, PreLinkConfig, ResourceModuleData};
-use flex_resolve::CompilationUnit;
-use flex_resolve::GeneratedKind;
+use ash_resolve::CompilationUnit;
+use ash_resolve::GeneratedKind;
 
 /// One generated batch entry: `(source name, code, save-generated
 /// rename?, creation-site kind)`.
@@ -211,7 +211,7 @@ fn push_secondary_watchers(role: &MainRole, units: &[CompilationUnit], batch: &m
             continue;
         };
         let (package, class) = {
-            let qname = flex_ids::QName::parse_dotted(raw);
+            let qname = ash_ids::QName::parse_dotted(raw);
             (
                 qname.package().as_str().to_string(),
                 qname.local().as_str().to_string(),

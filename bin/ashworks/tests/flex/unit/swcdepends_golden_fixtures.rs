@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use flex_swc::write::{CatalogScript, assemble_archive};
+use ash_swc::write::{CatalogScript, assemble_archive};
 
 static COUNTER: AtomicUsize = AtomicUsize::new(0);
 

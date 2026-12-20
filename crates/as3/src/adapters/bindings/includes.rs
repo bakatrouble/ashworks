@@ -2,7 +2,7 @@
 //! splicing and external `<Script source="...">` bodies.
 
 use super::report;
-use flex_resolve::{CompileError, Source};
+use ash_resolve::{CompileError, Source};
 
 /// Splice `include "…"` targets into each inline Script body against
 /// the MXML file's directory. A missing target fails with the
@@ -21,7 +21,7 @@ pub(crate) fn expand_script_includes(
         let candidate = std::path::Path::new(&source.name);
         let exists = candidate.exists();
         // Slice 10: inline-source cwd corner (see `absolute_source_path`).
-        flex_resolve::resolve::probe::record_path_exists(candidate, exists);
+        ash_resolve::resolve::probe::record_path_exists(candidate, exists);
         exists
     };
     let mut cursor = 0usize;

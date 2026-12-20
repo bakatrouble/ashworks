@@ -215,7 +215,7 @@ impl Driver<'_> {
         for (derived, source) in sources.iter().enumerate() {
             let unit = &units[unit_setup::unit_index(&positions, &source.name)];
             for dep in &unit.deps.list {
-                if !dep.kind.contains(flex_ids::DepKinds::INHERITANCE) {
+                if !dep.kind.contains(ash_ids::DepKinds::INHERITANCE) {
                     continue;
                 }
                 let dep_dotted = dep.name.to_string();
@@ -278,7 +278,7 @@ impl Driver<'_> {
             .map(|&i| {
                 by_name.remove(&old_sources[i].name).unwrap_or_else(|| {
                     let mut unit = CompilationUnit::for_source(&old_sources[i]);
-                    unit.stamp_unit_id(flex_ids::UnitId::new(u32::try_from(i).unwrap_or(u32::MAX)));
+                    unit.stamp_unit_id(ash_ids::UnitId::new(u32::try_from(i).unwrap_or(u32::MAX)));
                     unit
                 })
             })

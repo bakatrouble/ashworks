@@ -42,8 +42,8 @@
 //! sniffing (`svg.rs::svgz_gzip_input_parses`), and
 //! `parse_unicode_ranges` grammar (`font.rs`).
 
-use flex_media::fxg::{fxg_text_wrappers, fxg_to_swf, validate_fxg};
-use flex_media::{EmbedMeta, TranscoderKind, check_embed, transcode_png};
+use ash_media::fxg::{fxg_text_wrappers, fxg_to_swf, validate_fxg};
+use ash_media::{EmbedMeta, TranscoderKind, check_embed, transcode_png};
 
 const NS: &str = "http://ns.adobe.com/fxg/2008";
 

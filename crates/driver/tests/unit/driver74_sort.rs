@@ -7,8 +7,8 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::Mutex;
 
-use flex_driver::{Driver, NullBenchmark};
-use flex_resolve::{
+use ash_driver::{Driver, NullBenchmark};
+use ash_resolve::{
     CompilationUnit, CompileConfig, CompileError, CompilerSlot, NoPreLink, Source, Stage,
     SubCompiler, SymbolTable, mime,
 };
@@ -53,13 +53,13 @@ impl SubCompiler for SortFake {
         self.record(Stage::Parse1, source);
         if let Some(def) = self.defs.get(&source.name) {
             unit.defs
-                .add_top_level(flex_ids::QName::parse_any(&(def.clone())));
+                .add_top_level(ash_ids::QName::parse_any(&(def.clone())));
         }
         if let Some(parents) = self.parents.get(&source.name) {
             for parent in parents {
                 unit.deps.add_kinded(
-                    flex_ids::QName::parse_any(&(parent.clone())),
-                    flex_ids::DepKinds::from_codes("i"),
+                    ash_ids::QName::parse_any(&(parent.clone())),
+                    ash_ids::DepKinds::from_codes("i"),
                 );
             }
         }
@@ -107,7 +107,7 @@ fn compile(
     parents: &[(&str, &[&str])],
     order: &[&str],
 ) -> (
-    Result<flex_driver::LinkInput, CompileError>,
+    Result<ash_driver::LinkInput, CompileError>,
     Vec<String>,
     Vec<CompileError>,
 ) {

@@ -19,18 +19,18 @@
 
 use genco::quote;
 use genco::tokens::quoted as quoted_lit;
-use genco_as3::SequenceItem;
+use genco_lang_as3::SequenceItem;
 
 /// Token stream type for generated AS3 in this module tree.
-pub type Tokens = genco_as3::Tokens;
+pub type Tokens = genco_lang_as3::Tokens;
 
 /// Formatting options for generated units (see module docs).
-pub(crate) fn options() -> genco_as3::FormatOptions {
-    genco_as3::FormatOptions {
+pub(crate) fn options() -> genco_lang_as3::FormatOptions {
+    genco_lang_as3::FormatOptions {
         indent_package_contents: false,
         open_brace_new_line: true,
         insert_space_after_type_colon: false,
-        ..genco_as3::FormatOptions::default()
+        ..genco_lang_as3::FormatOptions::default()
     }
 }
 

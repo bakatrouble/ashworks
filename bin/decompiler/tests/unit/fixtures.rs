@@ -1,13 +1,13 @@
 //! Synthetic SWF/ABC fixture builders for the
 //! `ffdec-cli` unit tests, following the tag/ABC
 //! building patterns of the `ffdec-lib` exporter and
-//! batch tests (`abc_core::structured::encode_abc` over a
+//! batch tests (`ash_abc_core::structured::encode_abc` over a
 //! hand-built constant pool).
 
 use std::path::PathBuf;
 
-use abc_core::constant_pool::{ConstantPool, Multiname};
-use abc_core::structured::{Abc, Method, MethodBody, Script, Trait};
+use ash_abc_core::constant_pool::{ConstantPool, Multiname};
+use ash_abc_core::structured::{Abc, Method, MethodBody, Script, Trait};
 
 /// Unique scratch directory for one test.
 pub fn temp_dir(tag: &str) -> PathBuf {
@@ -165,7 +165,7 @@ pub fn fixture_abc(broken_body: bool) -> Abc {
 /// DoABC tag (id 72, raw ABC payload) for a fixture ABC.
 #[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 pub fn doabc_tag(abc: &Abc) -> Vec<u8> {
-    let bytes = abc_core::structured::encode_abc(abc).unwrap();
+    let bytes = ash_abc_core::structured::encode_abc(abc).unwrap();
     tag_bytes(72, &bytes)
 }
 
@@ -177,7 +177,7 @@ pub fn doabc2_tag(abc: &Abc, name: &str) -> Vec<u8> {
     payload.extend_from_slice(&0u32.to_le_bytes());
     payload.extend_from_slice(name.as_bytes());
     payload.push(0);
-    payload.extend_from_slice(&abc_core::structured::encode_abc(abc).unwrap());
+    payload.extend_from_slice(&ash_abc_core::structured::encode_abc(abc).unwrap());
     tag_bytes(82, &payload)
 }
 

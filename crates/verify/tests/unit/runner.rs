@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use abc_verify::run;
+use ash_verify::run;
 
 /// Minimal SWF with no ABC tags (FWS header, 1-bit RECT, FileAttributes,
 /// SetBackgroundColor, ShowFrame, End; length patched in).

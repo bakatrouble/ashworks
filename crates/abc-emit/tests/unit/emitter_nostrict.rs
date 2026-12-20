@@ -13,7 +13,7 @@
 //! the reference (`-strict=false` vs `-strict=true` dumps).
 
 use super::emitter_helpers::ruffle_abc;
-use abc_emit::Emitter;
+use ash_abc_emit::Emitter;
 use swf::avm2::types::Multiname;
 
 const SRC: &str = "package {\n\
@@ -39,7 +39,7 @@ public function getPrivThis():int { return this.priv; }\n\
 }\n";
 
 fn emit(strict: bool) -> Vec<u8> {
-    let prog = asc_parser::parser::parse(SRC).expect("fixture must parse");
+    let prog = ash_asc_parser::parser::parse(SRC).expect("fixture must parse");
     let mut em = Emitter::new();
     em.set_debug(true);
     em.set_strict(strict);
@@ -122,7 +122,7 @@ private function run():void {}\n\
 }\n";
 
 fn emit_imported(strict: bool) -> Vec<u8> {
-    let prog = asc_parser::parser::parse(IMPORTED_SRC).expect("fixture must parse");
+    let prog = ash_asc_parser::parser::parse(IMPORTED_SRC).expect("fixture must parse");
     let mut em = Emitter::new();
     em.set_debug(true);
     em.set_strict(strict);

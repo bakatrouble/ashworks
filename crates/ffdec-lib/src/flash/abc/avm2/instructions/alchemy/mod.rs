@@ -23,7 +23,7 @@ use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 use super::alchemy_type_ins::AlchemyTypeIns;
 use super::ins_behavior::{InsBehavior, InsTranslateCtx};
 
-use abc_core::structured::Abc;
+use ash_abc_core::structured::Abc;
 
 use self::loads::{
     loads_lf32_definition, loads_lf32_execute, loads_lf32_stack_pop_count,

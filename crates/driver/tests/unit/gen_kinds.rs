@@ -4,11 +4,11 @@
 //! below invert name and kind both ways — the pre-kind name rules
 //! would have decided them the other way.
 
-use flex_as3::adapters::AscAdapter;
-use flex_driver::{Driver, NullBenchmark};
-use flex_prelink::codegen::PreLinkConfig;
-use flex_prelink::prelink::DependencyPreLink;
-use flex_resolve::{
+use ash_as3::adapters::AscAdapter;
+use ash_driver::{Driver, NullBenchmark};
+use ash_prelink::codegen::PreLinkConfig;
+use ash_prelink::prelink::DependencyPreLink;
+use ash_resolve::{
     CompilationUnit, CompileConfig, CompilerContext, GeneratedKind, PreLink, Source, SourcePath,
     SubCompiler, SymbolTable, UnitEmbedClass, Workflow, mime,
 };
@@ -17,18 +17,18 @@ fn blank_unit(name: &str) -> CompilationUnit {
     let mut unit = CompilationUnit {
         source_name: name.into(),
         unit_id: None,
-        resolve_state: flex_resolve::UnitResolveState::default(),
+        resolve_state: ash_resolve::UnitResolveState::default(),
         workflow: Workflow::default(),
         context: CompilerContext::default(),
-        assets: flex_resolve::Assets::default(),
-        defs: flex_resolve::Defs::default(),
-        deps: flex_resolve::Deps::default(),
+        assets: ash_resolve::Assets::default(),
+        defs: ash_resolve::Defs::default(),
+        deps: ash_resolve::Deps::default(),
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
-        diags: flex_resolve::Diags::default(),
+        diags: ash_resolve::Diags::default(),
         mxml_components: Vec::new(),
         parse_probes: Vec::new(),
-        generated: flex_resolve::GeneratedArtifact::new(GeneratedKind::None),
+        generated: ash_resolve::GeneratedArtifact::new(GeneratedKind::None),
         file_private_rank: None,
         file_includes: Vec::new(),
     };
@@ -168,12 +168,12 @@ fn embed_class_loop_carries_recorded_kind() {
     let mut unit = blank_unit("Main.as");
     unit.assets.embed_classes = vec![
         UnitEmbedClass {
-            qname: flex_ids::QName::parse_any("com.example.Plain"),
+            qname: ash_ids::QName::parse_any("com.example.Plain"),
             code: "package com.example { public class Plain {} }".to_string(),
             kind: GeneratedKind::CssEmbedAsset,
         },
         UnitEmbedClass {
-            qname: flex_ids::QName::parse_any("_class_embed_css_Fake"),
+            qname: ash_ids::QName::parse_any("_class_embed_css_Fake"),
             code: "package { public class _class_embed_css_Fake {} }".to_string(),
             kind: GeneratedKind::EmbedAsset,
         },
@@ -206,7 +206,7 @@ fn unit_kind_propagates_from_source_through_driver() {
         &mut bench,
     );
     let mut symbols = SymbolTable::default();
-    let mut pre = flex_resolve::NoPreLink;
+    let mut pre = ash_resolve::NoPreLink;
     let source = Source::generated_with_kind(
         "whatever.as",
         "package { public class Whatever {} }",
@@ -229,6 +229,6 @@ fn frame_factory_class_is_not_an_extra_class() {
     );
     assert_eq!(
         unit.defs.extra_classes().collect::<Vec<_>>(),
-        [flex_ids::QName::parse_any("mx.core.FlexInit")]
+        [ash_ids::QName::parse_any("mx.core.FlexInit")]
     );
 }

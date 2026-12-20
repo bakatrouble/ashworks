@@ -3,8 +3,8 @@
 //! analysis (`flash/xfl/initializer_analysis`)
 //! over a bytecode-built SWF fixture.
 
-use abc_core::constant_pool::{ConstantPool, Multiname};
-use abc_core::structured::{Abc, Exception, Instance, Method, MethodBody, Script, Trait};
+use ash_abc_core::constant_pool::{ConstantPool, Multiname};
+use ash_abc_core::structured::{Abc, Exception, Instance, Method, MethodBody, Script, Trait};
 use ffdec_lib::flash::abc::types::traits::trait_convert::script_pack::script_packs;
 use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::xfl::initializer_analysis::InitializerAnalysis;
@@ -175,7 +175,7 @@ fn fixture_abc() -> Abc {
                 trait_record(5, 1, 0, 1), // method __setProp_comp_0
             ],
         }],
-        classes: vec![abc_core::structured::Class {
+        classes: vec![ash_abc_core::structured::Class {
             init_method: 0,
             traits: vec![],
         }],
@@ -211,7 +211,7 @@ fn fixture_abc() -> Abc {
 #[test]
 fn analyze_end_to_end_uiscrollbar() {
     let abc = fixture_abc();
-    let abc_bytes = abc_core::structured::encode_abc(&abc).expect("fixture encodes");
+    let abc_bytes = ash_abc_core::structured::encode_abc(&abc).expect("fixture encodes");
     let mut abc_payload: Vec<u8> = Vec::new();
     abc_payload.extend_from_slice(&1u32.to_le_bytes());
     abc_payload.push(0);

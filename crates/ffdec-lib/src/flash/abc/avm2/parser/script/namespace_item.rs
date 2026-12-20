@@ -22,7 +22,7 @@
 
 use std::hash::{Hash, Hasher};
 
-use abc_core::structured::Abc;
+use ash_abc_core::structured::Abc;
 
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::graph::compilation_exception::CompilationException;

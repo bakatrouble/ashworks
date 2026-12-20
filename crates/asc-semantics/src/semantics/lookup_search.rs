@@ -8,7 +8,7 @@
 //! in source order; expression-nested declarations (function
 //! literals) are not descended into.
 
-use asc_parser::ast::{PackageItem, Program, Stmt, StmtKind};
+use ash_asc_parser::ast::{PackageItem, Program, Stmt, StmtKind};
 
 /// First statement in `program` (package items and top-level
 /// statements, in source order) for which `pick` returns `Some`.
@@ -52,8 +52,8 @@ fn child_stmts(stmt: &Stmt) -> Vec<&Stmt> {
             .members
             .iter()
             .filter_map(|m| match m {
-                asc_parser::ast::InterfaceMember::Init(stmts) => Some(stmts),
-                asc_parser::ast::InterfaceMember::Method { .. } => None,
+                ash_asc_parser::ast::InterfaceMember::Init(stmts) => Some(stmts),
+                ash_asc_parser::ast::InterfaceMember::Method { .. } => None,
             })
             .flatten()
             .collect(),

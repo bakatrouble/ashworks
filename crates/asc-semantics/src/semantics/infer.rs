@@ -12,7 +12,7 @@
 
 use super::core::Resolver;
 use super::symbols::{ScopeId, ScopeKind};
-use asc_parser::ast::{Expr, ExprKind, SelectorKind, TypeRef};
+use ash_asc_parser::ast::{Expr, ExprKind, SelectorKind, TypeRef};
 
 impl Resolver {
     /// Declared type of `member` on the class named `class_name`, when the
@@ -24,7 +24,7 @@ impl Resolver {
     pub(crate) fn member_decl_type(
         &self,
         class_name: &str,
-        member: flex_ids::Symbol,
+        member: ash_ids::Symbol,
     ) -> Option<TypeRef> {
         self.scopes
             .iter()
@@ -56,7 +56,7 @@ impl Resolver {
         &self,
         scope: ScopeId,
         base: &Expr,
-        member: flex_ids::Symbol,
+        member: ash_ids::Symbol,
     ) -> Option<TypeRef> {
         match &base.kind {
             ExprKind::This => {
@@ -97,7 +97,7 @@ impl Resolver {
         match &expr.kind {
             ExprKind::New { callee, .. } => match &callee.kind {
                 ExprKind::Ident(name) => Some(TypeRef::named(
-                    asc_parser::ast::QNameRef::single(*name),
+                    ash_asc_parser::ast::QNameRef::single(*name),
                     expr.span,
                 )),
                 _ => None,

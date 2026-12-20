@@ -2,16 +2,16 @@
 //! simulation vectors, Java split/parse semantics through
 //! the library entry point, and `formatText` wrapping.
 
-use flex_cli_kit::help::format_text;
-use flex_swc_deps::config::Buffer;
-use flex_swc_deps::javahash::{JavaHashMap, java_string_hash};
+use ash_cli_kit::help::format_text;
+use ash_swc_deps::config::Buffer;
+use ash_swc_deps::javahash::{JavaHashMap, java_string_hash};
 
 fn run_lib(args: &[String]) -> (i32, String, String) {
     let args: Vec<std::ffi::OsString> = args.iter().map(std::ffi::OsString::from).collect();
     let mut out: Vec<u8> = Vec::new();
     let mut err: Vec<u8> = Vec::new();
-    let mut inv = flex_cli_kit::Invocation::new(args, &mut out, &mut err);
-    let code = flex_swc_deps::run(&mut inv).as_i32();
+    let mut inv = ash_cli_kit::Invocation::new(args, &mut out, &mut err);
+    let code = ash_swc_deps::run(&mut inv).as_i32();
     (
         code,
         String::from_utf8(out).expect("swcdepends stdout is utf8"),

@@ -5,7 +5,7 @@
 //! shared across frames. Measured against `DependencyWalker.java`
 //! (queue `add` at visit, `removeFirst` per pop).
 
-use flex_linker::{EmitNode, FrameworkScript, LinkUnit, emission_order};
+use ash_linker::{EmitNode, FrameworkScript, LinkUnit, emission_order};
 
 fn unit(name: &str, defs: &[&str]) -> LinkUnit {
     LinkUnit::new(name, defs, Vec::new(), false)
@@ -14,15 +14,15 @@ fn unit(name: &str, defs: &[&str]) -> LinkUnit {
 fn with_edges(mut unit: LinkUnit, inherits: &[&str], refs: &[(&str, &str)]) -> LinkUnit {
     unit.inherits = inherits
         .iter()
-        .map(|name| flex_ids::QName::parse_any(name))
+        .map(|name| ash_ids::QName::parse_any(name))
         .collect();
     unit.references = refs
         .iter()
-        .map(|(r, _)| flex_ids::QName::parse_any(r))
+        .map(|(r, _)| ash_ids::QName::parse_any(r))
         .collect();
     unit.dep_kinds = refs
         .iter()
-        .map(|(_, k)| flex_ids::DepKinds::from_codes(k))
+        .map(|(_, k)| ash_ids::DepKinds::from_codes(k))
         .collect();
     unit
 }
@@ -124,13 +124,13 @@ fn styles_deps_enqueue_embed_units_in_recorded_order() {
             "_class_embed_css_Assets_swf_298482229_mx_skins_cursor_DragReject_341993597",
         ),
     ];
-    let mut styles_refs: Vec<flex_ids::QName> = (0..46)
-        .map(|i| flex_ids::QName::parse_any(&format!("dep{i}")))
+    let mut styles_refs: Vec<ash_ids::QName> = (0..46)
+        .map(|i| ash_ids::QName::parse_any(&format!("dep{i}")))
         .collect();
     styles_refs.extend(
         EMBEDS
             .iter()
-            .map(|(_, class)| flex_ids::QName::parse_any(class)),
+            .map(|(_, class)| ash_ids::QName::parse_any(class)),
     );
     let mut styles = unit("_App_Styles.as", &["_App_Styles"]);
     styles.references = styles_refs;
@@ -148,7 +148,7 @@ fn styles_deps_enqueue_embed_units_in_recorded_order() {
     let framework = vec![FrameworkScript {
         script_name: "mx/core/SpriteAsset".to_string(),
         swc_location: "spriteasset.swc".to_string(),
-        linkage: flex_swc::Linkage::Library,
+        linkage: ash_swc::Linkage::Library,
         defs: vec!["mx.core:SpriteAsset".to_string()],
         deps: Vec::new(),
         abc: Vec::new(),

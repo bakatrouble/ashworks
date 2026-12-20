@@ -13,7 +13,7 @@
 //! remove+insert sequences included — published `Arc`s are never
 //! mutated, so holders keep their stage view).
 
-use flex_ids::{QName, Symbol};
+use ash_ids::{QName, Symbol};
 use std::collections::HashMap;
 use std::sync::Arc;
 

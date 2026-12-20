@@ -15,7 +15,7 @@
 //! visible ratio (tag-level wrapper timeline
 //! in Java; inline poses per frame here).
 
-use flex_xfl::{MediaItem, RawAttrs, SymbolItem, SymbolType};
+use ash_xfl::{MediaItem, RawAttrs, SymbolItem, SymbolType};
 
 use crate::flash::tags::resolved_tag::ResolvedTag;
 use crate::flash::timeline::build_timeline;
@@ -308,14 +308,14 @@ pub fn convert_symbols(converter: &mut Converter<'_>, timestamp: i64) -> Vec<(St
 pub fn build_folders(
     folders: &indexmap::IndexSet<String>,
     has_import: bool,
-) -> Vec<flex_xfl::LibraryFolder> {
-    fn insert(root: &mut Vec<flex_xfl::LibraryFolder>, path: &str) {
+) -> Vec<ash_xfl::LibraryFolder> {
+    fn insert(root: &mut Vec<ash_xfl::LibraryFolder>, path: &str) {
         let mut parts = path.split('/');
         let Some(first) = parts.next() else { return };
         let rest: Vec<&str> = parts.collect();
         let index = root.iter().position(|f| f.name.as_deref() == Some(first));
         let idx = index.unwrap_or_else(|| {
-            root.push(flex_xfl::LibraryFolder {
+            root.push(ash_xfl::LibraryFolder {
                 name: Some(first.to_string()),
                 children: Vec::new(),
                 raw_attrs: RawAttrs::new(),
@@ -330,7 +330,7 @@ pub fn build_folders(
     }
     let mut out = Vec::new();
     if has_import {
-        out.push(flex_xfl::LibraryFolder {
+        out.push(ash_xfl::LibraryFolder {
             name: Some("imported".to_string()),
             children: Vec::new(),
             raw_attrs: RawAttrs::from([("isExpanded".to_string(), "false".to_string())]),

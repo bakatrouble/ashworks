@@ -3,7 +3,7 @@
 //! scene, (2) symbol + instance with matrix, (3) bitmap+sound media,
 //! (4) omitted-attributes defaults in a loose folder package.
 
-use flex_xfl::{ElementKind, LayerType, MediaKind, PackageEntry, SymbolType, XflPackage};
+use ash_xfl::{ElementKind, LayerType, MediaKind, PackageEntry, SymbolType, XflPackage};
 use std::io::Write as _;
 use std::path::PathBuf;
 
@@ -293,9 +293,9 @@ const SHAPE_INTERIOR_DOC: &str = r##"<?xml version="1.0" encoding="utf-8"?>
  </layers></DOMTimeline></timelines>
 </DOMDocument>"##;
 
-fn assert_linear_gradient(fill: &flex_xfl::FillKind) {
+fn assert_linear_gradient(fill: &ash_xfl::FillKind) {
     match fill {
-        flex_xfl::FillKind::LinearGradient {
+        ash_xfl::FillKind::LinearGradient {
             entries,
             matrix,
             spread_method,
@@ -310,13 +310,13 @@ fn assert_linear_gradient(fill: &flex_xfl::FillKind) {
     }
 }
 
-fn interior_fixture_shape(name: &str) -> flex_xfl::ShapeInterior {
+fn interior_fixture_shape(name: &str) -> ash_xfl::ShapeInterior {
     let dir = scratch(name);
     let path = write_zip(&dir, &[("DOMDocument.xml", SHAPE_INTERIOR_DOC.as_bytes())]);
     let pkg = XflPackage::open(&path).unwrap();
     let doc = pkg.parse_document().unwrap();
     let element = &doc.timelines[0].layers[0].frames[0].elements[0];
-    assert_eq!(element.kind, flex_xfl::ElementKind::Shape);
+    assert_eq!(element.kind, ash_xfl::ElementKind::Shape);
     *element.shape.clone().expect("interior")
 }
 
@@ -328,7 +328,7 @@ fn shape_interior_parses_paints_and_matrix() {
     assert_eq!(shape.fills.len(), 2);
     assert!(matches!(
         &shape.fills[0].fill,
-        flex_xfl::FillKind::Solid { color, alpha }
+        ash_xfl::FillKind::Solid { color, alpha }
             if color.as_deref() == Some("#FF8000") && *alpha == Some(0.5)
     ));
     assert_linear_gradient(&shape.fills[1].fill);
@@ -336,7 +336,7 @@ fn shape_interior_parses_paints_and_matrix() {
     assert_eq!(shape.strokes[0].weight, Some(2.0));
     assert!(matches!(
         &shape.strokes[0].paint,
-        flex_xfl::FillKind::Solid { color, .. } if color.as_deref() == Some("#0000FF")
+        ash_xfl::FillKind::Solid { color, .. } if color.as_deref() == Some("#0000FF")
     ));
 }
 
@@ -353,11 +353,11 @@ fn shape_interior_parses_edges() {
     assert_eq!(edge.segments.len(), 7);
     assert!(matches!(
         edge.segments[0],
-        flex_xfl::EdgeSegment::MoveTo(0.0, 0.0)
+        ash_xfl::EdgeSegment::MoveTo(0.0, 0.0)
     ));
     assert!(matches!(
         edge.segments[3],
-        flex_xfl::EdgeSegment::CurveTo(100.0, 75.0, 50.0, 75.0)
+        ash_xfl::EdgeSegment::CurveTo(100.0, 75.0, 50.0, 75.0)
     ));
     // Cubics edge beside an edges edge decodes but is alternate
     // (skipped at lowering); raw string preserved.

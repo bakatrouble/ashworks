@@ -5,9 +5,9 @@
 use super::core::Resolver;
 use super::member_details::normalize_ns_with;
 use crate::typed::{ClassCatalog, ClassView, MemberDetail, NamespaceView, NsKind};
-use asc_parser::NodeId;
-use asc_parser::lexer::Span;
-use flex_ids::QName;
+use ash_asc_parser::NodeId;
+use ash_asc_parser::lexer::Span;
+use ash_ids::QName;
 use std::collections::HashMap;
 
 /// One `var`/`const` binding of a class defined in a resolver source,
@@ -45,9 +45,9 @@ pub(crate) struct ClassNodeRec {
     pub(crate) is_interface: bool,
     pub(crate) is_dynamic: bool,
     /// Written `extends` target (classes only).
-    pub(crate) base: Option<asc_parser::ast::TypeRef>,
+    pub(crate) base: Option<ash_asc_parser::ast::TypeRef>,
     /// Written `extends` targets (interfaces only).
-    pub(crate) bases: Vec<asc_parser::ast::TypeRef>,
+    pub(crate) bases: Vec<ash_asc_parser::ast::TypeRef>,
     pub(crate) member_details: Vec<MemberDetail>,
 }
 
@@ -62,7 +62,7 @@ pub(crate) struct ClassFuncBinding {
     /// Declaring `FunctionDef` node (per-file identity).
     pub(crate) node: NodeId,
     pub(crate) span: Span,
-    pub(crate) attrs: asc_parser::ast::Attrs,
+    pub(crate) attrs: ash_asc_parser::ast::Attrs,
     pub(crate) is_getter: bool,
     pub(crate) is_setter: bool,
     pub(crate) is_static: bool,
@@ -89,7 +89,7 @@ pub(crate) struct ClassVarBinding {
     /// Enclosing `VarDef` statement node (per-file identity).
     pub(crate) stmt: NodeId,
     pub(crate) span: Span,
-    pub(crate) attrs: asc_parser::ast::Attrs,
+    pub(crate) attrs: ash_asc_parser::ast::Attrs,
     pub(crate) is_static: bool,
     pub(crate) index: u32,
 }
@@ -219,7 +219,7 @@ pub(crate) struct Provider<'a> {
 /// parameters, `*` for untyped/`*`. Shared by every
 /// `MemberDetail.param_types` producer and the coercion walk's
 /// own signature tables.
-pub(crate) fn sig_param_types(params: &[asc_parser::ast::Param]) -> Vec<String> {
+pub(crate) fn sig_param_types(params: &[ash_asc_parser::ast::Param]) -> Vec<String> {
     params
         .iter()
         .map(|p| {
@@ -228,7 +228,7 @@ pub(crate) fn sig_param_types(params: &[asc_parser::ast::Param]) -> Vec<String> 
             } else {
                 let ty =
                     p.ty.as_ref()
-                        .map_or_else(|| "*".to_string(), asc_parser::ast::TypeRef::qualified);
+                        .map_or_else(|| "*".to_string(), ash_asc_parser::ast::TypeRef::qualified);
                 if p.default.is_some() {
                     format!("?{ty}")
                 } else {

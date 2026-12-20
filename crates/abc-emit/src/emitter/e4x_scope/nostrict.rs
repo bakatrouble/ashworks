@@ -1,7 +1,7 @@
 //! Non-strict (`-strict=false`) scope-set multinames: class-scope
 //! member forms and the package-scope script-init base form.
 
-use abc_core::constant_pool::{C_NAMESPACE, C_PACKAGE_INTERNAL_NS, Multiname};
+use ash_abc_core::constant_pool::{C_NAMESPACE, C_PACKAGE_INTERNAL_NS, Multiname};
 
 impl super::super::Emitter<'_> {
     /// Bare call target: wildcard/imported/uppercase names get the
@@ -45,7 +45,10 @@ impl super::super::Emitter<'_> {
     /// through `ApplyType`; see the emitter module docs). Under
     /// `-strict=false` the type name is an ordinary identifier and
     /// takes the scope-set multiname (dotted bases stay qualified).
-    pub(in crate::emitter) fn late_type_mn(&mut self, t: &asc_parser::ast::TypeRef) -> Option<u32> {
+    pub(in crate::emitter) fn late_type_mn(
+        &mut self,
+        t: &ash_asc_parser::ast::TypeRef,
+    ) -> Option<u32> {
         if t.is_star() || t.is_error() || t.is_void() || !t.args().is_empty() {
             return None;
         }

@@ -1,8 +1,8 @@
 //! Header compression/version selection :  FlexMovieConfig compress/lzma/swf_version reach the
 //! SWF header bytes (FWS/CWS/ZWS signature + version byte).
 
-use flex_linker::link::minimal_abc_bytes;
-use flex_linker::movie::{FlexFrame, FlexMovieConfig, FlexMovieSpec, emit_movie};
+use ash_linker::link::minimal_abc_bytes;
+use ash_linker::movie::{FlexFrame, FlexMovieConfig, FlexMovieSpec, emit_movie};
 
 fn emit_with(mutate: impl Fn(&mut FlexMovieConfig)) -> Vec<u8> {
     let mut config = FlexMovieConfig::default();

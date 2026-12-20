@@ -17,7 +17,7 @@
 //! characters (the flex-xfl/FXG HTML text
 //! lowering parses it at compile time).
 
-use flex_xfl::{RawAttrs, TextData, TextRun, TimelineElement};
+use ash_xfl::{RawAttrs, TextData, TextRun, TimelineElement};
 
 use crate::flash::tags::resolved_tag::ResolvedTag;
 use crate::flash::types::matrix::Matrix;
@@ -47,7 +47,7 @@ pub(crate) fn csm_settings(converter: &Converter<'_>, character_id: i32) -> Opti
 }
 
 pub(crate) fn base_element(
-    kind: flex_xfl::ElementKind,
+    kind: ash_xfl::ElementKind,
     matrix: &Matrix,
     raw_attrs: RawAttrs,
 ) -> TimelineElement {
@@ -239,7 +239,7 @@ pub fn convert_static_text(
             raw_attrs: run_raw,
         });
     }
-    let mut element = base_element(flex_xfl::ElementKind::Text, matrix, raw_attrs);
+    let mut element = base_element(ash_xfl::ElementKind::Text, matrix, raw_attrs);
     element.filters = convert_filters(filters);
     element.text = Some(TextData {
         dynamic: false,

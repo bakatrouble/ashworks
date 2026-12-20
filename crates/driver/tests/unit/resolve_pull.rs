@@ -6,9 +6,9 @@
 
 use std::collections::HashSet;
 
-use asc_semantics::semantics::{DefinitionCatalog as _, Resolver};
-use flex_resolve::SymbolTable;
-use flex_resolve::resolve::{SourceHints, SymbolCatalog, as_source_hints};
+use ash_asc_semantics::semantics::{DefinitionCatalog as _, Resolver};
+use ash_resolve::SymbolTable;
+use ash_resolve::resolve::{SourceHints, SymbolCatalog, as_source_hints};
 
 #[test]
 fn hints_cover_member_chains() {
@@ -106,7 +106,7 @@ fn catalog_reports_package_presence() {
 fn unbound_names_skip_bindings() {
     // The binding-precise pass behind bare-name probing: locals, params,
     // imports, builtins, and same-file classes never name siblings.
-    let program = asc_parser::parser::parse(
+    let program = ash_asc_parser::parser::parse(
         r"
             package {
                 import flash.display.Sprite;

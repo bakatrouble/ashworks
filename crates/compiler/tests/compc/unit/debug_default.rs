@@ -7,10 +7,10 @@
 
 use std::path::PathBuf;
 
-use flex_compiler::compc::args::CompcArgs;
-use flex_compiler::compc::config::{Config, token_context};
-use flex_compiler::compc::library;
-use flex_compiler::compc::roots::{RootSource, Roots};
+use ash_compiler::compc::args::CompcArgs;
+use ash_compiler::compc::config::{Config, token_context};
+use ash_compiler::compc::library;
+use ash_compiler::compc::roots::{RootSource, Roots};
 
 fn scratch(tag: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("compc-debug-{tag}-{}", std::process::id()));
@@ -36,7 +36,7 @@ fn resolve_debug(tag: &str, xml: &str, extra: &[&str]) -> bool {
     let mut stdout = String::new();
     let mut stderr = String::new();
     let config =
-        flex_compiler::compc::config::resolve(&args, &tokens, &mut stdout, &mut stderr).unwrap();
+        ash_compiler::compc::config::resolve(&args, &tokens, &mut stdout, &mut stderr).unwrap();
     let _ = std::fs::remove_dir_all(&dir);
     config.debug
 }
@@ -90,7 +90,7 @@ fn resolve_omit(tag: &str, xml: &str, extra: &[&str]) -> bool {
     let mut stdout = String::new();
     let mut stderr = String::new();
     let config =
-        flex_compiler::compc::config::resolve(&args, &tokens, &mut stdout, &mut stderr).unwrap();
+        ash_compiler::compc::config::resolve(&args, &tokens, &mut stdout, &mut stderr).unwrap();
     let _ = std::fs::remove_dir_all(&dir);
     config.omit_trace_statements
 }
@@ -176,7 +176,7 @@ fn helper_payload(tag: &str, debug: bool) -> Vec<u8> {
     let mut stderr = String::new();
     library::build(&args, &config, &roots, &mut stdout, &mut stderr).unwrap();
     let swf = std::fs::read(out.join("library.swf")).unwrap();
-    let payloads = flex_swc::library_script_payloads(&swf);
+    let payloads = ash_swc::library_script_payloads(&swf);
     let payload = payloads
         .into_iter()
         .find(|(name, _)| name == "com/dir/Helper")

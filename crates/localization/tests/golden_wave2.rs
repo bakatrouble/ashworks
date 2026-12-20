@@ -6,7 +6,7 @@
 //! wave 1: `-Duser.language=<lang>` + `mxmlc_<locale>.jar` on the
 //! class path).
 
-use flex_localization::{
+use ash_localization::{
     ES_BUNDLE_COUNT, ES_ENTRY_COUNT, FR_BUNDLE_COUNT, FR_ENTRY_COUNT, IT_BUNDLE_COUNT,
     IT_ENTRY_COUNT, NL_BUNDLE_COUNT, NL_ENTRY_COUNT, PT_BUNDLE_COUNT, PT_ENTRY_COUNT,
     format_locale,

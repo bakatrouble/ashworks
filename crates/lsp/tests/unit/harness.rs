@@ -20,7 +20,7 @@ pub fn frame_value(message: &Value) -> String {
 pub fn run_raw(input: &str) -> (u8, Vec<u8>) {
     let mut reader = Cursor::new(input.as_bytes().to_vec());
     let mut writer: Vec<u8> = Vec::new();
-    let code = flex_lsp::server::run(&mut reader, &mut writer);
+    let code = ash_lsp::server::run(&mut reader, &mut writer);
     (code, writer)
 }
 
@@ -62,7 +62,7 @@ impl Read for SlowReader {
 pub fn run_slow(input: &str) -> (u8, Vec<u8>) {
     let mut reader = BufReader::new(SlowReader::new(input.as_bytes()));
     let mut writer: Vec<u8> = Vec::new();
-    let code = flex_lsp::server::run(&mut reader, &mut writer);
+    let code = ash_lsp::server::run(&mut reader, &mut writer);
     (code, writer)
 }
 

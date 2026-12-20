@@ -2,7 +2,7 @@
 
 use std::io::Read as _;
 
-use flex_swc::write::{
+use ash_swc::write::{
     CatalogComponent, CatalogFile, CatalogInput, CatalogScript, assemble_archive, library_swf,
     render,
 };
@@ -83,7 +83,7 @@ fn components_and_files_render_in_schema_order() {
 #[test]
 fn library_swf_has_one_doabc2_per_script_and_symbol_class() {
     let names = ["a/B".to_string(), "a/C".to_string()];
-    let bytes = library_swf(&names, "root_Class", &flex_swc::write::minimal_abc());
+    let bytes = library_swf(&names, "root_Class", &ash_swc::write::minimal_abc());
     let buf = swf::decompress_swf(bytes.as_slice()).expect("decompress");
     let movie = swf::parse_swf(&buf).expect("valid SWF");
     assert_eq!(movie.header.num_frames(), 1);
@@ -118,7 +118,7 @@ fn library_swf_debug_movie_uses_best_speed_zlib() {
     // zlib header `78 01`). `library_swf_with_payloads` always emits
     // `EnableDebugger2` + `DebugId`, so the stream is BestSpeed.
     let names = ["a/B".to_string()];
-    let bytes = library_swf(&names, "root_Class", &flex_swc::write::minimal_abc());
+    let bytes = library_swf(&names, "root_Class", &ash_swc::write::minimal_abc());
     assert_eq!(bytes.get(..3), Some(&b"CWS"[..]));
     assert_eq!(bytes.get(8..10), Some(&[0x78, 0x01][..]));
 }
@@ -157,7 +157,7 @@ fn archive_holds_catalog_and_library_with_matching_digest() {
         .expect("swf")
         .read_to_end(&mut swf)
         .expect("read");
-    let parsed = flex_swc::parse_catalog_xml(&catalog).expect("catalog parses");
+    let parsed = ash_swc::parse_catalog_xml(&catalog).expect("catalog parses");
     let library = parsed.libraries.values().next().expect("library");
-    assert_eq!(library.digests[0].value, flex_swc::compute_sha256_hex(&swf));
+    assert_eq!(library.digests[0].value, ash_swc::compute_sha256_hex(&swf));
 }

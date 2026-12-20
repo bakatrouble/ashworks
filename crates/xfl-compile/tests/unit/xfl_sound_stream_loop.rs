@@ -40,7 +40,7 @@ fn pcm_stream_loop_repeats_trimmed_segment() {
         "",
         &[("beep.wav", &wav)],
     );
-    let tags = flex_xfl_compile::lower_document_with_package(&doc, &[], &package)
+    let tags = ash_xfl_compile::lower_document_with_package(&doc, &[], &package)
         .expect("loop stream lowers");
     let blocks = blocks_of(&tags);
     assert_eq!(blocks.len(), 2);
@@ -66,7 +66,7 @@ fn pcm_stream_loop_mode_fills_span() {
         "",
         &[("beep.wav", &wav)],
     );
-    let tags = flex_xfl_compile::lower_document_with_package(&doc, &[], &package)
+    let tags = ash_xfl_compile::lower_document_with_package(&doc, &[], &package)
         .expect("loop-mode lowers");
     let blocks = blocks_of(&tags);
     let lens: Vec<usize> = blocks.iter().map(|b| b.len() / 2).collect();
@@ -92,8 +92,8 @@ fn pcm_stream_envelope_bakes_gain() {
         r#"<SoundEnvelope><SoundEnvelopePoint mark44="0" level0="0" level1="0"/><SoundEnvelopePoint mark44="4410" level0="32768" level1="32768"/></SoundEnvelope>"#,
         &[("beep.wav", &wav)],
     );
-    let tags = flex_xfl_compile::lower_document_with_package(&doc, &[], &package)
-        .expect("envelope lowers");
+    let tags =
+        ash_xfl_compile::lower_document_with_package(&doc, &[], &package).expect("envelope lowers");
     let blocks = blocks_of(&tags);
     assert_eq!(blocks.len(), 1);
     let out = pcm16_samples(blocks[0]);
@@ -118,8 +118,8 @@ fn pcm_stream_envelope_unsorted_duplicate_points_disposition() {
         r#"<SoundEnvelope><SoundEnvelopePoint mark44="4410" level0="32768" level1="32768"/><SoundEnvelopePoint mark44="0" level0="0" level1="0"/><SoundEnvelopePoint mark44="0" level0="32768" level1="32768"/></SoundEnvelope>"#,
         &[("beep.wav", &wav)],
     );
-    let tags = flex_xfl_compile::lower_document_with_package(&doc, &[], &package)
-        .expect("envelope lowers");
+    let tags =
+        ash_xfl_compile::lower_document_with_package(&doc, &[], &package).expect("envelope lowers");
     let out = pcm16_samples(blocks_of(&tags)[0]);
     assert!(
         out.iter().all(|v| *v == 1000),
@@ -144,7 +144,7 @@ fn mp3_stream_trim_seek_refines_in_point() {
         "",
         &[("bin/asset0.dat", &mp3)],
     );
-    let tags = flex_xfl_compile::lower_document_with_package(&doc, &[], &package)
+    let tags = ash_xfl_compile::lower_document_with_package(&doc, &[], &package)
         .expect("seek trim lowers");
     let head = tags
         .iter()
@@ -183,8 +183,8 @@ fn mp3_stream_loop_repeats_frames() {
         "",
         &[("bin/asset0.dat", &mp3)],
     );
-    let tags = flex_xfl_compile::lower_document_with_package(&doc, &[], &package)
-        .expect("mp3 loop lowers");
+    let tags =
+        ash_xfl_compile::lower_document_with_package(&doc, &[], &package).expect("mp3 loop lowers");
     let blocks: Vec<(u16, i16, usize)> = blocks_of(&tags)
         .iter()
         .map(|data| {
@@ -225,7 +225,7 @@ fn stream_loop_and_preset_gates() {
             &[("beep.wav", &wav)],
         );
         assert!(
-            flex_xfl_compile::lower_document_with_package(&doc, &[], &package).is_none(),
+            ash_xfl_compile::lower_document_with_package(&doc, &[], &package).is_none(),
             "{tag} gates"
         );
         let _ = std::fs::remove_dir_all(&dir);
@@ -233,6 +233,6 @@ fn stream_loop_and_preset_gates() {
     // Unauthored stream span via the plain helper still
     // lowers (loop defaults to once, no envelope).
     let (dir, package, doc) = pcm_stream_package("stream-plain", &wav, 2, "");
-    assert!(flex_xfl_compile::lower_document_with_package(&doc, &[], &package).is_some());
+    assert!(ash_xfl_compile::lower_document_with_package(&doc, &[], &package).is_some());
     let _ = std::fs::remove_dir_all(&dir);
 }

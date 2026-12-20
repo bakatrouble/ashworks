@@ -40,14 +40,14 @@ pub fn is_resource_bundle_id(id: &str) -> bool {
 
 /// `ResourceBundle` metadata values carried by one ABC image.
 ///
-/// Decodes the file with the unified [`abc_core::model`] reader and
+/// Decodes the file with the unified [`ash_abc_core::model`] reader and
 /// returns every `ResourceBundle` metadata value string (e.g.
 /// `core`, `skins`). Sorted and deduped. Any decode failure yields
 /// no names (conservative: fewer dep edges, never a crash on
 /// third-party ABCs).
 #[must_use]
 pub fn resource_bundle_names(abc: &[u8]) -> Vec<String> {
-    let Ok(file) = abc_core::model::decode(abc) else {
+    let Ok(file) = ash_abc_core::model::decode(abc) else {
         return Vec::new();
     };
     let mut out = Vec::new();

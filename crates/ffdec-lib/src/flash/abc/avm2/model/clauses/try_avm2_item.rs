@@ -3,7 +3,7 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.clauses.TryAVM2Item`
 //! (`toSource` has no Java counterpart here. FFDec
 //! `ABCException` maps to in-tree
-//! `abc_core::structured::Exception`; `NameAVM2Item` catch
+//! `ash_abc_core::structured::Exception`; `NameAVM2Item` catch
 //! declarations and `AssignableAVM2Item` catch variables
 //! are held as generic item lists until the parser/script
 //! slice. The `hilightSpecial` catch wrapping landed
@@ -32,7 +32,7 @@ pub struct TryAvm2Item {
     /// Try commands (Java `tryCommands`; nullable).
     pub try_commands: Option<Vec<Box<dyn GraphTargetItem>>>,
     /// Catch exceptions (Java `catchExceptions`).
-    pub catch_exceptions: Vec<abc_core::structured::Exception>,
+    pub catch_exceptions: Vec<ash_abc_core::structured::Exception>,
     /// Catch exceptions 2 (Java `catchExceptions2`;
     /// generic stand-in items).
     pub catch_exceptions2: Vec<Box<dyn GraphTargetItem>>,
@@ -88,7 +88,7 @@ impl TryAvm2Item {
     #[must_use]
     pub fn new(
         try_commands: Option<Vec<Box<dyn GraphTargetItem>>>,
-        catch_exceptions: Vec<abc_core::structured::Exception>,
+        catch_exceptions: Vec<ash_abc_core::structured::Exception>,
         catch_commands: Vec<Vec<Box<dyn GraphTargetItem>>>,
         finally_commands: Option<Vec<Box<dyn GraphTargetItem>>>,
         fin_catch_name: String,

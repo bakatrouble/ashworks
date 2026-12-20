@@ -54,7 +54,7 @@ fn swf_exports_to_parseable_xfl() {
     let dir = std::env::temp_dir().join("xfl-probe");
     let _ = std::fs::remove_dir_all(&dir);
     export_package(&swf, &dir).expect("XFL export succeeds");
-    let package = flex_xfl::XflPackage::open(&dir).expect("package opens");
+    let package = ash_xfl::XflPackage::open(&dir).expect("package opens");
     let document = package.parse_document().expect("document parses");
     assert_eq!(document.timelines.len(), 1, "{document:?}");
     let timeline = &document.timelines[0];
@@ -263,7 +263,7 @@ fn unplaced_shape_becomes_graphic_symbol_with_edges() {
     let graphic = export
         .symbols
         .iter()
-        .find(|(_, symbol)| symbol.symbol_type == flex_xfl::SymbolType::Graphic)
+        .find(|(_, symbol)| symbol.symbol_type == ash_xfl::SymbolType::Graphic)
         .expect("unplaced shape converts to a graphic symbol");
     let timeline = graphic.1.timeline.as_ref().expect("graphic timeline");
     let shape = timeline
@@ -294,7 +294,7 @@ fn placed_define_text_becomes_text_element() {
         .flat_map(|timeline| &timeline.layers)
         .flat_map(|layer| &layer.frames)
         .flat_map(|frame| &frame.elements)
-        .any(|element| element.kind == flex_xfl::ElementKind::Text);
+        .any(|element| element.kind == ash_xfl::ElementKind::Text);
     assert!(has_text, "placed DefineText becomes a DOMText element");
 }
 
@@ -355,7 +355,7 @@ fn define_button2_becomes_button_symbol() {
     let button = export
         .symbols
         .iter()
-        .find(|(_, symbol)| symbol.symbol_type == flex_xfl::SymbolType::Button)
+        .find(|(_, symbol)| symbol.symbol_type == ash_xfl::SymbolType::Button)
         .expect("DefineButton2 converts to a button symbol");
     let timeline = button.1.timeline.as_ref().expect("button timeline");
     assert!(!timeline.layers.is_empty(), "button layers: {timeline:?}");

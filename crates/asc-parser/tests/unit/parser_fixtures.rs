@@ -1,11 +1,11 @@
 //! Parser fixture tests (was `parser.rs` unit tests, part 1).
 
-use asc_parser::ast::{
+use ash_asc_parser::ast::{
     AssignOp, BinOp, BinaryDef, Expr, ExprKind, Iterator, PackageItem, PragmaArg, Stmt, StmtKind,
     XmlPart,
 };
-use asc_parser::lexer::Span;
-use asc_parser::parser::parse;
+use ash_asc_parser::lexer::Span;
+use ash_asc_parser::parser::parse;
 
 /// Test helper: an expression with a dummy span.
 fn e(kind: ExprKind) -> Expr {
@@ -240,7 +240,7 @@ fn fixture_directives_parse() {
 /// argument mirror the two source tokens. The helper injects those tokens,
 /// so the expectation is derived from the input and holds for any pragma of
 /// this class, rather than being copied from one fixture's output.
-fn parse_single_pragma(src: &str) -> asc_parser::ast::PragmaItem {
+fn parse_single_pragma(src: &str) -> ash_asc_parser::ast::PragmaItem {
     let p = parse(src).unwrap_or_else(|e| panic!("{src} parses: {e:?}"));
     assert_eq!(p.statements.len(), 1, "{src}");
     let StmtKind::UsePragma(items) = &p.statements[0].kind else {
@@ -292,7 +292,7 @@ fn synthesized_nodes_construct() {
     assert_eq!(boxed, e(ExprKind::Box(Box::new(e(ExprKind::Null)))));
     let coerced = ExprKind::Coerce {
         expr: Box::new(e(ExprKind::Number("1".to_string()))),
-        target: asc_parser::ast::TypeRef::simple("int", asc_parser::lexer::Span::default()),
+        target: ash_asc_parser::ast::TypeRef::simple("int", ash_asc_parser::lexer::Span::default()),
     };
     assert!(matches!(coerced, ExprKind::Coerce { .. }));
     assert_eq!(
@@ -301,10 +301,10 @@ fn synthesized_nodes_construct() {
     );
     assert_eq!(
         StmtKind::BinaryDef(BinaryDef::ClassDef {
-            name: asc_parser::Symbol::intern("C")
+            name: ash_asc_parser::Symbol::intern("C")
         }),
         StmtKind::BinaryDef(BinaryDef::ClassDef {
-            name: asc_parser::Symbol::intern("C")
+            name: ash_asc_parser::Symbol::intern("C")
         })
     );
     assert!(matches!(

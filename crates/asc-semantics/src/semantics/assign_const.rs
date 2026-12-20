@@ -24,9 +24,9 @@
 use super::core::{Resolver, Use, UseKind};
 use super::symbols::{BindingKind, Diagnostic, ScopeId, Severity};
 use crate::typed::{ClassCatalog, MemberDetail};
-use asc_parser::ast::{Expr, VarBinding};
-use asc_parser::diag::AscCode;
-use asc_parser::lexer::Span;
+use ash_asc_parser::ast::{Expr, VarBinding};
+use ash_asc_parser::diag::AscCode;
+use ash_asc_parser::lexer::Span;
 
 /// A detail that is a const data slot (`is_const` with the
 /// get-only data shape both census producers record: ASC
@@ -44,7 +44,8 @@ pub(crate) fn trait_const_store(details: &[MemberDetail]) -> bool {
         && details.iter().all(|detail| {
             const_data_shape(detail)
                 && !detail.value_type.as_deref().is_some_and(|value_type| {
-                    let ty = asc_parser::ast::TypeRef::from_printed(value_type, Span::default());
+                    let ty =
+                        ash_asc_parser::ast::TypeRef::from_printed(value_type, Span::default());
                     ty.head_is("Class") || ty.head_is("Function")
                 })
         })
@@ -85,7 +86,7 @@ pub(crate) fn trait_defined_const_store(details: &[MemberDetail]) -> Option<Defi
             let ty = detail
                 .value_type
                 .as_deref()
-                .map(|v| asc_parser::ast::TypeRef::from_printed(v, Span::default()));
+                .map(|v| ash_asc_parser::ast::TypeRef::from_printed(v, Span::default()));
             match ty {
                 Some(ty) if ty.head_is("Function") => Some(DefinedConst::Function),
                 Some(ty) if ty.head_is("Class") => Some(DefinedConst::Class),
@@ -256,7 +257,7 @@ impl Resolver {
         &mut self,
         file: usize,
         scope: ScopeId,
-        name: flex_ids::Symbol,
+        name: ash_ids::Symbol,
         span: Span,
     ) {
         let Some((bscope, kind)) = self.binding_scope_of(scope, name.as_str()) else {
@@ -304,7 +305,7 @@ impl Resolver {
     pub(crate) fn push_function_assign_at(
         &mut self,
         file: usize,
-        span: asc_parser::lexer::Span,
+        span: ash_asc_parser::lexer::Span,
         name: &str,
     ) {
         self.diagnostics.push(Diagnostic {
@@ -333,7 +334,7 @@ impl Resolver {
     pub(crate) fn push_class_assign_at(
         &mut self,
         file: usize,
-        span: asc_parser::lexer::Span,
+        span: ash_asc_parser::lexer::Span,
         name: &str,
     ) {
         self.diagnostics.push(Diagnostic {

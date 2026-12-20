@@ -6,7 +6,7 @@
 //! separate from the `mxmlc`/`compc` argv pipelines ([`crate::compile`]):
 //! AS2 has no MXML/project pipeline to join. Errors surface as
 //! this crate's structured [`Diagnostics`] (field-for-field
-//! conversion from `flex_as2::Diagnostic`), with the rendered
+//! conversion from `ash_as2::Diagnostic`), with the rendered
 //! AS2 text diagnosable verbatim in `stderr`.
 
 use crate::compile::CompileOutput;
@@ -45,15 +45,15 @@ impl Default for As2Project {
     }
 }
 
-impl From<&flex_as2::Diagnostic> for Diagnostic {
-    fn from(diag: &flex_as2::Diagnostic) -> Self {
+impl From<&ash_as2::Diagnostic> for Diagnostic {
+    fn from(diag: &ash_as2::Diagnostic) -> Self {
         Self {
             file: diag.file.clone(),
             line: diag.line,
             column: diag.column,
             severity: match diag.severity {
-                flex_as2::Severity::Error => Severity::Error,
-                flex_as2::Severity::Warning => Severity::Warning,
+                ash_as2::Severity::Error => Severity::Error,
+                ash_as2::Severity::Warning => Severity::Warning,
             },
             message: diag.message.clone(),
             code: diag.code.clone(),
@@ -62,7 +62,7 @@ impl From<&flex_as2::Diagnostic> for Diagnostic {
     }
 }
 
-fn diagnostics_from(errors: &[flex_as2::Diagnostic], stderr: String) -> Diagnostics {
+fn diagnostics_from(errors: &[ash_as2::Diagnostic], stderr: String) -> Diagnostics {
     let records: Vec<Diagnostic> = errors.iter().map(Diagnostic::from).collect();
     let exit_code = u8::try_from(
         records
@@ -77,11 +77,11 @@ fn diagnostics_from(errors: &[flex_as2::Diagnostic], stderr: String) -> Diagnost
 
 fn single_diagnostic(file: Option<String>, message: &str, code: &str) -> Diagnostics {
     diagnostics_from(
-        &[flex_as2::Diagnostic {
+        &[ash_as2::Diagnostic {
             file,
             line: None,
             column: None,
-            severity: flex_as2::Severity::Error,
+            severity: ash_as2::Severity::Error,
             message: message.to_string(),
             code: Some(code.to_string()),
             span: None,
@@ -118,9 +118,9 @@ pub fn compile_as2(project: &As2Project) -> Result<CompileOutput, Diagnostics> {
     if roots.is_empty() {
         roots.push(PathBuf::from("."));
     }
-    let provider = flex_source::FileSystemSourceProvider::with_roots(roots);
-    let mut builder = flex_as2::ProgramBuilder::new(provider).with_compile_options(
-        flex_as2::CompileOptions::default().with_swf_version(project.swf_version),
+    let provider = ash_source::FileSystemSourceProvider::with_roots(roots);
+    let mut builder = ash_as2::ProgramBuilder::new(provider).with_compile_options(
+        ash_as2::CompileOptions::default().with_swf_version(project.swf_version),
     );
     for script in &project.scripts {
         let Some(file_name) = script.file_name() else {
@@ -147,7 +147,7 @@ pub fn compile_as2(project: &As2Project) -> Result<CompileOutput, Diagnostics> {
             return Err(diagnostics_from(e.diagnostics(), e.to_string_plain()));
         }
     };
-    let swf_options = flex_as2::SwfOptions::default().with_frame_rate(project.frame_rate);
+    let swf_options = ash_as2::SwfOptions::default().with_frame_rate(project.frame_rate);
     let bytes = match compiled.to_swf(&swf_options) {
         Ok(bytes) => bytes,
         Err(e) => {

@@ -4,11 +4,11 @@
 //! Java rules: `WarningConstants.java:559/475/85/487` (lint warning codes),
 //! `ErrorConstants.java:76/91-92` (recovery codes).
 
-use asc_parser::diag::AscCode;
-use asc_parser::lexer::Span;
-use asc_parser::parser::{parse, parse_all_with_defines};
-use asc_semantics::semantics::Resolver;
-use asc_semantics::semantics::symbols::{Diagnostic, Severity};
+use ash_asc_parser::diag::AscCode;
+use ash_asc_parser::lexer::Span;
+use ash_asc_parser::parser::{parse, parse_all_with_defines};
+use ash_asc_semantics::semantics::Resolver;
+use ash_asc_semantics::semantics::symbols::{Diagnostic, Severity};
 
 fn synthetic(message: &str, code: AscCode) -> Diagnostic {
     Diagnostic {

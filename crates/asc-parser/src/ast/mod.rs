@@ -18,7 +18,7 @@ pub mod program;
 pub mod stmt;
 pub mod ty;
 
-use flex_ids::NodeId;
+use ash_ids::NodeId;
 
 pub use expr::{AssignOp, BinOp, Expr, ExprKind, ObjectKey, UnOp, XmlPart};
 

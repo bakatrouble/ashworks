@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `ABCSimpleUsageDetector.java`
 //! (flash/abc/usages/simple/ABCSimpleUsageDetector.java)
-//! onto in-tree `abc_core::structured::Abc` records.
+//! onto in-tree `ash_abc_core::structured::Abc` records.
 //! The Java anonymous `ABCWalker` subclass becomes
 //! `walk::DetectorWalker` (`hooks` module) over the
 //! `expand` helpers; this module holds the detector
@@ -27,7 +27,7 @@ pub use walk::DetectorWalker;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use abc_core::structured::Abc;
+use ash_abc_core::structured::Abc;
 
 use super::walker::walk_abc;
 

@@ -9,10 +9,10 @@
 
 use std::io::Read;
 
-use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
-use flex_driver::{Driver, NullBenchmark, SwcAdapter};
-use flex_resolve::resolve::AbcCache;
-use flex_resolve::{CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime};
+use ash_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use ash_driver::{Driver, NullBenchmark, SwcAdapter};
+use ash_resolve::resolve::AbcCache;
+use ash_resolve::{CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime};
 
 fn playerglobal() -> Option<String> {
     let flex = std::env::var("FLEX_HOME").unwrap_or_default();
@@ -107,14 +107,14 @@ fn resolved_package_function_calls_record_no_dep() {
     assert!(
         !unit
             .deps
-            .contains_name(&flex_ids::QName::parse_any("flash.utils.getTimer")),
+            .contains_name(&ash_ids::QName::parse_any("flash.utils.getTimer")),
         "getTimer must record no dep, got {:?}",
         unit.deps.list.clone()
     );
     assert!(
         !unit
             .deps
-            .contains_name(&flex_ids::QName::parse_any("flash.utils:getTimer")),
+            .contains_name(&ash_ids::QName::parse_any("flash.utils:getTimer")),
         "getTimer must record no dep in colon form, got {:?}",
         unit.deps.list.clone()
     );
@@ -123,12 +123,12 @@ fn resolved_package_function_calls_record_no_dep() {
         .deps
         .list
         .iter()
-        .position(|dep| dep.name == flex_ids::QName::parse_any("flash.utils.Dictionary"))
+        .position(|dep| dep.name == ash_ids::QName::parse_any("flash.utils.Dictionary"))
         .expect("Dictionary dep recorded");
     assert!(
         unit.deps.list[index]
             .kind
-            .contains(flex_ids::DepKinds::EXPRESSION),
+            .contains(ash_ids::DepKinds::EXPRESSION),
         "Dictionary kind should carry the expression code, got {:?}",
         unit.deps.list[index].kind
     );

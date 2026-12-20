@@ -1,8 +1,8 @@
 //! `ashworks`-only setting definitions: the remainder of
-//! the modern surface that the shared `flex_config::defs` groups
+//! the modern surface that the shared `ash_config::defs` groups
 //! do not cover, defined once here on `#[derive(FlexConfig)]` and
 //! flattened into [`super::args::CommonArgs`] alongside the shared
-//! groups. Flags defined in `flex_config::defs` (`flexlib`,
+//! groups. Flags defined in `ash_config::defs` (`flexlib`,
 //! `configname`, `target-player`, `output`, `diagnostics-format`)
 //! are consumed from there and never re-declared here.
 //!
@@ -22,7 +22,7 @@
 //! doc text verbatim — omitting it keeps the rendered remainder
 //! help text word-identical to before (modulo line wrapping).
 
-use flex_config_derive::FlexConfig;
+use ash_config_derive::FlexConfig;
 
 /// Invocation flags with no shared definition (`--load-config`,
 /// `--project`): the `mxmlc` `Invocation` group also carries

@@ -33,8 +33,8 @@ pub(crate) struct MemberInfo {
 /// element. `dest` is the dotted target (`msg.text`, never `this.msg.text`).
 #[derive(Debug, Clone)]
 pub(crate) struct PendingBinding {
-    pub(crate) source: genco_as3::Tokens,
-    pub(crate) dest: genco_as3::Tokens,
+    pub(crate) source: genco_lang_as3::Tokens,
+    pub(crate) dest: genco_lang_as3::Tokens,
     /// `fx:Binding` gets an untyped source plus explicit setter;
     /// attribute `{…}` bindings take the source-type-directed shape.
     pub(crate) explicit_setter: bool,
@@ -90,7 +90,7 @@ pub(crate) struct StyleBlock {
 pub(crate) struct SupportDef {
     pub(crate) name: String,
     pub(crate) ret: String,
-    pub(crate) body: Vec<genco_as3::Tokens>,
+    pub(crate) body: Vec<genco_lang_as3::Tokens>,
     /// 1-based MXML line of the element this factory builds (its
     /// content lines map there, AST-mode node positions); `0` for
     /// synthesized definitions without an owning element.

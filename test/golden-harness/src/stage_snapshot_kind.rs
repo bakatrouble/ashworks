@@ -1,7 +1,7 @@
 //! Token-kind rendering for the stage-snapshot tokens tier
 //!, split out for the layout cap.
 
-use asc_parser::lexer::{Token, TokenKind};
+use ash_asc_parser::lexer::{Token, TokenKind};
 
 /// Render one token kind for the tokens tier. Literal payloads are
 /// span-carried since , so they resolve against `src` here

@@ -30,7 +30,7 @@ fn value_kind(spec: &FieldSpec) -> TokenStream {
         }
     };
     let ident = syn::Ident::new(path, proc_macro2::Span::call_site());
-    quote!(::flex_config::option_def::ValueKind::#ident)
+    quote!(::ash_config::option_def::ValueKind::#ident)
 }
 
 fn arity_of(range: Option<NumArgs>) -> TokenStream {
@@ -42,21 +42,21 @@ fn arity_of(range: Option<NumArgs>) -> TokenStream {
         _ => "Exact1",
     };
     let ident = syn::Ident::new(path, proc_macro2::Span::call_site());
-    quote!(::flex_config::option_def::Arity::#ident)
+    quote!(::ash_config::option_def::Arity::#ident)
 }
 
 fn arity(spec: &FieldSpec) -> TokenStream {
     match spec.kind {
-        Kind::FlagBool | Kind::OptBool => quote!(::flex_config::option_def::Arity::OptionalEquals),
+        Kind::FlagBool | Kind::OptBool => quote!(::ash_config::option_def::Arity::OptionalEquals),
         Kind::OptString => {
             if spec.default_missing.is_some() {
                 // clap_gen: require_equals(true) + default_missing.
-                quote!(::flex_config::option_def::Arity::OptionalEquals)
+                quote!(::ash_config::option_def::Arity::OptionalEquals)
             } else {
                 arity_of(spec.num_args)
             }
         }
-        Kind::OptPath => quote!(::flex_config::option_def::Arity::Exact1),
+        Kind::OptPath => quote!(::ash_config::option_def::Arity::Exact1),
         Kind::VecString => arity_of(spec.num_args.or(Some(NumArgs::Exact1))),
         Kind::OptVec => arity_of(spec.num_args.or(Some(NumArgs::OneTo2))),
     }
@@ -80,7 +80,7 @@ pub(crate) fn merge_variant(spec: &FieldSpec) -> &'static str {
 
 fn merge(spec: &FieldSpec) -> TokenStream {
     let ident = syn::Ident::new(merge_variant(spec), proc_macro2::Span::call_site());
-    quote!(::flex_config::option_def::Merge::#ident)
+    quote!(::ash_config::option_def::Merge::#ident)
 }
 
 fn aliases_of(spec: &FieldSpec) -> Vec<&str> {
@@ -138,7 +138,7 @@ pub(crate) fn option_def_entry(spec: &FieldSpec, group: &str) -> TokenStream {
     let skip = spec.skip;
     let help = &spec.help;
     quote! {
-        ::flex_config::option_def::OptionDef {
+        ::ash_config::option_def::OptionDef {
             id: #id,
             canonical: #canonical,
             compat: #compat,

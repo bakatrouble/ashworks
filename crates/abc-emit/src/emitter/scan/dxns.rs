@@ -1,8 +1,8 @@
 //! `default xml namespace` propagation scan: the last directive in
 //! class members declared before the constructor (source order).
 
-use asc_parser::ast as A;
-use asc_parser::visit::Visit;
+use ash_asc_parser::ast as A;
+use ash_asc_parser::visit::Visit;
 
 /// Last `default xml namespace` directive in class members declared
 /// before the constructor (source order), descending into nested

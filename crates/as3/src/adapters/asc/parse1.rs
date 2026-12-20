@@ -17,8 +17,8 @@ use super::AscAdapter;
 use super::check_class_filename;
 use super::strip_trace::strip_trace_statements;
 use super::symbols::{collect_stmt_def, harvest_multi_names, pkg_name_opt};
-use flex_resolve::resolve::asc_dependency_qnames;
-use flex_resolve::{CompilationUnit, Source, Stage};
+use ash_resolve::resolve::asc_dependency_qnames;
+use ash_resolve::{CompilationUnit, Source, Stage};
 
 impl AscAdapter {
     /// Sequential parse1 effects for one unit against a read-only
@@ -27,8 +27,8 @@ impl AscAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-        symbols: &flex_resolve::SymbolTable,
-    ) -> Result<(), flex_resolve::CompileError> {
+        symbols: &ash_resolve::SymbolTable,
+    ) -> Result<(), ash_resolve::CompileError> {
         let dep_program = self.parse1_prepare_with(source, unit)?;
         self.parse1_tail_with(source, unit, symbols, &dep_program);
         Ok(())
@@ -41,7 +41,7 @@ impl AscAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-    ) -> Result<asc_parser::ast::Program, flex_resolve::CompileError> {
+    ) -> Result<ash_asc_parser::ast::Program, ash_resolve::CompileError> {
         let program =
             crate::adapters::parse_asc_with(source, Stage::Parse1, &self.defines, self.memo())?;
         check_class_filename(source, &program)?;
@@ -62,7 +62,7 @@ impl AscAdapter {
         for pkg in &program.packages {
             let package = pkg.name.unwrap_or_default();
             for item in &pkg.items {
-                if let asc_parser::ast::PackageItem::Stmt(stmt) = item {
+                if let ash_asc_parser::ast::PackageItem::Stmt(stmt) = item {
                     collect_stmt_def(pkg_name_opt(&package), stmt, unit);
                 }
             }
@@ -72,7 +72,7 @@ impl AscAdapter {
         }
         // The forward-reference census (defined/referenced) fills
         // from the harvest lowering below (facts).
-        unit.deps.implements = flex_resolve::implements::implements_interfaces(&program);
+        unit.deps.implements = ash_resolve::implements::implements_interfaces(&program);
         // Mirror the reference parse tree (`NodeFactory` drops bare
         // `trace(…)` at parse time under omit-trace): stripped
         // references record no dependency edge in the tail either.
@@ -86,19 +86,19 @@ impl AscAdapter {
         // `resolveInheritance` phase (parse1 transfer,
         // `As3Compiler.java:418-424`; promotion in the driver).
         {
-            use asc_semantics::semantics::DepKind;
-            let mut harvest = asc_semantics::semantics::Resolver::new();
+            use ash_asc_semantics::semantics::DepKind;
+            let mut harvest = ash_asc_semantics::semantics::Resolver::new();
             harvest.add_source(&source.name, &program);
             // Name censuses from the same collection (
             // class census; defined/referenced facts;
             // packaged definitions only).
             let lowering = harvest.lowering(None, None);
             unit.defs
-                .replace_defined_classes(abc_emit::emitter::defined_classes_from_facts(
+                .replace_defined_classes(ash_abc_emit::emitter::defined_classes_from_facts(
                     &lowering.classes,
                 ));
             unit.deps.referenced = lowering.referenced.iter().copied().collect();
-            unit.class_census = abc_emit::emitter::class_census_from_facts(&lowering.classes);
+            unit.class_census = ash_abc_emit::emitter::class_census_from_facts(&lowering.classes);
             harvest_multi_names(&harvest, unit, &[DepKind::Inheritance]);
         }
         // `[ResourceBundle("…")]` / `[Mixin]` metadata feed the PreLink
@@ -106,16 +106,16 @@ impl AscAdapter {
         // populating `resourceBundleHistory` / `mixins`). The AST drops
         // metadata, so the source text is scraped directly.
         if let Ok(text) = source.load_text() {
-            for name in flex_prelink::codegen::scrape_resource_bundles(&text) {
+            for name in ash_prelink::codegen::scrape_resource_bundles(&text) {
                 unit.assets
-                    .add_resource_bundle(flex_ids::QName::from_parts("", &name));
+                    .add_resource_bundle(ash_ids::QName::from_parts("", &name));
             }
-            for name in flex_prelink::codegen::scrape_mixins(&text) {
-                unit.defs.add_mixin(flex_ids::QName::parse_any(&name));
+            for name in ash_prelink::codegen::scrape_mixins(&text) {
+                unit.defs.add_mixin(ash_ids::QName::parse_any(&name));
             }
-            for (id, handler) in flex_prelink::codegen::scrape_license_reqs(&text) {
+            for (id, handler) in ash_prelink::codegen::scrape_license_reqs(&text) {
                 unit.assets
-                    .add_license_req(id, flex_ids::QName::parse_any(&handler));
+                    .add_license_req(id, ash_ids::QName::parse_any(&handler));
             }
         }
         unit.context
@@ -131,10 +131,10 @@ impl AscAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-        symbols: &flex_resolve::SymbolTable,
-        dep_program: &asc_parser::ast::Program,
+        symbols: &ash_resolve::SymbolTable,
+        dep_program: &ash_asc_parser::ast::Program,
     ) {
-        let catalog = flex_resolve::resolve::SymbolCatalog::with_source_path(
+        let catalog = ash_resolve::resolve::SymbolCatalog::with_source_path(
             symbols,
             self.source_path.as_ref(),
         );
@@ -146,8 +146,8 @@ impl AscAdapter {
         ) {
             if !self.is_package_function_dep(&dep, symbols) {
                 unit.deps.add_kinded(
-                    flex_ids::QName::parse_any(&dep.qname),
-                    flex_ids::DepKinds::from_codes(dep.kind.code()),
+                    ash_ids::QName::parse_any(&dep.qname),
+                    ash_ids::DepKinds::from_codes(dep.kind.code()),
                 );
             }
         }
@@ -162,15 +162,15 @@ impl AscAdapter {
         // that resolve without a catalog definition; a dangling
         // metadata type never becomes a link error.
         if let Ok(text) = source.load_text() {
-            use asc_semantics::semantics::DefinitionCatalog as _;
-            for name in flex_prelink::codegen::scrape_metadata_type_deps(&text) {
-                if flex_resolve::resolve::is_external_qname(&name)
-                    || flex_resolve::resolve::is_primitive_type_name(&name)
+            use ash_asc_semantics::semantics::DefinitionCatalog as _;
+            for name in ash_prelink::codegen::scrape_metadata_type_deps(&text) {
+                if ash_resolve::resolve::is_external_qname(&name)
+                    || ash_resolve::resolve::is_primitive_type_name(&name)
                     || catalog.has_definition(&name)
                 {
                     unit.deps.add_kinded(
-                        flex_ids::QName::parse_any(&name),
-                        flex_ids::DepKinds::EXPRESSION,
+                        ash_ids::QName::parse_any(&name),
+                        ash_ids::DepKinds::EXPRESSION,
                     );
                 }
             }

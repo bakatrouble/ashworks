@@ -3,7 +3,7 @@
 //! first, folded-equal smallest on miss).
 
 use super::xfl::{STAR_XML, SYMBOL_DOC, scratch, write_zip};
-use flex_xfl::XflPackage;
+use ash_xfl::XflPackage;
 
 #[test]
 fn windows_zip_backslash_entries_resolve() {
@@ -265,7 +265,7 @@ fn malformed_symbol_xml_surfaces_parse_error_not_masked_miss() {
         .resolve_symbols(&doc)
         .expect_err("malformed symbol must error");
     assert!(
-        matches!(err, flex_xfl::XflError::Xml { .. }),
+        matches!(err, ash_xfl::XflError::Xml { .. }),
         "expected Xml error at authored path, got: {err}"
     );
     assert!(

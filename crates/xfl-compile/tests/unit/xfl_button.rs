@@ -1,21 +1,21 @@
-//! Button lowering tests (`flex_xfl_compile::xfl_sprite` button path).
+//! Button lowering tests (`ash_xfl_compile::xfl_sprite` button path).
 
 use super::xfl::{
     frame_with, instance_element, layer_with, rect_interior, shape_element, solid, symbol_with,
     timeline_with,
 };
-use flex_xfl::Matrix2d;
+use ash_xfl::Matrix2d;
 
-pub(super) fn button_symbol(name: &str, frames: Vec<flex_xfl::Frame>) -> flex_xfl::SymbolItem {
+pub(super) fn button_symbol(name: &str, frames: Vec<ash_xfl::Frame>) -> ash_xfl::SymbolItem {
     let mut symbol = symbol_with(
         name,
-        timeline_with(vec![layer_with("L", flex_xfl::LayerType::Normal, frames)]),
+        timeline_with(vec![layer_with("L", ash_xfl::LayerType::Normal, frames)]),
     );
-    symbol.symbol_type = flex_xfl::SymbolType::Button;
+    symbol.symbol_type = ash_xfl::SymbolType::Button;
     symbol
 }
 
-pub(super) fn button_records(lowerer: &flex_xfl_compile::Lowerer<'_>) -> Vec<swf::ButtonRecord> {
+pub(super) fn button_records(lowerer: &ash_xfl_compile::Lowerer<'_>) -> Vec<swf::ButtonRecord> {
     lowerer
         .defs()
         .iter()
@@ -38,7 +38,7 @@ fn button_two_frame_states_combine() {
         ],
     );
     let symbols = vec![button];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let records = button_records(&lowerer);
     assert_eq!(records.len(), 2);
@@ -68,7 +68,7 @@ fn button_four_frame_states_and_hit_flag() {
         ],
     );
     let symbols = vec![button];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let records = button_records(&lowerer);
     assert_eq!(records.len(), 4);
@@ -87,12 +87,12 @@ fn button_shapes_dedup_unbaked_separately_from_sprites() {
         "S",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
         )]),
     );
     let symbols = vec![a, b, sprite];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     assert!(lowerer.symbol_sprite(&symbols[1]).is_some());
     assert!(lowerer.symbol_sprite(&symbols[2]).is_some());
@@ -111,8 +111,8 @@ fn button_instance_places_button_char() {
         "Btn",
         vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
     );
-    let doc = flex_xfl::DomDocument {
-        stage: flex_xfl::Stage::default(),
+    let doc = ash_xfl::DomDocument {
+        stage: ash_xfl::Stage::default(),
         raw_attrs: std::collections::BTreeMap::new(),
         folders: vec![],
         media: vec![],
@@ -120,7 +120,7 @@ fn button_instance_places_button_char() {
         symbol_includes: vec![],
         timelines: vec![timeline_with(vec![layer_with(
             "Main",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(
                 vec![instance_element("Btn", Matrix2d::default())],
                 0,
@@ -129,7 +129,7 @@ fn button_instance_places_button_char() {
         )])],
     };
     let symbols = vec![button];
-    let tags = flex_xfl_compile::lower_document(&doc, &symbols).expect("lowered");
+    let tags = ash_xfl_compile::lower_document(&doc, &symbols).expect("lowered");
     let place = tags.iter().find_map(|t| match t {
         swf::Tag::PlaceObject(place) => Some(place),
         _ => None,
@@ -156,7 +156,7 @@ fn gated_symbol_shapes() {
         "Tweened",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(
                 vec![shape_element(rect_interior())],
                 0,
@@ -167,23 +167,23 @@ fn gated_symbol_shapes() {
     let mut text_button = button_symbol(
         "TxtBtn",
         vec![frame_with(
-            vec![flex_xfl::TimelineElement {
-                kind: flex_xfl::ElementKind::Text,
+            vec![ash_xfl::TimelineElement {
+                kind: ash_xfl::ElementKind::Text,
                 ..shape_element(rect_interior())
             }],
             0,
             None,
         )],
     );
-    text_button.symbol_type = flex_xfl::SymbolType::Button;
+    text_button.symbol_type = ash_xfl::SymbolType::Button;
     let symbols = vec![tweened, text_button];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
     assert!(lowerer.symbol_sprite(&symbols[1]).is_none());
 }
 
 pub(super) fn roundtripped_records(
-    lowerer: &flex_xfl_compile::Lowerer<'_>,
+    lowerer: &ash_xfl_compile::Lowerer<'_>,
 ) -> Vec<swf::ButtonRecord> {
     // Serialize the emitted DefineButton2 (rebuilt from its
     // cloned records; swf::Tag is not Clone) and parse it back.
@@ -212,7 +212,7 @@ pub(super) fn roundtripped_records(
     parsed.records
 }
 
-fn blended_shape(mode: &str) -> flex_xfl::TimelineElement {
+fn blended_shape(mode: &str) -> ash_xfl::TimelineElement {
     let mut element = shape_element(rect_interior());
     element
         .raw_attrs
@@ -234,7 +234,7 @@ fn blended_button_records_carry_per_record_blend() {
         ],
     );
     let symbols = vec![button];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let records = button_records(&lowerer);
     assert_eq!(records.len(), 2);
@@ -269,7 +269,7 @@ fn unblended_and_normal_button_records_stay_normal() {
     );
     let symbols = vec![plain, normal];
     for symbol in &symbols {
-        let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+        let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
         assert!(lowerer.symbol_sprite(symbol).is_some());
         let records = button_records(&lowerer);
         assert!(
@@ -295,11 +295,11 @@ fn button_blend_gated_values_and_group_blend_gate() {
             vec![frame_with(vec![blended_shape(mode)], 0, None)],
         );
         let symbols = vec![button];
-        let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+        let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
         assert!(lowerer.symbol_sprite(&symbols[0]).is_none(), "{mode}");
     }
     let mut grouped = shape_element(rect_interior());
-    grouped.kind = flex_xfl::ElementKind::Group;
+    grouped.kind = ash_xfl::ElementKind::Group;
     grouped.shape = None;
     grouped.members = vec![shape_element(rect_interior())];
     grouped
@@ -307,7 +307,7 @@ fn button_blend_gated_values_and_group_blend_gate() {
         .insert("blendMode".to_string(), "add".to_string());
     let button = button_symbol("GroupBlendBtn", vec![frame_with(vec![grouped], 0, None)]);
     let symbols = vec![button];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
 }
 
@@ -323,7 +323,7 @@ fn button_cache_as_bitmap_true_gates_false_lowers() {
             .insert("cacheAsBitmap".to_string(), value.to_string());
         let button = button_symbol("CacheBtn", vec![frame_with(vec![element], 0, None)]);
         let symbols = vec![button];
-        let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+        let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
         assert_eq!(
             lowerer.symbol_sprite(&symbols[0]).is_some(),
             lowers,
@@ -338,10 +338,10 @@ fn button_primitive_element_lowers_like_shape() {
     // (flex-xfl primitive synthesis) and place through the
     // identical button-record route as shapes.
     let mut prim = shape_element(rect_interior());
-    prim.kind = flex_xfl::ElementKind::Primitive;
+    prim.kind = ash_xfl::ElementKind::Primitive;
     let button = button_symbol("PrimBtn", vec![frame_with(vec![prim], 0, None)]);
     let symbols = vec![button];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(
         lowerer.symbol_sprite(&symbols[0]).is_some(),
         "button primitive lowers"
@@ -361,7 +361,7 @@ fn button_symbol_instance_loop_mode_gates() {
         "Inner",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
         )]),
     );
@@ -370,6 +370,6 @@ fn button_symbol_instance_loop_mode_gates() {
         .insert("loopMode".to_string(), "play once".to_string());
     let button = button_symbol("LoopBtn", vec![frame_with(vec![inst], 0, None)]);
     let symbols = vec![inner, button];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[1]).is_none());
 }

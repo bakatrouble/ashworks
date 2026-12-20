@@ -2,7 +2,7 @@
 //! front end) translates to the `compc` pipeline argv and
 //! delegates through the facade (`TargetKind::Library`), so exit
 //! codes, streams and SWC contents match the equivalent direct
-//! `flex_compiler::compc::run` invocation on the same hermetic fixture.
+//! `ash_compiler::compc::run` invocation on the same hermetic fixture.
 //! SWC equality is judged per zip entry (names equal, non-SWF
 //! entries byte-equal, `library.swf` equal under the masked tag
 //! dump) because raw archive bytes carry zip timestamps.
@@ -10,7 +10,7 @@
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
 
-use flex_compiler::compc::run as run_compc;
+use ash_compiler::compc::run as run_compc;
 
 use super::{exit_n, masked_tag_dump, run_flex, scratch, write_file};
 
@@ -66,7 +66,7 @@ fn zip_entries(bytes: &[u8]) -> Vec<(String, Vec<u8>)> {
 
 #[test]
 fn translate_library_full_flag_table() {
-    let argv = flex_cli::flex::translate(&to_owned(&[
+    let argv = ashworks::flex::translate(&to_owned(&[
         "library",
         "--flexlib",
         "/fw",
@@ -178,8 +178,8 @@ fn library_build_matches_compc() {
     ]);
     let (flex_code, flex_out, flex_err) = run_flex(&flex_args);
     assert_eq!(exit_n(flex_code), 0, "flex stderr: {flex_err}");
-    let flex_swc = std::fs::read(&out).expect("flex wrote lib.swc");
-    assert_eq!(&flex_swc[..4], b"PK\x03\x04", "swc is a zip archive");
+    let ash_swc = std::fs::read(&out).expect("flex wrote lib.swc");
+    assert_eq!(&ash_swc[..4], b"PK\x03\x04", "swc is a zip archive");
     std::fs::remove_file(&out).expect("remove flex lib.swc");
 
     let compc_args = to_owned(&[
@@ -195,7 +195,7 @@ fn library_build_matches_compc() {
     assert_eq!(flex_err, compc_err, "stderr parity");
 
     let compc_swc = std::fs::read(&out).expect("compc wrote lib.swc");
-    let flex_entries = zip_entries(&flex_swc);
+    let flex_entries = zip_entries(&ash_swc);
     let compc_entries = zip_entries(&compc_swc);
     let flex_names: Vec<&str> = flex_entries.iter().map(|(n, _)| n.as_str()).collect();
     let compc_names: Vec<&str> = compc_entries.iter().map(|(n, _)| n.as_str()).collect();
@@ -333,7 +333,7 @@ fn library_help_lists_compc_surface_and_rejects_app_flags() {
     let (code, out, err) = {
         let mut o = String::new();
         let mut e = String::new();
-        let c = flex_cli::flex::run(&to_owned(&["library", "--help"]), &mut o, &mut e);
+        let c = ashworks::flex::run(&to_owned(&["library", "--help"]), &mut o, &mut e);
         (c, o, e)
     };
     assert_eq!(exit_n(code), 0, "stderr: {err}");
@@ -370,7 +370,7 @@ fn library_help_lists_compc_surface_and_rejects_app_flags() {
     ] {
         let mut o = String::new();
         let mut e = String::new();
-        let c = flex_cli::flex::run(&to_owned(&args), &mut o, &mut e);
+        let c = ashworks::flex::run(&to_owned(&args), &mut o, &mut e);
         assert_eq!(exit_n(c), 2, "argv {args:?} stdout: {o} stderr: {e}");
         assert!(o.is_empty(), "argv {args:?} stdout: {o}");
         assert!(

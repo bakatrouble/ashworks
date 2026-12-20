@@ -5,7 +5,7 @@
 //! Royale does *not* flag (parenthesized operands, numeric
 //! object keys, semicolons after `)`/`else`).
 
-use flex_lint::{Diagnostic, LintOptions, RuleId, lint_source};
+use ash_lint::{Diagnostic, LintOptions, RuleId, lint_source};
 use std::path::{Path, PathBuf};
 
 fn lint_only(src: &str, rule: RuleId) -> Vec<Diagnostic> {

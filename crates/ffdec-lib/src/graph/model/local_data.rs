@@ -15,7 +15,7 @@
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use abc_core::structured::{Abc, MethodBody};
+use ash_abc_core::structured::{Abc, MethodBody};
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
@@ -43,7 +43,7 @@ pub struct LocalData {
     /// whether an AVM2 constant pool is present. New code
     /// sets `constants_avm2`; `is_as3` checks either.
     pub has_avm2_constants: bool,
-    /// Wrapped ABC (Java `abc`, in-tree `abc_core::structured::Abc`).
+    /// Wrapped ABC (Java `abc`, in-tree `ash_abc_core::structured::Abc`).
     pub abc: Option<Rc<Abc>>,
     /// ABC indexing (Java `abcIndex`); `None` = Java
     /// `null` (callers that hold an index set the field

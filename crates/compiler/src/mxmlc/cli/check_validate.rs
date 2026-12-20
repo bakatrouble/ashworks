@@ -7,7 +7,7 @@
 
 use std::process::ExitCode;
 
-use flex_config::FlexConfig;
+use ash_config::FlexConfig;
 
 use super::compile::CompileRequest;
 use super::config_args::mxmlc_args::MxmlcArgs;

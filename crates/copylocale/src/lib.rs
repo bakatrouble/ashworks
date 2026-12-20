@@ -17,7 +17,7 @@ pub mod paths;
 
 use crate::copy::CopyFail;
 use crate::paths::{exists, java_join, list_names, normalize};
-use flex_cli_kit::{Env, ExitCode, Invocation};
+use ash_cli_kit::{Env, ExitCode, Invocation};
 
 /// The in-process `Compc.compc` runner the copy phase hands
 /// each compiled bundle SWC to. The legacy binary wires it
@@ -106,7 +106,7 @@ pub fn run(inv: &mut Invocation<'_>, compile: CompcRunner<'_>) -> ExitCode {
 /// equivalent. The Java tool NPEs when neither is present
 /// (`new File(null)`, `CopyLocale.java:132`).
 fn application_home(env: &Env) -> Option<String> {
-    if let Some(v) = flex_config::system_property("application.home") {
+    if let Some(v) = ash_config::system_property("application.home") {
         return Some(v);
     }
     env.var("FLEX_HOME")

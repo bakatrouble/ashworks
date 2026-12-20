@@ -9,7 +9,7 @@
 //! it lives beside the definitions in `mxmlc`, not in the
 //! generic runtime).
 
-use flex_config::group::FlexConfigGroup;
+use ash_config::group::FlexConfigGroup;
 
 use super::mxmlc_args::MxmlcArgs;
 
@@ -40,7 +40,7 @@ pub fn merge_over(base: &mut MxmlcArgs, upper: &MxmlcArgs) {
 
 /// The `flexlib` resolved software-wide: CLI over env
 /// (`$FLEX_HOME/frameworks`) over TOML over `"."`. The CLI/env arms mirror
-/// `flex_config::compat::resolve_flexlib` (the launcher passes
+/// `ash_config::compat::resolve_flexlib` (the launcher passes
 /// `+flexlib=$FLEX_HOME/frameworks`, so a raw `FLEX_HOME` gains the
 /// `frameworks` segment while an explicit `--flexlib`/TOML value names
 /// the frameworks directory itself).
@@ -49,7 +49,7 @@ pub fn resolved_flexlib(cli: Option<&str>, toml: Option<&str>, env_home: Option<
     if cli.is_some() || env_home.is_some() {
         // Single owner for the CLI/env arms (env beats TOML, so the
         // TOML value is consulted only when both are absent).
-        return flex_config::compat::resolve_flexlib(cli, env_home);
+        return ash_config::compat::resolve_flexlib(cli, env_home);
     }
     toml.map_or_else(|| ".".to_string(), ToString::to_string)
 }

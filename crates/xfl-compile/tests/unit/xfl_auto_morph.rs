@@ -5,7 +5,7 @@
 //! anchors hand-derived from that rule; retained gates gate.
 
 use super::xfl::{frame_with, layer_with, shape_element, solid, symbol_with, timeline_with};
-use flex_xfl::{EdgeSegment, FillStyleEntry, ShapeEdge, ShapeInterior};
+use ash_xfl::{EdgeSegment, FillStyleEntry, ShapeEdge, ShapeInterior};
 
 type Pt = (f64, f64);
 
@@ -41,7 +41,7 @@ fn interior(edges: Vec<ShapeEdge>) -> ShapeInterior {
     }
 }
 
-fn auto_morpher(start: ShapeInterior, end: ShapeInterior) -> flex_xfl::SymbolItem {
+fn auto_morpher(start: ShapeInterior, end: ShapeInterior) -> ash_xfl::SymbolItem {
     let mut start_frame = frame_with(vec![shape_element(start)], 0, Some("shape"));
     start_frame.duration = 4;
     let end_frame = frame_with(vec![shape_element(end)], 4, None);
@@ -49,13 +49,13 @@ fn auto_morpher(start: ShapeInterior, end: ShapeInterior) -> flex_xfl::SymbolIte
         "AutoMorpher",
         timeline_with(vec![layer_with(
             "Art",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![start_frame, end_frame],
         )]),
     )
 }
 
-fn shape_bounds(lowerer: &flex_xfl_compile::Lowerer<'_>) -> Vec<swf::Rectangle<swf::Twips>> {
+fn shape_bounds(lowerer: &ash_xfl_compile::Lowerer<'_>) -> Vec<swf::Rectangle<swf::Twips>> {
     lowerer
         .defs()
         .iter()
@@ -97,8 +97,8 @@ fn anchors_of(shape: &swf::Shape) -> Vec<(i32, i32)> {
     points
 }
 
-fn mid_anchors(symbols: &[flex_xfl::SymbolItem]) -> (Vec<(i32, i32)>, swf::Rectangle<swf::Twips>) {
-    let mut lowerer = flex_xfl_compile::Lowerer::new(symbols);
+fn mid_anchors(symbols: &[ash_xfl::SymbolItem]) -> (Vec<(i32, i32)>, swf::Rectangle<swf::Twips>) {
+    let mut lowerer = ash_xfl_compile::Lowerer::new(symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let bounds = shape_bounds(&lowerer);
     let shapes: Vec<&swf::Shape> = lowerer
@@ -295,7 +295,7 @@ fn unhinted_automatic_retained_gates() {
     // Singular shape matrix on a differing-structure pair gates
     // (invertible differing matrices morph; see xfl_matrix_morph).
     let mut moved = split_end(square("#FF0000"));
-    moved.matrix = Some(flex_xfl::Matrix2d {
+    moved.matrix = Some(ash_xfl::Matrix2d {
         a: 0.0,
         b: 0.0,
         c: 0.0,
@@ -311,7 +311,7 @@ fn unhinted_automatic_retained_gates() {
     // Differing-structure groups morph (// Part B; see xfl_hint_group tests) — not a retained gate.
     for symbol in [moved, undecodable] {
         let symbols = vec![symbol];
-        let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+        let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
         assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
     }
 }

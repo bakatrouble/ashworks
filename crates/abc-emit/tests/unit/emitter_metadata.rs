@@ -3,9 +3,9 @@
 //! source order, dedup, Flex `Embed` stripping, debug go-to entries.
 
 use super::emitter_helpers::emit_src;
-use abc_core::structured::{Abc, Trait, decode_abc};
-use abc_emit::{Emitter, emit_program};
-use asc_parser::parser::parse;
+use ash_abc_core::structured::{Abc, Trait, decode_abc};
+use ash_abc_emit::{Emitter, emit_program};
+use ash_asc_parser::parser::parse;
 
 fn decoded(src: &str) -> (Vec<u8>, Abc) {
     let (bytes, _stats) = emit_src(src);
@@ -23,7 +23,8 @@ pub(super) fn pool_str(abc: &Abc, idx: u32) -> String {
 fn trait_name_str(abc: &Abc, t: &Trait) -> String {
     match abc.pool.multinames.get(t.name as usize) {
         Some(
-            abc_core::Multiname::QName { name, .. } | abc_core::Multiname::QNameA { name, .. },
+            ash_abc_core::Multiname::QName { name, .. }
+            | ash_abc_core::Multiname::QNameA { name, .. },
         ) => pool_str(abc, *name),
         other => panic!("trait name mn must be a QName, got {other:?}"),
     }
@@ -311,7 +312,7 @@ fn go_to_pos_zero_for_ast_generated_units() {
     em.set_go_to_pos_zero(true);
     em.emit_program(&prog).expect("fixture must emit");
     let abc = decode_abc(&em.finish()).expect("decode");
-    let go: Vec<&abc_core::structured::Metadata> = abc
+    let go: Vec<&ash_abc_core::structured::Metadata> = abc
         .metadata
         .iter()
         .filter(|m| {

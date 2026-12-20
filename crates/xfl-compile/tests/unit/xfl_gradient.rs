@@ -3,8 +3,8 @@
 //! px->twips, ratio/alpha bytes, version rule).
 
 use super::xfl::{rect_interior, solid};
-use flex_xfl::{FillKind, GradientEntry, Matrix2d};
-use flex_xfl_compile::lower_shape;
+use ash_xfl::{FillKind, GradientEntry, Matrix2d};
+use ash_xfl_compile::lower_shape;
 
 fn entry(color: &str, ratio: f64, alpha: Option<f64>) -> GradientEntry {
     GradientEntry {
@@ -15,7 +15,7 @@ fn entry(color: &str, ratio: f64, alpha: Option<f64>) -> GradientEntry {
     }
 }
 
-fn plain_interior(fill: FillKind) -> flex_xfl::ShapeInterior {
+fn plain_interior(fill: FillKind) -> ash_xfl::ShapeInterior {
     let mut interior = rect_interior();
     interior.matrix = None;
     interior.strokes.clear();
@@ -63,7 +63,7 @@ fn linear_gradient_matches_paired_record() {
         ),
         (0xB7, 0xBA, 0xBC)
     );
-    assert!(flex_xfl_compile::shape_payload(&shape).is_some());
+    assert!(ash_xfl_compile::shape_payload(&shape).is_some());
 }
 
 #[test]

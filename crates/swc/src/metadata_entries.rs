@@ -60,7 +60,7 @@ pub fn class_effect_triggers_from_library_swf(swf_bytes: &[u8]) -> Vec<EffectTri
 }
 
 pub(crate) fn class_effect_triggers_from_catalog(
-    catalog: &abc_core::catalog::ClassCatalog,
+    catalog: &ash_abc_core::catalog::ClassCatalog,
 ) -> Vec<EffectTriggerEntry> {
     let mut out = Vec::new();
     for (class, name, items) in catalog.script_metadata() {
@@ -82,7 +82,7 @@ pub fn class_inheriting_styles_from_library_swf(swf_bytes: &[u8]) -> Vec<(String
 }
 
 pub(crate) fn class_inheriting_styles_from_catalog(
-    catalog: &abc_core::catalog::ClassCatalog,
+    catalog: &ash_abc_core::catalog::ClassCatalog,
 ) -> Vec<(String, String)> {
     let mut out = Vec::new();
     for (class, name, items) in catalog.script_metadata() {
@@ -126,7 +126,7 @@ pub fn class_styles_from_library_swf(swf_bytes: &[u8]) -> Vec<(String, String, b
 }
 
 pub(crate) fn class_styles_from_catalog(
-    catalog: &abc_core::catalog::ClassCatalog,
+    catalog: &ash_abc_core::catalog::ClassCatalog,
 ) -> Vec<(String, String, bool)> {
     let mut out = Vec::new();
     for (class, name, items) in catalog.script_metadata() {

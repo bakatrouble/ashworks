@@ -8,7 +8,7 @@
 
 use super::RewriteError;
 use crate::ast::MethodDef;
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum MemberKey {
@@ -83,7 +83,7 @@ pub(crate) fn rename_binding(
         let mut member_found = false;
         for binding in &mut var.bindings {
             if binding.name == *from {
-                binding.name = flex_ids::Symbol::intern(to);
+                binding.name = ash_ids::Symbol::intern(to);
                 member_found = true;
                 found = true;
             } else if binding.name == *to {
@@ -163,7 +163,7 @@ pub(super) fn hide_attrs(attrs: &mut A::Attrs) {
             )
         });
     } else {
-        attrs.replace_word("public", flex_ids::Symbol::intern("private"));
+        attrs.replace_word("public", ash_ids::Symbol::intern("private"));
     }
 }
 
@@ -225,7 +225,7 @@ fn rename_function(
             continue;
         };
         if matches_kind(func) && func.name.as_deref() == Some(from) {
-            func.name = Some(flex_ids::Symbol::intern(to));
+            func.name = Some(ash_ids::Symbol::intern(to));
             hide_attrs(&mut func.attrs);
             return Ok(());
         }
@@ -272,7 +272,7 @@ pub(crate) fn set_initializer(
     init_src: &str,
 ) -> Result<(), RewriteError> {
     let wrapper = format!("package __Rewrite {{ class __C {{ var __t:* = {init_src}; }} }}");
-    let parsed = asc_parser::parser::parse(&wrapper)
+    let parsed = ash_asc_parser::parser::parse(&wrapper)
         .map_err(|e| RewriteError(format!("bad initializer {init_src}: {e}")))?;
     let init = parsed
         .packages

@@ -2,30 +2,30 @@
 //! warning shapes) for the `CssAdapter` parse1 pass.
 
 use super::embed;
-use flex_css::{CheckLevel, CssDiag};
-use flex_resolve::{CompilationUnit, Source};
+use ash_css::{CheckLevel, CssDiag};
+use ash_resolve::{CompilationUnit, Source};
 
 /// Warn for namespace-qualified type selectors the framework does not
 /// define (`StyleModule.convertTypeSelector`): `Cannot resolve namespace
 /// qualified type`. The check is name-based over the seeded symbol table
 /// (an approximation of the manifest lookup).
 pub(super) fn check_qualified_types(
-    sheet: &flex_css::StyleSheet,
+    sheet: &ash_css::StyleSheet,
     source: &Source,
     text: &str,
-    symbols: &flex_resolve::SymbolTable,
+    symbols: &ash_resolve::SymbolTable,
     unit: &mut CompilationUnit,
 ) {
     let path = embed::display_path(source);
     let default_ns = sheet.namespaces.iter().find(|n| n.prefix.is_none());
-    let mut rules: Vec<&flex_css::StyleRule> = Vec::new();
+    let mut rules: Vec<&ash_css::StyleRule> = Vec::new();
     for rule in &sheet.rules {
         match rule {
-            flex_css::Rule::Style(style) => rules.push(style),
-            flex_css::Rule::Media(media) => rules.extend(media.rules.iter()),
-            flex_css::Rule::FontFace(_)
-            | flex_css::Rule::Import(_)
-            | flex_css::Rule::IgnoredAtRule { .. } => {}
+            ash_css::Rule::Style(style) => rules.push(style),
+            ash_css::Rule::Media(media) => rules.extend(media.rules.iter()),
+            ash_css::Rule::FontFace(_)
+            | ash_css::Rule::Import(_)
+            | ash_css::Rule::IgnoredAtRule { .. } => {}
         }
     }
     for rule in rules {
@@ -68,9 +68,9 @@ pub(super) fn check_qualified_types(
 }
 
 /// Whether any defined class has this simple name.
-fn class_defined(symbols: &flex_resolve::SymbolTable, name: &str) -> bool {
+fn class_defined(symbols: &ash_resolve::SymbolTable, name: &str) -> bool {
     symbols
         .definitions()
         .keys()
-        .any(|def| def.local() == flex_ids::Symbol::intern(name))
+        .any(|def| def.local() == ash_ids::Symbol::intern(name))
 }

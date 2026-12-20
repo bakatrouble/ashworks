@@ -124,7 +124,7 @@ struct CorpusStats {
     decimal_pools: usize,
     mn_kind_hist: std::collections::HashMap<u8, usize>,
     ns_kind_hist: std::collections::HashMap<u8, usize>,
-    totals: abc_core::SectionCounts,
+    totals: ash_abc_core::SectionCounts,
     total_abc_bytes: usize,
     first_failures: Vec<String>,
     unreadable: usize,
@@ -161,7 +161,7 @@ fn analyze_payloads(payloads: &[Payload]) -> CorpusStats {
     let mut stats = CorpusStats::default();
     for p in payloads {
         stats.total_abc_bytes += p.data.len();
-        match abc_core::UnifiedAbc::round_trip(&p.data) {
+        match ash_abc_core::UnifiedAbc::round_trip(&p.data) {
             Ok(file) => {
                 stats.ok += 1;
                 *stats.minor_hist.entry(file.minor).or_insert(0usize) += 1;

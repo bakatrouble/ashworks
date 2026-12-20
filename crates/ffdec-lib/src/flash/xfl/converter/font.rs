@@ -8,7 +8,7 @@
 //! mapping (AWT) is skipped; the raw font
 //! family name is emitted.
 
-use flex_xfl::FontItem;
+use ash_xfl::FontItem;
 
 use super::context::Converter;
 use super::text::{DEFAULT_FONT_NAME, font_info, glyph_to_char};

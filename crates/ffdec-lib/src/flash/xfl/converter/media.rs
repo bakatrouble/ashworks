@@ -15,7 +15,7 @@
 //! (`AbcIndexing.isInstanceOf`, indexing)
 //! is not consulted for bitmaps.
 
-use flex_xfl::{MediaItem, MediaKind, RawAttrs};
+use ash_xfl::{MediaItem, MediaKind, RawAttrs};
 
 use crate::flash::tags::resolved_tag::ResolvedTag;
 use crate::flash::types::fill_style::FillStyle;
@@ -235,7 +235,7 @@ pub fn sound_usage_attrs(
     converter: &mut Converter<'_>,
     sound_id: i32,
     info: &SoundInfo,
-) -> (RawAttrs, Vec<flex_xfl::SoundEnvelopePoint>) {
+) -> (RawAttrs, Vec<ash_xfl::SoundEnvelopePoint>) {
     let mut attrs = RawAttrs::new();
     let export_format = converter
         .swf
@@ -289,7 +289,7 @@ pub fn sound_usage_attrs(
             envelope.push(point(record.pos44, record.left_level, record.right_level));
         }
     } else {
-        envelope.push(flex_xfl::SoundEnvelopePoint {
+        envelope.push(ash_xfl::SoundEnvelopePoint {
             mark44: None,
             level0: Some(32768.0),
             level1: Some(32768.0),
@@ -303,8 +303,8 @@ pub fn sound_usage_attrs(
     clippy::cast_precision_loss,
     reason = "Java long mark44 widened to double for the XFL model"
 )]
-fn point(pos44: i64, level0: i32, level1: i32) -> flex_xfl::SoundEnvelopePoint {
-    flex_xfl::SoundEnvelopePoint {
+fn point(pos44: i64, level0: i32, level1: i32) -> ash_xfl::SoundEnvelopePoint {
+    ash_xfl::SoundEnvelopePoint {
         mark44: Some(pos44 as f64),
         level0: Some(f64::from(level0)),
         level1: Some(f64::from(level1)),

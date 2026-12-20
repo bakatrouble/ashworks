@@ -8,7 +8,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use flex_swc::{
+use ash_swc::{
     SwcArchive, class_metadata_all_from_library_swf, class_metadata_all_from_swc,
     class_metadata_map_from_library_swf, class_metadata_presence_from_library_swf,
 };
@@ -37,7 +37,7 @@ fn bundled_metadata_matches_individual_readers_over_reference_libs() {
     let mut saw_mixin = false;
     for swc in &swcs {
         let archive = SwcArchive::open(swc).expect("open swc");
-        let Some(bytes) = archive.library_bytes(flex_swc::LIBRARY_SWF) else {
+        let Some(bytes) = archive.library_bytes(ash_swc::LIBRARY_SWF) else {
             continue;
         };
         let bundled = class_metadata_all_from_library_swf(bytes);
@@ -86,7 +86,7 @@ fn bundled_metadata_matches_individual_readers_over_reference_libs() {
         let via_path = class_metadata_all_from_swc(Path::new(&framework)).expect("path open");
         let archive = SwcArchive::open(&framework).expect("open framework");
         let bytes = archive
-            .library_bytes(flex_swc::LIBRARY_SWF)
+            .library_bytes(ash_swc::LIBRARY_SWF)
             .expect("library.swf");
         let via_bytes = class_metadata_all_from_library_swf(bytes);
         assert_eq!(via_path.mixins, via_bytes.mixins);

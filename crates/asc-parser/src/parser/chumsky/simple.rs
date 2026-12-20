@@ -113,7 +113,7 @@ pub(crate) fn use_stmt<'a>(ctx: &Ctx) -> BP<'a, Stmt> {
         .map(|(segments, _last_dot, start)| {
             let joined: Vec<&str> = segments.iter().map(|s| s.as_str()).collect();
             Stmt::new(StmtKind::UseNamespace {
-                name: flex_ids::Symbol::intern(&joined.join(".")),
+                name: ash_ids::Symbol::intern(&joined.join(".")),
                 span: start,
             })
         });
@@ -304,7 +304,7 @@ pub(crate) fn expr_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>)
                 let body = inp.parse(stmt_b.clone())?;
                 return Ok((
                     Stmt::new(StmtKind::Labeled {
-                        label: flex_ids::Symbol::empty(),
+                        label: ash_ids::Symbol::empty(),
                         body: Box::new(body),
                     }),
                     None,

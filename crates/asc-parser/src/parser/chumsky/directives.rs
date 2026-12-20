@@ -117,11 +117,11 @@ pub(crate) fn default_xml_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt
                 inp,
                 SpikeError::expecting(SimpleSpan::from(idx..idx), "identifier"),
             );
-            skip_to_match(inp, &TokenKind::Ident(flex_ids::Symbol::empty())).map_or_else(
-                flex_ids::Symbol::empty,
+            skip_to_match(inp, &TokenKind::Ident(ash_ids::Symbol::empty())).map_or_else(
+                ash_ids::Symbol::empty,
                 |tok| match tok.kind {
                     TokenKind::Ident(s) => s,
-                    _ => flex_ids::Symbol::empty(),
+                    _ => ash_ids::Symbol::empty(),
                 },
             )
         };
@@ -148,9 +148,9 @@ pub(crate) fn default_xml_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt
         } else {
             // The failed operand's diagnostic is already in the
             // error stream (`via_parser`); skip and complete.
-            let _ = skip_to_match(inp, &TokenKind::Ident(flex_ids::Symbol::empty()));
+            let _ = skip_to_match(inp, &TokenKind::Ident(ash_ids::Symbol::empty()));
             let span = super::tokens::peek_span(inp);
-            Expr::new(ExprKind::Ident(flex_ids::Symbol::empty()), span)
+            Expr::new(ExprKind::Ident(ash_ids::Symbol::empty()), span)
         };
         inp.parse(term.clone())?;
         Ok(Stmt::new(StmtKind::DefaultXmlNamespace(value)))

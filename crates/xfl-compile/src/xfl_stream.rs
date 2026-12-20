@@ -29,7 +29,7 @@ use crate::xfl_sound::{guide_layer_has_sound, mark44_to_sample};
 use crate::xfl_sprite::Lowerer;
 use crate::xfl_stream_loop::{StreamLoops, bake_envelope, parse_stream_loops};
 use crate::xfl_stream_mp3::{EncodedEnvelope, Mp3Prep, encode_envelope_mp3, prep_mp3};
-use flex_xfl::{Frame, Layer, SoundEnvelopePoint};
+use ash_xfl::{Frame, Layer, SoundEnvelopePoint};
 use std::collections::HashMap;
 
 struct StreamSpan {

@@ -4,7 +4,7 @@
 //! graphic symbols; split from `library` for
 //! the layout limit).
 
-use flex_xfl::{Layer, RawAttrs};
+use ash_xfl::{Layer, RawAttrs};
 
 use super::timeline::KEY_MODE_SHAPE_LAYERS;
 
@@ -15,9 +15,9 @@ pub(super) fn graphic_symbol_timeline(
     converter: &mut Converter<'_>,
     character_id: i32,
     tag: &ResolvedTag,
-) -> flex_xfl::Timeline {
+) -> ash_xfl::Timeline {
     let Some((records, fills, strokes)) = super::shape::shape_parts(tag) else {
-        return flex_xfl::Timeline {
+        return ash_xfl::Timeline {
             name: None,
             layers: Vec::new(),
             raw_attrs: RawAttrs::new(),
@@ -43,9 +43,9 @@ pub(super) fn graphic_symbol_timeline(
         let _ = &mut element;
         layers.push(Layer {
             name: Some(format!("Layer {}", i + 1)),
-            layer_type: flex_xfl::LayerType::Normal,
+            layer_type: ash_xfl::LayerType::Normal,
             parent_layer_index: None,
-            frames: vec![flex_xfl::Frame {
+            frames: vec![ash_xfl::Frame {
                 index: 0,
                 duration: 1,
                 tween_type: None,
@@ -66,7 +66,7 @@ pub(super) fn graphic_symbol_timeline(
             raw_attrs: RawAttrs::new(),
         });
     }
-    flex_xfl::Timeline {
+    ash_xfl::Timeline {
         name: Some(converter.symbol_name_full(character_id, "Symbol", false)),
         layers,
         raw_attrs: RawAttrs::from([("currentFrame".to_string(), "0".to_string())]),

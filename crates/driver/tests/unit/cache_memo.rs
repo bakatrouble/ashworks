@@ -3,9 +3,9 @@
 //! drop deterministically (asserted); no stale hits after
 //! within-compile source changes (include edits).
 
-use flex_as3::adapters::{AscAdapter, MxmlAdapter};
-use flex_driver::{Driver, I18nAdapter, NullBenchmark};
-use flex_resolve::{
+use ash_as3::adapters::{AscAdapter, MxmlAdapter};
+use ash_driver::{Driver, I18nAdapter, NullBenchmark};
+use ash_resolve::{
     CompilationUnit, CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime,
 };
 

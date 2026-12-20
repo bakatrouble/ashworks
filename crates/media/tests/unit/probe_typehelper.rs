@@ -16,7 +16,7 @@
 //! attribute → alpha multiplier, `fxg_emit`), and the v1 bitmap
 //! `repeat` default (`fxg_probe`).
 
-use flex_media::fxg::fxg_to_swf_with_images;
+use ash_media::fxg::fxg_to_swf_with_images;
 
 const NS: &str = "http://ns.adobe.com/fxg/2008";
 const ENTRIES: &str =

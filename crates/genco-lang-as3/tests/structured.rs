@@ -1,6 +1,6 @@
 use genco::quote;
-use genco_as3::Tokens;
-use genco_as3::{
+use genco_lang_as3::Tokens;
+use genco_lang_as3::{
     ArrayItem, AttributeItem, BinaryItem, BreakItem, Case, Catch, ClassItem, ComputedAttributeItem,
     ConditionalItem, ContinueItem, DefaultXmlNamespaceItem, DescendantsItem, DoWhileItem,
     ExpressionStatementItem, FilterItem, ForInItem, ForItem, FunctionItem, IfItem, IfStatementItem,
@@ -11,9 +11,9 @@ use genco_as3::{
 };
 
 fn parses(source: &str) {
-    asc_parser::parser::parse(source)
+    ash_asc_parser::parser::parse(source)
         .unwrap_or_else(|error| panic!("handwritten parser: {error:?}\n{source}"));
-    asc_parser::parser::parse(source)
+    ash_asc_parser::parser::parse(source)
         .unwrap_or_else(|error| panic!("default parser: {error:?}\n{source}"));
 }
 
@@ -159,7 +159,7 @@ fn metadata_and_constructor_expressions() {
         construction.to_string().unwrap(),
         "new Widget(\"hello\", 42)"
     );
-    let value = genco_as3::VariableItem::tokens(
+    let value = genco_lang_as3::VariableItem::tokens(
         "public",
         false,
         "item",
@@ -177,7 +177,7 @@ fn metadata_and_constructor_expressions() {
 
 #[test]
 fn metadata_arguments_and_finally_without_catch() {
-    let value = genco_as3::VariableItem::tokens("public", false, "item", Some("String"), None);
+    let value = genco_lang_as3::VariableItem::tokens("public", false, "item", Some("String"), None);
     let annotated = MetadataItem::tokens("Event", &[quote!(name = "change")], &value);
     let class = ClassItem::tokens("public", "Example", None, &[], &annotated);
     let source = PackageItem::tokens("demo", &[], &class)
@@ -210,8 +210,13 @@ fn namespaces_vectors_and_e4x_access() {
     let ns = NamespaceItem::tokens("public", "custom", Some(&quote!("urn:custom")));
     let use_ns = UseNamespaceItem::tokens("custom");
     let vector = VectorItem::tokens("String", &[quote!("a"), quote!("b")]);
-    let value =
-        genco_as3::VariableItem::tokens("", false, "items", Some("Vector.<String>"), Some(&vector));
+    let value = genco_lang_as3::VariableItem::tokens(
+        "",
+        false,
+        "items",
+        Some("Vector.<String>"),
+        Some(&vector),
+    );
     let descendants = DescendantsItem::tokens(&quote!(xml), "@id");
     let filter = FilterItem::tokens(&quote!(xml), &quote!(price > 1));
     let qualified = QualifiedItem::tokens("custom", "item");
@@ -264,7 +269,7 @@ fn e4x_literals_embedded_expressions_and_selectors() {
     let attr = AttributeItem::tokens("id");
     let computed = ComputedAttributeItem::tokens(&quote!(key));
     let body = SequenceItem::tokens(&[
-        genco_as3::VariableItem::tokens("", false, "item", Some("XML"), Some(&xml)),
+        genco_lang_as3::VariableItem::tokens("", false, "item", Some("XML"), Some(&xml)),
         ExpressionStatementItem::tokens(&attr),
         ExpressionStatementItem::tokens(&computed),
     ]);
@@ -286,11 +291,11 @@ fn include_quotes_paths() {
 
 #[test]
 fn getter_and_setter_accessors_render_without_function_keyword() {
-    let opts = genco_as3::FormatOptions {
+    let opts = genco_lang_as3::FormatOptions {
         indent_package_contents: false,
         open_brace_new_line: true,
         insert_space_after_type_colon: false,
-        ..genco_as3::FormatOptions::default()
+        ..genco_lang_as3::FormatOptions::default()
     };
     let getter = FunctionItem::getter_tokens(
         "public",
@@ -332,11 +337,11 @@ fn getter_and_setter_accessors_render_without_function_keyword() {
 
 #[test]
 fn unterminated_imports_render_without_semicolon() {
-    let opts = genco_as3::FormatOptions {
+    let opts = genco_lang_as3::FormatOptions {
         indent_package_contents: false,
         open_brace_new_line: true,
         insert_space_after_type_colon: false,
-        ..genco_as3::FormatOptions::default()
+        ..genco_lang_as3::FormatOptions::default()
     };
     let directives = [
         ImportDirectiveItem::new_unterminated("flash.events.Event"),
@@ -364,11 +369,11 @@ fn unterminated_imports_render_without_semicolon() {
 
 #[test]
 fn braceless_if_statement_preserves_guard_shape() {
-    let opts = genco_as3::FormatOptions {
+    let opts = genco_lang_as3::FormatOptions {
         indent_package_contents: false,
         open_brace_new_line: true,
         insert_space_after_type_colon: false,
-        ..genco_as3::FormatOptions::default()
+        ..genco_lang_as3::FormatOptions::default()
     };
     let guard = IfStatementItem::tokens(
         &quote!(!mainClass),

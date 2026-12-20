@@ -50,7 +50,7 @@ pub(crate) fn package_parser<'a>(ctx: &Ctx, stmt_b: BP<'a, Stmt>) -> BP<'a, Pack
         dotted_name(ctx)
             .map(|(segments, _dot, _span)| {
                 let joined: Vec<&str> = segments.iter().map(|s| s.as_str()).collect();
-                Some(flex_ids::Symbol::intern(&joined.join(".")))
+                Some(ash_ids::Symbol::intern(&joined.join(".")))
             })
             .boxed(),
     ];
@@ -123,7 +123,7 @@ pub(crate) fn unit_parser<'a>(ctx: &Ctx, stmt_b: BP<'a, Stmt>) -> BP<'a, Program
 /// Dispatch result before attribute filling.
 enum Dispatched {
     Config(Stmt),
-    Normal(Vec<flex_ids::Symbol>, Stmt),
+    Normal(Vec<ash_ids::Symbol>, Stmt),
 }
 
 /// Parsed attribute prefix plus the dispatched item and its start index.

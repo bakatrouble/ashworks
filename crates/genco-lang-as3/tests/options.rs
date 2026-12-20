@@ -1,6 +1,6 @@
 use genco::quote;
-use genco_as3::Tokens;
-use genco_as3::{
+use genco_lang_as3::Tokens;
+use genco_lang_as3::{
     BinaryItem, BlockItem, CallItem, Case, ClassItem, ForItem, FormatOptions, FunctionItem, IfItem,
     PackageItem, ReturnItem, Semicolons, SwitchItem, TryItem,
 };
@@ -110,7 +110,7 @@ fn anonymous_function_comment_and_semicolon_options_apply() {
     .expect("format");
     assert_eq!(spaced, "function () {}");
 
-    let comment = genco_as3::CommentItem::tokens("note");
+    let comment = genco_lang_as3::CommentItem::tokens("note");
     let source = FormatOptions {
         insert_space_line_comment: false,
         ..FormatOptions::default()
@@ -130,7 +130,7 @@ fn anonymous_function_comment_and_semicolon_options_apply() {
 
 #[test]
 fn package_and_switch_indentation_options_apply() {
-    let variable = genco_as3::VariableItem::tokens("", false, "value", None, None);
+    let variable = genco_lang_as3::VariableItem::tokens("", false, "value", None, None);
     let class = ClassItem::tokens("public", "Example", None, &[], &variable);
     let source = FormatOptions {
         indent_package_contents: false,
@@ -188,11 +188,12 @@ fn formatting_constructors_are_available_from_crate_root() {
 
 #[test]
 fn space_after_type_colon_option_applies_to_annotations() {
-    let declaration = genco_as3::VariableItem::tokens("", false, "value", Some("String"), None);
+    let declaration =
+        genco_lang_as3::VariableItem::tokens("", false, "value", Some("String"), None);
     let method = FunctionItem::tokens(
         "public",
         "run",
-        &[genco_as3::Parameter {
+        &[genco_lang_as3::Parameter {
             name: "count",
             ty: Some("int"),
             default: Some("1"),
@@ -200,7 +201,7 @@ fn space_after_type_colon_option_applies_to_annotations() {
         Some("void"),
         &TryItem::tokens(
             &Tokens::new(),
-            &[genco_as3::Catch {
+            &[genco_lang_as3::Catch {
                 name: "error",
                 ty: "Error",
                 body: &Tokens::new(),

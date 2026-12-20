@@ -1,7 +1,7 @@
-//! Unit tests for `flex_media::image` (public API only).
+//! Unit tests for `ash_media::image` (public API only).
+use ash_media::image::*;
+use ash_swf::roundtrip::{RoundTripOptions, encode, roundtrip_bytes, test_header};
 use flate2::read::ZlibDecoder;
-use flex_media::image::*;
-use flex_swf::roundtrip::{RoundTripOptions, encode, roundtrip_bytes, test_header};
 use image::ImageEncoder;
 use std::io::Read as _;
 use swf::{BitmapFormat, Compression, DefineBitsLossless, Tag};

@@ -1,5 +1,5 @@
 //! `flex doc` parity: modern invocations
-//! against direct `flex_asdoc::generate` runs with hand-built
+//! against direct `ash_asdoc::generate` runs with hand-built
 //! typed configs on twin fixtures; exit codes, streams
 //! (paths masked) and output trees must match. Outcome
 //! rendering in the legacy helper mirrors the legacy
@@ -10,7 +10,7 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use flex_asdoc::args::AsdocArgs;
+use ash_asdoc::args::AsdocArgs;
 
 use super::{exit_n, run_flex, scratch};
 
@@ -30,32 +30,32 @@ fn fixture(tag: &str) -> (PathBuf, PathBuf) {
 /// Legacy rendering of one `generate` outcome (the adapter's
 /// shapes, restated as the oracle).
 fn render_legacy(
-    outcome: &flex_asdoc::Outcome,
+    outcome: &ash_asdoc::Outcome,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
     match outcome {
-        flex_asdoc::Outcome::Success => ExitCode::SUCCESS,
-        flex_asdoc::Outcome::ConfigError(line) => {
+        ash_asdoc::Outcome::Success => ExitCode::SUCCESS,
+        ash_asdoc::Outcome::ConfigError(line) => {
             let _ = write!(stdout, "{START_MESSAGE}");
             let _ = writeln!(stderr, "{line}");
             let _ = write!(stderr, "{HELP_SUFFIX}");
             ExitCode::from(1)
         }
-        flex_asdoc::Outcome::LoadError(message) => {
+        ash_asdoc::Outcome::LoadError(message) => {
             let _ = writeln!(stderr, "Error: {message}");
             let _ = writeln!(stderr);
             ExitCode::from(1)
         }
-        flex_asdoc::Outcome::CompileError(line) => {
+        ash_asdoc::Outcome::CompileError(line) => {
             let _ = writeln!(stderr, "{line}");
             let _ = writeln!(stderr);
             ExitCode::from(1)
         }
-        flex_asdoc::Outcome::Aborted(count) => {
+        ash_asdoc::Outcome::Aborted(count) => {
             ExitCode::from(u8::try_from(*count).unwrap_or(u8::MAX))
         }
-        flex_asdoc::Outcome::OutputError { error, warnings } => {
+        ash_asdoc::Outcome::OutputError { error, warnings } => {
             let _ = writeln!(stderr, "Error: {error}");
             for warning in warnings {
                 let _ = writeln!(stderr, "Warning: {warning}");
@@ -69,7 +69,7 @@ fn render_legacy(
 fn run_legacy(config: &AsdocArgs) -> (ExitCode, String, String) {
     let mut out = String::new();
     let mut err = String::new();
-    let outcome = flex_asdoc::generate(config, &[], &mut out, &mut err);
+    let outcome = ash_asdoc::generate(config, &[], &mut out, &mut err);
     let code = render_legacy(&outcome, &mut out, &mut err);
     (code, out, err)
 }
@@ -296,5 +296,5 @@ fn doc_help_and_translate() {
     ] {
         assert!(out.contains(flag), "help missing {flag}: {out}");
     }
-    assert!(flex_cli::flex::translate(&["doc".to_string()]).is_err());
+    assert!(ashworks::flex::translate(&["doc".to_string()]).is_err());
 }

@@ -11,9 +11,9 @@ fn synth_package(
     mode: &str,
 ) -> (
     std::path::PathBuf,
-    flex_xfl::XflPackage,
-    flex_xfl::DomDocument,
-    Vec<flex_xfl::SymbolItem>,
+    ash_xfl::XflPackage,
+    ash_xfl::DomDocument,
+    Vec<ash_xfl::SymbolItem>,
 ) {
     let dir = std::env::temp_dir()
         .join(format!(
@@ -42,7 +42,7 @@ fn synth_package(
     );
     std::fs::write(dir.join("DOMDocument.xml"), doc_xml).unwrap();
     std::fs::write(dir.join("LIBRARY/Inner.xml"), inner_xml).unwrap();
-    let package = flex_xfl::XflPackage::open(&dir).unwrap();
+    let package = ash_xfl::XflPackage::open(&dir).unwrap();
     let doc = package.parse_document().unwrap();
     let symbols = package.resolve_symbols(&doc).unwrap();
     (dir, package, doc, symbols)
@@ -74,7 +74,7 @@ fn package_blend_modes_emit_placeobject3_bytes() {
             Some(mode),
             "{mode} parsed"
         );
-        let tags = flex_xfl_compile::lower_document_with_package(&doc, &symbols, &package)
+        let tags = ash_xfl_compile::lower_document_with_package(&doc, &symbols, &package)
             .unwrap_or_else(|| panic!("{mode} lowers"));
         let places = blended_places(&tags);
         assert_eq!(places.len(), 1, "{mode}");
@@ -117,9 +117,9 @@ fn package_bitmap_blend_emits_placeobject3() {
  </DOMDocument>"#;
     std::fs::write(dir.join("DOMDocument.xml"), doc_xml).unwrap();
     std::fs::write(dir.join("pic.png"), PNG_2X2).unwrap();
-    let package = flex_xfl::XflPackage::open(&dir).unwrap();
+    let package = ash_xfl::XflPackage::open(&dir).unwrap();
     let doc = package.parse_document().unwrap();
-    let tags = flex_xfl_compile::lower_document_with_package(&doc, &[], &package)
+    let tags = ash_xfl_compile::lower_document_with_package(&doc, &[], &package)
         .expect("bitmap blend lowers");
     let places = blended_places(&tags);
     assert_eq!(places.len(), 1);
@@ -134,7 +134,7 @@ fn package_blend_without_swf_byte_gates() {
     // PixelBender-only FXG 2.0 mode: no PlaceObject3 byte.
     let (dir, package, doc, symbols) = synth_package("colordodge");
     assert!(
-        flex_xfl_compile::lower_document_with_package(&doc, &symbols, &package).is_none(),
+        ash_xfl_compile::lower_document_with_package(&doc, &symbols, &package).is_none(),
         "colordodge gates the document"
     );
     let _ = std::fs::remove_dir_all(&dir);

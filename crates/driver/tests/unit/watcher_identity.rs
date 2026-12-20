@@ -9,14 +9,14 @@
 //!   keeps its rank next to the host (control: identity unchanged
 //!   for name+kind units).
 
-use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
-use flex_driver::{Driver, NullBenchmark, SwcAdapter};
-use flex_prelink::prelink::DependencyPreLink;
-use flex_resolve::{
+use ash_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use ash_driver::{Driver, NullBenchmark, SwcAdapter};
+use ash_prelink::prelink::DependencyPreLink;
+use ash_resolve::{
     CompileConfig, GeneratedKind, Source, SourcePath, SubCompiler, SwcLibpath, SymbolTable, mime,
 };
 
-fn compile(roots: Vec<Source>, pre_link: &mut DependencyPreLink) -> flex_driver::LinkInput {
+fn compile(roots: Vec<Source>, pre_link: &mut DependencyPreLink) -> ash_driver::LinkInput {
     let leaked: &'static (AscAdapter, MxmlAdapter, CssAdapter, SwcAdapter) = Box::leak(Box::new((
         AscAdapter::new(),
         MxmlAdapter::new(),

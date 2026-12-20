@@ -239,9 +239,9 @@ fn external_implements_and_bases() -> Option<&'static (StringVecMap, StringVecMa
         let mut bases: StringVecMap = HashMap::new();
         let mut any = false;
         for path in external_swc_candidates() {
-            if let Ok((impls, base_map)) = flex_swc::implements_and_bases_from_swc(&path) {
-                flex_swc::merge_implements_maps(&mut implements, impls);
-                flex_swc::merge_interface_base_maps(&mut bases, base_map);
+            if let Ok((impls, base_map)) = ash_swc::implements_and_bases_from_swc(&path) {
+                ash_swc::merge_implements_maps(&mut implements, impls);
+                ash_swc::merge_interface_base_maps(&mut bases, base_map);
                 any = true;
             }
         }
@@ -256,8 +256,8 @@ fn external_superclass_map() -> Option<&'static HashMap<String, String>> {
         let mut merged: HashMap<String, String> = HashMap::new();
         let mut any = false;
         for path in external_swc_candidates() {
-            if let Ok(map) = flex_swc::superclass_map_from_swc(&path) {
-                flex_swc::merge_superclass_maps(&mut merged, map);
+            if let Ok(map) = ash_swc::superclass_map_from_swc(&path) {
+                ash_swc::merge_superclass_maps(&mut merged, map);
                 any = true;
             }
         }
@@ -272,8 +272,8 @@ fn external_skin_part_map() -> Option<&'static SkinPartMap> {
         let mut merged: SkinPartMap = HashMap::new();
         let mut any = false;
         for path in external_swc_candidates() {
-            if let Ok(map) = flex_swc::skin_part_map_from_swc(&path) {
-                flex_swc::merge_skin_part_maps(&mut merged, map);
+            if let Ok(map) = ash_swc::skin_part_map_from_swc(&path) {
+                ash_swc::merge_skin_part_maps(&mut merged, map);
                 any = true;
             }
         }

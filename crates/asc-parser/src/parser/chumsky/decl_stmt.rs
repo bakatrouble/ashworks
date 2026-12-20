@@ -176,9 +176,9 @@ pub(crate) fn interface_stmt<'a>(
             let mut combined = attrs;
             combined.extend_words(quals);
             if head.getter {
-                combined.push_word(flex_ids::Symbol::intern("get"));
+                combined.push_word(ash_ids::Symbol::intern("get"));
             } else if head.setter {
-                combined.push_word(flex_ids::Symbol::intern("set"));
+                combined.push_word(ash_ids::Symbol::intern("set"));
             }
             InterfaceMember::Method {
                 attrs: combined,

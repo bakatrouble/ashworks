@@ -2,7 +2,7 @@
 //! visit walk (phase-out of the former Java map/set bucket-order
 //! emulation); prerequisites still visit first.
 
-use flex_compiler::compc::order::{UnitDefs, set_order, visit_order};
+use ash_compiler::compc::order::{UnitDefs, set_order, visit_order};
 
 fn unit(def: &str) -> UnitDefs {
     UnitDefs {

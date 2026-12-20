@@ -5,8 +5,8 @@
 //! body methods, code bytes, traits, optionals).
 
 use super::merge_support as sup;
-use abc_core::constant_pool::{C_INTEGER, Multiname};
-use abc_core::{MergeError, MergeOptions, UnifiedAbc, merge_abcs};
+use ash_abc_core::constant_pool::{C_INTEGER, Multiname};
+use ash_abc_core::{MergeError, MergeOptions, UnifiedAbc, merge_abcs};
 use swf::avm2::types::{DefaultValue, Index};
 
 #[test]
@@ -22,7 +22,7 @@ fn empty_inputs_error() {
 fn hermetic_file(own: &str) -> Vec<u8> {
     let pool = sup::pool(
         &["shared", own],
-        &[(abc_core::constant_pool::C_PACKAGE_NS, 1)],
+        &[(ash_abc_core::constant_pool::C_PACKAGE_NS, 1)],
         &[],
         vec![
             Multiname::QName { ns: 1, name: 1 },
@@ -314,7 +314,7 @@ fn optional_defaults_and_slot_values_remap() {
 /// collapsing them makes merged ABCs 2 bytes short per occurrence).
 #[test]
 fn private_namespaces_survive_per_occurrence() {
-    use abc_core::constant_pool::{C_PACKAGE_NS, C_PRIVATE_NS};
+    use ash_abc_core::constant_pool::{C_PACKAGE_NS, C_PRIVATE_NS};
     let pool = sup::pool(
         &["a"],
         &[(C_PRIVATE_NS, 0), (C_PRIVATE_NS, 0), (C_PACKAGE_NS, 1)],
@@ -365,7 +365,7 @@ fn private_namespaces_survive_per_occurrence() {
 /// keeps the stored element order.
 #[test]
 fn nsset_elements_preinterned_in_source_index_order() {
-    use abc_core::constant_pool::C_PACKAGE_NS;
+    use ash_abc_core::constant_pool::C_PACKAGE_NS;
     let pool = sup::pool(
         &["a", "b", "c"],
         &[(C_PACKAGE_NS, 1), (C_PACKAGE_NS, 2), (C_PACKAGE_NS, 3)],

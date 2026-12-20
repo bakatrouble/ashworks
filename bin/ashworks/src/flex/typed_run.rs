@@ -15,7 +15,7 @@ use super::diag_render::{ModernDiag, emit_stderr, write_simple_error};
 /// results carry placeholder paths and write nothing. A failed
 /// write reports in the pipeline's `cannot write` shape, exit 2.
 fn materialize_artifacts(
-    result: &flex_compiler::CompileResult,
+    result: &ash_compiler::CompileResult,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
     diag: ModernDiag,
@@ -49,12 +49,12 @@ fn materialize_artifacts(
 /// Run application groups through the typed compile API,
 /// re-emitting captured text verbatim with the numeric exit code.
 pub(crate) fn run_typed_app(
-    groups: flex_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs,
+    groups: ash_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
     diag: ModernDiag,
 ) -> ExitCode {
-    match flex_compiler::compile_typed(&flex_compiler::CompileRequest::application(groups)) {
+    match ash_compiler::compile_typed(&ash_compiler::CompileRequest::application(groups)) {
         Ok(result) => materialize_artifacts(&result, stdout, stderr, diag),
         Err(diagnostics) => {
             let _ = write!(stdout, "{}", diagnostics.stdout());
@@ -67,12 +67,12 @@ pub(crate) fn run_typed_app(
 /// Run library groups through the typed compile API (see
 /// [`run_typed_app`]).
 pub(crate) fn run_typed_lib(
-    args: flex_compiler::compc::args::CompcArgs,
+    args: ash_compiler::compc::args::CompcArgs,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
     diag: ModernDiag,
 ) -> ExitCode {
-    match flex_compiler::compile_typed(&flex_compiler::CompileRequest::library(args)) {
+    match ash_compiler::compile_typed(&ash_compiler::CompileRequest::library(args)) {
         Ok(result) => materialize_artifacts(&result, stdout, stderr, diag),
         Err(diagnostics) => {
             let _ = write!(stdout, "{}", diagnostics.stdout());
@@ -98,9 +98,9 @@ pub(crate) fn run_facade_app(
 ) -> ExitCode {
     let mut captured_stdout = String::new();
     let mut captured_stderr = String::new();
-    let code = flex_compiler::mxmlc::cli::run(argv, &mut captured_stdout, &mut captured_stderr);
+    let code = ash_compiler::mxmlc::cli::run(argv, &mut captured_stdout, &mut captured_stderr);
     let _ = write!(stdout, "{captured_stdout}");
-    let records = flex_compiler::parse_text_diagnostics(&captured_stderr);
+    let records = ash_compiler::parse_text_diagnostics(&captured_stderr);
     emit_stderr(&records, &captured_stderr, diag, stderr);
     code
 }

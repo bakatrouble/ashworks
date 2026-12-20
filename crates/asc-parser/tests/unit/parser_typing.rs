@@ -1,11 +1,11 @@
 //! Parser qualified-name / type / span tests (was `parser.rs` unit tests, part 3).
 
-use asc_parser::ast::{
+use ash_asc_parser::ast::{
     BinOp, Expr, ExprKind, InterfaceMember, Selector, SelectorKind, Stmt, StmtKind, UnOp, XmlPart,
 };
 // Handwritten-parser oracle: this case pins a reference E4X diagnostic
 // cascade not yet ported to the Chumsky default.
-use asc_parser::parser::parse;
+use ash_asc_parser::parser::parse;
 /// `n`th function-body binding's initializer.
 fn var_init(body: &[Stmt], n: usize) -> &Expr {
     let StmtKind::Var(decl) = &body[n].kind else {
@@ -103,7 +103,7 @@ fn type_expressions_parse() {
         f.sig.params[1]
             .ty
             .as_ref()
-            .is_some_and(asc_parser::ast::TypeRef::is_star)
+            .is_some_and(ash_asc_parser::ast::TypeRef::is_star)
     );
     let body = f.body.as_ref().unwrap();
     let StmtKind::Var(ok) = &body[0].kind else {

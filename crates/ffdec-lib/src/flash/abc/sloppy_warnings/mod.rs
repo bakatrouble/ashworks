@@ -19,7 +19,7 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use abc_core::structured::Abc;
+use ash_abc_core::structured::Abc;
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 
@@ -120,7 +120,7 @@ pub fn scan_abcs(abcs: &[Rc<Abc>]) -> Vec<SloppyWarning> {
 pub fn scan_abc_blocks(blocks: &[Vec<u8>]) -> Vec<SloppyWarning> {
     let mut out = Vec::new();
     for (index, block) in blocks.iter().enumerate() {
-        if let Ok(abc) = abc_core::structured::decode_abc(block) {
+        if let Ok(abc) = ash_abc_core::structured::decode_abc(block) {
             out.extend(scan_abc(&abc, index));
         }
     }

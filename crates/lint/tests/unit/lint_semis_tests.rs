@@ -10,7 +10,7 @@
 //! exact count (Adobe-generated semicolon-less style —
 //! grammar-true findings, dispositioned in the doc).
 
-use flex_lint::{Diagnostic, LintOptions, RuleId, lint_source};
+use ash_lint::{Diagnostic, LintOptions, RuleId, lint_source};
 
 fn lint_semis(src: &str) -> Vec<Diagnostic> {
     lint_source(src, &LintOptions::only(&[RuleId::MissingSemicolon])).unwrap()

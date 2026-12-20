@@ -83,7 +83,7 @@ pub fn skin_options(flags: &SkinFlags) -> GenOptions {
 /// line, and blank separator lines render as single-space lines.
 #[must_use]
 pub fn generate_skin(flags: &SkinFlags) -> String {
-    use genco_as3::{ClassItem, MetadataItem, PackageItem, Tokens};
+    use genco_lang_as3::{ClassItem, MetadataItem, PackageItem, Tokens};
 
     let mut members = Tokens::new();
     member_line(&mut members, ctor_tokens(flags));
@@ -128,31 +128,31 @@ pub fn generate_skin(flags: &SkinFlags) -> String {
         .unwrap_or_default()
 }
 
-fn skin_format_options() -> genco_as3::FormatOptions {
-    genco_as3::FormatOptions {
+fn skin_format_options() -> genco_lang_as3::FormatOptions {
+    genco_lang_as3::FormatOptions {
         insert_spaces: true,
         tab_size: 4,
         open_brace_new_line: true,
         indent_package_contents: false,
         insert_space_after_type_colon: false,
-        ..genco_as3::FormatOptions::default()
+        ..genco_lang_as3::FormatOptions::default()
     }
 }
 
-fn blank_line(tokens: &mut genco_as3::Tokens) {
+fn blank_line(tokens: &mut genco_lang_as3::Tokens) {
     tokens.push();
     tokens.append(" ");
 }
 
-fn member_line(tokens: &mut genco_as3::Tokens, item: genco_as3::Tokens) {
+fn member_line(tokens: &mut genco_lang_as3::Tokens, item: genco_lang_as3::Tokens) {
     tokens.push();
     tokens.append(item);
 }
 
-fn params<'a>(pairs: &[(&'a str, &'a str)]) -> Vec<genco_as3::Parameter<'a>> {
+fn params<'a>(pairs: &[(&'a str, &'a str)]) -> Vec<genco_lang_as3::Parameter<'a>> {
     pairs
         .iter()
-        .map(|(name, ty)| genco_as3::Parameter {
+        .map(|(name, ty)| genco_lang_as3::Parameter {
             name,
             ty: Some(ty),
             default: None,
@@ -161,9 +161,9 @@ fn params<'a>(pairs: &[(&'a str, &'a str)]) -> Vec<genco_as3::Parameter<'a>> {
 }
 
 /// Constructor (`needsName` try/catch, measured-size cache).
-fn ctor_tokens(flags: &SkinFlags) -> genco_as3::Tokens {
+fn ctor_tokens(flags: &SkinFlags) -> genco_lang_as3::Tokens {
     use genco::quote;
-    use genco_as3::{FunctionItem, Tokens, TryItem};
+    use genco_lang_as3::{FunctionItem, Tokens, TryItem};
 
     let mut body = Tokens::new();
     body.append(quote!(super();));
@@ -174,7 +174,7 @@ fn ctor_tokens(flags: &SkinFlags) -> genco_as3::Tokens {
         body.push();
         body.append(TryItem::tokens(
             &quote!(name = NameUtil.createUniqueName(this);),
-            &[genco_as3::Catch {
+            &[genco_lang_as3::Catch {
                 ty: "Error",
                 name: "e",
                 body: &catch_body,
@@ -200,12 +200,12 @@ fn ctor_tokens(flags: &SkinFlags) -> genco_as3::Tokens {
 }
 
 /// `borderMetrics` getter (`needsIBorder` + `needsBorderMetrics`).
-fn border_member() -> genco_as3::Tokens {
+fn border_member() -> genco_lang_as3::Tokens {
     use genco::quote;
-    use genco_as3::{FunctionItem, Tokens};
+    use genco_lang_as3::{FunctionItem, Tokens};
 
     let else_body: Tokens = quote!(return new EdgeMetrics(scale9Grid.left, scale9Grid.top, Math.ceil(measuredWidth - scale9Grid.right), Math.ceil(measuredHeight - scale9Grid.bottom)););
-    let if_item = genco_as3::IfItem::tokens(
+    let if_item = genco_lang_as3::IfItem::tokens(
         &quote!(scale9Grid == null),
         &quote!(return EdgeMetrics.EMPTY;),
         Some(&else_body),
@@ -221,9 +221,9 @@ fn border_member() -> genco_as3::Tokens {
 
 /// `IFlexDisplayObject` block: measured accessors (height first),
 /// `move`, `setActualSize` — appended in emission order.
-fn display_members(flags: &SkinFlags, members: &mut genco_as3::Tokens) {
+fn display_members(flags: &SkinFlags, members: &mut genco_lang_as3::Tokens) {
     use genco::quote;
-    use genco_as3::{FunctionItem, SequenceItem, VariableItem};
+    use genco_lang_as3::{FunctionItem, SequenceItem, VariableItem};
 
     if flags.needs_measured_height {
         member_line(
@@ -276,9 +276,12 @@ fn display_members(flags: &SkinFlags, members: &mut genco_as3::Tokens) {
         blank_line(members);
     }
     if flags.needs_set_actual_size {
-        let width_if =
-            genco_as3::IfItem::tokens(&quote!(width != newWidth), &quote!(width = newWidth;), None);
-        let height_if = genco_as3::IfItem::tokens(
+        let width_if = genco_lang_as3::IfItem::tokens(
+            &quote!(width != newWidth),
+            &quote!(width = newWidth;),
+            None,
+        );
+        let height_if = genco_lang_as3::IfItem::tokens(
             &quote!(height != newHeight),
             &quote!(height = newHeight;),
             None,
@@ -299,8 +302,8 @@ fn display_members(flags: &SkinFlags, members: &mut genco_as3::Tokens) {
 }
 
 /// `toString` override (`needsToString`).
-fn to_string_member() -> genco_as3::Tokens {
-    genco_as3::FunctionItem::tokens(
+fn to_string_member() -> genco_lang_as3::Tokens {
+    genco_lang_as3::FunctionItem::tokens(
         "override public",
         "toString",
         &[],

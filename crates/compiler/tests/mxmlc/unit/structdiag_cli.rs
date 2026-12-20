@@ -1,7 +1,7 @@
 //! Structured diagnostics (`--diagnostics-format`/`-output`): count
 //! parity with text mode on multi-error fixtures, exit codes unchanged
 //! in every format, and text mode byte-identical to the default. All
-//! compiles go through the public [`flex_compiler::mxmlc::cli::run`] entry point.
+//! compiles go through the public [`ash_compiler::mxmlc::cli::run`] entry point.
 
 use std::path::{Path, PathBuf};
 

@@ -5,12 +5,10 @@
 //! `getImports`) mapped onto the Rust `Bindable`/`Managed` first
 //! passes (`GenerativeClassInfo.java:60-250,380-430`).
 
-use flex_as3::ast::{
-    ClassDef, GetterDef, Member, Metadata, Program, SetterDef, VarDef, Visibility,
-};
-use flex_as3::binding::{BindableInfo, first_pass as bindable_first_pass};
-use flex_as3::managed::{ManagedMode, first_pass as managed_first_pass};
-use flex_as3::passes::Level;
+use ash_as3::ast::{ClassDef, GetterDef, Member, Metadata, Program, SetterDef, VarDef, Visibility};
+use ash_as3::binding::{BindableInfo, first_pass as bindable_first_pass};
+use ash_as3::managed::{ManagedMode, first_pass as managed_first_pass};
+use ash_as3::passes::Level;
 
 fn var(name: &str, ty: &str, is_static: bool) -> VarDef {
     VarDef {

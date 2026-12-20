@@ -2,7 +2,7 @@
 //! compc front end's covered flag set, defined once here on
 //! `#[derive(FlexConfig)]` and flattened into
 //! [`super::args::LibraryArgs`] beside the shared
-//! `flex_config::defs` groups. The set mirrors `compc`'s own
+//! `ash_config::defs` groups. The set mirrors `compc`'s own
 //! covered variables (`crates/compiler/src/compc/config_args`):
 //! include roots, library/source paths, directory/size-report/
 //! compute-digest output controls, and the compc toggles. Flags
@@ -16,7 +16,7 @@
 //! [`super::translate`]. Doc comments carry no trailing period
 //! (the `config_args` precedent).
 
-use flex_config_derive::FlexConfig;
+use ash_config_derive::FlexConfig;
 
 /// `ashworks library` invocation remainder (`--load-config`).
 #[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]

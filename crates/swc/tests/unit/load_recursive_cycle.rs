@@ -5,7 +5,7 @@
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-use flex_swc::SwcCache;
+use ash_swc::SwcCache;
 
 use super::support::fixture_swc;
 

@@ -1,5 +1,5 @@
 use genco::{quote, tokens::quoted};
-use genco_as2::{
+use genco_lang_as2::{
     As2, AssignmentItem, BinaryItem, BreakItem, CallItem, Case, Catch, ClassItem, DeleteItem,
     DoWhileItem, ExpressionStatementItem, ForInItem, ForItem, FunctionItem, IfFrameLoadedItem,
     IfItem, IncludeItem, InitClipItem, InterfaceItem, IntrinsicClassItem, NewItem, NullItem,
@@ -12,7 +12,7 @@ use genco_as2::{
     reason = "test helper shared by #[test] functions; clippy's test allowance does not see through it"
 )]
 fn parse_ok(source: &str) {
-    asc_parser::parser::parse(source).expect("generated AS2 subset parses as AS3");
+    ash_asc_parser::parser::parse(source).expect("generated AS2 subset parses as AS3");
 }
 
 #[test]
@@ -126,7 +126,7 @@ fn statements_and_typed_signatures_parse() {
     let source = body.to_file_string().expect("format");
     assert!(source.contains("var total: Number = 0;"));
     assert!(source.contains("function bump(amount: Number): Void {"));
-    asc_parser::parser::parse_script_body(&source).expect("script body parses");
+    ash_asc_parser::parser::parse_script_body(&source).expect("script body parses");
 }
 
 #[test]
@@ -179,7 +179,7 @@ fn control_flow_statements_parse() {
     assert!(source.contains("var maybe = undefined;"));
     assert!(source.contains("var empty = null;"));
     assert!(source.contains("delete (obj).k;"));
-    asc_parser::parser::parse_script_body(&source).expect("script body parses");
+    ash_asc_parser::parser::parse_script_body(&source).expect("script body parses");
 }
 
 #[test]
@@ -228,7 +228,7 @@ fn quoted_strings_escape_like_as3() {
     let rendered = literal.to_string().expect("format");
     assert!(rendered.contains("π 😀"));
     let source = format!("var value = {rendered};");
-    let tokens = asc_parser::lexer::tokenize(&source).expect("lex");
+    let tokens = ash_asc_parser::lexer::tokenize(&source).expect("lex");
     let value = tokens
         .iter()
         .find_map(|token| token.string_text(&source).map(std::borrow::Cow::into_owned));

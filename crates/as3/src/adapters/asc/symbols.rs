@@ -1,7 +1,7 @@
 //! ASC adapter symbol helpers (split from `asc` for the line cap).
 
 use super::super::dotted;
-use flex_resolve::{CompilationUnit, MultiName};
+use ash_resolve::{CompilationUnit, MultiName};
 
 pub(super) fn pkg_name_opt(package: &str) -> Option<&str> {
     if package.is_empty() {
@@ -13,7 +13,7 @@ pub(super) fn pkg_name_opt(package: &str) -> Option<&str> {
 
 /// Record top-level definitions from one statement. Dependencies are NOT
 /// collected here — they come from per-use resolution
-/// ([`flex_resolve::resolve::asc_dependency_qnames`]), so unused imports and bare base names never
+/// ([`ash_resolve::resolve::asc_dependency_qnames`]), so unused imports and bare base names never
 /// become link roots.
 ///
 /// Namespaces join the class/interface entries: `use namespace nsA`
@@ -27,10 +27,10 @@ pub(super) fn pkg_name_opt(package: &str) -> Option<&str> {
 /// top-level definitions of the unit.
 pub(super) fn collect_stmt_def(
     package: Option<&str>,
-    stmt: &asc_parser::ast::Stmt,
+    stmt: &ash_asc_parser::ast::Stmt,
     unit: &mut CompilationUnit,
 ) {
-    use asc_parser::ast::StmtKind;
+    use ash_asc_parser::ast::StmtKind;
     let mut names: Vec<String> = Vec::new();
     match &stmt.kind {
         StmtKind::Class(class) => names.push(class.name.to_string()),
@@ -53,7 +53,7 @@ pub(super) fn collect_stmt_def(
             Some(pkg) => dotted(pkg, &name),
             None => name,
         };
-        unit.defs.add_top_level(flex_ids::QName::parse_any(&qname));
+        unit.defs.add_top_level(ash_ids::QName::parse_any(&qname));
     }
 }
 
@@ -62,13 +62,13 @@ pub(super) fn collect_stmt_def(
 /// (`InheritanceEvaluator` input), analyze1 namespaces, analyze2
 /// types + namespaces (Java sites in `driver/resolve.rs` module docs).
 /// The driver's resolve phases promote them; history-skip/dedup live
-/// in [`flex_resolve::UnitResolveState`].
+/// in [`ash_resolve::UnitResolveState`].
 pub(super) fn harvest_multi_names(
-    resolver: &asc_semantics::semantics::Resolver,
+    resolver: &ash_asc_semantics::semantics::Resolver,
     unit: &mut CompilationUnit,
-    kinds: &[asc_semantics::semantics::DepKind],
+    kinds: &[ash_asc_semantics::semantics::DepKind],
 ) {
-    use asc_semantics::semantics::DepKind;
+    use ash_asc_semantics::semantics::DepKind;
     for use_ in resolver.multi_name_uses() {
         if !kinds.contains(&use_.kind) {
             continue;
@@ -76,9 +76,9 @@ pub(super) fn harvest_multi_names(
         let name = MultiName::new(
             use_.namespaces
                 .iter()
-                .map(|ns| flex_ids::Symbol::intern(ns))
+                .map(|ns| ash_ids::Symbol::intern(ns))
                 .collect(),
-            flex_ids::Symbol::intern(&use_.local),
+            ash_ids::Symbol::intern(&use_.local),
         );
         match use_.kind {
             DepKind::Inheritance => unit.resolve_state.add_inheritance(name),
@@ -99,8 +99,8 @@ pub(super) fn harvest_multi_names(
 /// demand — the same provisioning shape as the hermetic
 /// generated-unit tests.
 pub(crate) fn augmented_symbols(
-    symbols: &flex_resolve::SymbolTable,
-) -> Option<flex_resolve::SymbolTable> {
+    symbols: &ash_resolve::SymbolTable,
+) -> Option<ash_resolve::SymbolTable> {
     let mut augmented = symbols.clone();
     seed_factory_stubs(&mut augmented).then_some(augmented)
 }
@@ -111,7 +111,7 @@ pub(crate) fn augmented_symbols(
 /// `ISWFContext`) into `symbols`, only where absent (stub sources
 /// are written to a scratch dir for the member tables). Returns
 /// whether anything was seeded; full SWC catalogs are untouched.
-pub fn seed_factory_stubs(symbols: &mut flex_resolve::SymbolTable) -> bool {
+pub fn seed_factory_stubs(symbols: &mut ash_resolve::SymbolTable) -> bool {
     const STUBS: &str = "mx.events.EventDispatcher|EventDispatcher.as|package mx.events{public class EventDispatcher{public function addEventListener(t:String,l:Function,u:Boolean=false,p:int=0,w:Boolean=true):void{}}}\nmx.core.FlexModuleFactory|FlexModuleFactory.as|package mx.core{import mx.events.EventDispatcher;public class FlexModuleFactory extends EventDispatcher{public function create(...params):Object{return null;}public function get allowDomainsInNewRSLs():Boolean{return true;}public function get allowInsecureDomainsInNewRSLs():Boolean{return true;}}}\nmx.managers.SystemManager|SystemManager.as|package mx.managers{import mx.core.FlexModuleFactory;public class SystemManager extends FlexModuleFactory{}}\nflashx.textLayout.compose.ISWFContext|ISWFContext.as|package flashx.textLayout.compose{public interface ISWFContext{function callInContext(fn:Function,thisArg:Object,argArray:Array,returns:Boolean=true):*;}}";
     let mut needed: Vec<(&str, &str, &str)> = Vec::new();
     // (stable dir name below: the stub texts are constants, and

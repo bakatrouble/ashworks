@@ -11,6 +11,8 @@ use super::core::Resolver;
 use super::symbols::ScopeId;
 use crate::type_lattice::short_name;
 use crate::typed::{ClassCatalog, MemberDetail, NamespaceView, NsKind};
+use ash_asc_parser::ast::TypeRef;
+use ash_asc_parser::lexer::Span;
 use std::collections::HashSet;
 
 /// Enclosing-class context for namespace accessibility of a trait
@@ -83,8 +85,8 @@ pub(crate) struct TraitLookup {
 /// One class-chain link's traits and parents.
 pub(crate) struct TraitLink {
     pub(crate) details: Vec<MemberDetail>,
-    pub(crate) base: Option<asc_parser::ast::TypeRef>,
-    interfaces: Vec<asc_parser::ast::TypeRef>,
+    pub(crate) base: Option<TypeRef>,
+    interfaces: Vec<TypeRef>,
     is_dynamic: bool,
     short: String,
     pub(crate) qname: String,
@@ -309,11 +311,8 @@ impl Resolver {
             lookup.complete = false;
         }
         let mut stack: Vec<(TraitLink, bool)> = vec![(first, first_required)];
-        let mut seen: HashSet<String> = HashSet::from([asc_parser::ast::TypeRef::from_printed(
-            ty,
-            asc_parser::lexer::Span::default(),
-        )
-        .head()]);
+        let mut seen: HashSet<String> =
+            HashSet::from([TypeRef::from_printed(ty, Span::default()).head()]);
         let mut steps = 0;
         while let Some((link, required)) = stack.pop() {
             steps += 1;
@@ -324,7 +323,7 @@ impl Resolver {
             for detail in &link.details {
                 record_detail(&mut lookup, &link, detail, name, is_static, &access);
             }
-            let mut parents: Vec<(asc_parser::ast::TypeRef, bool)> = link
+            let mut parents: Vec<(TypeRef, bool)> = link
                 .interfaces
                 .iter()
                 .map(|iface| (iface.clone(), false))
@@ -381,15 +380,13 @@ impl Resolver {
         let view = self.catalog_view(head, scope, classes)?;
         Some(TraitLink {
             details: view.member_details,
-            base: view.base.map(|b| {
-                asc_parser::ast::TypeRef::from_printed(&b, asc_parser::lexer::Span::default())
-            }),
+            base: view
+                .base
+                .map(|b| TypeRef::from_printed(&b, Span::default())),
             interfaces: view
                 .interfaces
                 .iter()
-                .map(|b| {
-                    asc_parser::ast::TypeRef::from_printed(b, asc_parser::lexer::Span::default())
-                })
+                .map(|b| TypeRef::from_printed(b, Span::default()))
                 .collect(),
             is_dynamic: view.is_dynamic,
             short,

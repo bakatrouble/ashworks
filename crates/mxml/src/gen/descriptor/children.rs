@@ -40,8 +40,8 @@ impl Codegen<'_> {
         line: u32,
     ) -> Result<
         (
-            Vec<Vec<genco_as3::Tokens>>,
-            Option<(String, genco_as3::Tokens)>,
+            Vec<Vec<genco_lang_as3::Tokens>>,
+            Option<(String, genco_lang_as3::Tokens)>,
         ),
         GenError,
     > {
@@ -82,8 +82,8 @@ impl Codegen<'_> {
         // SyntaxAnalyzer.java:497-518).
         let flat = super::super::flatten(children);
         let promoted = super::promoted::promoted_siblings(self, &flat, halo_container);
-        let mut child_descs: Vec<Vec<genco_as3::Tokens>> = Vec::new();
-        let mut default_items: Vec<genco_as3::Tokens> = Vec::new();
+        let mut child_descs: Vec<Vec<genco_lang_as3::Tokens>> = Vec::new();
+        let mut default_items: Vec<genco_lang_as3::Tokens> = Vec::new();
         // Character-data runs, resolved after the walk (`text_runs`).
         let mut texts: Vec<String> = Vec::new();
         let mut array_def: Option<(String, usize)> = None;
@@ -344,7 +344,7 @@ impl Codegen<'_> {
                 // destructor (`:671-698`) nulls every declared id in
                 // the subtree right after the creator definition.
                 let rname = format!("{}_r", fname.strip_suffix("_c").unwrap_or(&fname));
-                let body: Vec<genco_as3::Tokens> =
+                let body: Vec<genco_lang_as3::Tokens> =
                     declared_ids.iter().map(|id| quote!($id = null;)).collect();
                 self.support.insert(
                     mark + 1,

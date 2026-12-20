@@ -23,7 +23,7 @@ fn to_owned(args: &[&str]) -> Vec<String> {
 }
 
 fn translate_ok(args: &[&str]) -> Vec<String> {
-    flex_cli::flex::translate(&to_owned(args)).expect("translate flex argv")
+    ashworks::flex::translate(&to_owned(args)).expect("translate flex argv")
 }
 
 #[test]
@@ -113,7 +113,7 @@ fn translate_defaults_rows_match_mxmlc_canonical() {
     ];
     // Empty bool value: clap rejects at the flex layer (the
     // bool parser, like the other toggles).
-    assert!(flex_cli::flex::translate(&to_owned(&["build", "--use-network="])).is_err());
+    assert!(ashworks::flex::translate(&to_owned(&["build", "--use-network="])).is_err());
     for (args, expected) in cases {
         assert_eq!(translate_ok(args).as_slice(), expected, "argv {args:?}");
     }
@@ -210,7 +210,7 @@ fn build_with_defaults_matches_mxmlc_and_link_report_bytes() {
     flex_args.push(src_arg.clone());
     let (flex_code, flex_out, flex_err) = run_flex(&flex_args);
     assert_eq!(exit_n(flex_code), 0, "flex stderr: {flex_err}");
-    let flex_swf = std::fs::read(&out).expect("flex wrote the SWF");
+    let ash_swf = std::fs::read(&out).expect("flex wrote the SWF");
     let flex_report = std::fs::read(&report).expect("flex wrote the link report");
     std::fs::remove_file(&out).expect("remove flex SWF");
     std::fs::remove_file(&report).expect("remove flex report");
@@ -232,7 +232,7 @@ fn build_with_defaults_matches_mxmlc_and_link_report_bytes() {
         "stdout parity modulo SWF byte-count (encoder length nondeterminism)"
     );
     assert_eq!(
-        masked_tag_dump(&flex_swf),
+        masked_tag_dump(&ash_swf),
         masked_tag_dump(&mx_swf),
         "masked SWF parity (modulo compilation_date/DebugId)"
     );

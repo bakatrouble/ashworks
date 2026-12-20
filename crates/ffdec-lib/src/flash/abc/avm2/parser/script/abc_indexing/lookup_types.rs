@@ -6,7 +6,7 @@
 
 use std::rc::Rc;
 
-use abc_core::structured::Abc;
+use ash_abc_core::structured::Abc;
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 
@@ -112,7 +112,7 @@ impl AbcIndexing {
         script_index: i32,
         multiname_index: i32,
     ) -> Option<crate::graph::dotted_chain::DottedChain> {
-        use abc_core::constant_pool::Multiname as PoolMultiname;
+        use ash_abc_core::constant_pool::Multiname as PoolMultiname;
 
         let pool = Avm2ConstantPool::new(abc.clone());
         let multiname = pool.get_multiname(multiname_index)?;
@@ -158,7 +158,7 @@ impl AbcIndexing {
 }
 
 fn qname_id_exists(abc: &Abc, name: &str, kind: i32, pkg: &str) -> bool {
-    use abc_core::constant_pool::Multiname as PoolMultiname;
+    use ash_abc_core::constant_pool::Multiname as PoolMultiname;
 
     let mut name_id = 0_u32;
     for (index, entry) in abc.pool.strings.iter().enumerate() {

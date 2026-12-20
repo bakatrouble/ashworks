@@ -1,6 +1,6 @@
 //! `ashworks.toml` end-to-end run tests: project-vs-flag equivalence,
 //! precedence, discovery and sequential multi-target execution through
-//! the public [`flex_compiler::mxmlc::cli::run`].
+//! the public [`ash_compiler::mxmlc::cli::run`].
 
 use std::path::{Path, PathBuf};
 

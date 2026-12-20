@@ -1,7 +1,7 @@
 //! Legacy `asc` adapter: the compiler
 //! pipeline — per-filespec compile, resolve, ABC/SWF/doc
 //! emission — lives in the `flex-asc` library crate behind
-//! `flex_asc::compile::compile_file`. This module is the
+//! `ash_asc::compile::compile_file`. This module is the
 //! historical binary's front end only: the single-pass argv
 //! grammar, the reference help text ([`help`]), the
 //! missing-value/empty-token crash traces, and exit-code
@@ -20,8 +20,8 @@
 
 pub mod help;
 
-use flex_asc::compile::Flow;
-use flex_asc::options::{
+use ash_asc::compile::Flow;
+use ash_asc::options::{
     Options, char_at, java_len, java_parse_int, java_trim, parse_config_var, substring_from,
 };
 
@@ -221,14 +221,14 @@ pub fn run(
 
         // Filespec token: compiles immediately with current options.
         let filename = java_trim(token).to_string();
-        let ext = flex_asc::filespec_ext(&filename);
+        let ext = ash_asc::filespec_ext(&filename);
         filespec_found = true;
         if do_help {
             let _ = write!(out, "{HELP_TEXT}");
             return std::process::ExitCode::from(1);
         }
         if !do_test {
-            match flex_asc::compile::compile_file(&filename, ext, &options, out, err) {
+            match ash_asc::compile::compile_file(&filename, ext, &options, out, err) {
                 Flow::Continue => {}
                 Flow::Stop(code) => {
                     return std::process::ExitCode::from(u8::try_from(code).unwrap_or(1));

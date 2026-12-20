@@ -16,15 +16,15 @@ use enrich::enrich_deps;
 /// Framework scripts: real `library.swf` entries with `[ResourceBundle]`
 /// edges per locale, or bare-def fallbacks when hermetic (no SWC context).
 pub(crate) fn build_framework_scripts(
-    framework: &[flex_linker::FrameworkScript],
-    ctx: Option<&flex_swc::SwcContext>,
+    framework: &[ash_linker::FrameworkScript],
+    ctx: Option<&ash_swc::SwcContext>,
     locales: &[String],
     externs: &HashSet<String>,
-) -> Vec<flex_linker::ReportScript> {
+) -> Vec<ash_linker::ReportScript> {
     // Extern-linkage scripts (RSL externs, player globals) never visit
     // the linker's traverse, so they never appear in the report —
     // only scripts with at least one linked (non-extern) def export.
-    let linked: Vec<&flex_linker::FrameworkScript> = framework
+    let linked: Vec<&ash_linker::FrameworkScript> = framework
         .iter()
         .filter(|script| {
             script
@@ -36,15 +36,15 @@ pub(crate) fn build_framework_scripts(
     let mut scripts = Vec::new();
     if let Some(ctx) = ctx {
         for script in linked {
-            let mut entry = flex_linker::framework_script_report(script, ctx);
+            let mut entry = ash_linker::framework_script_report(script, ctx);
             entry.optimized_size = super::report_externs::optimized_size(&script.abc);
             // `[ResourceBundle]` edges from the script's own ABC, per
             // locale (`AbcCompiler` re-analysis + `checkResourceBundles`).
-            for bundle in flex_linker::resource_bundle_names(&script.abc) {
+            for bundle in ash_linker::resource_bundle_names(&script.abc) {
                 for locale in locales {
                     entry
                         .deps
-                        .push(flex_linker::resource_bundle_id(locale, &bundle));
+                        .push(ash_linker::resource_bundle_id(locale, &bundle));
                 }
             }
             scripts.push(entry);
@@ -53,10 +53,10 @@ pub(crate) fn build_framework_scripts(
         // No SWC context (hermetic configs): fall back to bare defs with
         // the linked ABC size so the script inventory still round-trips.
         for script in linked {
-            scripts.push(flex_linker::unit_script_report(
+            scripts.push(ash_linker::unit_script_report(
                 &format!(
                     "{}({})",
-                    flex_linker::report_location_name(&script.swc_location),
+                    ash_linker::report_location_name(&script.swc_location),
                     script.defs.join(", ")
                 ),
                 0,
@@ -71,12 +71,12 @@ pub(crate) fn build_framework_scripts(
 
 /// Linked-definition set (both folds: driver defs are dotted, catalog
 /// defs colon-folded) for the inheritance pairing and dead-edge prune.
-pub(crate) fn collect_linked(scripts: &[flex_linker::ReportScript]) -> HashSet<String> {
+pub(crate) fn collect_linked(scripts: &[ash_linker::ReportScript]) -> HashSet<String> {
     let mut linked: HashSet<String> = HashSet::new();
     for script in scripts {
         for def in &script.defs {
             linked.insert(def.clone());
-            linked.insert(flex_linker::fold_qname(def));
+            linked.insert(ash_linker::fold_qname(def));
             linked.insert(def.replace(':', "."));
         }
     }
@@ -90,7 +90,7 @@ pub(super) struct Qualify<'a> {
     pair_candidates: &'a [String],
     linked: &'a HashSet<String>,
     is_extern: &'a dyn Fn(&str) -> bool,
-    ctx: Option<&'a flex_swc::SwcContext>,
+    ctx: Option<&'a ash_swc::SwcContext>,
 }
 
 /// Resolve one local script's `pre`/`deps` (ABC pairing, per-use
@@ -100,12 +100,12 @@ pub(super) struct Qualify<'a> {
     reason = "report resolution context threads through one call"
 )]
 pub(crate) fn resolve_local_script(
-    script: &mut flex_linker::ReportScript,
+    script: &mut ash_linker::ReportScript,
     abc: Option<&[u8]>,
-    dep_kinds: &[flex_ids::DepKinds],
+    dep_kinds: &[ash_ids::DepKinds],
     linked: &HashSet<String>,
     is_extern: &dyn Fn(&str) -> bool,
-    ctx: Option<&flex_swc::SwcContext>,
+    ctx: Option<&ash_swc::SwcContext>,
     debug: bool,
     as3: bool,
     chain_bases: &[String],
@@ -117,7 +117,7 @@ pub(crate) fn resolve_local_script(
     // suffixes survive folding for `resolve_bare_pair`).
     let pair_candidates: Vec<String> = driver_raw
         .iter()
-        .map(|id| flex_linker::fold_qname(id))
+        .map(|id| ash_linker::fold_qname(id))
         .collect();
     let qualify = Qualify {
         pair_candidates: &pair_candidates,
@@ -143,7 +143,7 @@ pub(crate) fn resolve_local_script(
     script.deps = deps
         .into_iter()
         .filter(|id| {
-            flex_linker::is_link_id(id) && flex_linker::is_reportable_dep(id, linked, is_extern)
+            ash_linker::is_link_id(id) && ash_linker::is_reportable_dep(id, linked, is_extern)
         })
         .collect();
 }
@@ -154,16 +154,16 @@ fn pair_pres(
     driver_raw: &[String],
     abc: Option<&[u8]>,
     qualify: &Qualify<'_>,
-    dep_kinds: &[flex_ids::DepKinds],
+    dep_kinds: &[ash_ids::DepKinds],
 ) -> (Vec<String>, Vec<String>) {
     let abc_pres: Vec<String> = abc.map_or_default(|abc| {
-        flex_linker::unit_inheritance(abc)
+        ash_linker::unit_inheritance(abc)
             .into_iter()
-            .map(|id| flex_linker::fold_qname(&id))
+            .map(|id| ash_linker::fold_qname(&id))
             .collect()
     });
     if abc_pres.is_empty() {
-        return flex_linker::split_inheritance(driver_raw, qualify.linked, qualify.is_extern);
+        return ash_linker::split_inheritance(driver_raw, qualify.linked, qualify.is_extern);
     }
     // ABC supers sometimes resolve package-less (bare source-level names:
     // the driver qualifies the same edge via imports, e.g. bare
@@ -177,7 +177,7 @@ fn pair_pres(
             if pre.contains(['.', ':']) {
                 return pre;
             }
-            flex_linker::resolve_bare_pair(
+            ash_linker::resolve_bare_pair(
                 &pre,
                 qualify.pair_candidates,
                 qualify.linked,
@@ -185,7 +185,7 @@ fn pair_pres(
             )
             .map(|(_, qualified)| qualified)
             .or_else(|| {
-                let qualified = flex_linker::qualify_bare_id(&pre, qualify.linked);
+                let qualified = ash_linker::qualify_bare_id(&pre, qualify.linked);
                 (qualified != pre).then_some(qualified)
             })
             .or_else(|| probe_package_qualification(&pre, qualify.ctx))
@@ -195,7 +195,7 @@ fn pair_pres(
     super::report_pres::promote_graph_pres(&mut pres, driver_raw, dep_kinds);
     let rest: Vec<String> = driver_raw
         .iter()
-        .map(|id| flex_linker::fold_qname(id))
+        .map(|id| ash_linker::fold_qname(id))
         .filter(|id| !pres.contains(id))
         .collect();
     (pres, rest)

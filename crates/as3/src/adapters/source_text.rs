@@ -8,7 +8,7 @@
 //! error here with the reference's follow-on cascade, because the sibling
 //! expansion leaves them in place and `parse_all` accepts the directive.
 
-use flex_resolve::Source;
+use ash_resolve::Source;
 
 /// Load ActionScript source with the reference's encoding handling: BOM
 /// sniffing (UTF-16LE/BE, UTF-8) with lossy fallback, so undecodable bytes
@@ -28,7 +28,7 @@ pub(crate) fn load_asc_text(source: &Source) -> Result<String, String> {
             return Err(format!("no text available for {}", source.name));
         }
     };
-    Ok(flex_resolve::source::decode_source_text(&bytes))
+    Ok(ash_resolve::source::decode_source_text(&bytes))
 }
 
 /// Missing `include "file"` diagnostics on the original text: one

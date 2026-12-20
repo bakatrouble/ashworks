@@ -1,21 +1,21 @@
 //! Extraction tests over the widget fixture (and inline sources for
 //! association edge cases).
 
-use flex_asdoc::extract_as::extract_source;
-use flex_asdoc::model::{Access, Document, MemberKind, TypeKind};
+use ash_asdoc::extract_as::extract_source;
+use ash_asdoc::model::{Access, Document, MemberKind, TypeKind};
 
 fn widget_document() -> Document {
     let path = crate::fixture("widget/com/example/Widget.as");
     let src = std::fs::read_to_string(&path).unwrap();
-    let program = asc_parser::parser::parse(&src).unwrap();
+    let program = ash_asc_parser::parser::parse(&src).unwrap();
     extract_source(&src, &path.display().to_string(), &program)
 }
 
-fn package<'a>(doc: &'a Document, name: &str) -> &'a flex_asdoc::model::PackageDef {
+fn package<'a>(doc: &'a Document, name: &str) -> &'a ash_asdoc::model::PackageDef {
     doc.packages.iter().find(|p| p.name == name).unwrap()
 }
 
-fn type_named<'a>(doc: &'a Document, name: &str) -> &'a flex_asdoc::model::TypeDef {
+fn type_named<'a>(doc: &'a Document, name: &str) -> &'a ash_asdoc::model::TypeDef {
     doc.packages
         .iter()
         .flat_map(|p| &p.types)
@@ -23,7 +23,7 @@ fn type_named<'a>(doc: &'a Document, name: &str) -> &'a flex_asdoc::model::TypeD
         .unwrap()
 }
 
-fn member<'a>(ty: &'a flex_asdoc::model::TypeDef, name: &str) -> &'a flex_asdoc::model::Member {
+fn member<'a>(ty: &'a ash_asdoc::model::TypeDef, name: &str) -> &'a ash_asdoc::model::Member {
     ty.members.iter().find(|m| m.name == name).unwrap()
 }
 
@@ -158,7 +158,7 @@ fn package_level_members_extract() {
 }
 
 fn extract_inline(src: &str) -> Document {
-    let program = asc_parser::parser::parse(src).unwrap();
+    let program = ash_asc_parser::parser::parse(src).unwrap();
     extract_source(src, "inline.as", &program)
 }
 

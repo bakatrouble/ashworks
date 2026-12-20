@@ -8,11 +8,11 @@
 //! conversions require exactly one (too-few span = callee, too-many
 //! span = first excess argument).
 
-use asc_parser::parser::parse;
-use asc_semantics::semantics::validate::check_sources;
-use asc_semantics::semantics::{Resolution, Resolver, Severity};
-use asc_semantics::typed::builtin_calls::builtin_kind;
-use asc_semantics::typed::{BUILTIN_CALLS, BuiltinKind, CallKind};
+use ash_asc_parser::parser::parse;
+use ash_asc_semantics::semantics::validate::check_sources;
+use ash_asc_semantics::semantics::{Resolution, Resolver, Severity};
+use ash_asc_semantics::typed::builtin_calls::builtin_kind;
+use ash_asc_semantics::typed::{BUILTIN_CALLS, BuiltinKind, CallKind};
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 

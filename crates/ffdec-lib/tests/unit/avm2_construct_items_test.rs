@@ -186,8 +186,8 @@ fn return_and_throw_items() {
 
 #[test]
 fn new_function_prints_params_and_body() {
-    use abc_core::constant_pool::ConstantPool;
-    use abc_core::structured::{Abc, Method, MethodBody};
+    use ash_abc_core::constant_pool::ConstantPool;
+    use ash_abc_core::structured::{Abc, Method, MethodBody};
     use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
     use ffdec_lib::graph::model::local_data::LocalData;
 

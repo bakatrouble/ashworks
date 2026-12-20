@@ -2,7 +2,7 @@
 //!
 //! `ashworks build` / `ashworks check` / `ashworks dump-config` parse with clap
 //! here and build pipeline config groups directly ([`groups`]),
-//! compiled through `flex_compiler::compile_typed`;
+//! compiled through `ash_compiler::compile_typed`;
 //! `ashworks library` likewise. Compilation, diagnostics and exit
 //! codes are produced by the pipeline itself — single-file truth,
 //! no second implementation. [`translate`] remains as the
@@ -147,7 +147,7 @@ fn generate_completions(shell: clap_complete::Shell, buf: &mut Vec<u8>) {
     clap_complete::generate(shell, &mut command, "ashworks", buf);
 }
 
-/// Production entry point (mirror of `flex_compiler::mxmlc::cli::run`): parse
+/// Production entry point (mirror of `ash_compiler::mxmlc::cli::run`): parse
 /// the modern surface, delegate to the shared pipeline — except
 /// `completions`, which is generated here and printed to stdout.
 /// The `debug` subcommand reads the process stdin.
@@ -190,7 +190,7 @@ fn legacy_forward(
     if !legacy::is_legacy_argv(subcommand, argv) {
         return None;
     }
-    let diag = diag_render::ModernDiag::passthrough(flex_cli_kit::color_enabled_for_stderr());
+    let diag = diag_render::ModernDiag::passthrough(ash_cli_kit::color_enabled_for_stderr());
     match subcommand.as_str() {
         "digest" => Some(tool_digest::run_legacy(argv, stdout, stderr, diag)),
         "font" | "fontswf" => Some(tool_font::run_legacy(argv, stdout, stderr, diag)),
@@ -212,7 +212,7 @@ fn run_inner(
         Ok(parsed) => parsed,
         Err(error) => return render_clap_error(&error, stdout, stderr),
     };
-    let diag = diag_render::command_diag(&parsed.command, flex_cli_kit::color_enabled_for_stderr());
+    let diag = diag_render::command_diag(&parsed.command, ash_cli_kit::color_enabled_for_stderr());
     if let Command::Completions(args) = &parsed.command {
         let mut buf: Vec<u8> = Vec::new();
         generate_completions(args.shell, &mut buf);

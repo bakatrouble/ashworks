@@ -10,8 +10,8 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use flex_format::{FormatOptions, Semicolons, format_mxml, format_source};
-use flex_lint::{LintOptions, lint_mxml_source, lint_source};
+use ash_format::{FormatOptions, Semicolons, format_mxml, format_source};
+use ash_lint::{LintOptions, lint_mxml_source, lint_source};
 
 #[test]
 fn format_options_defaults_pin() {
@@ -67,7 +67,7 @@ fn repo_root() -> PathBuf {
         .expect("repo root")
 }
 
-fn multiset(diags: Vec<flex_lint::Diagnostic>) -> BTreeMap<String, usize> {
+fn multiset(diags: Vec<ash_lint::Diagnostic>) -> BTreeMap<String, usize> {
     let mut counts: BTreeMap<String, usize> = BTreeMap::new();
     for d in diags {
         let key = d

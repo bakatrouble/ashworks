@@ -1,7 +1,7 @@
 //! Per-type member-return harvest: declared method/getter return
 //! base names and implemented-interface edges for every compiled
 //! library type (classes and interfaces). Since these
-//! project from the shared [`abc_core::catalog::ClassCatalog`].
+//! project from the shared [`ash_abc_core::catalog::ClassCatalog`].
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -70,13 +70,13 @@ pub enum LibraryMemberKind {
     Field,
 }
 
-fn to_library_member(m: &abc_core::catalog::CatalogLibraryMember) -> LibraryMember {
+fn to_library_member(m: &ash_abc_core::catalog::CatalogLibraryMember) -> LibraryMember {
     LibraryMember {
         kind: match m.kind {
-            abc_core::catalog::LibraryMemberKindFact::Method => LibraryMemberKind::Method,
-            abc_core::catalog::LibraryMemberKindFact::Getter => LibraryMemberKind::Getter,
-            abc_core::catalog::LibraryMemberKindFact::Setter => LibraryMemberKind::Setter,
-            abc_core::catalog::LibraryMemberKindFact::Field => LibraryMemberKind::Field,
+            ash_abc_core::catalog::LibraryMemberKindFact::Method => LibraryMemberKind::Method,
+            ash_abc_core::catalog::LibraryMemberKindFact::Getter => LibraryMemberKind::Getter,
+            ash_abc_core::catalog::LibraryMemberKindFact::Setter => LibraryMemberKind::Setter,
+            ash_abc_core::catalog::LibraryMemberKindFact::Field => LibraryMemberKind::Field,
         },
         return_type: m.return_type.clone(),
         namespace_uri: m.namespace_uri.clone(),
@@ -95,7 +95,7 @@ pub fn member_info_from_library_swf(swf_bytes: &[u8]) -> MemberInfoMap {
 }
 
 #[must_use]
-pub fn member_info_from_catalog(catalog: &abc_core::catalog::ClassCatalog) -> MemberInfoMap {
+pub fn member_info_from_catalog(catalog: &ash_abc_core::catalog::ClassCatalog) -> MemberInfoMap {
     let mut map: MemberInfoMap = HashMap::new();
     for class in catalog.classes() {
         let Some(dotted) = &class.qname_swc else {
@@ -123,7 +123,7 @@ pub fn member_data_from_library_swf(swf_bytes: &[u8]) -> (MemberReturns, Impleme
 
 #[must_use]
 pub fn member_data_from_catalog(
-    catalog: &abc_core::catalog::ClassCatalog,
+    catalog: &ash_abc_core::catalog::ClassCatalog,
 ) -> (MemberReturns, ImplementsMap) {
     let mut returns: MemberReturns = HashMap::new();
     let mut implements: ImplementsMap = HashMap::new();
@@ -170,7 +170,7 @@ pub fn implements_and_bases_from_library_swf(
 
 #[must_use]
 pub fn implements_and_bases_from_catalog(
-    catalog: &abc_core::catalog::ClassCatalog,
+    catalog: &ash_abc_core::catalog::ClassCatalog,
 ) -> (ImplementsMap, HashMap<String, Vec<String>>) {
     let mut implements: ImplementsMap = HashMap::new();
     let mut bases: HashMap<String, Vec<String>> = HashMap::new();

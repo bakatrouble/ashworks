@@ -1,6 +1,6 @@
-//! `flex_as3::method_calls` strict-method wording (public API only).
+//! `ash_as3::method_calls` strict-method wording (public API only).
 
-use flex_as3::method_calls::{
+use ash_as3::method_calls::{
     MethodTable, parse_trailer, position_trailer, render_block, undefined_method_plain,
     undefined_method_through,
 };

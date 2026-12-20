@@ -14,12 +14,12 @@ use super::frame_claims::{claim_frame_scripts, collect_app_refs, emit_node_ref, 
 /// Hard errors first (mirrors `link_with_framework`): a compiled unit
 /// redefining a linked framework def, then the `FlexMovie` unresolved loop.
 pub(crate) fn check_link_inputs(
-    units: &[flex_linker::LinkUnit],
-    framework: &[flex_linker::FrameworkScript],
+    units: &[ash_linker::LinkUnit],
+    framework: &[ash_linker::FrameworkScript],
     externs: &HashSet<String>,
-    bootstrap: &flex_linker::FlexBootstrap,
+    bootstrap: &ash_linker::FlexBootstrap,
     extra_frames: &[FrameEntry],
-) -> Result<(), flex_linker::LinkError> {
+) -> Result<(), ash_linker::LinkError> {
     let mut framework_defs: HashSet<String> = HashSet::new();
     for script in framework {
         for def in &script.defs {
@@ -29,12 +29,12 @@ pub(crate) fn check_link_inputs(
         }
     }
     for unit in units {
-        if flex_linker::is_version_stamp(&unit.name, &unit.definitions) {
+        if ash_linker::is_version_stamp(&unit.name, &unit.definitions) {
             continue;
         }
         for def in &unit.definitions {
             if framework_defs.contains(def.as_str()) {
-                return Err(flex_linker::LinkError::DuplicateSymbol(def.clone()));
+                return Err(ash_linker::LinkError::DuplicateSymbol(def.clone()));
             }
         }
     }
@@ -48,9 +48,9 @@ pub(crate) fn check_link_inputs(
         effective.insert(class.replace('.', ":"));
     }
     let missing =
-        flex_linker::link::unresolved_symbols_with_framework(units, framework, None, &effective);
+        ash_linker::link::unresolved_symbols_with_framework(units, framework, None, &effective);
     if let Some(first) = missing.first() {
-        return Err(flex_linker::LinkError::UndefinedSymbol(first.clone()));
+        return Err(ash_linker::LinkError::UndefinedSymbol(first.clone()));
     }
     Ok(())
 }
@@ -69,8 +69,8 @@ type FrameMerge = (Option<FrameAbcs>, FrameAbcs, Vec<Option<FrameAbcs>>);
     reason = "frame-merge context (units, framework, frames, reachable, debug, loader, RSL, keep set) threads through one call"
 )]
 pub(crate) fn merge_frame_abcs(
-    units: &[flex_linker::LinkUnit],
-    framework: &[flex_linker::FrameworkScript],
+    units: &[ash_linker::LinkUnit],
+    framework: &[ash_linker::FrameworkScript],
     extra_frames: &[FrameEntry],
     reachable: &HashSet<String>,
     debug: bool,
@@ -85,14 +85,14 @@ pub(crate) fn merge_frame_abcs(
     // linked library's catalog keep list — never the defaults
     // unconditionally (a pure-AS3 movie with no linked framework
     // script strips all metadata, like the reference).
-    let keep_metadata = flex_linker::movie_keep_metadata(user_keep_metadata, framework);
+    let keep_metadata = ash_linker::movie_keep_metadata(user_keep_metadata, framework);
     // Frame export order (reference `DependencyWalker.traverse` visit
-    // order, `flex_linker::emission_order`): loader frame seeded from
+    // order, `ash_linker::emission_order`): loader frame seeded from
     // the loader class, app frame from root defs + extra classes,
     // sharing visited state. Unreached nodes keep the previous driver
     // order as a tail-append, so the emitted inventory never shrinks.
     let (loader_scripts, loader_units) = match loader_class {
-        Some(loader) => flex_linker::loader_frame_claims(units, framework, loader),
+        Some(loader) => ash_linker::loader_frame_claims(units, framework, loader),
         None => (Vec::new(), Vec::new()),
     };
     let loader_set: HashSet<usize> = loader_scripts.iter().copied().collect();
@@ -101,8 +101,8 @@ pub(crate) fn merge_frame_abcs(
         .map(|&index| units[index].name.clone())
         .collect();
     let (claimed, claimed_set) = claim_frame_scripts(framework, extra_frames, loader_set);
-    let unit_stub = flex_linker::minimal_abc_bytes();
-    let node_ref = |node: flex_linker::EmitNode| emit_node_ref(units, framework, &unit_stub, node);
+    let unit_stub = ash_linker::minimal_abc_bytes();
+    let node_ref = |node: ash_linker::EmitNode| emit_node_ref(units, framework, &unit_stub, node);
     let (loader_seeds, app_seeds) = frame_seeds(
         units,
         framework,
@@ -111,15 +111,15 @@ pub(crate) fn merge_frame_abcs(
         &loader_units,
     );
     let (loader_order, app_order) =
-        flex_linker::emission_order(units, framework, &loader_seeds, &app_seeds);
-    let mut emitted: HashSet<flex_linker::EmitNode> = HashSet::new();
+        ash_linker::emission_order(units, framework, &loader_seeds, &app_seeds);
+    let mut emitted: HashSet<ash_linker::EmitNode> = HashSet::new();
     let mut app_refs: Vec<(String, &[u8])> = Vec::new();
     for node in &app_order {
         let keep = match node {
-            flex_linker::EmitNode::Unit(index) => {
+            ash_linker::EmitNode::Unit(index) => {
                 reachable.contains(&units[*index].name) && !skip_names.contains(&units[*index].name)
             }
-            flex_linker::EmitNode::Framework(index) => !claimed_set.contains(index),
+            ash_linker::EmitNode::Framework(index) => !claimed_set.contains(index),
         };
         if keep && emitted.insert(*node) {
             app_refs.push(node_ref(*node));
@@ -144,24 +144,24 @@ pub(crate) fn merge_frame_abcs(
         let loader_unit_set: HashSet<usize> = loader_units.iter().copied().collect();
         let loader_script_set: HashSet<usize> = loader_scripts.iter().copied().collect();
         let mut refs: Vec<(String, &[u8])> = Vec::new();
-        let mut emitted_loader: HashSet<flex_linker::EmitNode> = HashSet::new();
+        let mut emitted_loader: HashSet<ash_linker::EmitNode> = HashSet::new();
         for node in &loader_order {
             let keep = match node {
-                flex_linker::EmitNode::Unit(index) => loader_unit_set.contains(index),
-                flex_linker::EmitNode::Framework(index) => loader_script_set.contains(index),
+                ash_linker::EmitNode::Unit(index) => loader_unit_set.contains(index),
+                ash_linker::EmitNode::Framework(index) => loader_script_set.contains(index),
             };
             if keep && emitted_loader.insert(*node) {
                 refs.push(node_ref(*node));
             }
         }
         for &index in &loader_units {
-            let node = flex_linker::EmitNode::Unit(index);
+            let node = ash_linker::EmitNode::Unit(index);
             if emitted_loader.insert(node) {
                 refs.push(node_ref(node));
             }
         }
         for &index in &loader_scripts {
-            let node = flex_linker::EmitNode::Framework(index);
+            let node = ash_linker::EmitNode::Framework(index);
             if emitted_loader.insert(node) {
                 refs.push(node_ref(node));
             }
@@ -171,17 +171,17 @@ pub(crate) fn merge_frame_abcs(
             debug,
             optimize,
             jobs,
-            &flex_linker::frame_abc_name(0),
+            &ash_linker::frame_abc_name(0),
             &keep_metadata,
         );
         if let Some(rsl) = rsl_abc {
-            out.data = flex_linker::append_pool_strings(&out.data, rsl);
+            out.data = ash_linker::append_pool_strings(&out.data, rsl);
         }
         out
     });
     // App frame index: 1 with a loader frame ahead of it, else 0
     // (`flex2/tools/PostLink.java:123` naming rule).
-    let app_name = flex_linker::frame_abc_name(usize::from(loader_class.is_some()));
+    let app_name = ash_linker::frame_abc_name(usize::from(loader_class.is_some()));
     (
         loader_out,
         frame_abcs(app_refs, debug, optimize, jobs, &app_name, &keep_metadata),
@@ -194,14 +194,14 @@ pub(crate) fn merge_frame_abcs(
 /// prelink frames; classes resolve above like frame classes, ABC
 /// placement is still open — see module docs).
 pub(crate) fn build_frames<'a>(
-    bootstrap: &flex_linker::FlexBootstrap,
+    bootstrap: &ash_linker::FlexBootstrap,
     app_label: String,
     loader_abc: FrameAbcs,
     merged: FrameAbcs,
     assets: AssetBlock<'a>,
     extra_frames: &[FrameEntry],
     extra_abcs: &[Option<FrameAbcs>],
-) -> (Vec<flex_linker::movie::FlexFrame<'a>>, String) {
+) -> (Vec<ash_linker::movie::FlexFrame<'a>>, String) {
     let AssetBlock {
         frames: mut blocks,
         defs_tags,
@@ -227,8 +227,8 @@ pub(crate) fn build_frames<'a>(
     let mut frames = Vec::new();
     let top_level_class = if let Some(loader) = &bootstrap.loader_class {
         let loader_block = take_block(&mut blocks, 0);
-        frames.push(flex_linker::movie::FlexFrame {
-            label: Some(flex_linker::frame_label_for_dotted(loader)),
+        frames.push(ash_linker::movie::FlexFrame {
+            label: Some(ash_linker::frame_label_for_dotted(loader)),
             label_is_anchor: false,
             defines: loader_block.defines,
             exports: loader_block.exports,
@@ -241,7 +241,7 @@ pub(crate) fn build_frames<'a>(
             control_tags: Vec::new(),
         });
         let app_block = take_block(&mut blocks, app_slot);
-        frames.push(flex_linker::movie::FlexFrame {
+        frames.push(ash_linker::movie::FlexFrame {
             label: Some(app_label),
             label_is_anchor: false,
             defines: app_block.defines,
@@ -254,10 +254,10 @@ pub(crate) fn build_frames<'a>(
             symbols: app_block.symbols,
             control_tags: Vec::new(),
         });
-        flex_linker::format_symbol_class_name(loader)
+        ash_linker::format_symbol_class_name(loader)
     } else {
         let app_block = take_block(&mut blocks, app_slot);
-        frames.push(flex_linker::movie::FlexFrame {
+        frames.push(ash_linker::movie::FlexFrame {
             label: Some(app_label),
             label_is_anchor: false,
             defines: app_block.defines,
@@ -270,7 +270,7 @@ pub(crate) fn build_frames<'a>(
             symbols: app_block.symbols,
             control_tags: Vec::new(),
         });
-        flex_linker::format_symbol_class_name(&bootstrap.app_class)
+        ash_linker::format_symbol_class_name(&bootstrap.app_class)
     };
     push_extra_frames(
         &mut frames,
@@ -288,7 +288,7 @@ pub(crate) fn build_frames<'a>(
 /// (like the reference's empty `fr1` shell); frames with new classes
 /// merge just those scripts' ABCs (the reference's per-frame export).
 fn push_extra_frames<'a>(
-    frames: &mut Vec<flex_linker::movie::FlexFrame<'a>>,
+    frames: &mut Vec<ash_linker::movie::FlexFrame<'a>>,
     extra_frames: &[FrameEntry],
     extra_abcs: &[Option<FrameAbcs>],
     blocks: &mut [FrameAssetBlock<'a>],
@@ -302,7 +302,7 @@ fn push_extra_frames<'a>(
         let block = blocks
             .get_mut(first_extra_slot + index)
             .map_or_else(FrameAssetBlock::default, std::mem::take);
-        frames.push(flex_linker::movie::FlexFrame {
+        frames.push(ash_linker::movie::FlexFrame {
             label: Some(frame.label.clone()),
             label_is_anchor: false,
             defines: block.defines,

@@ -5,8 +5,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::Mutex;
 
-use flex_driver::{CacheStats, Driver, NullBenchmark};
-use flex_resolve::{
+use ash_driver::{CacheStats, Driver, NullBenchmark};
+use ash_resolve::{
     CompilationUnit, CompileConfig, CompileError, CompilerSlot, MultiName, NoPreLink, Source,
     SubCompiler, SymbolTable, mime,
 };
@@ -24,8 +24,8 @@ struct Fake {
 }
 
 fn multi(local: &str) -> MultiName {
-    let empty = flex_ids::Symbol::empty();
-    MultiName::new(vec![empty], flex_ids::Symbol::intern(local))
+    let empty = ash_ids::Symbol::empty();
+    MultiName::new(vec![empty], ash_ids::Symbol::intern(local))
 }
 
 impl SubCompiler for Fake {
@@ -65,8 +65,8 @@ impl SubCompiler for Fake {
             let fields: Vec<&str> = line.split_whitespace().collect();
             match fields.as_slice() {
                 ["class", qname, "members", members] => {
-                    unit.defs.add_top_level(flex_ids::QName::parse_any(qname));
-                    unit.class_census.push(abc_emit::emitter::ClassCensus {
+                    unit.defs.add_top_level(ash_ids::QName::parse_any(qname));
+                    unit.class_census.push(ash_abc_emit::emitter::ClassCensus {
                         dotted: (*qname).to_string(),
                         dynamic: false,
                         base: Some("Object".to_string()),
@@ -79,8 +79,8 @@ impl SubCompiler for Fake {
                         iface_bases: Vec::new(),
                     });
                 }
-                ["def", qname] => unit.defs.add_top_level(flex_ids::QName::parse_any(qname)),
-                ["use", qname] => unit.deps.add(flex_ids::QName::parse_any(qname)),
+                ["def", qname] => unit.defs.add_top_level(ash_ids::QName::parse_any(qname)),
+                ["use", qname] => unit.deps.add(ash_ids::QName::parse_any(qname)),
                 ["inh", local] => unit.resolve_state.add_inheritance(multi(local)),
                 _ => {}
             }
@@ -112,8 +112,8 @@ impl SubCompiler for Fake {
                 } else {
                     "miss.Helper"
                 };
-                let parsed = flex_ids::QName::parse_any(dep);
-                unit.deps.add_kinded(parsed, flex_ids::DepKinds::EXPRESSION);
+                let parsed = ash_ids::QName::parse_any(dep);
+                unit.deps.add_kinded(parsed, ash_ids::DepKinds::EXPRESSION);
                 for line in text.lines() {
                     if let Some(local) = line.strip_prefix("nsuse ") {
                         unit.resolve_state.add_namespace(multi(local.trim()));
@@ -127,10 +127,10 @@ impl SubCompiler for Fake {
                     }
                 }
                 let rs = &mut unit.resolve_state;
-                rs.add_import_package(flex_ids::Symbol::intern("util"));
-                rs.add_import_package(flex_ids::Symbol::intern("nope"));
-                rs.add_import_definition(flex_ids::QName::parse_any("util.Helper"));
-                rs.add_import_definition(flex_ids::QName::parse_any("nope.Thing"));
+                rs.add_import_package(ash_ids::Symbol::intern("util"));
+                rs.add_import_package(ash_ids::Symbol::intern("nope"));
+                rs.add_import_definition(ash_ids::QName::parse_any("util.Helper"));
+                rs.add_import_definition(ash_ids::QName::parse_any("nope.Thing"));
                 unit.diags.push_text("az-diag".to_string());
             }
             _ => {}
@@ -161,10 +161,10 @@ impl SubCompiler for Fake {
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
         if unit.generated.bytes().is_none() {
             return Err(CompileError::SubCompilerFailed {
-                stage: flex_resolve::Stage::Postprocess,
+                stage: ash_resolve::Stage::Postprocess,
                 source: source.name.clone(),
                 message: "no bytes".to_string(),
-                kind: flex_resolve::SubCompilerFailureKind::Other,
+                kind: ash_resolve::SubCompilerFailureKind::Other,
             });
         }
         Ok(())
@@ -176,7 +176,7 @@ struct Projection {
     bytes: Vec<u8>,
     definitions: Vec<String>,
     dependencies: Vec<String>,
-    kinds: Vec<flex_ids::DepKinds>,
+    kinds: Vec<ash_ids::DepKinds>,
     diagnostics: Vec<String>,
     context: Vec<(String, String)>,
     census: usize,

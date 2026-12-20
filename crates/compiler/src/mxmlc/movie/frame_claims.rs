@@ -14,7 +14,7 @@ use super::assets::AssetFrame;
 /// reference exports each linked script's assets on its frame,
 /// `SimpleMovie.java:258-284`).
 pub(crate) fn binary_asset_frame(
-    framework: &[flex_linker::FrameworkScript],
+    framework: &[ash_linker::FrameworkScript],
     class: &str,
     loader_scripts: &HashSet<usize>,
     extra_claimed: &[Vec<usize>],
@@ -40,7 +40,7 @@ pub(crate) fn binary_asset_frame(
 
 /// Script indices claimed by each extra frame, seeded with prior claims.
 pub(crate) fn claim_frame_scripts(
-    framework: &[flex_linker::FrameworkScript],
+    framework: &[ash_linker::FrameworkScript],
     extra_frames: &[FrameEntry],
     mut claimed_set: HashSet<usize>,
 ) -> (Vec<Vec<usize>>, HashSet<usize>) {
@@ -66,16 +66,16 @@ pub(crate) fn claim_frame_scripts(
 /// App-frame ABC refs in export order: reachable root units first, then
 /// the rest, then unclaimed framework scripts. Used as the tail-append
 /// behind the `DependencyWalker.traverse` visit order (see
-/// [`flex_linker::emission_order`]) for nodes the port's recorded
+/// [`ash_linker::emission_order`]) for nodes the port's recorded
 /// edges don't reach from the frame seeds.
 pub(crate) fn collect_app_refs(
-    units: &[flex_linker::LinkUnit],
-    framework: &[flex_linker::FrameworkScript],
+    units: &[ash_linker::LinkUnit],
+    framework: &[ash_linker::FrameworkScript],
     reachable: &HashSet<String>,
     claimed_set: &HashSet<usize>,
     skip_unit_names: &HashSet<String>,
-) -> Vec<flex_linker::EmitNode> {
-    let mut app_refs: Vec<flex_linker::EmitNode> = Vec::new();
+) -> Vec<ash_linker::EmitNode> {
+    let mut app_refs: Vec<ash_linker::EmitNode> = Vec::new();
     let mut roots_first: Vec<usize> = Vec::new();
     let mut rest: Vec<usize> = Vec::new();
     for (index, unit) in units.iter().enumerate() {
@@ -95,7 +95,7 @@ pub(crate) fn collect_app_refs(
         if skip_unit_names.contains(&unit.name) {
             continue;
         }
-        if flex_linker::is_version_stamp(&unit.name, &unit.definitions) {
+        if ash_linker::is_version_stamp(&unit.name, &unit.definitions) {
             continue;
         }
         // Unreachable units (theme style modules, unused bundles) never
@@ -104,11 +104,11 @@ pub(crate) fn collect_app_refs(
         if !reachable.contains(&unit.name) {
             continue;
         }
-        app_refs.push(flex_linker::EmitNode::Unit(index));
+        app_refs.push(ash_linker::EmitNode::Unit(index));
     }
     for (index, _script) in framework.iter().enumerate() {
         if !claimed_set.contains(&index) {
-            app_refs.push(flex_linker::EmitNode::Framework(index));
+            app_refs.push(ash_linker::EmitNode::Framework(index));
         }
     }
     app_refs
@@ -116,13 +116,13 @@ pub(crate) fn collect_app_refs(
 
 /// `(name, ABC bytes)` for one emission node (stub bytes for ABC-less units).
 pub(crate) fn emit_node_ref<'a>(
-    units: &'a [flex_linker::LinkUnit],
-    framework: &'a [flex_linker::FrameworkScript],
+    units: &'a [ash_linker::LinkUnit],
+    framework: &'a [ash_linker::FrameworkScript],
     unit_stub: &'a [u8],
-    node: flex_linker::EmitNode,
+    node: ash_linker::EmitNode,
 ) -> (String, &'a [u8]) {
     match node {
-        flex_linker::EmitNode::Unit(index) => (
+        ash_linker::EmitNode::Unit(index) => (
             super::frame_abcs::unit_abc_name(&units[index]),
             if units[index].abc.is_empty() {
                 unit_stub
@@ -130,7 +130,7 @@ pub(crate) fn emit_node_ref<'a>(
                 units[index].abc.as_slice()
             },
         ),
-        flex_linker::EmitNode::Framework(index) => (
+        ash_linker::EmitNode::Framework(index) => (
             framework[index].script_name.clone(),
             framework[index].abc.as_slice(),
         ),
@@ -143,8 +143,8 @@ pub(crate) fn emit_node_ref<'a>(
 /// the dependency queue (`en_US$core_properties` at position 42).
 #[must_use]
 pub fn frame_seeds(
-    units: &[flex_linker::LinkUnit],
-    framework: &[flex_linker::FrameworkScript],
+    units: &[ash_linker::LinkUnit],
+    framework: &[ash_linker::FrameworkScript],
     loader_class: Option<&str>,
     loader_scripts: &[usize],
     loader_units: &[usize],
@@ -175,7 +175,7 @@ pub fn frame_seeds(
         app_seeds.extend(
             unit.definitions
                 .iter()
-                .filter(|def| flex_linker::is_resource_bundle_id(def))
+                .filter(|def| ash_linker::is_resource_bundle_id(def))
                 .cloned(),
         );
         app_seeds.extend(unit.extra_classes.iter().cloned());

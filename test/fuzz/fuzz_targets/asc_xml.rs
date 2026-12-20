@@ -13,6 +13,6 @@ fuzz_target!(|data: &[u8]| {
     let src = format!(
         "package {{ public class C {{ public function f():void {{ var x:XML = <a>{text}</a>; }} }} }}"
     );
-    let _ = asc_parser::parser::parse(&src);
-    let _ = asc_parser::lexer::tokenize_all(&src);
+    let _ = ash_asc_parser::parser::parse(&src);
+    let _ = ash_asc_parser::lexer::tokenize_all(&src);
 });

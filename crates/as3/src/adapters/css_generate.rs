@@ -5,8 +5,8 @@
 use super::CssAdapter;
 use super::{fail, file_stem};
 use crate::asc_lower::{emit_prepared, prepare_finish};
-use flex_resolve::prepared::PreparedGenerate;
-use flex_resolve::{CompilationUnit, CompileError, Source, Stage};
+use ash_resolve::prepared::PreparedGenerate;
+use ash_resolve::{CompilationUnit, CompileError, Source, Stage};
 
 impl CssAdapter {
     /// Generate prologue: stylesheet parse/qualify/codegen +
@@ -15,11 +15,11 @@ impl CssAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-    ) -> Result<(asc_parser::ast::Program, String), CompileError> {
+    ) -> Result<(ash_asc_parser::ast::Program, String), CompileError> {
         let text = source
             .load_text()
             .map_err(|message| fail(source, Stage::Generate, message))?;
-        let mut sheet = flex_css::parse_stylesheet(&text);
+        let mut sheet = ash_css::parse_stylesheet(&text);
         // `convertTypeSelector`: qualified type selectors resolve to
         // qualified class names through the namespace manifests (only
         // on the advanced arm — compat <= 3.0 also clears
@@ -28,21 +28,21 @@ impl CssAdapter {
             && let Some(manifests) = &self.manifests
         {
             let resolve = |uri: &str, name: &str| manifests.resolve_class_name(uri, name);
-            flex_css::r#gen::qualify_sheet(&mut sheet, &resolve);
+            ash_css::r#gen::qualify_sheet(&mut sheet, &resolve);
         }
-        let opts = flex_css::r#gen::CodegenOptions {
+        let opts = ash_css::r#gen::CodegenOptions {
             module_name: file_stem(&source.name),
             advanced: self.advanced,
-            ..flex_css::r#gen::CodegenOptions::default()
+            ..ash_css::r#gen::CodegenOptions::default()
         };
         // Java mangling resolves embeds against the stylesheet's dir.
-        let resolved_dir = flex_css::r#gen::absolute_parent_dir(&source.name);
-        let output = flex_css::r#gen::emit_style_module(&sheet, &opts, resolved_dir.as_deref());
+        let resolved_dir = ash_css::r#gen::absolute_parent_dir(&source.name);
+        let output = ash_css::r#gen::emit_style_module(&sheet, &opts, resolved_dir.as_deref());
         if let Some(config) = &self.keep_generated {
             // `CssCompiler`: `<styleModuleName>-generated.as` flat in
             // the generated directory.
             let name = format!("{}-generated.as", file_stem(&source.name));
-            let _ = flex_prelink::codegen::maybe_keep_generated(config, &name, false, &output.code);
+            let _ = ash_prelink::codegen::maybe_keep_generated(config, &name, false, &output.code);
         }
         // Framework references of the generated `StyleModule` are
         // recorded at parse1 (see there), matching the delegate
@@ -56,7 +56,7 @@ impl CssAdapter {
         }
         // Same ASC → ABC path as the other adapters: parse the emitted
         // `StyleModule` AS3 and emit real ABC.
-        let program = asc_parser::parser::parse(&output.code)
+        let program = ash_asc_parser::parser::parse(&output.code)
             .map_err(|err| fail(source, Stage::Generate, err.to_string()))?;
         unit.generated.set_text(output.code.clone());
         Ok((program, output.code.clone()))
@@ -82,7 +82,7 @@ impl CssAdapter {
         unit: &mut CompilationUnit,
         prepared: &PreparedGenerate,
     ) -> Result<(), CompileError> {
-        let opts = flex_resolve::abc_emit::EmitOptions {
+        let opts = ash_resolve::abc_emit::EmitOptions {
             keep_embed_metadata: self.keep_embed_metadata,
             emit_source_name: Some(format!("{}-generated.as", file_stem(&source.name))),
             ..Default::default()

@@ -4,9 +4,9 @@
 use super::frame::Frame;
 use super::namespaces::qualify_pkg;
 use super::{MemberDecl, TRAIT_GETTER, TRAIT_METHOD};
-use abc_core::constant_pool::{C_NAMESPACE, Multiname};
-use asc_parser::ast as A;
-use asc_semantics::typed::{IdentSite, IdentUse};
+use ash_abc_core::constant_pool::{C_NAMESPACE, Multiname};
+use ash_asc_parser::ast as A;
+use ash_asc_semantics::typed::{IdentSite, IdentUse};
 
 /// Which receiver lookup produced a [`RecvLookup`] (test-only
 /// dual-run trace).
@@ -25,7 +25,7 @@ pub enum RecvKind {
 /// One traced receiver lookup on an `Ident` expression.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RecvLookup {
-    pub node: asc_parser::NodeId,
+    pub node: ash_asc_parser::NodeId,
     pub name: String,
     pub kind: RecvKind,
     pub declared: Option<String>,
@@ -56,7 +56,7 @@ impl super::Emitter<'_> {
     pub fn set_ident_facts(&mut self, facts: Vec<IdentUse>) {
         let map = facts
             .into_iter()
-            .filter(|f| f.id != asc_parser::ast::UNNUMBERED_NODE)
+            .filter(|f| f.id != ash_asc_parser::ast::UNNUMBERED_NODE)
             .map(|f| (f.id, f))
             .collect();
         self.facts
@@ -67,8 +67,8 @@ impl super::Emitter<'_> {
     /// The `IdentUse` fact for `node` when ident facts drive this
     /// emission. Unnumbered nodes (`id == 0`, hand-built trees)
     /// never resolve: every such node shares the id.
-    pub(super) fn fact_for(&self, node: asc_parser::NodeId) -> Option<&IdentUse> {
-        if node == asc_parser::ast::UNNUMBERED_NODE {
+    pub(super) fn fact_for(&self, node: ash_asc_parser::NodeId) -> Option<&IdentUse> {
+        if node == ash_asc_parser::ast::UNNUMBERED_NODE {
             return None;
         }
         self.active_facts.as_ref()?.ident_uses.as_ref()?.get(&node)
@@ -320,7 +320,7 @@ impl super::Emitter<'_> {
     pub(in crate::emitter) fn member_value_type(
         &self,
         name: &str,
-        span: asc_parser::lexer::Span,
+        span: ash_asc_parser::lexer::Span,
     ) -> Option<A::TypeRef> {
         if let Some(m) = self.own_member(name) {
             return Self::member_decl_value_type(&m);
@@ -350,7 +350,7 @@ impl super::Emitter<'_> {
     pub(in crate::emitter) fn external_cur_member_type(
         &self,
         name: &str,
-        span: asc_parser::lexer::Span,
+        span: ash_asc_parser::lexer::Span,
     ) -> Option<A::TypeRef> {
         let src = self.chain_src?;
         let cur = self.cur_class.as_ref()?;

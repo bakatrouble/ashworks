@@ -1,25 +1,25 @@
 //! Adapter dispatch and end-to-end compile tests (public API only):
 //! `WebTierAPI`-order dispatch, ASC lowering, real adapters into ABC.
 
-use flex_as3::{
+use ash_as3::{
     adapters::{AscAdapter, CssAdapter, MxmlAdapter},
     asc_lower::lower_asc_program,
 };
-use flex_driver::{Driver, NullBenchmark, RecordingBenchmark, SwcAdapter};
-use flex_resolve::resolve::is_wildcard_spec;
-use flex_resolve::{
+use ash_driver::{Driver, NullBenchmark, RecordingBenchmark, SwcAdapter};
+use ash_resolve::resolve::is_wildcard_spec;
+use ash_resolve::{
     CompileConfig, CompileError, CompilerSlot, NoPreLink, Source, SubCompiler, SymbolTable, mime,
 };
 
-fn defines(unit: &flex_resolve::CompilationUnit, name: &str) -> bool {
+fn defines(unit: &ash_resolve::CompilationUnit, name: &str) -> bool {
     unit.defs
         .definitions()
-        .any(|q| q == flex_ids::QName::parse_any(name))
+        .any(|q| q == ash_ids::QName::parse_any(name))
 }
 
 /// Decoded ABC string-pool membership (content, not byte layout).
 fn pool_contains(bytes: &[u8], want: &str) -> bool {
-    let abc = abc_core::structured::decode_abc(bytes).expect("structured decode");
+    let abc = ash_abc_core::structured::decode_abc(bytes).expect("structured decode");
     abc.pool
         .strings
         .iter()
@@ -52,7 +52,7 @@ fn adapter_slots_follow_webtier_order() {
 
 #[test]
 fn lower_asc_program_maps_names_and_deps() {
-    let program = asc_parser::parser::parse(
+    let program = ash_asc_parser::parser::parse(
         "package com.example { import flash.display.Sprite; public class Hello extends Sprite {} }",
     )
     .expect("parse");
@@ -99,18 +99,18 @@ fn asc_adapter_compiles_tiny_class_end_to_end() {
     assert!(defines(unit, "com.example.Hello"));
     assert!(
         unit.deps
-            .contains_name(&flex_ids::QName::parse_any("flash.display.Sprite"))
+            .contains_name(&ash_ids::QName::parse_any("flash.display.Sprite"))
     );
     assert_eq!(
         symbols.lookup_str("com.example.Hello"),
-        Some(flex_ids::Symbol::intern("com/example/Hello.as"))
+        Some(ash_ids::Symbol::intern("com/example/Hello.as"))
     );
     let code = unit.generated.text().expect("generated text");
     assert!(code.contains("Hello"), "{code}");
     // ABC wire header (minor 16 / major 46) is format, retained.
     let bytes = unit.generated.bytes().expect("ABC bytes");
     assert_eq!(&bytes[..4], &[16, 0, 46, 0], "ABC header");
-    let file = abc_core::UnifiedAbc::round_trip(bytes).expect("ABC round-trips");
+    let file = ash_abc_core::UnifiedAbc::round_trip(bytes).expect("ABC round-trips");
     assert_eq!(file.counts().classes, 1);
     for want in ["Hello", "title", "com.example"] {
         assert!(pool_contains(bytes, want), "{want} in pool");
@@ -154,19 +154,19 @@ fn mxml_adapter_generates_application_end_to_end() {
     assert!(
         !unit
             .deps
-            .contains_name(&flex_ids::QName::parse_any("com.example.Helper"))
+            .contains_name(&ash_ids::QName::parse_any("com.example.Helper"))
     );
     let code = unit.generated.text().expect("generated text");
-    asc_parser::parser::parse(code).expect("generated parses");
+    ash_asc_parser::parser::parse(code).expect("generated parses");
     assert_eq!(
         symbols.lookup_str("Main"),
-        Some(flex_ids::Symbol::intern("Main.mxml"))
+        Some(ash_ids::Symbol::intern("Main.mxml"))
     );
     assert!(bench.marks.iter().any(|m| m.starts_with("Generate:")));
     // ABC wire header retained (format); content checked decoded.
     let bytes = unit.generated.bytes().expect("ABC bytes");
     assert_eq!(&bytes[..4], &[16, 0, 46, 0], "ABC header");
-    let file = abc_core::UnifiedAbc::round_trip(bytes).expect("ABC round-trips");
+    let file = ash_abc_core::UnifiedAbc::round_trip(bytes).expect("ABC round-trips");
     assert!(file.counts().classes >= 1, "{:?}", file.counts());
     for want in ["Main", "Button"] {
         assert!(pool_contains(bytes, want), "{want} in pool");
@@ -194,12 +194,12 @@ fn css_adapter_emits_style_module() {
         .expect("compile");
     let unit = &link.units[0];
     let code = unit.generated.text().expect("generated text");
-    asc_parser::parser::parse(code).expect("generated parses");
+    ash_asc_parser::parser::parse(code).expect("generated parses");
     // StyleManager calls `setStyleDeclarations`: API name is contract.
     assert!(code.contains("setStyleDeclarations"), "{code}");
     let bytes = unit.generated.bytes().expect("ABC bytes");
     assert_eq!(&bytes[..4], &[16, 0, 46, 0], "ABC header");
-    abc_core::UnifiedAbc::round_trip(bytes).expect("ABC round-trips");
+    ash_abc_core::UnifiedAbc::round_trip(bytes).expect("ABC round-trips");
     assert!(pool_contains(bytes, "setStyleDeclarations"));
 }
 

@@ -5,7 +5,7 @@ use super::core::{Use, UseKind};
 use super::super_context::SuperPos;
 use super::symbols::ScopeKind;
 use super::util::after_dot;
-use asc_parser::ast::{Expr, ExprKind, SelectorKind};
+use ash_asc_parser::ast::{Expr, ExprKind, SelectorKind};
 
 impl CollectVisitor<'_> {
     /// Call-callee collection: the usage analysis behind strict-method errors.
@@ -133,7 +133,7 @@ impl CollectVisitor<'_> {
     }
 
     /// `new` expressions: the callee collects like a bare call.
-    pub(crate) fn collect_qualified(&mut self, q: &asc_parser::ast::Qualified) {
+    pub(crate) fn collect_qualified(&mut self, q: &ash_asc_parser::ast::Qualified) {
         let file = self.file;
         let scope = self.scope;
         if let Some(qual) = &q.qualifier {

@@ -7,8 +7,8 @@
 
 use std::collections::HashSet;
 
-use flex_compiler::mxmlc::cli::report_externs::collect_externals;
-use flex_linker::{LinkReport, ReportScript};
+use ash_compiler::mxmlc::cli::report_externs::collect_externals;
+use ash_linker::{LinkReport, ReportScript};
 
 fn script(deps: &[&str], pres: &[&str]) -> ReportScript {
     ReportScript {

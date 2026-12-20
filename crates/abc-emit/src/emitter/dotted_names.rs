@@ -3,9 +3,9 @@
 //! reference (`new pkg.Class(…)`, `pkg.Type(…)` conversion calls).
 
 use super::frame::Frame;
-use abc_core::constant_pool::Multiname;
-use abc_core::op::{OP_FINDPROPSTRICT, OP_GETPROPERTY};
-use asc_parser::ast as A;
+use ash_abc_core::constant_pool::Multiname;
+use ash_abc_core::op::{OP_FINDPROPSTRICT, OP_GETPROPERTY};
+use ash_asc_parser::ast as A;
 
 impl super::Emitter<'_> {
     /// Flatten a member chain rooted at an identifier (`a.b.C`) to its

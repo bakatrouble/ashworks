@@ -3,20 +3,20 @@
 //! optimized and unoptimized decode-backs (see
 //!  § Pool cleanup).
 
-use abc_core::constant_pool::{
+use ash_abc_core::constant_pool::{
     C_DOUBLE, C_INTEGER, C_PACKAGE_NS, C_PRIVATE_NS, C_PROTECTED_NS, C_UTF8, ConstantPool,
     Multiname,
 };
-use abc_core::optimizer::file::{OptimizeStats, optimize_abc_with};
-use abc_core::structured::{Abc, Exception, Method, MethodBody, Trait, decode_abc, encode_abc};
-use abc_core::verify::verify_abc;
+use ash_abc_core::optimizer::file::{OptimizeStats, optimize_abc_with};
+use ash_abc_core::structured::{Abc, Exception, Method, MethodBody, Trait, decode_abc, encode_abc};
+use ash_abc_core::verify::verify_abc;
 
 use crate::optimizer_pool_resolved::resolved;
-use abc_core::{OptimizeConfig, OptimizePass, PassSelection};
+use ash_abc_core::{OptimizeConfig, OptimizePass, PassSelection};
 
 pub(crate) fn emit(src: &str) -> Vec<u8> {
-    let prog = asc_parser::parser::parse(src).expect("fixture must parse");
-    let mut em = abc_emit::Emitter::new();
+    let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
+    let mut em = ash_abc_emit::Emitter::new();
     em.set_omit_trace(false);
     em.emit_program(&prog).expect("fixture must emit");
     em.finish()
@@ -144,12 +144,12 @@ pub(crate) fn fixture() -> Abc {
             optional: vec![(8, C_UTF8)],
             param_names: vec![7],
         }],
-        metadata: vec![abc_core::structured::Metadata {
+        metadata: vec![ash_abc_core::structured::Metadata {
             name: 9,
             keys: vec![10],
             values: vec![11],
         }],
-        instances: vec![abc_core::structured::Instance {
+        instances: vec![ash_abc_core::structured::Instance {
             name: 2,
             super_name: 3,
             flags: 0x08,
@@ -159,11 +159,11 @@ pub(crate) fn fixture() -> Abc {
             init_method: 0,
             traits: vec![trait_(5, 0, 1, 11, 3, C_INTEGER), trait_(7, 1, 0, 0, 0, 0)],
         }],
-        classes: vec![abc_core::structured::Class {
+        classes: vec![ash_abc_core::structured::Class {
             init_method: 0,
             traits: vec![trait_(6, 6, 1, 13, 8, C_UTF8)],
         }],
-        scripts: vec![abc_core::structured::Script {
+        scripts: vec![ash_abc_core::structured::Script {
             init_method: 0,
             traits: vec![trait_(14, 0, 1, 1, 0, 0), trait_(18, 5, 0, 0, 0, 0)],
         }],
@@ -275,7 +275,7 @@ fn positive_removal_and_remap_all_families() {
     assert_eq!(report.pool_entries_removed, 14);
     assert_eq!(report.applied_pass_names(), &["pool-cleanup"]);
     assert_eq!(report.selected_passes, vec!["pool-cleanup"]);
-    assert_eq!(report.outcome, abc_core::OptimizeOutcome::Applied);
+    assert_eq!(report.outcome, ash_abc_core::OptimizeOutcome::Applied);
     assert_eq!(bytes, out);
     assert_eq!(cfg.optimize(&input).expect("plain"), out);
 }
@@ -312,7 +312,7 @@ fn no_orphans_entry0_and_empty_pools_preserved() {
             param_names: vec![],
         }],
         metadata: vec![],
-        instances: vec![abc_core::structured::Instance {
+        instances: vec![ash_abc_core::structured::Instance {
             name: 2,
             super_name: 0,
             flags: 0,
@@ -322,11 +322,11 @@ fn no_orphans_entry0_and_empty_pools_preserved() {
             init_method: 0,
             traits: vec![],
         }],
-        classes: vec![abc_core::structured::Class {
+        classes: vec![ash_abc_core::structured::Class {
             init_method: 0,
             traits: vec![],
         }],
-        scripts: vec![abc_core::structured::Script {
+        scripts: vec![ash_abc_core::structured::Script {
             init_method: 0,
             traits: vec![],
         }],
@@ -367,14 +367,14 @@ fn no_orphans_entry0_and_empty_pools_preserved() {
     let cfg = OptimizeConfig::only(OptimizePass::PoolCleanup);
     let (bytes, report) = cfg.optimize_reported(&input).expect("reported");
     assert_eq!(bytes, input);
-    assert_eq!(report.outcome, abc_core::OptimizeOutcome::RanUnchanged);
+    assert_eq!(report.outcome, ash_abc_core::OptimizeOutcome::RanUnchanged);
     assert_eq!(report.executed_passes, vec!["pool-cleanup"]);
     assert_eq!(report.pool_entries_removed, 0);
     let (bytes, report) = OptimizeConfig::default()
         .optimize_reported(&input)
         .expect("off");
     assert_eq!(bytes, input);
-    assert_eq!(report.outcome, abc_core::OptimizeOutcome::NotRequested);
+    assert_eq!(report.outcome, ash_abc_core::OptimizeOutcome::NotRequested);
     assert_eq!(report.pool_entries_removed, 0);
     let (_, report) = OptimizeConfig::new(true)
         .optimize_reported(&input)

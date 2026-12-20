@@ -8,7 +8,7 @@ use super::core::{Receiver, Resolver, Use, UseKind};
 use super::symbols::{BindingKind, ScopeId};
 use crate::type_lattice::{is_any, short_name};
 use crate::typed::ClassCatalog;
-use asc_parser::ast::Expr;
+use ash_asc_parser::ast::Expr;
 
 /// `true` only for a direct `super` receiver: its reference's
 /// protected namespace is rewritten to the base class's
@@ -163,9 +163,9 @@ impl Resolver {
                     .details
                     .iter()
                     .find_map(|d| d.value_type.clone().filter(|v| !v.is_empty()))?;
-                let head = asc_parser::ast::TypeRef::from_printed(
+                let head = ash_asc_parser::ast::TypeRef::from_printed(
                     &value_type,
-                    asc_parser::lexer::Span::default(),
+                    ash_asc_parser::lexer::Span::default(),
                 )
                 .head();
                 if is_any(&head) || value_type == "void" || is_dynamic_type(&head) {

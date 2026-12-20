@@ -1,7 +1,7 @@
 //! Diagnostics: line/col derivation and repo-grammar text headers.
 
-use flex_as2::diag::{Diagnostic, Severity, line_col};
-use flex_as2::span::{FileId, Span};
+use ash_as2::diag::{Diagnostic, Severity, line_col};
+use ash_as2::span::{FileId, Span};
 
 #[test]
 fn line_col_lf() {

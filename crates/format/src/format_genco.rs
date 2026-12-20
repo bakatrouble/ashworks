@@ -4,7 +4,7 @@
 //! piece: new line or same line, blank-line count (capped),
 //! indent string, and the intra-line separator (`need_space`).
 //! This module replicates those decisions 1:1 onto a
-//! `genco_as3::Tokens` stream instead of a `String`:
+//! `genco_lang_as3::Tokens` stream instead of a `String`:
 //!
 //! - one raw literal fragment per piece (token/comment text
 //!   verbatim, interiors untouched);
@@ -20,17 +20,17 @@
 //! flushes, raw literals pass through byte-identical, and a
 //! trailing `push` with nothing after it is dropped — the same
 //! observable behaviour as the legacy string writer. Rendered
-//! via `genco_as3::FormatOptions::format_file`, which owns the
+//! via `genco_lang_as3::FormatOptions::format_file`, which owns the
 //! final-newline rule. Item-oriented genco options (brace
 //! placement, else lines, semicolon/comma spaces, …) govern
 //! generated items and are inert here (no items are built);
 //! only the mapped fields below reach the output.
 
 use crate::format::FormatOptions;
-use asc_parser::lexer::{Token, TokenKind};
-use flex_lint::error::FormatError;
-use flex_lint::spacing::{PieceInfo, SpacingOptions, need_space};
-use flex_lint::trivia::{Segment, newline_count, split_gap, token_text};
+use ash_asc_parser::lexer::{Token, TokenKind};
+use ash_lint::error::FormatError;
+use ash_lint::spacing::{PieceInfo, SpacingOptions, need_space};
+use ash_lint::trivia::{Segment, newline_count, split_gap, token_text};
 
 /// Prototype options mapped onto genco-as3's Royale-mirroring
 /// `FormatOptions`. `max_preserve_new_lines` mirrors
@@ -39,13 +39,13 @@ use flex_lint::trivia::{Segment, newline_count, split_gap, token_text};
 /// preserved-breaks notion applies to generated items, and its
 /// `Push`/`Line` vocabulary caps at one blank line).
 #[must_use]
-pub fn genco_options(opts: &FormatOptions) -> genco_as3::FormatOptions {
-    genco_as3::FormatOptions {
+pub fn genco_options(opts: &FormatOptions) -> genco_lang_as3::FormatOptions {
+    genco_lang_as3::FormatOptions {
         insert_spaces: opts.use_spaces,
         tab_size: opts.tab_size,
         max_preserve_new_lines: opts.max_blank_lines,
         insert_final_new_line: opts.insert_final_newline,
-        ..genco_as3::FormatOptions::default()
+        ..genco_lang_as3::FormatOptions::default()
     }
 }
 
@@ -95,7 +95,7 @@ pub(crate) fn render_genco(
 
 struct Lowerer<'a> {
     opts: &'a FormatOptions,
-    tokens: genco_as3::Tokens,
+    tokens: genco_lang_as3::Tokens,
     depth: i32,
     pending_newlines: usize,
     after_line_comment: bool,
@@ -111,7 +111,7 @@ impl<'a> Lowerer<'a> {
     fn new(opts: &'a FormatOptions) -> Self {
         Self {
             opts,
-            tokens: genco_as3::Tokens::new(),
+            tokens: genco_lang_as3::Tokens::new(),
             depth: 0,
             pending_newlines: 0,
             after_line_comment: false,

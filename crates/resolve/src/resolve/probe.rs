@@ -15,7 +15,7 @@
 //! records its owning thread and debug-asserts `finish`/drop
 //! run on it.
 
-use flex_ids::{PackageName, QName};
+use ash_ids::{PackageName, QName};
 use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
 use std::path::PathBuf;

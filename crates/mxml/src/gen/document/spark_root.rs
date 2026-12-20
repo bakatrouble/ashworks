@@ -41,7 +41,7 @@ impl Codegen<'_> {
         // Named property values first (the builder buffers default
         // content last), then default content: both numbering and
         // definition order follow this split.
-        let mut named: Vec<genco_as3::Tokens> = Vec::new();
+        let mut named: Vec<genco_lang_as3::Tokens> = Vec::new();
         for fc in super::super::flatten(children) {
             let child = fc.node;
             match child {
@@ -103,7 +103,7 @@ impl Codegen<'_> {
         } else {
             None
         };
-        let mut content: Vec<genco_as3::Tokens> = Vec::new();
+        let mut content: Vec<genco_lang_as3::Tokens> = Vec::new();
         // Default-content siblings built so far, for `AddItems`
         // relative placement of root-level filtered children.
         let mut preceding: Vec<super::super::ContentSibling> = Vec::new();

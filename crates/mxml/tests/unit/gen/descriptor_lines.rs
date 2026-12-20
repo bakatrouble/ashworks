@@ -6,7 +6,7 @@
 //! (inline object/array forms) cannot reproduce it without
 //! changing line counts — see
 
-use flex_mxml::{GenOptions, generate, parse};
+use ash_mxml::{GenOptions, generate, parse};
 
 const MX: &str = "xmlns:mx=\"library://ns.adobe.com/flex/mx\"";
 

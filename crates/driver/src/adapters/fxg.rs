@@ -4,15 +4,15 @@
 //! and declares the component QName; generate emits the skeleton class
 //! delegating to `As3Compiler`, the sprite itself lowering at link time
 //! through `FlexFXG2SWFTranscoder`). Here validation is
-//! [`flex_media::validate_fxg`] (Java positions and messages), failures
+//! [`ash_media::validate_fxg`] (Java positions and messages), failures
 //! abort with pre-rendered `FXG parse exception` blocks, drift warnings
 //! ride `unit.diagnostics`, and `generate` emits the skeleton AS3 through
 //! the shared ASC → ABC path.
 
 use super::{fail, sanitize_ident};
 use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
-use flex_as3::adapters::embed;
-use flex_as3::asc_lower::finish_generate_with;
+use ash_as3::adapters::embed;
+use ash_as3::asc_lower::finish_generate_with;
 
 /// `FXGCompiler` codegen path (slot [`CompilerSlot::Fxg`]).
 #[derive(Debug, Default)]
@@ -137,7 +137,7 @@ impl SubCompiler for FxgAdapter {
             .map_err(|message| fail(source, Stage::Parse1, message))?;
         let path = embed::display_path(source);
         let lines: Vec<&str> = text.lines().collect();
-        match flex_media::validate_fxg(text.as_bytes()) {
+        match ash_media::validate_fxg(text.as_bytes()) {
             Ok(validation) => {
                 for warning in &validation.warnings {
                     unit.diags.push_text(super::report::warn_col(
@@ -174,14 +174,14 @@ impl SubCompiler for FxgAdapter {
         // class (`unit.getAssets().add(qname, …)`); the linker transcodes the
         // raw FXG bytes into the DefineShape + DefineSprite pair.
         unit.assets.assets.push(crate::UnitAsset {
-            class_name: flex_ids::QName::parse_any(&qname),
+            class_name: ash_ids::QName::parse_any(&qname),
             mime: crate::mime::FXG.to_string(),
             bytes: text.as_bytes().to_vec(),
             images: super::fxg_images::bitmap_images(&text, source),
         });
-        unit.defs.add_top_level(flex_ids::QName::parse_any(&qname));
+        unit.defs.add_top_level(ash_ids::QName::parse_any(&qname));
         unit.deps
-            .add(flex_ids::QName::parse_any(SPRITE_VISUAL_ELEMENT));
+            .add(ash_ids::QName::parse_any(SPRITE_VISUAL_ELEMENT));
         unit.context.set("fxg.class", class);
         Ok(())
     }
@@ -195,7 +195,7 @@ impl SubCompiler for FxgAdapter {
         items: &mut [(&Source, &mut CompilationUnit)],
         symbols: &crate::SymbolTable,
         jobs: usize,
-    ) -> Option<Vec<flex_resolve::api::Parse1Prepared>> {
+    ) -> Option<Vec<ash_resolve::api::Parse1Prepared>> {
         Some(self.two_phase_parse1_prepare(items, symbols, jobs))
     }
 
@@ -240,7 +240,7 @@ impl SubCompiler for FxgAdapter {
         let (deps, classes) = Self::wrapper_outputs(&text, &package, &class);
         self.write_wrapper_files(&package, &class, &code, &classes);
         for dep in deps {
-            unit.deps.add(flex_ids::QName::parse_any(&dep));
+            unit.deps.add(ash_ids::QName::parse_any(&dep));
         }
         unit.assets.embed_classes.extend(classes);
         Ok(())
@@ -255,7 +255,7 @@ impl SubCompiler for FxgAdapter {
         source: &Source,
         unit: &CompilationUnit,
         _symbols: &crate::SymbolTable,
-    ) -> Result<flex_resolve::prepared::PreparedGenerate, CompileError> {
+    ) -> Result<ash_resolve::prepared::PreparedGenerate, CompileError> {
         self.prepare_generate(source, unit)
     }
 
@@ -263,7 +263,7 @@ impl SubCompiler for FxgAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-        prepared: &flex_resolve::prepared::PreparedGenerate,
+        prepared: &ash_resolve::prepared::PreparedGenerate,
         _symbols: &crate::SymbolTable,
     ) -> Result<(), CompileError> {
         self.emit_prepared_unit(source, unit, prepared)
@@ -273,7 +273,7 @@ impl SubCompiler for FxgAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-        prepared: flex_resolve::prepared::PreparedGenerate,
+        prepared: ash_resolve::prepared::PreparedGenerate,
         _symbols: &crate::SymbolTable,
     ) -> Result<(), CompileError> {
         self.emit_prepared_unit(source, unit, &prepared)
@@ -284,8 +284,8 @@ impl SubCompiler for FxgAdapter {
         items: &[(&Source, &CompilationUnit)],
         symbols: &crate::SymbolTable,
         jobs: usize,
-    ) -> Option<Vec<Result<flex_resolve::prepared::PreparedGenerate, CompileError>>> {
-        Some(flex_resolve::pool::rayon_batch(items, jobs, |item| {
+    ) -> Option<Vec<Result<ash_resolve::prepared::PreparedGenerate, CompileError>>> {
+        Some(ash_resolve::pool::rayon_batch(items, jobs, |item| {
             self.generate_prepare_one(item.0, item.1, symbols)
         }))
     }
@@ -293,11 +293,11 @@ impl SubCompiler for FxgAdapter {
     fn generate_emit_batch(
         &self,
         items: &mut [(&Source, &mut CompilationUnit)],
-        prepared: &mut [Option<flex_resolve::prepared::PreparedGenerate>],
+        prepared: &mut [Option<ash_resolve::prepared::PreparedGenerate>],
         symbols: &crate::SymbolTable,
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
-        Some(flex_resolve::pool::rayon_batch_zip_mut(
+        Some(ash_resolve::pool::rayon_batch_zip_mut(
             items,
             prepared,
             jobs,
@@ -317,7 +317,7 @@ impl SubCompiler for FxgAdapter {
         items: &mut [(&Source, &mut CompilationUnit)],
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
-        Some(flex_resolve::pool::rayon_batch_mut(items, jobs, |item| {
+        Some(ash_resolve::pool::rayon_batch_mut(items, jobs, |item| {
             self.postprocess(item.0, item.1)
         }))
     }

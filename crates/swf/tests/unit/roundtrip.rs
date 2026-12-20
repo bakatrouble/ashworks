@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use flex_swf::roundtrip::{
+use ash_swf::roundtrip::{
     RoundTripOptions, collect_swf_files, encode, roundtrip_bytes, roundtrip_corpus, test_header,
 };
 use swf::{
@@ -325,7 +325,7 @@ fn place_object3_normal_blend_emits_zero_and_reads_java_byte_one() {
         })]
     }
     fn first_place_payload(swf_bytes: &[u8]) -> Vec<u8> {
-        let raw = flex_swf::raw::RawSwf::parse(swf_bytes).unwrap();
+        let raw = ash_swf::raw::RawSwf::parse(swf_bytes).unwrap();
         let sprite = raw
             .tags()
             .find(|t| t.code == 39)

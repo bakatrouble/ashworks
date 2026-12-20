@@ -2,8 +2,8 @@
 //! `Lowerer::new_with_resolver` / package paths; misses gate.
 
 use super::xfl::{frame_with, instance_element, layer_with, symbol_with, timeline_with};
+use ash_xfl::{Matrix2d, MediaItem, MediaKind};
 use flate2::read::ZlibDecoder;
-use flex_xfl::{Matrix2d, MediaItem, MediaKind};
 use std::io::Read as _;
 
 fn media_item(name: &str, compression_type: Option<&str>, quality: Option<f64>) -> MediaItem {
@@ -17,7 +17,7 @@ fn media_item(name: &str, compression_type: Option<&str>, quality: Option<f64>) 
     }
 }
 
-fn img_resolver() -> flex_xfl_compile::FileResolver<'static> {
+fn img_resolver() -> ash_xfl_compile::FileResolver<'static> {
     Box::new(|name| (name == "img.png").then(|| PNG_2X2.to_vec()))
 }
 
@@ -29,9 +29,9 @@ const PNG_2X2: &[u8] = &[
     96, 130,
 ];
 
-fn bitmap_symbol() -> flex_xfl::SymbolItem {
+fn bitmap_symbol() -> ash_xfl::SymbolItem {
     let mut el = instance_element("unused", Matrix2d::default());
-    el.kind = flex_xfl::ElementKind::BitmapInstance;
+    el.kind = ash_xfl::ElementKind::BitmapInstance;
     el.library_item_ref = None;
     el.bitmap_item_ref = Some("img.png".to_string());
     el.name = None;
@@ -40,7 +40,7 @@ fn bitmap_symbol() -> flex_xfl::SymbolItem {
         "Pic",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(vec![el], 0, None)],
         )]),
     )
@@ -52,7 +52,7 @@ fn blended_bitmap_instance_places_po3() {
     // an authored blendMode emits PO3 (byte 3 for multiply)
     // instead of gating the timeline.
     let mut el = instance_element("unused", Matrix2d::default());
-    el.kind = flex_xfl::ElementKind::BitmapInstance;
+    el.kind = ash_xfl::ElementKind::BitmapInstance;
     el.library_item_ref = None;
     el.bitmap_item_ref = Some("img.png".to_string());
     el.name = None;
@@ -63,12 +63,12 @@ fn blended_bitmap_instance_places_po3() {
         "PicBlend",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(vec![el], 0, None)],
         )]),
     );
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new_with_resolver(&symbols, Some(img_resolver()));
+    let mut lowerer = ash_xfl_compile::Lowerer::new_with_resolver(&symbols, Some(img_resolver()));
     let sprite_id = lowerer.symbol_sprite(&symbols[0]).expect("sprite");
     let sprite = lowerer
         .defs()
@@ -95,7 +95,7 @@ fn blended_bitmap_instance_places_po3() {
 #[test]
 fn cached_bitmap_instance_places_po3() {
     let mut el = instance_element("unused", Matrix2d::default());
-    el.kind = flex_xfl::ElementKind::BitmapInstance;
+    el.kind = ash_xfl::ElementKind::BitmapInstance;
     el.library_item_ref = None;
     el.bitmap_item_ref = Some("img.png".to_string());
     el.name = None;
@@ -106,12 +106,12 @@ fn cached_bitmap_instance_places_po3() {
         "PicCache",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(vec![el], 0, None)],
         )]),
     );
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new_with_resolver(&symbols, Some(img_resolver()));
+    let mut lowerer = ash_xfl_compile::Lowerer::new_with_resolver(&symbols, Some(img_resolver()));
     let sprite_id = lowerer.symbol_sprite(&symbols[0]).expect("sprite");
     let sprite = lowerer
         .defs()
@@ -134,7 +134,7 @@ fn cached_bitmap_instance_places_po3() {
     assert_eq!(places[0].is_bitmap_cached, Some(true));
 }
 
-fn bitmap_tag(lowerer: &flex_xfl_compile::Lowerer<'_>) -> (u16, u16, u16, bool) {
+fn bitmap_tag(lowerer: &ash_xfl_compile::Lowerer<'_>) -> (u16, u16, u16, bool) {
     for tag in lowerer.defs() {
         if let swf::Tag::DefineBitsLossless(b) = tag {
             return (b.id, b.width, b.height, b.version == 2);
@@ -146,9 +146,9 @@ fn bitmap_tag(lowerer: &flex_xfl_compile::Lowerer<'_>) -> (u16, u16, u16, bool) 
 #[test]
 fn resolver_lowers_bitmap_instance() {
     let symbols = vec![bitmap_symbol()];
-    let resolver: flex_xfl_compile::FileResolver<'_> =
+    let resolver: ash_xfl_compile::FileResolver<'_> =
         Box::new(|name| (name == "img.png").then(|| PNG_2X2.to_vec()));
-    let mut lowerer = flex_xfl_compile::Lowerer::new_with_resolver(&symbols, Some(resolver));
+    let mut lowerer = ash_xfl_compile::Lowerer::new_with_resolver(&symbols, Some(resolver));
     let sprite_id = lowerer.symbol_sprite(&symbols[0]).expect("lowered");
     let (bitmap_id, width, height, version2) = bitmap_tag(&lowerer);
     assert_eq!((width, height), (2, 2));
@@ -172,7 +172,7 @@ fn resolver_lowers_bitmap_instance() {
 fn jpeg_media_choice_emits_jpeg3() {
     let symbols = vec![bitmap_symbol()];
     let media = vec![media_item("img.png", Some("jpeg"), Some(50.0))];
-    let mut lowerer = flex_xfl_compile::Lowerer::new_with_resolver(&symbols, Some(img_resolver()))
+    let mut lowerer = ash_xfl_compile::Lowerer::new_with_resolver(&symbols, Some(img_resolver()))
         .with_bitmap_media(&media);
     lowerer.symbol_sprite(&symbols[0]).expect("lowered");
     let bits = lowerer
@@ -210,7 +210,7 @@ fn lossless_media_choice_stays_lossless() {
     let symbols = vec![bitmap_symbol()];
     // Corpus shape: originalCompressionType=lossless, quality=50.
     let media = vec![media_item("img.png", Some("lossless"), Some(50.0))];
-    let mut lowerer = flex_xfl_compile::Lowerer::new_with_resolver(&symbols, Some(img_resolver()))
+    let mut lowerer = ash_xfl_compile::Lowerer::new_with_resolver(&symbols, Some(img_resolver()))
         .with_bitmap_media(&media);
     lowerer.symbol_sprite(&symbols[0]).expect("lowered");
     let (_id, width, height, version2) = bitmap_tag(&lowerer);
@@ -229,7 +229,7 @@ fn library_item_name_fallback_lowers_bitmap() {
     // Corpus instances carry only libraryItemName; fallback
     // resolves through the same package-relative source name.
     let mut el = instance_element("unused", Matrix2d::default());
-    el.kind = flex_xfl::ElementKind::BitmapInstance;
+    el.kind = ash_xfl::ElementKind::BitmapInstance;
     el.library_item_ref = Some("img.png".to_string());
     el.bitmap_item_ref = None;
     el.name = None;
@@ -238,11 +238,11 @@ fn library_item_name_fallback_lowers_bitmap() {
         "Pic",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(vec![el], 0, None)],
         )]),
     )];
-    let mut lowerer = flex_xfl_compile::Lowerer::new_with_resolver(&symbols, Some(img_resolver()));
+    let mut lowerer = ash_xfl_compile::Lowerer::new_with_resolver(&symbols, Some(img_resolver()));
     lowerer.symbol_sprite(&symbols[0]).expect("lowered");
     let (_id, width, height, version2) = bitmap_tag(&lowerer);
     assert_eq!((width, height), (2, 2));
@@ -259,14 +259,14 @@ fn document_media_jpeg_choice_applies_in_package_path() {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("img.png"), PNG_2X2).unwrap();
-    let package = flex_xfl::XflPackage::open(&dir).unwrap();
+    let package = ash_xfl::XflPackage::open(&dir).unwrap();
 
     let mut el = instance_element("unused", Matrix2d::default());
-    el.kind = flex_xfl::ElementKind::BitmapInstance;
+    el.kind = ash_xfl::ElementKind::BitmapInstance;
     el.library_item_ref = Some("img.png".to_string());
     el.bitmap_item_ref = None;
-    let doc = flex_xfl::DomDocument {
-        stage: flex_xfl::Stage::default(),
+    let doc = ash_xfl::DomDocument {
+        stage: ash_xfl::Stage::default(),
         raw_attrs: std::collections::BTreeMap::new(),
         folders: vec![],
         media: vec![media_item("img.png", Some("jpg"), Some(80.0))],
@@ -274,11 +274,11 @@ fn document_media_jpeg_choice_applies_in_package_path() {
         symbol_includes: vec![],
         timelines: vec![timeline_with(vec![layer_with(
             "Main",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(vec![el], 0, None)],
         )])],
     };
-    let tags = flex_xfl_compile::lower_document_with_package(&doc, &[], &package).expect("lowered");
+    let tags = ash_xfl_compile::lower_document_with_package(&doc, &[], &package).expect("lowered");
     assert!(
         tags.iter()
             .any(|t| matches!(t, swf::Tag::DefineBitsJpeg3(_)))
@@ -294,11 +294,11 @@ fn document_media_jpeg_choice_applies_in_package_path() {
 #[test]
 fn no_resolver_or_missing_file_gates() {
     let symbols = vec![bitmap_symbol()];
-    let mut plain = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut plain = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(plain.symbol_sprite(&symbols[0]).is_none());
 
     let mut missing =
-        flex_xfl_compile::Lowerer::new_with_resolver(&symbols, Some(Box::new(|_| None)));
+        ash_xfl_compile::Lowerer::new_with_resolver(&symbols, Some(Box::new(|_| None)));
     assert!(missing.symbol_sprite(&symbols[0]).is_none());
 }
 
@@ -312,14 +312,14 @@ fn lower_document_with_package_resolves_bitmap() {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("img.png"), PNG_2X2).unwrap();
-    let package = flex_xfl::XflPackage::open(&dir).unwrap();
+    let package = ash_xfl::XflPackage::open(&dir).unwrap();
 
     let mut el = instance_element("unused", Matrix2d::default());
-    el.kind = flex_xfl::ElementKind::BitmapInstance;
+    el.kind = ash_xfl::ElementKind::BitmapInstance;
     el.library_item_ref = None;
     el.bitmap_item_ref = Some("img.png".to_string());
-    let doc = flex_xfl::DomDocument {
-        stage: flex_xfl::Stage::default(),
+    let doc = ash_xfl::DomDocument {
+        stage: ash_xfl::Stage::default(),
         raw_attrs: std::collections::BTreeMap::new(),
         folders: vec![],
         media: vec![],
@@ -327,17 +327,17 @@ fn lower_document_with_package_resolves_bitmap() {
         symbol_includes: vec![],
         timelines: vec![timeline_with(vec![layer_with(
             "Main",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(vec![el], 0, None)],
         )])],
     };
-    let tags = flex_xfl_compile::lower_document_with_package(&doc, &[], &package).expect("lowered");
+    let tags = ash_xfl_compile::lower_document_with_package(&doc, &[], &package).expect("lowered");
     assert!(
         tags.iter()
             .any(|t| matches!(t, swf::Tag::DefineBitsLossless(_)))
     );
     // Without the package resolver the same document gates.
-    assert!(flex_xfl_compile::lower_document(&doc, &[]).is_none());
+    assert!(ash_xfl_compile::lower_document(&doc, &[]).is_none());
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -348,7 +348,7 @@ fn name_form_reference_resolves_through_href() {
     let mut item = media_item("art/photo", Some("jpeg"), Some(70.0));
     item.href = Some("img.png".to_string());
     let mut el = instance_element("unused", Matrix2d::default());
-    el.kind = flex_xfl::ElementKind::BitmapInstance;
+    el.kind = ash_xfl::ElementKind::BitmapInstance;
     el.library_item_ref = Some("art/photo".to_string());
     el.bitmap_item_ref = None;
     el.name = None;
@@ -357,11 +357,11 @@ fn name_form_reference_resolves_through_href() {
         "Pic",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(vec![el], 0, None)],
         )]),
     )];
-    let mut lowerer = flex_xfl_compile::Lowerer::new_with_resolver(&symbols, Some(img_resolver()))
+    let mut lowerer = ash_xfl_compile::Lowerer::new_with_resolver(&symbols, Some(img_resolver()))
         .with_bitmap_media(&[item]);
     lowerer.symbol_sprite(&symbols[0]).expect("lowered");
     assert!(

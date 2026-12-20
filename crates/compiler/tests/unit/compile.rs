@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use flex_compiler::{Project, Severity, TargetKind, compile, compile_argv};
+use ash_compiler::{Project, Severity, TargetKind, compile, compile_argv};
 
 const MINIMAL_CONFIG: &str = r#"<?xml version="1.0"?>
 <!-- Minimal facade-test fixture: covered-subset slice of frameworks/flex-config.xml. -->
@@ -171,7 +171,7 @@ fn structurally_invalid_project_is_rejected_before_compile() {
     assert_eq!(err.records().len(), 1);
     assert_eq!(
         err.records()[0].code.as_deref(),
-        Some(flex_compiler::INVALID_PROJECT_CODE)
+        Some(ash_compiler::INVALID_PROJECT_CODE)
     );
     assert!(
         !dir.join("Solo.swf").exists(),

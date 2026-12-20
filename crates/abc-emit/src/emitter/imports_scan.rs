@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 impl super::Emitter<'_> {
     /// Short names in this compilation that resolve to a class or

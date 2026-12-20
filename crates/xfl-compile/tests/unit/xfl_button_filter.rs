@@ -6,20 +6,20 @@
 use super::xfl::{frame_with, rect_interior, shape_element};
 use super::xfl_button::{button_records, button_symbol, roundtripped_records};
 
-fn drop_shadow_filter(blur: f64, strength: f64) -> flex_xfl::FilterEntry {
-    flex_xfl::FilterEntry {
-        kind: flex_xfl::FilterKind::DropShadow(flex_xfl::DropShadowData {
+fn drop_shadow_filter(blur: f64, strength: f64) -> ash_xfl::FilterEntry {
+    ash_xfl::FilterEntry {
+        kind: ash_xfl::FilterKind::DropShadow(ash_xfl::DropShadowData {
             blur_x: Some(blur),
             blur_y: Some(blur),
             strength: Some(strength),
             quality: Some(3.0),
-            ..flex_xfl::DropShadowData::default()
+            ..ash_xfl::DropShadowData::default()
         }),
         raw_attrs: std::collections::BTreeMap::new(),
     }
 }
 
-fn filtered_shape(filters: Vec<flex_xfl::FilterEntry>) -> flex_xfl::TimelineElement {
+fn filtered_shape(filters: Vec<ash_xfl::FilterEntry>) -> ash_xfl::TimelineElement {
     let mut element = shape_element(rect_interior());
     element.filters = filters;
     element
@@ -39,7 +39,7 @@ fn filtered_button_record_roundtrips() {
         )],
     );
     let symbols = vec![button];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let records = button_records(&lowerer);
     assert_eq!(records[0].filters.len(), 1);
@@ -74,7 +74,7 @@ fn blended_and_filtered_button_record_coexist() {
         .insert("blendMode".to_string(), "add".to_string());
     let button = button_symbol("BlendFilterBtn", vec![frame_with(vec![element], 0, None)]);
     let symbols = vec![button];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let parsed = roundtripped_records(&lowerer);
     assert_eq!(parsed[0].blend_mode, swf::BlendMode::Add);
@@ -91,22 +91,22 @@ fn button_unknown_filter_kind_and_group_filters_gate() {
     // Non-DropShadow filter kinds gate the button exactly as
     // placement routes gate them (shared helper); group-level
     // filters gate (group has no record of its own).
-    let unknown = filtered_shape(vec![flex_xfl::FilterEntry {
-        kind: flex_xfl::FilterKind::Unknown("GlowFilter".to_string()),
+    let unknown = filtered_shape(vec![ash_xfl::FilterEntry {
+        kind: ash_xfl::FilterKind::Unknown("GlowFilter".to_string()),
         raw_attrs: std::collections::BTreeMap::new(),
     }]);
     let button = button_symbol("UnknownFilterBtn", vec![frame_with(vec![unknown], 0, None)]);
     let symbols = vec![button];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
 
     let mut grouped = filtered_shape(vec![drop_shadow_filter(3.0, 1.15)]);
-    grouped.kind = flex_xfl::ElementKind::Group;
+    grouped.kind = ash_xfl::ElementKind::Group;
     grouped.shape = None;
     grouped.members = vec![shape_element(rect_interior())];
     let button = button_symbol("GroupFilterBtn", vec![frame_with(vec![grouped], 0, None)]);
     let symbols = vec![button];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
 }
 
@@ -122,7 +122,7 @@ fn button_hit_frame_and_conflicting_state_sounds_gate() {
     let up = frame_with(vec![shape_element(rect_interior())], 0, None);
     let button = button_symbol("HitSoundBtn", vec![up, hit_frame]);
     let symbols = vec![button];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(
         lowerer.symbol_sprite(&symbols[0]).is_none(),
         "hit-frame sound"
@@ -134,9 +134,9 @@ fn button_hit_frame_and_conflicting_state_sounds_gate() {
             .insert("soundName".to_string(), "beep.wav".to_string());
         f
     };
-    let layer_a = flex_xfl::Layer {
+    let layer_a = ash_xfl::Layer {
         name: Some("S1".to_string()),
-        layer_type: flex_xfl::LayerType::Normal,
+        layer_type: ash_xfl::LayerType::Normal,
         parent_layer_index: None,
         frames: vec![mk_sound_frame()],
         children: vec![],
@@ -150,7 +150,7 @@ fn button_hit_frame_and_conflicting_state_sounds_gate() {
     layers.push(layer_a.clone());
     layers.push(layer_a);
     let symbols = vec![conflict];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(
         lowerer.symbol_sprite(&symbols[0]).is_none(),
         "conflicting sounds"

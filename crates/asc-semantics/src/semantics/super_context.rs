@@ -16,9 +16,9 @@
 
 use super::core::{Resolver, Use, UseKind};
 use super::symbols::{ScopeId, Severity};
-use asc_parser::ast::{Expr, FunctionDef};
-use asc_parser::diag::AscCode;
-use asc_parser::lexer::Span;
+use ash_asc_parser::ast::{Expr, FunctionDef};
+use ash_asc_parser::diag::AscCode;
+use ash_asc_parser::lexer::Span;
 
 /// Collection context of one enclosing function for the
 /// `super`-context check (`FlowAnalyzer.java:5793` `this_contexts`).
@@ -33,7 +33,7 @@ pub(crate) struct FnCtx {
 impl FnCtx {
     pub(crate) fn for_def(f: &FunctionDef, enclosing_class: Option<&str>) -> Self {
         Self {
-            is_static: f.attrs.has_modifier(asc_parser::ast::Modifiers::STATIC),
+            is_static: f.attrs.has_modifier(ash_asc_parser::ast::Modifiers::STATIC),
             is_named: f.name.is_some(),
             is_ctor: f
                 .name

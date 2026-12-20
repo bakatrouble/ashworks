@@ -19,13 +19,13 @@
 
 use std::path::Path;
 
-use flex_xfl_compile::{
+use ash_xfl_compile::{
     FileResolver, Lowerer, TimelineClasses, TimelineGenerator, TimelineIdentity,
 };
 
 use crate::abc_emit::{EmitOptions, InstanceSlot};
 
-use flex_xfl::{DomDocument, SymbolItem, XflError, XflPackage};
+use ash_xfl::{DomDocument, SymbolItem, XflError, XflPackage};
 
 /// The payload timeline generator for flex-media's seam (spec
 /// §4 step 2): symbol identities reduce to their simple class
@@ -68,7 +68,7 @@ pub fn timeline_generator(opts: EmitOptions) -> TimelineGenerator<'static> {
 /// pool (see [`open_package_with_jobs`]).
 ///
 /// # Errors
-/// Propagates the underlying `flex_xfl` open/parse failures.
+/// Propagates the underlying `ash_xfl` open/parse failures.
 pub fn open_package(path: &Path) -> Result<(XflPackage, DomDocument, Vec<SymbolItem>), XflError> {
     open_package_with_jobs(path, 0)
 }
@@ -86,7 +86,7 @@ pub fn open_package(path: &Path) -> Result<(XflPackage, DomDocument, Vec<SymbolI
 /// caller must pass `1` or its share.
 ///
 /// # Errors
-/// Propagates the underlying `flex_xfl` open/parse failures.
+/// Propagates the underlying `ash_xfl` open/parse failures.
 pub fn open_package_with_jobs(
     path: &Path,
     jobs: usize,

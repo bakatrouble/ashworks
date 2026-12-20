@@ -6,7 +6,7 @@
 
 use crate::xfl_place::{MAX_NESTING_DEPTH, compose, cxform, flatten_layers, swf_matrix};
 use crate::xfl_sprite::Lowerer;
-use flex_xfl::{ElementKind, Layer, Matrix2d, SymbolItem, Timeline};
+use ash_xfl::{ElementKind, Layer, Matrix2d, SymbolItem, Timeline};
 
 /// (character, matrix, color transform, authored blendMode,
 /// authored filters). Blend and filters travel per record:
@@ -166,7 +166,7 @@ impl<'a> Lowerer<'a> {
 
     fn button_element_records(
         &mut self,
-        element: &'a flex_xfl::TimelineElement,
+        element: &'a ash_xfl::TimelineElement,
         parent: &Matrix2d,
         out: &mut ButtonRecords,
         nesting: usize,

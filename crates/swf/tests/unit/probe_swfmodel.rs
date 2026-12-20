@@ -32,7 +32,7 @@
 //!   level the Rust tag stream defines (the visitor-model
 //!   surface has no Rust counterpart).
 
-use flex_swf::roundtrip::{encode, test_header};
+use ash_swf::roundtrip::{encode, test_header};
 use swf::avm1::read::Reader as Avm1Reader;
 use swf::avm1::types::Action;
 use swf::avm1::write::Writer as Avm1Writer;
@@ -49,7 +49,7 @@ pub(super) fn rect(x_max: f64, y_max: f64) -> Rectangle<Twips> {
 
 pub(super) fn with_parsed(tags: &[Tag<'_>], check: impl FnOnce(&[Tag<'_>])) {
     let bytes = encode(&test_header(Compression::None), tags).expect("encode");
-    let buf = flex_swf::limits::decompress_swf_checked(&bytes).expect("decompress");
+    let buf = ash_swf::limits::decompress_swf_checked(&bytes).expect("decompress");
     let movie = swf::parse_swf(&buf).expect("parse");
     check(&movie.tags);
 }

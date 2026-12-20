@@ -35,16 +35,18 @@ fn translate_via_graph_self_newfunction_terminates() {
     // Body 0 carries the same bytecode (`newfunction 0;
     // coerce_a; pop; returnvoid`) so the nested-function
     // render re-translates the very body being translated.
-    abc_struct.bodies.push(abc_core::structured::MethodBody {
-        method: 0,
-        max_stack: 1,
-        max_locals: 1,
-        init_scope_depth: 0,
-        max_scope_depth: 0,
-        code: vec![0x40, 0x00, 0x82, 0x29, 0x47],
-        exceptions: Vec::new(),
-        traits: Vec::new(),
-    });
+    abc_struct
+        .bodies
+        .push(ash_abc_core::structured::MethodBody {
+            method: 0,
+            max_stack: 1,
+            max_locals: 1,
+            init_scope_depth: 0,
+            max_scope_depth: 0,
+            code: vec![0x40, 0x00, 0x82, 0x29, 0x47],
+            exceptions: Vec::new(),
+            traits: Vec::new(),
+        });
     let abc = Rc::new(abc_struct);
     let mut code = Avm2Code::new();
     code.code.push(ins(avm2_instructions::NewFunction, vec![0]));
@@ -64,7 +66,7 @@ fn translate_via_graph_self_newfunction_terminates() {
             "test",
             Rc::new(RefCell::new(code.clone())),
             abc.clone(),
-            Some(Rc::new(abc_core::structured::MethodBody {
+            Some(Rc::new(ash_abc_core::structured::MethodBody {
                 method: 0,
                 max_stack: 1,
                 max_locals: 1,

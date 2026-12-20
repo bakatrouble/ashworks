@@ -6,7 +6,7 @@
 
 use std::collections::{BTreeMap, HashSet};
 
-use flex_xfl::RawAttrs;
+use ash_xfl::RawAttrs;
 use indexmap::IndexSet;
 
 use crate::flash::swf::Swf;

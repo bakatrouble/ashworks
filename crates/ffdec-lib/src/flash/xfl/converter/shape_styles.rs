@@ -3,7 +3,7 @@
 //! `convertFillStyle` / `convertLineStyle1` /
 //! `convertLineStyle2`, `XFLConverter.java:570-892`).
 
-use flex_xfl::{FillKind, FillStyleEntry, GradientEntry, RawAttrs, StrokeStyleEntry};
+use ash_xfl::{FillKind, FillStyleEntry, GradientEntry, RawAttrs, StrokeStyleEntry};
 
 use crate::flash::types::fill_style::{FillGradient, FillStyle};
 use crate::flash::types::line_style2::LineStyle2;

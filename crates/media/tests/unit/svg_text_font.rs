@@ -4,7 +4,7 @@
 //! never an empty DefineSprite. usvg's default family is "Times New
 //! Roman", so the UA default has to be overridden explicitly.
 
-use flex_media::svg::{svg_to_swf_with_fonts, transcode_svg_with_system_fonts};
+use ash_media::svg::{svg_to_swf_with_fonts, transcode_svg_with_system_fonts};
 
 const BARE_TEXT: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><text x="1" y="8" font-size="6" fill="black">Hi</text></svg>"#;
 

@@ -7,7 +7,7 @@
 //! tweened documents never invoke.
 
 use super::xfl::{frame_with, layer_with, rect_interior, shape_element, timeline_with};
-use flex_xfl_compile::{TimelineGenerator, TimelineIdentity};
+use ash_xfl_compile::{TimelineGenerator, TimelineIdentity};
 use std::{cell::RefCell, rc::Rc};
 
 type Calls = Rc<RefCell<Vec<(String, Vec<(u32, String)>, Vec<(String, String)>)>>>;
@@ -36,15 +36,15 @@ fn fake_generator(calls: Calls, result: Option<Vec<u8>>) -> TimelineGenerator<'s
     })
 }
 
-fn named_shape(name: &str) -> flex_xfl::TimelineElement {
+fn named_shape(name: &str) -> ash_xfl::TimelineElement {
     let mut el = shape_element(rect_interior());
     el.name = Some(name.to_string());
     el
 }
 
-fn document(frames: Vec<flex_xfl::Frame>) -> flex_xfl::DomDocument {
-    flex_xfl::DomDocument {
-        stage: flex_xfl::Stage::default(),
+fn document(frames: Vec<ash_xfl::Frame>) -> ash_xfl::DomDocument {
+    ash_xfl::DomDocument {
+        stage: ash_xfl::Stage::default(),
         raw_attrs: std::collections::BTreeMap::new(),
         folders: vec![],
         media: vec![],
@@ -52,13 +52,13 @@ fn document(frames: Vec<flex_xfl::Frame>) -> flex_xfl::DomDocument {
         symbol_includes: vec![],
         timelines: vec![timeline_with(vec![layer_with(
             "Main",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             frames,
         )])],
     }
 }
 
-fn scripted_document(tweened: bool) -> flex_xfl::DomDocument {
+fn scripted_document(tweened: bool) -> ash_xfl::DomDocument {
     let mut f0 = frame_with(
         vec![named_shape("stats"), shape_element(rect_interior())],
         0,
@@ -68,13 +68,13 @@ fn scripted_document(tweened: bool) -> flex_xfl::DomDocument {
     document(vec![f0])
 }
 
-fn temp_package(dir_name: &str) -> (std::path::PathBuf, flex_xfl::XflPackage) {
+fn temp_package(dir_name: &str) -> (std::path::PathBuf, ash_xfl::XflPackage) {
     let dir = std::env::temp_dir()
         .join(format!("flex-media-doc-timeline-{}", std::process::id()))
         .join(dir_name);
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let package = flex_xfl::XflPackage::open(&dir).unwrap();
+    let package = ash_xfl::XflPackage::open(&dir).unwrap();
     (dir, package)
 }
 
@@ -84,7 +84,7 @@ fn package_and_generator_invokes_once_and_records() {
     let (dir, package) = temp_package("BreathCounter.xfl");
     let calls: Calls = Rc::new(RefCell::new(Vec::new()));
     let doc = scripted_document(false);
-    let (tags, classes) = flex_xfl_compile::lower_document_with_package_and_generator(
+    let (tags, classes) = ash_xfl_compile::lower_document_with_package_and_generator(
         &doc,
         &[],
         &package,
@@ -109,7 +109,7 @@ fn explicit_package_override_identity() {
     // Authored-case override path (EyeMakeup extracted-case pin).
     let calls: Calls = Rc::new(RefCell::new(Vec::new()));
     let doc = scripted_document(false);
-    let (_tags, classes) = flex_xfl_compile::lower_document_with_generator(
+    let (_tags, classes) = ash_xfl_compile::lower_document_with_generator(
         &doc,
         &[],
         fake_generator(calls.clone(), Some(vec![1])),
@@ -129,7 +129,7 @@ fn explicit_package_override_identity() {
 fn no_package_name_gates_with_zero_invocations() {
     let calls: Calls = Rc::new(RefCell::new(Vec::new()));
     let doc = scripted_document(false);
-    let mut lowerer = flex_xfl_compile::Lowerer::new_with_timeline_generator(
+    let mut lowerer = ash_xfl_compile::Lowerer::new_with_timeline_generator(
         &[],
         Some(fake_generator(calls.clone(), Some(vec![1]))),
     );
@@ -137,7 +137,7 @@ fn no_package_name_gates_with_zero_invocations() {
     assert!(calls.borrow().is_empty());
     assert!(lowerer.timeline_classes().is_empty());
     // And the pre-seam free entry gates as always.
-    assert!(flex_xfl_compile::lower_document(&doc, &[]).is_none());
+    assert!(ash_xfl_compile::lower_document(&doc, &[]).is_none());
 }
 
 #[test]
@@ -149,7 +149,7 @@ fn scriptless_document_never_invoked() {
         0,
         None,
     )]);
-    let (tags, classes) = flex_xfl_compile::lower_document_with_package_and_generator(
+    let (tags, classes) = ash_xfl_compile::lower_document_with_package_and_generator(
         &doc,
         &[],
         &package,
@@ -166,7 +166,7 @@ fn scriptless_document_never_invoked() {
 fn declining_generator_gates() {
     let calls: Calls = Rc::new(RefCell::new(Vec::new()));
     let doc = scripted_document(false);
-    let result = flex_xfl_compile::lower_document_with_generator(
+    let result = ash_xfl_compile::lower_document_with_generator(
         &doc,
         &[],
         fake_generator(calls.clone(), None),
@@ -187,7 +187,7 @@ fn tweened_scripted_document_invokes_once() {
     // pre-generator wall.
     let calls: Calls = Rc::new(RefCell::new(Vec::new()));
     let doc = scripted_document(true);
-    let result = flex_xfl_compile::lower_document_with_generator(
+    let result = ash_xfl_compile::lower_document_with_generator(
         &doc,
         &[],
         fake_generator(calls.clone(), Some(vec![1])),
@@ -201,12 +201,12 @@ fn tweened_scripted_document_invokes_once() {
     );
 }
 
-fn text_element(name: &str, dynamic: bool) -> flex_xfl::TimelineElement {
+fn text_element(name: &str, dynamic: bool) -> ash_xfl::TimelineElement {
     let mut el = shape_element(rect_interior());
-    el.kind = flex_xfl::ElementKind::Text;
+    el.kind = ash_xfl::ElementKind::Text;
     el.shape = None;
     el.name = Some(name.to_string());
-    el.text = Some(flex_xfl::TextData {
+    el.text = Some(ash_xfl::TextData {
         dynamic,
         input: false,
         width: 0.0,
@@ -220,12 +220,12 @@ fn text_element(name: &str, dynamic: bool) -> flex_xfl::TimelineElement {
 #[test]
 fn typed_slot_derivation_rules() {
     use super::xfl::{instance_element, symbol_with, timeline_with};
-    use flex_xfl::Matrix2d;
+    use ash_xfl::Matrix2d;
 
     let mut stats = symbol_with("stats", timeline_with(vec![]));
-    stats.symbol_type = flex_xfl::SymbolType::MovieClip;
+    stats.symbol_type = ash_xfl::SymbolType::MovieClip;
     let mut linked = symbol_with("Linked", timeline_with(vec![]));
-    linked.symbol_type = flex_xfl::SymbolType::Graphic;
+    linked.symbol_type = ash_xfl::SymbolType::Graphic;
     linked.linkage_attrs.insert(
         "linkageClassName".to_string(),
         "com.example.LinkedThing".to_string(),
@@ -239,7 +239,7 @@ fn typed_slot_derivation_rules() {
     let mut inst_missing = instance_element("Missing", Matrix2d::default());
     inst_missing.name = Some("missing".to_string());
     let mut inst_bitmap = instance_element("unused", Matrix2d::default());
-    inst_bitmap.kind = flex_xfl::ElementKind::BitmapInstance;
+    inst_bitmap.kind = ash_xfl::ElementKind::BitmapInstance;
     inst_bitmap.library_item_ref = None;
     inst_bitmap.bitmap_item_ref = Some("x.png".to_string());
     inst_bitmap.name = Some("bmp".to_string());
@@ -263,7 +263,7 @@ fn typed_slot_derivation_rules() {
     // Invocation happens in prepare, before element lowering
     // (the unresolved instance may gate the doc afterwards —
     // the recorded slots are asserted either way).
-    let _ = flex_xfl_compile::lower_document_with_generator(
+    let _ = ash_xfl_compile::lower_document_with_generator(
         &doc,
         &symbols,
         fake_generator(calls.clone(), Some(vec![1])),
@@ -314,11 +314,11 @@ fn corpus_breathcounter_stats_slot_typed() {
     let Some(dir) = found else {
         return;
     };
-    let package = flex_xfl::XflPackage::open(&dir).unwrap();
+    let package = ash_xfl::XflPackage::open(&dir).unwrap();
     let doc = package.parse_document().unwrap();
     let symbols = package.resolve_symbols(&doc).unwrap();
     let calls: Calls = Rc::new(RefCell::new(Vec::new()));
-    let _ = flex_xfl_compile::lower_document_with_package_and_generator(
+    let _ = ash_xfl_compile::lower_document_with_package_and_generator(
         &doc,
         &symbols,
         &package,

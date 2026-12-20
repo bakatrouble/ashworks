@@ -3,7 +3,7 @@
 //! external resource-bundle set (`processResourceBundleNames`).
 
 use crate::codegen::{self, LoaderData, LoaderKind, PreLinkConfig};
-use flex_resolve::CompilationUnit;
+use ash_resolve::CompilationUnit;
 
 fn swc_basename(path: &str) -> String {
     path.rsplit(['/', '\\']).next().unwrap_or(path).to_string()
@@ -15,7 +15,7 @@ fn swc_basename(path: &str) -> String {
 pub(super) fn mark_required_rsls(
     config: &mut PreLinkConfig,
     units: &[CompilationUnit],
-    swc: Option<&flex_resolve::SwcLibpath>,
+    swc: Option<&ash_resolve::SwcLibpath>,
 ) {
     if config.rsls.is_empty() {
         return;
@@ -76,7 +76,7 @@ pub(super) fn loader_rsl_groups(
 pub(super) fn harvest_loader_config(
     config: &mut PreLinkConfig,
     units: &[CompilationUnit],
-    swc: Option<&flex_resolve::SwcLibpath>,
+    swc: Option<&ash_resolve::SwcLibpath>,
 ) {
     for unit in units {
         if let Some(preloader) = unit.context.get("mxml.preloader") {
@@ -129,7 +129,7 @@ fn harvest_loader_defaults(config: &mut PreLinkConfig, units: &[CompilationUnit]
     let defaults = &mut config.loader_defaults;
     defaults.application_dpi = get("mxml.default.applicationDPI");
     defaults.background_color = get("mxml.default.backgroundColor").map(|authored| {
-        flex_mxml::r#gen::color_value(&authored).map_or_else(
+        ash_mxml::r#gen::color_value(&authored).map_or_else(
             || authored.clone(),
             |decimal| {
                 let n = decimal.parse::<u32>().unwrap_or_default();

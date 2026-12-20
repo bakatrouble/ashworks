@@ -13,8 +13,8 @@ fn compile(temp: &TempDir, args: &[&str]) -> (i32, String, String) {
 /// (the producing compile's resolution is asc-alone strict, so
 /// fixtures are generated directly).
 fn emit_abc(src: &str) -> Vec<u8> {
-    let program = asc_parser::parser::parse(src).expect("parse fixture");
-    let mut emitter = abc_emit::Emitter::new();
+    let program = ash_asc_parser::parser::parse(src).expect("parse fixture");
+    let mut emitter = ash_abc_emit::Emitter::new();
     emitter
         .emit_program_with(&program, None)
         .expect("emit fixture");
@@ -28,7 +28,7 @@ fn abc_import_registers_script_names_in_strict_mode() {
         "package {\n  public function libfn() { return 7; }\n  public var libvar = 3;\n}\n",
     );
     std::fs::write(temp.path.join("src/Lib.abc"), &lib).expect("write abc");
-    let harvest = flex_asc::abc_import::harvest(&lib);
+    let harvest = ash_asc::abc_import::harvest(&lib);
     assert!(harvest.names.contains("libfn"), "{:?}", harvest.names);
     assert!(harvest.names.contains("libvar"), "{:?}", harvest.names);
     temp.write_src(
@@ -47,7 +47,7 @@ fn abc_import_registers_class_types_and_bases() {
         "package {\n  public class Lib {\n    public static function help() { return 42; }\n  }\n}\n",
     );
     std::fs::write(temp.path.join("src/Lib.abc"), &lib).expect("write abc");
-    let harvest = flex_asc::abc_import::harvest(&lib);
+    let harvest = ash_asc::abc_import::harvest(&lib);
     assert!(harvest.types.contains("Lib"), "{:?}", harvest.types);
     assert_eq!(harvest.sites.len(), 1);
     assert_eq!(harvest.sites[0].qualified, "Lib");

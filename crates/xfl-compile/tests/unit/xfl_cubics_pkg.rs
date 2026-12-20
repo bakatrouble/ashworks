@@ -32,10 +32,10 @@ fn cubics_only_shape_lowers_to_curved_define_shape() {
  </DOMSymbolItem>"##;
     std::fs::write(dir.join("DOMDocument.xml"), doc_xml).unwrap();
     std::fs::write(dir.join("LIBRARY/Bump.xml"), bump_xml).unwrap();
-    let package = flex_xfl::XflPackage::open(&dir).unwrap();
+    let package = ash_xfl::XflPackage::open(&dir).unwrap();
     let doc = package.parse_document().unwrap();
     let symbols = package.resolve_symbols(&doc).unwrap();
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     let sprite_id = lowerer
         .symbol_sprite(&symbols[0])
         .expect("cubics-only shape lowers");

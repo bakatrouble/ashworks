@@ -21,11 +21,11 @@
 //! emitter's literal encode (`emitter/decimal128.rs`, slice 36),
 //! asserted here against `Decimal128.toIEEE` byte patterns.
 
-use abc_core::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
-use abc_core::op::{OP_PUSHBYTE, OP_PUSHDOUBLE, OP_PUSHINT, OP_PUSHSHORT};
-use abc_core::reader::{Error, Reader, Writer};
-use abc_core::structured::Abc;
-use abc_core::verify::{MethodBody, MethodInfo, VerifyError, verify_body};
+use ash_abc_core::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
+use ash_abc_core::op::{OP_PUSHBYTE, OP_PUSHDOUBLE, OP_PUSHINT, OP_PUSHSHORT};
+use ash_abc_core::reader::{Error, Reader, Writer};
+use ash_abc_core::structured::Abc;
+use ash_abc_core::verify::{MethodBody, MethodInfo, VerifyError, verify_body};
 
 use super::emitter_helpers::emit_src;
 use super::merge_support as sup;
@@ -215,14 +215,15 @@ fn merge_dedups_decimals_by_exact_bytes() {
         &[(0, vec![0x33, 0x01, 0x29, 0x47, 0x33, 0x02, 0x29, 0x47])],
     );
     let merged =
-        abc_core::merge_abcs(&[&abc_a, &abc_b], &abc_core::MergeOptions::default()).expect("merge");
-    let file = abc_core::UnifiedAbc::round_trip(&merged).expect("round trip");
+        ash_abc_core::merge_abcs(&[&abc_a, &abc_b], &ash_abc_core::MergeOptions::default())
+            .expect("merge");
+    let file = ash_abc_core::UnifiedAbc::round_trip(&merged).expect("round trip");
     assert_eq!(
         file.pool.decimals,
         Some(vec![[0u8; 16], negzero, zero]),
         "first-insert order, exact-bytes dedup (ZERO != NEGZERO)"
     );
-    let structured = abc_core::structured::decode_abc(&merged).expect("decode");
+    let structured = ash_abc_core::structured::decode_abc(&merged).expect("decode");
     let codes: Vec<&Vec<u8>> = structured.bodies.iter().map(|b| &b.code).collect();
     assert_eq!(codes.len(), 2, "one body per input: {codes:?}");
     assert_eq!(codes[0].as_slice(), &[0x33, 0x01, 0x29, 0x47], "A keeps 1");
@@ -239,7 +240,7 @@ fn return_abc(literal: &str) -> Abc {
         "package {{ public class N {{ public function f():Number {{ return {literal}; }} }} }}"
     );
     let (bytes, _) = emit_src(&src);
-    abc_core::structured::decode_abc(&bytes).expect("structured decode")
+    ash_abc_core::structured::decode_abc(&bytes).expect("structured decode")
 }
 
 /// Whether any body contains the exact byte window.
@@ -352,9 +353,9 @@ fn long_integer_literal_falls_back_to_pushdouble() {
 
 /// Emit without the Ruffle assertion (no decimal-pool support there).
 fn emit_decimal_src(src: &str) -> Vec<u8> {
-    let prog = asc_parser::parser::parse(src).expect("fixture must parse");
-    let (bytes, _) = abc_emit::emit_program(&prog).expect("fixture must emit");
-    abc_core::UnifiedAbc::round_trip(&bytes).expect("UnifiedAbc must round-trip emitted ABC");
+    let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
+    let (bytes, _) = ash_abc_emit::emit_program(&prog).expect("fixture must emit");
+    ash_abc_core::UnifiedAbc::round_trip(&bytes).expect("UnifiedAbc must round-trip emitted ABC");
     bytes
 }
 
@@ -365,7 +366,7 @@ fn decimal_suffix_literal_emits_pushdecimal_and_minor17() {
         "package { public class N { public function f():Number { return 1.5m; } } }",
     );
     assert_eq!(u16::from_le_bytes([bytes[0], bytes[1]]), 17, "minor");
-    let abc = abc_core::structured::decode_abc(&bytes).expect("structured decode");
+    let abc = ash_abc_core::structured::decode_abc(&bytes).expect("structured decode");
     assert_eq!(
         abc.pool.decimals,
         Some(vec![[0u8; 16], rep("2207c000000000000000000000000015")]),
@@ -375,7 +376,7 @@ fn decimal_suffix_literal_emits_pushdecimal_and_minor17() {
     // Negated literal folds the sign bit (-2.5 rep).
     let neg_src = "package { public class N { public function f():Number { return -2.5m; } } }";
     let neg_bytes = emit_decimal_src(neg_src);
-    let abc = abc_core::structured::decode_abc(&neg_bytes).expect("structured decode");
+    let abc = ash_abc_core::structured::decode_abc(&neg_bytes).expect("structured decode");
     assert_eq!(
         abc.pool.decimals,
         Some(vec![[0u8; 16], rep("a207c000000000000000000000000025")]),
@@ -389,7 +390,7 @@ fn double_suffix_literal_stays_double_and_minor16() {
     let (bytes, _) =
         emit_src("package { public class N { public function f():Number { return 1.5d; } } }");
     assert_eq!(u16::from_le_bytes([bytes[0], bytes[1]]), 16, "minor");
-    let abc = abc_core::structured::decode_abc(&bytes).expect("structured decode");
+    let abc = ash_abc_core::structured::decode_abc(&bytes).expect("structured decode");
     assert_eq!(abc.pool.decimals, None, "no decimal section");
     assert!(
         any_body_has(&abc, &[OP_PUSHDOUBLE, 1]),

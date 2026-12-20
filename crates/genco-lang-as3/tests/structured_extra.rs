@@ -1,6 +1,6 @@
 use genco::quote;
-use genco_as3::Tokens;
-use genco_as3::{
+use genco_lang_as3::Tokens;
+use genco_lang_as3::{
     AttributeItem, BinaryItem, Binding, BindingsItem, ClassItem, EmptyItem,
     ExpressionStatementItem, ForItem, FunctionItem, ImportDirectiveItem, MemberItem,
     MemberSelectorItem, NewExpressionItem, PackageItem, PostfixItem, PrefixItem,
@@ -9,9 +9,9 @@ use genco_as3::{
 };
 
 fn parses(source: &str) {
-    asc_parser::parser::parse(source)
+    ash_asc_parser::parser::parse(source)
         .unwrap_or_else(|error| panic!("handwritten parser: {error:?}\n{source}"));
-    asc_parser::parser::parse(source)
+    ash_asc_parser::parser::parse(source)
         .unwrap_or_else(|error| panic!("default parser: {error:?}\n{source}"));
 }
 
@@ -27,7 +27,7 @@ fn accessors_anonymous_functions_rest_parameters_and_comments() {
     let setter = FunctionItem::tokens(
         "public",
         "set value",
-        &[genco_as3::Parameter {
+        &[genco_lang_as3::Parameter {
             name: "value",
             ty: Some("int"),
             default: None,
@@ -38,7 +38,7 @@ fn accessors_anonymous_functions_rest_parameters_and_comments() {
     let anonymous = FunctionItem::tokens(
         "",
         "",
-        &[genco_as3::Parameter {
+        &[genco_lang_as3::Parameter {
             name: "...args",
             ty: None,
             default: None,
@@ -46,7 +46,7 @@ fn accessors_anonymous_functions_rest_parameters_and_comments() {
         None,
         &ReturnItem::tokens(None),
     );
-    let variable = genco_as3::VariableItem::tokens(
+    let variable = genco_lang_as3::VariableItem::tokens(
         "private",
         false,
         "callback",
@@ -54,7 +54,7 @@ fn accessors_anonymous_functions_rest_parameters_and_comments() {
         Some(&anonymous),
     );
     let members = SequenceItem::tokens(&[
-        genco_as3::CommentItem::tokens("first\nsecond\u{2028}third"),
+        genco_lang_as3::CommentItem::tokens("first\nsecond\u{2028}third"),
         getter,
         setter,
         variable,
@@ -77,7 +77,7 @@ fn import_pragma_regex_and_qualified_index() {
     let regex = RegexItem::tokens("a\\/b", "gi");
     let body = SequenceItem::tokens(&[
         UsePragmaItem::tokens(&quote!(precision 34)),
-        genco_as3::VariableItem::tokens("", false, "pattern", Some("RegExp"), Some(&regex)),
+        genco_lang_as3::VariableItem::tokens("", false, "pattern", Some("RegExp"), Some(&regex)),
         ExpressionStatementItem::tokens(&QualifiedIndexItem::tokens("custom", &quote!(key))),
     ]);
     let program = SequenceItem::tokens(&[

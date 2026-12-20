@@ -2,7 +2,7 @@
 //! Port (core) of
 //! `com.jpexs.decompiler.flash.abc.types.MethodBody`
 //! conversion helpers over in-tree
-//! `abc_core::structured::MethodBody` (the FFDec
+//! `ash_abc_core::structured::MethodBody` (the FFDec
 //! `MethodBody` class surface used by the
 //! decompiler export path; `to_source` lives in
 //! the `to_source` submodule).
@@ -41,8 +41,8 @@ pub mod write;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use abc_core::structured::Abc;
-use abc_core::structured::{MethodBody, Trait};
+use ash_abc_core::structured::Abc;
+use ash_abc_core::structured::{MethodBody, Trait};
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
@@ -170,7 +170,7 @@ pub fn remove_invalid_exception_handlers(
     }
     let end = crate::flash::abc::avm2::avm2_code::end_offset_of(&code.code);
     let mut indices: Vec<i32> = vec![-1; body.exceptions.len()];
-    let mut valid: Vec<abc_core::structured::Exception> = Vec::new();
+    let mut valid: Vec<ash_abc_core::structured::Exception> = Vec::new();
     for (index, entry) in body.exceptions.iter().enumerate() {
         let start = i64::from(entry.from_offset);
         let range_end = i64::from(entry.to_offset);

@@ -1,7 +1,7 @@
 //! `ashworks doc`: the modern front end for the legacy `asdoc`
 //! tool (and `aasdoc`, the AIR launcher variant).
 //!
-//! The legacy variable table is `flex_asdoc::args::AsdocArgs`
+//! The legacy variable table is `ash_asdoc::args::AsdocArgs`
 //! as surfaced by the legacy adapter's clap mirror
 //! (`ashworks-compat` `asdoc/clap_args.rs`): the modern spellings
 //! below are the same variable names in GNU form (prefix-less
@@ -9,12 +9,12 @@
 //! `--library-path` precedent from `ashworks build`). The parsed
 //! args become the library's typed config directly — comma /
 //! path-list expansion mirrors the legacy adapter's
-//! conversion — and run `flex_asdoc::generate`, so selection,
+//! conversion — and run `ash_asdoc::generate`, so selection,
 //! extraction and every output byte are the library's own.
 //!
 //! Outcome rendering (start banner, error lines, help suffix,
 //! exit codes) mirrors the legacy adapter's mapping of
-//! `flex_asdoc::Outcome`; the two banner/suffix strings are
+//! `ash_asdoc::Outcome`; the two banner/suffix strings are
 //! the reference texts (`ASDoc_en.properties`,
 //! `compiler_en.properties`, as in the legacy adapter's help
 //! module) restated here because the dependency-direction
@@ -41,7 +41,7 @@
 
 use std::process::ExitCode;
 
-use flex_asdoc::args::AsdocArgs;
+use ash_asdoc::args::AsdocArgs;
 
 pub mod args;
 
@@ -60,7 +60,7 @@ const HELP_SUFFIX: &str = "\nUse 'asdoc -help' for information about using the c
 /// (text mode) or as one JSON document (json mode; the caller
 /// passes a sink for the pipeline's stdout in json mode).
 fn render(
-    outcome: &flex_asdoc::Outcome,
+    outcome: &ash_asdoc::Outcome,
     config: &AsdocArgs,
     json: bool,
     stdout: &mut dyn std::fmt::Write,
@@ -70,7 +70,7 @@ fn render(
     let document = |kind: &str, error: Option<String>, count: Option<usize>| {
         serde_json::json!({
             "tool": "doc",
-            "success": matches!(outcome, flex_asdoc::Outcome::Success),
+            "success": matches!(outcome, ash_asdoc::Outcome::Success),
             "outcome": kind,
             "output_dir": output_dir,
             "error": error,
@@ -79,13 +79,13 @@ fn render(
         })
     };
     match outcome {
-        flex_asdoc::Outcome::Success => {
+        ash_asdoc::Outcome::Success => {
             if json {
                 super::kit_bridge::write_json_stdout(stdout, &document("success", None, None));
             }
             ExitCode::SUCCESS
         }
-        flex_asdoc::Outcome::ConfigError(line) => {
+        ash_asdoc::Outcome::ConfigError(line) => {
             if json {
                 super::kit_bridge::write_json_stdout(
                     stdout,
@@ -100,7 +100,7 @@ fn render(
             }
             ExitCode::from(1)
         }
-        flex_asdoc::Outcome::LoadError(message) => {
+        ash_asdoc::Outcome::LoadError(message) => {
             if json {
                 super::kit_bridge::write_json_stdout(
                     stdout,
@@ -111,7 +111,7 @@ fn render(
             let _ = writeln!(stderr);
             ExitCode::from(1)
         }
-        flex_asdoc::Outcome::CompileError(line) => {
+        ash_asdoc::Outcome::CompileError(line) => {
             if json {
                 super::kit_bridge::write_json_stdout(
                     stdout,
@@ -122,7 +122,7 @@ fn render(
             let _ = writeln!(stderr);
             ExitCode::from(1)
         }
-        flex_asdoc::Outcome::Aborted(count) => {
+        ash_asdoc::Outcome::Aborted(count) => {
             if json {
                 super::kit_bridge::write_json_stdout(
                     stdout,
@@ -131,7 +131,7 @@ fn render(
             }
             ExitCode::from(u8::try_from(*count).unwrap_or(u8::MAX))
         }
-        flex_asdoc::Outcome::OutputError { error, warnings } => {
+        ash_asdoc::Outcome::OutputError { error, warnings } => {
             if json {
                 super::kit_bridge::write_json_stdout(
                     stdout,
@@ -159,9 +159,9 @@ pub(crate) fn run(
         // Pipeline progress goes to a sink; stdout carries only
         // the JSON document, stderr renders as in text mode.
         let mut sink = String::new();
-        let outcome = flex_asdoc::generate(&config, &[], &mut sink, stderr);
+        let outcome = ash_asdoc::generate(&config, &[], &mut sink, stderr);
         return render(&outcome, &config, true, stdout, stderr);
     }
-    let outcome = flex_asdoc::generate(&config, &[], stdout, stderr);
+    let outcome = ash_asdoc::generate(&config, &[], stdout, stderr);
     render(&outcome, &config, false, stdout, stderr)
 }

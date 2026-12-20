@@ -6,7 +6,6 @@ rust-version.workspace = true
 license.workspace = true
 
 [lib]
-name = "flex_sdk_cli"
 path = "src/lib.rs"
 
 [[bin]]

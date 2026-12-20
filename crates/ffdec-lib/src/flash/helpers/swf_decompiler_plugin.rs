@@ -15,7 +15,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use abc_core::structured::{Abc, MethodBody, Trait};
+use ash_abc_core::structured::{Abc, MethodBody, Trait};
 
 use crate::flash::action::action_list::ActionList;
 use crate::flash::swf::Swf;

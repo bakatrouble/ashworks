@@ -24,9 +24,9 @@
 //! `removeOriginalMetaData(null)`) have no Rust surface.
 
 use crate::fixtures::managed as managed_fix;
-use flex_as3::ast::Metadata;
-use flex_as3::managed::{self as managed_mod, ManagedInfo};
-use flex_as3::metadata::scrape;
+use ash_as3::ast::Metadata;
+use ash_as3::managed::{self as managed_mod, ManagedInfo};
+use ash_as3::metadata::scrape;
 use std::collections::HashMap;
 
 #[test]

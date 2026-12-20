@@ -3,10 +3,10 @@
 //! `processInstanceTypeMetaData` and `StyleEvaluator.processStyle`:
 //! the named type enters `unit.expressions`).
 
-use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
-use flex_driver::{Driver, LinkInput, NullBenchmark, SwcAdapter};
-use flex_prelink::prelink::DependencyPreLink;
-use flex_resolve::{CompileConfig, Source, SourcePath, SubCompiler, SymbolTable, mime};
+use ash_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use ash_driver::{Driver, LinkInput, NullBenchmark, SwcAdapter};
+use ash_prelink::prelink::DependencyPreLink;
+use ash_resolve::{CompileConfig, Source, SourcePath, SubCompiler, SymbolTable, mime};
 
 fn scratch_dir(name: &str) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!("flex_core_{}_{}", std::process::id(), name));

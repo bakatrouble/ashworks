@@ -4,14 +4,14 @@
 //! reachability/hazard core tests live in
 //! `optimizer_treesshake.rs`.
 
-use abc_core::optimizer::file::optimize_abc_with_roots;
-use abc_core::structured::decode_abc;
-use abc_core::verify::verify_abc;
-use abc_core::{OptimizePass, PassSelection};
+use ash_abc_core::optimizer::file::optimize_abc_with_roots;
+use ash_abc_core::structured::decode_abc;
+use ash_abc_core::verify::verify_abc;
+use ash_abc_core::{OptimizePass, PassSelection};
 
 fn emit(src: &str) -> Vec<u8> {
-    let prog = asc_parser::parser::parse(src).expect("fixture must parse");
-    let mut em = abc_emit::Emitter::new();
+    let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
+    let mut em = ash_abc_emit::Emitter::new();
     em.set_omit_trace(false);
     em.emit_program(&prog).expect("fixture must emit");
     em.finish()
@@ -24,10 +24,10 @@ fn class_locals(bytes: &[u8]) -> Vec<String> {
         .map(|i| {
             let mn = &abc.pool.multinames[i.name as usize];
             let name_idx = match mn {
-                abc_core::constant_pool::Multiname::QName { name, .. }
-                | abc_core::constant_pool::Multiname::QNameA { name, .. }
-                | abc_core::constant_pool::Multiname::Multiname { name, .. }
-                | abc_core::constant_pool::Multiname::MultinameA { name, .. } => *name,
+                ash_abc_core::constant_pool::Multiname::QName { name, .. }
+                | ash_abc_core::constant_pool::Multiname::QNameA { name, .. }
+                | ash_abc_core::constant_pool::Multiname::Multiname { name, .. }
+                | ash_abc_core::constant_pool::Multiname::MultinameA { name, .. } => *name,
                 other => panic!("unexpected class multiname {other:?}"),
             };
             String::from_utf8_lossy(&abc.pool.strings[name_idx as usize]).into_owned()
@@ -56,12 +56,12 @@ public function poke():void {}\n\
 #[test]
 fn reported_with_closed_roots_removes_and_records_source() {
     let input = emit(USED_UNUSED);
-    let cfg = abc_core::OptimizeConfig::only(OptimizePass::TreeShaking);
-    let roots = abc_core::TreeShakeRoots::Closed(vec!["pkg.Used".to_string()]);
+    let cfg = ash_abc_core::OptimizeConfig::only(OptimizePass::TreeShaking);
+    let roots = ash_abc_core::TreeShakeRoots::Closed(vec!["pkg.Used".to_string()]);
     let (out, report) = cfg
         .optimize_reported_with_roots(&input, &roots)
         .expect("reported");
-    assert_eq!(report.outcome, abc_core::OptimizeOutcome::Applied);
+    assert_eq!(report.outcome, ash_abc_core::OptimizeOutcome::Applied);
     assert_eq!(report.classes_removed, 1);
     assert_eq!(report.tree_shaking_roots, roots);
     assert_eq!(report.applied_pass_names(), &["tree-shaking"]);
@@ -75,9 +75,10 @@ fn reported_with_closed_roots_removes_and_records_source() {
 #[test]
 fn reported_not_closed_records_reason_and_keeps_bytes() {
     let input = emit(USED_UNUSED);
-    let cfg = abc_core::OptimizeConfig::only(OptimizePass::TreeShaking);
-    let roots =
-        abc_core::TreeShakeRoots::NotClosed(abc_core::optimizer::reach::SKIP_NOT_CLOSED_LOADER);
+    let cfg = ash_abc_core::OptimizeConfig::only(OptimizePass::TreeShaking);
+    let roots = ash_abc_core::TreeShakeRoots::NotClosed(
+        ash_abc_core::optimizer::reach::SKIP_NOT_CLOSED_LOADER,
+    );
     let (out, report) = cfg
         .optimize_reported_with_roots(&input, &roots)
         .expect("reported");
@@ -92,16 +93,19 @@ fn reported_not_closed_records_reason_and_keeps_bytes() {
         "skips: {:?}",
         report.skipped
     );
-    assert_eq!(report.outcome, abc_core::OptimizeOutcome::RanUnchanged);
+    assert_eq!(report.outcome, ash_abc_core::OptimizeOutcome::RanUnchanged);
 }
 
 #[test]
 fn reported_unknown_roots_keep_stage5_skip() {
     let input = emit(USED_UNUSED);
-    let cfg = abc_core::OptimizeConfig::only(OptimizePass::TreeShaking);
+    let cfg = ash_abc_core::OptimizeConfig::only(OptimizePass::TreeShaking);
     let (out, report) = cfg.optimize_reported(&input).expect("reported");
     assert_eq!(out, input);
-    assert_eq!(report.tree_shaking_roots, abc_core::TreeShakeRoots::Unknown);
+    assert_eq!(
+        report.tree_shaking_roots,
+        ash_abc_core::TreeShakeRoots::Unknown
+    );
     assert!(
         report
             .skipped
@@ -112,15 +116,15 @@ fn reported_unknown_roots_keep_stage5_skip() {
     );
     // Tree shaking not selected: report says NotSelected even
     // when roots are supplied, and nothing is removed.
-    let cfg = abc_core::OptimizeConfig::only(OptimizePass::NopRemoval);
-    let roots = abc_core::TreeShakeRoots::Closed(vec!["pkg.Used".to_string()]);
+    let cfg = ash_abc_core::OptimizeConfig::only(OptimizePass::NopRemoval);
+    let roots = ash_abc_core::TreeShakeRoots::Closed(vec!["pkg.Used".to_string()]);
     let (out, report) = cfg
         .optimize_reported_with_roots(&input, &roots)
         .expect("reported");
     assert_eq!(out, input);
     assert_eq!(
         report.tree_shaking_roots,
-        abc_core::TreeShakeRoots::NotSelected
+        ash_abc_core::TreeShakeRoots::NotSelected
     );
 }
 
@@ -135,8 +139,8 @@ public class Used { public function Used() { trace(getDefinitionByName(\"pkg.Unu
 public class Unused { public function Unused() {} }\n\
 }\n";
     let input = emit(src);
-    let cfg = abc_core::OptimizeConfig::only(OptimizePass::TreeShaking);
-    let roots = abc_core::TreeShakeRoots::Closed(vec!["pkg.Used".to_string()]);
+    let cfg = ash_abc_core::OptimizeConfig::only(OptimizePass::TreeShaking);
+    let roots = ash_abc_core::TreeShakeRoots::Closed(vec!["pkg.Used".to_string()]);
     let (out, report) = cfg
         .optimize_reported_with_roots(&input, &roots)
         .expect("reported");
@@ -176,13 +180,13 @@ public function ShakeUnused() {}\n\
 }\n\
 }\n",
     );
-    let opts = abc_core::MergeOptions {
+    let opts = ash_abc_core::MergeOptions {
         debug: false,
         keep_metadata: std::collections::HashSet::default(),
         peephole: true,
         jobs: 1,
     };
-    let merged = abc_core::merge_abcs(&[&input], &opts).expect("merge");
+    let merged = ash_abc_core::merge_abcs(&[&input], &opts).expect("merge");
     let sel = PassSelection::only(OptimizePass::TreeShaking);
     let roots = vec!["ShakeDoc".to_string()];
     let (out, stats) = optimize_abc_with_roots(&merged, sel, Some(&roots)).expect("shake merged");
@@ -222,9 +226,9 @@ public class Unused { public function Unused() {} }\n\
 /// both the file stats and the config report.
 #[test]
 fn blocked_candidates_are_reported_with_reasons() {
-    use abc_core::optimizer::reach::{BLOCK_CINIT, BLOCK_NAME_STRING};
-    let roots = abc_core::TreeShakeRoots::Closed(vec!["pkg.Used".to_string()]);
-    let cfg = abc_core::OptimizeConfig::only(OptimizePass::TreeShaking);
+    use ash_abc_core::optimizer::reach::{BLOCK_CINIT, BLOCK_NAME_STRING};
+    let roots = ash_abc_core::TreeShakeRoots::Closed(vec!["pkg.Used".to_string()]);
+    let cfg = ash_abc_core::OptimizeConfig::only(OptimizePass::TreeShaking);
 
     let input = emit(CINIT_BLOCKED);
     let sel = PassSelection::only(OptimizePass::TreeShaking);

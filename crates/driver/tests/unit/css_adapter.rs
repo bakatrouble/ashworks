@@ -1,9 +1,9 @@
 //! `CssAdapter` style-module naming and qualified type-selector
 //! resolution (public API only).
 
-use flex_as3::adapters::CssAdapter;
-use flex_driver::{Driver, NullBenchmark};
-use flex_resolve::{
+use ash_as3::adapters::CssAdapter;
+use ash_driver::{Driver, NullBenchmark};
+use ash_resolve::{
     CompileConfig, NamespaceManifests, NoPreLink, Source, SubCompiler, SymbolTable, mime,
 };
 
@@ -56,7 +56,7 @@ fn css_adapter_names_module_by_stem_and_qualifies_selectors() {
     assert!(
         unit.defs
             .definitions()
-            .any(|def| def == flex_ids::QName::parse_any("Main_StyleModule"))
+            .any(|def| def == ash_ids::QName::parse_any("Main_StyleModule"))
     );
     // The generated class's bases are inheritance edges of the CSS
     // unit (`Source.transferInheritance`, CssCompiler.java:349).
@@ -65,18 +65,18 @@ fn css_adapter_names_module_by_stem_and_qualifies_selectors() {
             .deps
             .list
             .iter()
-            .position(|dep| dep.name == flex_ids::QName::parse_any(base))
+            .position(|dep| dep.name == ash_ids::QName::parse_any(base))
             .unwrap_or_else(|| panic!("missing dep {base}: {:?}", unit.deps.list.clone()));
         assert!(
             unit.deps.list[index]
                 .kind
-                .contains(flex_ids::DepKinds::INHERITANCE),
+                .contains(ash_ids::DepKinds::INHERITANCE),
             "{base} kinds: {:?}",
             unit.deps.list[index].kind
         );
     }
     let bytes = unit.generated.bytes().expect("ABC bytes");
-    abc_core::UnifiedAbc::round_trip(bytes).expect("ABC round-trips");
+    ash_abc_core::UnifiedAbc::round_trip(bytes).expect("ABC round-trips");
     std::fs::remove_dir_all(&dir).ok();
 }
 

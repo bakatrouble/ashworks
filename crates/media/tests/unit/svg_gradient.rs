@@ -5,7 +5,7 @@
 //! lives at x=-16384 and ratio 255 at x=+16384; radial ratio 255
 //! lives on the circle of radius 16384. The tests invert the emitted
 //! matrix to recover the ratio at the SVG start/mid/end points.
-use flex_media::svg::*;
+use ash_media::svg::*;
 
 const STOPS: &str = r#"<stop offset="0" stop-color="white"/><stop offset="1" stop-color="black"/>"#;
 

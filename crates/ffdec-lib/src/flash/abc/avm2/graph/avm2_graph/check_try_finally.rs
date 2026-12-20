@@ -28,7 +28,7 @@ pub(super) struct FinallyCtx {
     /// Finally exception index.
     pub(super) finally_index: i32,
     /// Finally exception, if any.
-    pub(super) finally_exception: Option<abc_core::structured::Exception>,
+    pub(super) finally_exception: Option<ash_abc_core::structured::Exception>,
     /// Try commands in/out.
     pub(super) try_commands: Vec<Stmt>,
     /// Finally commands in/out.

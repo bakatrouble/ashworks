@@ -2,10 +2,10 @@
 
 use crate::fixtures::style;
 use crate::helpers::types_of;
-use flex_as3::ast::render;
-use flex_as3::passes::Extension;
-use flex_as3::passes::Level;
-use flex_as3::style::StyleExtension;
+use ash_as3::ast::render;
+use ash_as3::passes::Extension;
+use ash_as3::passes::Level;
+use ash_as3::style::StyleExtension;
 
 #[test]
 fn fixture_style_registers_type_dep() {

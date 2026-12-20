@@ -4,11 +4,11 @@
 
 use std::io::{Cursor, Write as _};
 
-use swf_inspect::swc::{
+use ash_inspect::swc::{
     LibraryDiff, LibraryDiffKind, diff_swc_bytes, parse_swc_bytes, parse_swc_file,
 };
-use swf_inspect::swc_json::render_dump_json;
-use swf_inspect::swc_render::{render_diff_text, render_dump_text};
+use ash_inspect::swc_json::render_dump_json;
+use ash_inspect::swc_render::{render_diff_text, render_dump_text};
 
 use crate::fixture::{Variant, rich_abc, rich_swf, temp_path};
 
@@ -257,7 +257,7 @@ fn run_cli(args: &[&str]) -> (u8, String, String) {
     let owned: Vec<String> = args.iter().map(|a| (*a).to_owned()).collect();
     let mut out = String::new();
     let mut err = String::new();
-    let code = swf_inspect::cli::run(&owned, &mut out, &mut err);
+    let code = ash_inspect::cli::run(&owned, &mut out, &mut err);
     (code, out, err)
 }
 

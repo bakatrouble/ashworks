@@ -3,7 +3,7 @@
 //! (`SimpleMovie.exportUnitOnFrame`, `SimpleMovie.java:258-284`).
 
 use super::movie_assets::{link_inputs_with, reachable_of};
-use flex_compiler::mxmlc::movie::link::link_movie;
+use ash_compiler::mxmlc::movie::link::link_movie;
 
 /// Per-frame `(binary defines, SymbolClass links)` of an emitted
 /// movie, split at `ShowFrame` (owned summaries; tags borrow the
@@ -42,32 +42,31 @@ fn splash_embed_defines_on_loader_frame_and_app_embed_binds_it() {
     // identical bytes defines nothing new (`MovieEncoder.define`'s
     // movie-wide `done` set) but still binds the shared id on frame 2.
     let payload = b"shared-image-bytes".to_vec();
-    let mut loader_unit = flex_linker::LinkUnit::new(
+    let mut loader_unit = ash_linker::LinkUnit::new(
         "_Main_mx_managers_SystemManager.as",
         &["_Main_mx_managers_SystemManager"],
-        flex_linker::minimal_abc_bytes(),
+        ash_linker::minimal_abc_bytes(),
         false,
     );
-    loader_unit.embeds.push(flex_linker::EmbedAsset::new(
+    loader_unit.embeds.push(ash_linker::EmbedAsset::new(
         "splash.Img",
-        flex_linker::AssetKind::Binary,
+        ash_linker::AssetKind::Binary,
         payload.clone(),
     ));
-    let mut app_unit = flex_linker::LinkUnit::new(
+    let mut app_unit = ash_linker::LinkUnit::new(
         "Main.mxml",
         &["Main"],
-        flex_linker::minimal_abc_bytes(),
+        ash_linker::minimal_abc_bytes(),
         true,
     );
-    app_unit.embeds.push(flex_linker::EmbedAsset::new(
+    app_unit.embeds.push(ash_linker::EmbedAsset::new(
         "app.Img",
-        flex_linker::AssetKind::Binary,
+        ash_linker::AssetKind::Binary,
         payload,
     ));
     let units = vec![loader_unit, app_unit];
-    let bootstrap =
-        flex_linker::FlexBootstrap::preloaded("Main", "_Main_mx_managers_SystemManager");
-    let empty: &[flex_linker::FrameworkScript] = &[];
+    let bootstrap = ash_linker::FlexBootstrap::preloaded("Main", "_Main_mx_managers_SystemManager");
+    let empty: &[ash_linker::FrameworkScript] = &[];
     let bytes = link_movie(link_inputs_with(
         &units,
         &bootstrap,

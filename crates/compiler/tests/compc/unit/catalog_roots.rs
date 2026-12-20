@@ -9,10 +9,10 @@
 
 use std::path::PathBuf;
 
-use flex_compiler::compc::args::CompcArgs;
-use flex_compiler::compc::config::Config;
-use flex_compiler::compc::library;
-use flex_compiler::compc::roots::{RootSource, Roots};
+use ash_compiler::compc::args::CompcArgs;
+use ash_compiler::compc::config::Config;
+use ash_compiler::compc::library;
+use ash_compiler::compc::roots::{RootSource, Roots};
 
 fn scratch(tag: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("compc-catroots-{tag}-{}", std::process::id()));

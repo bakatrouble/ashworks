@@ -5,8 +5,8 @@
 //! cursor's position (in the negotiated encoding) becomes a
 //! byte offset ([`crate::positions`]), every open `.as`
 //! document is parsed into an `asc-frontend`
-//! [`asc_semantics::semantics::Resolver`], and
-//! [`Resolver::symbol_at`](asc_semantics::semantics::Resolver::symbol_at)
+//! [`ash_asc_semantics::semantics::Resolver`], and
+//! [`Resolver::symbol_at`](ash_asc_semantics::semantics::Resolver::symbol_at)
 //! resolves the name through scope bindings, recorded uses,
 //! and package tables. Unresolvable positions answer `null`.
 //!
@@ -20,8 +20,8 @@
 //! directly; `completion` resolves its receiver through the
 //! same lookup and lists members from those ASTs.
 
-use asc_parser::ast::{InterfaceMember, Program, Stmt, StmtKind};
-use asc_semantics::semantics::{BindingKind, Resolver, SymbolHit};
+use ash_asc_parser::ast::{InterfaceMember, Program, Stmt, StmtKind};
+use ash_asc_semantics::semantics::{BindingKind, Resolver, SymbolHit};
 use serde_json::{Value, json};
 
 use crate::documents::{Document, DocumentKind, DocumentStore, StoreProvider};
@@ -102,7 +102,7 @@ fn target<'a, 'b>(parsed: &'b [Parsed<'a>], hit: &SymbolHit) -> Option<&'b Parse
 }
 
 /// LSP range of a declaration name span in `text`.
-fn span_range(text: &str, span: asc_parser::lexer::Span, encoding: PositionEncoding) -> Value {
+fn span_range(text: &str, span: ash_asc_parser::lexer::Span, encoding: PositionEncoding) -> Value {
     let start = positions::offset_to_position(text, span.offset, encoding);
     let end = positions::offset_to_position(text, span.end(), encoding);
     json!({

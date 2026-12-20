@@ -1,7 +1,7 @@
 //! Semantics: coercion-pass visitors driving the checks in
 //! `coerce_walk.rs` (binary operands, assignments, returns,
 //! non-literal local initializers). Ported onto
-//! `asc_parser::visit::Visit` in: the former hand-written
+//! `ash_asc_parser::visit::Visit` in: the former hand-written
 //! `walk_stmt`/`walk_expr` recursion (and the `coerce_ctrl` helpers)
 //! are `CoerceVisitor` overrides; traversal order and diagnostic
 //! emission are unchanged from the hand walks.
@@ -9,9 +9,9 @@
 use super::coerce_walk::WalkState;
 use super::core::Resolver;
 use super::symbols::{Diagnostic, Severity};
-use asc_parser::ast::{Catch, Expr, ExprKind, FunctionDef, StmtKind, TypeRef, VarDef};
-use asc_parser::diag::AscCode;
-use asc_parser::visit::Visit;
+use ash_asc_parser::ast::{Catch, Expr, ExprKind, FunctionDef, StmtKind, TypeRef, VarDef};
+use ash_asc_parser::diag::AscCode;
+use ash_asc_parser::visit::Visit;
 use std::collections::HashMap;
 
 /// Coercion-check visitor over one retained program.
@@ -62,9 +62,9 @@ impl CoerceVisitor<'_, '_> {
 
     fn walk_try(
         &mut self,
-        body: &asc_parser::ast::Stmt,
+        body: &ash_asc_parser::ast::Stmt,
         catches: &[Catch],
-        finally: Option<&asc_parser::ast::Stmt>,
+        finally: Option<&ash_asc_parser::ast::Stmt>,
     ) {
         self.visit_stmt(body);
         for catch in catches {
@@ -83,11 +83,11 @@ impl CoerceVisitor<'_, '_> {
 }
 
 impl<'ast> Visit<'ast> for CoerceVisitor<'_, '_> {
-    fn visit_program(&mut self, node: &'ast asc_parser::ast::Program) {
+    fn visit_program(&mut self, node: &'ast ash_asc_parser::ast::Program) {
         for pkg in &node.packages {
             self.state.current_package = pkg.name.map_or_default(|n| n.to_string());
             for item in &pkg.items {
-                if let asc_parser::ast::PackageItem::Stmt(stmt) = item {
+                if let ash_asc_parser::ast::PackageItem::Stmt(stmt) = item {
                     self.visit_stmt(stmt);
                 }
             }
@@ -103,7 +103,7 @@ impl<'ast> Visit<'ast> for CoerceVisitor<'_, '_> {
         clippy::cognitive_complexity,
         reason = "one arm per statement kind mirroring the reference statement walk"
     )]
-    fn visit_stmt(&mut self, node: &'ast asc_parser::ast::Stmt) {
+    fn visit_stmt(&mut self, node: &'ast ash_asc_parser::ast::Stmt) {
         match &node.kind {
             StmtKind::Block(stmts) => {
                 for s in stmts {
@@ -158,7 +158,7 @@ impl<'ast> Visit<'ast> for CoerceVisitor<'_, '_> {
                 self.state.class_methods.push(HashMap::new());
                 self.state.class_params.push(HashMap::new());
                 for m in &i.members {
-                    if let asc_parser::ast::InterfaceMember::Init(stmts) = m {
+                    if let ash_asc_parser::ast::InterfaceMember::Init(stmts) = m {
                         for s in stmts {
                             self.visit_stmt(s);
                         }
@@ -192,8 +192,8 @@ impl<'ast> Visit<'ast> for CoerceVisitor<'_, '_> {
                 body,
             } => {
                 match init {
-                    Some(asc_parser::ast::ForInit::Var(v)) => self.walk_var_binding(v),
-                    Some(asc_parser::ast::ForInit::Expr(e)) => self.visit_expr(e),
+                    Some(ash_asc_parser::ast::ForInit::Var(v)) => self.walk_var_binding(v),
+                    Some(ash_asc_parser::ast::ForInit::Expr(e)) => self.visit_expr(e),
                     None => {}
                 }
                 if let Some(cond) = cond {
@@ -211,8 +211,8 @@ impl<'ast> Visit<'ast> for CoerceVisitor<'_, '_> {
                 ..
             } => {
                 match binding {
-                    asc_parser::ast::ForInBinding::Var(v) => self.walk_var_binding(v),
-                    asc_parser::ast::ForInBinding::Expr(e) => self.visit_expr(e),
+                    ash_asc_parser::ast::ForInBinding::Var(v) => self.walk_var_binding(v),
+                    ash_asc_parser::ast::ForInBinding::Expr(e) => self.visit_expr(e),
                 }
                 self.visit_expr(target);
                 self.visit_stmt(body);

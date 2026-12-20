@@ -2,7 +2,7 @@
 //! SWF files (via the `swf` crate) and/or raw `.abc` files.
 //!
 //! Run with:
-//! `cargo run -p ash-abc-core --example abc_verify -- <path>...`
+//! `cargo run -p ash-abc-core --example ash_verify -- <path>...`
 //!
 //! Paths may be `.swf` files, `.abc` files, or directories (walked
 //! recursively for both extensions). Prints one line per unit plus a
@@ -89,7 +89,7 @@ fn units_of(path: &Path) -> Vec<Unit> {
 fn main() {
     let args: Vec<PathBuf> = std::env::args().skip(1).map(PathBuf::from).collect();
     if args.is_empty() {
-        eprintln!("usage: abc_verify <swf-or-abc-path>...");
+        eprintln!("usage: ash_verify <swf-or-abc-path>...");
         std::process::exit(2);
     }
     let files = collect(&args);
@@ -105,7 +105,7 @@ fn main() {
         std::collections::HashMap::new();
     for path in &files {
         for unit in units_of(path) {
-            match abc_core::verify::verify_abc(&unit.data) {
+            match ash_abc_core::verify::verify_abc(&unit.data) {
                 Ok(report) => {
                     bodies += report.bodies_checked;
                     instructions += report.instructions_checked;

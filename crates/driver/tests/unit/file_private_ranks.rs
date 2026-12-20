@@ -6,14 +6,14 @@
 //! the PreLink-generated companion chain (watcher setup util,
 //! FlexInit, Styles, loader subclass).
 
-use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
-use flex_driver::{Driver, NullBenchmark, SwcAdapter};
-use flex_prelink::prelink::DependencyPreLink;
-use flex_resolve::{
+use ash_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use ash_driver::{Driver, NullBenchmark, SwcAdapter};
+use ash_prelink::prelink::DependencyPreLink;
+use ash_resolve::{
     CompileConfig, GeneratedKind, Source, SourcePath, SubCompiler, SwcLibpath, SymbolTable, mime,
 };
 
-fn compile(roots: Vec<Source>, pre_link: &mut DependencyPreLink) -> flex_driver::LinkInput {
+fn compile(roots: Vec<Source>, pre_link: &mut DependencyPreLink) -> ash_driver::LinkInput {
     let leaked: &'static (AscAdapter, MxmlAdapter, CssAdapter, SwcAdapter) = Box::leak(Box::new((
         AscAdapter::new(),
         MxmlAdapter::new(),
@@ -57,7 +57,7 @@ fn stub_symbols() -> SymbolTable {
     symbols
 }
 
-fn rank_of(input: &flex_driver::LinkInput, name: &str) -> Option<u32> {
+fn rank_of(input: &ash_driver::LinkInput, name: &str) -> Option<u32> {
     input
         .units
         .iter()
@@ -66,7 +66,7 @@ fn rank_of(input: &flex_driver::LinkInput, name: &str) -> Option<u32> {
         .file_private_rank
 }
 
-fn abc_carries_rank(input: &flex_driver::LinkInput, name: &str) {
+fn abc_carries_rank(input: &ash_driver::LinkInput, name: &str) {
     let unit = input
         .units
         .iter()
@@ -82,7 +82,7 @@ fn abc_carries_rank(input: &flex_driver::LinkInput, name: &str) {
 /// Sorted distinct non-stamp source names of the final unit list:
 /// the snapshot the ranks were assigned from (the stamp is excluded
 /// by kind, exactly as at assignment time).
-fn sorted_names(input: &flex_driver::LinkInput) -> Vec<String> {
+fn sorted_names(input: &ash_driver::LinkInput) -> Vec<String> {
     let mut names: Vec<String> = input
         .units
         .iter()
@@ -192,7 +192,7 @@ fn decoded_shape(bytes: &[u8]) -> (Vec<String>, usize, usize, usize) {
     (strings, file.methods.len(), file.instances.len(), traits)
 }
 
-fn unit_bytes<'a>(input: &'a flex_driver::LinkInput, name: &str) -> &'a [u8] {
+fn unit_bytes<'a>(input: &'a ash_driver::LinkInput, name: &str) -> &'a [u8] {
     input
         .units
         .iter()

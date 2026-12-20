@@ -34,4 +34,3 @@ name = "unit"
 path = "tests/unit/main.rs"
 
 [lib]
-name = "flex_media"

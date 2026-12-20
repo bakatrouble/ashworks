@@ -9,8 +9,8 @@
 
 use std::sync::Arc;
 
-use flex_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};
-use flex_mxml::{GenOptions, generate, parse};
+use ash_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};
+use ash_mxml::{GenOptions, generate, parse};
 
 /// Root class carries a style method; `mx.formatters.Fmt` carries
 /// a static const leaf and a writable static bindable leaf;

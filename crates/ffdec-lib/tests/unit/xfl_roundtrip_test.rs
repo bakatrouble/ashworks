@@ -89,7 +89,7 @@ fn assemble_swf(
 fn assert_header(
     orig: &ffdec_lib::flash::swf::Swf,
     re: &ffdec_lib::flash::swf::Swf,
-    document: &flex_xfl::DomDocument,
+    document: &ash_xfl::DomDocument,
     gridded: usize,
 ) {
     assert_eq!(re.version, orig.version);
@@ -149,7 +149,7 @@ fn assert_abc(re: &ffdec_lib::flash::swf::Swf, scripted_left: usize, classes_len
     for tag in &re.tags {
         if let ResolvedTag::DoAbc2(t) = tag {
             abc_tags += 1;
-            let Ok(abc) = abc_core::structured::decode_abc(&t.abc_data.get_range_data()) else {
+            let Ok(abc) = ash_abc_core::structured::decode_abc(&t.abc_data.get_range_data()) else {
                 panic!("recompiled ABC decodes");
             };
             assert!(!abc.bodies.is_empty(), "recompiled ABC has bodies");
@@ -161,7 +161,7 @@ fn assert_abc(re: &ffdec_lib::flash::swf::Swf, scripted_left: usize, classes_len
 fn assert_equivalence(
     orig: &ffdec_lib::flash::swf::Swf,
     re: &ffdec_lib::flash::swf::Swf,
-    document: &flex_xfl::DomDocument,
+    document: &ash_xfl::DomDocument,
     reach: &Reach,
     scripted_left: usize,
     classes_len: usize,
@@ -198,7 +198,7 @@ fn sample_xfl_round_trip() {
     let d_export = t_phase.elapsed();
     t_phase = std::time::Instant::now();
     let (package, document, symbols) =
-        flex_driver::adapters::xfl::open_package(&dir).expect("package opens");
+        ash_driver::adapters::xfl::open_package(&dir).expect("package opens");
     assert_eq!(
         symbols.len(),
         export.symbols.len(),
@@ -223,7 +223,7 @@ fn sample_xfl_round_trip() {
         .document
         .media
         .iter()
-        .filter(|m| m.kind == flex_xfl::MediaKind::Sound)
+        .filter(|m| m.kind == ash_xfl::MediaKind::Sound)
         .filter_map(|m| m.raw_attrs.get("linkageClassName").cloned())
         .collect();
     assert!(!linkage_sounds.is_empty(), "sound linkage classes present");
@@ -263,11 +263,11 @@ fn sample_xfl_round_trip() {
 
     let d_open = t_phase.elapsed();
     t_phase = std::time::Instant::now();
-    let (tags, classes) = flex_driver::adapters::xfl::lower_document(
+    let (tags, classes) = ash_driver::adapters::xfl::lower_document(
         &doc,
         &syms,
         &package,
-        &flex_resolve::abc_emit::EmitOptions::default(),
+        &ash_resolve::abc_emit::EmitOptions::default(),
         None,
     )
     .expect("boundary-stripped package lowers");

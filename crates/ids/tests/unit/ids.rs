@@ -1,6 +1,6 @@
 //! `FileId`/`UnitId`/`NodeId` newtype tests.
 
-use flex_ids::{FileId, NodeId, UnitId};
+use ash_ids::{FileId, NodeId, UnitId};
 use std::collections::HashSet;
 
 #[test]

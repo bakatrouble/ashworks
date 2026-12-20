@@ -5,15 +5,13 @@
 
 use std::ffi::OsString;
 
-use flex_cli_kit::exit_code::ExitCode;
-use flex_cli_kit::flags::{effective_jobs_value, help_keywords, jobs_error, parse_bool_value};
-use flex_cli_kit::help::{HelpEntry, HelpTable, OptionRow, format_text, render_help, usage};
-use flex_cli_kit::invocation::{Env, Invocation};
-use flex_cli_kit::pool::resolve_threads;
-use flex_cli_kit::report::{
-    ByteSpan, Diagnostic, ReportFormat, Reporter, SpanLabel, resolve_color,
-};
-use flex_cli_kit::text_io::{absolute_path, io_strerror};
+use ash_cli_kit::exit_code::ExitCode;
+use ash_cli_kit::flags::{effective_jobs_value, help_keywords, jobs_error, parse_bool_value};
+use ash_cli_kit::help::{HelpEntry, HelpTable, OptionRow, format_text, render_help, usage};
+use ash_cli_kit::invocation::{Env, Invocation};
+use ash_cli_kit::pool::resolve_threads;
+use ash_cli_kit::report::{ByteSpan, Diagnostic, ReportFormat, Reporter, SpanLabel, resolve_color};
+use ash_cli_kit::text_io::{absolute_path, io_strerror};
 
 #[test]
 fn exit_code_numbers_and_conversions() {
@@ -214,7 +212,7 @@ fn option_rows_render_with_minimum_padding() {
         },
     ];
     assert_eq!(
-        flex_cli_kit::help::render_option_rows(&rows, 29),
+        ash_cli_kit::help::render_option_rows(&rows, 29),
         "  -a, -alias <name>             - set the alias\n  -aaa, -advanced-anti-aliasing [true|false] - toggle it\n"
     );
 }

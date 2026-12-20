@@ -10,8 +10,8 @@ mod try_stmt;
 use super::frame::Frame;
 use super::{EmitError, Result};
 use crate::emitter::cond::{Polarity, classify};
-use abc_core::op::{OP_CONVERT_B, OP_IFFALSE};
-use asc_parser::ast as A;
+use ash_abc_core::op::{OP_CONVERT_B, OP_IFFALSE};
+use ash_asc_parser::ast as A;
 
 impl super::Emitter<'_> {
     /// Control-flow statements: loops, `switch` and `try`.

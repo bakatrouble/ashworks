@@ -4,11 +4,11 @@
 //! `FieldMeta`, and the TOML interpreter over those rows matches
 //! the generated serde surface.
 
-use flex_compiler::compc::config_args::invocation::Invocation;
-use flex_compiler::compc::config_args::toggles::Toggles;
-use flex_config::group::FlexConfigGroup;
-use flex_config::option_def::{Arity, Merge, ValueKind};
-use flex_config::option_loader::{Value, load_toml};
+use ash_compiler::compc::config_args::invocation::Invocation;
+use ash_compiler::compc::config_args::toggles::Toggles;
+use ash_config::group::FlexConfigGroup;
+use ash_config::option_def::{Arity, Merge, ValueKind};
+use ash_config::option_loader::{Value, load_toml};
 
 fn assert_meta_agrees<G: FlexConfigGroup>(group: &str) {
     let metas = G::field_meta();

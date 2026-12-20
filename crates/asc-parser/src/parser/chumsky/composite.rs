@@ -58,9 +58,9 @@ pub(crate) fn object_parser<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, Ex
                         );
                         let adopted = super::tokens::skip_to_match(
                             inp,
-                            &TokenKind::Ident(flex_ids::Symbol::empty()),
+                            &TokenKind::Ident(ash_ids::Symbol::empty()),
                         );
-                        ObjectKey::Ident(adopted.map_or_else(flex_ids::Symbol::empty, |tok| {
+                        ObjectKey::Ident(adopted.map_or_else(ash_ids::Symbol::empty, |tok| {
                             super::tokens::ident_text(&tok)
                         }))
                     }
@@ -77,10 +77,10 @@ pub(crate) fn object_parser<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, Ex
                         super::tokens::emit_now(inp, e);
                         let _ = super::tokens::skip_to_match(
                             inp,
-                            &TokenKind::Ident(flex_ids::Symbol::empty()),
+                            &TokenKind::Ident(ash_ids::Symbol::empty()),
                         );
                         let span = super::tokens::peek_span(inp);
-                        Expr::new(ExprKind::Ident(flex_ids::Symbol::empty()), span)
+                        Expr::new(ExprKind::Ident(ash_ids::Symbol::empty()), span)
                     }
                 };
                 index += 1;

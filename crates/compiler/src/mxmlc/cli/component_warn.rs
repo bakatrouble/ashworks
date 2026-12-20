@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::hash::BuildHasher;
 
-use asc_parser::ast::{PackageItem, Program, StmtKind};
+use ash_asc_parser::ast::{PackageItem, Program, StmtKind};
 
 /// Canonical QNames of the three triggers, from the Java `StandardDefs`:
 /// `CLASS_APPLICATION` (StandardDefs.java:287), `CLASS_SPARK_APPLICATION`
@@ -85,7 +85,7 @@ fn chain_implements<S: BuildHasher>(
             return false;
         };
         for interface in &info.interfaces {
-            let qname = flex_ids::QName::parse_any(interface);
+            let qname = ash_ids::QName::parse_any(interface);
             if qname.package().as_str() == namespace && qname.local().as_str() == local {
                 return true;
             }
@@ -109,26 +109,26 @@ fn resolve_candidates(name: &str, imports: &[String], package: Option<&str>) -> 
         return Vec::new();
     }
     if name.contains('.') || name.contains(':') {
-        return vec![flex_ids::QName::parse_any(name).colon().to_string()];
+        return vec![ash_ids::QName::parse_any(name).colon().to_string()];
     }
     if let Some(import) = imports
         .iter()
         .find(|i| !i.contains('*') && i.rsplit('.').next() == Some(name))
     {
-        return vec![flex_ids::QName::parse_any(import).colon().to_string()];
+        return vec![ash_ids::QName::parse_any(import).colon().to_string()];
     }
     let mut out: Vec<String> = imports
         .iter()
         .filter_map(|i| i.strip_suffix(".*"))
         .map(|prefix| {
-            flex_ids::QName::parse_any(&format!("{prefix}.{name}"))
+            ash_ids::QName::parse_any(&format!("{prefix}.{name}"))
                 .colon()
                 .to_string()
         })
         .collect();
     if let Some(package) = package.filter(|p| !p.is_empty()) {
         out.push(
-            flex_ids::QName::parse_any(&format!("{package}.{name}"))
+            ash_ids::QName::parse_any(&format!("{package}.{name}"))
                 .colon()
                 .to_string(),
         );
@@ -158,9 +158,9 @@ fn resolved_classes(programs: &[Program]) -> HashMap<String, ResolvedClass> {
                     continue;
                 };
                 let name = if package.is_empty() {
-                    flex_ids::QName::parse_any(&class.name).colon().to_string()
+                    ash_ids::QName::parse_any(&class.name).colon().to_string()
                 } else {
-                    flex_ids::QName::parse_any(&format!("{package}.{}", class.name))
+                    ash_ids::QName::parse_any(&format!("{package}.{}", class.name))
                         .colon()
                         .to_string()
                 };
@@ -227,7 +227,7 @@ pub(crate) fn compiled_component_warnings(
         let Ok(text) = std::fs::read_to_string(&path) else {
             continue;
         };
-        if let Ok(program) = asc_parser::parser::parse(&text) {
+        if let Ok(program) = ash_asc_parser::parser::parse(&text) {
             programs.push(program);
         }
     }
@@ -248,9 +248,9 @@ pub(crate) fn compiled_component_warnings(
                     && class.name != main
                 {
                     let key = if package.is_empty() {
-                        flex_ids::QName::parse_any(&class.name).colon().to_string()
+                        ash_ids::QName::parse_any(&class.name).colon().to_string()
                     } else {
-                        flex_ids::QName::parse_any(&format!("{package}.{}", class.name))
+                        ash_ids::QName::parse_any(&format!("{package}.{}", class.name))
                             .colon()
                             .to_string()
                     };

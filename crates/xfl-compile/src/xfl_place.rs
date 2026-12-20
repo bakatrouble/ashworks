@@ -7,7 +7,7 @@
 
 use crate::xfl::shape_payload;
 use crate::xfl_sprite::Lowerer;
-use flex_xfl::{InstanceColor, Layer, LayerType, Matrix2d};
+use ash_xfl::{InstanceColor, Layer, LayerType, Matrix2d};
 use std::collections::HashMap;
 
 /// Maximum recursion depth for the XFL lowering walks (folder
@@ -124,7 +124,7 @@ pub(crate) fn place_tag<'a>(
 }
 
 pub(crate) fn collect_slot_keys(
-    element: &flex_xfl::TimelineElement,
+    element: &ash_xfl::TimelineElement,
     slot: &str,
     out: &mut Vec<String>,
     nesting: usize,
@@ -133,7 +133,7 @@ pub(crate) fn collect_slot_keys(
         return None;
     }
     // Groups consume no depth.
-    if element.kind != flex_xfl::ElementKind::Group {
+    if element.kind != ash_xfl::ElementKind::Group {
         out.push(slot.to_string());
     }
     for (i, member) in element.members.iter().enumerate() {
@@ -161,7 +161,7 @@ pub(crate) fn flatten_layers<'a>(
     Some(())
 }
 
-pub(crate) fn covering_frame(layer: &Layer, frame_index: usize) -> Option<&flex_xfl::Frame> {
+pub(crate) fn covering_frame(layer: &Layer, frame_index: usize) -> Option<&ash_xfl::Frame> {
     layer
         .frames
         .iter()

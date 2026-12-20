@@ -53,8 +53,8 @@ impl Driver<'_> {
                     };
                     symbols.register_multi_name(
                         &MultiName::new(
-                            vec![flex_ids::Symbol::intern(namespace)],
-                            flex_ids::Symbol::intern(local),
+                            vec![ash_ids::Symbol::intern(namespace)],
+                            ash_ids::Symbol::intern(local),
                         ),
                         &embed.qname,
                     );

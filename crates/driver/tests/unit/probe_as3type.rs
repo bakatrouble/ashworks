@@ -6,8 +6,8 @@
 //! first-wins `registerQName`, the `registerMultiName` promotion
 //! cache, `findSourceByQName` folds).
 
-use flex_driver::adapters::{PropValue, parse_properties_detailed};
-use flex_resolve::{MultiName, SymbolTable};
+use ash_driver::adapters::{PropValue, parse_properties_detailed};
+use ash_resolve::{MultiName, SymbolTable};
 
 /// The probe's legacy input: quotes and escaped-looking sequences
 /// in plain values, a `ClassReference` and an `Embed` directive.
@@ -91,37 +91,37 @@ fn symbol_table_register_qname_first_wins_and_folds() {
     // `findSourceByQName(ns, local)` (`:411-414`) answers across the
     // dotted/colon folds the port stores.
     let mut symbols = SymbolTable::default();
-    assert!(symbols.register_qname(&flex_ids::QName::parse_any("foo.Bar"), "first.as"));
-    assert!(!symbols.register_qname(&flex_ids::QName::parse_any("foo.Bar"), "second.as"));
+    assert!(symbols.register_qname(&ash_ids::QName::parse_any("foo.Bar"), "first.as"));
+    assert!(!symbols.register_qname(&ash_ids::QName::parse_any("foo.Bar"), "second.as"));
     assert_eq!(
         symbols.lookup_str("foo.Bar"),
-        Some(flex_ids::Symbol::intern("first.as"))
+        Some(ash_ids::Symbol::intern("first.as"))
     );
     assert_eq!(
         symbols
-            .find_source_by_qname(&flex_ids::QName::from_parts("foo", "Bar"))
+            .find_source_by_qname(&ash_ids::QName::from_parts("foo", "Bar"))
             .as_deref(),
         Some("first.as")
     );
     // Colon-registered defs answer the same lookup.
     let mut colon = SymbolTable::default();
-    assert!(colon.register_qname(&flex_ids::QName::parse_any("foo:Bar"), "colon.as"));
+    assert!(colon.register_qname(&ash_ids::QName::parse_any("foo:Bar"), "colon.as"));
     assert_eq!(
         colon
-            .find_source_by_qname(&flex_ids::QName::from_parts("foo", "Bar"))
+            .find_source_by_qname(&ash_ids::QName::from_parts("foo", "Bar"))
             .as_deref(),
         Some("colon.as")
     );
     // Global-namespace lookup is the bare local name.
-    assert!(colon.register_qname(&flex_ids::QName::parse_any("Bare"), "bare.as"));
+    assert!(colon.register_qname(&ash_ids::QName::parse_any("Bare"), "bare.as"));
     assert_eq!(
         colon
-            .find_source_by_qname(&flex_ids::QName::from_parts("", "Bare"))
+            .find_source_by_qname(&ash_ids::QName::from_parts("", "Bare"))
             .as_deref(),
         Some("bare.as")
     );
     assert_eq!(
-        symbols.find_source_by_qname(&flex_ids::QName::from_parts("foo", "Missing")),
+        symbols.find_source_by_qname(&ash_ids::QName::from_parts("foo", "Missing")),
         None
     );
 }
@@ -133,29 +133,29 @@ fn symbol_table_multi_name_cache_roundtrip_and_overwrite() {
     // wins, unknown names resolve to nothing.
     let mut symbols = SymbolTable::default();
     let multi = MultiName::new(
-        vec![flex_ids::Symbol::intern("probe")],
-        flex_ids::Symbol::intern("DeepProbe"),
+        vec![ash_ids::Symbol::intern("probe")],
+        ash_ids::Symbol::intern("DeepProbe"),
     );
     assert_eq!(symbols.is_multi_name_resolved(&multi), None);
-    symbols.register_multi_name(&multi, &flex_ids::QName::parse_any("probe.DeepProbe"));
+    symbols.register_multi_name(&multi, &ash_ids::QName::parse_any("probe.DeepProbe"));
     assert_eq!(
         symbols.is_multi_name_resolved(&multi),
-        Some(flex_ids::QName::parse_any("probe.DeepProbe"))
+        Some(ash_ids::QName::parse_any("probe.DeepProbe"))
     );
-    symbols.register_multi_name(&multi, &flex_ids::QName::parse_any("probe.Other"));
+    symbols.register_multi_name(&multi, &ash_ids::QName::parse_any("probe.Other"));
     assert_eq!(
         symbols.is_multi_name_resolved(&multi),
-        Some(flex_ids::QName::parse_any("probe.Other"))
+        Some(ash_ids::QName::parse_any("probe.Other"))
     );
     // Candidate fold for one namespace URI (`QName(namespaceURI,
     // local)` at `CompilerAPI.java:3920-3929`): dotted join, bare
     // local for the global namespace.
     assert_eq!(
-        multi.candidate_qname(flex_ids::Symbol::intern("probe")),
-        flex_ids::QName::parse_any("probe.DeepProbe")
+        multi.candidate_qname(ash_ids::Symbol::intern("probe")),
+        ash_ids::QName::parse_any("probe.DeepProbe")
     );
     assert_eq!(
-        multi.candidate_qname(flex_ids::Symbol::empty()),
-        flex_ids::QName::from_parts("", "DeepProbe")
+        multi.candidate_qname(ash_ids::Symbol::empty()),
+        ash_ids::QName::from_parts("", "DeepProbe")
     );
 }

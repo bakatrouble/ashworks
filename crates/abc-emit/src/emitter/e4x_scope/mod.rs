@@ -2,14 +2,14 @@
 
 use super::Result;
 use super::frame::Frame;
-use abc_core::constant_pool::{
+use ash_abc_core::constant_pool::{
     C_NAMESPACE, C_PACKAGE_INTERNAL_NS, C_STATIC_PROTECTED_NS, Multiname,
 };
-use abc_core::op::{
+use ash_abc_core::op::{
     OP_CHECKFILTER, OP_COERCE_A, OP_CONSTRUCT, OP_DUP, OP_HASNEXT2, OP_IFFALSE, OP_IFTRUE, OP_KILL,
     OP_NEXTVALUE, OP_POP, OP_POPSCOPE, OP_PUSHBYTE, OP_PUSHSTRING, OP_PUSHWITH, OP_SETPROPERTY,
 };
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 mod builtin;
 mod dynamic;

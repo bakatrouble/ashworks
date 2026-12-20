@@ -1,7 +1,7 @@
 //! Compiled-library inheritance chains (`PlayerglobalChains`):
 //! superclass links, namespace values, interface/member-return tables
 //! harvested from playerglobal/framework SWCs for the emitter's
-//! [`abc_emit::emitter::ClassChainSource`].
+//! [`ash_abc_emit::emitter::ClassChainSource`].
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -9,7 +9,7 @@ use std::path::Path;
 use super::candidates::{framework_lib_candidates, playerglobal_candidates};
 
 /// Compiled-library inheritance map (`dotted class -> dotted super`) for
-/// the emitter's [`abc_emit::emitter::ClassChainSource`]: the reference
+/// the emitter's [`ash_abc_emit::emitter::ClassChainSource`]: the reference
 /// `pushStaticScopesHelper` walk continues past same-file sources into
 /// `playerglobal` (and any other compiled library the driver links).
 #[derive(Clone, Debug, Default)]
@@ -19,13 +19,13 @@ pub struct PlayerglobalChains {
     namespaces: HashMap<String, String>,
     /// Compiled-library interfaces by dotted name (declared members +
     /// direct base interfaces), for interface-namespace resolution.
-    interfaces: HashMap<String, flex_swc::LibraryInterface>,
+    interfaces: HashMap<String, ash_swc::LibraryInterface>,
     /// Per-type declared method/getter return base names (classes and
     /// interfaces), for call-result typing on library receivers.
     member_returns: HashMap<String, HashMap<String, String>>,
     /// Per-class declared members (instance + static) with their trait
     /// namespaces, for inherited bare-name stores and static member typing.
-    member_info: flex_swc::MemberInfoMap,
+    member_info: ash_swc::MemberInfoMap,
     /// Implemented interfaces per library class (dotted names).
     implements: HashMap<String, Vec<String>>,
     /// Package-level function QNames declared by library script-init
@@ -70,7 +70,7 @@ impl PlayerglobalChains {
     #[must_use]
     pub fn with_interfaces(
         mut self,
-        interfaces: HashMap<String, flex_swc::LibraryInterface>,
+        interfaces: HashMap<String, ash_swc::LibraryInterface>,
     ) -> Self {
         self.interfaces = interfaces;
         self
@@ -111,7 +111,7 @@ impl PlayerglobalChains {
 
     /// Attach per-class declared member info (tests, custom toolchains).
     #[must_use]
-    pub fn with_member_info(mut self, info: flex_swc::MemberInfoMap) -> Self {
+    pub fn with_member_info(mut self, info: ash_swc::MemberInfoMap) -> Self {
         self.member_info = info;
         self
     }
@@ -135,17 +135,17 @@ impl PlayerglobalChains {
     /// per caller), every map projected from it (
     /// previously seven independent parses).
     pub fn from_swc(path: &Path) -> Result<Self, String> {
-        let catalog = flex_swc::catalog_from_swc(path).map_err(|e| e.to_string())?;
-        let (member_returns, implements) = flex_swc::member_data_from_catalog(&catalog);
+        let catalog = ash_swc::catalog_from_swc(path).map_err(|e| e.to_string())?;
+        let (member_returns, implements) = ash_swc::member_data_from_catalog(&catalog);
         Ok(Self {
-            supers: flex_swc::superclass_map_from_catalog(&catalog),
-            namespaces: flex_swc::namespace_value_map_from_catalog(&catalog),
-            interfaces: flex_swc::interface_map_from_catalog(&catalog),
+            supers: ash_swc::superclass_map_from_catalog(&catalog),
+            namespaces: ash_swc::namespace_value_map_from_catalog(&catalog),
+            interfaces: ash_swc::interface_map_from_catalog(&catalog),
             member_returns,
             implements,
-            member_info: flex_swc::member_info_from_catalog(&catalog),
+            member_info: ash_swc::member_info_from_catalog(&catalog),
             package_functions: catalog.package_functions().clone(),
-            dynamic: flex_swc::dynamic_classes_from_catalog(&catalog),
+            dynamic: ash_swc::dynamic_classes_from_catalog(&catalog),
         })
     }
 
@@ -162,13 +162,13 @@ impl PlayerglobalChains {
     }
 }
 
-impl abc_emit::emitter::ClassChainSource for PlayerglobalChains {
+impl ash_abc_emit::emitter::ClassChainSource for PlayerglobalChains {
     fn chain_for(&self, _package: &str, _class: &str) -> Option<Vec<String>> {
         None
     }
 
     fn chain_from_base(&self, dotted_base: &str) -> Option<Vec<String>> {
-        flex_swc::ancestor_chain(&self.supers, dotted_base)
+        ash_swc::ancestor_chain(&self.supers, dotted_base)
     }
 
     fn namespace_value(&self, dotted: &str) -> Option<String> {
@@ -302,7 +302,7 @@ pub fn note_target_player(version: &str) {
 /// (spliced into the pool, never per-use edges) from real references.
 #[must_use]
 pub fn playerglobal_ancestors(dotted_class: &str) -> Vec<String> {
-    use abc_emit::emitter::ClassChainSource;
+    use ash_abc_emit::emitter::ClassChainSource;
     playerglobal_chains()
         .and_then(|chains| chains.chain_from_base(dotted_class))
         .unwrap_or_default()
@@ -311,9 +311,9 @@ pub fn playerglobal_ancestors(dotted_class: &str) -> Vec<String> {
 fn load_playerglobal_chains() -> Option<PlayerglobalChains> {
     let mut merged: HashMap<String, String> = HashMap::new();
     let mut namespaces: HashMap<String, String> = HashMap::new();
-    let mut interfaces: HashMap<String, flex_swc::LibraryInterface> = HashMap::new();
+    let mut interfaces: HashMap<String, ash_swc::LibraryInterface> = HashMap::new();
     let mut member_returns: HashMap<String, HashMap<String, String>> = HashMap::new();
-    let mut member_info: flex_swc::MemberInfoMap = HashMap::new();
+    let mut member_info: ash_swc::MemberInfoMap = HashMap::new();
     let mut implements: HashMap<String, Vec<String>> = HashMap::new();
     let mut package_functions: std::collections::HashSet<String> = std::collections::HashSet::new();
     let mut dynamic: std::collections::HashSet<String> = std::collections::HashSet::new();
@@ -324,12 +324,12 @@ fn load_playerglobal_chains() -> Option<PlayerglobalChains> {
     candidates.extend(framework_lib_candidates());
     for candidate in candidates {
         if let Ok(chains) = PlayerglobalChains::from_swc(&candidate) {
-            flex_swc::merge_superclass_maps(&mut merged, chains.supers);
-            flex_swc::merge_namespace_value_maps(&mut namespaces, chains.namespaces);
-            flex_swc::merge_interface_maps(&mut interfaces, chains.interfaces);
-            flex_swc::merge_member_return_maps(&mut member_returns, chains.member_returns);
-            flex_swc::merge_member_info_maps(&mut member_info, chains.member_info);
-            flex_swc::merge_implements_maps(&mut implements, chains.implements);
+            ash_swc::merge_superclass_maps(&mut merged, chains.supers);
+            ash_swc::merge_namespace_value_maps(&mut namespaces, chains.namespaces);
+            ash_swc::merge_interface_maps(&mut interfaces, chains.interfaces);
+            ash_swc::merge_member_return_maps(&mut member_returns, chains.member_returns);
+            ash_swc::merge_member_info_maps(&mut member_info, chains.member_info);
+            ash_swc::merge_implements_maps(&mut implements, chains.implements);
             package_functions.extend(chains.package_functions);
             dynamic.extend(chains.dynamic);
         }

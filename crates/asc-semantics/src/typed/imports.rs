@@ -9,8 +9,8 @@
 //! package, an explicit import names its local short name, a bare
 //! (undotted) import names the top-level definition directly.
 
-use asc_parser::ast::ImportPath;
-use asc_parser::lexer::Span;
+use ash_asc_parser::ast::ImportPath;
+use ash_asc_parser::lexer::Span;
 use serde::Serialize;
 
 use crate::semantics::Resolver;

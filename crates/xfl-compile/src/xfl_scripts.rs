@@ -4,7 +4,7 @@
 //! `document_frame_scripts` here). Reads of flex-xfl's parsed
 //! `Frame.script`, plus the dependency-inversion seam: flex-media
 //! cannot depend on flex-compiler-core (which owns
-//! `abc_emit::emit_timeline_class` and depends on flex-media), so
+//! `ash_abc_emit::emit_timeline_class` and depends on flex-media), so
 //! the driving layer injects a boxed generator callback. With no
 //! generator (the default), scripted symbols gate exactly as
 //! before; with one, a scripted-but-otherwise-lowerable symbol
@@ -17,7 +17,7 @@
 
 use crate::xfl_place::MAX_NESTING_DEPTH;
 use crate::xfl_sprite::FileResolver;
-use flex_xfl::{DomDocument, Layer, SymbolItem, Timeline};
+use ash_xfl::{DomDocument, Layer, SymbolItem, Timeline};
 use std::collections::{HashMap, HashSet};
 
 /// One timeline frame script (XFL `Actionscript` CDATA).

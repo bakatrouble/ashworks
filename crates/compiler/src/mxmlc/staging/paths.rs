@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use flex_resolve::{NamespaceManifests, Source, SourcePath};
+use ash_resolve::{NamespaceManifests, Source, SourcePath};
 
 use super::validate::is_framework_uri;
 
@@ -42,7 +42,7 @@ pub fn source_path_dirs(
     let mut raw: Vec<String> = Vec::new();
     raw.extend(cli_source_path.iter().cloned());
     raw.extend(config_source_path.iter().cloned());
-    for entry in flex_resolve::resolve::expand_path_list(&raw, flexlib, locales) {
+    for entry in ash_resolve::resolve::expand_path_list(&raw, flexlib, locales) {
         // Comma lists (`-source-path=foo,bar`) split here, like Java's
         // multi-value args; plain entries pass through untouched.
         for piece in entry.split(',') {
@@ -62,7 +62,7 @@ pub fn source_path_dirs(
 /// Load every `*.swc` directly inside `dir` into the libpath (flat scan —
 /// locale dirs are flat; nested trees go through the recursive cache scan
 /// at the link layer instead). Returns the file count loaded.
-pub fn load_swc_dir_flat(libpath: &mut flex_resolve::SwcLibpath, dir: &Path) -> usize {
+pub fn load_swc_dir_flat(libpath: &mut ash_resolve::SwcLibpath, dir: &Path) -> usize {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return 0;
     };
@@ -84,7 +84,7 @@ pub fn load_swc_dir_flat(libpath: &mut flex_resolve::SwcLibpath, dir: &Path) -> 
 /// hit (file or directory) into the libpath. Plain entries are skipped —
 /// the CLI's whole-tree `libs/` scan already covers them.
 pub fn load_locale_library_entries(
-    libpath: &mut flex_resolve::SwcLibpath,
+    libpath: &mut ash_resolve::SwcLibpath,
     library_path: &[String],
     flexlib: &str,
     locales: &[String],
@@ -94,7 +94,7 @@ pub fn load_locale_library_entries(
         if !entry.contains("{locale}") {
             continue;
         }
-        for expanded in flex_resolve::resolve::expand_path_element(entry, flexlib, locales) {
+        for expanded in ash_resolve::resolve::expand_path_element(entry, flexlib, locales) {
             let candidate = resolve_entry(&expanded, flexlib);
             let path = Path::new(&candidate);
             if !path.exists() {
@@ -183,7 +183,7 @@ pub fn load_manifests(
 /// Strict manifest loading through `flex-config` accumulation: layered
 /// config `<namespace>` blocks (same-URI appends, first-seen order) plus CLI
 /// `-namespace uri,manifest[,manifest…]` values, resolved by
-/// [`flex_config::compat::wire::resolve_namespaces`].
+/// [`ash_config::compat::wire::resolve_namespaces`].
 ///
 /// Returns the loaded manifests plus reference error lines:
 /// `NamespaceMissingManifest` from accumulation and `CannotOpen` for
@@ -196,7 +196,7 @@ pub fn load_manifests_strict(
     cli_namespaces: &[String],
     flexlib: &str,
 ) -> (NamespaceManifests, Vec<String>) {
-    let (table, errors) = flex_config::compat::wire::resolve_namespaces(xml_texts, cli_namespaces);
+    let (table, errors) = ash_config::compat::wire::resolve_namespaces(xml_texts, cli_namespaces);
     let mut error_lines: Vec<String> = errors.iter().map(ToString::to_string).collect();
     let mut entries: Vec<(String, PathBuf)> = Vec::new();
     for (uri, manifests) in table.iter() {
@@ -212,7 +212,7 @@ pub fn load_manifests_strict(
     let cli_manifests: Vec<String> = cli_namespaces
         .iter()
         .filter_map(|value| {
-            flex_config::compat::NamespaceTable::parse_cli_value(value, "command line")
+            ash_config::compat::NamespaceTable::parse_cli_value(value, "command line")
                 .ok()
                 .map(|(_, ms)| ms)
         })
@@ -232,7 +232,7 @@ pub fn load_manifests_strict(
             "flex-config.xml"
         };
         error_lines
-            .push(flex_config::compat::CompatError::cannot_open(source, &name).to_reference_line());
+            .push(ash_config::compat::CompatError::cannot_open(source, &name).to_reference_line());
     }
     (manifests, error_lines)
 }
@@ -287,7 +287,7 @@ pub fn stage_mxml_components(
         if is_framework_uri(&uri) {
             continue;
         }
-        let Some(qname) = flex_resolve::resolve::component_qname(&uri, &local, manifests) else {
+        let Some(qname) = ash_resolve::resolve::component_qname(&uri, &local, manifests) else {
             continue;
         };
         // Package-form `foo.bar.*` URIs with a lowercase local name

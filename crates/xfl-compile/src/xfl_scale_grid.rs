@@ -16,7 +16,7 @@
 //! Instance- and stage-level grid attrs have no evidenced
 //! form and gate loudly.
 
-use flex_xfl::{DomDocument, SymbolItem, TimelineElement};
+use ash_xfl::{DomDocument, SymbolItem, TimelineElement};
 
 const CORNER_KEYS: [&str; 4] = [
     "scaleGridLeft",
@@ -25,7 +25,7 @@ const CORNER_KEYS: [&str; 4] = [
     "scaleGridBottom",
 ];
 
-fn has_grid_key(attrs: &flex_xfl::RawAttrs) -> bool {
+fn has_grid_key(attrs: &ash_xfl::RawAttrs) -> bool {
     attrs.contains_key("scaleGrid") || CORNER_KEYS.iter().any(|key| attrs.contains_key(*key))
 }
 

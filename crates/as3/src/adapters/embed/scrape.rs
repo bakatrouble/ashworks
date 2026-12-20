@@ -1,7 +1,7 @@
 //! `[Embed]` attachment for ActionScript sources: scrape trailing
 //! metadata runs and attach them to the following declaration.
 
-use flex_media::EmbedMeta;
+use ash_media::EmbedMeta;
 
 /// Word characters allowed between trailing metadata and its declaration
 /// (mirrors the `flex-as3` attach gap rule).
@@ -61,11 +61,11 @@ fn attached_embeds<'a>(
 
 /// Collect every attached `[Embed]` block in the program with positions.
 pub(crate) fn collect_embeds(
-    program: &asc_parser::ast::Program,
+    program: &ash_asc_parser::ast::Program,
     source: &str,
     scraped: &[crate::metadata::ScrapedMeta],
 ) -> Vec<EmbedMeta> {
-    use asc_parser::ast::{PackageItem, StmtKind};
+    use ash_asc_parser::ast::{PackageItem, StmtKind};
     let mut out = Vec::new();
     let push =
         |offset: usize, scraped: &[crate::metadata::ScrapedMeta], out: &mut Vec<EmbedMeta>| {

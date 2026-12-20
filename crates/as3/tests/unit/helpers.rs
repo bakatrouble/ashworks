@@ -1,15 +1,15 @@
 //! Shared unit-test helpers (types, bindable runner, extension set).
 
-use flex_as3::ast::{Program, render};
-use flex_as3::binding::BindableExtension;
-use flex_as3::databinding;
-use flex_as3::embed::EmbedExtension;
-use flex_as3::host_component::HostComponentExtension;
-use flex_as3::managed::ManagedExtension;
-use flex_as3::passes::{ClassInfo, Extension, Level};
-use flex_as3::signature::SignatureExtension;
-use flex_as3::skin_part::SkinPartExtension;
-use flex_as3::style::StyleExtension;
+use ash_as3::ast::{Program, render};
+use ash_as3::binding::BindableExtension;
+use ash_as3::databinding;
+use ash_as3::embed::EmbedExtension;
+use ash_as3::host_component::HostComponentExtension;
+use ash_as3::managed::ManagedExtension;
+use ash_as3::passes::{ClassInfo, Extension, Level};
+use ash_as3::signature::SignatureExtension;
+use ash_as3::skin_part::SkinPartExtension;
+use ash_as3::style::StyleExtension;
 use std::collections::HashMap;
 
 pub(crate) fn types_of(program: &Program) -> HashMap<String, ClassInfo> {

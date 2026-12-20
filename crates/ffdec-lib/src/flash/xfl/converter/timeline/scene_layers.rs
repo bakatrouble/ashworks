@@ -3,8 +3,8 @@
 //! conversion (Java `convertSoundLayer` +
 //! `convertTimelines` scene walk subset).
 
-use flex_xfl::{Frame as XflFrame, Timeline as XflTimeline};
-use flex_xfl::{Layer, LayerType, RawAttrs, SoundEnvelopePoint};
+use ash_xfl::{Frame as XflFrame, Timeline as XflTimeline};
+use ash_xfl::{Layer, LayerType, RawAttrs, SoundEnvelopePoint};
 
 use crate::flash::timeline::builder::Timeline;
 

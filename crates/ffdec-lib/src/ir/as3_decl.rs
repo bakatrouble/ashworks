@@ -53,7 +53,7 @@ pub struct As3MethodBody {
     pub fully_qualified_names: Vec<crate::graph::dotted_chain::DottedChain>,
     /// Parallel-prefetch rendered body tokens (batch path;
     /// `None` prints the IR body).
-    pub rendered: Option<Rc<genco_as3::Tokens>>,
+    pub rendered: Option<Rc<genco_lang_as3::Tokens>>,
 }
 
 impl Default for As3MethodBody {

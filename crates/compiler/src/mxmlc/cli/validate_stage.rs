@@ -6,9 +6,9 @@
 //! after the config commit, so failures print bare `Error:` lines with
 //! exit 1.
 
-use asc_semantics::semantics::validate::{CheckDiagnostic, DiagKind};
-use flex_config::FlexConfig;
-use flex_prelink::codegen::DEFAULT_COMPATIBILITY_VERSION;
+use ash_asc_semantics::semantics::validate::{CheckDiagnostic, DiagKind};
+use ash_config::FlexConfig;
+use ash_prelink::codegen::DEFAULT_COMPATIBILITY_VERSION;
 
 use super::all_warnings::sibling_sources;
 
@@ -28,7 +28,7 @@ use super::all_warnings::sibling_sources;
 pub(crate) fn missing_base_class_diagnostic(
     target: &str,
     text: &str,
-    symbols: &flex_resolve::SymbolTable,
+    symbols: &ash_resolve::SymbolTable,
 ) -> Option<String> {
     if symbols.lookup_str("Object").is_some() {
         return None;
@@ -49,9 +49,9 @@ pub(crate) fn missing_base_class_diagnostic(
 pub(crate) fn as3_semantic_probe(target: &str, text: &str, strict: bool) -> Vec<String> {
     let refs = sibling_sources(target, text);
     let refs: Vec<(&str, &str)> = refs.iter().map(|(p, t)| (p.as_str(), t.as_str())).collect();
-    asc_semantics::semantics::validate::check_sources(&refs, strict)
+    ash_asc_semantics::semantics::validate::check_sources(&refs, strict)
         .iter()
-        .map(asc_semantics::semantics::validate::CheckDiagnostic::to_reference_line)
+        .map(ash_asc_semantics::semantics::validate::CheckDiagnostic::to_reference_line)
         .collect()
 }
 
@@ -82,7 +82,7 @@ pub(crate) fn check_rsl_loadable(
         };
         let path = std::path::Path::new(&resolved);
         if path.is_file() {
-            let mut probe = flex_swc::SwcCache::new();
+            let mut probe = ash_swc::SwcCache::new();
             if let Err(fault) = probe.load_path(path) {
                 return Some(format!("Error: unable to load SWC {}: {fault}", entry.swc));
             }
@@ -200,14 +200,14 @@ pub(crate) fn include_library_error(
 /// `-benchmark` load-boundary marks: `InitialSetup` plain
 /// (`Mxmlc.java:165-168`) then `start loading swcs` total
 /// (`CompilerSwcContext.java:86`), both before the SWC side loads.
-pub(crate) fn benchmark_load_start(bench: &mut dyn flex_driver::Benchmark) {
+pub(crate) fn benchmark_load_start(bench: &mut dyn ash_driver::Benchmark) {
     bench.mark_plain("Initial setup:");
     bench.mark_total("start loading swcs");
 }
 
 /// `LoadedSWCs` plain mark (`CompilerSwcContext.java:168`); the count
 /// mirrors the loaded `SwcGroup` locations.
-pub(crate) fn benchmark_loaded(bench: &mut dyn flex_driver::Benchmark, loaded: usize) {
+pub(crate) fn benchmark_loaded(bench: &mut dyn ash_driver::Benchmark, loaded: usize) {
     bench.mark_plain(&format!("Loaded {loaded} SWCs:"));
 }
 
@@ -216,11 +216,11 @@ pub(crate) fn benchmark_loaded(bench: &mut dyn flex_driver::Benchmark, loaded: u
 /// `stopTime(PRECOMPILE)` (`Mxmlc.java:301`) just before
 /// `CompilerAPI.compile`; buffered lines print in mark order.
 pub(crate) fn benchmark_finish_stage(
-    bench: &mut dyn flex_driver::Benchmark,
+    bench: &mut dyn ash_driver::Benchmark,
     config: &FlexConfig,
     stdout: &mut dyn std::fmt::Write,
 ) {
-    if flex_driver::benchmark_details_level(config.benchmark_compiler_details.value) > 0 {
+    if ash_driver::benchmark_details_level(config.benchmark_compiler_details.value) > 0 {
         bench.mark_total("validateCompilationUnits");
     }
     bench.stop_timed("precompile");
@@ -237,7 +237,7 @@ pub(crate) fn benchmark_finish_stage(
 pub(crate) fn managed_definition_errors(
     target: &str,
     text: &str,
-    symbols: &flex_resolve::SymbolTable,
+    symbols: &ash_resolve::SymbolTable,
 ) -> Option<(String, u8)> {
     if !text.contains("[Managed]") && !text.contains("[Managed(") {
         return None;
@@ -259,7 +259,7 @@ pub(crate) fn managed_definition_errors(
     let mut blocks = Vec::new();
     for _ in 0..2 {
         for name in &missing {
-            blocks.push(flex_prelink::report::asc_block(
+            blocks.push(ash_prelink::report::asc_block(
                 &path,
                 1,
                 1,
@@ -269,7 +269,7 @@ pub(crate) fn managed_definition_errors(
         }
     }
     let count = u8::try_from(blocks.len()).unwrap_or(u8::MAX);
-    Some((flex_prelink::report::join_blocks(&blocks), count))
+    Some((ash_prelink::report::join_blocks(&blocks), count))
 }
 
 /// SWCs whose catalog `minimumSupportedVersion` exceeds the
@@ -277,7 +277,7 @@ pub(crate) fn managed_definition_errors(
 /// SWC locations paired with that minimum.
 #[must_use]
 pub(crate) fn swc_version_check(
-    symbols: &flex_resolve::SymbolTable,
+    symbols: &ash_resolve::SymbolTable,
     args: &super::config_args::mxmlc_args::MxmlcArgs,
 ) -> (String, Vec<(String, String)>) {
     let compat = args
@@ -289,10 +289,10 @@ pub(crate) fn swc_version_check(
 }
 
 fn swc_version_offenders(
-    symbols: &flex_resolve::SymbolTable,
+    symbols: &ash_resolve::SymbolTable,
     compat: &str,
 ) -> Vec<(String, String)> {
-    let mut locations: Vec<&flex_ids::Symbol> = symbols
+    let mut locations: Vec<&ash_ids::Symbol> = symbols
         .definitions()
         .values()
         .filter(|loc| {
@@ -303,7 +303,7 @@ fn swc_version_offenders(
         .collect();
     locations.sort();
     locations.dedup();
-    let mut cache = flex_swc::SwcCache::new();
+    let mut cache = ash_swc::SwcCache::new();
     let mut out = Vec::new();
     for loc in locations {
         let path = std::path::Path::new(loc.as_str());

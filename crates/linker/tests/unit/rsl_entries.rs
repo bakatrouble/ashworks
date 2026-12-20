@@ -1,7 +1,7 @@
 //! Dynamic-RSL link entries: `RslLink` data, loader ABC bytes, and the
 //! `<rsls>` link-report block.
 
-use flex_linker::{RslLink, render_rsls_xml, rsl_abc_bytes, splice_rsls_into_report};
+use ash_linker::{RslLink, render_rsls_xml, rsl_abc_bytes, splice_rsls_into_report};
 
 fn sample_links() -> Vec<RslLink> {
     vec![

@@ -1,11 +1,9 @@
 //! CSS adapter abort-path tests (split from `adapters` for the
 //! 400-line layout cap).
 
-use flex_as3::adapters::CssAdapter;
-use flex_driver::{Driver, NullBenchmark};
-use flex_resolve::{
-    CompileConfig, CompileError, NoPreLink, Source, SubCompiler, SymbolTable, mime,
-};
+use ash_as3::adapters::CssAdapter;
+use ash_driver::{Driver, NullBenchmark};
+use ash_resolve::{CompileConfig, CompileError, NoPreLink, Source, SubCompiler, SymbolTable, mime};
 
 /// CSS aborts render absolute workdir paths with warnings interleaved before errors (reference block order).
 #[test]

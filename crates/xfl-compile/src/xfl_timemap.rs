@@ -3,7 +3,7 @@
 //! `NativeTimeMap.java` port): polynomial branch,
 //! strength-blended basis, Spring/Bounce waves.
 
-use flex_xfl::TimeMap;
+use ash_xfl::TimeMap;
 
 pub(crate) fn time_map_supported(map: &TimeMap) -> bool {
     if !(-100..=100).contains(&map.strength) {

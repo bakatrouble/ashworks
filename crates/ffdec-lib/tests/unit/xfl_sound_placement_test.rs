@@ -96,7 +96,7 @@ fn timeline_sound_placement_round_trips() {
             .document
             .media
             .iter()
-            .any(|m| m.kind == flex_xfl::MediaKind::Sound),
+            .any(|m| m.kind == ash_xfl::MediaKind::Sound),
         "sound media item exported"
     );
 
@@ -113,12 +113,12 @@ fn timeline_sound_placement_round_trips() {
 
     // Recompile through the repo compiler XFL entry.
     let (package, document, symbols) =
-        flex_driver::adapters::xfl::open_package(&dir).expect("package opens");
-    let (tags, classes) = flex_driver::adapters::xfl::lower_document(
+        ash_driver::adapters::xfl::open_package(&dir).expect("package opens");
+    let (tags, classes) = ash_driver::adapters::xfl::lower_document(
         &document,
         &symbols,
         &package,
-        &flex_resolve::abc_emit::EmitOptions::default(),
+        &ash_resolve::abc_emit::EmitOptions::default(),
         None,
     )
     .expect("sound placement lowers");

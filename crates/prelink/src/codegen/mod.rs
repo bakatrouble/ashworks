@@ -42,7 +42,7 @@
 //! Every emitted source parses with `asc-frontend`, passes
 //! `AscAdapter::analyze` with zero errors (all framework references are
 //! imports the resolver tolerates open-world), and emits real ABC via
-//! [`flex_resolve::abc_emit`] — the same asc→abc path the adapters use.
+//! [`ash_resolve::abc_emit`] — the same asc→abc path the adapters use.
 //!
 //! One deliberate deviation from the reference text: the loader classes
 //! do not `implement ISWFContext` (and do not import it). `flashx.*` is

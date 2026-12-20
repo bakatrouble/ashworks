@@ -4,7 +4,7 @@
 
 use std::fmt::Write as _;
 
-use asc_parser::ast::{
+use ash_asc_parser::ast::{
     Attrs, ClassDef, Expr, ExprKind, FunctionDef, InterfaceDef, MetaData, TypeRef,
 };
 
@@ -80,7 +80,7 @@ pub(crate) fn method_element_sig(
     name: &str,
     fullname: &str,
     attrs: &Attrs,
-    sig: &asc_parser::ast::FunctionSig,
+    sig: &ash_asc_parser::ast::FunctionSig,
     body: &str,
 ) -> String {
     let mut owned: Vec<(String, String)> = vec![
@@ -280,20 +280,20 @@ pub(crate) fn metadata_blocks(metadata: &[MetaData], owner: &str) -> String {
 /// the tags, matching the reference `>\n</tag>` shape.
 pub(crate) fn element(tag: &str, attrs: &[(&str, &str)], body: &str) -> String {
     let fallback = manual_element(tag, attrs, body);
-    let gattrs: Vec<genco_xml::Attribute<'_>> = attrs
+    let gattrs: Vec<genco_lang_xml::Attribute<'_>> = attrs
         .iter()
-        .map(|(name, value)| genco_xml::Attribute { name, value })
+        .map(|(name, value)| genco_lang_xml::Attribute { name, value })
         .collect();
-    let mut tokens = genco_xml::Tokens::new();
+    let mut tokens = genco_lang_xml::Tokens::new();
     tokens.append(if body.is_empty() {
         "\n".to_string()
     } else {
         body.to_string()
     });
-    let element = genco_xml::Element::tokens(tag, &gattrs, &tokens);
-    let options = genco_xml::FormatOptions {
-        attribute_quote: genco_xml::AttributeQuote::Single,
-        ..genco_xml::FormatOptions::default()
+    let element = genco_lang_xml::Element::tokens(tag, &gattrs, &tokens);
+    let options = genco_lang_xml::FormatOptions {
+        attribute_quote: genco_lang_xml::AttributeQuote::Single,
+        ..genco_lang_xml::FormatOptions::default()
     };
     options
         .format(&element)

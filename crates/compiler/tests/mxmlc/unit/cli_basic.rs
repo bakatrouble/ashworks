@@ -1,10 +1,10 @@
 //! `mxmlc` CLI surface tests: exit codes and stderr markers through
-//! the public [`flex_compiler::mxmlc::cli::run`], plus single-dash Java-spelling
+//! the public [`ash_compiler::mxmlc::cli::run`], plus single-dash Java-spelling
 //! acceptance.
 
 use std::process::ExitCode;
 
-use flex_compiler::mxmlc::cli::run;
+use ash_compiler::mxmlc::cli::run;
 
 pub(crate) fn run_to_string(args: &[&str]) -> (u8, String, String) {
     let owned: Vec<String> = args.iter().map(std::string::ToString::to_string).collect();
@@ -26,7 +26,7 @@ fn run_air_to_string(args: &[&str]) -> (u8, String, String) {
     let owned: Vec<String> = args.iter().map(std::string::ToString::to_string).collect();
     let mut out = String::new();
     let mut err = String::new();
-    let code = flex_compiler::mxmlc::cli::run_air(&owned, &mut out, &mut err);
+    let code = ash_compiler::mxmlc::cli::run_air(&owned, &mut out, &mut err);
     let n = if code == ExitCode::SUCCESS {
         0
     } else if code == ExitCode::from(1) {

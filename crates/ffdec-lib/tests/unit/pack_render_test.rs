@@ -9,8 +9,8 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use abc_core::constant_pool::{ConstantPool, Multiname};
-use abc_core::structured::{Abc, Class, Instance, Method, MethodBody, Script, Trait};
+use ash_abc_core::constant_pool::{ConstantPool, Multiname};
+use ash_abc_core::structured::{Abc, Class, Instance, Method, MethodBody, Script, Trait};
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
 use ffdec_lib::flash::abc::types::traits::trait_convert::script_packs;
@@ -319,7 +319,7 @@ fn two_class_abc() -> Abc {
 
 #[test]
 fn whole_swf_export_synthesizes_embed_headers() {
-    let abc_bytes = abc_core::structured::encode_abc(&two_class_abc()).unwrap();
+    let abc_bytes = ash_abc_core::structured::encode_abc(&two_class_abc()).unwrap();
     let swf = swf_with_tags(&[
         file_attributes_as3(),
         symbol_class_tag(&[(42, "pack.Foo")]),

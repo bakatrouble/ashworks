@@ -6,8 +6,8 @@
 
 use std::process::ExitCode;
 
-use abc_core::constant_pool::{ConstantPool, Multiname};
-use abc_core::structured::{Abc, Class, Instance, Script, Trait};
+use ash_abc_core::constant_pool::{ConstantPool, Multiname};
+use ash_abc_core::structured::{Abc, Class, Instance, Script, Trait};
 
 use super::write_swf;
 use crate::fixtures::{swf_with_tags, tag_bytes, temp_dir};
@@ -40,7 +40,7 @@ fn obfuscated_swf() -> Vec<u8> {
                 Multiname::Multiname { name: 4, ns_set: 1 },
             ],
         },
-        methods: vec![abc_core::structured::Method {
+        methods: vec![ash_abc_core::structured::Method {
             return_type: 3,
             params: vec![],
             name: 3,
@@ -77,7 +77,7 @@ fn obfuscated_swf() -> Vec<u8> {
         }],
         bodies: vec![],
     };
-    let abc_bytes = abc_core::structured::encode_abc(&abc).unwrap();
+    let abc_bytes = ash_abc_core::structured::encode_abc(&abc).unwrap();
     swf_with_tags(&[tag_bytes(69, &[0x08, 0, 0, 0]), tag_bytes(72, &abc_bytes)])
 }
 
@@ -121,7 +121,7 @@ fn run_export(
     args.extend(extra.iter().map(|s| (*s).to_string()));
     let mut stdout = String::new();
     let mut stderr = String::new();
-    let code = ffdec_cli::run(&args, &mut stdout, &mut stderr);
+    let code = ash_decompiler::run(&args, &mut stdout, &mut stderr);
     (code, stdout, stderr, out)
 }
 
@@ -223,7 +223,7 @@ fn rename_decompile_succeeds() {
     let (code, stdout, stderr) = {
         let mut so = String::new();
         let mut se = String::new();
-        let code = ffdec_cli::run(
+        let code = ash_decompiler::run(
             &[
                 "decompile".to_string(),
                 path.display().to_string(),
@@ -238,7 +238,7 @@ fn rename_decompile_succeeds() {
     };
     assert_eq!(code, ExitCode::SUCCESS, "stderr: {stderr}");
     assert!(stdout.contains("decompiled"), "{stdout:?}");
-    let package = flex_xfl::XflPackage::open(&out).expect("flex-xfl opens the package");
+    let package = ash_xfl::XflPackage::open(&out).expect("flex-xfl opens the package");
     assert!(package.parse_document().is_ok());
     let _ = std::fs::remove_dir_all(&dir);
 }

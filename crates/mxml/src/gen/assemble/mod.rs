@@ -170,7 +170,7 @@ impl Codegen<'_> {
         e.push_blank();
         for import in &self.imports {
             // Compile-error-only mapping, like ClassDef.vm's import loop.
-            e.embed_tokens_compile_only(genco_as3::ImportDirectiveItem::tokens(import), 0);
+            e.embed_tokens_compile_only(genco_lang_as3::ImportDirectiveItem::tokens(import), 0);
         }
         if !self.imports.is_empty() {
             // `[ResourceBundle]` occupies the leading metadata blank.
@@ -246,7 +246,7 @@ impl Codegen<'_> {
         e.push_blank();
         e.push_tokens(super::genco_render::indented(
             "    ",
-            genco_as3::CommentItem::tokens(" binding mgmt"),
+            genco_lang_as3::CommentItem::tokens(" binding mgmt"),
         ));
         self.emit_bindings_setup(e);
         e.push_blank();
@@ -298,7 +298,7 @@ impl Codegen<'_> {
         e.push_blank();
         e.push_tokens(super::genco_render::indented(
             "    ",
-            genco_as3::CommentItem::tokens(
+            genco_lang_as3::CommentItem::tokens(
                 " supporting function definitions for properties, events, styles, effects",
             ),
         ));

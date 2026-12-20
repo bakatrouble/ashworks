@@ -1,7 +1,7 @@
 //! `ashworks digest`: the modern front end for the legacy `digest`
 //! tool.
 //!
-//! The legacy variable table is `flex_digest::config::VARS`
+//! The legacy variable table is `ash_digest::config::VARS`
 //! (`digest.rsl-file` is the default argument, `digest.swc-path`
 //! and the hidden `digest.signed` are leaf-aliased `rsl-file` /
 //! `swc-path` / `signed`); the modern spellings below are the
@@ -88,7 +88,7 @@ pub(crate) fn run_legacy(
     stderr: &mut dyn std::fmt::Write,
     diag: super::diag_render::ModernDiag,
 ) -> ExitCode {
-    let code = kit_bridge::run_kit(flex_digest::run, argv, stdout, stderr, diag);
+    let code = kit_bridge::run_kit(ash_digest::run, argv, stdout, stderr, diag);
     kit_bridge::report_ids_stats(stderr);
     code
 }
@@ -114,10 +114,10 @@ fn run_modern(
 ) -> ExitCode {
     let translated = legacy_argv(args);
     if !args.json {
-        return kit_bridge::run_kit(flex_digest::run, &translated, stdout, stderr, diag);
+        return kit_bridge::run_kit(ash_digest::run, &translated, stdout, stderr, diag);
     }
     let (code, captured_out, captured_err) =
-        kit_bridge::capture_kit(flex_digest::run, &translated, diag);
+        kit_bridge::capture_kit(ash_digest::run, &translated, diag);
     let _ = write!(stderr, "{captured_err}");
     let updated_line = captured_out
         .lines()

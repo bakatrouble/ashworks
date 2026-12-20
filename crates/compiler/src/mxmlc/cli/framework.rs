@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 
-use flex_config::TokenContext;
-use flex_resolve::resolve::is_external_qname;
-use flex_resolve::{SwcLibpath, SymbolTable};
+use ash_config::TokenContext;
+use ash_resolve::resolve::is_external_qname;
+use ash_resolve::{SwcLibpath, SymbolTable};
 
 use super::config_args::mxmlc_args::MxmlcArgs;
 use crate::mxmlc::movie::{self, meta};
@@ -16,7 +16,7 @@ pub(crate) fn dep_satisfied(
     dep: &str,
     unit_imports: &[&str],
     symbols: &SymbolTable,
-    units: &[flex_resolve::CompilationUnit],
+    units: &[ash_resolve::CompilationUnit],
 ) -> bool {
     if is_external_qname(dep) || symbols.lookup_str(dep).is_some() {
         return true;
@@ -25,7 +25,7 @@ pub(crate) fn dep_satisfied(
     if units
         .iter()
         .flat_map(|other| other.defs.definitions())
-        .any(|def| def == flex_ids::QName::parse_any(dep))
+        .any(|def| def == ash_ids::QName::parse_any(dep))
     {
         return true;
     }
@@ -49,8 +49,8 @@ pub(crate) fn dep_satisfied(
 }
 
 /// Link-side framework inputs: the SWC cache plus the merged
-/// [`flex_swc::SwcContext`] with linkage roles, and the first-wins
-/// [`flex_swc::SwcGroup`] handle.
+/// [`ash_swc::SwcContext`] with linkage roles, and the first-wins
+/// [`ash_swc::SwcGroup`] handle.
 ///
 /// Mirrors the `CompilerSwcContext.load` slice the linker needs:
 /// `library-path` SWCs link; `external-library-path` globals (player/air)
@@ -63,9 +63,9 @@ pub(crate) fn dep_satisfied(
 /// (`Arc<RwLock<…>>`), so `Arc<FrameworkInputs>` is shareable
 /// across targets/threads.
 pub(crate) struct FrameworkInputs {
-    pub(crate) cache: flex_swc::SwcCache,
-    pub(crate) ctx: flex_swc::SwcContext,
-    pub(crate) group: flex_swc::SwcGroup,
+    pub(crate) cache: ash_swc::SwcCache,
+    pub(crate) ctx: ash_swc::SwcContext,
+    pub(crate) group: ash_swc::SwcGroup,
 }
 
 /// Parse CLI `-runtime-shared-library-path` values (`swc,rsl-url[,failover…]`)
@@ -186,7 +186,7 @@ pub(crate) fn rsl_swc_paths(entries: &[staging::RslEntry], flexlib: &str) -> Vec
 ///
 /// Missing/unreadable lib dirs are not fatal (hermetic runs): `None` keeps
 /// the old placeholder-only link. Symbol seeding walks the first-wins
-/// [`flex_swc::SwcGroup::iter_defs`] handle — never `CachedSwc.catalog`.
+/// [`ash_swc::SwcGroup::iter_defs`] handle — never `CachedSwc.catalog`.
 pub(crate) fn load_framework_inputs(
     tokens: &TokenContext,
     extra_swc_paths: &[PathBuf],
@@ -198,7 +198,7 @@ pub(crate) fn load_framework_inputs(
     if !has_libs && extra_swc_paths.is_empty() && extern_swc_paths.is_empty() {
         return None;
     }
-    let mut cache = flex_swc::SwcCache::new();
+    let mut cache = ash_swc::SwcCache::new();
     // The whole-tree scan holds hundreds of SWCs; the 66-entry LRU would
     // evict mid-scan and force re-reads during closure resolution.
     cache.max_entries = None;
@@ -220,7 +220,7 @@ pub(crate) fn load_framework_inputs(
         // reference `SwcDirectoryArchive`) load as one archive; plain
         // dirs scan one level for `*.swc` (`SwcCache.getSwcs`), files
         // load directly.
-        if extra.is_dir() && extra.join(flex_swc::CATALOG_XML).is_file() {
+        if extra.is_dir() && extra.join(ash_swc::CATALOG_XML).is_file() {
             if let Ok(loc) = cache.load(extra) {
                 if !locations.contains(&loc) {
                     locations.push(loc.clone());
@@ -261,22 +261,22 @@ pub(crate) fn load_framework_inputs(
     if locations.is_empty() {
         return None;
     }
-    let group = flex_swc::SwcGroup::from_cache(&cache, &locations);
-    let assignments: Vec<(String, flex_swc::Linkage)> = locations
+    let group = ash_swc::SwcGroup::from_cache(&cache, &locations);
+    let assignments: Vec<(String, ash_swc::Linkage)> = locations
         .iter()
         .map(|loc| {
             // Extern linkage comes from the config's `external-library-path`
             // (flex-config.xml:63-65) and dynamic RSL exclusions, tracked in
             // `extern_locations` — never from the SWC's file name.
             let linkage = if extern_locations.contains(loc) {
-                flex_swc::Linkage::External
+                ash_swc::Linkage::External
             } else {
-                flex_swc::Linkage::Library
+                ash_swc::Linkage::Library
             };
             (loc.clone(), linkage)
         })
         .collect();
-    let ctx = flex_swc::SwcContext::build(&cache, &assignments);
+    let ctx = ash_swc::SwcContext::build(&cache, &assignments);
     Some(FrameworkInputs { cache, ctx, group })
 }
 
@@ -285,11 +285,11 @@ pub(crate) fn load_framework_inputs(
 /// re-walking `CachedSwc.catalog`).
 pub(crate) fn seed_symbols_from_group(
     symbols: &mut SymbolTable,
-    group: &flex_swc::SwcGroup,
+    group: &ash_swc::SwcGroup,
 ) -> usize {
     let mut count = 0;
     for (def, owner) in group.iter_defs() {
-        symbols.define(&flex_ids::QName::parse_any(def), &owner.swc_location);
+        symbols.define(&ash_ids::QName::parse_any(def), &owner.swc_location);
         count += 1;
     }
     count
@@ -330,7 +330,7 @@ fn is_locale_dir(dir: &Path) -> bool {
 /// Flush one bulk run of locale files into `locations` (deduped,
 /// input order; failures skipped per file, as the former loop did).
 fn push_bulk_locale(
-    cache: &mut flex_swc::SwcCache,
+    cache: &mut ash_swc::SwcCache,
     run: &mut Vec<PathBuf>,
     locations: &mut Vec<String>,
 ) {
@@ -346,11 +346,11 @@ fn push_bulk_locale(
 
 /// Load every SWC of one locale directory, one level, sorted.
 /// File entries bulk-load through the jobs-aware
-/// [`flex_swc::SwcCache::load_many`] (slice 3a); directory entries
+/// [`ash_swc::SwcCache::load_many`] (slice 3a); directory entries
 /// keep the serial `load_path` scan at their position. Insertion
 /// (and thus eviction/`locations` order) is input-ordered and
 /// identical for every `jobs` value; unreadable files are skipped.
-fn load_locale_dir(cache: &mut flex_swc::SwcCache, dir: &Path, locations: &mut Vec<String>) {
+fn load_locale_dir(cache: &mut ash_swc::SwcCache, dir: &Path, locations: &mut Vec<String>) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };

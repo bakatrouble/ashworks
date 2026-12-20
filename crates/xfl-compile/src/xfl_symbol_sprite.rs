@@ -4,7 +4,7 @@
 
 use crate::xfl_place::MAX_NESTING_DEPTH;
 use crate::xfl_sprite::Lowerer;
-use flex_xfl::{SymbolItem, SymbolType};
+use ash_xfl::{SymbolItem, SymbolType};
 
 impl<'a> Lowerer<'a> {
     /// Lower (or fetch deduped) the sprite for one symbol.

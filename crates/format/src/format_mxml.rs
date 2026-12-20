@@ -39,17 +39,17 @@
 //! `<x/>`. Re-parsing the output is stable (idempotent).
 
 use crate::format::FormatOptions;
-use flex_lint::error::FormatError;
-use genco_xml::{Attribute, Element, EmptyElement, Node, Text, Tokens};
+use ash_lint::error::FormatError;
+use genco_lang_xml::{Attribute, Element, EmptyElement, Node, Text, Tokens};
 use roxmltree::{Document, Node as XmlNode};
 
 /// Map prototype options onto genco-xml's options. Quote style
 /// and empty-element spacing are pinned: double quotes (the
 /// genco default), no space before `/>`.
 #[must_use]
-pub fn genco_xml_options(opts: &FormatOptions) -> genco_xml::FormatOptions {
-    genco_xml::FormatOptions {
-        attribute_quote: genco_xml::AttributeQuote::Double,
+pub fn genco_xml_options(opts: &FormatOptions) -> genco_lang_xml::FormatOptions {
+    genco_lang_xml::FormatOptions {
+        attribute_quote: genco_lang_xml::AttributeQuote::Double,
         empty_element_space: false,
         insert_final_new_line: opts.insert_final_newline,
     }

@@ -6,8 +6,8 @@
 //! the document must generate. Real manifest URIs that the built-in table
 //! does not map must keep the `cannot resolve component type` rejection.
 
-use flex_mxml::r#gen::{GenError, PackageClassCheck};
-use flex_mxml::{GenOptions, generate, parse};
+use ash_mxml::r#gen::{GenError, PackageClassCheck};
+use ash_mxml::{GenOptions, generate, parse};
 
 /// Check that provides exactly `fxg.views.x0` (what a staged `.fxg` gives).
 fn provides_x0() -> PackageClassCheck {

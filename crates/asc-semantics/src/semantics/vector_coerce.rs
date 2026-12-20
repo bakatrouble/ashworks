@@ -8,8 +8,8 @@
 //! (the coercion walk's printed lattice), preserving the historical
 //! texts.
 
-use asc_parser::ast::TypeRef;
-use asc_parser::lexer::Span;
+use ash_asc_parser::ast::TypeRef;
+use ash_asc_parser::lexer::Span;
 
 /// Printed form of a `Vector` (family) type as written
 /// (`Vector.<int>`, bare `Vector`, or qualified
@@ -116,8 +116,8 @@ pub(crate) fn vector_target_diag(expected: &str, actual: &str) -> Option<(String
 pub(crate) fn check_vector_sort_arity(
     diagnostics: &mut Vec<crate::semantics::Diagnostic>,
     path: String,
-    callee: &asc_parser::ast::Expr,
-    args: &[asc_parser::ast::Expr],
+    callee: &ash_asc_parser::ast::Expr,
+    args: &[ash_asc_parser::ast::Expr],
 ) {
     let span = if args.is_empty() {
         callee.span
@@ -127,11 +127,11 @@ pub(crate) fn check_vector_sort_arity(
         return;
     };
     let (expected, code) = if args.is_empty() {
-        ("1", asc_parser::diag::AscCode::WrongNumberOfArguments)
+        ("1", ash_asc_parser::diag::AscCode::WrongNumberOfArguments)
     } else {
         (
             "no more than 1",
-            asc_parser::diag::AscCode::TooManyArguments,
+            ash_asc_parser::diag::AscCode::TooManyArguments,
         )
     };
     diagnostics.push(crate::semantics::Diagnostic {
@@ -152,7 +152,7 @@ fn printed_type_name(ty: &TypeRef) -> String {
     }
     match ty.head_named() {
         Some(qname) if qname.segment_count() > 1 => {
-            let segments: Vec<&str> = qname.segments().map(flex_ids::Symbol::as_str).collect();
+            let segments: Vec<&str> = qname.segments().map(ash_ids::Symbol::as_str).collect();
             let (pkg, simple) = segments.split_at(segments.len() - 1);
             format!("{}:{}", pkg.join("."), simple[0])
         }

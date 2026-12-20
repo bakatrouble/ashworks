@@ -6,7 +6,7 @@
 
 use std::path::PathBuf;
 
-use flex_config::LocaleOccurrence;
+use ash_config::LocaleOccurrence;
 
 use crate::compc::args::CompcArgs;
 use crate::compile_api_artifacts::{app_primary_paths, collect_artifacts_memory, lib_primary};
@@ -193,7 +193,7 @@ fn compile_typed_inner(
     if exit_code != 0 {
         return Err(Diagnostics::from_capture(exit_code, stdout, stderr));
     }
-    let diagnostics: Vec<Diagnostic> = flex_driver::structdiag::parse_text_diagnostics(&stderr)
+    let diagnostics: Vec<Diagnostic> = ash_driver::structdiag::parse_text_diagnostics(&stderr)
         .iter()
         .map(Diagnostic::from)
         .collect();
@@ -240,7 +240,7 @@ fn validate(req: &CompileRequest) -> Result<(), Diagnostics> {
         CompileConfig::Application(args) => {
             if args.is_watch_mode() {
                 return Err(invalid(
-                    "watch mode is not a one-shot compile; use flex_compiler::mxmlc::cli::run",
+                    "watch mode is not a one-shot compile; use ash_compiler::mxmlc::cli::run",
                 ));
             }
             if args.invocation.version || !args.invocation.help.is_empty() {
@@ -255,7 +255,7 @@ fn validate(req: &CompileRequest) -> Result<(), Diagnostics> {
             }
             if !args.invocation.convert_config.is_empty() {
                 return Err(invalid(
-                    "--convert-config is a front-end mode; use flex_compiler::compile_argv",
+                    "--convert-config is a front-end mode; use ash_compiler::compile_argv",
                 ));
             }
             for value in args.compiler.define_values() {
@@ -284,7 +284,7 @@ fn validate(req: &CompileRequest) -> Result<(), Diagnostics> {
             }
             if args.is_watch_mode() {
                 return Err(invalid(
-                    "watch mode is not a one-shot compile; use flex_compiler::compc::run",
+                    "watch mode is not a one-shot compile; use ash_compiler::compc::run",
                 ));
             }
             if args.version || args.help {

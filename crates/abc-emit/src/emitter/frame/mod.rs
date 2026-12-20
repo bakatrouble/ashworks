@@ -1,9 +1,9 @@
 //! Bytecode assembler (labels, patches, s24 branch offsets) and per-body codegen frames.
 
 use super::{EmitError, PendingExc, Result};
-use abc_core::op::OP_LOOKUPSWITCH;
-use asc_parser::Symbol;
-use asc_parser::ast as A;
+use ash_abc_core::op::OP_LOOKUPSWITCH;
+use ash_asc_parser::Symbol;
+use ash_asc_parser::ast as A;
 use std::collections::HashMap;
 
 mod impl_frame;
@@ -26,7 +26,7 @@ pub(super) struct Patch {
 }
 
 pub(super) struct Asm {
-    buf: abc_core::reader::Writer,
+    buf: ash_abc_core::reader::Writer,
     pub(super) labels: Vec<Option<usize>>,
     pub(super) patches: Vec<Patch>,
     /// Buffer length right after the most recent `0x09` label byte (the
@@ -38,7 +38,7 @@ pub(super) struct Asm {
 impl Asm {
     pub(super) fn new() -> Self {
         Self {
-            buf: abc_core::reader::Writer::new(),
+            buf: ash_abc_core::reader::Writer::new(),
             labels: Vec::new(),
             patches: Vec::new(),
             last_label_pos: None,
@@ -62,7 +62,7 @@ impl Asm {
     /// itself: branch offsets in the reference land on the `0x09`.
     pub(super) fn bind_emit(&mut self, l: Label) {
         if self.last_label_pos != Some(self.buf.len()) {
-            self.buf.write_u8(abc_core::op::OP_LABEL);
+            self.buf.write_u8(ash_abc_core::op::OP_LABEL);
             self.last_label_pos = Some(self.buf.len());
         }
         let pos = self.buf.len();

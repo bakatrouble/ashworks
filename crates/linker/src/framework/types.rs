@@ -4,7 +4,7 @@
 
 use std::collections::{HashSet, VecDeque};
 
-use flex_swc::{Linkage, SwcContext};
+use ash_swc::{Linkage, SwcContext};
 
 /// Synthetic version-stamp unit source name (emitted by the pre-link
 /// `post_run`; mirrors the generated `_version`/mixin units).
@@ -74,7 +74,7 @@ pub fn movie_keep_metadata(user: &[String], framework: &[FrameworkScript]) -> Ha
 /// Owning library's catalog keep list for one winning script
 /// (`SwcLibrary.getMetadata`); empty when the SWC left the cache.
 #[must_use]
-pub fn library_keep_names(cache: &flex_swc::SwcCache, hit: &flex_swc::DefHit) -> Vec<String> {
+pub fn library_keep_names(cache: &ash_swc::SwcCache, hit: &ash_swc::DefHit) -> Vec<String> {
     cache
         .get(&hit.swc_location)
         .and_then(|swc| swc.catalog.libraries.get(&hit.library_path))

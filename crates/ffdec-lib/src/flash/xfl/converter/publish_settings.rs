@@ -16,7 +16,7 @@
 
 use std::collections::BTreeMap;
 
-use flex_xfl::{
+use ash_xfl::{
     PublishFlashProps, PublishFormatProps, PublishHtmlProps, PublishProfile, PublishSettings,
 };
 

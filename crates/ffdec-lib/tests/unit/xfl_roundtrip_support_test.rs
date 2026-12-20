@@ -46,8 +46,8 @@ pub(crate) fn kind_counts(swf: &ffdec_lib::flash::swf::Swf) -> BTreeMap<&'static
     kinds
 }
 
-pub(crate) fn walk_frames(tl: &flex_xfl::Timeline, f: &mut impl FnMut(&flex_xfl::Frame)) {
-    fn walk(layer: &flex_xfl::Layer, f: &mut impl FnMut(&flex_xfl::Frame)) {
+pub(crate) fn walk_frames(tl: &ash_xfl::Timeline, f: &mut impl FnMut(&ash_xfl::Frame)) {
+    fn walk(layer: &ash_xfl::Layer, f: &mut impl FnMut(&ash_xfl::Frame)) {
         for frame in &layer.frames {
             f(frame);
         }
@@ -60,11 +60,8 @@ pub(crate) fn walk_frames(tl: &flex_xfl::Timeline, f: &mut impl FnMut(&flex_xfl:
     }
 }
 
-pub(crate) fn walk_frames_mut(
-    tl: &mut flex_xfl::Timeline,
-    f: &mut impl FnMut(&mut flex_xfl::Frame),
-) {
-    fn walk(layer: &mut flex_xfl::Layer, f: &mut impl FnMut(&mut flex_xfl::Frame)) {
+pub(crate) fn walk_frames_mut(tl: &mut ash_xfl::Timeline, f: &mut impl FnMut(&mut ash_xfl::Frame)) {
+    fn walk(layer: &mut ash_xfl::Layer, f: &mut impl FnMut(&mut ash_xfl::Frame)) {
         for frame in &mut layer.frames {
             f(frame);
         }
@@ -81,11 +78,11 @@ pub(crate) fn walk_frames_mut(
 /// survive lowering via vertex-first snap in flex-media;
 /// counted here as coverage evidence, not stripped).
 pub(crate) fn count_hinted_frames(
-    doc: &flex_xfl::DomDocument,
-    syms: &[flex_xfl::SymbolItem],
+    doc: &ash_xfl::DomDocument,
+    syms: &[ash_xfl::SymbolItem],
 ) -> usize {
     let mut count = 0usize;
-    let mut tally = |fr: &flex_xfl::Frame| {
+    let mut tally = |fr: &ash_xfl::Frame| {
         if fr.has_morph_hints {
             count += 1;
         }
@@ -101,15 +98,15 @@ pub(crate) fn count_hinted_frames(
     count
 }
 
-pub(crate) fn library_faces(doc: &flex_xfl::DomDocument) -> HashSet<String> {
+pub(crate) fn library_faces(doc: &ash_xfl::DomDocument) -> HashSet<String> {
     doc.fonts
         .iter()
         .filter_map(|f| f.raw_attrs.get("font").cloned())
         .collect()
 }
 
-fn is_library_static(el: &flex_xfl::TimelineElement, faces: &HashSet<String>) -> bool {
-    el.kind == flex_xfl::ElementKind::Text
+fn is_library_static(el: &ash_xfl::TimelineElement, faces: &HashSet<String>) -> bool {
+    el.kind == ash_xfl::ElementKind::Text
         && el.text.as_ref().is_some_and(|t| {
             !t.dynamic
                 && t.runs.iter().any(|r| {
@@ -120,7 +117,7 @@ fn is_library_static(el: &flex_xfl::TimelineElement, faces: &HashSet<String>) ->
         })
 }
 fn strip_static_elements(
-    els: &mut Vec<flex_xfl::TimelineElement>,
+    els: &mut Vec<ash_xfl::TimelineElement>,
     faces: &HashSet<String>,
     count: &mut usize,
 ) {
@@ -144,13 +141,13 @@ fn strip_static_elements(
 /// system fonts (`xfl_static_text::resolve_font_bytes`).
 /// Counted+stripped; test/census docs name the faces.
 pub(crate) fn strip_library_static(
-    doc: &mut flex_xfl::DomDocument,
-    syms: &mut [flex_xfl::SymbolItem],
-    orig: &flex_xfl::DomDocument,
+    doc: &mut ash_xfl::DomDocument,
+    syms: &mut [ash_xfl::SymbolItem],
+    orig: &ash_xfl::DomDocument,
 ) -> usize {
     let faces = library_faces(orig);
     let mut count = 0usize;
-    let mut strip_tl = |tl: &mut flex_xfl::Timeline| {
+    let mut strip_tl = |tl: &mut ash_xfl::Timeline| {
         walk_frames_mut(tl, &mut |fr| {
             strip_static_elements(&mut fr.elements, &faces, &mut count);
         });
@@ -177,7 +174,7 @@ pub(crate) struct Reach {
 }
 
 fn walk_element(
-    el: &flex_xfl::TimelineElement,
+    el: &ash_xfl::TimelineElement,
     by_name: &HashMap<String, usize>,
     faces: &HashSet<String>,
     reach: &mut Reach,
@@ -185,7 +182,7 @@ fn walk_element(
     seen: &mut HashSet<usize>,
 ) {
     match el.kind {
-        flex_xfl::ElementKind::SymbolInstance => {
+        ash_xfl::ElementKind::SymbolInstance => {
             if let Some(r) = el.library_item_ref.as_deref()
                 && let Some(&i) = by_name.get(r)
             {
@@ -195,12 +192,12 @@ fn walk_element(
                 }
             }
         }
-        flex_xfl::ElementKind::BitmapInstance => {
+        ash_xfl::ElementKind::BitmapInstance => {
             if let Some(r) = el.bitmap_item_ref.as_deref() {
                 reach.bitmaps.insert(r.to_string());
             }
         }
-        flex_xfl::ElementKind::Text => {
+        ash_xfl::ElementKind::Text => {
             if let Some(t) = &el.text {
                 if t.dynamic || t.input {
                     reach.dyn_text += 1;
@@ -227,7 +224,7 @@ fn walk_element(
             .map(|e| &e.fill)
             .chain(shape.strokes.iter().map(|e| &e.paint))
         {
-            if let flex_xfl::FillKind::Bitmap {
+            if let ash_xfl::FillKind::Bitmap {
                 bitmap_path: Some(p),
                 ..
             } = fill
@@ -242,7 +239,7 @@ fn walk_element(
 }
 
 fn walk_timeline_reach(
-    tl: &flex_xfl::Timeline,
+    tl: &ash_xfl::Timeline,
     by_name: &HashMap<String, usize>,
     faces: &HashSet<String>,
     reach: &mut Reach,
@@ -250,7 +247,7 @@ fn walk_timeline_reach(
     seen: &mut HashSet<usize>,
 ) {
     fn walk_layer(
-        layer: &flex_xfl::Layer,
+        layer: &ash_xfl::Layer,
         by_name: &HashMap<String, usize>,
         faces: &HashSet<String>,
         reach: &mut Reach,
@@ -278,10 +275,7 @@ fn walk_timeline_reach(
 /// model: symbols, dynamic/static-kept texts, bitmap
 /// paths (instances + fills), dynamic faces, and
 /// timeline sound placements.
-pub(crate) fn reachable(
-    document: &flex_xfl::DomDocument,
-    symbols: &[flex_xfl::SymbolItem],
-) -> Reach {
+pub(crate) fn reachable(document: &ash_xfl::DomDocument, symbols: &[ash_xfl::SymbolItem]) -> Reach {
     let by_name: HashMap<String, usize> = symbols
         .iter()
         .enumerate()
@@ -301,7 +295,7 @@ pub(crate) fn reachable(
     reach
 }
 
-pub(crate) fn main_total_frames(document: &flex_xfl::DomDocument) -> usize {
+pub(crate) fn main_total_frames(document: &ash_xfl::DomDocument) -> usize {
     let mut total = 0usize;
     if let Some(main) = document.timelines.first() {
         walk_frames(main, &mut |fr| {
@@ -311,7 +305,7 @@ pub(crate) fn main_total_frames(document: &flex_xfl::DomDocument) -> usize {
     total
 }
 
-pub(crate) fn scripted_remaining(symbols: &[flex_xfl::SymbolItem], reach: &Reach) -> usize {
+pub(crate) fn scripted_remaining(symbols: &[ash_xfl::SymbolItem], reach: &Reach) -> usize {
     symbols
         .iter()
         .filter(|s| {
@@ -330,7 +324,7 @@ pub(crate) fn scripted_remaining(symbols: &[flex_xfl::SymbolItem], reach: &Reach
 
 /// Whether the document main timeline carries frame scripts
 /// (its generated class counts alongside symbol classes).
-pub(crate) fn main_scripted(document: &flex_xfl::DomDocument) -> bool {
+pub(crate) fn main_scripted(document: &ash_xfl::DomDocument) -> bool {
     document.timelines.first().is_some_and(|tl| {
         let mut found = false;
         walk_frames(tl, &mut |fr| {

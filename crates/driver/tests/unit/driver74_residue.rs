@@ -5,8 +5,8 @@
 use std::sync::Arc;
 use std::sync::Mutex;
 
-use flex_driver::{Driver, MAX_PRELINK_ROUNDS, NullBenchmark};
-use flex_resolve::{
+use ash_driver::{Driver, MAX_PRELINK_ROUNDS, NullBenchmark};
+use ash_resolve::{
     CompilationUnit, CompileConfig, CompileError, CompilerSlot, NoPreLink, PreLink, Source, Stage,
     SubCompiler, SymbolTable, mime,
 };
@@ -37,7 +37,7 @@ impl SubCompiler for GenFakeCompiler {
         _: &mut SymbolTable,
     ) -> Result<(), CompileError> {
         unit.defs
-            .add_top_level(flex_ids::QName::parse_any(&(unit.source_name.clone())));
+            .add_top_level(ash_ids::QName::parse_any(&(unit.source_name.clone())));
         Ok(())
     }
     fn parse2(&self, _: &Source, _: &mut CompilationUnit) -> Result<(), CompileError> {
@@ -68,7 +68,7 @@ impl SubCompiler for GenFakeCompiler {
     }
 }
 
-fn compile_one(fake: &dyn SubCompiler) -> flex_driver::LinkInput {
+fn compile_one(fake: &dyn SubCompiler) -> ash_driver::LinkInput {
     let mut bench = NullBenchmark;
     let mut driver = Driver::new(CompileConfig::default(), vec![fake], &mut bench);
     let mut symbols = SymbolTable::default();
@@ -190,24 +190,24 @@ impl SubCompiler for FrameFakeCompiler {
             } else {
                 "DEFB"
             };
-            unit.defs.add_top_level(flex_ids::QName::parse_any(marker));
+            unit.defs.add_top_level(ash_ids::QName::parse_any(marker));
             unit.assets
-                .add_resource_bundle(flex_ids::QName::from_parts("", "Bar"));
+                .add_resource_bundle(ash_ids::QName::from_parts("", "Bar"));
         } else if unit.source_name == "Main.as" {
-            unit.defs.add_top_level(flex_ids::QName::parse_any("Main"));
+            unit.defs.add_top_level(ash_ids::QName::parse_any("Main"));
             unit.context.set("frame.loader_class", "a.foo.Loader");
             unit.defs
-                .add_extra_class(flex_ids::QName::parse_any("a.foo.Extra"));
+                .add_extra_class(ash_ids::QName::parse_any("a.foo.Extra"));
             for name in ["a.foo.Bar", "Bar", "zzz.Bar", "Missing.Thing"] {
                 unit.assets
-                    .add_resource_bundle(flex_ids::QName::from_parts("", name));
+                    .add_resource_bundle(ash_ids::QName::from_parts("", name));
             }
         } else if unit.source_name.ends_with("Extra.as") {
             unit.defs
-                .add_top_level(flex_ids::QName::parse_any("a.foo.Extra"));
+                .add_top_level(ash_ids::QName::parse_any("a.foo.Extra"));
         } else if unit.source_name.ends_with("Loader.as") {
             unit.defs
-                .add_top_level(flex_ids::QName::parse_any("a.foo.Loader"));
+                .add_top_level(ash_ids::QName::parse_any("a.foo.Loader"));
         }
         Ok(())
     }
@@ -263,11 +263,11 @@ fn extra_sources_registers_bundles_and_marks_units() {
         .expect("compile");
 
     assert_eq!(
-        symbols.find_source_by_resource_bundle_name(flex_ids::Symbol::intern("a.foo.Bar")),
-        Some(flex_ids::Symbol::intern("a/foo/Bar.properties"))
+        symbols.find_source_by_resource_bundle_name(ash_ids::Symbol::intern("a.foo.Bar")),
+        Some(ash_ids::Symbol::intern("a/foo/Bar.properties"))
     );
     assert_eq!(
-        symbols.find_source_by_resource_bundle_name(flex_ids::Symbol::intern("zzz.Bar")),
+        symbols.find_source_by_resource_bundle_name(ash_ids::Symbol::intern("zzz.Bar")),
         None,
         "namespace mismatch must not register"
     );

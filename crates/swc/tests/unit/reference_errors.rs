@@ -4,7 +4,7 @@
 
 use std::io::{Cursor, Write as _};
 
-use flex_swc::{ArchiveError, SwcArchive, is_newer_lib_version, parse_catalog_xml, validate_extra};
+use ash_swc::{ArchiveError, SwcArchive, is_newer_lib_version, parse_catalog_xml, validate_extra};
 
 use super::support::{SAMPLE, fixture_swc};
 

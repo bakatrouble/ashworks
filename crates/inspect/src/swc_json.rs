@@ -1,7 +1,7 @@
 //! JSON rendering for SWC dumps and diffs (text forms live in
 //! [`crate::swc_render`]).
 
-use flex_swc::SwcCatalog;
+use ash_swc::SwcCatalog;
 
 use crate::dump::dump_json;
 use crate::json::Value;
@@ -12,7 +12,7 @@ fn num(value: usize) -> u64 {
     u64::try_from(value).unwrap_or(u64::MAX)
 }
 
-fn component_json(c: &flex_swc::SwcComponent) -> Value {
+fn component_json(c: &ash_swc::SwcComponent) -> Value {
     Value::Obj(vec![
         ("class_name".to_owned(), Value::text(&c.class_name)),
         ("name".to_owned(), Value::opt_text(c.name.as_deref())),
@@ -23,7 +23,7 @@ fn component_json(c: &flex_swc::SwcComponent) -> Value {
     ])
 }
 
-fn script_json(s: &flex_swc::SwcScript) -> Value {
+fn script_json(s: &ash_swc::SwcScript) -> Value {
     Value::Obj(vec![
         ("name".to_owned(), Value::text(&s.name)),
         ("mod".to_owned(), Value::int(s.modtime)),
@@ -52,7 +52,7 @@ fn script_json(s: &flex_swc::SwcScript) -> Value {
     ])
 }
 
-fn library_json(l: &flex_swc::SwcLibrary) -> Value {
+fn library_json(l: &ash_swc::SwcLibrary) -> Value {
     let digests: Vec<Value> = l
         .digests
         .iter()

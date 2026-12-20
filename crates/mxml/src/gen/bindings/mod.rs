@@ -158,7 +158,8 @@ impl Codegen<'_> {
         let mut pairs: Vec<(usize, usize)> = Vec::new();
         // Attribute two-way reverses are appended after every forward
         // entry (reference order), then linked as primaries.
-        let mut attr_pending: Vec<(usize, genco_as3::Tokens, genco_as3::Tokens, u32)> = Vec::new();
+        let mut attr_pending: Vec<(usize, genco_lang_as3::Tokens, genco_lang_as3::Tokens, u32)> =
+            Vec::new();
         for b in &self.bindings.clone() {
             let two_way = b.two_way == super::TwoWayDest::FxRootOnly;
             let fwd = idx;
@@ -338,8 +339,8 @@ impl Codegen<'_> {
     /// Collect one attribute binding (shared by component paths).
     pub(crate) fn push_attr_binding(
         &mut self,
-        source: genco_as3::Tokens,
-        dest: genco_as3::Tokens,
+        source: genco_lang_as3::Tokens,
+        dest: genco_lang_as3::Tokens,
         two_way: bool,
         line: u32,
     ) {

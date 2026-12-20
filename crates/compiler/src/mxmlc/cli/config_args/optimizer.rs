@@ -2,7 +2,7 @@
 //! via `#[derive(FlexConfig)]`. Deliberately separate from the
 //! historic `-optimize` flag (see `mxmlc` `optimizer_flags`).
 
-use flex_config_derive::FlexConfig;
+use ash_config_derive::FlexConfig;
 
 /// Explicit ABC-optimizer flags.
 #[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]

@@ -10,8 +10,8 @@
 
 use std::collections::HashSet;
 
-use flex_mxml::dom::{Attribute, Node, Tag};
-use flex_mxml::r#gen::{ValidationError, resolve_tag_class};
+use ash_mxml::dom::{Attribute, Node, Tag};
+use ash_mxml::r#gen::{ValidationError, resolve_tag_class};
 
 use super::mxml_builder_checks::WalkCtx;
 use super::mxml_model::children_of;
@@ -331,7 +331,7 @@ fn builder_pass(
                         "Component declarations are not allowed here.".into(),
                     );
                 } else if attributes.is_empty() {
-                    let ty = flex_mxml::dom::PrimitiveKind::as_str(*kind);
+                    let ty = ash_mxml::dom::PrimitiveKind::as_str(*kind);
                     super::mxml_object_kinds::dup_check(&mut seen, ty, *line, out);
                 }
             }

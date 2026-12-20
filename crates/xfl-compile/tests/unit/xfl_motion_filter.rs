@@ -13,8 +13,8 @@ fn motion_object_blur_filter_curves_evaluate() {
     let mut symbols = mover_with(mo, 140.0);
     for frame in &mut symbols[1].timeline.as_mut().unwrap().layers[0].frames {
         for el in &mut frame.elements {
-            el.filters = vec![flex_xfl::FilterEntry {
-                kind: flex_xfl::FilterKind::Blur(flex_xfl::BlurData {
+            el.filters = vec![ash_xfl::FilterEntry {
+                kind: ash_xfl::FilterKind::Blur(ash_xfl::BlurData {
                     blur_x: Some(2.0),
                     blur_y: Some(5.0),
                     quality: Some(2.0),
@@ -23,8 +23,8 @@ fn motion_object_blur_filter_curves_evaluate() {
             }];
         }
     }
-    let symbols: &'static [flex_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
-    let mut lowerer = flex_xfl_compile::Lowerer::new(symbols);
+    let symbols: &'static [ash_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
+    let mut lowerer = ash_xfl_compile::Lowerer::new(symbols);
     let sprite_id = lowerer
         .symbol_sprite(&symbols[1])
         .expect("blur mover lowers");
@@ -75,8 +75,8 @@ fn motion_object_glow_filter_curves_evaluate() {
     let mut symbols = mover_with(mo, 140.0);
     for frame in &mut symbols[1].timeline.as_mut().unwrap().layers[0].frames {
         for el in &mut frame.elements {
-            el.filters = vec![flex_xfl::FilterEntry {
-                kind: flex_xfl::FilterKind::Glow(flex_xfl::GlowData {
+            el.filters = vec![ash_xfl::FilterEntry {
+                kind: ash_xfl::FilterKind::Glow(ash_xfl::GlowData {
                     blur_x: Some(2.0),
                     blur_y: Some(5.0),
                     strength: Some(1.0),
@@ -90,8 +90,8 @@ fn motion_object_glow_filter_curves_evaluate() {
             }];
         }
     }
-    let symbols: &'static [flex_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
-    let mut lowerer = flex_xfl_compile::Lowerer::new(symbols);
+    let symbols: &'static [ash_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
+    let mut lowerer = ash_xfl_compile::Lowerer::new(symbols);
     let sprite_id = lowerer
         .symbol_sprite(&symbols[1])
         .expect("glow mover lowers (probe)");
@@ -152,8 +152,8 @@ fn motion_object_adjustcolor_curves_evaluate() {
     let mut symbols = mover_with(mo, 140.0);
     for frame in &mut symbols[1].timeline.as_mut().unwrap().layers[0].frames {
         for el in &mut frame.elements {
-            el.filters = vec![flex_xfl::FilterEntry {
-                kind: flex_xfl::FilterKind::AdjustColor(flex_xfl::AdjustColorData {
+            el.filters = vec![ash_xfl::FilterEntry {
+                kind: ash_xfl::FilterKind::AdjustColor(ash_xfl::AdjustColorData {
                     brightness: Some(0.0),
                     contrast: Some(0.0),
                     saturation: Some(0.0),
@@ -163,8 +163,8 @@ fn motion_object_adjustcolor_curves_evaluate() {
             }];
         }
     }
-    let symbols: &'static [flex_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
-    let mut lowerer = flex_xfl_compile::Lowerer::new(symbols);
+    let symbols: &'static [ash_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
+    let mut lowerer = ash_xfl_compile::Lowerer::new(symbols);
     let sprite_id = lowerer
         .symbol_sprite(&symbols[1])
         .expect("adjustcolor mover lowers (probe)");

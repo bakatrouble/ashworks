@@ -14,7 +14,7 @@
 use crate::lint::{Diagnostic, LintOptions, RuleId};
 use crate::lint_checks::push_diag;
 use crate::lint_suppress::Suppressions;
-use asc_parser::ast::{FunctionDef, Param, TypeRef, VarBinding, VarDef};
+use ash_asc_parser::ast::{FunctionDef, Param, TypeRef, VarBinding, VarDef};
 
 /// The parser's non-namespace attribute keywords
 /// (`program.rs parse_attrs`): every other attribute token —
@@ -25,7 +25,7 @@ const NON_NAMESPACE_ATTRS: [&str; 5] = ["static", "final", "override", "dynamic"
 
 /// Whether the attribute list carries a namespace decoration
 /// (Royale `hasNamespace`: a non-implicit namespace node).
-pub(crate) fn has_namespace(attrs: &asc_parser::ast::Attrs) -> bool {
+pub(crate) fn has_namespace(attrs: &ash_asc_parser::ast::Attrs) -> bool {
     attrs
         .words()
         .any(|a| !NON_NAMESPACE_ATTRS.contains(&a.as_str()))
@@ -184,7 +184,11 @@ pub(crate) fn check_static_constant(
     def: &VarDef,
     binding: &VarBinding,
 ) {
-    if def.is_const && !def.attrs.has_modifier(asc_parser::ast::Modifiers::STATIC) {
+    if def.is_const
+        && !def
+            .attrs
+            .has_modifier(ash_asc_parser::ast::Modifiers::STATIC)
+    {
         push_diag(
             opts,
             out,
@@ -202,9 +206,12 @@ pub(crate) fn check_dynamic_class(
     opts: &LintOptions,
     out: &mut Vec<Diagnostic>,
     suppressions: &Suppressions,
-    def: &asc_parser::ast::ClassDef,
+    def: &ash_asc_parser::ast::ClassDef,
 ) {
-    if def.attrs.has_modifier(asc_parser::ast::Modifiers::DYNAMIC) {
+    if def
+        .attrs
+        .has_modifier(ash_asc_parser::ast::Modifiers::DYNAMIC)
+    {
         push_diag(
             opts,
             out,
@@ -254,9 +261,9 @@ pub(crate) fn check_missing_namespace(
     out: &mut Vec<Diagnostic>,
     suppressions: &Suppressions,
     kind: NsKind,
-    attrs: &asc_parser::ast::Attrs,
+    attrs: &ash_asc_parser::ast::Attrs,
     name: &str,
-    span: asc_parser::lexer::Span,
+    span: ash_asc_parser::lexer::Span,
 ) {
     if !has_namespace(attrs) {
         push_diag(

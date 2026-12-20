@@ -27,9 +27,9 @@ use super::inherit_provider::{AccessKind, OpenEntry, Provider, colon_qname};
 use super::symbols::{Diagnostic, Severity};
 use super::util::position_trailer;
 use crate::typed::{ClassCatalog, ClassView, NamespaceView, NsKind};
-use asc_parser::NodeId;
-use asc_parser::diag::AscCode;
-use asc_parser::lexer::Span;
+use ash_asc_parser::NodeId;
+use ash_asc_parser::diag::AscCode;
+use ash_asc_parser::lexer::Span;
 use std::collections::{HashMap, HashSet};
 
 impl Provider<'_> {

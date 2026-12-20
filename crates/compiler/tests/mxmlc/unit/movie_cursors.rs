@@ -4,7 +4,7 @@ use super::movie_assets::{
     asset_flexlib, export_assets, framework_with, link_inputs_with, linked_set, reachable_of,
     swf_tag, tiny_swf, write_asset_swc,
 };
-use flex_compiler::mxmlc::movie::link::link_movie;
+use ash_compiler::mxmlc::movie::link::link_movie;
 
 /// Resolved `Assets.swf` source the production staging derives for
 /// this fixture: no SWC in the fixture flexlib carries an
@@ -41,18 +41,18 @@ const CURSOR_SYMBOLS: [&str; 5] = [
 ];
 
 /// `_Test_Styles` unit carrying `n` recorded embed assets.
-fn styles_unit_with_embeds(n: usize) -> flex_linker::LinkUnit {
-    let mut unit = flex_linker::LinkUnit::new(
+fn styles_unit_with_embeds(n: usize) -> ash_linker::LinkUnit {
+    let mut unit = ash_linker::LinkUnit::new(
         "_Test_Styles.as",
         &["_Test_Styles"],
-        flex_linker::minimal_abc_bytes(),
+        ash_linker::minimal_abc_bytes(),
         false,
     );
     unit.embeds = (0..n)
         .map(|i| {
-            flex_linker::EmbedAsset::new(
+            ash_linker::EmbedAsset::new(
                 &format!("_class_embed_css_dep{i}"),
-                flex_linker::AssetKind::Binary,
+                ash_linker::AssetKind::Binary,
                 b"dep".to_vec(),
             )
             .unexported()
@@ -64,14 +64,14 @@ fn styles_unit_with_embeds(n: usize) -> flex_linker::LinkUnit {
 #[test]
 fn wanted_cursors_follow_the_frame_shape() {
     // Single-frame apps bind no cursors in any blessed case.
-    let single = flex_linker::FlexBootstrap::single_frame("ButtonTests");
-    let single_units = vec![flex_linker::LinkUnit::new(
+    let single = ash_linker::FlexBootstrap::single_frame("ButtonTests");
+    let single_units = vec![ash_linker::LinkUnit::new(
         "ButtonTests",
         &["ButtonTests"],
-        flex_linker::minimal_abc_bytes(),
+        ash_linker::minimal_abc_bytes(),
         true,
     )];
-    let empty: &[flex_linker::FrameworkScript] = &[];
+    let empty: &[ash_linker::FrameworkScript] = &[];
     let bytes = link_movie(link_inputs_with(
         &single_units,
         &single,
@@ -84,12 +84,11 @@ fn wanted_cursors_follow_the_frame_shape() {
     // DragManager linked adds the drag cursors in reference export
     // order around BusyCursor.
     let dir = cursor_flexlib();
-    let preloaded =
-        flex_linker::FlexBootstrap::preloaded("Test", "_Test_mx_managers_SystemManager");
+    let preloaded = ash_linker::FlexBootstrap::preloaded("Test", "_Test_mx_managers_SystemManager");
     // The generated `_Styles` unit is what binds the cursor embeds in
     // the reference; without one (AS `ModuleBase` roots) none export.
     let units = vec![
-        flex_linker::LinkUnit::new("Test", &["Test"], flex_linker::minimal_abc_bytes(), true),
+        ash_linker::LinkUnit::new("Test", &["Test"], ash_linker::minimal_abc_bytes(), true),
         styles_unit_with_embeds(0),
     ];
     let framework = vec![framework_with(&dir, "cursor.swc", &[])];
@@ -179,7 +178,7 @@ fn embed_unit_cursor_copies_yield_to_wanted_order() {
     )
     .expect("assets swf");
     let mut units = vec![
-        flex_linker::LinkUnit::new("Test", &["Test"], flex_linker::minimal_abc_bytes(), true),
+        ash_linker::LinkUnit::new("Test", &["Test"], ash_linker::minimal_abc_bytes(), true),
         styles_unit_with_embeds(40),
     ];
     let resolved = fixture_resolved_source(&dir);
@@ -190,16 +189,16 @@ fn embed_unit_cursor_copies_yield_to_wanted_order() {
         "mx.skins.cursor.DragReject",
         "mx.skins.cursor.BusyCursor",
     ] {
-        let class_name = flex_linker::cursor_embed_class_name(symbol, &resolved);
-        let mut unit = flex_linker::LinkUnit::new(
+        let class_name = ash_linker::cursor_embed_class_name(symbol, &resolved);
+        let mut unit = ash_linker::LinkUnit::new(
             &format!("{class_name}.as"),
             &[class_name.as_str()],
-            flex_linker::minimal_abc_bytes(),
+            ash_linker::minimal_abc_bytes(),
             false,
         );
-        unit.embeds = vec![flex_linker::EmbedAsset::new(
+        unit.embeds = vec![ash_linker::EmbedAsset::new(
             &class_name,
-            flex_linker::AssetKind::SwfSymbol {
+            ash_linker::AssetKind::SwfSymbol {
                 symbol: symbol.to_string(),
                 scale9: None,
             },
@@ -210,22 +209,21 @@ fn embed_unit_cursor_copies_yield_to_wanted_order() {
             // A non-cursor unit embed interleaved after the first
             // cursor copy (`__brokenImage` shape): the wanted copies
             // splice in at the first removed copy's slot.
-            let mut other = flex_linker::LinkUnit::new(
+            let mut other = ash_linker::LinkUnit::new(
                 "Other.as",
                 &["com.example.Other"],
-                flex_linker::minimal_abc_bytes(),
+                ash_linker::minimal_abc_bytes(),
                 false,
             );
-            other.embeds = vec![flex_linker::EmbedAsset::new(
+            other.embeds = vec![ash_linker::EmbedAsset::new(
                 "com.example.Other",
-                flex_linker::AssetKind::Binary,
+                ash_linker::AssetKind::Binary,
                 b"other".to_vec(),
             )];
             units.push(other);
         }
     }
-    let preloaded =
-        flex_linker::FlexBootstrap::preloaded("Test", "_Test_mx_managers_SystemManager");
+    let preloaded = ash_linker::FlexBootstrap::preloaded("Test", "_Test_mx_managers_SystemManager");
     let owned_defs: Vec<String> = (0..40).map(|i| format!("dep{i}")).collect();
     let borrowed_defs: Vec<&str> = owned_defs.iter().map(String::as_str).collect();
     let framework = vec![framework_with(&dir, "cursor.swc", &borrowed_defs)];
@@ -251,8 +249,7 @@ fn cursor_order_is_recorded_regardless_of_styles_size() {
     // unit's embed/reference counts (formerly an asset-map capacity
     // bucket walk); membership is decided by the link closure.
     let dir = cursor_flexlib();
-    let preloaded =
-        flex_linker::FlexBootstrap::preloaded("Test", "_Test_mx_managers_SystemManager");
+    let preloaded = ash_linker::FlexBootstrap::preloaded("Test", "_Test_mx_managers_SystemManager");
     let drag = linked_set(&["mx.managers:DragManager"]);
     let mut all_defs: Vec<String> = drag.iter().cloned().collect();
     all_defs.extend((0..40).map(|i| format!("dep{i}")));
@@ -261,10 +258,10 @@ fn cursor_order_is_recorded_regardless_of_styles_size() {
 
     let mut styles = styles_unit_with_embeds(5);
     styles.references = (0..40)
-        .map(|i| flex_ids::QName::parse_any(&format!("dep{i}")))
+        .map(|i| ash_ids::QName::parse_any(&format!("dep{i}")))
         .collect();
     let units = vec![
-        flex_linker::LinkUnit::new("Test", &["Test"], flex_linker::minimal_abc_bytes(), true),
+        ash_linker::LinkUnit::new("Test", &["Test"], ash_linker::minimal_abc_bytes(), true),
         styles,
     ];
     let bytes = link_movie(link_inputs_with(
@@ -312,22 +309,21 @@ fn named_swf_symbol_exports_without_a_name_carveout() {
     let resolved = fixture_resolved_source(&dir);
     let class_names: Vec<String> = symbols
         .iter()
-        .map(|(symbol, _)| flex_linker::cursor_embed_class_name(symbol, &resolved))
+        .map(|(symbol, _)| ash_linker::cursor_embed_class_name(symbol, &resolved))
         .collect();
     let class_refs: Vec<&str> = class_names.iter().map(String::as_str).collect();
-    let mut styles = flex_linker::LinkUnit::new(
+    let mut styles = ash_linker::LinkUnit::new(
         "_Test_Styles.as",
         &class_refs,
-        flex_linker::minimal_abc_bytes(),
+        ash_linker::minimal_abc_bytes(),
         false,
     );
     styles.definitions = class_names.clone();
     let units = vec![
-        flex_linker::LinkUnit::new("Test", &["Test"], flex_linker::minimal_abc_bytes(), true),
+        ash_linker::LinkUnit::new("Test", &["Test"], ash_linker::minimal_abc_bytes(), true),
         styles,
     ];
-    let preloaded =
-        flex_linker::FlexBootstrap::preloaded("Test", "_Test_mx_managers_SystemManager");
+    let preloaded = ash_linker::FlexBootstrap::preloaded("Test", "_Test_mx_managers_SystemManager");
     let framework = vec![framework_with(&dir, "cursor.swc", &[])];
     let bytes = link_movie(link_inputs_with(
         &units,
@@ -353,11 +349,11 @@ fn preloaded_without_styles_exports_no_cursors() {
     // AS `ModuleBase` resource-module shape: preloaded factory frame
     // but no generated `_Styles` unit — no cursor assets bind.
     let dir = cursor_flexlib();
-    let preloaded = flex_linker::FlexBootstrap::preloaded("Test", "Test_mx_core_FlexModuleFactory");
-    let units = vec![flex_linker::LinkUnit::new(
+    let preloaded = ash_linker::FlexBootstrap::preloaded("Test", "Test_mx_core_FlexModuleFactory");
+    let units = vec![ash_linker::LinkUnit::new(
         "Test",
         &["Test"],
-        flex_linker::minimal_abc_bytes(),
+        ash_linker::minimal_abc_bytes(),
         true,
     )];
     let framework = vec![framework_with(&dir, "cursor.swc", &[])];

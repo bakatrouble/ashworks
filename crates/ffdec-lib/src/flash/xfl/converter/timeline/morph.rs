@@ -2,7 +2,7 @@
 //! Morph-shape pose interpolation (Java
 //! `SHAPERECORD` morph lerp subset).
 
-use flex_xfl::TimelineElement;
+use ash_xfl::TimelineElement;
 
 use crate::flash::tags::resolved_tag::ResolvedTag;
 use crate::flash::types::fill_style::FillStyle;

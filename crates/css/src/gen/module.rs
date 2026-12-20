@@ -49,7 +49,7 @@ pub fn emit_style_module(
     em.blank();
     for import in &imports {
         em.embed(
-            genco_as3::ImportDirectiveItem::tokens(&import.path),
+            genco_lang_as3::ImportDirectiveItem::tokens(&import.path),
             import.line,
         );
     }

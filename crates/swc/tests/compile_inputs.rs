@@ -6,9 +6,9 @@
 //!   `flex-config.xml` roles).
 //!
 //! For every SWC: `catalog.xml` parses, every embedded `*.swf` builds a
-//! [`LibrarySwfIndex`](flex_swc::LibrarySwfIndex) (DoABC2↔script join +
+//! [`LibrarySwfIndex`](ash_swc::LibrarySwfIndex) (DoABC2↔script join +
 //! SymbolClass), and every catalog script resolves to ABC bytes through
-//! [`SwcContext`](flex_swc::SwcContext). Roles mirror the default
+//! [`SwcContext`](ash_swc::SwcContext). Roles mirror the default
 //! `flex-config.xml`: `playerglobal`/`airglobal` are `External`
 //! (type-check only), the ten `runtime-shared-library-path` SWCs are `Rsl`
 //! (with `static-link-runtime-shared-libraries=true` noted but *not*
@@ -24,7 +24,7 @@ mod probes;
 #[path = "support/scan.rs"]
 mod scan;
 
-use flex_swc::{SwcCache, SwcContext};
+use ash_swc::{SwcCache, SwcContext};
 use probes::{
     build_assignments, check_merged_probes, check_stale_digests, default_rsl_config,
     print_inputs_report,

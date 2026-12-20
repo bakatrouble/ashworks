@@ -4,7 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
-use flex_compiler::mxmlc::cli::project::parse_project_str;
+use ash_compiler::mxmlc::cli::project::parse_project_str;
 
 use super::project_toml_run::{run_args, scratch};
 
@@ -63,7 +63,7 @@ pub(crate) fn converted(
     (code, stdout, err, out)
 }
 
-fn assert_sample_compiler(c: &flex_compiler::mxmlc::cli::project::types::CompilerOptions) {
+fn assert_sample_compiler(c: &ash_compiler::mxmlc::cli::project::types::CompilerOptions) {
     assert_eq!(c.target_player.as_deref(), Some("27.0"));
     assert_eq!(c.swf_version, Some(38));
     assert_eq!(c.default_size, Some(vec![800, 600]));
@@ -79,7 +79,7 @@ fn assert_sample_compiler(c: &flex_compiler::mxmlc::cli::project::types::Compile
     );
 }
 
-fn assert_sample_compiler_paths(c: &flex_compiler::mxmlc::cli::project::types::CompilerOptions) {
+fn assert_sample_compiler_paths(c: &ash_compiler::mxmlc::cli::project::types::CompilerOptions) {
     assert_eq!(c.externs, vec!["ExtClass".to_string()]);
     assert_eq!(c.includes, vec!["IncClass".to_string()]);
     assert_eq!(c.locale, vec!["en_US".to_string(), "de_DE".to_string()]);
@@ -99,7 +99,7 @@ fn assert_sample_compiler_paths(c: &flex_compiler::mxmlc::cli::project::types::C
     );
 }
 
-fn assert_sample_compiler_toggles(c: &flex_compiler::mxmlc::cli::project::types::CompilerOptions) {
+fn assert_sample_compiler_toggles(c: &ash_compiler::mxmlc::cli::project::types::CompilerOptions) {
     assert_eq!(c.accessible, Some(true));
     assert_eq!(c.strict, Some(false));
     assert_eq!(c.debug, Some(true));
@@ -134,7 +134,7 @@ fn sample_xml_maps_to_toml_compiler_keys() {
     assert_eq!(file.targets[0].main, "Main.as");
     // The converted defaults reach the driver argv unchanged.
     let targets = file.resolved_targets(&dir);
-    let argv = flex_compiler::mxmlc::cli::project::compile_one_argv(&targets[0]);
+    let argv = ash_compiler::mxmlc::cli::project::compile_one_argv(&targets[0]);
     for want in [
         "--compiler.define=CONFIG::flag,true",
         "--default-background-color=1122867",

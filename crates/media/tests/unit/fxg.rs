@@ -1,5 +1,5 @@
-//! Unit tests for `flex_media::fxg` (public API only).
-use flex_media::fxg::*;
+//! Unit tests for `ash_media::fxg` (public API only).
+use ash_media::fxg::*;
 
 fn asset_fxg(name: &str) -> Option<Vec<u8>> {
     let rel = format!("frameworks/projects/framework/assets/{name}");
@@ -115,7 +115,7 @@ fn all_sdk_fxg_files_parse() {
                     .iter()
                     .flat_map(|group| group.placements.iter()),
             )
-            .filter(|place| matches!(place.target, flex_media::FxgTarget::Shape(_)))
+            .filter(|place| matches!(place.target, ash_media::FxgTarget::Shape(_)))
             .count();
         assert_eq!(placed, swf.main.shapes.len(), "{name}");
     }
@@ -252,14 +252,14 @@ fn fxg_sprite_roundtrips_through_flex_swf() {
         }),
         swf::Tag::ShowFrame,
     ];
-    let original = flex_swf::roundtrip::encode(
-        &flex_swf::roundtrip::test_header(swf::Compression::None),
+    let original = ash_swf::roundtrip::encode(
+        &ash_swf::roundtrip::test_header(swf::Compression::None),
         &tags,
     )
     .unwrap();
-    let mem = flex_swf::roundtrip::roundtrip_bytes(
+    let mem = ash_swf::roundtrip::roundtrip_bytes(
         &original,
-        &flex_swf::roundtrip::RoundTripOptions::default(),
+        &ash_swf::roundtrip::RoundTripOptions::default(),
     )
     .unwrap();
     assert_eq!(mem.reencoded, original);

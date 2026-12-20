@@ -3,7 +3,7 @@
 //! forward-reference census sets, placeholder package slots, and
 //! the implements-entry ordinal signal.
 
-use flex_ids::{DepKinds, QName, Symbol};
+use ash_ids::{DepKinds, QName, Symbol};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 

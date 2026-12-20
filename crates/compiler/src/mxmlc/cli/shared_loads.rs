@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use flex_resolve::{NamespaceManifests, SwcLibpath, SymbolTable};
+use ash_resolve::{NamespaceManifests, SwcLibpath, SymbolTable};
 
 use super::framework::FrameworkInputs;
 use crate::mxmlc::staging::ExtraConfig;
@@ -41,7 +41,7 @@ pub(crate) struct ReadyTemplate {
     pub(crate) link_externs: Vec<PathBuf>,
     /// `(def, owner)` pairs the original seeding passes produced
     /// (first-wins table: replay order does not matter).
-    pub(crate) seed_pairs: Vec<(flex_ids::QName, flex_ids::Symbol)>,
+    pub(crate) seed_pairs: Vec<(ash_ids::QName, ash_ids::Symbol)>,
     pub(crate) diagnostics: String,
 }
 

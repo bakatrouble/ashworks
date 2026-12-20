@@ -20,8 +20,8 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use crate::args::{Args, parse};
-use flex_cli_kit::text_io::{absolute_path, io_strerror};
-use flex_cli_kit::{ExitCode, Invocation};
+use ash_cli_kit::text_io::{absolute_path, io_strerror};
+use ash_cli_kit::{ExitCode, Invocation};
 
 /// Run the tool over the invocation; returns the exit code
 /// (success/help 0, any error 1).

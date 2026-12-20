@@ -15,7 +15,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use flex_media::{
+use ash_media::{
     EmbedMeta, EmbedResolveContext, check_embed, check_embed_with_context, path_root_for,
 };
 
@@ -70,7 +70,7 @@ fn png_meta(args: Vec<(String, String)>) -> EmbedMeta {
     }
 }
 
-fn messages(diags: Vec<flex_media::EmbedDiag>) -> Vec<String> {
+fn messages(diags: Vec<ash_media::EmbedDiag>) -> Vec<String> {
     diags.into_iter().map(|d| d.message).collect()
 }
 

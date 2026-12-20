@@ -12,7 +12,7 @@
 //! all probed against the reference compiler: every message
 //! below is the reference's exact first error.
 
-use flex_media::fxg::validate_fxg;
+use ash_media::fxg::validate_fxg;
 
 const NS: &str = "http://ns.adobe.com/fxg/2008";
 
@@ -20,7 +20,7 @@ fn doc(body: &str) -> String {
     format!("<Graphic xmlns=\"{NS}\" version=\"2.0\">{body}</Graphic>")
 }
 
-fn first_error(xml: &str) -> flex_media::fxg::FxgError {
+fn first_error(xml: &str) -> ash_media::fxg::FxgError {
     validate_fxg(xml.as_bytes()).expect_err("document must fail validation")
 }
 

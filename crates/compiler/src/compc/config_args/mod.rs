@@ -1,6 +1,6 @@
 //! `compc` setting definitions: derive-based
 //! config groups flattened into [`ClapArgs`], composing the shared
-//! `flex_config::defs` groups (invocation tokens, output core,
+//! `ash_config::defs` groups (invocation tokens, output core,
 //! structured diagnostics — fields identical in both CLIs) with
 //! `compc`-only groups defined here on `#[derive(FlexConfig)]`.
 //! The former hand-written clap `Args` mirror (`clap_args.rs`) is
@@ -19,7 +19,7 @@ use clap::Parser;
 use crate::compc::args::{CompcArgs, push_list};
 
 /// `compc` command-line surface (covered subset), composed from the
-/// shared `flex_config::defs` groups plus the `compc`-only groups.
+/// shared `ash_config::defs` groups plus the `compc`-only groups.
 /// Disabled built-in help/version: `-help`/`-version` are reference
 /// triggers handled by the caller, not clap actions.
 #[derive(Debug, Parser)]
@@ -34,21 +34,21 @@ use crate::compc::args::{CompcArgs, push_list};
     arg_required_else_help = false
 )]
 pub(crate) struct ClapArgs {
-    /// Shared flexlib/configname tokens (`flex_config::defs`).
+    /// Shared flexlib/configname tokens (`ash_config::defs`).
     #[command(flatten)]
-    pub tokens: flex_config::defs::InvocationTokens,
+    pub tokens: ash_config::defs::InvocationTokens,
 
-    /// Shared output-file flag (`flex_config::defs`).
+    /// Shared output-file flag (`ash_config::defs`).
     #[command(flatten)]
-    pub output: flex_config::defs::OutputFile,
+    pub output: ash_config::defs::OutputFile,
 
-    /// Shared target-player flag (`flex_config::defs`).
+    /// Shared target-player flag (`ash_config::defs`).
     #[command(flatten)]
-    pub target_player: flex_config::defs::TargetPlayer,
+    pub target_player: ash_config::defs::TargetPlayer,
 
-    /// Shared structured-diagnostics flags (`flex_config::defs`).
+    /// Shared structured-diagnostics flags (`ash_config::defs`).
     #[command(flatten)]
-    pub diagnostics: flex_config::defs::Diagnostics,
+    pub diagnostics: ash_config::defs::Diagnostics,
 
     /// `compc`-only diagnostics-output remainder.
     #[command(flatten)]

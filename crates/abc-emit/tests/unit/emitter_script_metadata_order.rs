@@ -8,7 +8,7 @@
 
 use super::emitter_helpers::emit_src;
 use super::emitter_metadata::{find_trait, pool_str};
-use abc_core::structured::{Abc, decode_abc};
+use ash_abc_core::structured::{Abc, decode_abc};
 
 fn decoded(src: &str) -> Abc {
     let (bytes, _stats) = emit_src(src);

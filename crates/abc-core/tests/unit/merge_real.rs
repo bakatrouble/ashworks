@@ -6,9 +6,9 @@
 //! decimal-pool merge (no real sample exists).
 
 use super::merge_support as sup;
-use abc_core::constant_pool::{ConstantPool, MINOR_WITH_DECIMAL};
-use abc_core::reader::{Error, Reader};
-use abc_core::{MergeOptions, UnifiedAbc, merge_abcs};
+use ash_abc_core::constant_pool::{ConstantPool, MINOR_WITH_DECIMAL};
+use ash_abc_core::reader::{Error, Reader};
+use ash_abc_core::{MergeOptions, UnifiedAbc, merge_abcs};
 
 /// Outcome of merging one SWC: `None` when it carries no ABC payloads.
 struct SwcStats {
@@ -292,7 +292,7 @@ fn decimal_pool_merges_when_present() {
 /// never dropped, never downgraded to QName), across two files.
 #[test]
 fn singleton_nsset_and_multiname_survive_merge_identity() {
-    use abc_core::constant_pool::{C_PACKAGE_INTERNAL_NS, Multiname};
+    use ash_abc_core::constant_pool::{C_PACKAGE_INTERNAL_NS, Multiname};
     let build = || {
         let pool = sup::pool(
             &["", "Main_Svg"],
@@ -333,7 +333,7 @@ fn singleton_nsset_and_multiname_survive_merge_identity() {
 /// sets verbatim; multiplicity is part of identity).
 #[test]
 fn nsset_duplicate_elements_survive_merge() {
-    use abc_core::constant_pool::{C_PACKAGE_INTERNAL_NS, C_PROTECTED_NS, Multiname};
+    use ash_abc_core::constant_pool::{C_PACKAGE_INTERNAL_NS, C_PROTECTED_NS, Multiname};
     let pool = sup::pool(
         &["", "x"],
         &[(C_PACKAGE_INTERNAL_NS, 1), (C_PROTECTED_NS, 2)],

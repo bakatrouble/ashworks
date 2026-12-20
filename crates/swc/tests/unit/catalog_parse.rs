@@ -1,7 +1,7 @@
 //! `catalog.xml` parsing: versions, features, scripts, strict mode,
 //! 1.0 colon folding, 1.1 digest placement, numeric version ordering.
 
-use flex_swc::{
+use ash_swc::{
     CatalogError, Digest, compare_lib_versions, parse_catalog_xml, parse_catalog_xml_strict,
 };
 

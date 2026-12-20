@@ -2,7 +2,7 @@
 //! CLI precedence, dump rendering, and the shipped SDK
 //! `flex-config.xml` parsing through the extended model.
 
-use flex_config::{CliOverrides, FlexConfig, Source, TokenContext};
+use ash_config::{CliOverrides, FlexConfig, Source, TokenContext};
 
 fn tokens() -> TokenContext {
     TokenContext::new("/sdk/frameworks".to_string(), "flex".to_string())

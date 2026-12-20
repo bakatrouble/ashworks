@@ -6,7 +6,7 @@
 
 use std::collections::HashSet;
 
-use abc_core::model::{Abc, Trait};
+use ash_abc_core::model::{Abc, Trait};
 
 type ScanResult<T> = Result<T, String>;
 
@@ -29,7 +29,7 @@ fn scan_traits(traits: &[Trait], label: &str, out: &mut Vec<(String, u32)>) {
 
 /// All duplicate `(container, slot_id)` pairs in one ABC image.
 pub(crate) fn duplicate_slots(bytes: &[u8]) -> ScanResult<Vec<(String, u32)>> {
-    let file: Abc = abc_core::model::decode(bytes).map_err(|e| e.to_string())?;
+    let file: Abc = ash_abc_core::model::decode(bytes).map_err(|e| e.to_string())?;
     let mut out = Vec::new();
     for (i, inst) in file.instances.iter().enumerate() {
         scan_traits(&inst.traits, &format!("instance#{i}"), &mut out);

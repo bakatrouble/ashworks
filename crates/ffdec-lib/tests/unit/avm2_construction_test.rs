@@ -119,7 +119,7 @@ fn new_array_object_activation_function_translate() {
 
 #[test]
 fn newcatch_translate_uses_method_body_exceptions() {
-    use abc_core::structured::{Exception, MethodBody};
+    use ash_abc_core::structured::{Exception, MethodBody};
     use ffdec_lib::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
 
     let mut fx = Fixture::new();

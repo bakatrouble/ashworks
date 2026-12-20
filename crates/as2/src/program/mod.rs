@@ -26,7 +26,7 @@ use crate::hir::scope::Scope;
 use crate::pcode::Actions;
 use crate::resolver::type_path_to_file_path;
 use crate::sources::SourceSet;
-use flex_source::SourceProvider;
+use ash_source::SourceProvider;
 use serde::Serialize;
 
 #[derive(Debug, Serialize)]

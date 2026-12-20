@@ -6,7 +6,7 @@
 
 use std::collections::HashSet;
 
-use flex_compiler::mxmlc::movie::link::{link_movie, link_movie_reported};
+use ash_compiler::mxmlc::movie::link::{link_movie, link_movie_reported};
 
 use super::optimizer_cli::{assert_all_verify, compile, dead_inputs, doabcs, scratch};
 use super::optimizer_cli_roots::{
@@ -71,14 +71,14 @@ fn cli_tree_shaking_closed_movie_keeps_referenced_bytes() {
 /// either way the SWF parses and verifies.)
 #[test]
 fn link_tree_shaking_malformed_unit_falls_back() {
-    let units = vec![flex_linker::LinkUnit::new(
+    let units = vec![ash_linker::LinkUnit::new(
         "Bad.as",
         &["Bad"],
         vec![1, 2, 3],
         true,
     )];
     let reachable: HashSet<String> = units.iter().map(|u| u.name.clone()).collect();
-    let bootstrap = flex_linker::FlexBootstrap::single_frame("Bad");
+    let bootstrap = ash_linker::FlexBootstrap::single_frame("Bad");
     let (on, reports) = link_movie_reported(dead_inputs(
         &units,
         &bootstrap,
@@ -136,14 +136,14 @@ fn ruffle_differential_link_tree_shaking() {
         );
         return;
     }
-    let units = vec![flex_linker::LinkUnit::new(
+    let units = vec![ash_linker::LinkUnit::new(
         "ShakeDoc.as",
         &["ShakeDoc"],
         emit_abc(LINK_SHAKE_SRC),
         true,
     )];
     let reachable: HashSet<String> = units.iter().map(|u| u.name.clone()).collect();
-    let bootstrap = flex_linker::FlexBootstrap::single_frame("ShakeDoc");
+    let bootstrap = ash_linker::FlexBootstrap::single_frame("ShakeDoc");
     let off = link_movie(dead_inputs(&units, &bootstrap, &reachable, None)).expect("link off");
     let (on, reports) = link_movie_reported(dead_inputs(
         &units,

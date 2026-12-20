@@ -17,7 +17,7 @@
 
 use crate::xfl_stream::ideal_target;
 use crate::xfl_stream_loop::{StreamLoops, bake_envelope};
-use flex_xfl::SoundEnvelopePoint;
+use ash_xfl::SoundEnvelopePoint;
 
 /// Re-encoded envelope-route audio: whole MP3 frames as
 /// `(samples, frame bytes)` in stream order (Info tag

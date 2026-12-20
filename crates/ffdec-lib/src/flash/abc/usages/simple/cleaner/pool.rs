@@ -5,8 +5,8 @@
 
 use std::collections::HashSet;
 
-use abc_core::constant_pool::{ConstantPool, Multiname};
-use abc_core::structured::Abc;
+use ash_abc_core::constant_pool::{ConstantPool, Multiname};
+use ash_abc_core::structured::Abc;
 
 use super::ItemKind;
 use super::NotReferencedMap;

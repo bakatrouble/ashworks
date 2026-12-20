@@ -2,7 +2,7 @@
 //! coverage lives in `diagnostics_sync`; negotiated-encoding
 //! protocol coverage in `position_encodings`).
 
-use flex_lsp::positions::{
+use ash_lsp::positions::{
     LspPosition, PositionEncoding, line_col_to_offset, negotiate_position_encoding,
     offset_to_position, position_to_offset, range_at_offset,
 };

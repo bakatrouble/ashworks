@@ -6,7 +6,7 @@
 //! the Java-side accessor surface (`getLevel`/`setPath`/…) has no
 //! Rust counterpart (recorded as a gap).
 
-use flex_localization::format_en;
+use ash_localization::format_en;
 
 #[test]
 fn swc_archive_and_catalog_fault_messages() {

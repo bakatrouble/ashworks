@@ -2,7 +2,7 @@
 //! (shared by the CSS and MXML adapters).
 
 use super::super::report;
-use flex_resolve::Source;
+use ash_resolve::Source;
 
 /// Excerpt line for a block (`FileUtil.readLine` semantics).
 pub(crate) fn excerpt_for(lines: &[&str], line: u32) -> String {
@@ -18,8 +18,8 @@ pub(crate) fn excerpt_for(lines: &[&str], line: u32) -> String {
 
 /// Render one CSS diagnostic block (error or warning) for `CssAdapter`.
 #[must_use]
-pub fn generic_block(path: &str, lines: &[&str], diag: &flex_css::CssDiag) -> String {
-    use flex_css::CheckLevel;
+pub fn generic_block(path: &str, lines: &[&str], diag: &ash_css::CssDiag) -> String {
+    use ash_css::CheckLevel;
     report::generic(
         path,
         diag.line,
@@ -31,7 +31,7 @@ pub fn generic_block(path: &str, lines: &[&str], diag: &flex_css::CssDiag) -> St
 
 /// Render one SAC-level CSS error block (`logError(path, line, msg)`).
 #[must_use]
-pub fn css_error_block(path: &str, lines: &[&str], diag: &flex_css::CssDiag) -> String {
+pub fn css_error_block(path: &str, lines: &[&str], diag: &ash_css::CssDiag) -> String {
     report::error_line(path, diag.line, &diag.message, lines)
 }
 
@@ -40,8 +40,8 @@ pub fn css_diagnostics_error(
     source: &Source,
     blocks: &[String],
     errors: usize,
-) -> flex_resolve::CompileError {
-    flex_resolve::CompileError::ReportedDiagnostics {
+) -> ash_resolve::CompileError {
+    ash_resolve::CompileError::ReportedDiagnostics {
         source: source.name.clone(),
         body: report::join_blocks(blocks),
         errors,

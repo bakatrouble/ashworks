@@ -1,4 +1,4 @@
-use asc_parser::lexer::Span;
+use ash_asc_parser::lexer::Span;
 
 // ---------- bad metadata: textual `[...]` scan ----------
 

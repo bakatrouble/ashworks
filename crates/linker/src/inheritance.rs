@@ -8,12 +8,12 @@
 //! interface multinames out of the unit's OWN ABC (resolved to dotted
 //! QNames; the caller folds them to `:` presentation).
 //!
-//! Reads go through the unified [`abc_core::model`] decoder;
+//! Reads go through the unified [`ash_abc_core::model`] decoder;
 //! anything undecodable yields no names (conservative: fewer `pre`
 //! edges, never a crash).
 
-use abc_core::constant_pool::ConstantPool;
-use abc_core::model::MultinameIdx;
+use ash_abc_core::constant_pool::ConstantPool;
+use ash_abc_core::model::MultinameIdx;
 
 /// Superclass + interface QNames (dotted) for every class in one unit ABC.
 ///
@@ -22,7 +22,7 @@ use abc_core::model::MultinameIdx;
 /// ABC has no classes or fails to decode.
 #[must_use]
 pub fn unit_inheritance(abc: &[u8]) -> Vec<String> {
-    let Ok(file) = abc_core::model::decode(abc) else {
+    let Ok(file) = ash_abc_core::model::decode(abc) else {
         return Vec::new();
     };
     let mut out = Vec::new();
@@ -59,16 +59,15 @@ pub fn unit_inheritance(abc: &[u8]) -> Vec<String> {
 fn resolve_multiname(pool: &ConstantPool, index: MultinameIdx) -> Option<String> {
     let multiname = pool.multinames.get(index.get())?;
     let (ns, name) = match multiname {
-        abc_core::Multiname::QName { ns, name } | abc_core::Multiname::QNameA { ns, name } => {
-            (*ns, *name)
-        }
-        abc_core::Multiname::Multiname { name, ns_set }
-        | abc_core::Multiname::MultinameA { name, ns_set } => {
+        ash_abc_core::Multiname::QName { ns, name }
+        | ash_abc_core::Multiname::QNameA { ns, name } => (*ns, *name),
+        ash_abc_core::Multiname::Multiname { name, ns_set }
+        | ash_abc_core::Multiname::MultinameA { name, ns_set } => {
             let set = pool.ns_sets.get(*ns_set as usize)?;
             let ns = *set.first()?;
             (ns, *name)
         }
-        abc_core::Multiname::TypeName { name, .. } => {
+        ash_abc_core::Multiname::TypeName { name, .. } => {
             return resolve_multiname(pool, MultinameIdx(*name));
         }
         _ => return None,
@@ -109,7 +108,7 @@ fn resolve_multiname(pool: &ConstantPool, index: MultinameIdx) -> Option<String>
 /// the pool already records); capped well above any real pool.
 #[must_use]
 pub fn abc_reference_names(abc: &[u8]) -> Vec<String> {
-    let Ok(file) = abc_core::model::decode(abc) else {
+    let Ok(file) = ash_abc_core::model::decode(abc) else {
         return Vec::new();
     };
     let mut out = Vec::new();

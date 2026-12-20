@@ -126,10 +126,10 @@ fn disk_cache_file(path: &Path) -> Option<std::path::PathBuf> {
 
 /// Decoded disk-cache entry for `path` (`None` on any miss: no
 /// cache dir, unreadable SWC/cache file, undecodable bytes).
-pub(crate) fn disk_read(path: &Path) -> Option<Arc<abc_core::catalog::ClassCatalog>> {
+pub(crate) fn disk_read(path: &Path) -> Option<Arc<ash_abc_core::catalog::ClassCatalog>> {
     let file = disk_cache_file(path)?;
     let bytes = std::fs::read(file).ok()?;
-    abc_core::catalog::decode_catalog(&bytes).map(Arc::new)
+    ash_abc_core::catalog::decode_catalog(&bytes).map(Arc::new)
 }
 
 /// Best-effort store of a freshly built catalog. Writes go to a
@@ -137,7 +137,7 @@ pub(crate) fn disk_read(path: &Path) -> Option<Arc<abc_core::catalog::ClassCatal
 /// compiler processes only ever observe complete entries (the
 /// encoded bytes may differ in HashSet order only; every writer
 /// encodes the same catalog). All failures are silent misses.
-pub(crate) fn disk_write(path: &Path, catalog: &abc_core::catalog::ClassCatalog) {
+pub(crate) fn disk_write(path: &Path, catalog: &ash_abc_core::catalog::ClassCatalog) {
     let Some(file) = disk_cache_file(path) else {
         return;
     };
@@ -147,7 +147,7 @@ pub(crate) fn disk_write(path: &Path, catalog: &abc_core::catalog::ClassCatalog)
     }
     let thread = std::thread::current().id();
     let tmp = file.with_extension(format!("fcat.tmp-{}-{thread:?}", std::process::id()));
-    let bytes = abc_core::catalog::encode_catalog(catalog);
+    let bytes = ash_abc_core::catalog::encode_catalog(catalog);
     if std::fs::write(&tmp, bytes).is_ok() {
         let _ = std::fs::rename(&tmp, &file);
     }

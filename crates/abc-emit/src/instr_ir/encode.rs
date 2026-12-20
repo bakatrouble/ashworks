@@ -1,5 +1,5 @@
 //! [`Instr`] encoder: symbolic instructions → AVM2 bytes against
-//! an [`abc_core::constant_pool::ConstantPool`].
+//! an [`ash_abc_core::constant_pool::ConstantPool`].
 //!
 //! Pool interning mirrors `PoolBuilder` (`emitter/pools.rs`):
 //! 1-based indices with a reserved dummy at 0, dedup by exact
@@ -16,13 +16,13 @@
 
 use super::{Instr, LabelId, Result};
 use crate::emitter::EmitError;
-use abc_core::constant_pool::ConstantPool;
-use abc_core::op::{
+use ash_abc_core::constant_pool::ConstantPool;
+use ash_abc_core::op::{
     OP_GETLOCAL, OP_GETLOCAL0, OP_GETLOCAL1, OP_GETLOCAL2, OP_GETLOCAL3, OP_JUMP, OP_PUSHBYTE,
     OP_PUSHDECIMAL, OP_PUSHDOUBLE, OP_PUSHFALSE, OP_PUSHINT, OP_PUSHNAN, OP_PUSHNULL, OP_PUSHSHORT,
     OP_PUSHSTRING, OP_PUSHTRUE, OP_PUSHUINT, OP_PUSHUNDEFINED,
 };
-use abc_core::reader::Writer;
+use ash_abc_core::reader::Writer;
 use std::collections::HashMap;
 
 struct Patch {
@@ -118,7 +118,7 @@ fn fresh_pool() -> ConstantPool {
         strings: vec![Vec::new()],
         namespaces: vec![(0, 0)],
         ns_sets: vec![Vec::new()],
-        multinames: vec![abc_core::constant_pool::Multiname::QName { ns: 0, name: 0 }],
+        multinames: vec![ash_abc_core::constant_pool::Multiname::QName { ns: 0, name: 0 }],
     }
 }
 

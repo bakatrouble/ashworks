@@ -4,7 +4,7 @@
 use super::checks::FileChecks;
 use super::tables::{ClassInfo, simple_name};
 use super::{CheckDiagnostic, DiagKind};
-use asc_parser::ast::TypeRef;
+use ash_asc_parser::ast::TypeRef;
 
 impl FileChecks<'_> {
     /// `resolveInheritance` rejections across the staged siblings:

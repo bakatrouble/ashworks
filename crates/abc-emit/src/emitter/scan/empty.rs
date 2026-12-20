@@ -1,8 +1,8 @@
 //! Empty-block predicate for the try-activation trigger
 //! (split from `scan/mod.rs` for the line cap;).
 
-use asc_parser::ast as A;
-use asc_parser::visit::Visit;
+use ash_asc_parser::ast as A;
+use ash_asc_parser::visit::Visit;
 
 /// Whether a statement carries no handler work for the try-activation
 /// trigger: only (nested) empty blocks qualify. An `Empty` statement

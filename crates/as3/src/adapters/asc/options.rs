@@ -26,7 +26,7 @@ impl AscAdapter {
     /// Attach the compile source path for same-package sibling lookup
     /// (`CompilerAPI.hasDefinition` over `SourcePath`).
     #[must_use]
-    pub fn with_source_path(mut self, source_path: flex_resolve::SourcePath) -> Self {
+    pub fn with_source_path(mut self, source_path: ash_resolve::SourcePath) -> Self {
         self.source_path = Some(source_path);
         self
     }
@@ -39,10 +39,10 @@ impl AscAdapter {
     /// are unaffected.
     pub(super) fn is_package_function_dep(
         &self,
-        dep: &asc_semantics::semantics::Dependency,
-        symbols: &flex_resolve::SymbolTable,
+        dep: &ash_asc_semantics::semantics::Dependency,
+        symbols: &ash_resolve::SymbolTable,
     ) -> bool {
-        dep.kind == asc_semantics::semantics::DepKind::Expression
+        dep.kind == ash_asc_semantics::semantics::DepKind::Expression
             && self.abc.is_package_function(symbols, &dep.qname)
     }
 }

@@ -3,7 +3,7 @@
 //! last, id 0) and identical id remap across symbol records and
 //! `DefineSprite` ids.
 
-use flex_xfl_compile::{
+use ash_xfl_compile::{
     RegistrationGate, RegistrationRecord, defined_sprite_ids,
     lower_document_with_package_and_generator_report, registration_records, registration_report,
     remap_registration_records,
@@ -23,9 +23,9 @@ const WIDGET: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 
 fn synth_package() -> (
     std::path::PathBuf,
-    flex_xfl::XflPackage,
-    flex_xfl::DomDocument,
-    Vec<flex_xfl::SymbolItem>,
+    ash_xfl::XflPackage,
+    ash_xfl::DomDocument,
+    Vec<ash_xfl::SymbolItem>,
 ) {
     let dir = std::env::temp_dir()
         .join(format!("flex-media-registration-{}", std::process::id()))
@@ -46,7 +46,7 @@ fn synth_package() -> (
         .replace("RECT", RECT);
     std::fs::write(dir.join("DOMDocument.xml"), doc_xml).unwrap();
     std::fs::write(dir.join("LIBRARY/Widget.xml"), WIDGET).unwrap();
-    let package = flex_xfl::XflPackage::open(&dir).unwrap();
+    let package = ash_xfl::XflPackage::open(&dir).unwrap();
     let doc = package.parse_document().unwrap();
     let symbols = package.resolve_symbols(&doc).unwrap();
     (dir, package, doc, symbols)
@@ -57,10 +57,10 @@ fn registration_records_from_lowering_output() {
     let (dir, package, doc, symbols) = synth_package();
     let calls: SlotCalls = Rc::new(RefCell::new(Vec::new()));
     let seen = calls.clone();
-    let generator: flex_xfl_compile::TimelineGenerator<'_> = Box::new(move |req| {
+    let generator: ash_xfl_compile::TimelineGenerator<'_> = Box::new(move |req| {
         let identity = match req.identity {
-            flex_xfl_compile::TimelineIdentity::Symbol(name) => format!("Symbol:{name}"),
-            flex_xfl_compile::TimelineIdentity::Document(pkg) => format!("Document:{pkg}"),
+            ash_xfl_compile::TimelineIdentity::Symbol(name) => format!("Symbol:{name}"),
+            ash_xfl_compile::TimelineIdentity::Document(pkg) => format!("Document:{pkg}"),
         };
         seen.borrow_mut().push((
             identity,
@@ -71,7 +71,7 @@ fn registration_records_from_lowering_output() {
         ));
         Some(b"ABC".to_vec())
     });
-    let (tags, classes) = flex_xfl_compile::lower_document_with_package_and_generator(
+    let (tags, classes) = ash_xfl_compile::lower_document_with_package_and_generator(
         &doc, &symbols, &package, generator,
     )
     .expect("lowered");
@@ -101,17 +101,17 @@ fn id_remap_applies_to_symbols_and_define_sprite_ids_only() {
     // and a DefineSprite id list. Remap must transform symbol ids
     // identically; the root's 0 must remain untouched.
     let records = vec![
-        RegistrationRecord::Symbol(flex_xfl_compile::SymbolRegistration {
+        RegistrationRecord::Symbol(ash_xfl_compile::SymbolRegistration {
             class_name: "A".to_string(),
             char_id: 1,
             abc: vec![1],
         }),
-        RegistrationRecord::Symbol(flex_xfl_compile::SymbolRegistration {
+        RegistrationRecord::Symbol(ash_xfl_compile::SymbolRegistration {
             class_name: "B".to_string(),
             char_id: 7,
             abc: vec![2],
         }),
-        RegistrationRecord::Document(flex_xfl_compile::DocumentRegistration {
+        RegistrationRecord::Document(ash_xfl_compile::DocumentRegistration {
             class_name: "Pkg_fla.MainTimeline".to_string(),
             char_id: 0,
             abc: vec![3],
@@ -155,9 +155,9 @@ fn id_remap_applies_to_symbols_and_define_sprite_ids_only() {
 #[test]
 fn decline_gate_reason_surfaced_without_changing_generator_signature() {
     let (dir, package, doc, symbols) = synth_package();
-    let generator: flex_xfl_compile::TimelineGenerator<'_> = Box::new(|req| match req.identity {
-        flex_xfl_compile::TimelineIdentity::Document(_) => Some(b"DOC".to_vec()),
-        flex_xfl_compile::TimelineIdentity::Symbol(_) => None, // decline
+    let generator: ash_xfl_compile::TimelineGenerator<'_> = Box::new(|req| match req.identity {
+        ash_xfl_compile::TimelineIdentity::Document(_) => Some(b"DOC".to_vec()),
+        ash_xfl_compile::TimelineIdentity::Symbol(_) => None, // decline
     });
     let (result, gates) =
         lower_document_with_package_and_generator_report(&doc, &symbols, &package, generator);
@@ -179,7 +179,7 @@ fn decline_gate_reason_surfaced_without_changing_generator_signature() {
 #[test]
 fn no_generator_reason_is_distinct_from_decline() {
     let (dir, package, doc, _symbols) = synth_package();
-    let mut lowerer = flex_xfl_compile::Lowerer::new_with_resolver(&[], None)
+    let mut lowerer = ash_xfl_compile::Lowerer::new_with_resolver(&[], None)
         .with_document_package(package.document_package_name().to_string());
     assert!(lowerer.document_tags(&doc).is_none());
     assert_eq!(

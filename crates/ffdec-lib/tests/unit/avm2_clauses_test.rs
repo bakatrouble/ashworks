@@ -71,7 +71,7 @@ fn exception_names_and_intact() {
     let abc_rc = Rc::new(make_abc());
     let local_data = make_local_data(&abc_rc);
 
-    let exception = abc_core::structured::Exception {
+    let exception = ash_abc_core::structured::Exception {
         from_offset: 0,
         to_offset: 0,
         target_offset: 0,
@@ -81,7 +81,7 @@ fn exception_names_and_intact() {
     assert_eq!(exception_var_name(&exception, &local_data), "bar");
     assert_eq!(exception_type_name(&exception, &local_data), "Foo");
 
-    let default_exception = abc_core::structured::Exception {
+    let default_exception = ash_abc_core::structured::Exception {
         from_offset: 0,
         to_offset: 0,
         target_offset: 0,
@@ -140,7 +140,7 @@ fn try_item_printing_and_block() {
     let abc_rc = Rc::new(make_abc());
     let local_data = make_local_data(&abc_rc);
 
-    let exception = abc_core::structured::Exception {
+    let exception = ash_abc_core::structured::Exception {
         from_offset: 0,
         to_offset: 0,
         target_offset: 0,

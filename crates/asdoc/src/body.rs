@@ -8,7 +8,7 @@
 //! references report after field references and are suppressed by
 //! header, named-signature and literal-signature errors.
 //!
-//! Ported onto `asc_parser::visit::Visit` in the
+//! Ported onto `ash_asc_parser::visit::Visit` in the
 //! hand recursion (`walk_stmt`/`walk_stmts`/`walk_var` in this
 //! file, `walk_control` in `controlwalk`, `walk_try_stmt` in
 //! `nested`) is now the `BodyWalker` visitor below plus
@@ -20,8 +20,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use asc_parser::ast::{Expr, FunctionDef, Stmt, StmtKind, VarDef};
-use asc_parser::visit::Visit;
+use ash_asc_parser::ast::{Expr, FunctionDef, Stmt, StmtKind, VarDef};
+use ash_asc_parser::visit::Visit;
 
 use crate::lint;
 use crate::nested;
@@ -85,7 +85,7 @@ pub(crate) fn walk_function_body(
             .sig
             .return_type
             .as_ref()
-            .map(asc_parser::ast::TypeRef::qualified),
+            .map(ash_asc_parser::ast::TypeRef::qualified),
         slots: std::rc::Rc::new(std::cell::RefCell::new(slot_map)),
         rest_collided,
         catch_params: std::rc::Rc::new(HashSet::new()),

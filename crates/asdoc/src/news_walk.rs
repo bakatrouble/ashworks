@@ -2,15 +2,15 @@
 //! `news::walk_expr` (split out of `news` for the 400-line
 //! layout cap; see that module's docs for the semantics).
 
-use asc_parser::ast::{Expr, ExprKind};
-use asc_parser::visit::Visit;
+use ash_asc_parser::ast::{Expr, ExprKind};
+use ash_asc_parser::visit::Visit;
 
 use crate::news::{ExprScope, cast_call_warning, classify_new_callee};
 use crate::rootref::root_ref;
 use crate::surface::{NewCtx, Surface};
 
 /// Expression walker state (port onto
-/// `asc_parser::visit::Visit`; the free functions above
+/// `ash_asc_parser::visit::Visit`; the free functions above
 /// and below keep the caller-facing shape). Child dispatch
 /// goes through `visit_expr`; arms whose shape the generic
 /// walk would enumerate differently stay manual, exactly as
@@ -28,7 +28,7 @@ pub(crate) struct NewsWalker<'a> {
     pub(crate) surface: &'a mut Surface,
 }
 
-impl<'ast> asc_parser::visit::Visit<'ast> for NewsWalker<'_> {
+impl<'ast> ash_asc_parser::visit::Visit<'ast> for NewsWalker<'_> {
     #[expect(
         clippy::too_many_lines,
         reason = "exhaustive expression mirror: one arm per expression kind, hand-walker order preserved"

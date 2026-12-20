@@ -4,8 +4,8 @@
 //! decode-back content equality is.
 
 use super::emitter_helpers::{emit_src, ruffle_abc};
-use abc_core::constant_pool::ConstantPool;
-use abc_core::structured::{Abc, Script, Trait, decode_abc, encode_abc};
+use ash_abc_core::constant_pool::ConstantPool;
+use ash_abc_core::structured::{Abc, Script, Trait, decode_abc, encode_abc};
 
 const FLOW_SRC: &str = r#"package {
     public class Flow {

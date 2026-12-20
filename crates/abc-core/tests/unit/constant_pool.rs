@@ -2,8 +2,8 @@
 //! pool API
 //! and decode back.
 
-use abc_core::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
-use abc_core::reader::{Error, Reader, Writer};
+use ash_abc_core::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
+use ash_abc_core::reader::{Error, Reader, Writer};
 
 fn sample_pool() -> ConstantPool {
     ConstantPool {

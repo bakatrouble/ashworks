@@ -7,9 +7,9 @@ impl super::super::Codegen<'_> {
     /// `AddItemsOverride.generateDefinitionBody`
     /// (StatesModel.java:1470-1569): destructionPolicy, itemsFactory,
     /// isStyle, destination, propertyName, position, relativeTo.
-    pub(super) fn add_items_init(spec: &StateSpecific) -> genco_as3::Tokens {
+    pub(super) fn add_items_init(spec: &StateSpecific) -> genco_lang_as3::Tokens {
         use super::super::genco_render::{join_tokens, quoted, raw};
-        let mut fields: Vec<genco_as3::Tokens> = Vec::new();
+        let mut fields: Vec<genco_lang_as3::Tokens> = Vec::new();
         if spec.transient {
             fields.push(raw("destructionPolicy: \"auto\""));
         }
@@ -27,7 +27,7 @@ impl super::super::Codegen<'_> {
         }
         fields.push(genco::quote!(position: $(quoted(&spec.position))));
         if spec.position == "after" && !spec.relative_to.is_empty() {
-            let siblings: Vec<genco_as3::Tokens> =
+            let siblings: Vec<genco_lang_as3::Tokens> =
                 spec.relative_to.iter().map(|id| quoted(id)).collect();
             let mut field = super::super::genco_render::raw("relativeTo: ");
             field.append(super::super::genco_render::array_tokens(&siblings));
@@ -48,7 +48,7 @@ impl super::super::Codegen<'_> {
         &self,
         name: &str,
         binding_decls: &mut Vec<String>,
-    ) -> genco_as3::Tokens {
+    ) -> genco_lang_as3::Tokens {
         let mut overrides = Vec::new();
         for spec in self.state_specifics.iter().rev() {
             if !spec
@@ -75,7 +75,7 @@ impl super::super::Codegen<'_> {
         // Other property initializers (e.g. `basedOn`) precede the
         // `stateGroups` field (StatesModel.java:1194-1227); the
         // `overrides` array is always written, empty included.
-        let mut parts: Vec<genco_as3::Tokens> = Vec::new();
+        let mut parts: Vec<genco_lang_as3::Tokens> = Vec::new();
         if let Some(props) = self.state_props.get(name) {
             for (prop, value) in props {
                 parts.push(genco::quote!($prop: $value));

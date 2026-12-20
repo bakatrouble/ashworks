@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 use crate::common::{body, idx_class, idx_method, idx_mn, idx_ns, idx_string, method};
-use abc_transplant::merge::transplant_replace_batch;
+use ash_inspect::render_symbolic_abc;
+use ash_transplant_lib::merge::transplant_replace_batch;
 use swf::avm2::types::{
     AbcFile, Class, ConstantPool, Instance, Multiname, Namespace, Script, Trait, TraitKind,
 };
-use swf_inspect::render_symbolic_abc;
 
 fn tclass(name: u32, ci: u32) -> Trait {
     Trait {

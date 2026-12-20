@@ -1,8 +1,8 @@
 //! Lowering tests (was `typed.rs` unit tests).
 
-use asc_parser::parser::parse;
-use asc_semantics::semantics::{DefinitionCatalog, Resolver};
-use asc_semantics::typed::{
+use ash_asc_parser::parser::parse;
+use ash_asc_semantics::semantics::{DefinitionCatalog, Resolver};
+use ash_asc_semantics::typed::{
     CallKind, ClassCatalog, ImportContext, ImportFactKind, Lowering, SharedTables,
 };
 
@@ -278,14 +278,14 @@ fn lowering_classes_index_top_level_definitions() {
     assert_eq!(t.base.as_deref(), Some("a.Widget"));
     assert_eq!(
         t.members[0].kind,
-        asc_semantics::typed::MemberFactKind::Class
+        ash_asc_semantics::typed::MemberFactKind::Class
     );
     let n = &lowering.classes[1].members[0];
-    assert_eq!(n.kind, asc_semantics::typed::MemberFactKind::Slot);
+    assert_eq!(n.kind, ash_asc_semantics::typed::MemberFactKind::Slot);
     assert_eq!(n.ty.as_deref(), Some("int"));
     assert_eq!(n.attr_words, ["public"]);
     let g = &lowering.classes[1].members[2];
-    assert_eq!(g.kind, asc_semantics::typed::MemberFactKind::Getter);
+    assert_eq!(g.kind, ash_asc_semantics::typed::MemberFactKind::Getter);
     assert_eq!(g.ret.as_deref(), Some("int"));
 }
 

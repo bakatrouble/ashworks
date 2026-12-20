@@ -7,8 +7,8 @@
 //! `crates/abc-emit/tests/unit/merge_support.rs` (split);
 //! keep the shared builders in sync by hand.
 
-use abc_core::constant_pool::ConstantPool;
-use abc_core::reader::Writer;
+use ash_abc_core::constant_pool::ConstantPool;
+use ash_abc_core::reader::Writer;
 
 /// Trait metadata flag (high nibble), mirroring the ABC format.
 pub(crate) const TRAIT_FLAG_METADATA: u8 = 0x04;
@@ -20,7 +20,7 @@ pub(crate) fn pool(
     strings: &[&str],
     namespaces: &[(u8, u32)],
     nssets: &[Vec<u32>],
-    multinames: Vec<abc_core::constant_pool::Multiname>,
+    multinames: Vec<ash_abc_core::constant_pool::Multiname>,
     ints: &[i32],
 ) -> ConstantPool {
     let mut s = vec![Vec::new()];
@@ -29,7 +29,7 @@ pub(crate) fn pool(
     ns.extend_from_slice(namespaces);
     let mut sets = vec![Vec::new()];
     sets.extend(nssets.iter().cloned());
-    let mut mn = vec![abc_core::constant_pool::Multiname::QName { ns: 0, name: 0 }];
+    let mut mn = vec![ash_abc_core::constant_pool::Multiname::QName { ns: 0, name: 0 }];
     mn.extend(multinames);
     let mut ii = vec![0i32];
     ii.extend_from_slice(ints);

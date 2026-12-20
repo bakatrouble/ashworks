@@ -7,9 +7,9 @@ use super::xfl::{
     frame_with, instance_element, layer_with, rect_interior, shape_element, solid, symbol_with,
     timeline_with,
 };
-use flex_xfl::Matrix2d;
+use ash_xfl::Matrix2d;
 
-pub(super) fn graphic_symbol(name: &str, colors: &[&str]) -> flex_xfl::SymbolItem {
+pub(super) fn graphic_symbol(name: &str, colors: &[&str]) -> ash_xfl::SymbolItem {
     let frames = colors
         .iter()
         .enumerate()
@@ -21,9 +21,9 @@ pub(super) fn graphic_symbol(name: &str, colors: &[&str]) -> flex_xfl::SymbolIte
         .collect();
     let mut symbol = symbol_with(
         name,
-        timeline_with(vec![layer_with("L", flex_xfl::LayerType::Normal, frames)]),
+        timeline_with(vec![layer_with("L", ash_xfl::LayerType::Normal, frames)]),
     );
-    symbol.symbol_type = flex_xfl::SymbolType::Graphic;
+    symbol.symbol_type = ash_xfl::SymbolType::Graphic;
     symbol
 }
 
@@ -32,7 +32,7 @@ fn parent_with_instance(
     reference: &str,
     span_frames: u32,
     loop_attrs: &[(&str, &str)],
-) -> flex_xfl::SymbolItem {
+) -> ash_xfl::SymbolItem {
     let mut instance = instance_element(reference, Matrix2d::default());
     for (k, v) in loop_attrs {
         instance
@@ -45,7 +45,7 @@ fn parent_with_instance(
         name,
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame],
         )]),
     )
@@ -54,7 +54,7 @@ fn parent_with_instance(
 /// Character placed at depth 1 on each parent frame
 /// (simulating placement transitions).
 pub(super) fn placed_characters_per_frame(
-    lowerer: &flex_xfl_compile::Lowerer<'_>,
+    lowerer: &ash_xfl_compile::Lowerer<'_>,
     sprite_id: u16,
 ) -> Vec<u16> {
     let sprite = lowerer
@@ -94,10 +94,10 @@ impl PlaceActionId for swf::PlaceObjectAction {
     }
 }
 
-fn lower_parent(parent: flex_xfl::SymbolItem, graphic: flex_xfl::SymbolItem) -> Vec<u16> {
+fn lower_parent(parent: ash_xfl::SymbolItem, graphic: ash_xfl::SymbolItem) -> Vec<u16> {
     let symbols = vec![graphic, parent];
-    let leaked: &'static [flex_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
-    let mut lowerer = flex_xfl_compile::Lowerer::new(leaked);
+    let leaked: &'static [ash_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
+    let mut lowerer = ash_xfl_compile::Lowerer::new(leaked);
     let parent_id = lowerer.symbol_sprite(&leaked[1]).expect("parent lowers");
     placed_characters_per_frame(&lowerer, parent_id)
 }
@@ -162,8 +162,8 @@ fn graphic_loop_default_plain_placement_unchanged() {
         &[("loop", "loop"), ("firstFrame", "0")],
     );
     let symbols = vec![graphic, parent];
-    let leaked: &'static [flex_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
-    let mut lowerer = flex_xfl_compile::Lowerer::new(leaked);
+    let leaked: &'static [ash_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
+    let mut lowerer = ash_xfl_compile::Lowerer::new(leaked);
     let parent_id = lowerer.symbol_sprite(&leaked[1]).expect("parent lowers");
     let sequence = placed_characters_per_frame(&lowerer, parent_id);
     let graphic_id = leaked[0]
@@ -226,12 +226,12 @@ fn graphic_loop_unevidenced_forms_gate() {
     for (attrs, graphic_is_graphic) in cases {
         let mut graphic = graphic_symbol("GSym", &["#FF0000", "#00FF00"]);
         if !graphic_is_graphic {
-            graphic.symbol_type = flex_xfl::SymbolType::MovieClip;
+            graphic.symbol_type = ash_xfl::SymbolType::MovieClip;
         }
         let parent = parent_with_instance("Parent", "GSym", 3, attrs);
         let symbols = vec![graphic, parent];
-        let leaked: &'static [flex_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
-        let mut lowerer = flex_xfl_compile::Lowerer::new(leaked);
+        let leaked: &'static [ash_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
+        let mut lowerer = ash_xfl_compile::Lowerer::new(leaked);
         assert!(
             lowerer.symbol_sprite(&leaked[1]).is_none(),
             "{attrs:?} gates"
@@ -239,11 +239,11 @@ fn graphic_loop_unevidenced_forms_gate() {
     }
     // Loop attr on a movie-clip symbol gates too.
     let mut graphic = graphic_symbol("GSym", &["#FF0000", "#00FF00"]);
-    graphic.symbol_type = flex_xfl::SymbolType::MovieClip;
+    graphic.symbol_type = ash_xfl::SymbolType::MovieClip;
     let parent = parent_with_instance("Parent", "GSym", 3, &[("loop", "play once")]);
     let symbols = vec![graphic, parent];
-    let leaked: &'static [flex_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
-    let mut lowerer = flex_xfl_compile::Lowerer::new(leaked);
+    let leaked: &'static [ash_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
+    let mut lowerer = ash_xfl_compile::Lowerer::new(leaked);
     assert!(lowerer.symbol_sprite(&leaked[1]).is_none());
 }
 
@@ -273,16 +273,16 @@ pub(super) fn sound_doc_lower(
     }
     let mut root_frame = frame_with(vec![instance], 0, None);
     root_frame.duration = 3;
-    let sound = flex_xfl::MediaItem {
-        kind: flex_xfl::MediaKind::Sound,
+    let sound = ash_xfl::MediaItem {
+        kind: ash_xfl::MediaKind::Sound,
         name: Some("snd.wav".to_string()),
         href: Some("snd.wav".to_string()),
         compression_type: None,
         quality: None,
         raw_attrs: std::collections::BTreeMap::new(),
     };
-    let doc: &'static flex_xfl::DomDocument = Box::leak(Box::new(flex_xfl::DomDocument {
-        stage: flex_xfl::Stage::default(),
+    let doc: &'static ash_xfl::DomDocument = Box::leak(Box::new(ash_xfl::DomDocument {
+        stage: ash_xfl::Stage::default(),
         raw_attrs: std::collections::BTreeMap::new(),
         folders: vec![],
         media: vec![sound],
@@ -290,19 +290,19 @@ pub(super) fn sound_doc_lower(
         symbol_includes: vec![],
         timelines: vec![timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![root_frame],
         )])],
     }));
-    let symbols: &'static [flex_xfl::SymbolItem] = Box::leak(vec![graphic].into_boxed_slice());
+    let symbols: &'static [ash_xfl::SymbolItem] = Box::leak(vec![graphic].into_boxed_slice());
     let wav = if mp3 {
         super::xfl_sound_pkg::mp3_frames(6)
     } else {
         super::xfl_sound_pkg::wav_pcm16_mono(22050, &[0; 800])
     };
-    let resolver: flex_xfl_compile::FileResolver<'static> =
+    let resolver: ash_xfl_compile::FileResolver<'static> =
         Box::new(move |name| (name == "snd.wav").then(|| wav.clone()));
-    flex_xfl_compile::Lowerer::new_with_resolver(symbols, Some(resolver)).document_tags(doc)
+    ash_xfl_compile::Lowerer::new_with_resolver(symbols, Some(resolver)).document_tags(doc)
 }
 
 pub(super) fn root_sequence(tags: &[swf::Tag<'_>]) -> Vec<u16> {

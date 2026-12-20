@@ -5,8 +5,8 @@ use super::namespaces::qual_colon;
 use super::{
     CLASS_FINAL, CLASS_PROTECTED, CLASS_SEALED, ClassRec, CurClass, ImportScope, MemberDecl, Result,
 };
-use abc_core::constant_pool::C_PRIVATE_NS;
-use asc_parser::ast as A;
+use ash_abc_core::constant_pool::C_PRIVATE_NS;
+use ash_asc_parser::ast as A;
 
 /// A class body split by role: constructor, static/instance vars and
 /// namespaces, cinit statements, and ordered member declarations.

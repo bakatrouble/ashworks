@@ -3,7 +3,7 @@
 //! edit branch, `XFLConverter.java:5549-5913`
 //! subset).
 
-use flex_xfl::{RawAttrs, TextData, TextRun, TimelineElement};
+use ash_xfl::{RawAttrs, TextData, TextRun, TimelineElement};
 
 use crate::flash::tags::resolved_tag::ResolvedTag;
 use crate::flash::types::matrix::Matrix;
@@ -110,7 +110,7 @@ pub fn convert_edit_text(
         ..Matrix::default()
     };
     let composed = compose_matrices(&offset, matrix);
-    let mut element = base_element(flex_xfl::ElementKind::Text, matrix, raw_attrs);
+    let mut element = base_element(ash_xfl::ElementKind::Text, matrix, raw_attrs);
     element.matrix = Some(composed);
     element.name = instance_name.map(str::to_string);
     element.filters = convert_filters(filters);

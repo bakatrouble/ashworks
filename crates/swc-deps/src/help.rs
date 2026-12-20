@@ -5,12 +5,12 @@
 //! and the en bundle texts (`configuration_en.properties`).
 //!
 //! The usage engine itself lives in `flex-cli-kit`
-//! (`flex_cli_kit::help`); this module is the swcdepends data
+//! (`ash_cli_kit::help`); this module is the swcdepends data
 //! table (schema rows converted from `config::VarInfo`,
 //! reverse aliases, syntax texts) plus the alias
 //! resolution / Java-string ordering closures.
 
-use flex_cli_kit::help::{HelpEntry, HelpTable};
+use ash_cli_kit::help::{HelpEntry, HelpTable};
 
 use crate::config::{VarInfo, leaf_alias, resolve_alias, var_info, var_infos};
 use crate::javahash::java_string_cmp;
@@ -89,7 +89,7 @@ fn table(entries: &[HelpEntry]) -> HelpTable<'_> {
 #[must_use]
 pub fn usage(keywords: &[String]) -> String {
     let entries: Vec<HelpEntry> = var_infos().iter().map(entry).collect();
-    flex_cli_kit::help::usage(keywords, &table(&entries))
+    ash_cli_kit::help::usage(keywords, &table(&entries))
 }
 
 /// The full `processHelp` output (`START_MESSAGE` + blank
@@ -97,5 +97,5 @@ pub fn usage(keywords: &[String]) -> String {
 #[must_use]
 pub fn render(keywords: &[String]) -> String {
     let entries: Vec<HelpEntry> = var_infos().iter().map(entry).collect();
-    flex_cli_kit::help::render_help(START_MESSAGE, keywords, &table(&entries))
+    ash_cli_kit::help::render_help(START_MESSAGE, keywords, &table(&entries))
 }

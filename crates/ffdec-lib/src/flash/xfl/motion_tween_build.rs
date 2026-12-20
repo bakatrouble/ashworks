@@ -4,7 +4,7 @@
 //! verification loop lines 332-380 and writer
 //! orchestration lines 381-494, model form).
 
-use flex_xfl::{MotionObject, MotionProperty, MotionSettings, TimeMap};
+use ash_xfl::{MotionObject, MotionProperty, MotionSettings, TimeMap};
 
 use crate::flash::xfl::classic_tween_detector::Sample;
 use crate::flash::xfl::motion_tween_filter_write::filter_properties;

@@ -1,11 +1,11 @@
 //! Collect the `[Embed]` extension's outputs into generate
-//! records (split from `flex_resolve::records` in the
-//! core split: this pass reads `flex_as3` embed state and the
+//! records (split from `ash_resolve::records` in the
+//! core split: this pass reads `ash_as3` embed state and the
 //! adapters' `embed_source` helpers).
 
-use flex_resolve::records::GenerateRecords;
+use ash_resolve::records::GenerateRecords;
 
-use flex_resolve::{CompilationUnit, GeneratedKind, UnitEmbed, UnitEmbedClass};
+use ash_resolve::{CompilationUnit, GeneratedKind, UnitEmbed, UnitEmbedClass};
 
 /// Collect the `[Embed]` extension's outputs (serial order:
 /// skin deps, per-asset dep + row, generated-class deps) without
@@ -28,7 +28,7 @@ pub fn collect_embed_records(
             };
             records.dep_kinded(&asset.asset_class, "e");
             records.embeds.push(UnitEmbed {
-                class_name: flex_ids::QName::parse_any(&asset.asset_class),
+                class_name: ash_ids::QName::parse_any(&asset.asset_class),
                 args: crate::adapters::embed_source::system_font_args(asset, &path),
             });
             continue;
@@ -39,11 +39,11 @@ pub fn collect_embed_records(
             records.dep(&format!("{}ByteArray", asset.asset_class));
         }
         records.embeds.push(UnitEmbed {
-            class_name: flex_ids::QName::parse_any(&asset.asset_class),
+            class_name: ash_ids::QName::parse_any(&asset.asset_class),
             args: asset
                 .embed_map
                 .iter()
-                .map(|(k, v)| (flex_ids::Symbol::intern(k), v.clone()))
+                .map(|(k, v)| (ash_ids::Symbol::intern(k), v.clone()))
                 .collect(),
         });
     }
@@ -55,7 +55,7 @@ pub fn collect_embed_records(
         // (SkinTranscoder.java:77 → `EmbedExtension` dep), so the host
         // depends on the synthetic class even without a staged asset.
         records.dep(qname);
-        let parsed = flex_ids::QName::parse_any(qname);
+        let parsed = ash_ids::QName::parse_any(qname);
         let known = unit.assets.embed_classes.iter().any(|c| c.qname == parsed)
             || records.embed_classes.iter().any(|c| c.qname == parsed);
         if !known {
@@ -85,7 +85,7 @@ pub fn collect_embed_records(
                     }
                 });
             records.embed_classes.push(UnitEmbedClass {
-                qname: flex_ids::QName::parse_any(qname),
+                qname: ash_ids::QName::parse_any(qname),
                 code,
                 kind,
             });

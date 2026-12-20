@@ -8,7 +8,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use flex_resolve::{CompilationUnit, SwcLibpath};
+use ash_resolve::{CompilationUnit, SwcLibpath};
 
 /// Reachability roots from compiled units: dependency edges to *used*
 /// names only — kinds containing `i` (inheritance), `s` (types), or
@@ -25,9 +25,9 @@ pub(super) fn root_deps(units: &[CompilationUnit]) -> Vec<String> {
                 .iter()
                 .filter(|dep| {
                     dep.kind.contains(
-                        flex_ids::DepKinds::INHERITANCE
-                            | flex_ids::DepKinds::SIGNATURE
-                            | flex_ids::DepKinds::EXPRESSION,
+                        ash_ids::DepKinds::INHERITANCE
+                            | ash_ids::DepKinds::SIGNATURE
+                            | ash_ids::DepKinds::EXPRESSION,
                     )
                 })
                 .map(|dep| dep.name.to_string())
@@ -116,7 +116,7 @@ pub(super) fn reachable(swc: &SwcLibpath, roots: impl Iterator<Item = String>) -
 /// component's skin (and everything it references, e.g. `Label` under
 /// `ButtonSkin`) joins the closure.
 pub(super) fn skin_map(swc: &SwcLibpath) -> HashMap<String, Vec<String>> {
-    use flex_css::model::{CssValue, Rule};
+    use ash_css::model::{CssValue, Rule};
     let manifest = manifest(swc);
     let resolve =
         |uri: &str, name: &str| manifest.get(&(uri.to_string(), name.to_string())).cloned();
@@ -129,12 +129,12 @@ pub(super) fn skin_map(swc: &SwcLibpath) -> HashMap<String, Vec<String>> {
             continue;
         };
         let text = String::from_utf8_lossy(bytes).into_owned();
-        let mut sheet = flex_css::parse_stylesheet(&text);
-        flex_css::r#gen::qualify_sheet(&mut sheet, &resolve);
+        let mut sheet = ash_css::parse_stylesheet(&text);
+        ash_css::r#gen::qualify_sheet(&mut sheet, &resolve);
         for rule in &sheet.rules {
             let Rule::Style(style) = rule else { continue };
             for decl in &style.declarations {
-                if flex_css::r#gen::dehyphenize(&decl.name) != "skinClass" {
+                if ash_css::r#gen::dehyphenize(&decl.name) != "skinClass" {
                     continue;
                 }
                 let CssValue::Function { name, args } = &decl.value else {
@@ -184,7 +184,7 @@ pub(super) fn legacy_class_subject_skins(
     swc: &SwcLibpath,
     locations: &HashSet<String>,
 ) -> Vec<String> {
-    use flex_css::model::{CssValue, Rule};
+    use ash_css::model::{CssValue, Rule};
 
     let manifest = manifest(swc);
     let resolve =
@@ -201,8 +201,8 @@ pub(super) fn legacy_class_subject_skins(
             continue;
         };
         let text = String::from_utf8_lossy(bytes).into_owned();
-        let mut sheet = flex_css::parse_stylesheet(&text);
-        flex_css::r#gen::qualify_sheet(&mut sheet, &resolve);
+        let mut sheet = ash_css::parse_stylesheet(&text);
+        ash_css::r#gen::qualify_sheet(&mut sheet, &resolve);
         for rule in &sheet.rules {
             let Rule::Style(style) = rule else { continue };
             let class_subject = style.selectors.iter().any(|selector| {
@@ -215,7 +215,7 @@ pub(super) fn legacy_class_subject_skins(
                 continue;
             }
             for decl in &style.declarations {
-                if flex_css::r#gen::dehyphenize(&decl.name) != "skinClass" {
+                if ash_css::r#gen::dehyphenize(&decl.name) != "skinClass" {
                     continue;
                 }
                 let CssValue::Function { name, args } = &decl.value else {

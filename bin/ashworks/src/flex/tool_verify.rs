@@ -34,8 +34,8 @@ pub(crate) fn run(
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
     if args.help > 0 {
-        let _ = write!(stdout, "{}", abc_verify::HELP);
+        let _ = write!(stdout, "{}", ash_verify::HELP);
         return ExitCode::SUCCESS;
     }
-    ExitCode::from(abc_verify::run(&args.files, stdout, stderr))
+    ExitCode::from(ash_verify::run(&args.files, stdout, stderr))
 }

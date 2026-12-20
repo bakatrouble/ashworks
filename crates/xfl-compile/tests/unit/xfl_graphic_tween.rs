@@ -6,7 +6,7 @@
 
 use super::xfl::{frame_with, instance_element, layer_with, symbol_with, timeline_with};
 use super::xfl_graphic::{graphic_symbol, placed_characters_per_frame};
-use flex_xfl::Matrix2d;
+use ash_xfl::Matrix2d;
 
 #[test]
 fn graphic_loop_inside_motion_tween_bakes() {
@@ -49,13 +49,13 @@ fn graphic_loop_inside_motion_tween_bakes() {
         "Parent",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![start_frame, end_frame],
         )]),
     );
     let symbols = vec![graphic, parent];
-    let leaked: &'static [flex_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
-    let mut lowerer = flex_xfl_compile::Lowerer::new(leaked);
+    let leaked: &'static [ash_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
+    let mut lowerer = ash_xfl_compile::Lowerer::new(leaked);
     let parent_id = lowerer
         .symbol_sprite(&leaked[1])
         .expect("motion tween bakes");
@@ -97,13 +97,13 @@ fn graphic_loop_inside_shape_tween_bakes() {
         "Parent",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![start_frame, end_frame],
         )]),
     );
     let symbols = vec![graphic, parent];
-    let leaked: &'static [flex_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
-    let mut lowerer = flex_xfl_compile::Lowerer::new(leaked);
+    let leaked: &'static [ash_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
+    let mut lowerer = ash_xfl_compile::Lowerer::new(leaked);
     let parent_id = lowerer
         .symbol_sprite(&leaked[1])
         .expect("shape span self-pair bakes");
@@ -168,19 +168,19 @@ fn graphic_loop_inside_hinted_shape_span_gates() {
         "Parent",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![start_frame, end_frame],
         )]),
     );
     let symbols = vec![graphic, parent];
-    let leaked: &'static [flex_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
-    let mut lowerer = flex_xfl_compile::Lowerer::new(leaked);
+    let leaked: &'static [ash_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
+    let mut lowerer = ash_xfl_compile::Lowerer::new(leaked);
     assert!(lowerer.symbol_sprite(&leaked[1]).is_none());
 }
 
 #[test]
 fn graphic_loop_inside_motion_object_span_bakes() {
-    use flex_xfl::{MotionKeyframe, MotionObject, MotionProperty, MotionSettings};
+    use ash_xfl::{MotionKeyframe, MotionObject, MotionProperty, MotionSettings};
     let key = |time: f64, anchor: f64, prev: (f64, f64), next: (f64, f64)| MotionKeyframe {
         time,
         anchor,
@@ -236,13 +236,13 @@ fn graphic_loop_inside_motion_object_span_bakes() {
         "Parent",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![start_frame, end_frame],
         )]),
     );
     let symbols = vec![graphic, parent];
-    let leaked: &'static [flex_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
-    let mut lowerer = flex_xfl_compile::Lowerer::new(leaked);
+    let leaked: &'static [ash_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
+    let mut lowerer = ash_xfl_compile::Lowerer::new(leaked);
     let parent_id = lowerer
         .symbol_sprite(&leaked[1])
         .expect("motion-object span bakes");

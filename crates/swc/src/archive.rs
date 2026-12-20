@@ -223,20 +223,17 @@ impl SwcArchive {
     pub fn verify_library_swf(
         &self,
         path: &str,
-    ) -> Result<flex_swf::roundtrip::RoundTripMemory, LibraryError> {
+    ) -> Result<ash_swf::roundtrip::RoundTripMemory, LibraryError> {
         let bytes = self
             .library_bytes(path)
             .ok_or_else(|| LibraryError::Missing {
                 path: path.to_string(),
             })?;
-        flex_swf::roundtrip::roundtrip_bytes(
-            bytes,
-            &flex_swf::roundtrip::RoundTripOptions::default(),
-        )
-        .map_err(|e| LibraryError::BadHeader {
-            path: path.to_string(),
-            msg: e.to_string(),
-        })
+        ash_swf::roundtrip::roundtrip_bytes(bytes, &ash_swf::roundtrip::RoundTripOptions::default())
+            .map_err(|e| LibraryError::BadHeader {
+                path: path.to_string(),
+                msg: e.to_string(),
+            })
     }
 }
 

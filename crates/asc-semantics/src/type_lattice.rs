@@ -10,7 +10,7 @@
 //! it over the seeded symbol table. [`is_assignable`] is the single query
 //! the `flex-as3` lowering and the flow-typing receiver checks share.
 
-use asc_parser::ast::TypeRef;
+use ash_asc_parser::ast::TypeRef;
 
 /// A nominal superclass/interface source: dotted QNames (`a.b.C`).
 /// `None` from [`ClassHierarchy::base_of`] means "no base" (like `Object`)

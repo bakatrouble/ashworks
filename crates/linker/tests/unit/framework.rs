@@ -1,6 +1,6 @@
 //! Framework closure tests.
-use flex_linker::framework::{is_version_stamp, movie_keep_metadata, resolve_framework_closure};
-use flex_swc::{Linkage, SwcCache, SwcContext};
+use ash_linker::framework::{is_version_stamp, movie_keep_metadata, resolve_framework_closure};
+use ash_swc::{Linkage, SwcCache, SwcContext};
 use std::collections::HashSet;
 use std::io::Write;
 

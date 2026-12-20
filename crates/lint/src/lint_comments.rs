@@ -10,7 +10,7 @@ use crate::lint::{Diagnostic, LineCommentPosition, LintOptions, RuleId};
 use crate::lint_checks::push_diag;
 use crate::lint_suppress::Suppressions;
 use crate::trivia::{Segment, split_gap};
-use asc_parser::lexer::{Span, Token};
+use ash_asc_parser::lexer::{Span, Token};
 
 /// One comment found in the trivia gaps.
 #[derive(Clone, Debug, PartialEq, Eq)]

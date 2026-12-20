@@ -12,7 +12,7 @@ use std::fs;
 use std::io::Cursor;
 use std::path::Path;
 
-use flex_swc::{SwcArchive, SwcCatalog};
+use ash_swc::{SwcArchive, SwcCatalog};
 
 use crate::diff::{DiffReport, diff_swfs};
 use crate::error::Error;
@@ -361,7 +361,7 @@ fn entries_divergence(a: &ParsedSwc, b: &ParsedSwc) -> Option<String> {
         .iter()
         .chain(b.libraries.iter())
         .map(|l| l.path.as_str())
-        .chain(std::iter::once(flex_swc::CATALOG_XML))
+        .chain(std::iter::once(ash_swc::CATALOG_XML))
         .collect();
     let map_a: BTreeMap<&str, usize> = a
         .entries

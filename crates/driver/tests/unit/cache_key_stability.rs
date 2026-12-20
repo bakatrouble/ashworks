@@ -10,10 +10,10 @@
 //! generated units through `DependencyPreLink` and conservative
 //! batch1 must hit identically on the first warm round.
 
-use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
-use flex_driver::{CacheStats, Driver, NullBenchmark, SwcAdapter};
-use flex_prelink::prelink::DependencyPreLink;
-use flex_resolve::{
+use ash_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use ash_driver::{CacheStats, Driver, NullBenchmark, SwcAdapter};
+use ash_prelink::prelink::DependencyPreLink;
+use ash_resolve::{
     CompilationUnit, CompileConfig, NoPreLink, Source, SourcePath, SubCompiler, SwcLibpath,
     SymbolTable, mime,
 };

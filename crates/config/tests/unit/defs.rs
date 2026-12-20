@@ -1,11 +1,11 @@
 //! Shared-definition smoke tests: the groups
-//! lifted into `flex_config::defs` parse standalone with the same
+//! lifted into `ash_config::defs` parse standalone with the same
 //! shapes both CLIs accept, and carry the cross-surface metadata
 //! (env fallback, possible values) the derive generates.
 
+use ash_config::defs::{Diagnostics, InvocationTokens, OutputFile, TargetPlayer};
+use ash_config::group::FlexConfigGroup;
 use clap::Parser;
-use flex_config::defs::{Diagnostics, InvocationTokens, OutputFile, TargetPlayer};
-use flex_config::group::FlexConfigGroup;
 
 #[derive(Debug, Parser)]
 #[command(

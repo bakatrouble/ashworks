@@ -3,8 +3,8 @@
 //! single-resolution member targets, legacy fallback).
 use super::super::frame::Frame;
 use super::super::{Result, TRAIT_GETTER, TRAIT_SETTER};
-use abc_core::op::{OP_BITNOT, OP_CONVERT_D, OP_NEGATE, OP_NOT, OP_PUSHSTRING, OP_TYPEOF};
-use asc_parser::ast as A;
+use ash_abc_core::op::{OP_BITNOT, OP_CONVERT_D, OP_NEGATE, OP_NOT, OP_PUSHSTRING, OP_TYPEOF};
+use ash_asc_parser::ast as A;
 
 impl super::super::Emitter<'_> {
     pub(in crate::emitter) fn gen_unary_value(
@@ -98,11 +98,11 @@ impl super::super::Emitter<'_> {
                     Some(fact)
                         if matches!(
                             fact.site,
-                            asc_semantics::typed::IdentSite::Local
-                                | asc_semantics::typed::IdentSite::Param
-                                | asc_semantics::typed::IdentSite::Activation
-                                | asc_semantics::typed::IdentSite::Catch
-                                | asc_semantics::typed::IdentSite::Captured
+                            ash_asc_semantics::typed::IdentSite::Local
+                                | ash_asc_semantics::typed::IdentSite::Param
+                                | ash_asc_semantics::typed::IdentSite::Activation
+                                | ash_asc_semantics::typed::IdentSite::Catch
+                                | ash_asc_semantics::typed::IdentSite::Captured
                         ) =>
                     {
                         fact.declared.clone()

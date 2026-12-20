@@ -6,9 +6,9 @@
 //! mx_internal vars, `_eventDispatcher`, IManaged-only interfaces,
 //! and metadata placement.
 
-use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
-use flex_driver::{Driver, NullBenchmark, SwcAdapter};
-use flex_resolve::{CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime};
+use ash_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use ash_driver::{Driver, NullBenchmark, SwcAdapter};
+use ash_resolve::{CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime};
 
 const IMANAGED_STUB: &str = "package mx.data { import flash.events.IEventDispatcher; \
     public interface IManaged extends IEventDispatcher \
@@ -47,7 +47,7 @@ fn compile_managed(source: &str) -> Vec<Vec<u8>> {
         .collect()
 }
 
-fn text(abc: &abc_core::structured::Abc, idx: u32) -> String {
+fn text(abc: &ash_abc_core::structured::Abc, idx: u32) -> String {
     abc.pool
         .strings
         .get(idx as usize)
@@ -55,10 +55,11 @@ fn text(abc: &abc_core::structured::Abc, idx: u32) -> String {
 }
 
 /// (namespace kind, namespace uri, local name) for a multiname index.
-fn qname(abc: &abc_core::structured::Abc, mn: u32) -> (u8, String, String) {
+fn qname(abc: &ash_abc_core::structured::Abc, mn: u32) -> (u8, String, String) {
     match abc.pool.multinames.get(mn as usize) {
         Some(
-            abc_core::Multiname::QName { ns, name } | abc_core::Multiname::QNameA { ns, name },
+            ash_abc_core::Multiname::QName { ns, name }
+            | ash_abc_core::Multiname::QNameA { ns, name },
         ) => {
             let (kind, uri) = abc
                 .pool
@@ -68,21 +69,21 @@ fn qname(abc: &abc_core::structured::Abc, mn: u32) -> (u8, String, String) {
             (kind, uri, text(abc, *name))
         }
         Some(
-            abc_core::Multiname::Multiname { name, .. }
-            | abc_core::Multiname::MultinameA { name, .. },
+            ash_abc_core::Multiname::Multiname { name, .. }
+            | ash_abc_core::Multiname::MultinameA { name, .. },
         ) => (0, String::new(), text(abc, *name)),
         _ => (0, String::new(), String::new()),
     }
 }
 
-fn local(abc: &abc_core::structured::Abc, mn: u32) -> String {
+fn local(abc: &ash_abc_core::structured::Abc, mn: u32) -> String {
     qname(abc, mn).2
 }
 
 fn find_instance<'a>(
-    abc: &'a abc_core::structured::Abc,
+    abc: &'a ash_abc_core::structured::Abc,
     name: &str,
-) -> &'a abc_core::structured::Instance {
+) -> &'a ash_abc_core::structured::Instance {
     abc.instances
         .iter()
         .find(|i| local(abc, i.name) == name)
@@ -99,8 +100,8 @@ fn find_instance<'a>(
 
 /// (local, tag) pairs over an instance's traits.
 fn trait_shapes(
-    abc: &abc_core::structured::Abc,
-    inst: &abc_core::structured::Instance,
+    abc: &ash_abc_core::structured::Abc,
+    inst: &ash_abc_core::structured::Instance,
 ) -> Vec<(String, u8)> {
     inst.traits
         .iter()
@@ -110,7 +111,10 @@ fn trait_shapes(
 
 /// Metadata names carried by traits matching (local, tag) in the
 /// instance (and, for scripts, the class trait).
-fn metadata_names(abc: &abc_core::structured::Abc, t: &abc_core::structured::Trait) -> Vec<String> {
+fn metadata_names(
+    abc: &ash_abc_core::structured::Abc,
+    t: &ash_abc_core::structured::Trait,
+) -> Vec<String> {
     t.metadata.as_deref().map_or_else(Vec::new, |list| {
         list.iter()
             .map(|&i| text(abc, abc.metadata[i as usize].name))
@@ -119,8 +123,8 @@ fn metadata_names(abc: &abc_core::structured::Abc, t: &abc_core::structured::Tra
 }
 
 fn trait_meta(
-    abc: &abc_core::structured::Abc,
-    inst: &abc_core::structured::Instance,
+    abc: &ash_abc_core::structured::Abc,
+    inst: &ash_abc_core::structured::Instance,
     name: &str,
     tag: u8,
 ) -> Vec<String> {
@@ -131,7 +135,10 @@ fn trait_meta(
         .collect()
 }
 
-fn meta_entries(abc: &abc_core::structured::Abc, name: &str) -> Vec<(Vec<String>, Vec<String>)> {
+fn meta_entries(
+    abc: &ash_abc_core::structured::Abc,
+    name: &str,
+) -> Vec<(Vec<String>, Vec<String>)> {
     abc.metadata
         .iter()
         .filter(|m| text(abc, m.name) == name)
@@ -144,17 +151,20 @@ fn meta_entries(abc: &abc_core::structured::Abc, name: &str) -> Vec<(Vec<String>
         .collect()
 }
 
-fn unit_with_class(units: &[Vec<u8>], name: &str) -> abc_core::structured::Abc {
+fn unit_with_class(units: &[Vec<u8>], name: &str) -> ash_abc_core::structured::Abc {
     units
         .iter()
-        .map(|b| abc_core::structured::decode_abc(b).expect("decode"))
+        .map(|b| ash_abc_core::structured::decode_abc(b).expect("decode"))
         .find(|a| a.instances.iter().any(|i| local(a, i.name) == name))
         .unwrap_or_else(|| panic!("unit carrying {name}"))
 }
 
 /// Trait surface: hash backings, renamed uid originals, generated
 /// uid pair, internal vars, dispatcher delegation; manual untouched.
-fn assert_template_traits(abc: &abc_core::structured::Abc, inst: &abc_core::structured::Instance) {
+fn assert_template_traits(
+    abc: &ash_abc_core::structured::Abc,
+    inst: &ash_abc_core::structured::Instance,
+) {
     let shapes = trait_shapes(abc, inst);
     for expected in [
         ("_2369371622name", 0u8),
@@ -229,8 +239,8 @@ fn assert_template_traits(abc: &abc_core::structured::Abc, inst: &abc_core::stru
 /// carry synthesized Bindable; assoc patched; manual untouched;
 /// renamed uid originals bare; no Transient when a uid accessor existed.
 fn assert_metadata_placement(
-    abc: &abc_core::structured::Abc,
-    inst: &abc_core::structured::Instance,
+    abc: &ash_abc_core::structured::Abc,
+    inst: &ash_abc_core::structured::Instance,
 ) {
     let script_meta: Vec<String> = abc.scripts[0]
         .traits
@@ -271,7 +281,7 @@ fn assert_metadata_placement(
     }
     assert_eq!(trait_meta(abc, inst, "scratch", 0), vec!["Managed"]);
 
-    let uid_getters: Vec<&abc_core::structured::Trait> = inst
+    let uid_getters: Vec<&ash_abc_core::structured::Trait> = inst
         .traits
         .iter()
         .filter(|t| local(abc, t.name) == "uid" && t.tag() == 2)

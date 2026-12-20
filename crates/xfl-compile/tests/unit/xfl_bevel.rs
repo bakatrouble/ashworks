@@ -9,19 +9,19 @@
 
 use super::xfl_text::{symbol_with_text, text_element};
 
-fn entry(kind: flex_xfl::FilterKind) -> flex_xfl::FilterEntry {
-    flex_xfl::FilterEntry {
+fn entry(kind: ash_xfl::FilterKind) -> ash_xfl::FilterEntry {
+    ash_xfl::FilterEntry {
         kind,
         raw_attrs: std::collections::BTreeMap::new(),
     }
 }
 
-fn bevel_entry(data: flex_xfl::BevelData) -> flex_xfl::FilterEntry {
-    entry(flex_xfl::FilterKind::Bevel(data))
+fn bevel_entry(data: ash_xfl::BevelData) -> ash_xfl::FilterEntry {
+    entry(ash_xfl::FilterKind::Bevel(data))
 }
 
-fn placed_filters(symbols: &[flex_xfl::SymbolItem]) -> Vec<swf::Filter> {
-    let mut lowerer = flex_xfl_compile::Lowerer::new(symbols);
+fn placed_filters(symbols: &[ash_xfl::SymbolItem]) -> Vec<swf::Filter> {
+    let mut lowerer = ash_xfl_compile::Lowerer::new(symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let sprite = lowerer
         .defs()
@@ -43,7 +43,7 @@ fn placed_filters(symbols: &[flex_xfl::SymbolItem]) -> Vec<swf::Filter> {
     place.filters.clone().expect("filters present")
 }
 
-fn text_with_filters(filters: Vec<flex_xfl::FilterEntry>) -> Vec<flex_xfl::SymbolItem> {
+fn text_with_filters(filters: Vec<ash_xfl::FilterEntry>) -> Vec<ash_xfl::SymbolItem> {
     let mut element = text_element(true, "", "_sans", 45.8, 15.9);
     element.filters = filters;
     vec![symbol_with_text("Stats", element)]
@@ -55,7 +55,7 @@ fn bevel_filter_defaults_encode() {
     // opaque, blur 5/5, angle 45deg (raw 51471 like the
     // drop-shadow precedent), distance 5, strength 1
     // (raw 256), 1 pass + composite + inner (type absent).
-    let symbols = text_with_filters(vec![bevel_entry(flex_xfl::BevelData::default())]);
+    let symbols = text_with_filters(vec![bevel_entry(ash_xfl::BevelData::default())]);
     let filters = placed_filters(&symbols);
     let swf::Filter::BevelFilter(b) = &filters[0] else {
         panic!("expected bevel filter");
@@ -94,7 +94,7 @@ fn bevel_filter_defaults_encode() {
 fn bevel_filter_authored_values_encode() {
     // type=full: onTop, no inner. Angle 90deg raw 102943
     // (pi/2 truncated to Fixed16 like the 45deg precedent).
-    let symbols = text_with_filters(vec![bevel_entry(flex_xfl::BevelData {
+    let symbols = text_with_filters(vec![bevel_entry(ash_xfl::BevelData {
         blur_x: Some(3.0),
         blur_y: Some(4.0),
         angle: Some(90.0),
@@ -143,9 +143,9 @@ fn bevel_filter_authored_values_encode() {
     );
 
     // type=outer: neither inner nor onTop.
-    let symbols = text_with_filters(vec![bevel_entry(flex_xfl::BevelData {
+    let symbols = text_with_filters(vec![bevel_entry(ash_xfl::BevelData {
         bevel_type: Some("outer".to_string()),
-        ..flex_xfl::BevelData::default()
+        ..ash_xfl::BevelData::default()
     })]);
     let filters = placed_filters(&symbols);
     let swf::Filter::BevelFilter(b) = &filters[0] else {
@@ -161,9 +161,9 @@ fn bevel_filter_authored_values_encode() {
 fn bevel_mixed_order_and_retained_gates() {
     // Bevel between glow and blur keeps list order.
     let symbols = text_with_filters(vec![
-        entry(flex_xfl::FilterKind::Glow(flex_xfl::GlowData::default())),
-        bevel_entry(flex_xfl::BevelData::default()),
-        entry(flex_xfl::FilterKind::Blur(flex_xfl::BlurData::default())),
+        entry(ash_xfl::FilterKind::Glow(ash_xfl::GlowData::default())),
+        bevel_entry(ash_xfl::BevelData::default()),
+        entry(ash_xfl::FilterKind::Blur(ash_xfl::BlurData::default())),
     ]);
     let filters = placed_filters(&symbols);
     assert!(matches!(filters[0], swf::Filter::GlowFilter(_)));
@@ -173,24 +173,24 @@ fn bevel_mixed_order_and_retained_gates() {
     // Malformed highlight color gates; unknown type gates;
     // GradientBevel still Unknown-gates the element.
     for bad in [
-        bevel_entry(flex_xfl::BevelData {
+        bevel_entry(ash_xfl::BevelData {
             highlight_color: Some("banana".to_string()),
-            ..flex_xfl::BevelData::default()
+            ..ash_xfl::BevelData::default()
         }),
-        bevel_entry(flex_xfl::BevelData {
+        bevel_entry(ash_xfl::BevelData {
             shadow_color: Some("#GGGGGG".to_string()),
-            ..flex_xfl::BevelData::default()
+            ..ash_xfl::BevelData::default()
         }),
-        bevel_entry(flex_xfl::BevelData {
+        bevel_entry(ash_xfl::BevelData {
             bevel_type: Some("sideways".to_string()),
-            ..flex_xfl::BevelData::default()
+            ..ash_xfl::BevelData::default()
         }),
-        entry(flex_xfl::FilterKind::Unknown(
+        entry(ash_xfl::FilterKind::Unknown(
             "GradientBevelFilter".to_string(),
         )),
     ] {
         let symbols = text_with_filters(vec![bad]);
-        let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+        let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
         assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
     }
 }

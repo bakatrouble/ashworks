@@ -15,4 +15,3 @@ ash-asc-parser = { workspace = true }
 workspace = true
 
 [lib]
-name = "genco_as2"

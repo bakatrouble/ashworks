@@ -20,17 +20,17 @@ use genco::tokens::quoted as quoted_lit;
 use super::SupportDef;
 
 /// Genco-as3 token stream type for generated MXML units.
-pub(crate) type Tokens = genco_as3::Tokens;
+pub(crate) type Tokens = genco_lang_as3::Tokens;
 
 /// Options for signature rendering: tab indentation and
 /// brace-on-own-line match the manual/ClassDef.vm line shape;
 /// everything else takes genco-as3 defaults (inert for these
 /// items beyond the type-colon spacing noted above).
-fn options() -> genco_as3::FormatOptions {
-    genco_as3::FormatOptions {
+fn options() -> genco_lang_as3::FormatOptions {
+    genco_lang_as3::FormatOptions {
         insert_spaces: false,
         open_brace_new_line: true,
-        ..genco_as3::FormatOptions::default()
+        ..genco_lang_as3::FormatOptions::default()
     }
 }
 
@@ -144,7 +144,8 @@ pub(super) fn support_def_lines(def: &SupportDef) -> Vec<String> {
         body.push();
         body.append(line.clone());
     }
-    let tokens = genco_as3::FunctionItem::tokens("private", &def.name, &[], Some(&def.ret), &body);
+    let tokens =
+        genco_lang_as3::FunctionItem::tokens("private", &def.name, &[], Some(&def.ret), &body);
     let rendered = options().format(&tokens).unwrap_or_default();
     rendered.lines().map(str::to_string).collect()
 }
@@ -163,7 +164,7 @@ pub(super) fn var_tokens(
         tokens.append(text.to_string());
         tokens
     });
-    genco_as3::VariableItem::tokens(modifiers, false, name, ty, init_tokens.as_ref())
+    genco_lang_as3::VariableItem::tokens(modifiers, false, name, ty, init_tokens.as_ref())
 }
 
 /// Variable declaration tokens with a token-built initializer
@@ -178,15 +179,15 @@ pub(super) fn var_tokens_expr(
     ty: Option<&str>,
     init: Option<Tokens>,
 ) -> Tokens {
-    genco_as3::VariableItem::tokens(modifiers, false, name, ty, init.as_ref())
+    genco_lang_as3::VariableItem::tokens(modifiers, false, name, ty, init.as_ref())
 }
 
 /// Options for bodyless signature lines: no terminating
 /// semicolon (the manual emission owns line structure; the
 /// following brace/body lines are separate Emitter lines).
-fn signature_options() -> genco_as3::FormatOptions {
-    genco_as3::FormatOptions {
-        semicolons: genco_as3::Semicolons::Remove,
+fn signature_options() -> genco_lang_as3::FormatOptions {
+    genco_lang_as3::FormatOptions {
+        semicolons: genco_lang_as3::Semicolons::Remove,
         ..options()
     }
 }
@@ -199,15 +200,15 @@ pub(super) fn signature_tokens(
     params: &[(&str, Option<&str>)],
     ret: Option<&str>,
 ) -> Tokens {
-    let owned: Vec<genco_as3::Parameter<'_>> = params
+    let owned: Vec<genco_lang_as3::Parameter<'_>> = params
         .iter()
-        .map(|(n, ty)| genco_as3::Parameter {
+        .map(|(n, ty)| genco_lang_as3::Parameter {
             name: n,
             ty: *ty,
             default: None,
         })
         .collect();
-    genco_as3::SignatureItem::tokens(modifiers, name, &owned, ret)
+    genco_lang_as3::SignatureItem::tokens(modifiers, name, &owned, ret)
 }
 
 /// Render signature tokens with [`signature_options`] (no
@@ -224,8 +225,8 @@ pub(super) fn empty_function_line(modifiers: &str, name: &str) -> String {
 }
 
 fn render_empty_function(modifiers: &str, name: &str) -> Option<String> {
-    let tokens = genco_as3::FunctionItem::tokens(modifiers, name, &[], None, &Tokens::new());
-    let collapsed = genco_as3::FormatOptions {
+    let tokens = genco_lang_as3::FunctionItem::tokens(modifiers, name, &[], None, &Tokens::new());
+    let collapsed = genco_lang_as3::FormatOptions {
         collapse_empty_blocks: true,
         open_brace_new_line: false,
         ..signature_options()

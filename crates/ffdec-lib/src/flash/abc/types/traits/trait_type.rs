@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of
 //! `com.jpexs.decompiler.flash.abc.types.traits.TraitType`
-//! over in-tree `abc_core::structured::Trait` (Java
+//! over in-tree `ash_abc_core::structured::Trait` (Java
 //! `instanceof` dispatch becomes a tag dispatch:
 //! method/getter/setter traits are
 //! `TraitMethodGetterSetter`, slot/const traits
@@ -28,7 +28,7 @@ impl TraitType {
     /// `getTypeForTrait`; `None` for Java `null`:
     /// class/function/other tags).
     #[must_use]
-    pub fn get_type_for_trait(trait_: &abc_core::structured::Trait) -> Option<Self> {
+    pub fn get_type_for_trait(trait_: &ash_abc_core::structured::Trait) -> Option<Self> {
         match trait_.tag() {
             // TraitMethodGetterSetter (method/getter/setter).
             1..=3 => Some(Self::Method),

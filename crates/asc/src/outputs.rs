@@ -10,8 +10,8 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
-use asc_parser::ast::StmtKind;
-use asc_parser::ast::{PackageItem, Program, Stmt};
+use ash_asc_parser::ast::StmtKind;
+use ash_asc_parser::ast::{PackageItem, Program, Stmt};
 
 /// `Compiler.createProjector`: exe bytes + abc + 8-byte trailer.
 #[must_use]
@@ -35,7 +35,7 @@ pub fn il_dump(abc: &[u8], machinecode: bool) -> String {
     } else {
         out.push_str("// asc-cli .il dump (intermediate code requested; Java ActionBlockEmitter text not available)\n");
     }
-    match abc_core::UnifiedAbc::decode(abc) {
+    match ash_abc_core::UnifiedAbc::decode(abc) {
         Ok(file) => {
             let _ = writeln!(
                 out,
@@ -109,7 +109,7 @@ fn stmt_kind_name(stmt: &Stmt) -> &'static str {
 /// abc crate's conservative passes with whole-file fallback.
 #[must_use]
 pub fn optimize_abc(abc: &[u8]) -> Vec<u8> {
-    let config = abc_core::optimizer::OptimizeConfig::new(true);
+    let config = ash_abc_core::optimizer::OptimizeConfig::new(true);
     match config.optimize_reported(abc) {
         Ok((bytes, _)) => bytes,
         Err(_) => abc.to_vec(),

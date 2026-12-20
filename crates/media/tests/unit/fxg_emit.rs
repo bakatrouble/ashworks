@@ -1,7 +1,7 @@
 //! FXG lowering structure: shape placement, bitmap-fill gates and group
 //! sprites (public API only).
 
-use flex_media::fxg::*;
+use ash_media::fxg::*;
 
 /// `cm-v-fxg-00` view: a 50×50 solid rect at (10, 10) with `#FF0000` α0.8.
 const VIEW_X0: &str = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\" viewWidth=\"100\" viewHeight=\"100\"><Rect x=\"10\" y=\"10\" width=\"50\" height=\"50\"><fill><SolidColor color=\"#FF0000\" alpha=\"0.8\"/></fill></Rect></Graphic>";

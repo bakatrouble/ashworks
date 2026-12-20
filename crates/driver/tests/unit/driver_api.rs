@@ -6,9 +6,9 @@
 use std::sync::Arc;
 use std::sync::Mutex;
 
-use flex_driver::{Driver, RecordingBenchmark};
-use flex_driver::{MAX_BUDGET, calculate_budget, select_targets};
-use flex_resolve::{
+use ash_driver::{Driver, RecordingBenchmark};
+use ash_driver::{MAX_BUDGET, calculate_budget, select_targets};
+use ash_resolve::{
     CompilationUnit, CompileConfig, CompileError, CompilerSlot, NoPreLink, PreCompileExtension,
     PreCompileInputs, Source, Stage, SubCompiler, SymbolTable, mime,
 };
@@ -148,7 +148,7 @@ fn next_source_pairs_units_by_name_not_position() {
         Source::inline("A.as", mime::AS, "x".repeat(100)),
         Source::inline("B.as", mime::AS, "y".repeat(100)),
     ];
-    let mut done_b = unit_at(&sources[1], &flex_resolve::Workflow::ORDER);
+    let mut done_b = unit_at(&sources[1], &ash_resolve::Workflow::ORDER);
     done_b.workflow.mark_done();
     let units = vec![done_b, unit_at(&sources[0], &[Stage::Preprocess])];
     assert_eq!(select_targets(&sources, &units, 1000), vec![0]);
@@ -182,7 +182,7 @@ impl SubCompiler for NoopCompiler {
             .unwrap()
             .push(unit.source_name.clone());
         unit.defs
-            .add_top_level(flex_ids::QName::parse_any(&unit.source_name.clone()));
+            .add_top_level(ash_ids::QName::parse_any(&unit.source_name.clone()));
         Ok(())
     }
     fn parse2(&self, _: &Source, _: &mut CompilationUnit) -> Result<(), CompileError> {

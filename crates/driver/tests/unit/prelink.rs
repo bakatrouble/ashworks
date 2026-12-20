@@ -4,10 +4,10 @@
 //! generated-unit batches — private role detection is driven through the
 //! public `PreLink::run` entry point and asserted on injected sources.
 
-use flex_driver::{Driver, NullBenchmark};
-use flex_prelink::codegen::{FrameInfo, PreLinkConfig};
-use flex_prelink::prelink::DependencyPreLink;
-use flex_resolve::{
+use ash_driver::{Driver, NullBenchmark};
+use ash_prelink::codegen::{FrameInfo, PreLinkConfig};
+use ash_prelink::prelink::DependencyPreLink;
+use ash_resolve::{
     CompilationUnit, CompileConfig, CompileError, CompilerContext, CompilerSlot, PreLink, Source,
     SourcePath, SubCompiler, SymbolTable, Workflow, mime,
 };
@@ -41,8 +41,8 @@ impl SubCompiler for DepCompiler {
         unit: &mut CompilationUnit,
         _symbols: &mut SymbolTable,
     ) -> Result<(), CompileError> {
-        unit.defs.add_top_level(flex_ids::QName::parse_any("Main"));
-        unit.deps.add(flex_ids::QName::parse_any("com.example.Foo"));
+        unit.defs.add_top_level(ash_ids::QName::parse_any("Main"));
+        unit.deps.add(ash_ids::QName::parse_any("com.example.Foo"));
         Ok(())
     }
     fn parse2(&self, _source: &Source, _unit: &mut CompilationUnit) -> Result<(), CompileError> {
@@ -131,8 +131,8 @@ fn post_run_stamps_exactly_once() {
     // never placeholder text; the version class is in the pool.
     let bytes = units[0].generated.bytes().expect("stamp ABC");
     assert_eq!(&bytes[..4], &[16, 0, 46, 0], "ABC header");
-    abc_core::UnifiedAbc::round_trip(bytes).expect("stamp ABC round-trips");
-    let decoded = abc_core::structured::decode_abc(bytes).expect("structured decode");
+    ash_abc_core::UnifiedAbc::round_trip(bytes).expect("stamp ABC round-trips");
+    let decoded = ash_abc_core::structured::decode_abc(bytes).expect("structured decode");
     assert!(
         decoded
             .pool
@@ -153,33 +153,33 @@ fn run_is_quiet_without_source_path_hits() {
     let mut units = vec![CompilationUnit {
         source_name: "Main.as".into(),
         unit_id: None,
-        resolve_state: flex_resolve::UnitResolveState::default(),
+        resolve_state: ash_resolve::UnitResolveState::default(),
         workflow: Workflow::default(),
         context: CompilerContext::default(),
-        assets: flex_resolve::Assets::default(),
-        defs: flex_resolve::Defs {
-            list: vec![flex_resolve::Definition::new(
-                flex_ids::QName::parse_any("Main"),
-                flex_resolve::DefKind::TopLevel,
+        assets: ash_resolve::Assets::default(),
+        defs: ash_resolve::Defs {
+            list: vec![ash_resolve::Definition::new(
+                ash_ids::QName::parse_any("Main"),
+                ash_resolve::DefKind::TopLevel,
                 None,
             )],
-            ..flex_resolve::Defs::default()
+            ..ash_resolve::Defs::default()
         },
-        deps: flex_resolve::Deps {
-            list: vec![flex_resolve::Dependency::new(
-                flex_ids::QName::parse_any("flash.display.Sprite"),
-                flex_ids::DepKinds::NONE,
+        deps: ash_resolve::Deps {
+            list: vec![ash_resolve::Dependency::new(
+                ash_ids::QName::parse_any("flash.display.Sprite"),
+                ash_ids::DepKinds::NONE,
             )],
-            ..flex_resolve::Deps::default()
+            ..ash_resolve::Deps::default()
         },
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
-        diags: flex_resolve::Diags::default(),
+        diags: ash_resolve::Diags::default(),
         mxml_components: Vec::new(),
         parse_probes: Vec::new(),
         file_private_rank: None,
         file_includes: Vec::new(),
-        generated: flex_resolve::GeneratedArtifact::new(flex_resolve::GeneratedKind::None),
+        generated: ash_resolve::GeneratedArtifact::new(ash_resolve::GeneratedKind::None),
     }];
     let mut pre = DependencyPreLink::new(SourcePath::default());
     assert!(!pre.run(&mut sources, &mut units));
@@ -206,20 +206,20 @@ pub(super) fn unit_for(name: &str, role: &str, class: &str, bindings: bool) -> C
     CompilationUnit {
         source_name: name.into(),
         unit_id: None,
-        resolve_state: flex_resolve::UnitResolveState::default(),
+        resolve_state: ash_resolve::UnitResolveState::default(),
         workflow: Workflow::default(),
         context,
-        assets: flex_resolve::Assets::default(),
-        defs: flex_resolve::Defs::default(),
-        deps: flex_resolve::Deps::default(),
+        assets: ash_resolve::Assets::default(),
+        defs: ash_resolve::Defs::default(),
+        deps: ash_resolve::Deps::default(),
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
-        diags: flex_resolve::Diags::default(),
+        diags: ash_resolve::Diags::default(),
         mxml_components: Vec::new(),
         parse_probes: Vec::new(),
         file_private_rank: None,
         file_includes: Vec::new(),
-        generated: flex_resolve::GeneratedArtifact::new(flex_resolve::GeneratedKind::None),
+        generated: ash_resolve::GeneratedArtifact::new(ash_resolve::GeneratedKind::None),
     }
 }
 
@@ -308,7 +308,7 @@ fn generated_batch_names_match_reference_shapes() {
     // integration tests over the real adapters).
     for source in &sources[1..] {
         let code = source.load_text().expect("generated text");
-        assert!(asc_parser::parser::parse(&code).is_ok(), "{code}");
+        assert!(ash_asc_parser::parser::parse(&code).is_ok(), "{code}");
     }
 }
 

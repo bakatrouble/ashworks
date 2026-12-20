@@ -17,7 +17,7 @@
 
 use std::collections::BTreeMap;
 
-use flex_xfl::{ComponentParam, RawAttrs, SymbolItem};
+use ash_xfl::{ComponentParam, RawAttrs, SymbolItem};
 
 use crate::flash::swf::Swf;
 use crate::flash::tags::resolved_tag::ResolvedTag;

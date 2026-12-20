@@ -19,7 +19,7 @@
 //! - Unknown trait tags (no Java subclass) emit
 //!   nothing.
 
-use abc_core::structured::{Abc, Trait};
+use ash_abc_core::structured::{Abc, Trait};
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::instructions::asm_render::escape_pcode_string;

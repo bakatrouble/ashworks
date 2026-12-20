@@ -125,7 +125,7 @@ fn compile_projection(
     ];
     let mut out = String::new();
     let mut err = String::new();
-    let code = flex_compiler::mxmlc::cli::run(&args, &mut out, &mut err);
+    let code = ash_compiler::mxmlc::cli::run(&args, &mut out, &mut err);
     let swf = match std::fs::read(output) {
         Ok(bytes) => golden_harness::swf::masked_swf_digest(&bytes)
             .unwrap_or_else(|| "<no-digest>".to_string()),

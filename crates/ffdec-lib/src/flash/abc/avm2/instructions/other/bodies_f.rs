@@ -143,7 +143,7 @@ pub mod set_global_slot_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             1
         }

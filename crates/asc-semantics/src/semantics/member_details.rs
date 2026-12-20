@@ -4,7 +4,7 @@
 use super::inherit_provider::sig_param_types;
 use super::util::accessor_name;
 use crate::typed::{MemberDetail, NamespaceView, NsKind};
-use asc_parser::ast::{Attrs, Stmt, StmtKind};
+use ash_asc_parser::ast::{Attrs, Stmt, StmtKind};
 use std::collections::HashMap;
 
 /// Normalize a legacy `user:{package}:{name}` view to its defining
@@ -41,7 +41,7 @@ pub(crate) fn normalize_ns_with(
 /// `internal` and the no-attribute default by the package-internal
 /// namespace, and `public` by the empty public namespace.
 pub(crate) fn member_namespace_view(
-    attrs: &asc_parser::ast::Attrs,
+    attrs: &ash_asc_parser::ast::Attrs,
     package: &str,
     colon_qname: &str,
 ) -> NamespaceView {
@@ -51,14 +51,14 @@ pub(crate) fn member_namespace_view(
             uri: format!("user:{package}:{}", user.as_str()),
         };
     }
-    if attrs.has_modifier(asc_parser::ast::Modifiers::PRIVATE) {
+    if attrs.has_modifier(ash_asc_parser::ast::Modifiers::PRIVATE) {
         NamespaceView {
             kind: NsKind::Private,
             uri: colon_qname.to_string(),
         }
-    } else if attrs.has_modifier(asc_parser::ast::Modifiers::PROTECTED) {
+    } else if attrs.has_modifier(ash_asc_parser::ast::Modifiers::PROTECTED) {
         NamespaceView::protected(colon_qname)
-    } else if attrs.has_modifier(asc_parser::ast::Modifiers::PUBLIC) {
+    } else if attrs.has_modifier(ash_asc_parser::ast::Modifiers::PUBLIC) {
         NamespaceView::public()
     } else {
         NamespaceView::internal(package)
@@ -79,7 +79,7 @@ pub(crate) fn member_details_of(
         StmtKind::Var(v) => {
             let raw = member_namespace_view(&v.attrs, package, colon_qname);
             let ns = normalize_ns_with(&raw, Some(uris), uris);
-            let is_static = v.attrs.has_modifier(asc_parser::ast::Modifiers::STATIC);
+            let is_static = v.attrs.has_modifier(ash_asc_parser::ast::Modifiers::STATIC);
             v.bindings
                 .iter()
                 .map(|b| MemberDetail {
@@ -93,10 +93,10 @@ pub(crate) fn member_details_of(
                     is_final: false,
                     is_data: true,
                     param_types: Vec::new(),
-                    value_type: b.ty.as_ref().map(asc_parser::ast::TypeRef::qualified),
+                    value_type: b.ty.as_ref().map(ash_asc_parser::ast::TypeRef::qualified),
                     init_null: v.is_const
                         && b.init.as_ref().is_some_and(|init| {
-                            matches!(init.kind, asc_parser::ast::ExprKind::Null)
+                            matches!(init.kind, ash_asc_parser::ast::ExprKind::Null)
                         }),
                     attr_words: attr_words_of(&v.attrs),
                     is_class: false,
@@ -111,16 +111,16 @@ pub(crate) fn member_details_of(
                 has_get: !f.is_setter,
                 has_set: f.is_setter,
                 has_method: !f.is_getter && !f.is_setter,
-                is_static: f.attrs.has_modifier(asc_parser::ast::Modifiers::STATIC),
+                is_static: f.attrs.has_modifier(ash_asc_parser::ast::Modifiers::STATIC),
                 is_const: false,
-                is_final: f.attrs.has_modifier(asc_parser::ast::Modifiers::FINAL),
+                is_final: f.attrs.has_modifier(ash_asc_parser::ast::Modifiers::FINAL),
                 is_data: false,
                 param_types: sig_param_types(&f.sig.params),
                 value_type: f
                     .sig
                     .return_type
                     .as_ref()
-                    .map(asc_parser::ast::TypeRef::qualified),
+                    .map(ash_asc_parser::ast::TypeRef::qualified),
                 init_null: false,
                 attr_words: attr_words_of(&f.attrs),
                 is_class: false,
@@ -170,9 +170,9 @@ fn class_like_detail(
         has_get: false,
         has_set: false,
         has_method: false,
-        is_static: attrs.has_modifier(asc_parser::ast::Modifiers::STATIC),
+        is_static: attrs.has_modifier(ash_asc_parser::ast::Modifiers::STATIC),
         is_const: false,
-        is_final: attrs.has_modifier(asc_parser::ast::Modifiers::FINAL),
+        is_final: attrs.has_modifier(ash_asc_parser::ast::Modifiers::FINAL),
         is_data: false,
         param_types: Vec::new(),
         value_type: None,

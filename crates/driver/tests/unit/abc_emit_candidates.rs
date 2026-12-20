@@ -4,7 +4,7 @@
 
 use std::path::PathBuf;
 
-use flex_resolve::abc_emit::order_player_versions;
+use ash_resolve::abc_emit::order_player_versions;
 
 fn player(version: &str) -> PathBuf {
     PathBuf::from(format!("/sdk/libs/player/{version}/playerglobal.swc"))

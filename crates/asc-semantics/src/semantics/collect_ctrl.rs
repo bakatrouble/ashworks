@@ -6,7 +6,7 @@
 use super::collect_visit::CollectVisitor;
 use super::core::UseKind;
 use super::symbols::BindingKind;
-use asc_parser::ast::{Catch, Expr, ForInBinding, ForInit, Stmt};
+use ash_asc_parser::ast::{Catch, Expr, ForInBinding, ForInit, Stmt};
 
 impl CollectVisitor<'_> {
     /// `if` / `else`: condition plus both branches.

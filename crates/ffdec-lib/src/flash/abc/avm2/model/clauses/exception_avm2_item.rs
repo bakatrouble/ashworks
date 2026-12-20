@@ -3,7 +3,7 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.clauses.ExceptionAVM2Item`
 //! plus `ABCException.getVarName`/`getTypeName` from
 //! `flash/abc/types/ABCException` (FFDec `ABCException`
-//! maps to the in-tree `abc_core::structured::Exception`;
+//! maps to the in-tree `ash_abc_core::structured::Exception`;
 //! pool indices become `type_name`/`variable_name`).
 //! `toSource` has no Java counterpart here.
 
@@ -26,7 +26,7 @@ pub const DEFAULT_EXCEPTION_NAME: &str = "_loc_e_";
 /// default name instead of Java's NPE.
 #[must_use]
 pub fn exception_var_name(
-    exception: &abc_core::structured::Exception,
+    exception: &ash_abc_core::structured::Exception,
     local_data: &LocalData,
 ) -> String {
     if exception.variable_name == 0 {
@@ -49,7 +49,7 @@ pub fn exception_var_name(
 /// missing pool yields `*` instead of Java's NPE.
 #[must_use]
 pub fn exception_type_name(
-    exception: &abc_core::structured::Exception,
+    exception: &ash_abc_core::structured::Exception,
     local_data: &LocalData,
 ) -> String {
     if exception.type_name == 0 {
@@ -72,7 +72,7 @@ pub fn exception_type_name(
 pub struct ExceptionAvm2Item {
     avm2: Avm2ItemBase,
     /// Exception (Java `exception`).
-    pub exception: abc_core::structured::Exception,
+    pub exception: ash_abc_core::structured::Exception,
     /// Catch-all flag (Java `catchAll`).
     pub catch_all: bool,
 }
@@ -80,7 +80,7 @@ pub struct ExceptionAvm2Item {
 impl ExceptionAvm2Item {
     /// Constructs the item (Java constructor).
     #[must_use]
-    pub fn new(exception: abc_core::structured::Exception) -> Self {
+    pub fn new(exception: ash_abc_core::structured::Exception) -> Self {
         Self {
             avm2: Avm2ItemBase::new(None, None, NOPRECEDENCE),
             exception,

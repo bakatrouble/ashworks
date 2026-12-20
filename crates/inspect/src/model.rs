@@ -179,7 +179,7 @@ pub fn parse_bytes(input: &[u8]) -> Result<ParsedSwf, Error> {
     };
     Ok(ParsedSwf {
         version: header.version,
-        compression: flex_swf::roundtrip::compression_name(header.compression),
+        compression: ash_swf::roundtrip::compression_name(header.compression),
         file_length: input.len(),
         uncompressed_length,
         tag_stream_length: buf.data.len(),

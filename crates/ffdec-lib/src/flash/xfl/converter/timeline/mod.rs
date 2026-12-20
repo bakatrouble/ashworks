@@ -21,7 +21,7 @@
 //! extraction) are deferred: morphs convert
 //! as inline poses at their ratio.
 
-use flex_xfl::{ElementKind, InstanceColor, Matrix2d, RawAttrs, TimelineElement};
+use ash_xfl::{ElementKind, InstanceColor, Matrix2d, RawAttrs, TimelineElement};
 
 use crate::flash::tags::resolved_tag::ResolvedTag;
 use crate::flash::types::color_transform::ColorTransform;
@@ -146,7 +146,7 @@ pub fn symbol_instance_element(
     color: Option<InstanceColor>,
     cache_as_bitmap: bool,
     blend_mode: i32,
-    filters: Vec<flex_xfl::FilterEntry>,
+    filters: Vec<ash_xfl::FilterEntry>,
     is_visible: bool,
     small: bool,
     clip_actions: Option<&crate::flash::types::clip_actions::ClipActions>,
@@ -356,11 +356,11 @@ pub fn morph_elements_pub(
 }
 
 #[must_use]
-pub fn shape_element_pub(interior: flex_xfl::ShapeInterior) -> TimelineElement {
+pub fn shape_element_pub(interior: ash_xfl::ShapeInterior) -> TimelineElement {
     shape_element(interior)
 }
 
-fn shape_element(interior: flex_xfl::ShapeInterior) -> TimelineElement {
+fn shape_element(interior: ash_xfl::ShapeInterior) -> TimelineElement {
     TimelineElement {
         kind: ElementKind::Shape,
         library_item_ref: None,

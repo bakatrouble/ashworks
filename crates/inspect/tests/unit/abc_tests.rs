@@ -1,7 +1,7 @@
 //! ABC summary walking: header, pool census, method names, body
 //! byte ranges and keys, malformed payloads.
 
-use swf_inspect::abc_summary::parse_abc;
+use ash_inspect::abc_summary::parse_abc;
 
 use crate::fixture::{BODY0_CODE, rich_abc};
 

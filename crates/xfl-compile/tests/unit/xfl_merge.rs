@@ -6,9 +6,9 @@ use super::xfl::{
     timeline_with,
 };
 use super::xfl_span::placements_of;
-use flex_xfl::Matrix2d;
+use ash_xfl::Matrix2d;
 
-pub(super) fn plain_rect(hex: &str) -> flex_xfl::ShapeInterior {
+pub(super) fn plain_rect(hex: &str) -> ash_xfl::ShapeInterior {
     let mut interior = rect_interior();
     interior.matrix = None;
     interior.strokes.clear();
@@ -17,7 +17,7 @@ pub(super) fn plain_rect(hex: &str) -> flex_xfl::ShapeInterior {
     interior
 }
 
-pub(super) fn defined_shapes(lowerer: &flex_xfl_compile::Lowerer<'_>) -> Vec<swf::Shape> {
+pub(super) fn defined_shapes(lowerer: &ash_xfl_compile::Lowerer<'_>) -> Vec<swf::Shape> {
     lowerer
         .defs()
         .iter()
@@ -46,7 +46,7 @@ fn two_shapes_one_frame_merge_at_last_depth() {
         "MergeLike",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(
                 vec![
                     shape_element(plain_rect("#000000")),
@@ -58,7 +58,7 @@ fn two_shapes_one_frame_merge_at_last_depth() {
         )]),
     );
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     let id = lowerer.symbol_sprite(&symbols[0]).expect("sprite");
     assert_eq!(placements_of(&lowerer, id), [(2, 0, false)]);
     let shapes = defined_shapes(&lowerer);
@@ -93,7 +93,7 @@ fn merged_records_follow_bottom_up_layer_order() {
     // bottom shape's records/styles lead the merged shape.
     let top = layer_with(
         "Top",
-        flex_xfl::LayerType::Normal,
+        ash_xfl::LayerType::Normal,
         vec![frame_with(
             vec![shape_element(plain_rect("#00FF00"))],
             0,
@@ -102,7 +102,7 @@ fn merged_records_follow_bottom_up_layer_order() {
     );
     let bottom = layer_with(
         "Bottom",
-        flex_xfl::LayerType::Normal,
+        ash_xfl::LayerType::Normal,
         vec![frame_with(
             vec![shape_element(plain_rect("#000000"))],
             0,
@@ -111,7 +111,7 @@ fn merged_records_follow_bottom_up_layer_order() {
     );
     let symbol = symbol_with("Layered", timeline_with(vec![top, bottom]));
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     let id = lowerer.symbol_sprite(&symbols[0]).expect("sprite");
     assert_eq!(placements_of(&lowerer, id), [(2, 0, false)]);
     let shapes = defined_shapes(&lowerer);
@@ -124,13 +124,13 @@ fn filtered_shape_blocks_merge() {
     // A shape carrying filters keeps its own placement (PO3);
     // merging never drops a filter list onto the shared char.
     let mut filtered = shape_element(plain_rect("#000000"));
-    filtered.filters = vec![flex_xfl::FilterEntry {
-        kind: flex_xfl::FilterKind::DropShadow(flex_xfl::DropShadowData {
+    filtered.filters = vec![ash_xfl::FilterEntry {
+        kind: ash_xfl::FilterKind::DropShadow(ash_xfl::DropShadowData {
             blur_x: Some(3.0),
             blur_y: Some(3.0),
             strength: Some(1.15),
             quality: Some(3.0),
-            ..flex_xfl::DropShadowData::default()
+            ..ash_xfl::DropShadowData::default()
         }),
         raw_attrs: std::collections::BTreeMap::new(),
     }];
@@ -138,7 +138,7 @@ fn filtered_shape_blocks_merge() {
         "Filtered",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(
                 vec![filtered, shape_element(plain_rect("#00FF00"))],
                 0,
@@ -147,14 +147,14 @@ fn filtered_shape_blocks_merge() {
         )]),
     );
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     let id = lowerer.symbol_sprite(&symbols[0]).expect("sprite");
     assert_eq!(placements_of(&lowerer, id), [(1, 0, true), (2, 0, false)]);
     assert_eq!(defined_shapes(&lowerer).len(), 2);
 }
 
 fn sprite_places(
-    lowerer: &flex_xfl_compile::Lowerer<'_>,
+    lowerer: &ash_xfl_compile::Lowerer<'_>,
     sprite_id: u16,
 ) -> Vec<(u16, u8, Option<swf::BlendMode>)> {
     let sprite = lowerer
@@ -189,7 +189,7 @@ fn blended_shape_places_po3_and_blocks_merge() {
         "Blended",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(
                 vec![blended, shape_element(plain_rect("#00FF00"))],
                 0,
@@ -198,7 +198,7 @@ fn blended_shape_places_po3_and_blocks_merge() {
         )]),
     );
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     let id = lowerer.symbol_sprite(&symbols[0]).expect("sprite");
     assert_eq!(
         sprite_places(&lowerer, id),
@@ -217,12 +217,12 @@ fn single_blended_shape_places_po3() {
         "SoloBlend",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(vec![blended], 0, None)],
         )]),
     );
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     let id = lowerer.symbol_sprite(&symbols[0]).expect("sprite");
     assert_eq!(
         sprite_places(&lowerer, id),
@@ -238,19 +238,19 @@ fn breath_boundary_segments_at_new_threshold() {
     let mut interior = rect_interior();
     interior.matrix = None;
     interior.edges[0].segments = vec![
-        flex_xfl::EdgeSegment::MoveTo(-58.0, 47.0),
-        flex_xfl::EdgeSegment::CurveTo(-49.2, 43.1, -33.0, 46.0),
+        ash_xfl::EdgeSegment::MoveTo(-58.0, 47.0),
+        ash_xfl::EdgeSegment::CurveTo(-49.2, 43.1, -33.0, 46.0),
     ];
-    let shape = flex_xfl_compile::lower_shape(&interior).expect("lowered");
+    let shape = ash_xfl_compile::lower_shape(&interior).expect("lowered");
     assert!(matches!(
         shape.shape[1],
         swf::ShapeRecord::StraightEdge { .. }
     ));
     interior.edges[0].segments = vec![
-        flex_xfl::EdgeSegment::MoveTo(12.0, -24.0),
-        flex_xfl::EdgeSegment::CurveTo(5.0, -9.0, -3.0, -5.0),
+        ash_xfl::EdgeSegment::MoveTo(12.0, -24.0),
+        ash_xfl::EdgeSegment::CurveTo(5.0, -9.0, -3.0, -5.0),
     ];
-    let shape = flex_xfl_compile::lower_shape(&interior).expect("lowered");
+    let shape = ash_xfl_compile::lower_shape(&interior).expect("lowered");
     assert!(matches!(
         shape.shape[1],
         swf::ShapeRecord::CurvedEdge { .. }
@@ -258,7 +258,7 @@ fn breath_boundary_segments_at_new_threshold() {
 }
 
 fn clip_placements(
-    lowerer: &flex_xfl_compile::Lowerer<'_>,
+    lowerer: &ash_xfl_compile::Lowerer<'_>,
     sprite_id: u16,
 ) -> Vec<(u16, Option<u16>)> {
     let sprite = lowerer
@@ -279,10 +279,10 @@ fn clip_placements(
         .collect()
 }
 
-fn masked_layer(name: &str, parent: i32, element: flex_xfl::TimelineElement) -> flex_xfl::Layer {
+fn masked_layer(name: &str, parent: i32, element: ash_xfl::TimelineElement) -> ash_xfl::Layer {
     let mut layer = layer_with(
         name,
-        flex_xfl::LayerType::Normal,
+        ash_xfl::LayerType::Normal,
         vec![frame_with(vec![element], 0, None)],
     );
     layer.parent_layer_index = Some(parent);
@@ -297,7 +297,7 @@ fn mask_depths_and_clip_match_paired_pattern() {
         "Inner",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(
                 vec![shape_element(plain_rect("#FF0000"))],
                 0,
@@ -307,7 +307,7 @@ fn mask_depths_and_clip_match_paired_pattern() {
     );
     let outline = layer_with(
         "Outline",
-        flex_xfl::LayerType::Normal,
+        ash_xfl::LayerType::Normal,
         vec![frame_with(
             vec![shape_element(plain_rect("#000000"))],
             0,
@@ -316,7 +316,7 @@ fn mask_depths_and_clip_match_paired_pattern() {
     );
     let mask = layer_with(
         "Mask",
-        flex_xfl::LayerType::Mask,
+        ash_xfl::LayerType::Mask,
         vec![frame_with(
             vec![shape_element(plain_rect("#00FF00"))],
             0,
@@ -326,7 +326,7 @@ fn mask_depths_and_clip_match_paired_pattern() {
     let fill = masked_layer("Fill", 1, instance_element("Inner", Matrix2d::default()));
     let outer = symbol_with("Outer", timeline_with(vec![outline, mask, fill]));
     let symbols = vec![inner, outer];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     let id = lowerer.symbol_sprite(&symbols[1]).expect("sprite");
     assert_eq!(
         clip_placements(&lowerer, id),
@@ -344,7 +344,7 @@ fn two_masked_layers_stride_two_depths() {
         "Inner",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(
                 vec![shape_element(plain_rect("#FF0000"))],
                 0,
@@ -354,7 +354,7 @@ fn two_masked_layers_stride_two_depths() {
     );
     let outline = layer_with(
         "Outline",
-        flex_xfl::LayerType::Normal,
+        ash_xfl::LayerType::Normal,
         vec![frame_with(
             vec![shape_element(plain_rect("#000000"))],
             0,
@@ -363,7 +363,7 @@ fn two_masked_layers_stride_two_depths() {
     );
     let mask = layer_with(
         "Mask",
-        flex_xfl::LayerType::Mask,
+        ash_xfl::LayerType::Mask,
         vec![frame_with(
             vec![shape_element(plain_rect("#00FF00"))],
             0,
@@ -374,7 +374,7 @@ fn two_masked_layers_stride_two_depths() {
     let skin = masked_layer("Skin", 1, instance_element("Inner", Matrix2d::default()));
     let outer = symbol_with("Outer", timeline_with(vec![outline, mask, tan, skin]));
     let symbols = vec![inner, outer];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     let id = lowerer.symbol_sprite(&symbols[1]).expect("sprite");
     assert_eq!(
         clip_placements(&lowerer, id),

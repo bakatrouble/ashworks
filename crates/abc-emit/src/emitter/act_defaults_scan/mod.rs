@@ -1,8 +1,8 @@
 //! Entry-default name scans: `try`-touched and filter-touched vars.
 
-use asc_parser::Symbol;
-use asc_parser::ast as A;
-use asc_parser::visit::Visit;
+use ash_asc_parser::Symbol;
+use ash_asc_parser::ast as A;
+use ash_asc_parser::visit::Visit;
 use std::collections::HashSet;
 
 mod filter;

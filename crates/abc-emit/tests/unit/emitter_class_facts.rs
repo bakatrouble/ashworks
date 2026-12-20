@@ -5,9 +5,9 @@
 //! classes, typed receivers, user-namespace members, nested
 //! classes and accessors.
 
-use abc_emit::Emitter;
-use asc_parser::parser::parse;
-use asc_semantics::semantics::Resolver;
+use ash_abc_emit::Emitter;
+use ash_asc_parser::parser::parse;
+use ash_asc_semantics::semantics::Resolver;
 
 fn emit(src: &str, facts: bool) -> Vec<u8> {
     let program = parse(src).expect("fixture parses");
@@ -220,7 +220,8 @@ fn census_from_facts_rows_match_expected() {
     let program = parse(src).expect("fixture parses");
     let mut resolver = Resolver::new();
     resolver.add_source("test.as", &program);
-    let rows = abc_emit::emitter::class_census_from_facts(&resolver.lowering(None, None).classes);
+    let rows =
+        ash_abc_emit::emitter::class_census_from_facts(&resolver.lowering(None, None).classes);
     let members = |names: &[&str]| {
         names
             .iter()
@@ -230,7 +231,7 @@ fn census_from_facts_rows_match_expected() {
     assert_eq!(
         rows,
         [
-            abc_emit::emitter::ClassCensus {
+            ash_abc_emit::emitter::ClassCensus {
                 dotted: "p.W".to_string(),
                 dynamic: true,
                 base: Some("Base".to_string()),
@@ -238,7 +239,7 @@ fn census_from_facts_rows_match_expected() {
                 interface: false,
                 iface_bases: Vec::new(),
             },
-            abc_emit::emitter::ClassCensus {
+            ash_abc_emit::emitter::ClassCensus {
                 dotted: "p.I".to_string(),
                 dynamic: false,
                 base: None,
@@ -246,7 +247,7 @@ fn census_from_facts_rows_match_expected() {
                 interface: true,
                 iface_bases: vec!["J".to_string()],
             },
-            abc_emit::emitter::ClassCensus {
+            ash_abc_emit::emitter::ClassCensus {
                 dotted: "Def".to_string(),
                 dynamic: false,
                 base: None,

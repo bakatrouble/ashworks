@@ -1,10 +1,10 @@
 //! Untrusted-input limits: a header declaring an absurd uncompressed
 //! length must be rejected before any inflate allocation.
 
-use flex_swf::limits::{
+use ash_swf::limits::{
     MAX_FILE_LENGTH, check_abc_counts, decompress_swf_checked, read_abc_checked,
 };
-use flex_swf::roundtrip::{RoundTripOptions, roundtrip_bytes};
+use ash_swf::roundtrip::{RoundTripOptions, roundtrip_bytes};
 
 fn header(signature: [u8; 3], file_length: u32) -> Vec<u8> {
     let mut bytes = signature.to_vec();
@@ -32,7 +32,7 @@ fn declared_length_just_over_cap_rejected() {
 
 #[test]
 fn valid_small_swf_still_roundtrips() {
-    use flex_swf::roundtrip::{encode, test_header};
+    use ash_swf::roundtrip::{encode, test_header};
     use swf::Tag;
     let header = test_header(swf::Compression::Zlib);
     let bytes = encode(&header, &[Tag::ShowFrame]).expect("encode");

@@ -4,8 +4,8 @@
 //! exits successfully; the exit-code contract is the functional part
 //! locked here.
 
-use flex_compiler::compc::args::CompcArgs;
-use flex_compiler::compc::output;
+use ash_compiler::compc::args::CompcArgs;
+use ash_compiler::compc::output;
 
 fn parse(raw: &[&str]) -> CompcArgs {
     let owned: Vec<String> = raw.iter().map(|s| (*s).to_string()).collect();
@@ -67,7 +67,7 @@ fn bad_output_run_exits_successfully() {
     .expect("scratch source");
     let mut stdout = String::new();
     let mut stderr = String::new();
-    let code = flex_compiler::compc::run(
+    let code = ash_compiler::compc::run(
         &[
             "-output=/nonexistent/compc-out-dir/out.swc".to_string(),
             "-include-classes=com.acme.Foo".to_string(),

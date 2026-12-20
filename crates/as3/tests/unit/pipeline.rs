@@ -2,8 +2,8 @@
 
 use crate::fixtures::skin_part;
 use crate::helpers::{new_extensions, types_of};
-use flex_as3::ast::{Program, render};
-use flex_as3::passes::{ClassInfo, Extension, Phase, Slot, canonical_order, run_phase};
+use ash_as3::ast::{Program, render};
+use ash_as3::passes::{ClassInfo, Extension, Phase, Slot, canonical_order, run_phase};
 use std::collections::HashMap;
 
 #[test]
@@ -21,7 +21,7 @@ fn pipeline_runs_in_canonical_order() {
             &mut self,
             _p: &mut Program,
             _t: &HashMap<String, ClassInfo>,
-        ) -> Vec<flex_as3::passes::Diag> {
+        ) -> Vec<ash_as3::passes::Diag> {
             self.log
                 .lock()
                 .expect("test log lock")
@@ -57,14 +57,14 @@ fn pipe_state_is_send_sync() {
     // pipeline hands across workers: no extension may
     // grow an `Rc`/`RefCell` field without failing here.
     fn assert_send_sync<T: Send + Sync>() {}
-    assert_send_sync::<flex_as3::PipeState>();
+    assert_send_sync::<ash_as3::PipeState>();
 }
 
 #[test]
 fn real_extensions_cover_every_slot_once() {
     let exts = new_extensions();
     let mut slots: Vec<Slot> = exts.iter().map(|e| e.slot()).collect();
-    slots.sort_by_key(flex_as3::passes::Slot::order);
+    slots.sort_by_key(ash_as3::passes::Slot::order);
     assert_eq!(slots, canonical_order());
     for slot in &slots {
         assert!(!slot.java_extension().is_empty());

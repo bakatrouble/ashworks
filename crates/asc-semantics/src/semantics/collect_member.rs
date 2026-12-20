@@ -4,7 +4,7 @@
 use super::core::Resolver;
 use super::symbols::{BindingKind, ScopeId};
 use super::util::accessor_name;
-use asc_parser::ast::{Stmt, StmtKind};
+use ash_asc_parser::ast::{Stmt, StmtKind};
 
 impl Resolver {
     pub(crate) fn bind_class_member(&mut self, file: usize, class_scope: ScopeId, m: &Stmt) {

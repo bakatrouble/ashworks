@@ -3,7 +3,7 @@
 //! the `spark.components.*` / `mx.controls.*` catch-alls would
 //! mis-resolve these locals to nonexistent classes.
 
-use flex_mxml::{Tag, resolve_tag_class};
+use ash_mxml::{Tag, resolve_tag_class};
 
 const SPARK: &str = "library://ns.adobe.com/flex/spark";
 const MX: &str = "library://ns.adobe.com/flex/mx";

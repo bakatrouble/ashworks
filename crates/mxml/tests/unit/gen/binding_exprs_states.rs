@@ -24,8 +24,8 @@
     reason = "integration test: fail loudly on bugs"
 )]
 
-use flex_mxml::r#gen::{ComponentInfo, ComponentModel};
-use flex_mxml::{GenOptions, generate, parse};
+use ash_mxml::r#gen::{ComponentInfo, ComponentModel};
+use ash_mxml::{GenOptions, generate, parse};
 
 /// `Panel` carries `[DefaultProperty("mxmlContentFactory")]`
 /// (`SkinnableContainer.as:231`); the harvested SWC view supplies

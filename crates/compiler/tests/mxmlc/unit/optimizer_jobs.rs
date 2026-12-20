@@ -7,7 +7,7 @@
 
 use std::collections::HashSet;
 
-use flex_compiler::mxmlc::movie::link::link_movie_reported;
+use ash_compiler::mxmlc::movie::link::link_movie_reported;
 
 use super::optimizer_cli::{assert_all_verify, dead_code_abc, dead_inputs, doabcs};
 
@@ -17,15 +17,15 @@ use super::optimizer_cli::{assert_all_verify, dead_code_abc, dead_inputs, doabcs
 /// transformation exercised).
 #[test]
 fn link_optimizer_at_jobs8_transforms() {
-    let units = vec![flex_linker::LinkUnit::new(
+    let units = vec![ash_linker::LinkUnit::new(
         "OptDoc.as",
         &["OptDoc"],
         dead_code_abc(),
         true,
     )];
     let reachable: HashSet<String> = units.iter().map(|u| u.name.clone()).collect();
-    let bootstrap = flex_linker::FlexBootstrap::single_frame("OptDoc");
-    let config = Some(abc_core::OptimizeConfig::new(true));
+    let bootstrap = ash_linker::FlexBootstrap::single_frame("OptDoc");
+    let config = Some(ash_abc_core::OptimizeConfig::new(true));
     let mut parallel_inputs = dead_inputs(&units, &bootstrap, &reachable, config);
     parallel_inputs.jobs = 8;
     let (parallel, parallel_reports) = link_movie_reported(parallel_inputs).expect("link jobs=8");
@@ -48,17 +48,17 @@ fn link_optimizer_at_jobs8_transforms() {
 /// reports.
 #[test]
 fn link_optimizer_pool_cleanup_at_jobs8_removes_entries() {
-    let units = vec![flex_linker::LinkUnit::new(
+    let units = vec![ash_linker::LinkUnit::new(
         "OptDoc.as",
         &["OptDoc"],
         dead_code_abc(),
         true,
     )];
     let reachable: HashSet<String> = units.iter().map(|u| u.name.clone()).collect();
-    let bootstrap = flex_linker::FlexBootstrap::single_frame("OptDoc");
-    let sel = abc_core::PassSelection::only(abc_core::OptimizePass::DeadCode)
-        .with(abc_core::OptimizePass::PoolCleanup);
-    let config = Some(abc_core::OptimizeConfig::with_passes(sel));
+    let bootstrap = ash_linker::FlexBootstrap::single_frame("OptDoc");
+    let sel = ash_abc_core::PassSelection::only(ash_abc_core::OptimizePass::DeadCode)
+        .with(ash_abc_core::OptimizePass::PoolCleanup);
+    let config = Some(ash_abc_core::OptimizeConfig::with_passes(sel));
     let mut parallel_inputs = dead_inputs(&units, &bootstrap, &reachable, config);
     parallel_inputs.jobs = 8;
     let (parallel, parallel_reports) = link_movie_reported(parallel_inputs).expect("link jobs=8");
@@ -87,20 +87,20 @@ fn dead_unit_abc(name: &str) -> Vec<u8> {
          }}\n\
          }}\n"
     );
-    let prog = asc_parser::parser::parse(&src).expect("fixture must parse");
-    let mut em = abc_emit::Emitter::new();
+    let prog = ash_asc_parser::parser::parse(&src).expect("fixture must parse");
+    let mut em = ash_abc_emit::Emitter::new();
     em.set_omit_trace(false);
     em.emit_program(&prog).expect("fixture must emit");
     em.finish()
 }
 
 fn unmerged_inputs<'a>(
-    units: &'a [flex_linker::LinkUnit],
-    bootstrap: &'a flex_linker::FlexBootstrap,
+    units: &'a [ash_linker::LinkUnit],
+    bootstrap: &'a ash_linker::FlexBootstrap,
     reachable: &'a HashSet<String>,
-    config: Option<abc_core::OptimizeConfig>,
+    config: Option<ash_abc_core::OptimizeConfig>,
     jobs: usize,
-) -> flex_compiler::mxmlc::movie::link::MovieLinkInputs<'a> {
+) -> ash_compiler::mxmlc::movie::link::MovieLinkInputs<'a> {
     let mut inputs = dead_inputs(units, bootstrap, reachable, config);
     inputs.debug = true;
     inputs.jobs = jobs;
@@ -112,9 +112,9 @@ fn unmerged_inputs<'a>(
 /// task) at jobs=8; payloads and reports pinned absolutely.
 #[test]
 fn link_optimizer_unmerged_at_jobs8() {
-    let units: Vec<flex_linker::LinkUnit> = (0..4)
+    let units: Vec<ash_linker::LinkUnit> = (0..4)
         .map(|i| {
-            flex_linker::LinkUnit::new(
+            ash_linker::LinkUnit::new(
                 &format!("U{i}.as"),
                 &[&format!("Dead{i}")],
                 dead_unit_abc(&format!("Dead{i}")),
@@ -123,13 +123,13 @@ fn link_optimizer_unmerged_at_jobs8() {
         })
         .collect();
     let reachable: HashSet<String> = units.iter().map(|u| u.name.clone()).collect();
-    let bootstrap = flex_linker::FlexBootstrap::single_frame("Dead0");
+    let bootstrap = ash_linker::FlexBootstrap::single_frame("Dead0");
     for (label, config) in [
-        ("ALL", Some(abc_core::OptimizeConfig::new(true))),
+        ("ALL", Some(ash_abc_core::OptimizeConfig::new(true))),
         (
             "ALL+pool",
-            Some(abc_core::OptimizeConfig::with_passes(
-                abc_core::PassSelection::ALL.with(abc_core::OptimizePass::PoolCleanup),
+            Some(ash_abc_core::OptimizeConfig::with_passes(
+                ash_abc_core::PassSelection::ALL.with(ash_abc_core::OptimizePass::PoolCleanup),
             )),
         ),
     ] {
@@ -161,13 +161,13 @@ fn link_optimizer_unmerged_at_jobs8() {
 #[test]
 fn link_optimizer_unmerged_garbage_unit_keeps_bytes_at_jobs8() {
     let units = vec![
-        flex_linker::LinkUnit::new("U0.as", &["Dead0"], dead_unit_abc("Dead0"), true),
-        flex_linker::LinkUnit::new("U1.as", &["Garbage"], vec![1, 2, 3, 4], false),
-        flex_linker::LinkUnit::new("U2.as", &["Dead2"], dead_unit_abc("Dead2"), false),
+        ash_linker::LinkUnit::new("U0.as", &["Dead0"], dead_unit_abc("Dead0"), true),
+        ash_linker::LinkUnit::new("U1.as", &["Garbage"], vec![1, 2, 3, 4], false),
+        ash_linker::LinkUnit::new("U2.as", &["Dead2"], dead_unit_abc("Dead2"), false),
     ];
     let reachable: HashSet<String> = units.iter().map(|u| u.name.clone()).collect();
-    let bootstrap = flex_linker::FlexBootstrap::single_frame("Dead0");
-    let config = Some(abc_core::OptimizeConfig::new(true));
+    let bootstrap = ash_linker::FlexBootstrap::single_frame("Dead0");
+    let config = Some(ash_abc_core::OptimizeConfig::new(true));
     let (parallel, parallel_reports) =
         link_movie_reported(unmerged_inputs(&units, &bootstrap, &reachable, config, 8))
             .expect("link jobs=8");

@@ -4,7 +4,7 @@
 use super::tokens::ident_text;
 use crate::ast::{NamePart, TypeRef};
 use crate::lexer::Token;
-use flex_ids::Symbol;
+use ash_ids::Symbol;
 
 /// One segment after the first name: `.name`, `.<args>`, `::name`.
 /// Indices are token positions for cast-outcome diagnostics.

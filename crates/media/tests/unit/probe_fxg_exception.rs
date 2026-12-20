@@ -18,7 +18,7 @@
 //! same 1-based locator fields. The eight-constructor API, cause
 //! chain, locale overload, and `-1` defaults have no Rust equivalent.
 
-use flex_media::fxg::validate_fxg;
+use ash_media::fxg::validate_fxg;
 
 const NS: &str = "http://ns.adobe.com/fxg/2008";
 

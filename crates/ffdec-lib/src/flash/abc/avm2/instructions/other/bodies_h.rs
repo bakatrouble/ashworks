@@ -93,7 +93,7 @@ pub mod set_super_ins {
         fn stack_pop_count(
             &self,
             ins: &Avm2Instruction,
-            abc: Option<&abc_core::structured::Abc>,
+            abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             let multiname_index = ins.operands.first().copied().unwrap_or(0);
             2 + multiname_stack_extra(abc, multiname_index)
@@ -156,7 +156,7 @@ pub mod throw_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc_core::structured::Abc>,
+            _abc: Option<&ash_abc_core::structured::Abc>,
         ) -> i32 {
             1
         }

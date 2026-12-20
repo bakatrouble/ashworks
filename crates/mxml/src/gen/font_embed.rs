@@ -28,7 +28,7 @@ fn embed_params_hash(entries: &[(String, String)]) -> u32 {
         .iter()
         .map(|(k, v)| (k.as_str(), v.as_str()))
         .collect();
-    flex_css::name_hash::attrs_hash(&key_refs)
+    ash_css::name_hash::attrs_hash(&key_refs)
 }
 
 /// Absolute resolved source path for a `url(…)` source: the authored

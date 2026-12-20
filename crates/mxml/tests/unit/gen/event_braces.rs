@@ -6,7 +6,7 @@
 
 use std::sync::Arc;
 
-use flex_mxml::{GenOptions, generate, parse};
+use ash_mxml::{GenOptions, generate, parse};
 
 use super::label_model::LabelModel;
 

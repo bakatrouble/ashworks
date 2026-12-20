@@ -1,4 +1,4 @@
-//! In-process `ffdec_cli::run` tests over synthetic
+//! In-process `ash_decompiler::run` tests over synthetic
 //! SWFs: check statuses + JSON shape + exit codes,
 //! XFL decompile round-trip through the flex-xfl
 //! reader, AS3 export files, missing-file exit 2, and
@@ -22,7 +22,7 @@ fn run(args: &[&str]) -> (ExitCode, String, String) {
     let owned: Vec<String> = args.iter().map(|s| (*s).to_string()).collect();
     let mut stdout = String::new();
     let mut stderr = String::new();
-    let code = ffdec_cli::run(&owned, &mut stdout, &mut stderr);
+    let code = ash_decompiler::run(&owned, &mut stdout, &mut stderr);
     (code, stdout, stderr)
 }
 
@@ -305,7 +305,7 @@ fn decompile_produces_parseable_xfl() {
     assert!(stdout.contains("timelines:"), "{stdout:?}");
     assert!(stdout.contains("symbols:"), "{stdout:?}");
 
-    let package = flex_xfl::XflPackage::open(&out).expect("flex-xfl opens the package");
+    let package = ash_xfl::XflPackage::open(&out).expect("flex-xfl opens the package");
     let document = package
         .parse_document()
         .expect("flex-xfl parses DOMDocument");

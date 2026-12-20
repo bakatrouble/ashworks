@@ -222,7 +222,7 @@ fn source_generator_local_data_defaults_and_full_class() {
     data.current_class_base_name = Some("Foo".to_string());
     assert_eq!(data.get_full_class(), "com.example.Foo");
 
-    let body = abc_core::structured::MethodBody {
+    let body = ash_abc_core::structured::MethodBody {
         method: 0,
         max_stack: 0,
         max_locals: 0,

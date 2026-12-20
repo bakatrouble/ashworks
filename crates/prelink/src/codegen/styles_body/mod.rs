@@ -21,9 +21,9 @@ use std::collections::{HashMap, HashSet};
 
 use super::genco_render::{Tokens, quoted, render};
 
-use flex_css::r#gen::{CodegenOptions, emit_style_def_class};
-use flex_css::model::{CssValue, Declaration, Rule, StyleSheet};
-use flex_css::selector::SelectorAst;
+use ash_css::r#gen::{CodegenOptions, emit_style_def_class};
+use ash_css::model::{CssValue, Declaration, Rule, StyleSheet};
+use ash_css::selector::SelectorAst;
 
 /// Inputs to [`styles_body`].
 pub struct StyleBodyInput<'a> {
@@ -54,7 +54,7 @@ const GROUP_TYPE: u8 = 2;
 /// One generated asset class a `Embed(source="….swf", symbol=…)` value binds.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EmbedClass {
-    /// Generated class name (`flex_media::class_embed_css_name`).
+    /// Generated class name (`ash_media::class_embed_css_name`).
     pub name: String,
     /// Full AS3 source of the generated unit.
     pub code: String,
@@ -82,8 +82,8 @@ pub fn styles_body(input: &StyleBodyInput<'_>) -> StylesBody {
     let origins: Vec<String> = input.sheets.iter().map(|sheet| sheet.0.clone()).collect();
     for &sheet_index in &super::styles_order::sheet_parse_order(&origins) {
         let (origin, text, _entries, replays) = &input.sheets[sheet_index];
-        let mut sheet = flex_css::parse_stylesheet(text);
-        flex_css::r#gen::qualify_sheet(&mut sheet, &resolve);
+        let mut sheet = ash_css::parse_stylesheet(text);
+        ash_css::r#gen::qualify_sheet(&mut sheet, &resolve);
         // Java re-parses the sheet on every PreLink pass into the same
         // persistent StyleDef (`StylesContainer.loadDefaultStyles`):
         // properties overwrite in the map, effect styles append (see
@@ -294,7 +294,7 @@ fn embed_value(
             // the name derives from this `resolved`, with `original`
             // the truncated source (`AtEmbed.java:473-477,485`).
             let original_source = source.split('#').next().unwrap_or(&source);
-            let class = flex_media::class_embed_css_name(original_source, &symbol, &resolved);
+            let class = ash_media::class_embed_css_name(original_source, &symbol, &resolved);
             // SWC sheets attribute embeds to `<swc>$defaults.css`; theme
             // file sheets (origin already a `.css` path/entry) keep theirs.
             let file = if std::path::Path::new(origin)
@@ -344,7 +344,7 @@ fn embed_value(
 /// `EmbedClass.vm` header (license comment) is not reproduced; the
 /// class/metadata token sequence is.
 fn embed_class_source(class: &str, embed_pairs: &[(&str, &str)]) -> String {
-    use genco_as3::{
+    use genco_lang_as3::{
         ClassItem, ExpressionStatementItem, FunctionItem, ImportDirectiveItem, MetadataItem,
         PackageItem, SuperCallItem,
     };

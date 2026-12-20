@@ -13,7 +13,7 @@
 //! ```
 //! (`ja`: `-Duser.language=ja -Duser.country=JP` + `mxmlc_ja.jar`.)
 
-use flex_localization::{
+use ash_localization::{
     DE_BUNDLE_COUNT, DE_ENTRY_COUNT, JA_BUNDLE_COUNT, JA_ENTRY_COUNT, format_locale,
 };
 

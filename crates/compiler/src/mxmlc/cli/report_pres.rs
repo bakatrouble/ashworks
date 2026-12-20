@@ -11,17 +11,17 @@ const ISWF_CONTEXT: &str = "flashx.textLayout.compose:ISWFContext";
 pub(crate) fn promote_graph_pres(
     pres: &mut Vec<String>,
     driver_raw: &[String],
-    dep_kinds: &[flex_ids::DepKinds],
+    dep_kinds: &[ash_ids::DepKinds],
 ) {
     for (index, id) in driver_raw.iter().enumerate() {
         let kinds = dep_kinds
             .get(index)
             .copied()
-            .unwrap_or(flex_ids::DepKinds::NONE);
-        if !kinds.contains(flex_ids::DepKinds::INHERITANCE) {
+            .unwrap_or(ash_ids::DepKinds::NONE);
+        if !kinds.contains(ash_ids::DepKinds::INHERITANCE) {
             continue;
         }
-        let folded = flex_linker::fold_qname(id);
+        let folded = ash_linker::fold_qname(id);
         if !pres.contains(&folded) {
             pres.push(folded);
         }
@@ -42,6 +42,6 @@ pub(crate) fn finish_pres(defs: &[String], pres: Vec<String>) -> Vec<String> {
         pres.push(ISWF_CONTEXT.to_string());
     }
     pres.into_iter()
-        .filter(|id| flex_linker::is_link_id(id))
+        .filter(|id| ash_linker::is_link_id(id))
         .collect()
 }

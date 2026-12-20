@@ -3,7 +3,7 @@
 //! declared trait.
 
 use super::super::frame::Frame;
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 impl super::super::Emitter<'_> {
     /// Whether a member access on `base` resolves dynamically (scope-set

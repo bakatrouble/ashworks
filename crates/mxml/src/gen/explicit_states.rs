@@ -150,7 +150,7 @@ pub(crate) fn text_default_target(
 /// `AbstractBuilder.java:754-759,949-955`); no harvested or
 /// framework property keeps the legacy `.text` fallback.
 pub(crate) fn emit_text_assignment(
-    lines: &mut Vec<genco_as3::Tokens>,
+    lines: &mut Vec<genco_lang_as3::Tokens>,
     target: &str,
     class: &str,
     info: Option<&super::model::ComponentInfo>,
@@ -193,8 +193,8 @@ pub(crate) fn framework_default_property(class: &str) -> Option<&'static str> {
 
 /// `[States("a", "b")]` metadata emitted ahead of the `[Frame]` entries
 /// (`StatesGenerator` phase order).
-pub(crate) fn states_metadata(names: &[String]) -> genco_as3::Tokens {
-    let quoted_names: Vec<genco_as3::Tokens> = names
+pub(crate) fn states_metadata(names: &[String]) -> genco_lang_as3::Tokens {
+    let quoted_names: Vec<genco_lang_as3::Tokens> = names
         .iter()
         .map(|s| super::genco_render::quoted(s))
         .collect();
@@ -214,7 +214,7 @@ impl Codegen<'_> {
     )]
     pub(crate) fn emit_default_property_content(
         &mut self,
-        lines: &mut Vec<genco_as3::Tokens>,
+        lines: &mut Vec<genco_lang_as3::Tokens>,
         target: &str,
         class: &str,
         defaults: Vec<FlatChild<'_>>,
@@ -226,7 +226,7 @@ impl Codegen<'_> {
             .and_then(|i| i.default_property.as_deref())
             .or_else(|| framework_default_property(class))
             .unwrap_or("mxmlContent");
-        let mut items: Vec<genco_as3::Tokens> = Vec::new();
+        let mut items: Vec<genco_lang_as3::Tokens> = Vec::new();
         let mut texts: Vec<String> = Vec::new();
         let mut preceding: Vec<ContentSibling> = Vec::new();
         // Default content was declared (the synthetic `Array` model

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! DoABC2 rebuild + container passthrough behaviour: the borrowed
-//! raw-tag framing now lives in Apache `flex_swf::raw`; these tests
+//! raw-tag framing now lives in Apache `ash_swf::raw`; these tests
 //! pin that untouched payloads and short/long header forms survive
 //! a parse→assemble round trip, tag reading streams borrowed bytes,
 //! and `split_doabc2`/`join_doabc2` round-trip flags/name/ABC.
-use abc_transplant::doabc::{join_doabc2, split_doabc2};
-use flex_swf::raw::{HeaderForm, RawSwf, TagOut, TagReader, assemble};
-use flex_swf::roundtrip::test_header;
+use ash_swf::raw::{HeaderForm, RawSwf, TagOut, TagReader, assemble};
+use ash_swf::roundtrip::test_header;
+use ash_transplant_lib::doabc::{join_doabc2, split_doabc2};
 use swf::Compression;
 
 fn header() -> swf::Header {

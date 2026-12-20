@@ -1,10 +1,10 @@
 //! Adapter construction for one compile run: CLI/config flags mapped
 //! onto the flex-compiler-core sub-compiler adapters.
 
-use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
-use flex_driver::{FxgAdapter, I18nAdapter};
-use flex_prelink::codegen::PreLinkConfig;
-use flex_resolve::{NamespaceManifests, SourcePath};
+use ash_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use ash_driver::{FxgAdapter, I18nAdapter};
+use ash_prelink::codegen::PreLinkConfig;
+use ash_resolve::{NamespaceManifests, SourcePath};
 
 /// `true` when any external-library-path entry (CLI or layered config)
 /// names `airglobal.swc` — Java's `cfgExternalLibraryPath` rule

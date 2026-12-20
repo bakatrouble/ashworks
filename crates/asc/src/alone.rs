@@ -21,8 +21,8 @@
 
 use std::collections::{BTreeSet, HashSet};
 
-use asc_parser::ast::Program;
-use asc_parser::lexer::Span;
+use ash_asc_parser::ast::Program;
+use ash_asc_parser::lexer::Span;
 
 use crate::compile::{first_line, source_line};
 use crate::names;
@@ -55,7 +55,7 @@ pub struct Group<'a> {
 /// script-level import statements).
 #[must_use]
 pub fn import_names(program: &Program) -> HashSet<String> {
-    use asc_parser::ast::{PackageItem, StmtKind};
+    use ash_asc_parser::ast::{PackageItem, StmtKind};
     let mut out = HashSet::new();
     for stmt in &program.statements {
         if let StmtKind::Import(imp) = &stmt.kind {
@@ -288,7 +288,7 @@ pub fn type_rows_for(
     text: &str,
     defined: &BTreeSet<String>,
 ) -> (Vec<DiagRow>, Vec<DiagRow>) {
-    let make = |found: Vec<(String, asc_parser::lexer::Span)>| -> Vec<DiagRow> {
+    let make = |found: Vec<(String, ash_asc_parser::lexer::Span)>| -> Vec<DiagRow> {
         found
             .into_iter()
             .map(|(name, span)| {

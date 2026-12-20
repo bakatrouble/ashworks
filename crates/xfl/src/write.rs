@@ -7,7 +7,7 @@
 //! (unknown kinds round-trip by local name). Emission
 //! is genco-xml tokens (see `write_tokens`).
 
-use genco_xml::Tokens;
+use genco_lang_xml::Tokens;
 
 use crate::model::{
     ElementKind, Frame, InstanceColor, Layer, LayerType, Matrix2d, Timeline, TimelineElement,

@@ -6,7 +6,7 @@ use std::cell::RefCell;
 use std::collections::{HashSet, VecDeque};
 use std::rc::Rc;
 
-use abc_core::structured::Abc;
+use ash_abc_core::structured::Abc;
 
 use super::super::avm2_constant_pool::Avm2ConstantPool;
 use super::super::instructions::avm2_instruction::Avm2Instruction;

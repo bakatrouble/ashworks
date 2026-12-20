@@ -4,10 +4,10 @@
 //! Documented deviation: `getSwf()` is omitted
 //! (tags carry no SWF back-reference in the port
 //! yet — see `Tag` module doc). The decoded ABC
-//! uses the in-tree `abc_core::structured::Abc` like
+//! uses the in-tree `ash_abc_core::structured::Abc` like
 //! the rest of the port.
 
-use abc_core::structured::Abc;
+use ash_abc_core::structured::Abc;
 
 /// ABC-bearing tag (Java `ABCContainerTag`).
 pub trait AbcContainerTag {

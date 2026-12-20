@@ -89,7 +89,7 @@ pub fn maybe_run_convert(
     stderr: &mut dyn std::fmt::Write,
     custom_tokens: &[(String, String)],
 ) -> Option<ExitCode> {
-    let normalized = flex_config::normalize::normalize_java_flags(raw);
+    let normalized = ash_config::normalize::normalize_java_flags(raw);
     let present = normalized
         .iter()
         .take_while(|t| t.as_str() != "--")

@@ -4,8 +4,8 @@
 //! (the argv composition the project layer previously built
 //! as strings; precedence).
 
-use flex_compiler::compc::args::CompcArgs;
-use flex_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
+use ash_compiler::compc::args::CompcArgs;
+use ash_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
 
 fn replace<T: Clone>(slot: &mut Option<T>, upper: Option<&T>) {
     if let Some(value) = upper {

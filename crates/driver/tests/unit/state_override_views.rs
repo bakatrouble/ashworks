@@ -10,9 +10,9 @@
 //! (`ValueInitializer.java:513,533` UIComponent ancestry tests).
 //! Needs `FLEX_HOME` (skip precedent: `component_info`).
 
-use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
-use flex_driver::{Driver, NullBenchmark, SwcAdapter};
-use flex_resolve::{CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime};
+use ash_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use ash_driver::{Driver, NullBenchmark, SwcAdapter};
+use ash_resolve::{CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime};
 
 fn seeded_symbols(flex: &str) -> SymbolTable {
     fn seed_from(swc: &str, symbols: &mut SymbolTable) {

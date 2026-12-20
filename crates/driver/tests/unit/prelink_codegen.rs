@@ -3,17 +3,17 @@
 //! bundles, and version-suffixed style defaults. Java citations in
 //! each test refer to `flex2/tools/PreLink.java` unless noted.
 
-use flex_prelink::codegen::{
+use ash_prelink::codegen::{
     FlexInitData, LoaderData, LoaderKind, emit_flex_init, emit_loader, get_preloader_class,
     select_defaults_css,
 };
-use flex_prelink::prelink::external_resource_bundles;
+use ash_prelink::prelink::external_resource_bundles;
 
 fn parses(code: &str) -> bool {
-    asc_parser::parser::parse(code).is_ok()
+    ash_asc_parser::parser::parse(code).is_ok()
 }
 
-fn loader_data(kind: LoaderKind, fonts: Vec<flex_mxml::r#gen::FontFaceInfo>) -> LoaderData {
+fn loader_data(kind: LoaderKind, fonts: Vec<ash_mxml::r#gen::FontFaceInfo>) -> LoaderData {
     LoaderData {
         resource_bundles: Vec::new(),
         mixins: Vec::new(),
@@ -35,7 +35,7 @@ fn loader_data(kind: LoaderKind, fonts: Vec<flex_mxml::r#gen::FontFaceInfo>) -> 
         cd_rsls: Vec::new(),
         placeholder_rsls: Vec::new(),
         rsls: Vec::new(),
-        defaults: flex_prelink::codegen::LoaderDefaults::default(),
+        defaults: ash_prelink::codegen::LoaderDefaults::default(),
     }
 }
 
@@ -83,7 +83,7 @@ fn sprite_factory_rsl_listener_gated_on_library_with_fonts() {
         "{bare}"
     );
     assert!(!bare.contains("function RSLRootCompleteListener"), "{bare}");
-    let font = flex_mxml::r#gen::FontFaceInfo {
+    let font = ash_mxml::r#gen::FontFaceInfo {
         family: "MfFace".into(),
         bold: false,
         italic: false,
@@ -215,40 +215,40 @@ fn select_defaults_css_prefers_versioned_entry() {
     assert_eq!(select_defaults_css(&versioned_only, Some("3.0.0")), None);
 }
 
-fn bundle_unit(definitions: &[&str], history: &[&str]) -> flex_resolve::CompilationUnit {
-    flex_resolve::CompilationUnit {
+fn bundle_unit(definitions: &[&str], history: &[&str]) -> ash_resolve::CompilationUnit {
+    ash_resolve::CompilationUnit {
         source_name: "Synthetic.as".into(),
         unit_id: None,
-        resolve_state: flex_resolve::UnitResolveState::default(),
-        workflow: flex_resolve::Workflow::default(),
-        context: flex_resolve::CompilerContext::default(),
-        assets: flex_resolve::Assets {
+        resolve_state: ash_resolve::UnitResolveState::default(),
+        workflow: ash_resolve::Workflow::default(),
+        context: ash_resolve::CompilerContext::default(),
+        assets: ash_resolve::Assets {
             resource_bundle_history: history
                 .iter()
-                .map(|h| flex_ids::QName::from_parts("", h))
+                .map(|h| ash_ids::QName::from_parts("", h))
                 .collect(),
-            ..flex_resolve::Assets::default()
+            ..ash_resolve::Assets::default()
         },
-        defs: flex_resolve::Defs {
+        defs: ash_resolve::Defs {
             list: definitions
                 .iter()
                 .map(|d| {
-                    flex_resolve::Definition::new(
-                        flex_ids::QName::parse_any(d),
-                        flex_resolve::DefKind::TopLevel,
+                    ash_resolve::Definition::new(
+                        ash_ids::QName::parse_any(d),
+                        ash_resolve::DefKind::TopLevel,
                         None,
                     )
                 })
                 .collect(),
-            ..flex_resolve::Defs::default()
+            ..ash_resolve::Defs::default()
         },
-        deps: flex_resolve::Deps::default(),
+        deps: ash_resolve::Deps::default(),
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
-        diags: flex_resolve::Diags::default(),
+        diags: ash_resolve::Diags::default(),
         mxml_components: Vec::new(),
         parse_probes: Vec::new(),
-        generated: flex_resolve::GeneratedArtifact::new(flex_resolve::GeneratedKind::None),
+        generated: ash_resolve::GeneratedArtifact::new(ash_resolve::GeneratedKind::None),
         file_private_rank: None,
         file_includes: Vec::new(),
     }

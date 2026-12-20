@@ -181,7 +181,8 @@ impl Resolver {
 /// `Vector.<T>` heads take the bare-name path like `resolve_dotted`).
 fn dotted_candidates(path: &str) -> Option<(Vec<String>, String)> {
     let base_owned =
-        asc_parser::ast::TypeRef::from_printed(path, asc_parser::lexer::Span::default()).head();
+        ash_asc_parser::ast::TypeRef::from_printed(path, ash_asc_parser::lexer::Span::default())
+            .head();
     let base = base_owned.as_str();
     if !base.contains('.') && !base.contains(':') {
         // `Vector.<T>` head: a bare name, handled by the caller only for

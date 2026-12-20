@@ -6,7 +6,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use flex_xfl::{Frame as XflFrame, Matrix2d};
+use ash_xfl::{Frame as XflFrame, Matrix2d};
 
 use super::classic_tween_detector::{DetectedKind, DetectedTween, detect_tweens};
 

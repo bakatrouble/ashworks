@@ -7,8 +7,8 @@
 //! Nothing inside may reach the generated class, while Xerces
 //! well-formedness over the skipped region still applies.
 
-use flex_mxml::dom::Node;
-use flex_mxml::{GenOptions, ParseError, generate, parse};
+use ash_mxml::dom::Node;
+use ash_mxml::{GenOptions, ParseError, generate, parse};
 
 const HEAD: &str = "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\" \
      xmlns:fx=\"http://ns.adobe.com/mxml/2009\" xmlns:mx=\"library://ns.adobe.com/flex/mx\">";

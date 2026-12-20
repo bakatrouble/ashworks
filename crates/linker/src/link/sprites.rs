@@ -4,7 +4,7 @@
     reason = "SWF character ids are u16 by encoding; per-asset shape counts never approach the bound"
 )]
 use super::types::{AssetKind, EmbedAsset};
-use flex_media::bitmap_fill_shape;
+use ash_media::bitmap_fill_shape;
 
 /// Wrap a bitmap in a sprite (`buildSmoothingSprite` /
 /// `buildSlicedSprite`): top-level `DefineShape` (bitmap fill) + a
@@ -64,7 +64,7 @@ pub(super) fn emit_bitmap_sprite(
         }))],
     }));
     let grid = scale9.as_ref().map(|(x, y, w, h)| {
-        flex_media::Scale9Grid {
+        ash_media::Scale9Grid {
             x: *x,
             y: *y,
             width: *w,
@@ -105,7 +105,7 @@ fn patch_shape_raster_slots(shape: &mut swf::Shape, raster_ids: &[u16]) {
 pub(super) fn emit_svg_sprite<'a>(
     tags: &mut Vec<swf::Tag<'a>>,
     next_id: &mut u16,
-    build: &'a flex_media::SvgSwfSprite,
+    build: &'a ash_media::SvgSwfSprite,
 ) -> u16 {
     // Rasters first: shape bodies reference these ids.
     let mut raster_ids = Vec::with_capacity(build.rasters.len());
@@ -181,7 +181,7 @@ pub(super) fn emit_svg_sprite<'a>(
 /// FXG scale grid `(left, top, right, bottom)` in pixels to the SWF
 /// splitter rect (Java `TypeHelper.rect`,
 /// `FXG2SWFTranscoder.createDefineScalingGrid`, `:804-809`).
-fn fxg_grid_rect(grid: flex_media::FxgScalingGrid) -> swf::Rectangle<swf::Twips> {
+fn fxg_grid_rect(grid: ash_media::FxgScalingGrid) -> swf::Rectangle<swf::Twips> {
     swf::Rectangle {
         x_min: swf::Twips::from_pixels(f64::from(grid.0)),
         x_max: swf::Twips::from_pixels(f64::from(grid.2)),
@@ -200,10 +200,10 @@ fn fxg_grid_rect(grid: flex_media::FxgScalingGrid) -> swf::Rectangle<swf::Twips>
 pub(super) fn emit_fxg_sprite<'a>(
     tags: &mut Vec<swf::Tag<'a>>,
     next_id: &mut u16,
-    build: &'a flex_media::FxgSwf,
+    build: &'a ash_media::FxgSwf,
     grids: &mut Vec<(u16, swf::Rectangle<swf::Twips>)>,
 ) -> (u16, Vec<u16>) {
-    use flex_media::FxgPiece;
+    use ash_media::FxgPiece;
     let main = &build.main;
     let mut shape_ids = vec![0u16; main.shapes.len()];
     let mut group_ids = vec![0u16; main.groups.len()];
@@ -287,11 +287,11 @@ pub(super) fn emit_fxg_sprite<'a>(
 /// `PlaceObject` tags for one FXG display list, resolving each target to the
 /// id its shape or group was defined under.
 fn fxg_place_tags<'a>(
-    placements: &[flex_media::FxgPlacement],
+    placements: &[ash_media::FxgPlacement],
     shape_ids: &[u16],
     group_ids: &[u16],
 ) -> Vec<swf::Tag<'a>> {
-    use flex_media::FxgTarget;
+    use ash_media::FxgTarget;
     placements
         .iter()
         .map(|place| {

@@ -9,7 +9,7 @@
 //! tag stream defines the wire-level behavior asserted here; the
 //! visitor/movie-model surface is in the gap ledger.
 
-use flex_swf::roundtrip::{RoundTripOptions, encode, roundtrip_bytes, test_header};
+use ash_swf::roundtrip::{RoundTripOptions, encode, roundtrip_bytes, test_header};
 use swf::{
     AudioCompression, ColorTransform, Compression, Fixed8, Matrix, PlaceObject, PlaceObjectAction,
     SoundEvent, SoundFormat, SwfStr, Tag,
@@ -121,7 +121,7 @@ fn frame_and_control_tags_roundtrip_in_stream_order() {
         Tag::ShowFrame,
     ];
     with_parsed(&tags, |parsed| {
-        let names: Vec<String> = parsed.iter().map(flex_swf::roundtrip::tag_name).collect();
+        let names: Vec<String> = parsed.iter().map(ash_swf::roundtrip::tag_name).collect();
         assert_eq!(
             names,
             [
@@ -254,7 +254,7 @@ fn swf_utf8_string_bytes_roundtrip_at_v5_and_v10() {
             Tag::ShowFrame,
         ];
         let bytes = encode(&header, &tags).expect("encode");
-        let buf = flex_swf::limits::decompress_swf_checked(&bytes).expect("decompress");
+        let buf = ash_swf::limits::decompress_swf_checked(&bytes).expect("decompress");
         let movie = swf::parse_swf(&buf).expect("parse");
         match &movie.tags[0] {
             Tag::FrameLabel(parsed) => {

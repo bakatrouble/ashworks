@@ -1,4 +1,4 @@
-//! Snapshot tests for the CSS codegen emitters (`flex_css::gen`).
+//! Snapshot tests for the CSS codegen emitters (`ash_css::gen`).
 //!
 //! Each test parses a real SDK stylesheet (or a small synthetic `@font-face`
 //! fixture), runs one emitter in both Flex 4 (`advanced`) and Flex 3
@@ -7,11 +7,11 @@
 //! reviewing `cargo run -p ash-css --example dump_gen` output into
 //! a scratch directory and copying the reviewed files over.
 
-use flex_css::r#gen::{
+use ash_css::r#gen::{
     CodegenOptions, emit_font_face_rules, emit_style_def_class, emit_style_library,
     emit_style_module,
 };
-use flex_css::parse_stylesheet;
+use ash_css::parse_stylesheet;
 
 const BASIC_TESTS: &str =
     include_str!("../../../apache-flex-sdk-4.16.1-src/frameworks/tests/basicTests/BasicTests.css");

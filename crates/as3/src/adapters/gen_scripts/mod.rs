@@ -3,11 +3,11 @@
 //! `<fx:Script>` embeds and remapped to MXML lines. Split from
 //! `gen_errors` (generated-code parse errors) for the 400-line layout.
 
-use flex_mxml::dom::Node;
+use ash_mxml::dom::Node;
 
 use super::gen_errors::collect_scripts;
 use super::{embed, report};
-use flex_resolve::{CompileError, Source};
+use ash_resolve::{CompileError, Source};
 
 mod ctors;
 pub(super) mod import_gate;
@@ -23,15 +23,15 @@ pub(super) use import_gate::{
 pub(crate) struct GeneratedScriptInput<'a> {
     pub(crate) source: &'a Source,
     pub(crate) text: &'a str,
-    pub(crate) generated: &'a flex_mxml::r#gen::Generated,
-    pub(crate) program: &'a asc_parser::ast::Program,
+    pub(crate) generated: &'a ash_mxml::r#gen::Generated,
+    pub(crate) program: &'a ash_asc_parser::ast::Program,
     /// Compile source path fused into the resolution catalog,
     /// mirroring the ASC adapter (`adapters/asc/mod.rs`): a
     /// same-package sibling type used with no import resolves
     /// through `SourcePath.hasDefinition` (`CompilerAPI.java:
     /// 3398-3410`; `SourcePath.java:179-214`) exactly like an
     /// explicitly imported one does through the census seed.
-    pub(crate) source_path: Option<&'a flex_resolve::SourcePath>,
+    pub(crate) source_path: Option<&'a ash_resolve::SourcePath>,
     /// `-keep-generated-actionscript`: generated sources are parsed
     /// from text, so seed-import errors anchor at the root element
     /// line; AST-generated compiles anchor them position-free
@@ -71,13 +71,13 @@ pub(super) struct ScriptSegment {
 /// reference Lint pass at `As3Compiler.java:792-811`).
 pub(crate) fn check_generated_scripts(
     input: GeneratedScriptInput<'_>,
-    symbols: &flex_resolve::SymbolTable,
-    abc: &flex_resolve::resolve::AbcCache,
+    symbols: &ash_resolve::SymbolTable,
+    abc: &ash_resolve::resolve::AbcCache,
     strict: bool,
     strip_trace: bool,
-    unit: &mut flex_resolve::CompilationUnit,
+    unit: &mut ash_resolve::CompilationUnit,
 ) -> Result<(), CompileError> {
-    let Ok(doc) = flex_mxml::parser::parse(input.text) else {
+    let Ok(doc) = ash_mxml::parser::parse(input.text) else {
         return Ok(());
     };
     let segments = script_segments(input.text, &input.generated.code, &doc.root);
@@ -115,9 +115,9 @@ pub(crate) fn check_generated_scripts(
 
 /// Root element line for keep-generated seed-import anchors (`-1`
 /// when the document has no usable root span).
-fn root_line(doc: &flex_mxml::dom::Document) -> i32 {
+fn root_line(doc: &ash_mxml::dom::Document) -> i32 {
     match &doc.root {
-        flex_mxml::dom::Node::Application { tag, .. } if tag.line > 0 => {
+        ash_mxml::dom::Node::Application { tag, .. } if tag.line > 0 => {
             i32::try_from(tag.line).unwrap_or(i32::MAX)
         }
         _ => -1,
@@ -206,13 +206,13 @@ fn script_segments(text: &str, code: &str, root: &Node) -> Vec<ScriptSegment> {
 )]
 fn render_script_diagnostics(
     input: &GeneratedScriptInput<'_>,
-    symbols: &flex_resolve::SymbolTable,
-    abc: &flex_resolve::resolve::AbcCache,
+    symbols: &ash_resolve::SymbolTable,
+    abc: &ash_resolve::resolve::AbcCache,
     strict: bool,
     strip_trace: bool,
     segments: &[ScriptSegment],
     root_anchor: i32,
-    unit: &mut flex_resolve::CompilationUnit,
+    unit: &mut ash_resolve::CompilationUnit,
 ) -> Result<(), CompileError> {
     let (resolution, thin, provable) = resolver::run_generated_resolver(
         input.source,
@@ -231,21 +231,21 @@ fn render_script_diagnostics(
     let mut warning_blocks: Vec<String> = Vec::new();
     let mut last_by_line: std::collections::HashMap<u32, String> = std::collections::HashMap::new();
     for diag in &resolution.diagnostics {
-        let is_error = diag.severity == asc_semantics::semantics::Severity::Error;
+        let is_error = diag.severity == ash_asc_semantics::semantics::Severity::Error;
         let is_lint_warning =
-            diag.severity == asc_semantics::semantics::Severity::Warning && diag.code.is_lint();
+            diag.severity == ash_asc_semantics::semantics::Severity::Warning && diag.code.is_lint();
         if !is_error && !is_lint_warning {
             continue;
         }
         if thin
             && matches!(
                 diag.code,
-                asc_parser::diag::AscCode::UnfoundProperty
-                    | asc_parser::diag::AscCode::UndefinedMethod
-                    | asc_parser::diag::AscCode::StrictUndefinedProperty
-                    | asc_parser::diag::AscCode::UnknownType
+                ash_asc_parser::diag::AscCode::UnfoundProperty
+                    | ash_asc_parser::diag::AscCode::UndefinedMethod
+                    | ash_asc_parser::diag::AscCode::StrictUndefinedProperty
+                    | ash_asc_parser::diag::AscCode::UnknownType
                     // Absence-based: stubs cannot prove no override slot.
-                    | asc_parser::diag::AscCode::OverrideNotFound
+                    | ash_asc_parser::diag::AscCode::OverrideNotFound
             )
         {
             continue;
@@ -261,7 +261,7 @@ fn render_script_diagnostics(
         // `{file}(-1): Error: Definition {pkg} could not be found.`
         // blocks. Script-segment imports keep the driver-resolved
         // path below; thin catalogs cannot prove absence.
-        if diag.code == asc_parser::diag::AscCode::UnresolvedImport {
+        if diag.code == ash_asc_parser::diag::AscCode::UnresolvedImport {
             if thin || segment.is_some() {
                 continue;
             }
@@ -291,8 +291,8 @@ fn render_script_diagnostics(
         }
         if matches!(
             diag.code,
-            asc_parser::diag::AscCode::DuplicateClassDefinition
-                | asc_parser::diag::AscCode::DuplicateInterfaceDefinition
+            ash_asc_parser::diag::AscCode::DuplicateClassDefinition
+                | ash_asc_parser::diag::AscCode::DuplicateInterfaceDefinition
         ) {
             continue;
         }
@@ -300,14 +300,14 @@ fn render_script_diagnostics(
             segment.mxml_start + u32::try_from(gen_line - segment.gen_start).unwrap_or(u32::MAX)
         } else if matches!(
             diag.code,
-            asc_parser::diag::AscCode::PropertyIsReadOnly
-                | asc_parser::diag::AscCode::InaccessiblePropertyReference
-                | asc_parser::diag::AscCode::AssignmentToConstVar
-                | asc_parser::diag::AscCode::AssignmentToDefinedFunction
-                | asc_parser::diag::AscCode::AssignmentToDefinedClass
-                | asc_parser::diag::AscCode::StrictUndefinedProperty
-                | asc_parser::diag::AscCode::UndefinedMethod
-                | asc_parser::diag::AscCode::InaccessibleMethodReference
+            ash_asc_parser::diag::AscCode::PropertyIsReadOnly
+                | ash_asc_parser::diag::AscCode::InaccessiblePropertyReference
+                | ash_asc_parser::diag::AscCode::AssignmentToConstVar
+                | ash_asc_parser::diag::AscCode::AssignmentToDefinedFunction
+                | ash_asc_parser::diag::AscCode::AssignmentToDefinedClass
+                | ash_asc_parser::diag::AscCode::StrictUndefinedProperty
+                | ash_asc_parser::diag::AscCode::UndefinedMethod
+                | ash_asc_parser::diag::AscCode::InaccessibleMethodReference
         ) {
             // Generated-only stores/loads: owning element line via the
             // compile-only line map (`AbstractSyntaxTreeLogAdapter.java:88-119`).

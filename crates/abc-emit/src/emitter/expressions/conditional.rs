@@ -4,9 +4,9 @@
 use super::super::Result;
 use super::super::cond::{Polarity, classify_ternary};
 use super::super::frame::Frame;
-use abc_core::op::OP_IFFALSE;
-use asc_parser::ast as A;
-use asc_parser::lexer::Span;
+use ash_abc_core::op::OP_IFFALSE;
+use ash_asc_parser::ast as A;
+use ash_asc_parser::lexer::Span;
 
 impl super::super::Emitter<'_> {
     /// Generate a value under a carried expected type (consumed by a
@@ -177,10 +177,10 @@ impl super::super::Emitter<'_> {
                     Some(fact)
                         if matches!(
                             fact.site,
-                            asc_semantics::typed::IdentSite::Local
-                                | asc_semantics::typed::IdentSite::Param
-                                | asc_semantics::typed::IdentSite::Activation
-                                | asc_semantics::typed::IdentSite::Catch
+                            ash_asc_semantics::typed::IdentSite::Local
+                                | ash_asc_semantics::typed::IdentSite::Param
+                                | ash_asc_semantics::typed::IdentSite::Activation
+                                | ash_asc_semantics::typed::IdentSite::Catch
                         ) =>
                     {
                         fact.declared.as_ref().map(A::TypeRef::head)

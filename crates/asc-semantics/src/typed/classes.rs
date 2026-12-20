@@ -12,9 +12,9 @@
 //! and duplicate definitions keep the emitter's first-wins
 //! entries downstream.
 
-use asc_parser::NodeId;
-use asc_parser::ast::{PackageItem, StmtKind};
-use asc_parser::lexer::Span;
+use ash_asc_parser::NodeId;
+use ash_asc_parser::ast::{PackageItem, StmtKind};
+use ash_asc_parser::lexer::Span;
 use serde::Serialize;
 use std::collections::HashSet;
 
@@ -145,7 +145,8 @@ impl Resolver {
         for prog in &self.programs {
             let mut packaged = HashSet::new();
             let mut outside = HashSet::new();
-            let add = |stmt: &asc_parser::ast::Stmt, set: &mut HashSet<NodeId>| match &stmt.kind {
+            let add = |stmt: &ash_asc_parser::ast::Stmt, set: &mut HashSet<NodeId>| match &stmt.kind
+            {
                 StmtKind::Class(c) => {
                     set.insert(c.id);
                 }
@@ -203,11 +204,11 @@ impl Resolver {
                     dotted,
                     short: rec.name.clone(),
                     package: rec.package.clone(),
-                    base: rec.base.as_ref().map(asc_parser::ast::TypeRef::head),
+                    base: rec.base.as_ref().map(ash_asc_parser::ast::TypeRef::head),
                     iface_bases: rec
                         .bases
                         .iter()
-                        .map(asc_parser::ast::TypeRef::head)
+                        .map(ash_asc_parser::ast::TypeRef::head)
                         .collect(),
                     is_interface: rec.is_interface,
                     is_dynamic: rec.is_dynamic,

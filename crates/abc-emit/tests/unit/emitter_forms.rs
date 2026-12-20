@@ -2,14 +2,14 @@
 //! unscoped qualified receivers.
 
 use super::emitter_helpers::{emit_src, has_op, prop_ops, ruffle_abc};
-use abc_emit::Emitter;
+use ash_abc_emit::Emitter;
 use std::collections::HashSet;
 
 /// Library census stub: `flash.utils.getDefinitionByName` is a
 /// package-level function (script-init trait in playerglobal).
 struct FlashUtilsStub;
 
-impl abc_emit::emitter::ClassChainSource for FlashUtilsStub {
+impl ash_abc_emit::emitter::ClassChainSource for FlashUtilsStub {
     fn chain_for(&self, _package: &str, _class: &str) -> Option<Vec<String>> {
         None
     }
@@ -24,7 +24,7 @@ impl abc_emit::emitter::ClassChainSource for FlashUtilsStub {
 
 #[test]
 fn wildcard_import_resolves_package_function() {
-    let prog = asc_parser::parser::parse(
+    let prog = ash_asc_parser::parser::parse(
         r"package {
             import flash.utils.*;
             public class Main {
@@ -37,7 +37,7 @@ fn wildcard_import_resolves_package_function() {
     let mut em = Emitter::new();
     em.emit_program_with(
         &prog,
-        Some(&FlashUtilsStub as &dyn abc_emit::emitter::ClassChainSource),
+        Some(&FlashUtilsStub as &dyn ash_abc_emit::emitter::ClassChainSource),
     )
     .expect("fixture must emit");
     let bytes = em.finish();
@@ -53,7 +53,7 @@ fn wildcard_import_resolves_package_function() {
 
 fn placeholder_self_lookup_forms(name: &str, embed_css: bool) -> Vec<&'static str> {
     let src = format!("package {{ public class {name} {{ public function {name}() {{}} }} }}");
-    let prog = asc_parser::parser::parse(&src).expect("fixture must parse");
+    let prog = ash_asc_parser::parser::parse(&src).expect("fixture must parse");
     let mut em = Emitter::new();
     em.set_placeholders(HashSet::from([name.to_string()]));
     em.set_embed_css_asset(embed_css);

@@ -2,7 +2,7 @@
 //! `#[derive(FlexConfig)]`): `-swf-version`, `-dump-config`, and
 //! the port-only multi-target `--target` spec, plus `-link-report`
 //! as `Option<PathBuf>`. The shared `-output` / `-target-player`
-//! fields live in `flex_config::defs::{OutputFile, TargetPlayer}` (slice 3a);
+//! fields live in `ash_config::defs::{OutputFile, TargetPlayer}` (slice 3a);
 //! `compc` rejects the three `mxmlc`-only fields here as unknown
 //! variables, and defines `-link-report` itself as
 //! `Option<String>` (the `PathBuf` parser rejects an empty
@@ -10,7 +10,7 @@
 
 use std::path::PathBuf;
 
-use flex_config_derive::FlexConfig;
+use ash_config_derive::FlexConfig;
 
 /// `mxmlc`-only output flags.
 #[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]

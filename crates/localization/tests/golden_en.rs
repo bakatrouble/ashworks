@@ -2,7 +2,7 @@
 //! generated catalog. The expected string is the blessed literal — any
 //! change to the template, the parser, or the formatter fails this test.
 
-use flex_localization::format_en;
+use ash_localization::format_en;
 
 #[test]
 fn golden_invalid_component_name_en() {

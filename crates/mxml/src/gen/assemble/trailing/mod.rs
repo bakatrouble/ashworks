@@ -112,7 +112,9 @@ impl Codegen<'_> {
         e.push_tokens(super::super::genco_render::open_brace("    "));
         e.push_tokens(super::super::genco_render::indented(
             "        ",
-            genco_as3::CommentItem::tokens(" only add our style defs to the style manager once"),
+            genco_lang_as3::CommentItem::tokens(
+                " only add our style defs to the style manager once",
+            ),
         ));
         e.push_tokens(indented("        ", quote!(if (mx_internal::$done_ref))));
         e.push_tokens(super::super::genco_render::indented(
@@ -194,7 +196,7 @@ impl Codegen<'_> {
 pub(super) fn needs_styles_init(
     has_style_rules: bool,
     is_flex_application: bool,
-    _metadata: &[genco_as3::Tokens],
+    _metadata: &[genco_lang_as3::Tokens],
 ) -> bool {
     // `MxmlDocument.getIsFlexApplication()` (:743): main document and a
     // container/simple-style component. Every visual main document takes

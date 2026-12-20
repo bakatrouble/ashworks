@@ -7,7 +7,7 @@
 //! tag defines a face only when its own name and flags produce that key.
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use flex_media::{EmbedMeta, check_embed};
+use ash_media::{EmbedMeta, check_embed};
 
 /// Temp dir with a unique name per test; removed on drop.
 struct Dir(std::path::PathBuf);

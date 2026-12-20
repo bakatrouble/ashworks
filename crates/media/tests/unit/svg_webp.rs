@@ -1,4 +1,4 @@
-//! Unit tests for SVG WebP image handling (`flex_media::svg` +
+//! Unit tests for SVG WebP image handling (`ash_media::svg` +
 //! embed-check diagnostics).
 //!
 //! Java rule (probed exit 2 against the reference SDK): Batik's
@@ -8,8 +8,8 @@
 //! "imgDocument" is null`). The emission paths raise that error;
 //! classification records its gate; embed-check surfaces the fault
 //! at the image's document position.
-use flex_media::svg::*;
-use flex_media::{EmbedMeta, check_embed};
+use ash_media::svg::*;
+use ash_media::{EmbedMeta, check_embed};
 use std::path::PathBuf;
 
 /// 4×4 red lossless WebP (68 bytes).

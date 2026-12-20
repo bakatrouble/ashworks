@@ -13,8 +13,8 @@
 
 #![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
-use flex_mxml::r#gen::{ComponentInfo, ComponentModel};
-use flex_mxml::{GenOptions, generate, parse};
+use ash_mxml::r#gen::{ComponentInfo, ComponentModel};
+use ash_mxml::{GenOptions, generate, parse};
 
 /// Harvested view of `spark.components.Application`: a
 /// `SkinnableContainer` (default property `mxmlContentFactory`)

@@ -6,12 +6,12 @@
 //! `ActionBlockEmitter.java:738-739`).
 
 use super::emitter_helpers::ruffle_abc;
-use abc_emit::Emitter;
+use ash_abc_emit::Emitter;
 use swf::avm2::types::Multiname;
 
 struct DynamicStub;
 
-impl abc_emit::emitter::ClassChainSource for DynamicStub {
+impl ash_abc_emit::emitter::ClassChainSource for DynamicStub {
     fn chain_for(&self, _package: &str, _class: &str) -> Option<Vec<String>> {
         None
     }
@@ -27,13 +27,13 @@ impl abc_emit::emitter::ClassChainSource for DynamicStub {
 }
 
 fn emit(src: &str) -> Vec<u8> {
-    let prog = asc_parser::parser::parse(src).expect("fixture must parse");
+    let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
     let stub = DynamicStub;
     let mut em = Emitter::new();
     em.set_debug(true);
     em.emit_program_with(
         &prog,
-        Some(&stub as &dyn abc_emit::emitter::ClassChainSource),
+        Some(&stub as &dyn ash_abc_emit::emitter::ClassChainSource),
     )
     .expect("fixture must emit");
     em.finish()

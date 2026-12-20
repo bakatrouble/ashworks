@@ -6,7 +6,6 @@ rust-version.workspace = true
 license.workspace = true
 
 [lib]
-name = "flex_mxml"
 path = "src/lib.rs"
 
 [dev-dependencies]

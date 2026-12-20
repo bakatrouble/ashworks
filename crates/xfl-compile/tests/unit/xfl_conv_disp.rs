@@ -17,9 +17,9 @@
 
 use super::xfl_text::{symbol_with_text, text_element};
 
-fn unknown_entry(name: &str) -> flex_xfl::FilterEntry {
-    flex_xfl::FilterEntry {
-        kind: flex_xfl::FilterKind::Unknown(name.to_string()),
+fn unknown_entry(name: &str) -> ash_xfl::FilterEntry {
+    ash_xfl::FilterEntry {
+        kind: ash_xfl::FilterKind::Unknown(name.to_string()),
         raw_attrs: std::collections::BTreeMap::new(),
     }
 }
@@ -30,7 +30,7 @@ fn convolution_and_displacement_map_gate() {
         let mut element = text_element(true, "", "_sans", 45.8, 15.9);
         element.filters = vec![unknown_entry(name)];
         let symbols = vec![symbol_with_text("Gate", element)];
-        let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+        let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
         assert!(
             lowerer.symbol_sprite(&symbols[0]).is_none(),
             "{name} must gate"
@@ -38,9 +38,9 @@ fn convolution_and_displacement_map_gate() {
     }
 }
 
-fn entry_with_attrs(name: &str, attrs: &[(&str, &str)]) -> flex_xfl::FilterEntry {
-    flex_xfl::FilterEntry {
-        kind: flex_xfl::FilterKind::Unknown(name.to_string()),
+fn entry_with_attrs(name: &str, attrs: &[(&str, &str)]) -> ash_xfl::FilterEntry {
+    ash_xfl::FilterEntry {
+        kind: ash_xfl::FilterKind::Unknown(name.to_string()),
         raw_attrs: attrs
             .iter()
             .map(|(k, v)| ((*k).to_string(), (*v).to_string()))
@@ -77,13 +77,13 @@ fn convolution_and_displacement_with_plausible_attrs_still_gate() {
     ];
     for entry in cases {
         let name = match &entry.kind {
-            flex_xfl::FilterKind::Unknown(name) => name.clone(),
+            ash_xfl::FilterKind::Unknown(name) => name.clone(),
             _ => unreachable!(),
         };
         let mut element = text_element(true, "", "_sans", 45.8, 15.9);
         element.filters = vec![entry];
         let symbols = vec![symbol_with_text("Gate", element)];
-        let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+        let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
         assert!(lowerer.symbol_sprite(&symbols[0]).is_none(), "{name} gates");
         assert!(lowerer.defs().is_empty(), "{name}: no partial emission");
     }
@@ -94,8 +94,8 @@ fn convolution_beside_landed_filter_gates_whole_element() {
     // Authored order is preserved for landed kinds, but an
     // Unknown sibling gates the whole element pre-emission
     // (no partial filter list is ever emitted).
-    let landed = flex_xfl::FilterEntry {
-        kind: flex_xfl::FilterKind::Blur(flex_xfl::BlurData {
+    let landed = ash_xfl::FilterEntry {
+        kind: ash_xfl::FilterKind::Blur(ash_xfl::BlurData {
             blur_x: Some(2.0),
             blur_y: Some(2.0),
             quality: Some(1.0),
@@ -105,7 +105,7 @@ fn convolution_beside_landed_filter_gates_whole_element() {
     let mut element = text_element(true, "", "_sans", 45.8, 15.9);
     element.filters = vec![landed, unknown_entry("ConvolutionFilter")];
     let symbols = vec![symbol_with_text("Gate", element)];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
     assert!(lowerer.defs().is_empty());
 }

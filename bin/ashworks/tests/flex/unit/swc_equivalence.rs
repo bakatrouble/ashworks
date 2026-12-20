@@ -90,7 +90,7 @@ fn translate_swc_list_rows_match_mxmlc_canonical() {
         ),
     ];
     for (args, expected) in cases {
-        let argv = flex_cli::flex::translate(&to_owned(args)).expect("translate flex argv");
+        let argv = ashworks::flex::translate(&to_owned(args)).expect("translate flex argv");
         assert_eq!(argv.as_slice(), expected, "argv {args:?}");
     }
 }
@@ -145,7 +145,7 @@ fn build_with_swc_lists_matches_mxmlc() {
     flex_args.push(src_arg.clone());
     let (flex_code, flex_out, flex_err) = run_flex(&flex_args);
     assert_eq!(exit_n(flex_code), 0, "flex stderr: {flex_err}");
-    let flex_swf = std::fs::read(&out).expect("flex wrote the SWF");
+    let ash_swf = std::fs::read(&out).expect("flex wrote the SWF");
     std::fs::remove_file(&out).expect("remove flex SWF");
 
     let mut mxmlc_args = mxmlc_base(&dir);
@@ -164,7 +164,7 @@ fn build_with_swc_lists_matches_mxmlc() {
         "stdout parity modulo SWF byte-count (encoder length nondeterminism)"
     );
     assert_eq!(
-        masked_tag_dump(&flex_swf),
+        masked_tag_dump(&ash_swf),
         masked_tag_dump(&mx_swf),
         "masked SWF parity (modulo compilation_date/DebugId)"
     );

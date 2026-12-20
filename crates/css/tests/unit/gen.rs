@@ -1,8 +1,8 @@
-use flex_css::r#gen::{
+use ash_css::r#gen::{
     CodegenOptions, build_style_defs, collect_embeds, collect_imports, create_type_name,
     dehyphenize, emit_font_face_rules, emit_style_def_class, emit_style_library, emit_style_module,
 };
-use flex_css::parse_stylesheet;
+use ash_css::parse_stylesheet;
 
 fn advanced_opts() -> CodegenOptions {
     CodegenOptions {

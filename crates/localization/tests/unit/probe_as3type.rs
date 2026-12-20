@@ -11,7 +11,7 @@
 //! itself (line offset `-1`, column/source dropping, warning and
 //! error counting) has no Rust type — recorded as a gap.
 
-use flex_localization::{format_en, lookup_en};
+use ash_localization::{format_en, lookup_en};
 
 #[test]
 fn local_logger_fragment_message_keys_resolve() {

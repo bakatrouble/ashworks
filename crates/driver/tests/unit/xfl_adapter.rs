@@ -4,13 +4,13 @@
 
 use std::fmt::Write as _;
 
-use flex_driver::adapters::xfl;
-use flex_resolve::abc_emit::EmitOptions;
-use flex_xfl::{
+use ash_driver::adapters::xfl;
+use ash_resolve::abc_emit::EmitOptions;
+use ash_xfl::{
     EdgeSegment, FillKind, FillStyleEntry, Frame, Layer, LayerType, Matrix2d, ShapeEdge,
     ShapeInterior, StrokeStyleEntry, Timeline, TimelineElement,
 };
-use flex_xfl_compile::{TimelineIdentity, TimelineRequest, TimelineSlot};
+use ash_xfl_compile::{TimelineIdentity, TimelineRequest, TimelineSlot};
 
 fn rect_interior() -> ShapeInterior {
     ShapeInterior {
@@ -59,7 +59,7 @@ fn rect_interior() -> ShapeInterior {
 
 fn shape_element(name: Option<&str>) -> TimelineElement {
     TimelineElement {
-        kind: flex_xfl::ElementKind::Shape,
+        kind: ash_xfl::ElementKind::Shape,
         library_item_ref: None,
         name: name.map(str::to_string),
         color: None,
@@ -77,7 +77,7 @@ fn shape_element(name: Option<&str>) -> TimelineElement {
     }
 }
 
-fn scripted_document() -> flex_xfl::DomDocument {
+fn scripted_document() -> ash_xfl::DomDocument {
     let mut frame = Frame {
         index: 0,
         duration: 1,
@@ -93,8 +93,8 @@ fn scripted_document() -> flex_xfl::DomDocument {
         raw_attrs: std::collections::BTreeMap::new(),
     };
     frame.script = Some("var breathInv:int = 0;\nstop();".to_string());
-    flex_xfl::DomDocument {
-        stage: flex_xfl::Stage::default(),
+    ash_xfl::DomDocument {
+        stage: ash_xfl::Stage::default(),
         raw_attrs: std::collections::BTreeMap::new(),
         folders: vec![],
         media: vec![],
@@ -115,13 +115,13 @@ fn scripted_document() -> flex_xfl::DomDocument {
     }
 }
 
-fn temp_package(dir_name: &str) -> (std::path::PathBuf, flex_xfl::XflPackage) {
+fn temp_package(dir_name: &str) -> (std::path::PathBuf, ash_xfl::XflPackage) {
     let dir = std::env::temp_dir()
         .join(format!("flex-core-xfl-adapter-{}", std::process::id()))
         .join(dir_name);
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let package = flex_xfl::XflPackage::open(&dir).unwrap();
+    let package = ash_xfl::XflPackage::open(&dir).unwrap();
     (dir, package)
 }
 
@@ -184,7 +184,7 @@ fn open_package_with_jobs_resolves_in_include_order() {
         )
         .unwrap();
     }
-    let names = |symbols: &Vec<flex_xfl::SymbolItem>| {
+    let names = |symbols: &Vec<ash_xfl::SymbolItem>| {
         symbols
             .iter()
             .map(|s| s.name.clone().unwrap_or_default())
@@ -200,7 +200,7 @@ fn open_package_with_jobs_resolves_in_include_order() {
 #[test]
 fn generator_symbol_identity_reduces_to_simple_name() {
     let generator = xfl::timeline_generator(EmitOptions::default());
-    let frames = [flex_xfl_compile::FrameScript {
+    let frames = [ash_xfl_compile::FrameScript {
         frame_index: 0,
         source: "stop();".to_string(),
     }];
@@ -217,7 +217,7 @@ fn generator_symbol_identity_reduces_to_simple_name() {
 #[test]
 fn generator_document_identity_uses_qualified_variant() {
     let generator = xfl::timeline_generator(EmitOptions::default());
-    let frames = [flex_xfl_compile::FrameScript {
+    let frames = [ash_xfl_compile::FrameScript {
         frame_index: 0,
         source: "stop();".to_string(),
     }];

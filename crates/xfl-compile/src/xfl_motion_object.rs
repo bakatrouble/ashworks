@@ -17,7 +17,7 @@
 
 use crate::xfl_decompose::{Parts, parts_of, recompose};
 use crate::xfl_timemap::{time_map_progress, time_map_supported};
-use flex_xfl::{ElementKind, Frame, Layer, MotionObject, MotionProperty, TimeMap, TimelineElement};
+use ash_xfl::{ElementKind, Frame, Layer, MotionObject, MotionProperty, TimeMap, TimelineElement};
 
 const COLOR_PCT_IDS: [&str; 4] = [
     "AdvClr_R_Pct",
@@ -267,7 +267,7 @@ fn evaluated_color(
     t: f64,
     s: f64,
     fps: f64,
-) -> flex_xfl::InstanceColor {
+) -> ash_xfl::InstanceColor {
     let (t_frames, span_frames) = (t, s);
     let mut color = element.color.clone().unwrap_or_default();
     let pct = |id: &str| evaluated(mo, id, t_frames, span_frames, fps);
@@ -343,7 +343,7 @@ pub(crate) fn motion_object_element<'x>(
     let mut placed = element.clone();
     apply_filter_curves(mo, &mut placed, t_frames, span_frames, fps)?;
     let color = evaluated_color(mo, element, t_frames, span_frames, fps);
-    if color != flex_xfl::InstanceColor::default() || element.color.is_some() {
+    if color != ash_xfl::InstanceColor::default() || element.color.is_some() {
         placed.color = Some(color);
     }
     placed.matrix = Some(recompose(&Parts {

@@ -23,7 +23,7 @@ use crate::resolver::error::ParsingError;
 use crate::resolver::stmt::resolve_statement;
 use crate::sources::SourceSet;
 use crate::span::{Span, Spanned};
-use flex_source::SourceProvider;
+use ash_source::SourceProvider;
 use indexmap::IndexSet;
 use std::collections::HashMap;
 

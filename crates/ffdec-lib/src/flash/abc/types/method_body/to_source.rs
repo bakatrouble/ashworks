@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port (core) of `MethodBody.toSource` + `convert`/`toString`
-//! AS branch over in-tree `abc_core::structured::MethodBody`.
+//! AS branch over in-tree `ash_abc_core::structured::MethodBody`.
 //!
 //! Documented deviations:
 //! - ASM export modes (`exportMode != AS`) are deferred to the
@@ -17,7 +17,7 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use abc_core::structured::{Abc, MethodBody};
+use ash_abc_core::structured::{Abc, MethodBody};
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
@@ -48,7 +48,7 @@ pub fn convert_method_body_items(
     fully_qualified_names: &[DottedChain],
     is_static: bool,
     initializer_type: i32,
-    init_traits: Option<Vec<abc_core::structured::Trait>>,
+    init_traits: Option<Vec<ash_abc_core::structured::Trait>>,
     seen_methods: &mut HashSet<i32>,
     used_deobfuscations: &HashSet<String>,
 ) -> crate::ir::Body {
@@ -92,7 +92,7 @@ pub fn convert_method_body_items_with_names(
     fully_qualified_names: &[DottedChain],
     is_static: bool,
     initializer_type: i32,
-    init_traits: Option<Vec<abc_core::structured::Trait>>,
+    init_traits: Option<Vec<ash_abc_core::structured::Trait>>,
     seen_methods: &mut HashSet<i32>,
     used_deobfuscations: &HashSet<String>,
 ) -> (crate::ir::Body, HashMap<i32, String>) {
@@ -180,7 +180,7 @@ pub fn method_body_tokens_full(
     used_deobfuscations: &HashSet<String>,
     heuristic_local_names: bool,
     deobfuscation_mode: i32,
-) -> genco_as3::Tokens {
+) -> genco_lang_as3::Tokens {
     let code = Avm2Code::from_code_bytes(&body.code, Some(body));
     let mut local_reg_names = super::get_local_reg_names(abc, body, &code);
     if heuristic_local_names {
@@ -263,7 +263,7 @@ pub fn method_body_tokens_full_with_names(
     heuristic_local_names: bool,
     deobfuscation_mode: i32,
     local_reg_names: HashMap<i32, String>,
-) -> genco_as3::Tokens {
+) -> genco_lang_as3::Tokens {
     method_body_tokens_with_names(
         abc,
         body,
@@ -340,7 +340,7 @@ pub fn method_body_tokens_with_names(
     heuristic_local_names: bool,
     deobfuscation_mode: i32,
     local_reg_names: HashMap<i32, String>,
-) -> genco_as3::Tokens {
+) -> genco_lang_as3::Tokens {
     // fullyQualifiedNames minus this body's
     // trait names (Java `toString` adjustment).
     let pool = Avm2ConstantPool::new(abc.clone());

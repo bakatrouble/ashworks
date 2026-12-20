@@ -4,7 +4,7 @@
 //! are distinct map entries, and verification only ever consults
 //! the SHA-256 slot for its signedness.
 
-use flex_swc::{DigestVerdict, compute_sha256_hex, parse_catalog_xml, verify_library_digest};
+use ash_swc::{DigestVerdict, compute_sha256_hex, parse_catalog_xml, verify_library_digest};
 
 /// A library carrying both the signed and unsigned SHA-256 digests
 /// keeps two slots keyed `SHA-256false` / `SHA-256true`; each

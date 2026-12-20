@@ -12,8 +12,8 @@
 
 use super::core::Resolver;
 use super::symbols::ScopeId;
-use asc_parser::ast::{ClassDef, Expr, FunctionDef, Import, InterfaceDef, Package, Stmt};
-use asc_parser::visit::Visit;
+use ash_asc_parser::ast::{ClassDef, Expr, FunctionDef, Import, InterfaceDef, Package, Stmt};
+use ash_asc_parser::visit::Visit;
 
 /// Collection pass state for one source file: the resolver being
 /// built plus the file index and the scope currently collecting.

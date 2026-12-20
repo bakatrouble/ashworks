@@ -3,7 +3,7 @@
 //! `MorphShapeSymbols.timeline`, lines 128-144):
 //! one frame per visible ratio, in profile order.
 
-use flex_xfl::RawAttrs;
+use ash_xfl::RawAttrs;
 
 use super::context::Converter;
 
@@ -13,7 +13,7 @@ use super::context::Converter;
 pub(super) fn morph_wrapper_timeline(
     converter: &mut Converter<'_>,
     character_id: i32,
-) -> flex_xfl::Timeline {
+) -> ash_xfl::Timeline {
     let identity = super::shape::identity_matrix();
     let profile = converter
         .morph_symbols
@@ -23,7 +23,7 @@ pub(super) fn morph_wrapper_timeline(
     let frames = profile
         .frames
         .iter()
-        .map(|(ratio, index)| flex_xfl::Frame {
+        .map(|(ratio, index)| ash_xfl::Frame {
             index: *index,
             duration: 1,
             tween_type: None,
@@ -46,11 +46,11 @@ pub(super) fn morph_wrapper_timeline(
             )]),
         })
         .collect();
-    flex_xfl::Timeline {
+    ash_xfl::Timeline {
         name: Some(converter.symbol_name_full(character_id, "Symbol", false)),
-        layers: vec![flex_xfl::Layer {
+        layers: vec![ash_xfl::Layer {
             name: Some("Layer 1".to_string()),
-            layer_type: flex_xfl::LayerType::Normal,
+            layer_type: ash_xfl::LayerType::Normal,
             parent_layer_index: None,
             frames,
             children: Vec::new(),

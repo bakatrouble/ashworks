@@ -6,14 +6,14 @@
 //! table.
 
 use super::emitter_helpers::{ruffle_abc, ruffle_dotted};
-use abc_core::UnifiedAbc;
-use abc_emit::Emitter;
+use ash_abc_core::UnifiedAbc;
+use ash_abc_emit::Emitter;
 
 /// Synthetic library census: `com.example.computeThing` and
 /// `flash.utils.getDefinitionByName` are package-level functions.
 struct FnStub;
 
-impl abc_emit::emitter::ClassChainSource for FnStub {
+impl ash_abc_emit::emitter::ClassChainSource for FnStub {
     fn chain_for(&self, _package: &str, _class: &str) -> Option<Vec<String>> {
         None
     }
@@ -29,12 +29,12 @@ impl abc_emit::emitter::ClassChainSource for FnStub {
 }
 
 fn emit_with(src: &str) -> Vec<u8> {
-    let prog = asc_parser::parser::parse(src).expect("fixture must parse");
+    let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
     let mut em = Emitter::new();
     em.set_debug(true);
     em.emit_program_with(
         &prog,
-        Some(&FnStub as &dyn abc_emit::emitter::ClassChainSource),
+        Some(&FnStub as &dyn ash_abc_emit::emitter::ClassChainSource),
     )
     .expect("fixture must emit");
     let bytes = em.finish();
@@ -77,7 +77,7 @@ fn wildcard_import_resolves_census_package_functions() {
 /// `spark.components.Alert`).
 struct AlertStub;
 
-impl abc_emit::emitter::ClassChainSource for AlertStub {
+impl ash_abc_emit::emitter::ClassChainSource for AlertStub {
     fn chain_for(&self, _package: &str, _class: &str) -> Option<Vec<String>> {
         None
     }
@@ -94,12 +94,12 @@ impl abc_emit::emitter::ClassChainSource for AlertStub {
 }
 
 fn emit_alert_with(src: &str) -> Vec<u8> {
-    let prog = asc_parser::parser::parse(src).expect("fixture must parse");
+    let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
     let mut em = Emitter::new();
     em.set_debug(true);
     em.emit_program_with(
         &prog,
-        Some(&AlertStub as &dyn abc_emit::emitter::ClassChainSource),
+        Some(&AlertStub as &dyn ash_abc_emit::emitter::ClassChainSource),
     )
     .expect("fixture must emit");
     let bytes = em.finish();

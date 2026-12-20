@@ -7,7 +7,7 @@
 //! fill/winding groups, and grow/shrink-from-middle extras.
 
 use super::xfl::{frame_with, layer_with, shape_element, solid, symbol_with, timeline_with};
-use flex_xfl::{EdgeSegment, FillStyleEntry, MorphHint, ShapeEdge, ShapeInterior};
+use ash_xfl::{EdgeSegment, FillStyleEntry, MorphHint, ShapeEdge, ShapeInterior};
 
 type Pt = (f64, f64);
 
@@ -20,7 +20,7 @@ fn hint(key: &str, start: Pt, end: Pt) -> MorphHint {
     }
 }
 
-fn shape_bounds(lowerer: &flex_xfl_compile::Lowerer<'_>) -> Vec<swf::Rectangle<swf::Twips>> {
+fn shape_bounds(lowerer: &ash_xfl_compile::Lowerer<'_>) -> Vec<swf::Rectangle<swf::Twips>> {
     lowerer
         .defs()
         .iter()
@@ -91,7 +91,7 @@ fn multi_morpher(
     start: ShapeInterior,
     end: ShapeInterior,
     hints: Vec<MorphHint>,
-) -> flex_xfl::SymbolItem {
+) -> ash_xfl::SymbolItem {
     let mut start_frame = frame_with(vec![shape_element(start)], 0, Some("shape"));
     start_frame.duration = 4;
     start_frame.has_morph_hints = true;
@@ -101,7 +101,7 @@ fn multi_morpher(
         "MultiMorpher",
         timeline_with(vec![layer_with(
             "Art",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![start_frame, end_frame],
         )]),
     )
@@ -152,7 +152,7 @@ fn multi_contour_hinted_morph_pairs_bijectively() {
         multi_interior(&OUTER_END, &INNER_END),
         multi_hints(),
     )];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let bounds = shape_bounds(&lowerer);
     assert_eq!(bounds.len(), 5);
@@ -213,7 +213,7 @@ fn multi_contour_conflicted_hints_gate() {
         ],
     );
     let symbols = vec![conflicted];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
 }
 
@@ -265,7 +265,7 @@ fn partially_hinted_leftover_pairs_by_area_group() {
         multi_interior(&OUTER_END, &INNER_END),
         vec![hint("a", (2000.0, 0.0), (2400.0, 0.0))],
     )];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let bounds = shape_bounds(&lowerer);
     let mid = &bounds[2];
@@ -308,7 +308,7 @@ fn leftover_extras_grow_and_shrink_from_middle() {
         end3,
         multi_hints(),
     )];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let shapes: Vec<&swf::Shape> = lowerer
         .defs()
@@ -351,7 +351,7 @@ fn leftover_extras_grow_and_shrink_from_middle() {
         multi_interior(&OUTER_END, &reversed_inner),
         vec![hint("a", (2000.0, 0.0), (2400.0, 0.0))],
     )];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let shapes: Vec<&swf::Shape> = lowerer
         .defs()

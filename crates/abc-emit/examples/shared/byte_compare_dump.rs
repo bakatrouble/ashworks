@@ -1,6 +1,6 @@
 //! Byte-level ABC comparison dumps: pool summaries and Ruffle section details.
 
-pub fn pool_summary(pool: &abc_core::ConstantPool) -> String {
+pub fn pool_summary(pool: &ash_abc_core::ConstantPool) -> String {
     format!(
         "int={} uint={} double={} string={} ns={} nsset={} mn={}",
         pool.ints.len().saturating_sub(1),
@@ -13,7 +13,7 @@ pub fn pool_summary(pool: &abc_core::ConstantPool) -> String {
     )
 }
 
-pub fn string_head(pool: &abc_core::ConstantPool, n: usize) -> Vec<String> {
+pub fn string_head(pool: &ash_abc_core::ConstantPool, n: usize) -> Vec<String> {
     pool.strings
         .iter()
         .skip(1)
@@ -28,7 +28,7 @@ pub fn string_head(pool: &abc_core::ConstantPool, n: usize) -> Vec<String> {
         .collect()
 }
 
-pub fn ns_list(pool: &abc_core::ConstantPool) -> Vec<String> {
+pub fn ns_list(pool: &ash_abc_core::ConstantPool) -> Vec<String> {
     pool.namespaces
         .iter()
         .skip(1)
@@ -42,7 +42,7 @@ pub fn ns_list(pool: &abc_core::ConstantPool) -> Vec<String> {
         .collect()
 }
 
-pub fn mn_list(pool: &abc_core::ConstantPool) -> Vec<String> {
+pub fn mn_list(pool: &ash_abc_core::ConstantPool) -> Vec<String> {
     pool.multinames
         .iter()
         .skip(1)
@@ -188,7 +188,7 @@ pub fn summarize_ruffle_sections(f: &swf::avm2::types::AbcFile) -> String {
     out
 }
 
-pub fn nsset_list(pool: &abc_core::ConstantPool) -> Vec<String> {
+pub fn nsset_list(pool: &ash_abc_core::ConstantPool) -> Vec<String> {
     pool.ns_sets
         .iter()
         .skip(1)

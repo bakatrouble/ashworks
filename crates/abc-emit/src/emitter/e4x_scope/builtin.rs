@@ -2,8 +2,8 @@
 
 use super::super::frame::Frame;
 use super::super::namespaces::{dotted_qname, pick_dotted, qualify_pkg};
-use abc_core::constant_pool::{C_NAMESPACE, Multiname};
-use asc_parser::ast as A;
+use ash_abc_core::constant_pool::{C_NAMESPACE, Multiname};
+use ash_asc_parser::ast as A;
 
 impl super::super::Emitter<'_> {
     /// Whether a class declares `name`: same-file members first, then the
@@ -379,7 +379,8 @@ impl super::super::Emitter<'_> {
     /// same-file index in the declaring interface's package, else the
     /// unique known interface of that short name.
     fn resolve_iface_base(&self, raw: &str, node: &str) -> String {
-        let head_owned = A::TypeRef::from_printed(raw, asc_parser::lexer::Span::default()).head();
+        let head_owned =
+            A::TypeRef::from_printed(raw, ash_asc_parser::lexer::Span::default()).head();
         let head = head_owned.as_str();
         if head.contains(['.', ':']) {
             return head.replace(':', ".");

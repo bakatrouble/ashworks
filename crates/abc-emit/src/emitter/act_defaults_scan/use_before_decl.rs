@@ -1,8 +1,8 @@
 //! Source-order use-before-declaration scan (see `mod` docs).
 
-use asc_parser::Symbol;
-use asc_parser::ast as A;
-use asc_parser::visit::Visit;
+use ash_asc_parser::Symbol;
+use ash_asc_parser::ast as A;
+use ash_asc_parser::visit::Visit;
 use std::collections::HashSet;
 
 /// Declared vars loaded before their declaration point in textual

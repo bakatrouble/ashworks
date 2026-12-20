@@ -1,15 +1,15 @@
 //! `ashworks font`: the modern front end for the legacy `fontswf`
 //! tool.
 //!
-//! The legacy option table is `flex_fontswf::args::parse`
+//! The legacy option table is `ash_fontswf::args::parse`
 //! (`-a`/`-alias`, `-o`/`-output`, `-u`/`-unicode-range`, `-3`,
 //! `-4`, `-b`/`-bold`, `-i`/`-italic`, `-aaa`/`
 //! -advanced-anti-aliasing`); the modern spellings below are
 //! the same options in GNU form (shorts `-a`/`-o`/`-u`/`-b`/
 //! `-i`/`-3`/`-4` kept). The parsed modern args become the
-//! library's typed [`flex_fontswf::args::Args`] directly — no
+//! library's typed [`ash_fontswf::args::Args`] directly — no
 //! argv round trip — and the run body mirrors
-//! `flex_fontswf::run` (banner, read, build, warnings, write,
+//! `ash_fontswf::run` (banner, read, build, warnings, write,
 //! timing line; see that module) so text mode's stdout/stderr
 //! and exit codes match the legacy tool apart from the elapsed
 //! milliseconds value, which is wall-clock by construction.
@@ -30,8 +30,8 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Instant;
 
+use ash_cli_kit::text_io::{absolute_path, io_strerror};
 use clap::Args as ClapArgs;
-use flex_cli_kit::text_io::{absolute_path, io_strerror};
 
 use super::kit_bridge;
 
@@ -116,15 +116,15 @@ pub struct FontArgs {
 }
 
 /// The library's typed args for one modern invocation.
-fn library_args(args: &FontArgs) -> flex_fontswf::args::Args {
+fn library_args(args: &FontArgs) -> ash_fontswf::args::Args {
     let mode = if args.define_font3 {
-        flex_fontswf::args::FontMode::DefineFont3
+        ash_fontswf::args::FontMode::DefineFont3
     } else if args.define_font4 {
-        flex_fontswf::args::FontMode::DefineFont4 { explicit: true }
+        ash_fontswf::args::FontMode::DefineFont4 { explicit: true }
     } else {
-        flex_fontswf::args::FontMode::DefineFont4 { explicit: false }
+        ash_fontswf::args::FontMode::DefineFont4 { explicit: false }
     };
-    flex_fontswf::args::Args {
+    ash_fontswf::args::Args {
         input: Some(args.font.clone()),
         alias: args.alias.clone(),
         output: args.output.clone(),
@@ -139,7 +139,7 @@ fn library_args(args: &FontArgs) -> flex_fontswf::args::Args {
 
 /// `-o` value, or the input path with its extension replaced by
 /// `.swf` (the legacy default output naming).
-fn output_path(input: &str, args: &flex_fontswf::args::Args) -> PathBuf {
+fn output_path(input: &str, args: &ash_fontswf::args::Args) -> PathBuf {
     match &args.output {
         Some(path) => PathBuf::from(path),
         None => Path::new(input).with_extension("swf"),
@@ -155,13 +155,13 @@ pub(crate) fn run_legacy(
     stderr: &mut dyn std::fmt::Write,
     diag: super::diag_render::ModernDiag,
 ) -> ExitCode {
-    let code = kit_bridge::run_kit(flex_fontswf::run, argv, stdout, stderr, diag);
+    let code = kit_bridge::run_kit(ash_fontswf::run, argv, stdout, stderr, diag);
     kit_bridge::report_ids_stats(stderr);
     code
 }
 
 /// Run `ashworks font` over the typed library args (mirrors
-/// `flex_fontswf::run`; see module docs).
+/// `ash_fontswf::run`; see module docs).
 pub(crate) fn run(
     args: &FontArgs,
     stdout: &mut dyn std::fmt::Write,
@@ -205,13 +205,13 @@ fn run_modern(
             if args.json {
                 return json_error(stdout, &message);
             }
-            let _ = write!(stdout, "{}", flex_fontswf::help::BANNER);
+            let _ = write!(stdout, "{}", ash_fontswf::help::BANNER);
             super::diag_render::write_simple_error(stderr, diag, &message);
             return ExitCode::from(1);
         }
     };
     if !args.json {
-        let _ = writeln!(stdout, "{}", flex_fontswf::help::BANNER.trim_end());
+        let _ = writeln!(stdout, "{}", ash_fontswf::help::BANNER.trim_end());
         let _ = writeln!(stdout);
         let _ = writeln!(
             stdout,
@@ -219,7 +219,7 @@ fn run_modern(
             absolute_path(&input, &cwd)
         );
     }
-    match flex_fontswf::build::build_font_swf(&bytes, &parsed) {
+    match ash_fontswf::build::build_font_swf(&bytes, &parsed) {
         Ok(built) => {
             let output = output_path(&input, &parsed);
             if let Err(e) = std::fs::write(&output, &built.bytes) {
@@ -240,7 +240,7 @@ fn run_modern(
                         "input": input,
                         "output": output.display().to_string(),
                         "alias": built.alias,
-                        "mode": if matches!(parsed.mode, flex_fontswf::args::FontMode::DefineFont3) {
+                        "mode": if matches!(parsed.mode, ash_fontswf::args::FontMode::DefineFont3) {
                             "define-font3"
                         } else {
                             "define-font4"

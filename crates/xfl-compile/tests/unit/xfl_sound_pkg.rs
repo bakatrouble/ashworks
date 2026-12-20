@@ -98,8 +98,8 @@ fn synth_sound_package(
     files: &[(&str, &[u8])],
 ) -> (
     std::path::PathBuf,
-    flex_xfl::XflPackage,
-    flex_xfl::DomDocument,
+    ash_xfl::XflPackage,
+    ash_xfl::DomDocument,
 ) {
     let dir = std::env::temp_dir()
         .join(format!("flex-media-sound-pkg-{}-{tag}", std::process::id()))
@@ -123,7 +123,7 @@ fn synth_sound_package(
  </DOMDocument>"#
     );
     std::fs::write(dir.join("DOMDocument.xml"), doc_xml).unwrap();
-    let package = flex_xfl::XflPackage::open(&dir).unwrap();
+    let package = ash_xfl::XflPackage::open(&dir).unwrap();
     let doc = package.parse_document().unwrap();
     (dir, package, doc)
 }
@@ -164,7 +164,7 @@ fn wav_event_lowers_define_sound_and_start_sound() {
         &[("beep.wav", &wav)],
     );
     let tags =
-        flex_xfl_compile::lower_document_with_package(&doc, &[], &package).expect("wav lowers");
+        ash_xfl_compile::lower_document_with_package(&doc, &[], &package).expect("wav lowers");
     let (id, format, num_samples, data) = define_sound(&tags);
     assert_eq!(format.compression, swf::AudioCompression::Uncompressed);
     assert_eq!(format.sample_rate, 22050);
@@ -200,7 +200,7 @@ fn mp3_dat_lowers_define_sound() {
         &[("bin/asset0.dat", &mp3)],
     );
     let tags =
-        flex_xfl_compile::lower_document_with_package(&doc, &[], &package).expect("mp3 lowers");
+        ash_xfl_compile::lower_document_with_package(&doc, &[], &package).expect("mp3 lowers");
     let (id, format, num_samples, data) = define_sound(&tags);
     assert_eq!(format.compression, swf::AudioCompression::Mp3);
     assert_eq!(format.sample_rate, 44100);
@@ -237,7 +237,7 @@ fn mp3_format_change_event_embeds_first_frame_rate() {
         &[("bin/asset0.dat", &splice)],
     );
     let tags =
-        flex_xfl_compile::lower_document_with_package(&doc, &[], &package).expect("splice lowers");
+        ash_xfl_compile::lower_document_with_package(&doc, &[], &package).expect("splice lowers");
     let (id, format, num_samples, data) = define_sound(&tags);
     assert_eq!(format.sample_rate, 44100, "first-frame rate");
     assert!(format.is_stereo);
@@ -261,7 +261,7 @@ fn raw_pcm_dat_uses_format_attr() {
         &[("bin/asset0.dat", &pcm)],
     );
     let tags =
-        flex_xfl_compile::lower_document_with_package(&doc, &[], &package).expect("pcm lowers");
+        ash_xfl_compile::lower_document_with_package(&doc, &[], &package).expect("pcm lowers");
     let (id, format, num_samples, data) = define_sound(&tags);
     assert_eq!(format.compression, swf::AudioCompression::Uncompressed);
     assert_eq!(format.sample_rate, 22050);
@@ -288,7 +288,7 @@ fn loop_points_and_envelope_map_to_sound_info() {
         &[("tone.wav", &wav)],
     );
     let tags =
-        flex_xfl_compile::lower_document_with_package(&doc, &[], &package).expect("env lowers");
+        ash_xfl_compile::lower_document_with_package(&doc, &[], &package).expect("env lowers");
     let starts = start_sounds(&tags);
     assert_eq!(starts.len(), 1);
     let info = &starts[0].2;
@@ -329,7 +329,7 @@ fn gated_sound_cases_gate_the_document() {
             &files,
         );
         assert!(
-            flex_xfl_compile::lower_document_with_package(&doc, &[], &package).is_none(),
+            ash_xfl_compile::lower_document_with_package(&doc, &[], &package).is_none(),
             "{tag}"
         );
         let _ = std::fs::remove_dir_all(&dir);

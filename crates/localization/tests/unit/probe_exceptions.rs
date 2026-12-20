@@ -8,7 +8,7 @@
 //! `ConfigurationException_en.properties` — formatted with the same
 //! field values the probe passes (`var`, `p`, `2`/`1`, …).
 
-use flex_localization::{format_en, lookup_en};
+use ash_localization::{format_en, lookup_en};
 
 /// One `(key, params, expected)` localization case.
 type Params<'a> = &'a [(&'a str, &'a str)];

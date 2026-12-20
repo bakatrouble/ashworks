@@ -27,7 +27,7 @@
 use std::collections::{HashMap, HashSet};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use abc_core::structured::{Abc, MethodBody, Trait};
+use ash_abc_core::structured::{Abc, MethodBody, Trait};
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 
@@ -150,7 +150,7 @@ pub fn decompile_abc_reachable_bodies_parallel(
     threads: usize,
 ) -> Result<Vec<BatchBodyOutcome>, BatchDecompileError> {
     install_panic_message_hook();
-    let abc = abc_core::structured::decode_abc(abc_bytes).map_err(|e| {
+    let abc = ash_abc_core::structured::decode_abc(abc_bytes).map_err(|e| {
         BatchDecompileError::DecodeAbc {
             message: e.to_string(),
         }

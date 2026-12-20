@@ -7,14 +7,14 @@
 //! equality asserts were cut by both sides run the
 //! same pool code by construction.)
 
-use abc_core::optimizer::file::optimize_abc_with_root_set_jobs;
-use abc_core::{
+use ash_abc_core::optimizer::file::optimize_abc_with_root_set_jobs;
+use ash_abc_core::{
     MergeOptions, OptimizeConfig, OptimizePass, PassSelection, TreeShakeRoots, merge_abcs,
 };
 
 fn emit_dead(src: &str) -> Vec<u8> {
-    let prog = asc_parser::parser::parse(src).expect("fixture must parse");
-    let mut em = abc_emit::Emitter::new();
+    let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
+    let mut em = ash_abc_emit::Emitter::new();
     em.set_omit_trace(false);
     em.emit_program(&prog).expect("fixture must emit");
     em.finish()
@@ -68,7 +68,7 @@ fn optimizer_jobs_pipeline_applies_transforms() {
     // Tree shaking: reachability stays serial; the pipeline it feeds
     // (and the NotClosed shortcut) runs at jobs=8.
     let not_closed =
-        TreeShakeRoots::NotClosed(abc_core::optimizer::reach::SKIP_NOT_CLOSED_MULTI_UNIT);
+        TreeShakeRoots::NotClosed(ash_abc_core::optimizer::reach::SKIP_NOT_CLOSED_MULTI_UNIT);
     let _ = cfg(PassSelection::ALL.with(OptimizePass::TreeShaking), 8)
         .optimize_reported_with_roots(&merged, &not_closed)
         .expect("ALL+tree-shaking NotClosed");
@@ -95,10 +95,11 @@ fn optimizer_jobs_pipeline_applies_transforms() {
 /// decode still succeeds.
 fn corrupted_body_fixture() -> Vec<u8> {
     let merged = merged_fixture();
-    let (mut model, _) = abc_core::optimizer::file::decode_abc_ir(&merged).expect("decode fixture");
+    let (mut model, _) =
+        ash_abc_core::optimizer::file::decode_abc_ir(&merged).expect("decode fixture");
     assert!(model.bodies.len() > 2, "fixture needs several bodies");
     model.bodies[1].code = vec![0x33, 1, 0x29, 0x47];
-    abc_core::model::encode(&model).expect("encode corrupted")
+    ash_abc_core::model::encode(&model).expect("encode corrupted")
 }
 
 /// Slice 18: parallel decode surfaces a body-decode failure as
@@ -121,7 +122,10 @@ fn optimizer_parallel_unavailable_inputs_pass_through() {
             parallel.0, input,
             "{label}: unavailable input passes through"
         );
-        assert_eq!(parallel.1.outcome, abc_core::OptimizeOutcome::Unavailable);
+        assert_eq!(
+            parallel.1.outcome,
+            ash_abc_core::OptimizeOutcome::Unavailable
+        );
     }
 }
 
@@ -195,9 +199,9 @@ fn optimizer_reach_hazard_surface_skips_tree_shaking() {
     assert!(
         parallel.1.skipped.iter().any(|s| matches!(
             s,
-            abc_core::OptimizeSkip::PassSkipped { pass, reason }
+            ash_abc_core::OptimizeSkip::PassSkipped { pass, reason }
                 if *pass == "tree-shaking"
-                    && *reason == abc_core::optimizer::reach::SKIP_LOADER
+                    && *reason == ash_abc_core::optimizer::reach::SKIP_LOADER
         )),
         "expected loader hazard skip: {:?}",
         parallel.1.skipped
@@ -248,7 +252,10 @@ fn optimizer_pool_cleanup_error_surface_unavailable() {
     let parallel = cfg(selection, 8)
         .optimize_reported(&corrupted)
         .expect("parallel pool-config decode error");
-    assert_eq!(parallel.1.outcome, abc_core::OptimizeOutcome::Unavailable);
+    assert_eq!(
+        parallel.1.outcome,
+        ash_abc_core::OptimizeOutcome::Unavailable
+    );
     // Garbage input under the pool-cleanup selection.
     let garbage = [1u8, 2, 3, 4];
     let garbage_out = cfg(selection, 8)
@@ -256,6 +263,6 @@ fn optimizer_pool_cleanup_error_surface_unavailable() {
         .expect("parallel pool-config garbage");
     assert_eq!(
         garbage_out.1.outcome,
-        abc_core::OptimizeOutcome::Unavailable
+        ash_abc_core::OptimizeOutcome::Unavailable
     );
 }

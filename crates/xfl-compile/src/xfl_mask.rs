@@ -9,7 +9,7 @@
 //! in doc order.
 
 use crate::xfl_place::{MAX_NESTING_DEPTH, collect_slot_keys, covering_frame};
-use flex_xfl::{Layer, LayerType};
+use ash_xfl::{Layer, LayerType};
 use std::collections::{HashMap, HashSet};
 
 /// One flattened timeline layer with its document index (the

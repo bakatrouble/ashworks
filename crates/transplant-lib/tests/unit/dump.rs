@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-use abc_core::operands::PoolDomain;
-use abc_transplant::axis::{MethodIx, Remap};
-use abc_transplant::codec::{decode, encode_model, remap_ops};
+use ash_abc_core::operands::PoolDomain;
+use ash_inspect::render_symbolic_abc;
+use ash_transplant_lib::axis::{MethodIx, Remap};
+use ash_transplant_lib::codec::{decode, encode_model, remap_ops};
 use std::collections::HashMap;
 use swf::avm2::types::{
     AbcFile, Class, ConstantPool, Index, Instance, Method, MethodBody, MethodFlags, MethodParam,
     Multiname, Namespace, Script, Trait, TraitKind,
 };
-use swf_inspect::render_symbolic_abc;
 
 fn idx_string(v: u32) -> Index<String> {
     Index::new(v)

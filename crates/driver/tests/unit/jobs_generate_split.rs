@@ -7,10 +7,10 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
-use flex_driver::{CacheStats, Driver, RecordingBenchmark, SwcAdapter};
-use flex_prelink::prelink::DependencyPreLink;
-use flex_resolve::{
+use ash_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use ash_driver::{CacheStats, Driver, RecordingBenchmark, SwcAdapter};
+use ash_prelink::prelink::DependencyPreLink;
+use ash_resolve::{
     CompilationUnit, CompileConfig, NoPreLink, Source, SourcePath, SubCompiler, SwcLibpath,
     SymbolTable, mime,
 };
@@ -18,12 +18,12 @@ use flex_resolve::{
 use super::jobs_counting::{Counters, Counting};
 
 fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
-    let mut referenced: Vec<flex_ids::QName> = unit.deps.referenced.iter().copied().collect();
+    let mut referenced: Vec<ash_ids::QName> = unit.deps.referenced.iter().copied().collect();
     referenced.sort_by_key(std::string::ToString::to_string);
     let mut attrs: Vec<(&String, &String)> = unit.context.attributes.iter().collect();
     attrs.sort();
     let rs = &unit.resolve_state;
-    let hist = |history: &Vec<(flex_resolve::MultiName, flex_ids::QName)>| {
+    let hist = |history: &Vec<(ash_resolve::MultiName, ash_ids::QName)>| {
         history
             .iter()
             .map(|(m, q)| (m.clone(), q.dotted().to_string()))
@@ -58,7 +58,7 @@ fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
                 .list
                 .iter()
                 .map(|dep| dep.kind)
-                .collect::<Vec<flex_ids::DepKinds>>(),
+                .collect::<Vec<ash_ids::DepKinds>>(),
             unit.defs.defined_classes().collect::<Vec<_>>(),
             referenced,
             unit.deps.implements,
@@ -91,7 +91,7 @@ struct Outcome {
 }
 
 fn finish(
-    compiled: Result<flex_driver::LinkInput, flex_resolve::CompileError>,
+    compiled: Result<ash_driver::LinkInput, ash_resolve::CompileError>,
     errors: Vec<String>,
     stats: Option<CacheStats>,
     _symbols: &SymbolTable,

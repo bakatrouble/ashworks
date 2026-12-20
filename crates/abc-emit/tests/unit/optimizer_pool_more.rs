@@ -1,11 +1,11 @@
 //! Pool-cleanup ordering and hazard tests (see `optimizer_pool`).
 
-use abc_core::model::{Abc, MultinameIdx};
-use abc_core::optimizer::file::{decode_abc_ir, optimize_abc_with, optimize_abc_with_roots};
-use abc_core::optimizer::pool::PoolDecision;
-use abc_core::optimizer::pool_live::analyze;
-use abc_core::structured::{decode_abc, encode_abc};
-use abc_core::{OptimizeConfig, OptimizePass, PassSelection};
+use ash_abc_core::model::{Abc, MultinameIdx};
+use ash_abc_core::optimizer::file::{decode_abc_ir, optimize_abc_with, optimize_abc_with_roots};
+use ash_abc_core::optimizer::pool::PoolDecision;
+use ash_abc_core::optimizer::pool_live::analyze;
+use ash_abc_core::structured::{decode_abc, encode_abc};
+use ash_abc_core::{OptimizeConfig, OptimizePass, PassSelection};
 
 use crate::optimizer_pool::{assert_verifies, cleanup, emit, fixture, pool_lens};
 use crate::optimizer_pool_resolved::resolved;
@@ -96,7 +96,7 @@ fn hazard_deldescendants_skips_whole_file() {
     let cfg = OptimizeConfig::only(OptimizePass::PoolCleanup);
     let (bytes, report) = cfg.optimize_reported(&input).expect("reported");
     assert_eq!(bytes, input);
-    assert_eq!(report.outcome, abc_core::OptimizeOutcome::RanUnchanged);
+    assert_eq!(report.outcome, ash_abc_core::OptimizeOutcome::RanUnchanged);
     assert!(report.executed_passes.is_empty());
     assert!(report.applied_pass_names().is_empty());
 }
@@ -107,7 +107,8 @@ fn hazard_direct_analyze_mutations_skip() {
 public function C() { trace(\"x\"); }\n\
 }\n}\n";
     let bytes = emit(src);
-    let skip_reason = |abc: &Abc, irs: &[abc_core::optimizer::IrMethod]| match analyze(abc, irs) {
+    let skip_reason = |abc: &Abc, irs: &[ash_abc_core::optimizer::IrMethod]| match analyze(abc, irs)
+    {
         PoolDecision::Skip(r) => r,
         PoolDecision::Plan(p) => panic!("expected skip, got plan removed={}", p.entries_removed),
     };

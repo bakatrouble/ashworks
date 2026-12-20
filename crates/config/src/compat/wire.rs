@@ -129,7 +129,7 @@ pub struct FrameData {
 }
 
 /// Accumulate layered config `<frames><frame>` blocks + CLI `-frames.frame`
-/// values: label-first, class names via the `flex_ids::QName` colon
+/// values: label-first, class names via the `ash_ids::QName` colon
 /// form. Frames with fewer than
 /// 2 args are `BadFrameParameters` errors (sources `flex-config.xml` /
 /// `command line`).
@@ -159,7 +159,7 @@ pub fn resolve_frames(
                     label,
                     classes: classes
                         .iter()
-                        .map(|c| flex_ids::QName::parse_any(c).colon().to_string())
+                        .map(|c| ash_ids::QName::parse_any(c).colon().to_string())
                         .collect(),
                 }),
                 _ => errors.push(CompatError::bad_frame_parameters("flex-config.xml")),
@@ -182,7 +182,7 @@ pub fn resolve_frames(
             label: parts[0].clone(),
             classes: parts[1..]
                 .iter()
-                .map(|c| flex_ids::QName::parse_any(c).colon().to_string())
+                .map(|c| ash_ids::QName::parse_any(c).colon().to_string())
                 .collect(),
         });
     }

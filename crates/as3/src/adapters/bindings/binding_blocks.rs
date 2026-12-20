@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use asc_parser::diag::AscCode;
+use ash_asc_parser::diag::AscCode;
 
 use super::chain;
 use super::report;
@@ -18,7 +18,7 @@ pub(crate) fn attribute_binding_blocks(
     lines: &[&str],
     bindings: &[Binding],
     syntax: &[Vec<(u32, String)>],
-    resolution: &asc_semantics::semantics::Resolution,
+    resolution: &ash_asc_semantics::semantics::Resolution,
     wrapper_for: &[Option<usize>],
     typing_error: &dyn Fn(&str) -> Option<String>,
 ) -> Vec<String> {
@@ -59,7 +59,7 @@ pub(crate) fn attribute_binding_blocks(
 /// Stash rendered binding-warning blocks on the unit context
 /// (NUL-joined: blocks never contain NUL) for `generate` to append
 /// after the generated-Script lint pass.
-pub(crate) fn stash_binding_warnings(unit: &mut flex_resolve::CompilationUnit, blocks: &[String]) {
+pub(crate) fn stash_binding_warnings(unit: &mut ash_resolve::CompilationUnit, blocks: &[String]) {
     if !blocks.is_empty() {
         unit.context.set("mxml.binding_warnings", blocks.join("\0"));
     }
@@ -79,8 +79,8 @@ pub(crate) fn fx_typing_blocks(
     vars: &HashMap<String, chain::ScriptVar>,
     imports: &[String],
     id_classes: &HashMap<String, String>,
-    tables: &flex_resolve::resolve::AbcMemberTables<'_>,
-    cache: &flex_resolve::resolve::AbcCache,
+    tables: &ash_resolve::resolve::AbcMemberTables<'_>,
+    cache: &ash_resolve::resolve::AbcCache,
 ) -> Vec<String> {
     let mut blocks = Vec::new();
     for fx in text::scrape_fx_bindings(text) {

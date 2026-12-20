@@ -6,9 +6,9 @@
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
-use flex_driver::{Driver, FxgAdapter, I18nAdapter, RecordingBenchmark, SwcAdapter};
-use flex_resolve::{CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime};
+use ash_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use ash_driver::{Driver, FxgAdapter, I18nAdapter, RecordingBenchmark, SwcAdapter};
+use ash_resolve::{CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime};
 
 use super::jobs_counting::{Counters, Counting};
 
@@ -18,7 +18,7 @@ struct Outcome {
 }
 
 fn finish(
-    compiled: Result<flex_driver::LinkInput, flex_resolve::CompileError>,
+    compiled: Result<ash_driver::LinkInput, ash_resolve::CompileError>,
     errors: Vec<String>,
     _symbols: &SymbolTable,
     _marks: Vec<String>,

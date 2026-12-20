@@ -17,7 +17,7 @@ use chumsky::prelude::*;
 /// `function` head after the keyword: optional `get`/`set`, optional
 /// name, parameter list, optional return type.
 pub(crate) struct FunctionHead {
-    pub(crate) name: Option<flex_ids::Symbol>,
+    pub(crate) name: Option<ash_ids::Symbol>,
     pub(crate) name_span: Option<Span>,
     pub(crate) sig: FunctionSig,
     pub(crate) getter: bool,
@@ -46,7 +46,7 @@ fn accessor_parser<'a>() -> BP<'a, (bool, bool)> {
     ]
 }
 
-fn head_name_parser<'a>() -> BP<'a, (Option<flex_ids::Symbol>, Option<Span>)> {
+fn head_name_parser<'a>() -> BP<'a, (Option<ash_ids::Symbol>, Option<Span>)> {
     let ident = ident_tok().map(|tok| (Some(ident_text(&tok)), Some(tok.span)));
     let kw_name = token_if("identifier", |t| {
         matches!(t.kind, TokenKind::KwGet | TokenKind::KwSet)
@@ -97,7 +97,7 @@ fn dummy_param_name<'a>(_ctx: &Ctx) -> BP<'a, super::tokens::Tok<'a>> {
                 let idx = extra.span().end;
                 let found = tok_at(super::tokens::state_ctx(extra.state()), idx).clone();
                 super::tokens::Tok::Owned(Token {
-                    kind: TokenKind::Ident(flex_ids::Symbol::empty()),
+                    kind: TokenKind::Ident(ash_ids::Symbol::empty()),
                     span: found.span,
                     newline_before: false,
                 })
@@ -118,7 +118,7 @@ pub(crate) fn committed_expr<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Expr> 
         move |(), extra| {
             let idx = extra.span().end;
             let found = tok_at(super::tokens::state_ctx(extra.state()), idx).clone();
-            Expr::new(ExprKind::Ident(flex_ids::Symbol::empty()), found.span)
+            Expr::new(ExprKind::Ident(ash_ids::Symbol::empty()), found.span)
         },
     ));
     let parser = expr
@@ -145,7 +145,7 @@ pub(crate) fn committed_expr<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Expr> 
         }
         let span = tok_at(super::tokens::state_ctx(inp.state()), start).span;
         Ok((
-            Expr::new(ExprKind::Ident(flex_ids::Symbol::empty()), span),
+            Expr::new(ExprKind::Ident(ash_ids::Symbol::empty()), span),
             Some(depth_at),
         ))
     })
@@ -342,7 +342,7 @@ fn pragma_arg<'a>() -> BP<'a, Option<PragmaArg>> {
             let src = super::tokens::state_ctx(extra.state()).src.clone();
             match &tok.kind {
                 TokenKind::Number(span) => Some(PragmaArg::Number(span.text(&src).to_string())),
-                _ => Some(PragmaArg::Ident(flex_ids::Symbol::empty())),
+                _ => Some(PragmaArg::Ident(ash_ids::Symbol::empty())),
             }
         },
     );
@@ -353,7 +353,7 @@ fn pragma_arg<'a>() -> BP<'a, Option<PragmaArg>> {
                 TokenKind::Str(span) => Some(PragmaArg::Str(
                     crate::lexer::string::decode_string_escapes(span.text(&src)).into_owned(),
                 )),
-                _ => Some(PragmaArg::Ident(flex_ids::Symbol::empty())),
+                _ => Some(PragmaArg::Ident(ash_ids::Symbol::empty())),
             }
         },
     );

@@ -2,13 +2,13 @@
 
 use super::frame::{Frame, FrameKind};
 use super::{EmitError, Result};
-use abc_core::constant_pool::Multiname;
-use abc_core::op::{
+use ash_abc_core::constant_pool::Multiname;
+use ash_abc_core::op::{
     OP_ADD, OP_BITAND, OP_BITOR, OP_BITXOR, OP_DIVIDE, OP_DUP, OP_FINDPROPERTY, OP_GETPROPERTY,
     OP_GETSCOPEOBJECT, OP_GETSLOT, OP_INITPROPERTY, OP_LSHIFT, OP_MODULO, OP_MULTIPLY, OP_POP,
     OP_RSHIFT, OP_SETPROPERTY, OP_SETSLOT, OP_SETSUPER, OP_SUBTRACT, OP_URSHIFT,
 };
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 impl super::Emitter<'_> {
     /// Statement-position `target op= value;` (compound): load, apply,

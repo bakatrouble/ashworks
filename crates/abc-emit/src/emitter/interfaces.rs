@@ -7,8 +7,8 @@ use super::{
     BodyRec, CLASS_INTERFACE, CLASS_SEALED, ClassRec, NS_KIND_NAMESPACE, Result, TRAIT_GETTER,
     TRAIT_METHOD, TRAIT_SETTER, TraitRec,
 };
-use abc_core::op::OP_RETURNVOID;
-use asc_parser::ast as A;
+use ash_abc_core::op::OP_RETURNVOID;
+use ash_asc_parser::ast as A;
 
 /// Collected interface member: attrs, name, signature, get/set flags,
 /// metadata, name span.
@@ -19,7 +19,7 @@ type MemberParts = (
     bool,
     bool,
     Vec<A::MetaData>,
-    Option<asc_parser::lexer::Span>,
+    Option<ash_asc_parser::lexer::Span>,
 );
 
 /// Built interface member: attrs, name, method index, trait kind,
@@ -30,7 +30,7 @@ type BuiltMember = (
     u32,
     u8,
     Vec<A::MetaData>,
-    Option<asc_parser::lexer::Span>,
+    Option<ash_asc_parser::lexer::Span>,
 );
 
 impl super::Emitter<'_> {

@@ -2,7 +2,7 @@
 //! `#[derive(FlexConfig)]`): non-bool `compiler.*` values, fonts,
 //! metadata/licenses and projector flags.
 
-use flex_config_derive::FlexConfig;
+use ash_config_derive::FlexConfig;
 
 /// Accepted dotted extras (fonts, metadata, projector, ...).
 #[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]

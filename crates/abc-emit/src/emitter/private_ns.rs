@@ -1,6 +1,6 @@
 //! File-internal private namespace: `<basename>$<rank>` pool entry.
 
-use abc_core::constant_pool::C_PRIVATE_NS;
+use ash_abc_core::constant_pool::C_PRIVATE_NS;
 
 impl super::Emitter<'_> {
     /// File-internal private namespace pool index, created once: the

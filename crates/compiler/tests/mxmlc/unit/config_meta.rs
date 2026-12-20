@@ -5,10 +5,10 @@
 
 use std::collections::BTreeSet;
 
-use flex_compiler::mxmlc::cli::config_args::all_metadata;
-use flex_compiler::mxmlc::cli::config_args::all_option_defs;
-use flex_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
-use flex_config::option_def::{Arity, Merge, ValueKind};
+use ash_compiler::mxmlc::cli::config_args::all_metadata;
+use ash_compiler::mxmlc::cli::config_args::all_option_defs;
+use ash_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
+use ash_config::option_def::{Arity, Merge, ValueKind};
 
 #[test]
 fn metadata_ids_equal_command_arg_ids() {
@@ -52,12 +52,12 @@ fn option_defs_agree_with_all_metadata() {
     spot_check_option_def_shapes(&defs);
 }
 
-fn spot_check_option_def_shapes(defs: &[flex_config::option_def::OptionDef]) {
+fn spot_check_option_def_shapes(defs: &[ash_config::option_def::OptionDef]) {
     spot_check_scalar_shapes(defs);
     spot_check_list_shapes(defs);
 }
 
-fn spot_check_scalar_shapes(defs: &[flex_config::option_def::OptionDef]) {
+fn spot_check_scalar_shapes(defs: &[ash_config::option_def::OptionDef]) {
     let by_id = |id: &str| defs.iter().find(|d| d.id == id).expect("def present");
     let jobs = by_id("jobs");
     assert_eq!(jobs.kind, ValueKind::OptionalAutoString);
@@ -72,7 +72,7 @@ fn spot_check_scalar_shapes(defs: &[flex_config::option_def::OptionDef]) {
     assert_eq!(append.kind, ValueKind::FlagBool);
 }
 
-fn spot_check_list_shapes(defs: &[flex_config::option_def::OptionDef]) {
+fn spot_check_list_shapes(defs: &[ash_config::option_def::OptionDef]) {
     let by_id = |id: &str| defs.iter().find(|d| d.id == id).expect("def present");
     let locale = by_id("locale");
     assert_eq!(locale.kind, ValueKind::ListString);
@@ -89,7 +89,7 @@ fn spot_check_list_shapes(defs: &[flex_config::option_def::OptionDef]) {
 
 #[test]
 fn list_flags_are_exactly_the_list_vars() {
-    let canonicals: BTreeSet<&str> = flex_config::normalize::LIST_VARS
+    let canonicals: BTreeSet<&str> = ash_config::normalize::LIST_VARS
         .iter()
         .map(|(_, canonical)| *canonical)
         .collect();

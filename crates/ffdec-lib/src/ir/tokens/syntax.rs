@@ -217,5 +217,5 @@ fn as2_catch_ty(ty: Option<&str>) -> Option<&str> {
     ty
 }
 
-impl_syntax!(genco_as3::As3, genco_as3, as3_catch_ty);
-impl_syntax!(genco_as2::As2, genco_as2, as2_catch_ty);
+impl_syntax!(genco_lang_as3::As3, genco_lang_as3, as3_catch_ty);
+impl_syntax!(genco_lang_as2::As2, genco_lang_as2, as2_catch_ty);

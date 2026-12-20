@@ -47,7 +47,7 @@ pub mod text_edit;
 pub mod text_layout;
 pub mod timeline;
 
-use flex_xfl::{DomDocument, RawAttrs, Stage, SymbolItem, publish_settings_to_xml};
+use ash_xfl::{DomDocument, RawAttrs, Stage, SymbolItem, publish_settings_to_xml};
 
 use crate::flash::swf::Swf;
 use crate::flash::tags::resolved_tag::ResolvedTag;

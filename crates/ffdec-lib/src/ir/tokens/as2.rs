@@ -2,7 +2,7 @@
 //! AS2-only IR nodes, printed with the genco-as2 items.
 
 use genco::quote;
-use genco_as2::{
+use genco_lang_as2::{
     As2, ClassItem, FunctionItem, IfFrameLoadedItem, InterfaceItem, Parameter, StrictItem,
     TellTargetItem, Tokens, VariableItem,
 };

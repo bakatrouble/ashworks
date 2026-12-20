@@ -1,7 +1,7 @@
 //! `ashworks deps`: the modern front end for the legacy
 //! `swcdepends` tool.
 //!
-//! The legacy variable table is `flex_swc_deps::config::SCHEMA`
+//! The legacy variable table is `ash_swc_deps::config::SCHEMA`
 //! (the full `CommandLineConfiguration` tree plus the
 //! `dependency.*` vars the dump reads). The modern surface
 //! below exposes the variables the dependency dump actually
@@ -41,13 +41,13 @@ use super::kit_bridge;
 /// `swcdepends` schema; see module docs).
 #[derive(Debug, ClapArgs)]
 pub struct DepsArgs {
-    /// Shared flexlib/configname tokens (`flex_config::defs`).
+    /// Shared flexlib/configname tokens (`ash_config::defs`).
     #[command(flatten)]
-    pub tokens: flex_config::defs::InvocationTokens,
+    pub tokens: ash_config::defs::InvocationTokens,
 
-    /// Shared target-player flag (`flex_config::defs`).
+    /// Shared target-player flag (`ash_config::defs`).
     #[command(flatten)]
-    pub target_player: flex_config::defs::TargetPlayer,
+    pub target_player: ash_config::defs::TargetPlayer,
 
     /// Config file(s) to layer (repeatable, in order).
     #[arg(long = "load-config", value_name = "filename")]
@@ -289,7 +289,7 @@ pub(crate) fn run_legacy(
     stderr: &mut dyn std::fmt::Write,
     diag: super::diag_render::ModernDiag,
 ) -> ExitCode {
-    let code = kit_bridge::run_kit(flex_swc_deps::run, argv, stdout, stderr, diag);
+    let code = kit_bridge::run_kit(ash_swc_deps::run, argv, stdout, stderr, diag);
     kit_bridge::report_ids_stats(stderr);
     code
 }
@@ -315,10 +315,10 @@ fn run_modern(
 ) -> ExitCode {
     let translated = legacy_argv(args);
     if !args.json {
-        return kit_bridge::run_kit(flex_swc_deps::run, &translated, stdout, stderr, diag);
+        return kit_bridge::run_kit(ash_swc_deps::run, &translated, stdout, stderr, diag);
     }
     let (code, captured_out, captured_err) =
-        kit_bridge::capture_kit(flex_swc_deps::run, &translated, diag);
+        kit_bridge::capture_kit(ash_swc_deps::run, &translated, diag);
     match (code, parse_dump(&captured_out)) {
         (0, Some(swcs)) => {
             let _ = write!(stderr, "{captured_err}");

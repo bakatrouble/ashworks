@@ -3,7 +3,7 @@
 //! same trees as the authored content (element/attr structure,
 //! text exact), across e4x/XMLList/XMLNode declaration forms.
 
-use flex_mxml::{GenOptions, generate, parse};
+use ash_mxml::{GenOptions, generate, parse};
 
 const FX: &str = "xmlns:fx=\"http://ns.adobe.com/mxml/2009\"";
 const S: &str = "xmlns:s=\"library://ns.adobe.com/flex/spark\"";

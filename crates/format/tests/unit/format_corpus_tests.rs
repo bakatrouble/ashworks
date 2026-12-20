@@ -15,7 +15,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use flex_format::{FormatOptions, format_source};
+use ash_format::{FormatOptions, format_source};
 
 /// Repo-relative path -> exact refusal error string, recorded
 /// pre-retirement (identical under both option sets). Four entries

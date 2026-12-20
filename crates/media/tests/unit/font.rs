@@ -1,5 +1,5 @@
-//! Unit tests for `flex_media::font` (public API only).
-use flex_media::font::*;
+//! Unit tests for `ash_media::font` (public API only).
+use ash_media::font::*;
 use swf::SwfStr;
 /// Printable ASCII — deterministic, covers space (no outline) plus
 /// mixed straight/quad glyphs.

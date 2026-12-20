@@ -7,11 +7,11 @@
 
 use std::collections::HashMap;
 
-use flex_mxml::dom::{Attribute, Document, Node};
-use flex_mxml::r#gen::{ComponentInfo, PackageClassCheck, ValidationError};
+use ash_mxml::dom::{Attribute, Document, Node};
+use ash_mxml::r#gen::{ComponentInfo, PackageClassCheck, ValidationError};
 
 use super::states_checks::{Gathered, attr_value};
-use flex_resolve::resolve::{AbcCache, AbcMemberTables};
+use ash_resolve::resolve::{AbcCache, AbcMemberTables};
 
 /// `SyntaxAnalyzer.analyze(LibraryNode/PrivateNode)`
 /// (`SyntaxAnalyzer.java:353-430`): a Library must be the first
@@ -214,7 +214,7 @@ fn check_binding(attributes: &[Attribute], line: u32, out: &mut Vec<ValidationEr
         });
     }
     if let Some(two_way) = attr_value(attributes, "twoWay")
-        && flex_mxml::r#gen::is_binding_expression(two_way)
+        && ash_mxml::r#gen::is_binding_expression(two_way)
     {
         out.push(ValidationError {
             line,
@@ -242,7 +242,7 @@ fn check_reparent(
             line,
             message: "Reparent must have a target attribute defined.".to_string(),
         });
-    } else if target.is_some_and(flex_mxml::r#gen::is_binding_expression) {
+    } else if target.is_some_and(ash_mxml::r#gen::is_binding_expression) {
         out.push(ValidationError {
             line,
             message:
@@ -292,11 +292,11 @@ pub(super) fn root_placement_errors(
     // parse1, ahead of the ASC passes that type-check binding
     // chains, so the placement diagnostic wins over downstream
     // typing errors. Shared rule with the generator's root walk
-    // (`flex_mxml::gen::no_default_root_errors`).
+    // (`ash_mxml::gen::no_default_root_errors`).
     if let Some((root_class, info)) = root_class_info
         && info.default_property.is_none()
     {
-        out.extend(flex_mxml::r#gen::no_default_root_errors(
+        out.extend(ash_mxml::r#gen::no_default_root_errors(
             super::mxml_model::children_of(&doc.root),
             root_class,
             info,
@@ -306,13 +306,13 @@ pub(super) fn root_placement_errors(
                 views
                     .get(q)
                     .cloned()
-                    .or_else(|| flex_resolve::resolve::component_info(tables, cache, q))
+                    .or_else(|| ash_resolve::resolve::component_info(tables, cache, q))
             },
         ));
     }
     // Root placement under a default-property root (the twin
     // `nestedDeclaration` dispatch,
-    // `flex_mxml::gen::root_default_errors`): placement diagnostics
+    // `ash_mxml::gen::root_default_errors`): placement diagnostics
     // pre-empt the per-child declaration checks for the same node
     // (the walk skips those children via `root_placed_failures`).
     let mut root_placed_failures: std::collections::HashSet<*const Node> =
@@ -320,7 +320,7 @@ pub(super) fn root_placement_errors(
     if let Some((_, info)) = root_class_info
         && info.default_property.is_some()
     {
-        let (errors, failed) = flex_mxml::r#gen::root_default_errors(
+        let (errors, failed) = ash_mxml::r#gen::root_default_errors(
             super::mxml_model::children_of(&doc.root),
             info,
             doc.language_namespace.as_deref() == Some("http://www.adobe.com/2006/mxml"),
@@ -329,7 +329,7 @@ pub(super) fn root_placement_errors(
                 views
                     .get(q)
                     .cloned()
-                    .or_else(|| flex_resolve::resolve::component_info(tables, cache, q))
+                    .or_else(|| ash_resolve::resolve::component_info(tables, cache, q))
             },
         );
         out.extend(errors);

@@ -9,8 +9,8 @@
 use std::sync::Arc;
 use std::sync::Mutex;
 
-use flex_driver::{Driver, NullBenchmark};
-use flex_resolve::{
+use ash_driver::{Driver, NullBenchmark};
+use ash_resolve::{
     CompilationUnit, CompileConfig, CompileError, CompilerSlot, MultiName, NoPreLink, Source,
     Stage, SubCompiler, SymbolTable, mime,
 };
@@ -21,8 +21,8 @@ const POST_TARGET: &str = "foo.Post";
 
 fn multi(local: &str) -> MultiName {
     MultiName::new(
-        vec![flex_ids::Symbol::intern("foo")],
-        flex_ids::Symbol::intern(local),
+        vec![ash_ids::Symbol::intern("foo")],
+        ash_ids::Symbol::intern(local),
     )
 }
 
@@ -30,11 +30,11 @@ fn has_e_dep(unit: &CompilationUnit, qname: &str) -> bool {
     unit.deps
         .list
         .iter()
-        .position(|dep| dep.name == flex_ids::QName::parse_any(qname))
+        .position(|dep| dep.name == ash_ids::QName::parse_any(qname))
         .is_some_and(|i| {
             unit.deps.list[i]
                 .kind
-                .contains(flex_ids::DepKinds::EXPRESSION)
+                .contains(ash_ids::DepKinds::EXPRESSION)
         })
 }
 
@@ -91,7 +91,7 @@ impl SubCompiler for ExprFake {
         unit: &mut CompilationUnit,
         _symbols: &mut SymbolTable,
     ) -> Result<(), CompileError> {
-        unit.defs.add_top_level(flex_ids::QName::parse_any(
+        unit.defs.add_top_level(ash_ids::QName::parse_any(
             source.name.trim_end_matches(".as"),
         ));
         Ok(())
@@ -151,7 +151,7 @@ fn compile(
     fake: &ExprFake,
     config: CompileConfig,
     roots: &[&str],
-) -> (flex_driver::LinkInput, Vec<String>) {
+) -> (ash_driver::LinkInput, Vec<String>) {
     let mut bench = NullBenchmark;
     let mut driver = Driver::new(config, vec![fake], &mut bench);
     let mut symbols = seeded_symbols();
@@ -252,7 +252,7 @@ fn batch1_second_resolve_promotes_postprocess_expressions() {
             .deps
             .list
             .iter()
-            .any(|d| d.name == flex_ids::QName::parse_any("foo.Missing")),
+            .any(|d| d.name == ash_ids::QName::parse_any("foo.Missing")),
         "unresolved MultiName drops at site 2"
     );
     assert!(unit.resolve_state.expressions.is_empty());

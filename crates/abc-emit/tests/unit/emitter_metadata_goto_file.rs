@@ -3,9 +3,9 @@
 //! `file=` (the error origin) BEFORE `pos=`; off, `pos=` only.
 
 use super::emitter_metadata::{find_trait, pool_str};
-use abc_core::structured::decode_abc;
-use abc_emit::Emitter;
-use asc_parser::parser::parse;
+use ash_abc_core::structured::decode_abc;
+use ash_abc_emit::Emitter;
+use ash_asc_parser::parser::parse;
 
 /// `addGoToDefinitionHelpFile` (`MetaDataEvaluator.java:854-869`):
 /// with the file flag on, synthesized entries carry `file=` (the

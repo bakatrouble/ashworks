@@ -5,9 +5,9 @@
 
 use std::sync::Arc;
 
-use flex_mxml::dom::Node;
-use flex_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};
-use flex_mxml::{GenOptions, Tag, generate, parse, resolve_tag_class};
+use ash_mxml::dom::Node;
+use ash_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};
+use ash_mxml::{GenOptions, Tag, generate, parse, resolve_tag_class};
 
 const SPARK: &str = "library://ns.adobe.com/flex/spark";
 const MX: &str = "library://ns.adobe.com/flex/mx";

@@ -147,7 +147,7 @@ fn library_metadata_xml() -> String {
 #[must_use]
 pub fn library_script_payloads(swf_bytes: &[u8]) -> Vec<(String, Vec<u8>)> {
     let mut out = Vec::new();
-    let Ok(dec) = flex_swf::limits::decompress_swf_checked(swf_bytes) else {
+    let Ok(dec) = ash_swf::limits::decompress_swf_checked(swf_bytes) else {
         return out;
     };
     let Ok(movie) = swf::parse_swf(&dec) else {
@@ -241,7 +241,7 @@ pub fn library_swf_with_payloads(
     }]));
     tags.push(Tag::ShowFrame);
     let mut out = Vec::new();
-    flex_swf::write::write_swf_java(&header, &tags, &mut out).ok();
+    ash_swf::write::write_swf_java(&header, &tags, &mut out).ok();
     out
 }
 

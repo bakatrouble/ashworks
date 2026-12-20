@@ -5,14 +5,14 @@
 //! adapters hosted in this crate and the ones remaining in
 //! `flex-driver` share one implementation.
 
-use flex_resolve::adapter_support::fail;
-use flex_resolve::prepared::PreparedGenerate;
-use flex_resolve::{CompilationUnit, CompileError, Source, Stage};
+use ash_resolve::adapter_support::fail;
+use ash_resolve::prepared::PreparedGenerate;
+use ash_resolve::{CompilationUnit, CompileError, Source, Stage};
 
 pub fn prepare_finish(
     source: &Source,
     unit: &CompilationUnit,
-    program: &asc_parser::ast::Program,
+    program: &ash_asc_parser::ast::Program,
     program_text: &str,
     source_eof_line: Option<u32>,
 ) -> Result<PreparedGenerate, CompileError> {
@@ -30,7 +30,7 @@ pub fn prepare_finish(
     if !errors.is_empty() {
         return Err(fail(source, Stage::Generate, errors.join("; ")));
     }
-    let mut records = flex_resolve::records::GenerateRecords::default();
+    let mut records = ash_resolve::records::GenerateRecords::default();
     super::collect::collect_embed_records(unit, &state.embed, &mut records);
     // HostComponent-injected `hostComponent` vars reference the host
     // type only through generated code (mirrors `record_embeds`).
@@ -38,10 +38,10 @@ pub fn prepare_finish(
         records.dep(ty);
     }
     // Forward-reference census (mirrors the joint-compile name walk).
-    let censuses = flex_resolve::abc_emit::program_censuses_from_program(program, &source.name);
+    let censuses = ash_resolve::abc_emit::program_censuses_from_program(program, &source.name);
     records.defined_classes = censuses.defined_classes;
     records.referenced_names = censuses.referenced_names;
-    records.implements_interfaces = flex_resolve::implements::implements_interfaces(program);
+    records.implements_interfaces = ash_resolve::implements::implements_interfaces(program);
     records.class_census = censuses.class_census;
     // `[Bindable]` machinery dep (`mx.events.PropertyChangeEvent`):
     // only generated setters reference it.
@@ -53,7 +53,7 @@ pub fn prepare_finish(
     if bindable_active {
         records.dep("mx.events.PropertyChangeEvent");
     }
-    for name in flex_prelink::codegen::watcher_dependency_names(
+    for name in ash_prelink::codegen::watcher_dependency_names(
         &unit.defs.definitions().collect::<Vec<_>>(),
         program_text,
     ) {
@@ -92,7 +92,7 @@ pub fn prepare_finish(
         .chain(records.embed_classes.iter())
         .map(|c| c.qname.dotted().to_string())
         .collect();
-    flex_resolve::records::strip_embed_classes(&mut patched, program, &generated);
+    ash_resolve::records::strip_embed_classes(&mut patched, program, &generated);
     crate::adapters::gen_imports::strip_system_manager_function_imports(source, &mut patched);
     Ok(PreparedGenerate {
         patched,
@@ -110,7 +110,7 @@ pub fn emit_prepared(
     source: &Source,
     unit: &mut CompilationUnit,
     prepared: &PreparedGenerate,
-    mut opts: flex_resolve::abc_emit::EmitOptions,
+    mut opts: ash_resolve::abc_emit::EmitOptions,
 ) -> Result<(), CompileError> {
     if opts.source_eof_line.is_none() {
         opts.source_eof_line = Some(prepared.source_eof_line);
@@ -126,10 +126,10 @@ pub fn emit_prepared(
     opts.file_private_rank = unit.file_private_rank;
     opts.debug_ops = Some(opts.debug && source.is_debuggable);
     opts.debug_file_verbatim = source.debug_file_verbatim;
-    opts.embed_css_asset = source.generated_kind == flex_resolve::GeneratedKind::CssEmbedAsset;
+    opts.embed_css_asset = source.generated_kind == ash_resolve::GeneratedKind::CssEmbedAsset;
     opts.debug_relative_path.clone_from(&source.relative_path);
     opts.implements_entry_ordinal = unit.deps.implements_entry_ordinal;
-    let bytes = flex_resolve::abc_emit::emit_program_abc_with_placeholders_opts(
+    let bytes = ash_resolve::abc_emit::emit_program_abc_with_placeholders_opts(
         &prepared.patched,
         placeholders,
         &opts,
@@ -149,9 +149,9 @@ pub fn emit_prepared(
 pub fn finish_generate_with(
     source: &Source,
     unit: &mut CompilationUnit,
-    program: &asc_parser::ast::Program,
+    program: &ash_asc_parser::ast::Program,
     program_text: &str,
-    opts: flex_resolve::abc_emit::EmitOptions,
+    opts: ash_resolve::abc_emit::EmitOptions,
 ) -> Result<(), CompileError> {
     let prepared = prepare_finish(source, unit, program, program_text, opts.source_eof_line)?;
     prepared.apply_records(unit);

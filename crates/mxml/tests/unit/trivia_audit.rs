@@ -8,7 +8,7 @@
 //! does not format MXML. Text that survives (notably CDATA
 //! script bodies) is kept verbatim.
 
-use flex_mxml::{Attribute, Node, parse};
+use ash_mxml::{Attribute, Node, parse};
 
 const SPARK: &str = "xmlns:s=\"library://ns.adobe.com/flex/spark\"";
 const FX: &str = "xmlns:fx=\"http://ns.adobe.com/mxml/2009\"";

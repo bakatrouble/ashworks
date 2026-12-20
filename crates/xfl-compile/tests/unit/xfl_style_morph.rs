@@ -9,7 +9,7 @@
 //! exact equality, fill-count and stroke-attr changes gate.
 
 use super::xfl::{frame_with, layer_with, shape_element, solid, symbol_with, timeline_with};
-use flex_xfl::{
+use ash_xfl::{
     EdgeSegment, FillKind, FillStyleEntry, GradientEntry, MorphHint, ShapeEdge, ShapeInterior,
     StrokeStyleEntry,
 };
@@ -65,11 +65,7 @@ fn stroke_entry(weight: f64, hex: &str) -> StrokeStyleEntry {
     }
 }
 
-fn morpher(
-    start: ShapeInterior,
-    end: ShapeInterior,
-    hints: Vec<MorphHint>,
-) -> flex_xfl::SymbolItem {
+fn morpher(start: ShapeInterior, end: ShapeInterior, hints: Vec<MorphHint>) -> ash_xfl::SymbolItem {
     let mut start_frame = frame_with(vec![shape_element(start)], 0, Some("shape"));
     start_frame.duration = 4;
     start_frame.has_morph_hints = !hints.is_empty();
@@ -79,14 +75,14 @@ fn morpher(
         "StyleMorpher",
         timeline_with(vec![layer_with(
             "Art",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![start_frame, end_frame],
         )]),
     )
 }
 
-fn shapes_of(symbols: &[flex_xfl::SymbolItem]) -> Vec<swf::Shape> {
-    let mut lowerer = flex_xfl_compile::Lowerer::new(symbols);
+fn shapes_of(symbols: &[ash_xfl::SymbolItem]) -> Vec<swf::Shape> {
+    let mut lowerer = ash_xfl_compile::Lowerer::new(symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     lowerer
         .defs()
@@ -277,7 +273,7 @@ fn style_morph_retained_gates() {
         caps_mismatch,
     ] {
         let symbols = vec![symbol];
-        let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+        let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
         assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
     }
 }

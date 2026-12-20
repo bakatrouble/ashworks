@@ -4,10 +4,10 @@
 
 use std::rc::Rc;
 
-use abc_core::structured::{Abc, Trait};
+use ash_abc_core::structured::{Abc, Trait};
 use genco::quote;
-use genco_as3::Tokens;
-use genco_as3::{FunctionItem, FunctionKind, MetadataItem, OwnedParameter};
+use genco_lang_as3::Tokens;
+use genco_lang_as3::{FunctionItem, FunctionKind, MetadataItem, OwnedParameter};
 
 use crate::flash::abc::avm2::avm2_code::method_asm::{method_param_specs, return_type_raw};
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
@@ -254,8 +254,8 @@ pub fn adjusted_fqn(
 pub fn owned_parameters(
     pool: &Avm2ConstantPool,
     abc: &Rc<Abc>,
-    method: &abc_core::structured::Method,
-    body: Option<&abc_core::structured::MethodBody>,
+    method: &ash_abc_core::structured::Method,
+    body: Option<&ash_abc_core::structured::MethodBody>,
     fqn: &[crate::graph::dotted_chain::DottedChain],
 ) -> Vec<OwnedParameter> {
     method_param_specs(pool, abc, method, body, fqn)

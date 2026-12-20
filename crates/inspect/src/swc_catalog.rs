@@ -5,7 +5,7 @@
 
 use std::collections::BTreeSet;
 
-use flex_swc::{SwcCatalog, SwcComponent, SwcLibrary};
+use ash_swc::{SwcCatalog, SwcComponent, SwcLibrary};
 
 use crate::swc::ParsedSwc;
 
@@ -207,7 +207,7 @@ fn library_divergence(key: &str, x: &SwcLibrary, y: &SwcLibrary) -> Option<Strin
             ));
         }
         if sx.deps != sy.deps {
-            let render = |deps: &[flex_swc::SwcDependency]| -> String {
+            let render = |deps: &[ash_swc::SwcDependency]| -> String {
                 deps.iter()
                     .map(|d| match &d.dep_type {
                         Some(t) => format!("{}:{}", d.id, t),

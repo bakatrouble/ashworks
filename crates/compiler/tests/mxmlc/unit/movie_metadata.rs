@@ -1,7 +1,7 @@
 //! `movie::metadata` tests: the `MetadataConfiguration` RDF rendering
 //! (field order, set sorting, localized maps, CDATA escaping, raw wins).
 
-use flex_compiler::mxmlc::movie::metadata::MetadataConfig;
+use ash_compiler::mxmlc::movie::metadata::MetadataConfig;
 
 fn config() -> MetadataConfig {
     MetadataConfig {

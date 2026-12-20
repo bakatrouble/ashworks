@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use flex_compiler::mxmlc::cli::project::{compc_argv, compile_one_argv, parse_project_str};
+use ash_compiler::mxmlc::cli::project::{compc_argv, compile_one_argv, parse_project_str};
 
 #[test]
 fn schema_merges_defaults_under_target() {
@@ -180,7 +180,7 @@ fn library_argv_is_compc_shaped() {
 
 #[test]
 fn jobs_key_merges_and_reaches_effective_jobs() {
-    use flex_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
+    use ash_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
 
     let effective = |text: &str| {
         let file = parse_project_str(text).expect("parse project");

@@ -104,14 +104,14 @@ pub(crate) fn run(
     if args.ws || args.ws_port.is_some() || args.ws_token.is_some() {
         return run_ws(args, stdout, stderr);
     }
-    let _ = write!(stdout, "{}", flex_fdb::help::BANNER);
+    let _ = write!(stdout, "{}", ash_fdb::help::BANNER);
     let working_directory = args.cd.clone().unwrap_or_else(|| {
         std::env::current_dir().map_or_else(
             |_| String::new(),
             |path| path.to_string_lossy().into_owned(),
         )
     });
-    let mut state = flex_fdb::state::CliState::new(working_directory);
+    let mut state = ash_fdb::state::CliState::new(working_directory);
     state.connect_port = args.port;
 
     // Input order (DebugCLI.main stack discipline): $HOME/.fdbinit,
@@ -131,7 +131,7 @@ pub(crate) fn run(
     }
     queued.extend(args.uris.iter().map(|uri| format!("run {uri}")));
 
-    let mut session = flex_fdb::repl::Repl::new(state, stdout);
+    let mut session = ash_fdb::repl::Repl::new(state, stdout);
     session.run_lines(queued.into_iter(), input);
     ExitCode::SUCCESS
 }
@@ -153,14 +153,14 @@ fn run_ws(
         |_| String::new(),
         |path| path.to_string_lossy().into_owned(),
     );
-    let mut config = flex_fdb::ws_server::WsConfig::loopback(
+    let mut config = ash_fdb::ws_server::WsConfig::loopback(
         args.ws_port.unwrap_or(7937),
         token,
         working_directory,
     );
     config.default_port = args.port;
     config.default_uri = args.uris.first().cloned();
-    match flex_fdb::ws_server::WsServer::bind(config) {
+    match ash_fdb::ws_server::WsServer::bind(config) {
         Ok(server) => {
             let addr = server
                 .local_addr()

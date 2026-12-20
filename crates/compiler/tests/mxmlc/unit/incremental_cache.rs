@@ -8,7 +8,7 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use flex_compiler::mxmlc::cli::run;
+use ash_compiler::mxmlc::cli::run;
 
 fn run_cli(args: &[String]) -> (ExitCode, String, String) {
     let mut out = String::new();

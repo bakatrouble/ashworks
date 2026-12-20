@@ -8,8 +8,8 @@ use super::core::Resolver;
 use super::symbols::{Diagnostic, Severity};
 use super::util::position_trailer;
 use crate::type_lattice::is_any;
-use asc_parser::ast::{Expr, ExprKind};
-use asc_parser::diag::AscCode;
+use ash_asc_parser::ast::{Expr, ExprKind};
+use ash_asc_parser::diag::AscCode;
 
 impl Resolver {
     /// Null/Boolean Lint prefix (`LintEvaluator.java:1310-1325`).
@@ -19,7 +19,7 @@ impl Resolver {
         expected: &str,
         actual: &str,
         arg: &Expr,
-        span: asc_parser::lexer::Span,
+        span: ash_asc_parser::lexer::Span,
     ) -> bool {
         if actual == "Null" {
             if matches!(unwrapped(arg).kind, ExprKind::Null)

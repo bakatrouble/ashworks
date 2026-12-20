@@ -12,7 +12,7 @@
     reason = "integration test: fail loudly on bugs"
 )]
 
-use flex_mxml::{GenOptions, generate, parse};
+use ash_mxml::{GenOptions, generate, parse};
 
 const SCRIPT: &str = "<fx:Script><![CDATA[\
     [Bindable] public var dummy:String = \"d\";\

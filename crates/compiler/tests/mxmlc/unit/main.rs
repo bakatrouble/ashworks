@@ -1,7 +1,7 @@
 //! `mxmlc` unit tests (public API only).
 //!
 //! CLI behavior is driven through the public entry point
-//! [`flex_compiler::mxmlc::cli::run`]; `movie`/`staging` helpers are exercised through
+//! [`ash_compiler::mxmlc::cli::run`]; `movie`/`staging` helpers are exercised through
 //! their public functions. No test reaches private helpers.
 
 #![expect(

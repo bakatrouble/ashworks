@@ -1,7 +1,7 @@
 //! Multi-target invocation tests (`--target=<source>[=<output>]`):
 //! byte-compare against separate `cli::run` invocations, attempt-all
 //! failure aggregation, library-target rejection, and CLI validation —
-//! driven through the public [`flex_compiler::mxmlc::cli::run`] entry point with
+//! driven through the public [`ash_compiler::mxmlc::cli::run`] entry point with
 //! hermetic fixture configs (no SDK), mirroring `link_swc` staging.
 
 #![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
@@ -9,8 +9,8 @@
 use std::io::Write as _;
 use std::process::ExitCode;
 
-use flex_compiler::mxmlc::cli::multi_target::{TargetKind, TargetSpec};
-use flex_compiler::mxmlc::cli::run;
+use ash_compiler::mxmlc::cli::multi_target::{TargetKind, TargetSpec};
+use ash_compiler::mxmlc::cli::run;
 
 pub(super) fn scratch(name: &str) -> std::path::PathBuf {
     static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);

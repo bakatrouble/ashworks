@@ -22,8 +22,8 @@ use super::avm2_item::{Avm2Item, Avm2ItemBase};
 pub struct TraitSlotConstAvm2Item {
     avm2: Avm2ItemBase,
     /// Trait (Java `trait`; FFDec `TraitSlotConst`
-    /// mapped to the in-tree `abc_core::structured::Trait`).
-    pub trait_: abc_core::structured::Trait,
+    /// mapped to the in-tree `ash_abc_core::structured::Trait`).
+    pub trait_: ash_abc_core::structured::Trait,
     /// Assigned value (Java `assignedValue`).
     pub assigned_value: Option<Box<dyn GraphTargetItem>>,
     /// Static flag (Java `isStatic`).
@@ -67,7 +67,7 @@ impl TraitSlotConstAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        trait_: abc_core::structured::Trait,
+        trait_: ash_abc_core::structured::Trait,
         assigned_value: Option<Box<dyn GraphTargetItem>>,
         is_static: bool,
         script_index: i32,
@@ -106,7 +106,7 @@ impl TraitSlotConstAvm2Item {
     pub fn new_with_src(
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        trait_: abc_core::structured::Trait,
+        trait_: ash_abc_core::structured::Trait,
         assigned_value: Option<Box<dyn GraphTargetItem>>,
         is_static: bool,
         script_index: i32,
@@ -137,7 +137,7 @@ impl TraitSlotConstAvm2Item {
 
     /// Trait (Java `getTrait`).
     #[must_use]
-    pub fn get_trait(&self) -> &abc_core::structured::Trait {
+    pub fn get_trait(&self) -> &ash_abc_core::structured::Trait {
         &self.trait_
     }
 }

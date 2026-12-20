@@ -1,8 +1,8 @@
 //! Borrowed raw-tag passthrough: header forms, round-trip identity
 //! on synthetic SWFs, malformed truncation.
 
-use flex_swf::raw::{HeaderForm, RawSwf, TagOut, TagReader, assemble, header_of};
-use flex_swf::roundtrip::test_header;
+use ash_swf::raw::{HeaderForm, RawSwf, TagOut, TagReader, assemble, header_of};
+use ash_swf::roundtrip::test_header;
 use swf::Compression;
 
 fn synthetic_tags() -> Vec<TagOut<'static>> {

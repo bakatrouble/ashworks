@@ -6,7 +6,7 @@
 //! a `dynamic` class from another file) resolve exactly like same-file
 //! ones.
 
-use asc_semantics::typed::ClassFact;
+use ash_asc_semantics::typed::ClassFact;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 
@@ -33,11 +33,11 @@ pub struct ClassCensus {
 /// package-scoped subset of the facts, in fact order. Replaces the
 /// former AST-walk `refs::defined_classes`.
 #[must_use]
-pub fn defined_classes_from_facts(facts: &[ClassFact]) -> Vec<flex_ids::QName> {
+pub fn defined_classes_from_facts(facts: &[ClassFact]) -> Vec<ash_ids::QName> {
     facts
         .iter()
         .filter(|fact| !fact.outside_package)
-        .map(|fact| flex_ids::QName::from_parts(&fact.package, &fact.short))
+        .map(|fact| ash_ids::QName::from_parts(&fact.package, &fact.short))
         .collect()
 }
 

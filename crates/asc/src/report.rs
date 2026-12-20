@@ -3,9 +3,9 @@
 
 use std::fmt::Write as _;
 
-use asc_parser::diag::AscCode;
-use asc_parser::lexer::Span;
-use asc_semantics::semantics::Severity;
+use ash_asc_parser::diag::AscCode;
+use ash_asc_parser::lexer::Span;
+use ash_asc_semantics::semantics::Severity;
 
 /// One rendered diagnostic row.
 #[derive(Clone)]

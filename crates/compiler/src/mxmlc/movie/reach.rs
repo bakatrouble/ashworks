@@ -15,7 +15,7 @@ use std::collections::HashSet;
 /// style modules and unused bundles never emit (a plain-AS app links just
 /// its own class, like the reference's 125-byte `DoABC`).
 /// Def variant (`:`/`.` folds) → unit index for colon/dotted lookups.
-fn index_unit_defs(units: &[flex_linker::LinkUnit]) -> std::collections::HashMap<String, usize> {
+fn index_unit_defs(units: &[ash_linker::LinkUnit]) -> std::collections::HashMap<String, usize> {
     let mut by_def: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
     for (index, unit) in units.iter().enumerate() {
         for def in &unit.definitions {
@@ -41,7 +41,7 @@ fn package_spec(def: &str, by_def: &std::collections::HashMap<String, usize>) ->
 
 /// Push every unit definition in `dotted` package onto the worklist.
 fn expand_package(
-    units: &[flex_linker::LinkUnit],
+    units: &[ash_linker::LinkUnit],
     dotted: &str,
     seen: &mut HashSet<String>,
     work: &mut Vec<String>,
@@ -50,7 +50,7 @@ fn expand_package(
         if unit
             .definitions
             .iter()
-            .any(|unit_def| flex_ids::QName::parse_any(unit_def).package().as_str() == dotted)
+            .any(|unit_def| ash_ids::QName::parse_any(unit_def).package().as_str() == dotted)
         {
             for unit_def in &unit.definitions {
                 if seen.insert(unit_def.clone()) {
@@ -65,7 +65,7 @@ fn expand_package(
 /// references and mark the unit reachable.
 fn visit_def(
     def: &str,
-    units: &[flex_linker::LinkUnit],
+    units: &[ash_linker::LinkUnit],
     by_def: &std::collections::HashMap<String, usize>,
     reachable: &mut HashSet<String>,
     work: &mut Vec<String>,
@@ -90,7 +90,7 @@ fn visit_def(
 }
 
 pub(crate) fn reachable_unit_names(
-    units: &[flex_linker::LinkUnit],
+    units: &[ash_linker::LinkUnit],
     extra_roots: &[String],
 ) -> HashSet<String> {
     let by_def = index_unit_defs(units);

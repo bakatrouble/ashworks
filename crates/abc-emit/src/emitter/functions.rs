@@ -6,10 +6,10 @@ use super::{
     BodyRec, ExcRec, METHOD_NATIVE, METHOD_NEED_ACTIVATION, METHOD_NEED_ARGUMENTS,
     METHOD_NEED_REST, METHOD_SET_DXNS, Result,
 };
-use abc_core::op::{
+use ash_abc_core::op::{
     OP_DUP, OP_NEWACTIVATION, OP_PUSHSCOPE, OP_PUSHUNDEFINED, OP_RETURNVALUE, OP_RETURNVOID,
 };
-use asc_parser::{Symbol, ast as A};
+use ash_asc_parser::{Symbol, ast as A};
 
 impl super::Emitter<'_> {
     /// Emit a function/method: build nested functions first (their indices

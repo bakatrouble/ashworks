@@ -9,7 +9,7 @@ use std::env;
 use std::fs;
 use std::path::PathBuf;
 
-use flex_mxml::skin::{SkinFlags, generate_skin};
+use ash_mxml::skin::{SkinFlags, generate_skin};
 
 /// Package dir at run time (`CARGO_MANIFEST_DIR` is set by cargo
 /// test/nextest; never bake it at compile time —).

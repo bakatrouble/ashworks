@@ -6,7 +6,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use flex_swc::LibraryMemberTables;
+use ash_swc::LibraryMemberTables;
 
 use crate::builtins::{BuiltinType, vector_elem};
 use crate::discover;

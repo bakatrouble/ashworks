@@ -4,9 +4,9 @@
 
 use super::emitter_receiver_facts::collect_as_files;
 use super::instr_ir::manifest_dir;
-use abc_emit::emitter::Emitter;
-use asc_parser::ast as A;
-use asc_semantics::semantics::Resolver;
+use ash_abc_emit::emitter::Emitter;
+use ash_asc_parser::ast as A;
+use ash_asc_semantics::semantics::Resolver;
 
 /// S2 byte dual-run: emission with ident facts supplied must be
 /// byte-identical to the derivation-only emission.
@@ -22,7 +22,7 @@ pub(super) fn emit_bytes(program: &A::Program, facts: bool) -> Option<Vec<u8>> {
 }
 
 fn dual_run_bytes(src: &str) {
-    let program = asc_parser::parser::parse(src).expect("fixture parses");
+    let program = ash_asc_parser::parser::parse(src).expect("fixture parses");
     let scan = emit_bytes(&program, false).expect("scan emits");
     let facts = emit_bytes(&program, true).expect("facts emit");
     assert_eq!(scan, facts, "facts emission diverges from scan for:\n{src}");
@@ -111,7 +111,7 @@ fn facts_bytes_match_over_fabricated_corpus() {
         let Ok(text) = std::fs::read_to_string(file) else {
             continue;
         };
-        let Ok(program) = asc_parser::parser::parse(&text) else {
+        let Ok(program) = ash_asc_parser::parser::parse(&text) else {
             continue;
         };
         let rel = file

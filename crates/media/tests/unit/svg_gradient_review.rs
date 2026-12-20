@@ -2,7 +2,7 @@
 //! - small but representable linear spans must not become solid fills;
 //! - SWF focal position must map to the transformed SVG focus while
 //!   the ellipse survives rotation/affine transforms.
-use flex_media::svg::*;
+use ash_media::svg::*;
 
 const STOPS: &str = r#"<stop offset="0" stop-color="white"/><stop offset="1" stop-color="black"/>"#;
 

@@ -1,7 +1,7 @@
 //! `ConfigurationBuffer.formatText`: the reference text-
 //! wrapping loop (`ConfigurationBuffer.java:1302-1432`),
 //! ported literally and shared by every `usage` surface
-//! (`flex_cli_kit::help` re-exports it).
+//! (`ash_cli_kit::help` re-exports it).
 
 /// `ConfigurationBuffer.formatText` ported literally (the
 /// reference wrapping loop, `ConfigurationBuffer.java:

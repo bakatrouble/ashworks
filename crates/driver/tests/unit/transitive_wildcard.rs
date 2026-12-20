@@ -6,11 +6,11 @@
 
 #![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
-use flex_as3::adapters::MxmlAdapter;
-use flex_resolve::resolve::{
+use ash_as3::adapters::MxmlAdapter;
+use ash_resolve::resolve::{
     AbcCache, AbcMemberTables, component_info_with_sources, source_class_extent,
 };
-use flex_resolve::{CompilationUnit, Source, SourcePath, SubCompiler, SymbolTable, mime};
+use ash_resolve::{CompilationUnit, Source, SourcePath, SubCompiler, SymbolTable, mime};
 
 fn scratch(tag: &str) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!(

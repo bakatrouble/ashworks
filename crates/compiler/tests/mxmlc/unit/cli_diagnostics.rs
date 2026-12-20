@@ -1,6 +1,6 @@
 //! `mxmlc` probe/diagnostic tests: package rule, custom-namespace
 //! probe, base-class fold and ASC diagnostics — driven through the public
-//! [`flex_compiler::mxmlc::cli::run`] on temp snippets with the same assertions on the
+//! [`ash_compiler::mxmlc::cli::run`] on temp snippets with the same assertions on the
 //! same stderr text.
 
 use std::path::{Path, PathBuf};

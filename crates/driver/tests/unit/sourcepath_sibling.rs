@@ -6,10 +6,10 @@
 //! framework-prefixed package (`spark.views.styleTest.ADVStyleTestEvent`)
 //! resolves and is pulled as its own compilation unit.
 
-use flex_as3::adapters::{AscAdapter, MxmlAdapter};
-use flex_driver::{Driver, LinkInput, NullBenchmark};
-use flex_prelink::prelink::DependencyPreLink;
-use flex_resolve::{
+use ash_as3::adapters::{AscAdapter, MxmlAdapter};
+use ash_driver::{Driver, LinkInput, NullBenchmark};
+use ash_prelink::prelink::DependencyPreLink;
+use ash_resolve::{
     CompilationUnit, CompileConfig, Source, SourcePath, SubCompiler, SymbolTable, mime,
 };
 
@@ -91,7 +91,7 @@ fn framework_prefix_same_package_sibling_compiles() {
             .deps
             .list
             .iter()
-            .any(|d| d.name == flex_ids::QName::parse_any("spark.views.sample.SiblingEvent")),
+            .any(|d| d.name == ash_ids::QName::parse_any("spark.views.sample.SiblingEvent")),
         "client deps: {:?}",
         client.deps.list.clone()
     );
@@ -177,7 +177,7 @@ fn dangling_metadata_type_is_not_a_link_error() {
             .deps
             .list
             .iter()
-            .any(|d| d.name == flex_ids::QName::parse_any("assets.styleTest.MissingEvent")),
+            .any(|d| d.name == ash_ids::QName::parse_any("assets.styleTest.MissingEvent")),
         "unresolved metadata type must not remain a dep: {:?}",
         unit.deps.list.clone()
     );
@@ -245,7 +245,7 @@ fn wildcard_import_seeds_sibling_class_view() {
     let (_, info) = unit
         .mxml_components
         .iter()
-        .find(|(qname, _)| *qname == flex_ids::QName::parse_any("helpers.Helper"))
+        .find(|(qname, _)| *qname == ash_ids::QName::parse_any("helpers.Helper"))
         .expect("wildcard sibling view harvested into the driver model");
     let my_static = info
         .properties

@@ -25,7 +25,7 @@ impl Codegen<'_> {
         children: &[Node],
         member: Option<&str>,
         line: u32,
-    ) -> Result<Vec<genco_as3::Tokens>, GenError> {
+    ) -> Result<Vec<genco_lang_as3::Tokens>, GenError> {
         let (child_descs, default_prop) =
             self.build_descriptor_children(class, attributes, children, "", member, line)?;
         debug_assert!(default_prop.is_none());

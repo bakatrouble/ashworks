@@ -7,8 +7,8 @@
 use std::sync::{Arc, Mutex};
 use std::thread::ThreadId;
 
-use flex_driver::{Driver, NullBenchmark};
-use flex_resolve::{
+use ash_driver::{Driver, NullBenchmark};
+use ash_resolve::{
     CompilationUnit, CompileConfig, CompilerSlot, NoPreLink, Source, SubCompiler, SymbolTable, mime,
 };
 
@@ -26,7 +26,7 @@ impl SubCompiler for ThreadRecorder {
     fn is_supported(&self, mime: &str) -> bool {
         mime == mime::AS
     }
-    fn preprocess(&self, _source: &Source) -> Result<(), flex_resolve::CompileError> {
+    fn preprocess(&self, _source: &Source) -> Result<(), ash_resolve::CompileError> {
         Ok(())
     }
     fn parse1(
@@ -34,12 +34,12 @@ impl SubCompiler for ThreadRecorder {
         _source: &Source,
         unit: &mut CompilationUnit,
         _symbols: &mut SymbolTable,
-    ) -> Result<(), flex_resolve::CompileError> {
+    ) -> Result<(), ash_resolve::CompileError> {
         self.parse1_threads
             .lock()
             .unwrap()
             .push(std::thread::current().id());
-        unit.defs.add_top_level(flex_ids::QName::parse_any(&format!(
+        unit.defs.add_top_level(ash_ids::QName::parse_any(&format!(
             "QName({})",
             unit.source_name
         )));
@@ -49,7 +49,7 @@ impl SubCompiler for ThreadRecorder {
         &self,
         _source: &Source,
         _unit: &mut CompilationUnit,
-    ) -> Result<(), flex_resolve::CompileError> {
+    ) -> Result<(), ash_resolve::CompileError> {
         Ok(())
     }
     fn analyze(
@@ -58,7 +58,7 @@ impl SubCompiler for ThreadRecorder {
         _pass: u8,
         _unit: &mut CompilationUnit,
         _symbols: &mut SymbolTable,
-    ) -> Result<(), flex_resolve::CompileError> {
+    ) -> Result<(), ash_resolve::CompileError> {
         Ok(())
     }
     fn generate(
@@ -66,7 +66,7 @@ impl SubCompiler for ThreadRecorder {
         _source: &Source,
         unit: &mut CompilationUnit,
         _symbols: &mut SymbolTable,
-    ) -> Result<(), flex_resolve::CompileError> {
+    ) -> Result<(), ash_resolve::CompileError> {
         unit.generated.set_bytes(vec![1]);
         Ok(())
     }
@@ -74,7 +74,7 @@ impl SubCompiler for ThreadRecorder {
         &self,
         _source: &Source,
         _unit: &mut CompilationUnit,
-    ) -> Result<(), flex_resolve::CompileError> {
+    ) -> Result<(), ash_resolve::CompileError> {
         Ok(())
     }
 }

@@ -7,11 +7,11 @@
 
 use std::collections::BTreeSet;
 
-use asc_parser::ast::StmtKind;
-use asc_parser::ast::{
+use ash_asc_parser::ast::StmtKind;
+use ash_asc_parser::ast::{
     Expr, ExprKind, FunctionDef, FunctionSig, InterfaceMember, PackageItem, Program, Stmt, TypeRef,
 };
-use asc_parser::lexer::Span;
+use ash_asc_parser::lexer::Span;
 
 /// Short names of every class/interface defined in `programs`.
 #[must_use]
@@ -295,7 +295,7 @@ fn walk_stmts(
 }
 
 fn walk_for(
-    init: Option<&asc_parser::ast::ForInit>,
+    init: Option<&ash_asc_parser::ast::ForInit>,
     cond: Option<&Expr>,
     step: Option<&Expr>,
     body: &Stmt,
@@ -305,7 +305,7 @@ fn walk_for(
 ) {
     if let Some(init) = init {
         match init {
-            asc_parser::ast::ForInit::Var(def) => {
+            ash_asc_parser::ast::ForInit::Var(def) => {
                 walk_stmts(
                     std::slice::from_ref(&Stmt::new(StmtKind::Var(def.clone()))),
                     defined,
@@ -313,7 +313,7 @@ fn walk_for(
                     out,
                 );
             }
-            asc_parser::ast::ForInit::Expr(expr) => walk_expr(expr, defined, mode, out),
+            ash_asc_parser::ast::ForInit::Expr(expr) => walk_expr(expr, defined, mode, out),
         }
     }
     if let Some(cond) = cond {
@@ -327,7 +327,7 @@ fn walk_for(
 
 fn walk_try(
     body: &Stmt,
-    catches: &[asc_parser::ast::Catch],
+    catches: &[ash_asc_parser::ast::Catch],
     finally: Option<&Stmt>,
     defined: &BTreeSet<String>,
     mode: Collect,
@@ -353,7 +353,7 @@ fn walk_try(
 }
 
 fn walk_var_def(
-    def: &asc_parser::ast::VarDef,
+    def: &ash_asc_parser::ast::VarDef,
     defined: &BTreeSet<String>,
     mode: Collect,
     out: &mut Vec<(String, Span)>,

@@ -1,9 +1,9 @@
 //! Filter-touch entry defaults: vars referenced by a filter inside
 //! a var initializer (see `filter_default_names`).
 
-use asc_parser::Symbol;
-use asc_parser::ast as A;
-use asc_parser::visit::Visit;
+use ash_asc_parser::Symbol;
+use ash_asc_parser::ast as A;
+use ash_asc_parser::visit::Visit;
 
 use super::idents::{IdentCollector, predicate_refs_declared};
 use super::probes::{contains_filter, expr_has_function, stmt_is_empty};

@@ -8,12 +8,14 @@
 //! Branch target comparison by instruction index treats garbage as
 //! `None` on both sides.
 
-use abc_core::operands::{Width, operands_for};
-use abc_transplant::cast;
-use abc_transplant::codec::{CodeModel, apply_delta, decode, encode_model, insn_width, remap_ops};
-use abc_transplant::doabc::{parse_abc, split_doabc2};
-use flex_swf::raw::RawSwf;
-use flex_swf::raw::TAG_DO_ABC2;
+use ash_abc_core::operands::{Width, operands_for};
+use ash_swf::raw::RawSwf;
+use ash_swf::raw::TAG_DO_ABC2;
+use ash_transplant_lib::cast;
+use ash_transplant_lib::codec::{
+    CodeModel, apply_delta, decode, encode_model, insn_width, remap_ops,
+};
+use ash_transplant_lib::doabc::{parse_abc, split_doabc2};
 use proptest::prelude::*;
 use swf::avm2::types::Exception;
 
@@ -119,7 +121,7 @@ fn target_indices(model: &CodeModel) -> Vec<Option<usize>> {
     let addrs: Vec<i64> = model.insns.iter().map(|i| i.addr).collect();
     let mut out = Vec::new();
     for ins in &model.insns {
-        if abc_core::operands::is_branch(ins.op) {
+        if ash_abc_core::operands::is_branch(ins.op) {
             let w = insn_width(ins);
             out.push(index_of(
                 &addrs,
@@ -175,7 +177,7 @@ fn grow_candidates(model: &CodeModel) -> Vec<(usize, usize)> {
 
 /// Minimal value needing one more byte than `v` (`None` at max width).
 fn grown_value(v: u32) -> Option<u32> {
-    match abc_core::Reader::u30_len(v) {
+    match ash_abc_core::Reader::u30_len(v) {
         1 => Some(0x80),
         2 => Some(0x40_00),
         3 => Some(0x20_00_00),
@@ -278,15 +280,15 @@ fn blessed_frame2_method_bodies_roundtrip_preserving_ops() {
     let data = std::fs::read(path).unwrap();
 
     // flex-swf harness: decompress -> parse -> re-encode must succeed.
-    let mem = flex_swf::roundtrip::roundtrip_bytes(
+    let mem = ash_swf::roundtrip::roundtrip_bytes(
         &data,
-        &flex_swf::roundtrip::RoundTripOptions::default(),
+        &ash_swf::roundtrip::RoundTripOptions::default(),
     )
     .unwrap();
     assert!(mem.num_tags > 0, "blessed SWF has no tags");
 
     // swf-inspect summary: frame2 unit must walk cleanly.
-    let inspected = swf_inspect::parse_bytes(&data).unwrap();
+    let inspected = ash_inspect::parse_bytes(&data).unwrap();
     let frame2_summary = inspected
         .abc_units()
         .into_iter()

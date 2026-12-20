@@ -5,8 +5,8 @@
 //! spans as the signature-based `check_arity`
 //! (`ConstantEvaluator.java:2182-2197`).
 
-use asc_parser::ast::Expr;
-use asc_parser::lexer::Span;
+use ash_asc_parser::ast::Expr;
+use ash_asc_parser::lexer::Span;
 
 use crate::typed::builtin_calls::ArityViolation;
 

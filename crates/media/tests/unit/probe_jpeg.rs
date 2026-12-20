@@ -13,7 +13,7 @@
 //! - Degenerate inputs (the probe's `{1,2,3}`, empty, and
 //!   truncated arms) fail that validation.
 //!
-//! The Rust port (`flex_media::image::transcode_jpeg`, mirroring
+//! The Rust port (`ash_media::image::transcode_jpeg`, mirroring
 //! `JPEGTranscoder.getImage`) validates the SOI marker, decodes
 //! the stream for its dimensions, and keeps the bytes verbatim
 //! as the `DefineBitsJpeg2` payload. The decode-backed dimension
@@ -25,7 +25,7 @@
 //! stream), the table/data `split` and SOS-interleaving `write`,
 //! `markerIsSOF` as an API, and `jpegDebugSegments`.
 
-use flex_media::image::{ImageError, transcode_jpeg};
+use ash_media::image::{ImageError, transcode_jpeg};
 use image::ImageEncoder as _;
 
 /// Encode a solid RGB image as a decodable JPEG stream (the Rust

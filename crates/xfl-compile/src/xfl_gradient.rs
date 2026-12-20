@@ -15,7 +15,7 @@
 //! focal gradient; its point bytes do not round-trip exactly from the
 //! XFL ratio (off by 1–2 units), so focal shapes carry that residual.
 
-use flex_xfl::{FillKind, GradientEntry, Matrix2d};
+use ash_xfl::{FillKind, GradientEntry, Matrix2d};
 
 /// Java `Math.round` (half toward +inf), as in `xfl::twips`.
 fn round_half_up(value: f64) -> i32 {

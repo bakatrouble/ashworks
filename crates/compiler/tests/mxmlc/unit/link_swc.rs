@@ -1,7 +1,7 @@
 //! Link-swc staging regressions: reference-shaped SWC load faults,
 //! source-path overlap warnings, loader-less RSL warnings and strict
 //! `[SWF(...)]` integers — driven through the public
-//! [`flex_compiler::mxmlc::cli::run`].
+//! [`ash_compiler::mxmlc::cli::run`].
 
 use std::io::Write as _;
 

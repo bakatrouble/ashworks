@@ -20,8 +20,8 @@ mod stmt_flow;
 mod supports;
 mod syntax;
 
-use genco_as2::As2;
-use genco_as3::{As3, Tokens};
+use genco_lang_as2::As2;
+use genco_lang_as3::{As3, Tokens};
 
 use super::names::PrintCtx;
 use super::{Body, ExprRef, Stmt};
@@ -94,7 +94,7 @@ pub fn stmt_semicoloned_tokens(ctx: &PrintCtx, stmt: &Stmt) -> Tokens {
 
 /// Tokens of a whole converted AS2 body.
 #[must_use]
-pub fn as2_body_tokens(ctx: &PrintCtx, body: &Body) -> genco_as2::Tokens {
+pub fn as2_body_tokens(ctx: &PrintCtx, body: &Body) -> genco_lang_as2::Tokens {
     let merged = merged_ctx(ctx, body);
     Printer::<As2>::new(&merged).body(body)
 }

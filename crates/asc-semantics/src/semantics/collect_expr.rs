@@ -5,7 +5,9 @@ use super::core::{Receiver, Resolver, Use, UseKind};
 use super::super_context::SuperPos;
 use super::symbols::{ItemInfo, ScopeId};
 use super::util::classes_and_interfaces;
-use asc_parser::ast::{Expr, ExprKind, Selector, SelectorKind, Stmt, StmtKind, TypeRef, XmlPart};
+use ash_asc_parser::ast::{
+    Expr, ExprKind, Selector, SelectorKind, Stmt, StmtKind, TypeRef, XmlPart,
+};
 
 impl CollectVisitor<'_> {
     #[expect(
@@ -49,7 +51,7 @@ impl CollectVisitor<'_> {
                 // a `super` head there reports its context error
                 // once (`FlowAnalyzer.java:5791-5802` over the
                 // operand's `super` base, reference-probed).
-                use asc_parser::ast::UnOp;
+                use ash_asc_parser::ast::UnOp;
                 if matches!(
                     op,
                     UnOp::PreInc | UnOp::PreDec | UnOp::PostInc | UnOp::PostDec
@@ -103,7 +105,7 @@ impl CollectVisitor<'_> {
             }
             ExprKind::New { callee, args } => self.collect_new(callee, args),
             ExprKind::Assign { op, target, value } => {
-                self.collect_assign_target(target, value, *op != asc_parser::ast::AssignOp::Eq);
+                self.collect_assign_target(target, value, *op != ash_asc_parser::ast::AssignOp::Eq);
                 self.collect_expr(value);
                 self.resolver
                     .note_compound_this_member(file, scope, *op, target);
@@ -190,9 +192,9 @@ impl Resolver {
             }),
             ExprKind::Ident(name) => Some(Receiver::Local { scope, name: *name }),
             ExprKind::New { callee, .. } => match &callee.kind {
-                ExprKind::Ident(name) => {
-                    Some(Receiver::Class(asc_parser::ast::QNameRef::single(*name)))
-                }
+                ExprKind::Ident(name) => Some(Receiver::Class(
+                    ash_asc_parser::ast::QNameRef::single(*name),
+                )),
                 _ => None,
             },
             _ => None,

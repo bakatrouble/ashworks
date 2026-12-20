@@ -17,10 +17,10 @@ fn compile_unit(source_name: &str, path: &Path) -> Result<Unit, String> {
     let text = std::fs::read_to_string(path)
         .map_err(|e| format!("could not read '{}': {e}", path.display()))?;
     let program =
-        asc_parser::parser::parse(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+        ash_asc_parser::parser::parse(&text).map_err(|e| format!("{}: {e}", path.display()))?;
     let deps = deps::unit_dependencies(&program);
     let [inheritance, types, namespaces, expressions] = deps::split(&deps);
-    let checksum = flex_as3::signature::asc::checksum(&program, &text);
+    let checksum = ash_as3::signature::asc::checksum(&program, &text);
     Ok(Unit {
         script_name: source_name.to_string(),
         defs: defs::top_level_defs(&program),

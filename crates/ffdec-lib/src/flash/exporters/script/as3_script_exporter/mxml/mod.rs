@@ -27,7 +27,7 @@
 use std::collections::HashSet;
 use std::fmt::Write as _;
 
-use abc_core::structured::Trait;
+use ash_abc_core::structured::Trait;
 
 use crate::flash::EcmaValue;
 

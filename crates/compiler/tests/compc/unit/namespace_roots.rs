@@ -8,9 +8,9 @@
 
 use std::path::{Path, PathBuf};
 
-use flex_compiler::compc::args::CompcArgs;
-use flex_compiler::compc::help::{HELP_SUFFIX, START_MESSAGE};
-use flex_compiler::compc::roots::{self, RootError};
+use ash_compiler::compc::args::CompcArgs;
+use ash_compiler::compc::help::{HELP_SUFFIX, START_MESSAGE};
+use ash_compiler::compc::roots::{self, RootError};
 
 fn scratch(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("compc-nsroots-{}-{name}", std::process::id()));

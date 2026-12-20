@@ -13,14 +13,14 @@
 //! `generateSource` entry points themselves have no Rust
 //! counterparts.
 
-use flex_media::transcoder::{EmbedContext, TranscoderKind};
-use flex_media::{EmbedRequest, EmbedTranscodeError, TranscodedAsset, transcode_embed};
+use ash_media::transcoder::{EmbedContext, TranscoderKind};
+use ash_media::{EmbedRequest, EmbedTranscodeError, TranscodedAsset, transcode_embed};
 use std::collections::HashMap;
 
 fn run(
     req: &EmbedRequest,
     files: &HashMap<String, Vec<u8>>,
-) -> Result<flex_media::DispatchOutcome, EmbedTranscodeError> {
+) -> Result<ash_media::DispatchOutcome, EmbedTranscodeError> {
     let resolve = |path: &str| files.get(path).cloned();
     let find = |_: &str| false;
     let context = EmbedContext {

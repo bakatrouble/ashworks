@@ -66,7 +66,7 @@ fn deobfuscate_flag_off_output_identical_on_clean_fixture() {
         let owned: Vec<String> = args;
         let mut stdout = String::new();
         let mut stderr = String::new();
-        let code = ffdec_cli::run(&owned, &mut stdout, &mut stderr);
+        let code = ash_decompiler::run(&owned, &mut stdout, &mut stderr);
         assert_eq!(code, ExitCode::SUCCESS, "{tag} stderr: {stderr}");
         runs.push((tag, read_scripts(&out)));
     }

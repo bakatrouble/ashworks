@@ -1,8 +1,8 @@
 //! Undefined-name strictness (reference `kError_UndefinedProperty`,
 //! `kError_InterfacesCannotBeInstantiated`, staged-sibling catalog rules).
 
-use asc_parser::parser::parse;
-use asc_semantics::semantics::{DefinitionCatalog, Resolution, Resolver};
+use ash_asc_parser::parser::parse;
+use ash_asc_semantics::semantics::{DefinitionCatalog, Resolution, Resolver};
 use std::collections::HashSet;
 
 fn resolve_one(src: &str) -> Resolution {

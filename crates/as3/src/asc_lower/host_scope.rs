@@ -1,7 +1,7 @@
 //! Validation-scope augmentation for `[HostComponent]` vars (see
 //! `host_scope_program`).
 
-use asc_parser::ast::{MetaData, TypeRef, VarBinding, VarDef};
+use ash_asc_parser::ast::{MetaData, TypeRef, VarBinding, VarDef};
 
 /// Validation-scope view of `program` with the parse2-injected
 /// `hostComponent` vars declared (`HostComponentExtension.parse2`
@@ -17,24 +17,24 @@ use asc_parser::ast::{MetaData, TypeRef, VarBinding, VarDef};
 /// Borrowed unchanged when no class needs injection.
 #[must_use]
 pub fn host_scope_program(
-    program: &asc_parser::ast::Program,
-) -> std::borrow::Cow<'_, asc_parser::ast::Program> {
-    use asc_parser::ast::{PackageItem, Stmt, StmtKind};
-    fn host_type(class: &asc_parser::ast::ClassDef) -> Option<String> {
+    program: &ash_asc_parser::ast::Program,
+) -> std::borrow::Cow<'_, ash_asc_parser::ast::Program> {
+    use ash_asc_parser::ast::{PackageItem, Stmt, StmtKind};
+    fn host_type(class: &ash_asc_parser::ast::ClassDef) -> Option<String> {
         let meta = class.metadata.iter().find(|m| m.id == "HostComponent")?;
         let [item] = meta.items.as_slice() else {
             return None;
         };
         (item.key.is_none() && !item.value.is_empty()).then(|| item.value.clone())
     }
-    fn declares_host(class: &asc_parser::ast::ClassDef) -> bool {
+    fn declares_host(class: &ash_asc_parser::ast::ClassDef) -> bool {
         class.members.iter().any(|m| match &m.kind {
             StmtKind::Var(var) => var.bindings.iter().any(|b| b.name == "hostComponent"),
             StmtKind::Function(func) => func.name.as_deref() == Some("hostComponent"),
             _ => false,
         })
     }
-    fn needs(program: &asc_parser::ast::Program) -> bool {
+    fn needs(program: &ash_asc_parser::ast::Program) -> bool {
         let classes = program
             .packages
             .iter()
@@ -63,7 +63,7 @@ pub fn host_scope_program(
         return std::borrow::Cow::Borrowed(program);
     }
     let mut owned = program.clone();
-    let inject = |class: &mut asc_parser::ast::ClassDef| {
+    let inject = |class: &mut ash_asc_parser::ast::ClassDef| {
         let Some(host_ty) = host_type(class) else {
             return;
         };
@@ -71,17 +71,17 @@ pub fn host_scope_program(
             return;
         }
         class.members.push(Stmt::new(StmtKind::Var(VarDef {
-            id: asc_parser::ast::UNNUMBERED_NODE,
-            attrs: asc_parser::ast::Attrs::from_strs(&["public"]),
+            id: ash_asc_parser::ast::UNNUMBERED_NODE,
+            attrs: ash_asc_parser::ast::Attrs::from_strs(&["public"]),
             metadata: vec![MetaData {
-                id: asc_parser::Symbol::intern("Bindable"),
+                id: ash_asc_parser::Symbol::intern("Bindable"),
                 items: Vec::new(),
                 span: class.span,
             }],
             is_const: false,
             bindings: vec![VarBinding {
-                id: asc_parser::ast::UNNUMBERED_NODE,
-                name: asc_parser::Symbol::intern("hostComponent"),
+                id: ash_asc_parser::ast::UNNUMBERED_NODE,
+                name: ash_asc_parser::Symbol::intern("hostComponent"),
                 span: class.span,
                 ty: Some(TypeRef::simple(host_ty, class.span)),
                 init: None,

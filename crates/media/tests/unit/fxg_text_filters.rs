@@ -8,7 +8,7 @@
 //! out of TLF content at the text root only — nested filters
 //! inside TLF content still gate generation.
 
-use flex_media::fxg::{FxgTarget, fxg_to_swf, fxg_to_swf_with_class};
+use ash_media::fxg::{FxgTarget, fxg_to_swf, fxg_to_swf_with_class};
 
 const NS: &str = "http://ns.adobe.com/fxg/2008";
 const BLUR: &str = "<filters><BlurFilter blurX=\"3\"/></filters>";

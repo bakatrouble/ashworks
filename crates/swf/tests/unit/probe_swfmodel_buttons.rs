@@ -10,7 +10,7 @@
 //! (paired start/end fills, single bitmap), and
 //! `StyleChangeRecord.java:52-187` (per-field presence flags).
 
-use flex_swf::roundtrip::{RoundTripOptions, roundtrip_bytes};
+use ash_swf::roundtrip::{RoundTripOptions, roundtrip_bytes};
 use swf::{
     BlendMode, BlurFilter, BlurFilterFlags, Button, ButtonAction, ButtonActionCondition,
     ButtonRecord, ButtonState, ColorTransform, DefineMorphShape, DefineMorphShapeFlag, FillStyle,

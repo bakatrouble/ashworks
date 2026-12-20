@@ -1,4 +1,4 @@
-//! Unit tests for nested SVG `<image>` inlining (`flex_media::svg`).
+//! Unit tests for nested SVG `<image>` inlining (`ash_media::svg`).
 //!
 //! Java rules probed both-compiler (dumps in
 //! scratch probe files): inner SVG vectorizes into the
@@ -6,7 +6,7 @@
 //! image rect per `preserveAspectRatio`; without one, content
 //! anchors at rect x/y at scale 1.0 (no viewport scaling, no
 //! letterbox alignment). Placements below are the swfdump values.
-use flex_media::svg::*;
+use ash_media::svg::*;
 
 /// Inner 30×30, no viewBox: green rect + red circle.
 const INNER_NOVB_B64: &str = "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMCIgaGVpZ2h0PSIzMCI+PHJlY3Qgd2lkdGg9IjMwIiBoZWlnaHQ9IjMwIiBmaWxsPSIjMDBmZjAwIi8+PGNpcmNsZSBjeD0iMTUiIGN5PSIxNSIgcj0iMTAiIGZpbGw9IiNmZjAwMDAiLz48L3N2Zz4=";

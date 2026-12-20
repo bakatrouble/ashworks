@@ -71,7 +71,7 @@ fn build_with_paths_extras_matches_mxmlc() {
     ]));
     let (flex_code, flex_out, flex_err) = run_flex(&flex_args);
     assert_eq!(exit_n(flex_code), 0, "flex stderr: {flex_err}");
-    let flex_swf = std::fs::read(&out).expect("flex wrote the SWF");
+    let ash_swf = std::fs::read(&out).expect("flex wrote the SWF");
     std::fs::remove_file(&out).expect("remove flex SWF");
 
     // The mxmlc side spells the paths extras in the canonical
@@ -101,7 +101,7 @@ fn build_with_paths_extras_matches_mxmlc() {
         "stdout parity modulo SWF byte-count (encoder length nondeterminism)"
     );
     assert_eq!(
-        masked_tag_dump(&flex_swf),
+        masked_tag_dump(&ash_swf),
         masked_tag_dump(&mx_swf),
         "masked SWF parity (modulo compilation_date/DebugId)"
     );

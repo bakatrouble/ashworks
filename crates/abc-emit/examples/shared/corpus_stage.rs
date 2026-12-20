@@ -13,13 +13,13 @@ pub(super) struct AncestorSource {
     pub(super) supers: HashMap<String, String>,
 }
 
-impl abc_emit::emitter::ClassChainSource for AncestorSource {
+impl ash_abc_emit::emitter::ClassChainSource for AncestorSource {
     fn chain_for(&self, _package: &str, _class: &str) -> Option<Vec<String>> {
         None
     }
 
     fn chain_from_base(&self, dotted_base: &str) -> Option<Vec<String>> {
-        flex_swc::ancestor_chain(&self.supers, dotted_base)
+        ash_swc::ancestor_chain(&self.supers, dotted_base)
     }
 }
 
@@ -51,8 +51,8 @@ pub(super) fn load_chains() -> AncestorSource {
         !is_default
     });
     for swc in swcs {
-        if let Ok(map) = flex_swc::superclass_map_from_swc(&swc) {
-            flex_swc::merge_superclass_maps(&mut supers, map);
+        if let Ok(map) = ash_swc::superclass_map_from_swc(&swc) {
+            ash_swc::merge_superclass_maps(&mut supers, map);
         }
     }
     AncestorSource { supers }
@@ -137,7 +137,7 @@ pub(super) fn stage_case(case: &Case, work: &Path) -> Result<(), String> {
 /// main source). Files that fail to parse are skipped: the reference
 /// still compiles them (e.g. `include` fragments), which surfaces as an
 /// honest per-unit gap, not a tool crash.
-pub(super) fn parse_sources(work: &Path) -> Vec<(String, asc_parser::ast::Program)> {
+pub(super) fn parse_sources(work: &Path) -> Vec<(String, ash_asc_parser::ast::Program)> {
     let mut files: Vec<PathBuf> = Vec::new();
     let mut stack = vec![work.to_path_buf()];
     while let Some(dir) = stack.pop() {
@@ -159,7 +159,7 @@ pub(super) fn parse_sources(work: &Path) -> Vec<(String, asc_parser::ast::Progra
         let Ok(src) = std::fs::read_to_string(&path) else {
             continue;
         };
-        if let Ok(prog) = asc_parser::parser::parse(&src) {
+        if let Ok(prog) = ash_asc_parser::parser::parse(&src) {
             let name = path
                 .file_stem()
                 .and_then(|s| s.to_str())
@@ -209,19 +209,19 @@ pub(super) fn read_texts(work: &Path) -> Vec<(String, String)> {
 
 /// Defined/referenced censuses of one program, from semantics facts.
 fn program_censuses(
-    prog: &asc_parser::ast::Program,
-) -> (Vec<flex_ids::QName>, HashSet<flex_ids::QName>) {
-    let mut resolver = asc_semantics::semantics::Resolver::new();
+    prog: &ash_asc_parser::ast::Program,
+) -> (Vec<ash_ids::QName>, HashSet<ash_ids::QName>) {
+    let mut resolver = ash_asc_semantics::semantics::Resolver::new();
     resolver.add_source("", prog);
     let lowering = resolver.lowering(None, None);
     (
-        abc_emit::emitter::defined_classes_from_facts(&lowering.classes),
+        ash_abc_emit::emitter::defined_classes_from_facts(&lowering.classes),
         lowering.referenced.iter().copied().collect(),
     )
 }
 
 pub(super) fn reachable_units(
-    sources: &[(String, asc_parser::ast::Program)],
+    sources: &[(String, ash_asc_parser::ast::Program)],
     main_stem: &str,
     texts: &[(String, String)],
 ) -> Vec<bool> {
@@ -229,8 +229,8 @@ pub(super) fn reachable_units(
         .iter()
         .map(|(_, prog)| program_censuses(prog))
         .collect();
-    let defs: Vec<Vec<flex_ids::QName>> = censuses.iter().map(|(d, _)| d.clone()).collect();
-    let refs: Vec<HashSet<flex_ids::QName>> = censuses.iter().map(|(_, r)| r.clone()).collect();
+    let defs: Vec<Vec<ash_ids::QName>> = censuses.iter().map(|(d, _)| d.clone()).collect();
+    let refs: Vec<HashSet<ash_ids::QName>> = censuses.iter().map(|(_, r)| r.clone()).collect();
     let mut keep: Vec<bool> = sources.iter().map(|(name, _)| name == main_stem).collect();
     // A file with no class or interface is its own unit (namespace or
     // script-only), unless another source textually `include`s it.
@@ -265,7 +265,7 @@ pub(super) fn reachable_units(
                     .join("\n");
                 let hit = defs[owner].iter().any(|def| {
                     quoted(&user_text, def.name.as_str())
-                        || refs[user].contains(&flex_ids::QName::from_parts("", def.name.as_str()))
+                        || refs[user].contains(&ash_ids::QName::from_parts("", def.name.as_str()))
                         || refs[user].contains(def)
                 });
                 if hit {
@@ -279,12 +279,12 @@ pub(super) fn reachable_units(
 }
 
 pub(super) fn emit_ours(
-    sources: &[(String, asc_parser::ast::Program)],
+    sources: &[(String, ash_asc_parser::ast::Program)],
     chains: &AncestorSource,
     main_stem: &str,
     keep: &[bool],
 ) -> Vec<(String, Vec<u8>)> {
-    let censuses: Vec<(Vec<flex_ids::QName>, HashSet<flex_ids::QName>)> = sources
+    let censuses: Vec<(Vec<ash_ids::QName>, HashSet<ash_ids::QName>)> = sources
         .iter()
         .map(|(_, prog)| program_censuses(prog))
         .collect();
@@ -293,7 +293,7 @@ pub(super) fn emit_ours(
         if !keep[unit_idx] {
             continue;
         }
-        let mut emitter = abc_emit::emitter::Emitter::new();
+        let mut emitter = ash_abc_emit::emitter::Emitter::new();
         emitter.set_debug(true);
         emitter.set_chain_source(Some(chains));
         for (_, other) in sources {
@@ -305,7 +305,7 @@ pub(super) fn emit_ours(
             let mut holders = HashSet::new();
             for def in &censuses[unit_idx].0 {
                 let seen = censuses.iter().enumerate().any(|(j, (_, r))| {
-                    j != unit_idx && r.contains(&flex_ids::QName::from_parts("", def.name.as_str()))
+                    j != unit_idx && r.contains(&ash_ids::QName::from_parts("", def.name.as_str()))
                 });
                 if seen {
                     holders.insert(def.dotted().to_string());

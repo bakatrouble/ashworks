@@ -1,6 +1,6 @@
 //! Direct typed-config front end: the parsed `ashworks`
 //! surface becomes pipeline config groups (`MxmlcArgs` /
-//! `CompcArgs`) for [`flex_compiler::compile_typed`], with no argv
+//! `CompcArgs`) for [`ash_compiler::compile_typed`], with no argv
 //! generation on the run path. The argv translator in
 //! [`super::translate`] remains as the compatibility render
 //! behind the public `translate()` (exact-argv tests pin it);
@@ -13,8 +13,8 @@
 
 use std::path::PathBuf;
 
-use flex_compiler::compc::args::CompcArgs;
-use flex_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
+use ash_compiler::compc::args::CompcArgs;
+use ash_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
 
 use super::args::{Command, CommonArgs, LibraryArgs};
 
@@ -272,7 +272,7 @@ pub(crate) fn library_groups(parsed: &LibraryArgs) -> CompcArgs {
         library_path: expanded(&paths.library_path),
         external_library_path: expanded(&paths.external_library_path),
         locale: expanded(&paths.locale),
-        locale_scan: flex_config::locale_occurrences_from_raw(&paths.locale),
+        locale_scan: ash_config::locale_occurrences_from_raw(&paths.locale),
         namespaces: paths.namespace.clone(),
         include_classes: expanded(&includes.include_classes),
         include_sources: expanded(&includes.include_sources),

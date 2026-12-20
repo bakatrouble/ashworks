@@ -68,7 +68,7 @@ pub(super) fn generate(
     // itself (`ClassInfo.java:217-227`).
     let flex_sprite = matches!(short, "FlexMovieClip" | "FlexSprite")
         || chain_reaches_flex_sprite(skin_class, short, chains);
-    let flags = flex_mxml::skin::SkinFlags {
+    let flags = ash_mxml::skin::SkinFlags {
         package: package.to_string(),
         class_name: class_name.to_string(),
         base_class: skin_class.to_string(),
@@ -85,7 +85,7 @@ pub(super) fn generate(
         needs_move: !defines_function("move"),
         needs_set_actual_size: !defines_function("setActualSize"),
     };
-    flex_mxml::skin::generate_skin(&flags)
+    ash_mxml::skin::generate_skin(&flags)
 }
 
 /// Lookup by full dotted name, short name, or colon form.

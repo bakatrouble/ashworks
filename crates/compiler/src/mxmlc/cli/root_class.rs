@@ -4,7 +4,7 @@ use std::path::Path;
 
 /// Root class for bootstrap inference: the root unit's first definition,
 /// else the target file stem.
-pub(super) fn root_class_of(units: &[flex_linker::LinkUnit], target: &str) -> String {
+pub(super) fn root_class_of(units: &[ash_linker::LinkUnit], target: &str) -> String {
     units
         .iter()
         .find(|unit| unit.is_root)

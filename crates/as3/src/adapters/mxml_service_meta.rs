@@ -12,15 +12,15 @@
 
 use std::collections::{HashMap, HashSet};
 
-use flex_mxml::dom::{Document, Node, Tag};
-use flex_mxml::r#gen::{
+use ash_mxml::dom::{Document, Node, Tag};
+use ash_mxml::r#gen::{
     ComponentInfo, PackageClassCheck, resolve_tag_class, rpc_operation_class, service_tag,
     state_tag,
 };
 
 use super::mxml_model::script_imports;
-use flex_resolve::SourcePath;
-use flex_resolve::resolve::{AbcCache, AbcMemberTables, component_info};
+use ash_resolve::SourcePath;
+use ash_resolve::resolve::{AbcCache, AbcMemberTables, component_info};
 
 /// Add merged views for every RPC service/operation class in the document.
 pub(crate) fn collect_views(
@@ -176,7 +176,7 @@ fn named_document(source_path: Option<&SourcePath>, name: &str) -> Option<Docume
     // `hasDefinition` catch, `SourcePath.java:207-209`).
     let file = source_path?.find_file(name).ok()??;
     let text = std::fs::read_to_string(file).ok()?;
-    flex_mxml::parser::parse(&text).ok()
+    ash_mxml::parser::parse(&text).ok()
 }
 
 fn children_of(node: &Node) -> &[Node] {
@@ -265,7 +265,7 @@ pub(crate) fn service_classes(doc: &Document) -> Vec<String> {
 pub(crate) fn collect_import_views(
     doc: &Document,
     text: &str,
-    symbols: &flex_resolve::SymbolTable,
+    symbols: &ash_resolve::SymbolTable,
     source_path: Option<&SourcePath>,
     tables: &AbcMemberTables<'_>,
     cache: &AbcCache,
@@ -273,7 +273,7 @@ pub(crate) fn collect_import_views(
 ) {
     let imports = script_imports(doc);
     for imp in &imports {
-        if !flex_resolve::resolve::is_wildcard_spec(imp)
+        if !ash_resolve::resolve::is_wildcard_spec(imp)
             && !views.contains_key(imp)
             && let Some(info) = view_for(tables, cache, source_path, imp)
         {
@@ -370,7 +370,7 @@ fn view_for(
     // sibling levels fold from their source files and the walk
     // continues through their bases (previously the fallback
     // stopped at the first source level).
-    flex_resolve::resolve::component_info_with_sources(tables, cache, source_path, qname)
+    ash_resolve::resolve::component_info_with_sources(tables, cache, source_path, qname)
 }
 
 /// Identifier tokens appearing anywhere in the document text

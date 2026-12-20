@@ -65,7 +65,7 @@ impl ParPool {
 
     fn pool(&self) -> &rayon::ThreadPool {
         self.pool
-            .get_or_init(|| flex_cli_kit::pool::build_pool(self.threads))
+            .get_or_init(|| ash_cli_kit::pool::build_pool(self.threads))
     }
 }
 

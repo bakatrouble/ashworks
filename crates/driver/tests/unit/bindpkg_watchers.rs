@@ -13,10 +13,10 @@
 
 #![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
-use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
-use flex_driver::{Driver, NullBenchmark, SwcAdapter};
-use flex_prelink::prelink::DependencyPreLink;
-use flex_resolve::{
+use ash_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use ash_driver::{Driver, NullBenchmark, SwcAdapter};
+use ash_prelink::prelink::DependencyPreLink;
+use ash_resolve::{
     CompileConfig, GeneratedKind, Source, SourcePath, SubCompiler, SymbolTable, mime,
 };
 
@@ -54,7 +54,7 @@ fn write(dir: &std::path::Path, rel: &str, text: &str) {
 fn compile(
     dir: &std::path::Path,
     staged: &[&str],
-) -> Result<flex_driver::LinkInput, flex_resolve::CompileError> {
+) -> Result<ash_driver::LinkInput, ash_resolve::CompileError> {
     let source_path = SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
     let asc = AscAdapter::new().with_source_path(source_path.clone());
     let mxml = MxmlAdapter::with_source_path(source_path.clone());
@@ -93,7 +93,7 @@ fn comp_doc(prop: &str, value: &str) -> String {
     )
 }
 
-fn watcher_units(input: &flex_driver::LinkInput) -> Vec<&flex_resolve::CompilationUnit> {
+fn watcher_units(input: &ash_driver::LinkInput) -> Vec<&ash_resolve::CompilationUnit> {
     input
         .units
         .iter()
@@ -101,7 +101,7 @@ fn watcher_units(input: &flex_driver::LinkInput) -> Vec<&flex_resolve::Compilati
         .collect()
 }
 
-fn assert_watcher(input: &flex_driver::LinkInput, source: &str, class: &str) {
+fn assert_watcher(input: &ash_driver::LinkInput, source: &str, class: &str) {
     let watchers = watcher_units(input);
     let unit = watchers
         .iter()
@@ -120,7 +120,7 @@ fn assert_watcher(input: &flex_driver::LinkInput, source: &str, class: &str) {
     assert!(
         unit.defs
             .definitions()
-            .any(|def| def == flex_ids::QName::parse_any(class)),
+            .any(|def| def == ash_ids::QName::parse_any(class)),
         "{source} defines {class}: {:?}",
         unit.defs.definitions().collect::<Vec<_>>()
     );
@@ -154,7 +154,7 @@ fn packaged_comp_bindings_link_own_watcher() {
         .find(|unit| {
             unit.defs
                 .definitions()
-                .any(|q| q == flex_ids::QName::parse_any("comps.Comp"))
+                .any(|q| q == ash_ids::QName::parse_any("comps.Comp"))
         })
         .expect("comps.Comp unit linked");
     let code = comp.generated.text().unwrap_or_default();
@@ -260,7 +260,7 @@ fn inline_renderer_outer_document_bindings_link_watcher() {
         .find(|unit| {
             unit.defs
                 .definitions()
-                .any(|q| q == flex_ids::QName::parse_any("Main"))
+                .any(|q| q == ash_ids::QName::parse_any("Main"))
         })
         .expect("host unit linked");
     let encoded = host

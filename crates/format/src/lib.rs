@@ -8,10 +8,10 @@
 //!). It depends on
 //! `asc-parser` (lexer/parser gate) and `genco-as3`/
 //! `genco-xml` (rendering) only, plus `flex-lint` for the
-//! shared token layer ([`flex_lint::trivia`],
-//! [`flex_lint::spacing`]) and the linter AST walker's
+//! shared token layer ([`ash_lint::trivia`],
+//! [`ash_lint::spacing`]) and the linter AST walker's
 //! grammar-site reconstruction behind the semicolon modes
-//! ([`flex_lint::semicolon_sites`]) — the same reuse the
+//! ([`ash_lint::semicolon_sites`]) — the same reuse the
 //! pre-extraction code documented.
 //!
 //! [`format_run`] is the argv-free runner behind the

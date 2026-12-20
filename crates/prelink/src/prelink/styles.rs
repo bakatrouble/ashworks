@@ -7,7 +7,7 @@ use super::DependencyPreLink;
 use super::main_role::MainRole;
 use super::reach;
 use crate::codegen;
-use flex_resolve::CompilationUnit;
+use ash_resolve::CompilationUnit;
 
 /// Java re-parses each SWC sheet on every PreLink pass, and
 /// `addDefaultsCssFiles` accumulates the same sheet again on each pass
@@ -215,10 +215,10 @@ fn legacy_styles_warnings(
     // Warnings replay covers the SWC sheets only (theme sheets
     // attribute to their own files, harvested with the compile).
     for (location, text, _, _) in &sheets[..swc_sheet_count] {
-        let check = flex_css::check_stylesheet_compat(text, false, 0, true);
+        let check = ash_css::check_stylesheet_compat(text, false, 0, true);
         for _ in 0..LEGACY_SHEET_REPLAYS {
             for diag in &check.diags {
-                if diag.level == flex_css::CheckLevel::Warning {
+                if diag.level == ash_css::CheckLevel::Warning {
                     warnings.push(crate::report::generic(
                         &format!("{location}$defaults.css"),
                         diag.line,

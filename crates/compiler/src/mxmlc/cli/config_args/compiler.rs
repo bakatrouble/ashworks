@@ -8,7 +8,7 @@
 //! accessors read the single field. See `
 //! config-crate.md`.
 
-use flex_config_derive::FlexConfig;
+use ash_config_derive::FlexConfig;
 
 /// Compiler toggles and lists (Java `CompilerConfiguration` subset).
 #[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]
@@ -312,7 +312,7 @@ impl Compiler {
     /// Kept AS3 metadata via `split_multi` (`None` when never given).
     #[must_use]
     pub fn keep_as3_metadata_values(&self) -> Option<Vec<String>> {
-        flex_config::normalize::split_multi(&self.compiler_keep_as3_metadata)
+        ash_config::normalize::split_multi(&self.compiler_keep_as3_metadata)
     }
 
     /// Effective `-jobs` worker count: absent = 1 (serial

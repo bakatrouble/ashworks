@@ -31,13 +31,13 @@ pub(super) fn binding_syntax(
                 binding_line,
             ),
         ] {
-            if let Err(diags) = asc_parser::parser::parse_all(&probe) {
+            if let Err(diags) = ash_asc_parser::parser::parse_all(&probe) {
                 for diag in diags {
                     out.push((line, diag.message));
                 }
             }
         }
-    } else if let Err(diags) = asc_parser::parser::parse_all(&format!("({expr});")) {
+    } else if let Err(diags) = ash_asc_parser::parser::parse_all(&format!("({expr});")) {
         for (order, diag) in diags.into_iter().enumerate() {
             let line = if order == 0 { binding_line } else { last_line };
             out.push((line, diag.message));

@@ -2,8 +2,8 @@
 //! `flex-media`): document/timeline lowering, shape, text,
 //! tween, filter, sound and registration lowering over the
 //! `flex-xfl` model. Transcoders (fonts, images, audio, SVG/FXG)
-//! live in `flex-media` and are consumed here (`flex_media::font`,
-//! `flex_media::image`, `flex_media::mp3`, `flex_media::zlib`).
+//! live in `flex-media` and are consumed here (`ash_media::font`,
+//! `ash_media::image`, `ash_media::mp3`, `ash_media::zlib`).
 //!
 //! `xfl_font_ranges.generated.rs` (18.8k generated lines) moved with
 //! this crate: its only consumer is `xfl_font_embed` (XFL font

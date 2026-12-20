@@ -2,7 +2,7 @@
 //! and the compiler-driver entry points run the Chumsky grammar
 //! unconditionally (retired the handwritten oracle).
 
-use asc_parser::parser::{parse, parse_all, parse_script_body, parse_script_body_all};
+use ash_asc_parser::parser::{parse, parse_all, parse_script_body, parse_script_body_all};
 
 /// The soft-cascade input from the migration era: with the
 /// attribute-temp-before-block port (`foo {` is silent), the sole
@@ -57,7 +57,7 @@ fn script_body_default_uses_class_context() {
 /// to the caller); moved out of `src/` per the layout rules.
 #[test]
 fn worker_propagates_panics_and_remains_usable() {
-    use asc_parser::parser::chumsky::on_worker;
+    use ash_asc_parser::parser::chumsky::on_worker;
     let result = std::panic::catch_unwind(|| on_worker(|| panic!("worker test panic")));
     assert!(result.is_err());
     assert_eq!(on_worker(|| 42), 42);

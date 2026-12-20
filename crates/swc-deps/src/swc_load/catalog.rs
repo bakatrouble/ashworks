@@ -1,10 +1,10 @@
 //! Catalog cause mapping (`CatalogReader` exception texts)
 //! and document-order library extraction.
 
-use flex_swc::{ArchiveError, CatalogError, SwcCatalog};
+use ash_swc::{ArchiveError, CatalogError, SwcCatalog};
 
 use crate::javahash::JavaHashMap;
-use flex_cli_kit::text_io::io_strerror;
+use ash_cli_kit::text_io::io_strerror;
 
 use crate::swc_load::{LoadedLibrary, LoadedScript};
 
@@ -118,7 +118,7 @@ pub(super) fn libraries_of(catalog: &SwcCatalog, catalog_text: &str) -> Vec<Load
         .versions
         .lib_version
         .as_deref()
-        .is_some_and(|v| flex_swc::compare_lib_versions(v, "1.0") == std::cmp::Ordering::Equal);
+        .is_some_and(|v| ash_swc::compare_lib_versions(v, "1.0") == std::cmp::Ordering::Equal);
     ordered_paths
         .into_iter()
         .filter_map(|path| {
@@ -131,7 +131,7 @@ pub(super) fn libraries_of(catalog: &SwcCatalog, catalog_text: &str) -> Vec<Load
                     if version_1_0 {
                         defs = defs
                             .iter()
-                            .map(|d| flex_ids::QName::parse_any(d).colon().to_string())
+                            .map(|d| ash_ids::QName::parse_any(d).colon().to_string())
                             .collect();
                     }
                     LoadedScript {
@@ -149,7 +149,7 @@ pub(super) fn libraries_of(catalog: &SwcCatalog, catalog_text: &str) -> Vec<Load
             let has_signed_sha256 = lib
                 .digests
                 .iter()
-                .any(|d| d.digest_type == flex_swc::Digest::SHA_256 && d.signed);
+                .any(|d| d.digest_type == ash_swc::Digest::SHA_256 && d.signed);
             Some(LoadedLibrary {
                 path,
                 scripts,

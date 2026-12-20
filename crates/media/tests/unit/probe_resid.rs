@@ -4,11 +4,11 @@
 //! (`RectNode.java:183-272`, `GroupNode.java:150-162`,
 //! `GroupDefinitionNode.java:150-175`).
 
-use flex_media::font::{
+use ash_media::font::{
     FontGlyphSet, FontOptions, GlyphOutline, Segment, advance_tag_units, to_swf_font,
     transcode_font,
 };
-use flex_media::fxg::validate_fxg;
+use ash_media::fxg::validate_fxg;
 use swf::{FontFlag, SwfStr};
 
 fn glyph(character: char, advance_font_units: u16, segments: Vec<Segment>) -> GlyphOutline {

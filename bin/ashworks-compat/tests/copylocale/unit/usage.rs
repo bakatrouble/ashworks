@@ -1,6 +1,6 @@
 //! Argument handling and reference NPE traces (`CopyLocale.java`).
 
-use flex_copylocale::paths::{file_name, java_join, normalize, substring_from_utf16, utf16_len};
+use ash_copylocale::paths::{file_name, java_join, normalize, substring_from_utf16, utf16_len};
 
 use crate::common::{TempDir, run_port, run_port_env};
 

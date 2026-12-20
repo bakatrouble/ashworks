@@ -12,9 +12,9 @@
 //! type-position `kError_UnknownType` diagnostic
 //! (`ErrorConstants.java:263`).
 
-use asc_parser::AscCode;
-use asc_parser::ast::{ExprKind, Program, Stmt, StmtKind};
-use asc_parser::parser::{ParseError, parse_all_with_defines, parse_with_defines};
+use ash_asc_parser::AscCode;
+use ash_asc_parser::ast::{ExprKind, Program, Stmt, StmtKind};
+use ash_asc_parser::parser::{ParseError, parse_all_with_defines, parse_with_defines};
 
 fn defs(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
     pairs
@@ -314,7 +314,7 @@ fn cfgap2_directive_attr_gates_declaration() {
         "package { public class C { CONFIG::DEBUG public var x:int = 1; } }",
         &defs(&[("DEBUG", "false")]),
     );
-    let asc_parser::ast::PackageItem::Stmt(stmt) = &prog.packages[0].items[0] else {
+    let ash_asc_parser::ast::PackageItem::Stmt(stmt) = &prog.packages[0].items[0] else {
         panic!("expected class");
     };
     let StmtKind::Class(def) = &stmt.kind else {

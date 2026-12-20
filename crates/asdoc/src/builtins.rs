@@ -33,7 +33,7 @@
 
 use std::collections::HashMap;
 
-use flex_swc::{LibraryMemberKind, LibraryMemberTables};
+use ash_swc::{LibraryMemberKind, LibraryMemberTables};
 
 use crate::sigrefs::BUILTINS;
 use crate::universe::{MemberInfo, MemberKind};
@@ -104,7 +104,7 @@ fn return_token(raw: &str) -> String {
     }
 }
 
-pub(crate) fn member_from_library(member: &flex_swc::LibraryMember, is_static: bool) -> MemberInfo {
+pub(crate) fn member_from_library(member: &ash_swc::LibraryMember, is_static: bool) -> MemberInfo {
     let kind = match member.kind {
         LibraryMemberKind::Method => MemberKind::Method,
         LibraryMemberKind::Getter => MemberKind::Getter,
@@ -123,7 +123,7 @@ pub(crate) fn member_from_library(member: &flex_swc::LibraryMember, is_static: b
 /// package): private and package-internal traits are not
 /// visible to unqualified member access from other classes.
 pub(crate) fn public_members(
-    map: &flex_swc::MemberInfoMap,
+    map: &ash_swc::MemberInfoMap,
     key: &str,
     is_static: bool,
 ) -> HashMap<String, MemberInfo> {

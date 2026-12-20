@@ -12,7 +12,7 @@
 
 use std::path::PathBuf;
 
-use flex_swc::{Linkage, SwcCache, SwcContext};
+use ash_swc::{Linkage, SwcCache, SwcContext};
 
 use super::support::fixture_swc;
 

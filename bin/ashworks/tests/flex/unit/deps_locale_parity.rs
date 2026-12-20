@@ -1,6 +1,6 @@
 //! `flex deps` / `flex locale` parity:
 //! modern invocations against the equivalent legacy library
-//! invocations (`flex_swc_deps::run` / `flex_copylocale::run`
+//! invocations (`ash_swc_deps::run` / `ash_copylocale::run`
 //! with a recording stub compiler) on identical fixtures;
 //! exit codes and streams must match. The deps bump keeps
 //! the full `SCHEMA` account: every represented canonical
@@ -95,8 +95,8 @@ fn run_legacy_deps(legacy: &[String]) -> (i32, String, String) {
     let args: Vec<std::ffi::OsString> = legacy.iter().map(std::ffi::OsString::from).collect();
     let mut out: Vec<u8> = Vec::new();
     let mut err: Vec<u8> = Vec::new();
-    let mut inv = flex_cli_kit::Invocation::new(args, &mut out, &mut err);
-    let code = flex_swc_deps::run(&mut inv).as_i32();
+    let mut inv = ash_cli_kit::Invocation::new(args, &mut out, &mut err);
+    let code = ash_swc_deps::run(&mut inv).as_i32();
     (
         code,
         String::from_utf8(out).expect("utf8"),
@@ -212,7 +212,7 @@ fn deps_help_and_translate() {
     for flag in ["--library-path", "--show-types", "--json", "--load-config"] {
         assert!(out.contains(flag), "help missing {flag}: {out}");
     }
-    assert!(flex_cli::flex::translate(&["deps".to_string()]).is_err());
+    assert!(ashworks::flex::translate(&["deps".to_string()]).is_err());
 }
 
 /// Canonical names the modern surface exposes (the
@@ -242,7 +242,7 @@ fn deps_schema_account() {
         "warnings",
         "dump-config",
     ];
-    let schema_names: Vec<&str> = flex_swc_deps::config::SCHEMA
+    let schema_names: Vec<&str> = ash_swc_deps::config::SCHEMA
         .iter()
         .map(|row| row.0)
         .collect();
@@ -293,11 +293,11 @@ fn run_legacy_copylocale(sdk: &Path, src: &str, dst: &str) -> (i32, String, Stri
         vec![std::ffi::OsString::from(src), std::ffi::OsString::from(dst)];
     let mut out: Vec<u8> = Vec::new();
     let mut err: Vec<u8> = Vec::new();
-    let env = flex_cli_kit::Env::default().with_var("FLEX_HOME", sdk.as_os_str());
-    let mut inv = flex_cli_kit::Invocation::with_env(args, &mut out, &mut err, env);
+    let env = ash_cli_kit::Env::default().with_var("FLEX_HOME", sdk.as_os_str());
+    let mut inv = ash_cli_kit::Invocation::with_env(args, &mut out, &mut err, env);
     let mut stub =
         |_args: &[String], _out: &mut dyn std::io::Write, _err: &mut dyn std::io::Write| {};
-    let code = flex_copylocale::run(&mut inv, &mut stub).as_i32();
+    let code = ash_copylocale::run(&mut inv, &mut stub).as_i32();
     (
         code,
         String::from_utf8(out).expect("utf8"),
@@ -372,7 +372,7 @@ fn locale_help_and_translate() {
     assert!(out.contains("Usage: ashworks locale"), "stdout: {out}");
     assert!(out.contains("--flexlib"), "stdout: {out}");
     assert!(
-        flex_cli::flex::translate(&[
+        ashworks::flex::translate(&[
             "locale".to_string(),
             "en_US".to_string(),
             "de_DE".to_string(),

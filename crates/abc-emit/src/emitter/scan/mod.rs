@@ -1,7 +1,7 @@
 //! Body pre-passes: nesting/`arguments` flags and nested-function collection.
 
-use asc_parser::ast as A;
-use asc_parser::visit::Visit;
+use ash_asc_parser::ast as A;
+use ash_asc_parser::visit::Visit;
 
 mod dxns;
 mod empty;

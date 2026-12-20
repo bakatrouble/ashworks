@@ -1,13 +1,13 @@
-use flex_fdb::session::FrameInfo;
-use flex_fdb::variables::{AtomValue, Variable};
-use flex_fdb::ws_params::{
+use ash_fdb::session::FrameInfo;
+use ash_fdb::variables::{AtomValue, Variable};
+use ash_fdb::ws_params::{
     EvaluateParams, LaunchParams, RemoveBreakpointParams, ScopeKind, SetBreakpointParams,
     StepDirection, StepParams,
 };
-use flex_fdb::ws_types::{
+use ash_fdb::ws_types::{
     EnvelopeKind, EventEnvelope, EventName, EventPayload, Method, RequestEnvelope, ResponseEnvelope,
 };
-use flex_fdb::ws_views::{FrameView, ValueKind, VariableView};
+use ash_fdb::ws_views::{FrameView, ValueKind, VariableView};
 
 #[test]
 fn method_wire_names_roundtrip() {
@@ -80,8 +80,8 @@ fn response_envelopes_serialize_one_of_result_error() {
     let ok = ResponseEnvelope::ok(
         7,
         Method::SetBreakpoint,
-        flex_fdb::ws_params::ResponseResult::SetBreakpoint(
-            flex_fdb::ws_params::SetBreakpointResult {
+        ash_fdb::ws_params::ResponseResult::SetBreakpoint(
+            ash_fdb::ws_params::SetBreakpointResult {
                 number: 1,
                 module: 3,
                 file: "Main.as".to_string(),
@@ -97,7 +97,7 @@ fn response_envelopes_serialize_one_of_result_error() {
     let err = ResponseEnvelope::err(
         8,
         Method::Evaluate,
-        flex_fdb::ws_types::ErrorBody::new("no_session", "Command not valid without a session."),
+        ash_fdb::ws_types::ErrorBody::new("no_session", "Command not valid without a session."),
     );
     let text = serde_json::to_string(&err).expect("encode err");
     assert!(
@@ -113,7 +113,7 @@ fn event_envelope_uses_dotted_names_and_payload() {
         kind: EnvelopeKind::Event,
         seq: 12,
         name: EventName::Trace,
-        payload: Some(EventPayload::Trace(flex_fdb::ws_types::TracePayload {
+        payload: Some(EventPayload::Trace(ash_fdb::ws_types::TracePayload {
             message: "hello".to_string(),
         })),
     };

@@ -1,13 +1,13 @@
 //! `SymbolTable` snapshot invalidation regressions (public API
-//! only): the published [`flex_resolve::SymbolIndex`]
+//! only): the published [`ash_resolve::SymbolIndex`]
 //! must observe every registry mutation — source replacements
 //! and remove+insert sequences at equal map size included —
 //! while previously handed-out `Arc`s stay immutable.
 
 use std::sync::Arc;
 
-use flex_ids::{QName, Symbol};
-use flex_resolve::SymbolTable;
+use ash_ids::{QName, Symbol};
+use ash_resolve::SymbolTable;
 
 fn intern(source: &str) -> Symbol {
     Symbol::intern(source)

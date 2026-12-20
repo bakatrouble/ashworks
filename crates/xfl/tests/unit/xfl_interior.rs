@@ -1,7 +1,7 @@
 //! Morph-token / alternate-edge parse tests.
 
 use super::xfl::{scratch, write_zip};
-use flex_xfl::XflPackage;
+use ash_xfl::XflPackage;
 
 const MORPH_DOC: &str = r##"<?xml version="1.0" encoding="utf-8"?>
 <DOMDocument xmlns="http://ns.adobe.com/xfl/2008/">
@@ -39,7 +39,7 @@ fn morph_quad_decodes_and_cubics_mark_alternate() {
     // `#FFFFC7.61` = -57 + 97/256; `#2.3B` = 2 + 59/256.
     assert_eq!(
         morph_edge.segments.last(),
-        Some(&flex_xfl::EdgeSegment::CurveTo(
+        Some(&ash_xfl::EdgeSegment::CurveTo(
             -57.0 + 97.0 / 256.0,
             2.0 + 59.0 / 256.0,
             -66.0,
@@ -61,13 +61,13 @@ fn morph_quad_decodes_and_cubics_mark_alternate() {
     assert!(solo.edges[0].decodable, "cubics-only edge decodes");
     assert_eq!(
         solo.edges[0].segments.first(),
-        Some(&flex_xfl::EdgeSegment::MoveTo(0.0, 0.0))
+        Some(&ash_xfl::EdgeSegment::MoveTo(0.0, 0.0))
     );
     assert!(
         solo.edges[0]
             .segments
             .iter()
-            .any(|s| matches!(s, flex_xfl::EdgeSegment::CurveTo(..))),
+            .any(|s| matches!(s, ash_xfl::EdgeSegment::CurveTo(..))),
         "cubic converts to quadratic segments"
     );
 }
@@ -98,9 +98,9 @@ fn slash_token_decodes_as_line() {
     assert_eq!(
         shape.edges[0].segments,
         vec![
-            flex_xfl::EdgeSegment::MoveTo(5462.0, 3458.0),
-            flex_xfl::EdgeSegment::LineTo(5561.0, 4010.0),
-            flex_xfl::EdgeSegment::LineTo(5566.0, 4375.0),
+            ash_xfl::EdgeSegment::MoveTo(5462.0, 3458.0),
+            ash_xfl::EdgeSegment::LineTo(5561.0, 4010.0),
+            ash_xfl::EdgeSegment::LineTo(5566.0, 4375.0),
         ]
     );
 }
@@ -131,7 +131,7 @@ fn gradient_fills_decode_matrix_entries_and_focal() {
     let elements = &doc.timelines[0].layers[0].frames[0].elements;
     let shape = elements[0].shape.as_ref().expect("shape");
     assert_eq!(shape.fills.len(), 2);
-    let flex_xfl::FillKind::LinearGradient {
+    let ash_xfl::FillKind::LinearGradient {
         spread_method,
         interpolation_method,
         matrix,
@@ -147,7 +147,7 @@ fn gradient_fills_decode_matrix_entries_and_focal() {
     assert_eq!(entries.len(), 2);
     assert_eq!(entries[1].color.as_deref(), Some("#B7BABC"));
     assert_eq!(entries[1].alpha, Some(0.298_039_215_686_275));
-    let flex_xfl::FillKind::RadialGradient {
+    let ash_xfl::FillKind::RadialGradient {
         focal_point_ratio,
         entries,
         ..
@@ -316,7 +316,7 @@ fn cubics_doc(cubics: &str) -> String {
     )
 }
 
-fn solo_cubics_edge(name: &str, cubics: &str) -> flex_xfl::ShapeEdge {
+fn solo_cubics_edge(name: &str, cubics: &str) -> ash_xfl::ShapeEdge {
     let dir = scratch(name);
     let path = write_zip(&dir, &[("DOMDocument.xml", cubics_doc(cubics).as_bytes())]);
     let pkg = XflPackage::open(&path).unwrap();
@@ -328,16 +328,16 @@ fn solo_cubics_edge(name: &str, cubics: &str) -> flex_xfl::ShapeEdge {
     shape.edges[0].clone()
 }
 
-fn assert_matches_reference(edge: &flex_xfl::ShapeEdge, p0: Pt, p1: Pt, p2: Pt, p3: Pt) {
+fn assert_matches_reference(edge: &ash_xfl::ShapeEdge, p0: Pt, p1: Pt, p2: Pt, p3: Pt) {
     assert!(edge.decodable, "cubics edge must decode");
     let expected = convert_ref(p0, p1, p2, p3);
     let quads: Vec<(Pt, Pt)> = edge
         .segments
         .iter()
         .filter_map(|s| match s {
-            flex_xfl::EdgeSegment::CurveTo(cx, cy, x, y) => Some(((*cx, *cy), (*x, *y))),
-            flex_xfl::EdgeSegment::MoveTo(..) => None,
-            flex_xfl::EdgeSegment::LineTo(..) => panic!("unexpected line segment"),
+            ash_xfl::EdgeSegment::CurveTo(cx, cy, x, y) => Some(((*cx, *cy), (*x, *y))),
+            ash_xfl::EdgeSegment::MoveTo(..) => None,
+            ash_xfl::EdgeSegment::LineTo(..) => panic!("unexpected line segment"),
         })
         .collect();
     assert_eq!(quads.len(), expected.len(), "quad count");
@@ -352,7 +352,7 @@ fn assert_matches_reference(edge: &flex_xfl::ShapeEdge, p0: Pt, p1: Pt, p2: Pt, 
     // Endpoints: chain starts at p0 and finishes exactly at p3.
     assert_eq!(
         edge.segments.first(),
-        Some(&flex_xfl::EdgeSegment::MoveTo(p0.0, p0.1))
+        Some(&ash_xfl::EdgeSegment::MoveTo(p0.0, p0.1))
     );
     assert_eq!(quads.last().map(|q| q.1), Some(p3));
 }

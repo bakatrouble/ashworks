@@ -18,7 +18,7 @@ fn to_owned(args: &[&str]) -> Vec<String> {
 }
 
 fn translate_ok(args: &[&str]) -> Vec<String> {
-    flex_cli::flex::translate(&to_owned(args)).expect("translate flex argv")
+    ashworks::flex::translate(&to_owned(args)).expect("translate flex argv")
 }
 
 #[test]
@@ -114,7 +114,7 @@ fn translate_compiler_flag_rows_match_mxmlc_canonical() {
         (&["build", "--raw-metadata=<x/>"], &["--raw-metadata=<x/>"]),
     ];
     // Empty bool values reject at the flex layer (bool parser).
-    assert!(flex_cli::flex::translate(&to_owned(&["build", "--warnings="])).is_err());
+    assert!(ashworks::flex::translate(&to_owned(&["build", "--warnings="])).is_err());
     for (args, expected) in cases {
         assert_eq!(translate_ok(args).as_slice(), expected, "argv {args:?}");
     }
@@ -177,7 +177,7 @@ fn build_with_compiler_flags_matches_mxmlc() {
     ]));
     let (flex_code, flex_out, flex_err) = run_flex(&flex_args);
     assert_eq!(exit_n(flex_code), 0, "flex stderr: {flex_err}");
-    let flex_swf = std::fs::read(&out).expect("flex wrote out.swf");
+    let ash_swf = std::fs::read(&out).expect("flex wrote out.swf");
     std::fs::remove_file(&out).expect("remove flex out.swf");
 
     let mut mxmlc_args = mxmlc_base(&dir);
@@ -206,7 +206,7 @@ fn build_with_compiler_flags_matches_mxmlc() {
     );
     let mx_swf = std::fs::read(&out).expect("mxmlc wrote out.swf");
     assert_eq!(
-        masked_tag_dump(&flex_swf),
+        masked_tag_dump(&ash_swf),
         masked_tag_dump(&mx_swf),
         "masked SWF parity"
     );
@@ -274,7 +274,7 @@ fn build_with_extras_matches_mxmlc() {
     ]));
     let (flex_code, flex_out, flex_err) = run_flex(&flex_args);
     assert_eq!(exit_n(flex_code), 0, "flex stderr: {flex_err}");
-    let flex_swf = std::fs::read(&out).expect("flex wrote out.swf");
+    let ash_swf = std::fs::read(&out).expect("flex wrote out.swf");
     std::fs::remove_file(&out).expect("remove flex out.swf");
 
     let mut mxmlc_args = mxmlc_base(&dir);
@@ -296,7 +296,7 @@ fn build_with_extras_matches_mxmlc() {
     );
     let mx_swf = std::fs::read(&out).expect("mxmlc wrote out.swf");
     assert_eq!(
-        masked_tag_dump(&flex_swf),
+        masked_tag_dump(&ash_swf),
         masked_tag_dump(&mx_swf),
         "masked SWF parity"
     );

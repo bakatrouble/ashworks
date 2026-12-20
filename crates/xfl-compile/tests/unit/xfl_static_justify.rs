@@ -9,7 +9,7 @@
 use super::xfl_static_text::{define_text2, sans_font_available};
 use super::xfl_text::{symbol_with_text, text_element};
 
-fn font_glyph_advance(lowerer: &flex_xfl_compile::Lowerer<'_>, ch: char) -> i32 {
+fn font_glyph_advance(lowerer: &ash_xfl_compile::Lowerer<'_>, ch: char) -> i32 {
     let font = lowerer
         .defs()
         .iter()
@@ -40,7 +40,7 @@ fn static_justify_distributes_extra_over_internal_spaces() {
     element.text.as_mut().unwrap().runs[0].alignment = Some("justify".to_string());
     let symbol = symbol_with_text("StaticJustify", element);
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let text = define_text2(&lowerer);
     assert_eq!(text.records.len(), 2);
@@ -75,7 +75,7 @@ fn static_justify_without_spaces_stays_left() {
     element.text.as_mut().unwrap().runs[0].alignment = Some("justify".to_string());
     let symbol = symbol_with_text("StaticJustifyNoSpaces", element);
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let text = define_text2(&lowerer);
     assert_eq!(text.records.len(), 2);
@@ -102,7 +102,7 @@ fn static_indent_applies_to_paragraph_first_line_only() {
     run.raw_attrs.insert("indent".to_string(), "10".to_string());
     let symbol = symbol_with_text("StaticIndent", element);
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let text = define_text2(&lowerer);
     assert_eq!(text.records.len(), 3);
@@ -118,7 +118,7 @@ fn static_justify_without_box_width_gates() {
     element.text.as_mut().unwrap().runs[0].alignment = Some("justify".to_string());
     let symbol = symbol_with_text("StaticJustifyNoBox", element);
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
     assert!(lowerer.defs().is_empty());
 }
@@ -137,7 +137,7 @@ fn static_unicode_separators_gate() {
         let element = text_element(false, chars, "_sans", 40.0, 20.0);
         let symbol = symbol_with_text("StaticUniSep", element);
         let symbols = vec![symbol];
-        let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+        let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
         assert!(lowerer.symbol_sprite(&symbols[0]).is_none(), "{chars:?}");
         assert!(lowerer.defs().is_empty(), "{chars:?}: pre-emission gate");
     }
@@ -160,7 +160,7 @@ fn static_text_align_last_non_start_gates() {
         .insert("textAlignLast".to_string(), "justify".to_string());
     let symbol = symbol_with_text("StaticAlignLast", element);
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
     assert!(lowerer.defs().is_empty(), "gate fires before emission");
 }
@@ -170,11 +170,11 @@ fn static_tlf_text_element_gates() {
     // DOMTLFText parses as preserved Unknown (flex-xfl
     // pin): placement gates loudly, never a guessed layout.
     let mut element = text_element(false, "Hi", "_sans", 40.0, 20.0);
-    element.kind = flex_xfl::ElementKind::Unknown("DOMTLFText".to_string());
+    element.kind = ash_xfl::ElementKind::Unknown("DOMTLFText".to_string());
     element.text = None;
     let symbol = symbol_with_text("StaticTlfGate", element);
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
 }
 
@@ -194,7 +194,7 @@ fn static_text_align_last_start_matches_default() {
         .insert("textAlignLast".to_string(), "start".to_string());
     let symbol = symbol_with_text("StaticAlignLastStart", element);
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let text = define_text2(&lowerer);
     assert_eq!(text.records.len(), 2);
@@ -223,7 +223,7 @@ fn static_blank_line_paragraph_indent_and_last() {
     run.raw_attrs.insert("indent".to_string(), "10".to_string());
     let symbol = symbol_with_text("StaticParaBlank", element);
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let text = define_text2(&lowerer);
     assert_eq!(text.records.len(), 2, "blank line emits no records");
@@ -251,7 +251,7 @@ fn tlf_para_lowerer(
     object_attrs: &str,
     flow_attrs: &str,
     name: &str,
-) -> flex_xfl_compile::Lowerer<'static> {
+) -> ash_xfl_compile::Lowerer<'static> {
     let dir = std::env::temp_dir().join(format!("flex-media-tlf-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
@@ -269,13 +269,13 @@ fn tlf_para_lowerer(
 </DOMDocument>"#
     );
     std::fs::write(dir.join("DOMDocument.xml"), doc).unwrap();
-    let pkg = flex_xfl::XflPackage::open(&dir).unwrap();
+    let pkg = ash_xfl::XflPackage::open(&dir).unwrap();
     let parsed = pkg.parse_document().unwrap();
     let element = parsed.timelines[0].layers[0].frames[0].elements[0].clone();
     let _ = std::fs::remove_dir_all(&dir);
     let symbol = symbol_with_text(name, element);
-    let symbols: &'static [flex_xfl::SymbolItem] = Box::leak(vec![symbol].into_boxed_slice());
-    let mut lowerer = flex_xfl_compile::Lowerer::new(symbols);
+    let symbols: &'static [ash_xfl::SymbolItem] = Box::leak(vec![symbol].into_boxed_slice());
+    let mut lowerer = ash_xfl_compile::Lowerer::new(symbols);
     assert!(
         lowerer.symbol_sprite(&symbols[0]).is_some(),
         "{name} lowers"
@@ -287,7 +287,7 @@ fn tlf_para_lowerer(
 /// justify+indent text vs the classic single-paragraph
 /// two-line baseline (identical y geometry; TLF lines
 /// are each paragraph-first and paragraph-last).
-fn assert_tlf_para_geometry(tlf_lowerer: &flex_xfl_compile::Lowerer<'_>) {
+fn assert_tlf_para_geometry(tlf_lowerer: &ash_xfl_compile::Lowerer<'_>) {
     let tlf_text = define_text2(tlf_lowerer);
     assert_eq!(
         tlf_text.records.len(),
@@ -299,8 +299,8 @@ fn assert_tlf_para_geometry(tlf_lowerer: &flex_xfl_compile::Lowerer<'_>) {
     run.alignment = Some("justify".to_string());
     run.raw_attrs.insert("indent".to_string(), "10".to_string());
     let symbol = symbol_with_text("ClassicPara", classic);
-    let symbols: &'static [flex_xfl::SymbolItem] = Box::leak(vec![symbol].into_boxed_slice());
-    let mut classic_lowerer = flex_xfl_compile::Lowerer::new(symbols);
+    let symbols: &'static [ash_xfl::SymbolItem] = Box::leak(vec![symbol].into_boxed_slice());
+    let mut classic_lowerer = ash_xfl_compile::Lowerer::new(symbols);
     assert!(classic_lowerer.symbol_sprite(&symbols[0]).is_some());
     let classic_text = define_text2(&classic_lowerer);
     assert_eq!(y_offsets_of(&tlf_text), y_offsets_of(&classic_text));

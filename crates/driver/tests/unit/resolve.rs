@@ -4,16 +4,16 @@
 //! discovery, `{locale}` expansion, namespace manifests, and component
 //! QName mapping — all through the public entry points.
 
-use flex_ids::{DepKinds, QName};
+use ash_ids::{DepKinds, QName};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use asc_semantics::semantics::DefinitionCatalog as _;
-use flex_resolve::resolve::{
+use ash_asc_semantics::semantics::DefinitionCatalog as _;
+use ash_resolve::resolve::{
     SymbolCatalog, component_qname, discover_missing_sources, expand_locale_token,
     expand_path_element, expand_path_list, is_wildcard_spec, package_of_namespace_uri,
 };
-use flex_resolve::{
+use ash_resolve::{
     CompilationUnit, CompilerContext, NamespaceManifests, SourcePath, SwcLibpath, SymbolTable,
     Workflow, mime,
 };
@@ -46,7 +46,7 @@ fn source_path_finds_as_file() {
     std::fs::remove_dir_all(&dir).ok();
 }
 
-/// Proven shape: mirrors `flex_swc::catalog::tests::SAMPLE` (kept local
+/// Proven shape: mirrors `ash_swc::catalog::tests::SAMPLE` (kept local
 /// because that constant is `pub(crate)` — thin-boundary note).
 const CATALOG: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 <swc xmlns="http://www.adobe.com/flash/swccatalog/9">
@@ -108,7 +108,7 @@ fn swc_libpath_seeds_symbols_and_lookup() {
     assert_eq!(count, 1);
     assert_eq!(
         symbols.lookup_str("mx.controls:Button"),
-        Some(flex_ids::Symbol::intern(&swc_path.to_string_lossy()))
+        Some(ash_ids::Symbol::intern(&swc_path.to_string_lossy()))
     );
     std::fs::remove_dir_all(&dir).ok();
 }
@@ -118,26 +118,26 @@ fn blank_main_unit(dependencies: &[&str]) -> CompilationUnit {
     CompilationUnit {
         source_name: "Main.as".into(),
         unit_id: None,
-        assets: flex_resolve::Assets::default(),
-        defs: flex_resolve::Defs::default(),
-        resolve_state: flex_resolve::UnitResolveState::default(),
+        assets: ash_resolve::Assets::default(),
+        defs: ash_resolve::Defs::default(),
+        resolve_state: ash_resolve::UnitResolveState::default(),
         workflow: Workflow::default(),
         context: CompilerContext::default(),
-        deps: flex_resolve::Deps {
+        deps: ash_resolve::Deps {
             list: dependencies
                 .iter()
-                .map(|name| flex_resolve::Dependency::new(QName::parse_any(name), DepKinds::NONE))
+                .map(|name| ash_resolve::Dependency::new(QName::parse_any(name), DepKinds::NONE))
                 .collect(),
-            ..flex_resolve::Deps::default()
+            ..ash_resolve::Deps::default()
         },
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
-        diags: flex_resolve::Diags::default(),
+        diags: ash_resolve::Diags::default(),
         mxml_components: Vec::new(),
         parse_probes: Vec::new(),
         file_private_rank: None,
         file_includes: Vec::new(),
-        generated: flex_resolve::GeneratedArtifact::new(flex_resolve::GeneratedKind::None),
+        generated: ash_resolve::GeneratedArtifact::new(ash_resolve::GeneratedKind::None),
     }
 }
 

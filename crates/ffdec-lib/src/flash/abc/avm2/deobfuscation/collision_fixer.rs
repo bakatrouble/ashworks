@@ -15,8 +15,8 @@
 
 use std::collections::{BTreeSet, HashSet};
 
-use abc_core::constant_pool::Multiname;
-use abc_core::structured::Abc;
+use ash_abc_core::constant_pool::Multiname;
+use ash_abc_core::structured::Abc;
 
 use crate::flash::abc::usages::get_colliding_multiname_usages;
 

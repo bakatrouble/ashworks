@@ -1,7 +1,7 @@
 //! `link::finalize`: split from `link.rs`.
 use super::prepare::PreparedAsset;
 use super::types::{AssetError, LinkError};
-use flex_media::class_embed_css_name;
+use ash_media::class_embed_css_name;
 use std::collections::HashMap;
 
 /// `SymbolClass` link order: input (asset) order. Entries bind by
@@ -42,14 +42,14 @@ pub fn css_embed_asset_order(class_names: &[String]) -> Vec<usize> {
 
 /// `SymbolClass`-bound class name for an `Assets.swf` cursor/symbol
 /// export (mirrors the generated `_class_embed_css_*` names the
-/// reference `SymbolClass` binds: `flex_media::class_embed_css_name`).
+/// reference `SymbolClass` binds: `ash_media::class_embed_css_name`).
 ///
 /// `resolved_source` is the `AtEmbed` resolved name for the
 /// `Assets.swf` embed (`resolvedFile.getName()` with `'\'` -> `'/'`,
 /// `AtEmbed.java:484-488`): for the stock SDK the `VirtualZipFile` name
 /// `<framework.swc path>$Assets.swf` (`VirtualZipFile.java:187-188`).
 /// The hash segment is `name_hash(resolved_source)`
-/// (`flex_media::name_hash`, FNV-1a), never a pinned constant.
+/// (`ash_media::name_hash`, FNV-1a), never a pinned constant.
 ///
 /// `pub` so the CLI movie path can stage cursor symbols without depending
 /// on `flex-media` directly.

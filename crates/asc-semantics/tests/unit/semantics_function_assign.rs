@@ -10,9 +10,9 @@
 //! `Function`/`Class` consts take the same branches at declaration
 //! and store; other initializers stay silent (reference-probed).
 
-use asc_parser::parser::parse;
-use asc_semantics::semantics::{Resolution, Resolver};
-use asc_semantics::typed::SharedTables;
+use ash_asc_parser::parser::parse;
+use ash_asc_semantics::semantics::{Resolution, Resolver};
+use ash_asc_semantics::typed::SharedTables;
 
 fn resolve_one(src: &str) -> Resolution {
     let program = parse(src).expect("fixture parses");

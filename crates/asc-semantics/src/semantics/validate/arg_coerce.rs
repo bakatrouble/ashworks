@@ -3,7 +3,7 @@
 //! `ConstantEvaluator.java:2182-2197`).
 
 use super::tables::MethodSig;
-use asc_parser::ast::{Expr, ExprKind};
+use ash_asc_parser::ast::{Expr, ExprKind};
 
 fn is_numeric_ty(ty: &str) -> bool {
     matches!(ty, "int" | "uint" | "Number" | "double" | "decimal")
@@ -13,7 +13,8 @@ fn is_numeric_ty(ty: &str) -> bool {
 /// forms print in colon form, mirroring the Resolver's
 /// `printed_type`).
 fn printed_expected(ty: &str) -> String {
-    let parsed = asc_parser::ast::TypeRef::from_printed(ty, asc_parser::lexer::Span::default());
+    let parsed =
+        ash_asc_parser::ast::TypeRef::from_printed(ty, ash_asc_parser::lexer::Span::default());
     if ty.contains(':') || parsed.is_apply() {
         return ty.to_string();
     }

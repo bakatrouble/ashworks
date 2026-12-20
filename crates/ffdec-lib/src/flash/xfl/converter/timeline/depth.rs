@@ -3,7 +3,7 @@
 //! `convertSymbolInstance` / frame depth
 //! collapse, `XFLConverter.java:4203-4438` subset).
 
-use flex_xfl::{ElementKind, RawAttrs, TimelineElement};
+use ash_xfl::{ElementKind, RawAttrs, TimelineElement};
 
 use crate::flash::tags::resolved_tag::ResolvedTag;
 use crate::flash::timeline::depth_state::DepthState;

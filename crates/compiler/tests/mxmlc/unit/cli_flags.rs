@@ -1,6 +1,6 @@
 //! `mxmlc` flag tests: single-dash rewriting, locale layering,
 //! multi-value splitting, movie overrides and RSL staging — driven through
-//! the public [`flex_compiler::mxmlc::cli::run`] with the same assertions on the same
+//! the public [`ash_compiler::mxmlc::cli::run`] with the same assertions on the same
 //! values.
 
 use std::path::{Path, PathBuf};

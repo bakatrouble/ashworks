@@ -2,11 +2,11 @@
 //! color/dimension parsing and settings precedence — all through the public
 //! `movie::meta`/`movie::settings` functions.
 
-use flex_compiler::mxmlc::movie::DEFAULT_BACKGROUND;
-use flex_compiler::mxmlc::movie::meta::{parse_color, probe_mxml_root, probe_swf_meta};
-use flex_compiler::mxmlc::movie::settings::resolve_movie_settings;
-use flex_compiler::mxmlc::movie::{MovieOverrides, MovieSettings, SwfMeta};
-use flex_compiler::mxmlc::staging::ExtraConfig;
+use ash_compiler::mxmlc::movie::DEFAULT_BACKGROUND;
+use ash_compiler::mxmlc::movie::meta::{parse_color, probe_mxml_root, probe_swf_meta};
+use ash_compiler::mxmlc::movie::settings::resolve_movie_settings;
+use ash_compiler::mxmlc::movie::{MovieOverrides, MovieSettings, SwfMeta};
+use ash_compiler::mxmlc::staging::ExtraConfig;
 
 fn extra_with(size: Option<(&str, &str)>, bg: Option<&str>) -> ExtraConfig {
     ExtraConfig {

@@ -4,7 +4,7 @@
 //! comma delimiter, for-header semicolon, and
 //! `mxml-indent-cdata` framing inside Scripts.
 
-use flex_format::{FormatOptions, format_mxml, format_source};
+use ash_format::{FormatOptions, format_mxml, format_source};
 
 fn fmt(src: &str, opts: &FormatOptions) -> String {
     format_source(src, opts).unwrap()

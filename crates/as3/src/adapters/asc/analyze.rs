@@ -15,7 +15,7 @@ use super::run_as3_extensions;
 use super::strip_trace;
 use crate::adapters::fail;
 use crate::adapters::parse_asc_with_expanded;
-use flex_resolve::{CompilationUnit, CompileError, Source, Stage};
+use ash_resolve::{CompilationUnit, CompileError, Source, Stage};
 
 impl AscAdapter {
     /// Sequential analyze effects for one unit/pass against a
@@ -37,7 +37,7 @@ impl AscAdapter {
         source: &Source,
         pass: u8,
         unit: &mut CompilationUnit,
-        symbols: &flex_resolve::SymbolTable,
+        symbols: &ash_resolve::SymbolTable,
     ) -> Result<(), CompileError> {
         let stage = match pass {
             1 => Stage::Analyze1,
@@ -50,7 +50,7 @@ impl AscAdapter {
         let (rc, expanded, segments) =
             parse_asc_with_expanded(source, stage, &self.defines, self.memo())?;
         let mut stripped;
-        let program: &asc_parser::ast::Program = if self.omit_trace_statements && !self.debug {
+        let program: &ash_asc_parser::ast::Program = if self.omit_trace_statements && !self.debug {
             stripped = (*rc).clone();
             strip_trace::strip_trace_statements(&mut stripped);
             &stripped
@@ -76,11 +76,11 @@ impl AscAdapter {
         // expression-level names join the same list below.
         for dep in crate::dependencies::program_dependencies(&lowered) {
             unit.deps.add_kinded(
-                flex_ids::QName::parse_any(&dep.qname),
-                flex_ids::DepKinds::from_codes(dep.kind.code()),
+                ash_ids::QName::parse_any(&dep.qname),
+                ash_ids::DepKinds::from_codes(dep.kind.code()),
             );
         }
-        let mut resolver = asc_semantics::semantics::Resolver::new();
+        let mut resolver = ash_asc_semantics::semantics::Resolver::new();
         resolver.set_strict(self.strict);
         resolver.set_config_defines(&self.defines);
         resolver.set_generated_source(source.is_generated());
@@ -88,17 +88,17 @@ impl AscAdapter {
         resolver.add_source(&source.name, &scoped);
         // Per-use refresh with the full table (SWC seeds + every unit's
         // definitions via `resolveInheritance`): staged siblings resolve here.
-        let catalog = flex_resolve::resolve::SymbolCatalog::with_source_path(
+        let catalog = ash_resolve::resolve::SymbolCatalog::with_source_path(
             symbols,
             self.source_path.as_ref(),
         );
         for dep in resolver.referenced_definitions(Some(&catalog)) {
-            if !flex_resolve::resolve::is_wildcard_spec(&dep.qname)
+            if !ash_resolve::resolve::is_wildcard_spec(&dep.qname)
                 && !self.is_package_function_dep(&dep, symbols)
             {
                 unit.deps.add_kinded(
-                    flex_ids::QName::parse_any(&dep.qname),
-                    flex_ids::DepKinds::from_codes(dep.kind.code()),
+                    ash_ids::QName::parse_any(&dep.qname),
+                    ash_ids::DepKinds::from_codes(dep.kind.code()),
                 );
             }
         }
@@ -106,7 +106,7 @@ impl AscAdapter {
         // Java transfer points: analyze1 namespaces (`As3Compiler.java:544`),
         // analyze2 types/namespaces/expressions (`:606-611`, imports `:611-616`).
         {
-            use asc_semantics::semantics::DepKind;
+            use ash_asc_semantics::semantics::DepKind;
             match pass {
                 1 => harvest_multi_names(&resolver, unit, &[DepKind::Namespace]),
                 2 => {
@@ -119,11 +119,11 @@ impl AscAdapter {
                         let (packages, definitions) = resolver.import_statements();
                         for package in packages {
                             unit.resolve_state
-                                .add_import_package(flex_ids::Symbol::intern(&package));
+                                .add_import_package(ash_ids::Symbol::intern(&package));
                         }
                         for definition in definitions {
                             unit.resolve_state
-                                .add_import_definition(flex_ids::QName::parse_any(&definition));
+                                .add_import_definition(ash_ids::QName::parse_any(&definition));
                         }
                     }
                 }
@@ -135,7 +135,7 @@ impl AscAdapter {
         // `resolveImportStatements` running against the SWC context — plus
         // the member tables for SWC-defined bases, mirroring the
         // reference's ABC-backed inheritance checks.
-        let tables = flex_resolve::resolve::AbcMemberTables::new(symbols.snapshot_arc(), &self.abc);
+        let tables = ash_resolve::resolve::AbcMemberTables::new(symbols.snapshot_arc(), &self.abc);
         // Thin-config compiles (no SWC seeds for the generated
         // factory's bare framework references) provision minimal
         // stub definitions for the resolution check only, mirroring
@@ -147,14 +147,12 @@ impl AscAdapter {
         let (stubbed, provable) = catalog_proofs(symbols);
         let resolution = match &augmented {
             Some(augmented) => {
-                let catalog = flex_resolve::resolve::SymbolCatalog::with_source_path(
+                let catalog = ash_resolve::resolve::SymbolCatalog::with_source_path(
                     augmented,
                     self.source_path.as_ref(),
                 );
-                let tables = flex_resolve::resolve::AbcMemberTables::new(
-                    augmented.snapshot_arc(),
-                    &self.abc,
-                );
+                let tables =
+                    ash_resolve::resolve::AbcMemberTables::new(augmented.snapshot_arc(), &self.abc);
                 resolver.finish_with_catalog(Some(&catalog), Some(&tables))
             }
             None => resolver.finish_with_catalog(Some(&catalog), Some(&tables)),
@@ -189,9 +187,7 @@ impl AscAdapter {
 /// absence for `OverrideNotFound`); provable = per-family real-SWC
 /// presence for `UnresolvedImport` (hermetic provisions fake the
 /// `.swc` source marker; partial catalogs lack the globals).
-fn catalog_proofs(
-    symbols: &flex_resolve::SymbolTable,
-) -> (bool, std::collections::HashSet<String>) {
+fn catalog_proofs(symbols: &ash_resolve::SymbolTable) -> (bool, std::collections::HashSet<String>) {
     let stubbed = !symbols
         .definitions()
         .values()
@@ -214,7 +210,7 @@ fn catalog_proofs(
 /// (real globals seeds do report it, e.g. an `airglobal.swc` lacking
 /// the AIR packages a wildcard import names).
 fn resolution_errors(
-    resolution: &asc_semantics::semantics::Resolution,
+    resolution: &ash_asc_semantics::semantics::Resolution,
     segments: &[super::IncludeSegment],
     expanded: &str,
     stubbed: bool,
@@ -225,16 +221,16 @@ fn resolution_errors(
         .errors()
         .filter(|diag| {
             let stub_suppressed =
-                stubbed && diag.code == asc_parser::diag::AscCode::OverrideNotFound;
-            let import_suppressed = diag.code == asc_parser::diag::AscCode::UnresolvedImport
+                stubbed && diag.code == ash_asc_parser::diag::AscCode::OverrideNotFound;
+            let import_suppressed = diag.code == ash_asc_parser::diag::AscCode::UnresolvedImport
                 && super::super::gen_scripts::unresolved_import_package(&diag.message).is_some_and(
                     |pkg| {
                         super::super::gen_scripts::is_external_family(&pkg)
                             && !provable.contains(super::super::gen_scripts::path_family(&pkg))
                     },
                 );
-            let generated_suppressed =
-                source.is_generated() && diag.code == asc_parser::diag::AscCode::OverrideNotFound;
+            let generated_suppressed = source.is_generated()
+                && diag.code == ash_asc_parser::diag::AscCode::OverrideNotFound;
             !stub_suppressed && !import_suppressed && !generated_suppressed
         })
         .map(|diag| {
@@ -250,10 +246,10 @@ fn resolution_errors(
 /// includer's expanded line/column. The rendered header file stays
 /// the unit source (stage failures are unit-scoped in the port).
 fn remap_include_origin(
-    diag: &asc_semantics::semantics::Diagnostic,
+    diag: &ash_asc_semantics::semantics::Diagnostic,
     segments: &[super::IncludeSegment],
     expanded: &str,
-) -> asc_semantics::semantics::Diagnostic {
+) -> ash_asc_semantics::semantics::Diagnostic {
     let mut diag = diag.clone();
     if let Some((_, line, column)) = super::include_origin(segments, expanded, diag.span.offset) {
         let trailer = format!(" [at {}:{}]", diag.span.line, diag.span.column);

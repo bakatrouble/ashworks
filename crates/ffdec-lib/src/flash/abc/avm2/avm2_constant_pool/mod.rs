@@ -4,8 +4,8 @@
 //!
 //! Mapping (recorded per reuse rule): FFDec's
 //! `abc.constants` (`ConstantPool` of FFDec ABC types) maps
-//! to the in-tree `abc_core::structured::Abc` + its
-//! `abc_core::constant_pool::ConstantPool`. This adapter exposes
+//! to the in-tree `ash_abc_core::structured::Abc` + its
+//! `ash_abc_core::constant_pool::ConstantPool`. This adapter exposes
 //! the Java-mirrored accessors the AVM2 pipeline uses
 //! (`getString`, `getMultinameCount`, multiname
 //! name/namespace indices, attribute test); name
@@ -30,8 +30,8 @@ pub use name_resolution::{
 
 use std::rc::Rc;
 
-use abc_core::constant_pool::Multiname;
-use abc_core::structured::Abc;
+use ash_abc_core::constant_pool::Multiname;
+use ash_abc_core::structured::Abc;
 
 /// AVM2 constant pool adapter (Java `AVM2ConstantPool` core).
 #[derive(Debug, Clone)]

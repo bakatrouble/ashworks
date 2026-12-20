@@ -1,5 +1,5 @@
-use flex_css::CssValue;
-use flex_css::value::{
+use ash_css::CssValue;
+use ash_css::value::{
     absolute_size, function_value, hash_to_color, ident_as_string, ident_value, length_to_px,
     named_color, rgb_function, time_to_int,
 };

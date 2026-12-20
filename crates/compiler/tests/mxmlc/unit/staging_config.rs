@@ -3,8 +3,8 @@
 //! the public `staging::config`, `staging::validate` and `staging::env`
 //! functions.
 
-use flex_compiler::mxmlc::staging::validate;
-use flex_compiler::mxmlc::staging::{FrameEntry, RslEntry, config, env};
+use ash_compiler::mxmlc::staging::validate;
+use ash_compiler::mxmlc::staging::{FrameEntry, RslEntry, config, env};
 
 const FLEX_CONFIG_SNIPPET: &str = r#"<?xml version="1.0"?>
 <flex-config>

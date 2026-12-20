@@ -23,7 +23,7 @@
 //! file with `Properties.load`). Shapes mirror the recorded coverage
 //! cases `mf-fxg-private-{duplicate,nested,order,mask}`.
 
-use flex_media::fxg::validate_fxg;
+use ash_media::fxg::validate_fxg;
 
 const NS: &str = "http://ns.adobe.com/fxg/2008";
 

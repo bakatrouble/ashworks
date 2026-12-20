@@ -1,14 +1,14 @@
 //! Derive smoke test: one annotated struct generates clap
 //! parsing, TOML round-trip, field metadata, layered merge, and
-//! the env layer — against `::clap`/`::serde`/`::flex_config`
+//! the env layer — against `::clap`/`::serde`/`::ash_config`
 //! (a proc-macro crate cannot export those runtime surfaces
 //! itself;).
 
 use std::path::PathBuf;
 
+use ash_config::group::FlexConfigGroup;
+use ash_config_derive::FlexConfig;
 use clap::{CommandFactory, FromArgMatches, Parser};
-use flex_config::group::FlexConfigGroup;
-use flex_config_derive::FlexConfig;
 
 /// Dummy config group proving every supported field shape.
 #[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]

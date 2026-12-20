@@ -1,4 +1,4 @@
-//! End-to-end `flex_fontswf::run` tests over the SDK-source font
+//! End-to-end `ash_fontswf::run` tests over the SDK-source font
 //! fixtures (Roboto TTF/glyf, Lato OTF/CFF). Oracle for the
 //! parse assertions: the `swf` reader plus the consumer lookup
 //! rule of `MovieTranscoder.extractDefineFont` (tag name =
@@ -28,8 +28,8 @@ pub(crate) fn run(args: &[String]) -> (i32, String, String) {
     let args: Vec<std::ffi::OsString> = args.iter().map(std::ffi::OsString::from).collect();
     let mut out: Vec<u8> = Vec::new();
     let mut err: Vec<u8> = Vec::new();
-    let mut inv = flex_cli_kit::Invocation::new(args, &mut out, &mut err);
-    let code = flex_fontswf::run(&mut inv).as_i32();
+    let mut inv = ash_cli_kit::Invocation::new(args, &mut out, &mut err);
+    let code = ash_fontswf::run(&mut inv).as_i32();
     (
         code,
         String::from_utf8(out).expect("fontswf stdout is utf8"),
@@ -227,7 +227,7 @@ fn default_output_path_derives_swf_extension() {
 
 #[test]
 fn args_parser_surface() {
-    use flex_fontswf::args::{FontMode, parse};
+    use ash_fontswf::args::{FontMode, parse};
     let parsed = parse(&[
         "-4".into(),
         "-aaa".into(),

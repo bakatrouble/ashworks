@@ -39,8 +39,8 @@ use clap::Parser as _;
 
 use super::config_args::mxmlc_args::MxmlcArgs;
 use argv::{argv_for_target, explicit_scalars};
+use ash_config::normalize::normalize_java_flags;
 use compc::compc_argv_for_target;
-use flex_config::normalize::normalize_java_flags;
 use helpers::{
     defaults_target, discover, open_error, project_error, reconstruct_tokens, strip_project_flag,
 };
@@ -136,7 +136,7 @@ pub fn maybe_run_project(
         }
         let iter_base = watch_proj::strip_watch_flag(&base);
         // Spec closure (watch): refreshed per baseline.
-        return Some(flex_driver::watch::run_watch(
+        return Some(ash_driver::watch::run_watch(
             || {
                 watch_proj::project_watch_spec(
                     &parsed,

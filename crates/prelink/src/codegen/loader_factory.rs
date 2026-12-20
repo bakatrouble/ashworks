@@ -3,7 +3,7 @@
 //! tokens. Security wrappers live in `loader_security`.
 
 use genco::quote;
-use genco_as3::{
+use genco_lang_as3::{
     ClassItem, ExpressionStatementItem, FunctionItem, ImportDirectiveItem, MetadataItem,
     PackageItem, Parameter, ReturnItem, SuperCallItem,
 };

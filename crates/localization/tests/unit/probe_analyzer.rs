@@ -5,7 +5,7 @@
 //! `flex-mxml/src/lib.rs` states "No builders, no analyzers yet";
 //! recorded as a gap.)
 
-use flex_localization::lookup_en;
+use ash_localization::lookup_en;
 
 #[test]
 fn data_service_analyzer_messages_match_reference_catalog() {

@@ -5,7 +5,7 @@
 //! `disclosureGroup` shape, `MXTreeItemRenderer.as:104,112`).
 
 use super::label_model::LabelModel;
-use flex_mxml::{GenOptions, generate, generate_interface, parse};
+use ash_mxml::{GenOptions, generate, generate_interface, parse};
 
 #[test]
 fn id_naming_a_root_property_is_not_redeclared() {

@@ -7,8 +7,8 @@
 
 use std::sync::Arc;
 
-use flex_mxml::r#gen::{ComponentInfo, ComponentModel};
-use flex_mxml::{GenOptions, generate, parse};
+use ash_mxml::r#gen::{ComponentInfo, ComponentModel};
+use ash_mxml::{GenOptions, generate, parse};
 
 #[derive(Debug)]
 struct HaloModel;
@@ -154,11 +154,11 @@ impl ComponentModel for HaloRootModel {
 fn gen_root_doc(
     doc_text: &str,
     class: &str,
-) -> Result<flex_mxml::r#gen::Generated, flex_mxml::r#gen::GenError> {
+) -> Result<ash_mxml::r#gen::Generated, ash_mxml::r#gen::GenError> {
     let doc = parse(doc_text).unwrap();
     let mut opts = GenOptions::new("", class);
     opts.component_model = Some(Arc::new(HaloRootModel));
-    flex_mxml::r#gen::generate(&doc, &opts)
+    ash_mxml::r#gen::generate(&doc, &opts)
 }
 
 #[test]
@@ -171,8 +171,8 @@ fn dateformatter_at_halo_root_is_nested_declaration() {
     .unwrap_err();
     assert_eq!(
         err,
-        flex_mxml::r#gen::GenError::Validation {
-            errors: vec![flex_mxml::r#gen::ValidationError {
+        ash_mxml::r#gen::GenError::Validation {
+            errors: vec![ash_mxml::r#gen::ValidationError {
                 line: 1,
                 message: "'DateFormatter' declaration must be contained within the \
                           <Declarations> tag since it does not implement \
@@ -218,7 +218,7 @@ fn two_misplaced_children_log_per_child() {
         "RootTwoDf",
     )
     .unwrap_err();
-    let flex_mxml::r#gen::GenError::Validation { errors } = err else {
+    let ash_mxml::r#gen::GenError::Validation { errors } = err else {
         panic!("expected validation errors, got {err}");
     };
     assert_eq!(errors.len(), 2, "{errors:?}");

@@ -47,7 +47,7 @@ pub(crate) fn extra_link_roots(
         for piece in value.split(',') {
             let piece = piece.trim();
             if !piece.is_empty() {
-                let colon = flex_ids::QName::parse_any(piece).colon().to_string();
+                let colon = ash_ids::QName::parse_any(piece).colon().to_string();
                 if !extra_roots.contains(&colon) {
                     extra_roots.push(colon);
                 }

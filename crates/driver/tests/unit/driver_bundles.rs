@@ -1,7 +1,7 @@
 //! `checkResourceBundles` driver resolution tests (public API only).
 
-use flex_driver::{Driver, NullBenchmark};
-use flex_resolve::{
+use ash_driver::{Driver, NullBenchmark};
+use ash_resolve::{
     CompilationUnit, CompileConfig, CompileError, CompilerSlot, NoPreLink, Source, SubCompiler,
     SymbolTable, mime,
 };
@@ -33,15 +33,15 @@ impl SubCompiler for BundleFakeCompiler {
     ) -> Result<(), CompileError> {
         if unit.source_name.ends_with(".properties") {
             unit.defs
-                .add_top_level(flex_ids::QName::parse_any("en_US$MyBundle_properties"));
+                .add_top_level(ash_ids::QName::parse_any("en_US$MyBundle_properties"));
             unit.assets
-                .add_resource_bundle(flex_ids::QName::from_parts("", "MyBundle"));
+                .add_resource_bundle(ash_ids::QName::from_parts("", "MyBundle"));
         } else {
-            unit.defs.add_top_level(flex_ids::QName::parse_any("Main"));
+            unit.defs.add_top_level(ash_ids::QName::parse_any("Main"));
             unit.assets
-                .add_resource_bundle(flex_ids::QName::from_parts("", "MyBundle"));
+                .add_resource_bundle(ash_ids::QName::from_parts("", "MyBundle"));
             unit.assets
-                .add_resource_bundle(flex_ids::QName::from_parts("", "Missing"));
+                .add_resource_bundle(ash_ids::QName::from_parts("", "Missing"));
         }
         Ok(())
     }

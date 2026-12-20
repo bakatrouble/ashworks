@@ -1,5 +1,5 @@
 //! Shared per-file run plumbing for the `asformat`/`aslint`
-//! runners (`flex_format::format_run` and
+//! runners (`ash_format::format_run` and
 //! [`crate::lint_run`]): file-argument expansion, `--threads`
 //! resolution, and indexed parallel capture with ordered
 //! replay.

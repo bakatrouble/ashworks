@@ -2,7 +2,7 @@
 //! document and deserialize back to identical values, with the
 //! `flex.toml` key spellings pinned for the project-subset fields.
 
-use flex_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
+use ash_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
 
 use super::config_parse::argv;
 
@@ -69,13 +69,13 @@ fn toml_keys_use_flex_spellings() {
 
 #[test]
 fn toml_group_roundtrip() {
-    let paths = flex_compiler::mxmlc::cli::config_args::paths::Paths {
+    let paths = ash_compiler::mxmlc::cli::config_args::paths::Paths {
         source_path: vec!["a".to_string(), "b".to_string()],
         locale: vec!["en_US".to_string()],
         ..Default::default()
     };
     let text = toml::to_string(&paths).expect("serialize");
-    let back: flex_compiler::mxmlc::cli::config_args::paths::Paths =
+    let back: ash_compiler::mxmlc::cli::config_args::paths::Paths =
         toml::from_str(&text).expect("deserialize");
     assert_eq!(paths, back, "TOML:\n{text}");
 }

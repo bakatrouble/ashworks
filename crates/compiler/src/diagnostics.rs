@@ -1,5 +1,5 @@
 //! Facade diagnostic types: semver-stable mirrors of the structured
-//! records the CLIs render as text (`flex_driver::structdiag`).
+//! records the CLIs render as text (`ash_driver::structdiag`).
 //!
 //! Records are parsed from the captured stderr text with the same
 //! header parser the structured-diagnostics modes use, then converted
@@ -8,7 +8,7 @@
 //! away, and codes are never invented by matching message text (see
 //!).
 
-use flex_driver::structdiag::{DiagnosticRecord, Severity as RecordSeverity};
+use ash_driver::structdiag::{DiagnosticRecord, Severity as RecordSeverity};
 
 /// Diagnostic severity (`Error:` token vs `Warning:` token).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -74,7 +74,7 @@ pub struct Diagnostic {
 /// no structured `Diagnostics` value is at hand.
 #[must_use]
 pub fn parse_text_diagnostics(text: &str) -> Vec<Diagnostic> {
-    flex_driver::structdiag::parse_text_diagnostics(text)
+    ash_driver::structdiag::parse_text_diagnostics(text)
         .iter()
         .map(Diagnostic::from)
         .collect()
@@ -126,7 +126,7 @@ impl Diagnostics {
     /// raw text is preserved regardless).
     #[must_use]
     pub(crate) fn from_capture(exit_code: u8, stdout: String, stderr: String) -> Self {
-        let mut records: Vec<Diagnostic> = flex_driver::structdiag::parse_text_diagnostics(&stderr)
+        let mut records: Vec<Diagnostic> = ash_driver::structdiag::parse_text_diagnostics(&stderr)
             .iter()
             .map(Diagnostic::from)
             .collect();

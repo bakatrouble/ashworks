@@ -1,8 +1,8 @@
 //! Resolver call-check tests (was `semantics.rs` unit tests, part 2).
 
-use asc_parser::parser::parse;
-use asc_semantics::semantics::{Resolution, Resolver};
-use asc_semantics::typed::SharedTables;
+use ash_asc_parser::parser::parse;
+use ash_asc_semantics::semantics::{Resolution, Resolver};
+use ash_asc_semantics::typed::SharedTables;
 
 fn resolve_one(src: &str) -> Resolution {
     let program = parse(src).expect("fixture parses");

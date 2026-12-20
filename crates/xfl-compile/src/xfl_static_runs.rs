@@ -12,7 +12,7 @@
 use crate::xfl_static_text::StaticAlign;
 
 /// One run's alignment (unknown values gate).
-pub(crate) fn validate_run(run: &flex_xfl::TextRun) -> Option<StaticAlign> {
+pub(crate) fn validate_run(run: &ash_xfl::TextRun) -> Option<StaticAlign> {
     // TLF-internal separators (U+2029 is model-synthesized;
     // FFDec writes \r breaks) and non-start textAlignLast
     // (TLF-model property) gate here, not by glyph coverage.
@@ -44,7 +44,7 @@ pub(crate) fn validate_run(run: &flex_xfl::TextRun) -> Option<StaticAlign> {
 }
 
 /// Px margin attr to twips (absent = 0; malformed gates).
-pub(crate) fn margin_twips(run: &flex_xfl::TextRun, name: &str) -> Option<i32> {
+pub(crate) fn margin_twips(run: &ash_xfl::TextRun, name: &str) -> Option<i32> {
     match run.raw_attrs.get(name) {
         None => Some(0),
         Some(raw) => raw

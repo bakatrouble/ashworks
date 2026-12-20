@@ -10,8 +10,8 @@
 use super::core::{Resolver, Use};
 use super::deps::DefinitionCatalog;
 use super::symbols::{Diagnostic, Severity};
-use asc_parser::diag::AscCode;
-use asc_parser::lexer::Span;
+use ash_asc_parser::diag::AscCode;
+use ash_asc_parser::lexer::Span;
 
 impl Resolver {
     /// Emit the invalid-context diagnostics that

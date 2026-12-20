@@ -21,8 +21,8 @@
     reason = "integration test: fail loudly on bugs"
 )]
 
-use asc_parser::parser::parse;
-use asc_semantics::semantics::{Resolution, Resolver, Severity};
+use ash_asc_parser::parser::parse;
+use ash_asc_semantics::semantics::{Resolution, Resolver, Severity};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 

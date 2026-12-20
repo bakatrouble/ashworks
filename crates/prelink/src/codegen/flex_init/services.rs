@@ -3,7 +3,7 @@
 //! `<services>` document is genco-xml tokens.
 
 use genco::quote;
-use genco_as3::{ImportDirectiveItem, VariableItem, XmlItem, XmlPart};
+use genco_lang_as3::{ImportDirectiveItem, VariableItem, XmlItem, XmlPart};
 
 use super::super::genco_render::{Tokens, line};
 
@@ -60,7 +60,7 @@ pub(super) fn services_refs(services: Option<&ServicesConfig>) -> Tokens {
     if let Some(services) = services {
         line(
             &mut tokens,
-            genco_as3::CommentItem::tokens("static references for configured channels"),
+            genco_lang_as3::CommentItem::tokens("static references for configured channels"),
         );
         for channel in &services.channels {
             let short = channel.rsplit('.').next().unwrap_or(channel);
@@ -82,22 +82,22 @@ pub(super) fn services_refs(services: Option<&ServicesConfig>) -> Tokens {
 /// `None` when the document has no `<services>` section.
 #[must_use]
 pub fn services_block(content: &str) -> Option<ServicesConfig> {
-    use genco_xml::{Attribute, Element, EmptyElement};
+    use genco_lang_xml::{Attribute, Element, EmptyElement};
 
     let services = element_blocks(content, "service")?;
-    let mut root_body = genco_xml::Tokens::new();
+    let mut root_body = genco_lang_xml::Tokens::new();
     for (service_attrs, service_body) in &services {
         let Some(service_id) = xml_attr(service_attrs, "id") else {
             continue;
         };
-        let mut service_tokens = genco_xml::Tokens::new();
+        let mut service_tokens = genco_lang_xml::Tokens::new();
         for (dest_attrs, dest_body) in
             element_blocks(service_body, "destination").unwrap_or_default()
         {
             let Some(dest_id) = xml_attr(&dest_attrs, "id") else {
                 continue;
             };
-            let mut refs = genco_xml::Tokens::new();
+            let mut refs = genco_lang_xml::Tokens::new();
             for (channel_attrs, _) in element_blocks(dest_body, "channel").unwrap_or_default() {
                 if let Some(reference) = xml_attr(&channel_attrs, "ref") {
                     refs.push();
@@ -133,7 +133,7 @@ pub fn services_block(content: &str) -> Option<ServicesConfig> {
     }
     let mut channels: Vec<String> = Vec::new();
     if let Some(definitions) = element_blocks(content, "channel-definition") {
-        let mut definitions_tokens = genco_xml::Tokens::new();
+        let mut definitions_tokens = genco_lang_xml::Tokens::new();
         for (def_attrs, def_body) in &definitions {
             if let Some(token) = channel_definition_token(def_attrs, def_body, &mut channels) {
                 definitions_tokens.push();
@@ -144,7 +144,9 @@ pub fn services_block(content: &str) -> Option<ServicesConfig> {
         root_body.append(Element::tokens("channels", &[], &definitions_tokens));
     }
     let root = Element::tokens("services", &[], &root_body);
-    let xml = genco_xml::FormatOptions::default().format(&root).ok()?;
+    let xml = genco_lang_xml::FormatOptions::default()
+        .format(&root)
+        .ok()?;
     Some(ServicesConfig { xml, channels })
 }
 
@@ -156,14 +158,14 @@ fn channel_definition_token(
     def_attrs: &str,
     def_body: &str,
     channels: &mut Vec<String>,
-) -> Option<genco_xml::Tokens> {
-    use genco_xml::{Attribute, Element, EmptyElement, Interpolated, Part};
+) -> Option<genco_lang_xml::Tokens> {
+    use genco_lang_xml::{Attribute, Element, EmptyElement, Interpolated, Part};
 
     let (id, class) = (xml_attr(def_attrs, "id")?, xml_attr(def_attrs, "class")?);
     if !channels.contains(&class) {
         channels.push(class.clone());
     }
-    let mut body_tokens = genco_xml::Tokens::new();
+    let mut body_tokens = genco_lang_xml::Tokens::new();
     if let Some(endpoint_attrs) = element_open_tag(def_body, "endpoint")
         && let Some(uri) = xml_attr(endpoint_attrs, "url")
     {
@@ -179,7 +181,7 @@ fn channel_definition_token(
     // Raw `<properties>` inner markup rides as an interpolated
     // markup part (trusted source text, as before).
     let properties = element_inner(def_body, "properties").unwrap_or_default();
-    let mut properties_body = genco_xml::Tokens::new();
+    let mut properties_body = genco_lang_xml::Tokens::new();
     properties_body.push();
     if !properties.is_empty() {
         properties_body.append(Interpolated::tokens(&[Part::Markup(properties)]));

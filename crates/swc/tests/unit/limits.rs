@@ -3,7 +3,7 @@
 
 use std::io::{Cursor, Write as _};
 
-use flex_swc::{ArchiveError, SwcArchive};
+use ash_swc::{ArchiveError, SwcArchive};
 
 fn zip_with(entries: &[(&str, Vec<u8>)]) -> Vec<u8> {
     let mut buf = Cursor::new(Vec::new());

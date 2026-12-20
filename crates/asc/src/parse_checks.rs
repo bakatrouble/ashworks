@@ -6,11 +6,11 @@
 //! expecting identifier), and a `package` block after
 //! top-level statements (`#1083` package is unexpected).
 
-use asc_parser::ast::{
+use ash_asc_parser::ast::{
     Expr, ExprKind, ForInBinding, ForInit, FunctionSig, InterfaceMember, PackageItem, Program,
     Stmt, StmtKind, TypeRef,
 };
-use asc_parser::lexer::Span;
+use ash_asc_parser::lexer::Span;
 
 use crate::compile::source_line;
 use crate::report::DiagRow;
@@ -193,7 +193,7 @@ fn walk_stmts(stmts: &[Stmt], spans: &mut Vec<Span>) {
 
 fn walk_try(
     body: &Stmt,
-    catches: &[asc_parser::ast::Catch],
+    catches: &[ash_asc_parser::ast::Catch],
     finally: Option<&Stmt>,
     spans: &mut Vec<Span>,
 ) {

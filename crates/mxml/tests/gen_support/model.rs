@@ -1,6 +1,6 @@
 //! Synthetic `ComponentInfo` for the AS3 golden snapshots.
 
-use flex_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};
+use ash_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};
 
 use super::custom_rows::{apply_ancestors, apply_custom_rows};
 

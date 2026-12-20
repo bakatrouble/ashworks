@@ -1,11 +1,11 @@
 //! Tag-stream decode + dump rendering (text/JSON, section flags).
 
-use swf_inspect::dump::{AbcSection, DumpOptions, render};
-use swf_inspect::model::parse_bytes;
+use ash_inspect::dump::{AbcSection, DumpOptions, render};
+use ash_inspect::model::parse_bytes;
 
 use crate::fixture::{Variant, manual_swf, rich_swf};
 
-fn find_tag<'a>(swf: &'a swf_inspect::ParsedSwf, name: &str) -> &'a swf_inspect::TagInfo {
+fn find_tag<'a>(swf: &'a ash_inspect::ParsedSwf, name: &str) -> &'a ash_inspect::TagInfo {
     swf.tags
         .iter()
         .find(|t| t.name == name)
@@ -43,7 +43,7 @@ fn manual_fixture_tag_decode() {
     clippy::unwrap_used,
     reason = "test helper: the hand-built fixture bytes always parse"
 )]
-fn rich_parsed() -> swf_inspect::ParsedSwf {
+fn rich_parsed() -> ash_inspect::ParsedSwf {
     parse_bytes(&rich_swf(&Variant::default())).unwrap()
 }
 

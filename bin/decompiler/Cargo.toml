@@ -14,7 +14,6 @@ name = "ash-decompiler"
 path = "src/main.rs"
 
 [lib]
-name = "ffdec_cli"
 path = "src/lib.rs"
 
 [[test]]

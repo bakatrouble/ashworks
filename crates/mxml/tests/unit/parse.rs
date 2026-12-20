@@ -8,7 +8,7 @@
 //! `The markup in the document following the root element must be
 //! well-formed.`
 
-use flex_mxml::{ParseError, parse, parse_all};
+use ash_mxml::{ParseError, parse, parse_all};
 
 const SPARK: &str = "xmlns:s=\"library://ns.adobe.com/flex/spark\"";
 const FX: &str = "xmlns:fx=\"http://ns.adobe.com/mxml/2009\"";

@@ -1,7 +1,7 @@
 //! Traversal core for the AST walker in `lint_ast` (split
 //! out for the 400-line cap; same `AstLinter` type): the
 //! `Visit` implementation dispatching to the rule hooks.
-//! Ported onto `asc_parser::visit::Visit` in
+//! Ported onto `ash_asc_parser::visit::Visit` in
 //! (formerly the hand-written `stmt`/`expr` recursion); the
 //! declaration-scoped context the old `Ctx` parameter
 //! threaded is now the `ctx_stack` field (see `lint_ast`).
@@ -19,11 +19,11 @@ use crate::lint_ast::{AstLinter, Ctx, Scope};
 use crate::lint_checks;
 use crate::lint_naming;
 use crate::lint_scope;
-use asc_parser::ast::{
+use ash_asc_parser::ast::{
     Case, Catch, ClassDef, Expr, ForInBinding, ForInit, FunctionDef, Import, InterfaceDef,
     InterfaceMember, Package, Param, Program, Stmt, StmtKind, VarDef,
 };
-use asc_parser::visit::Visit;
+use ash_asc_parser::visit::Visit;
 
 impl<'ast> Visit<'ast> for AstLinter<'_> {
     fn visit_program(&mut self, program: &'ast Program) {

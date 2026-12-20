@@ -4,9 +4,9 @@
 //! per-source pattern over mixed good/broken sources.
 //! (jobs=1-vs-jobs=4 equality asserts are not repeated here.)
 
-use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
-use flex_driver::{Driver, RecordingBenchmark, SwcAdapter};
-use flex_resolve::{
+use ash_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use ash_driver::{Driver, RecordingBenchmark, SwcAdapter};
+use ash_resolve::{
     CompilationUnit, CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime,
 };
 
@@ -20,7 +20,7 @@ fn real_compilers() -> (AscAdapter, MxmlAdapter, CssAdapter, SwcAdapter) {
 }
 
 fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
-    let mut referenced: Vec<flex_ids::QName> = unit.deps.referenced.iter().copied().collect();
+    let mut referenced: Vec<ash_ids::QName> = unit.deps.referenced.iter().copied().collect();
     referenced.sort_by_key(std::string::ToString::to_string);
     let mut attrs: Vec<(&String, &String)> = unit.context.attributes.iter().collect();
     attrs.sort();
@@ -35,7 +35,7 @@ fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
                 .list
                 .iter()
                 .map(|dep| dep.kind)
-                .collect::<Vec<flex_ids::DepKinds>>(),
+                .collect::<Vec<ash_ids::DepKinds>>(),
             unit.defs.defined_classes().collect::<Vec<_>>(),
             referenced,
             unit.deps.implements,

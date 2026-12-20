@@ -2,7 +2,7 @@
 //! PushFalseIfFalse and
 //! Jumps trap removers.
 
-use abc_core::structured::MethodBody;
+use ash_abc_core::structured::MethodBody;
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::abc::avm2::deobfuscation::get_set;
 use ffdec_lib::flash::abc::avm2::deobfuscation::jumps;
@@ -82,10 +82,10 @@ fn get_set_same_register_becomes_pop() {
     // (stack top is the getlocal result).
     let mut method_body = body(vec![0xD1, 0xD5, 0x47]);
     let mut code = Avm2Code::from_code_bytes(&method_body.code, Some(&method_body));
-    let abc = std::rc::Rc::new(abc_core::structured::Abc {
+    let abc = std::rc::Rc::new(ash_abc_core::structured::Abc {
         minor: 16,
         major: 46,
-        pool: abc_core::constant_pool::ConstantPool {
+        pool: ash_abc_core::constant_pool::ConstantPool {
             ints: vec![0],
             uints: vec![0],
             doubles: vec![0],
@@ -93,9 +93,9 @@ fn get_set_same_register_becomes_pop() {
             strings: vec![Vec::new()],
             namespaces: vec![(0, 0)],
             ns_sets: vec![vec![0]],
-            multinames: vec![abc_core::constant_pool::Multiname::QName { ns: 0, name: 0 }],
+            multinames: vec![ash_abc_core::constant_pool::Multiname::QName { ns: 0, name: 0 }],
         },
-        methods: vec![abc_core::structured::Method {
+        methods: vec![ash_abc_core::structured::Method {
             return_type: 0,
             params: vec![],
             name: 0,
@@ -123,10 +123,10 @@ fn simple_old_folds_constant_branch() {
     // constant branch folds away.
     let mut method_body = body(vec![0x26, 0x11, 0x00, 0x00, 0x00, 0x47]);
     let mut code = Avm2Code::from_code_bytes(&method_body.code, Some(&method_body));
-    let abc = std::rc::Rc::new(abc_core::structured::Abc {
+    let abc = std::rc::Rc::new(ash_abc_core::structured::Abc {
         minor: 16,
         major: 46,
-        pool: abc_core::constant_pool::ConstantPool {
+        pool: ash_abc_core::constant_pool::ConstantPool {
             ints: vec![0],
             uints: vec![0],
             doubles: vec![0],
@@ -134,9 +134,9 @@ fn simple_old_folds_constant_branch() {
             strings: vec![Vec::new()],
             namespaces: vec![(0, 0)],
             ns_sets: vec![vec![0]],
-            multinames: vec![abc_core::constant_pool::Multiname::QName { ns: 0, name: 0 }],
+            multinames: vec![ash_abc_core::constant_pool::Multiname::QName { ns: 0, name: 0 }],
         },
-        methods: vec![abc_core::structured::Method {
+        methods: vec![ash_abc_core::structured::Method {
             return_type: 0,
             params: vec![],
             name: 0,
@@ -168,10 +168,10 @@ fn registers_old_substitutes_register_value() {
     // removes the setlocal/getlocal pair.
     let mut method_body = body(vec![0x24, 0x05, 0xD5, 0xD1, 0x29, 0x47]);
     let mut code = Avm2Code::from_code_bytes(&method_body.code, Some(&method_body));
-    let abc = std::rc::Rc::new(abc_core::structured::Abc {
+    let abc = std::rc::Rc::new(ash_abc_core::structured::Abc {
         minor: 16,
         major: 46,
-        pool: abc_core::constant_pool::ConstantPool {
+        pool: ash_abc_core::constant_pool::ConstantPool {
             ints: vec![0],
             uints: vec![0],
             doubles: vec![0],
@@ -179,9 +179,9 @@ fn registers_old_substitutes_register_value() {
             strings: vec![Vec::new()],
             namespaces: vec![(0, 0)],
             ns_sets: vec![vec![0]],
-            multinames: vec![abc_core::constant_pool::Multiname::QName { ns: 0, name: 0 }],
+            multinames: vec![ash_abc_core::constant_pool::Multiname::QName { ns: 0, name: 0 }],
         },
-        methods: vec![abc_core::structured::Method {
+        methods: vec![ash_abc_core::structured::Method {
             return_type: 0,
             params: vec![],
             name: 0,

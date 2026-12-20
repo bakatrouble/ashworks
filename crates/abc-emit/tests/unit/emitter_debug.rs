@@ -2,8 +2,8 @@
 //! regression, and the AS3 corpus sweep.
 
 use super::emitter_helpers::{emit_src, extract_mxml_script, ruffle_abc, ruffle_dotted};
-use abc_core::UnifiedAbc;
-use abc_emit::{Emitter, emit_program};
+use ash_abc_core::UnifiedAbc;
+use ash_abc_emit::{Emitter, emit_program};
 
 /// The first-interface-dependency mark round-trips through the setter
 /// the driver plumbing drives (default off).
@@ -97,7 +97,7 @@ fn stripped_by_default_no_debug_or_param_names() {
 
 #[test]
 fn debug_mode_keeps_names() {
-    let prog = asc_parser::parser::parse(
+    let prog = ash_asc_parser::parser::parse(
         "package { public class basicLoader { public function basicLoader() {} private function enterFrameHandler(event:*):void {} } }",
     )
     .expect("fixture must parse");
@@ -172,7 +172,7 @@ fn debug_lines_flush_at_flushing_ops_mid_expression() {
         "}",                                                         // 29
     ];
     let src = lines.join("\n");
-    let prog = asc_parser::parser::parse(&src).expect("fixture must parse");
+    let prog = ash_asc_parser::parser::parse(&src).expect("fixture must parse");
     let mut em = Emitter::new();
     em.set_debug(true);
     em.set_debug_ops(true);
@@ -247,7 +247,7 @@ fn packaged_debug_names_and_debugfile_splice() {
         }\n\
         public function topFn(a:int):int { return a; }\n\
     }";
-    let prog = asc_parser::parser::parse(src).expect("fixture must parse");
+    let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
     let mut em = Emitter::new();
     em.set_debug(true);
     em.set_debug_ops(true);
@@ -321,7 +321,7 @@ fn corpus_emit_ruffle() {
         };
         // Strip a leading BOM if present (samples ship one).
         let src = src.strip_prefix('\u{feff}').unwrap_or(&src);
-        let prog = match asc_parser::parser::parse(src) {
+        let prog = match ash_asc_parser::parser::parse(src) {
             Ok(p) => p,
             Err(e) => {
                 failures.push(format!("{}: parse {e}", path.display()));
@@ -368,7 +368,7 @@ fn debug_method_names_carry_access_namespace_part() {
         function deflt():void {} \
         protected function get pg():int { return 1; } \
         } }";
-    let prog = asc_parser::parser::parse(src).expect("fixture must parse");
+    let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
     let mut em = Emitter::new();
     em.set_debug(true);
     em.emit_program(&prog).expect("fixture must emit");

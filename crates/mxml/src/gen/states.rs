@@ -204,7 +204,7 @@ impl Codegen<'_> {
         target: Option<&str>,
         expanded: &[String],
         base: &str,
-        value: &genco_as3::Tokens,
+        value: &genco_lang_as3::Tokens,
         flags: StateValueFlags,
     ) {
         for st in expanded {

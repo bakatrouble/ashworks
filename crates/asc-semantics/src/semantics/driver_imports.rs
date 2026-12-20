@@ -6,8 +6,8 @@ use super::deps::{DefinitionCatalog, normalize_qname};
 use super::import_use::ImportUse;
 use super::symbols::{Diagnostic, Severity};
 use super::util::{is_external_path, package_has, position_trailer};
-use asc_parser::ast::ImportPath;
-use asc_parser::diag::AscCode;
+use ash_asc_parser::ast::ImportPath;
+use ash_asc_parser::diag::AscCode;
 
 impl Resolver {
     pub(crate) fn check_import(

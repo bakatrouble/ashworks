@@ -7,8 +7,8 @@
 use std::cell::Cell;
 use std::sync::{Arc, Mutex};
 
-use flex_driver::{Benchmark, BenchmarkClock, Driver, TimingBenchmark, benchmark_details_value};
-use flex_resolve::{
+use ash_driver::{Benchmark, BenchmarkClock, Driver, TimingBenchmark, benchmark_details_value};
+use ash_resolve::{
     CompilationUnit, CompileConfig, CompileError, CompilerSlot, NoPreLink, Source, SubCompiler,
     SymbolTable, mime,
 };
@@ -159,7 +159,7 @@ impl SubCompiler for FakeCompiler {
         unit: &mut CompilationUnit,
         _symbols: &mut SymbolTable,
     ) -> Result<(), CompileError> {
-        unit.defs.add_top_level(flex_ids::QName::parse_any(&format!(
+        unit.defs.add_top_level(ash_ids::QName::parse_any(&format!(
             "QName({})",
             unit.source_name
         )));

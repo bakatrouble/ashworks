@@ -9,8 +9,8 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use flex_config::{FlexConfig, TokenContext};
-use flex_resolve::{SwcLibpath, SymbolTable};
+use ash_config::{FlexConfig, TokenContext};
+use ash_resolve::{SwcLibpath, SymbolTable};
 
 use crate::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
 use crate::mxmlc::cli::framework;
@@ -27,14 +27,14 @@ pub(crate) fn player_version<'a>(args: &'a MxmlcArgs, config: &'a FlexConfig) ->
 }
 
 /// The emitter's superclass chains prefer the effective target player
-/// version (`abc_emit::note_target_player`). Which globals are visible to
+/// version (`ash_abc_emit::note_target_player`). Which globals are visible to
 /// the compiler is decided solely by the resolved external-library
 /// entries below (`Configuration.getAllExcludedLibraries` →
 /// `CompilerSwcContext.load` rslPath): there is no file-name check and no
 /// implicit playerglobal seed. A config that omits its external library
 /// path leaves `Object` undefined, exactly like the reference.
 fn note_player_version(args: &MxmlcArgs, config: &FlexConfig) {
-    flex_resolve::abc_emit::note_target_player(player_version(args, config));
+    ash_resolve::abc_emit::note_target_player(player_version(args, config));
 }
 
 /// Loaded SWC side: the driver libpath plus library-linkage and

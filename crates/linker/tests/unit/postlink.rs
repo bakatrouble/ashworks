@@ -1,12 +1,12 @@
 //! Post-link ABC merge tests.
-use flex_linker::link::{LinkConfig, LinkUnit, PostLink, minimal_abc_bytes};
-use flex_linker::postlink::AbcMergePostLink;
+use ash_linker::link::{LinkConfig, LinkUnit, PostLink, minimal_abc_bytes};
+use ash_linker::postlink::AbcMergePostLink;
 use std::collections::HashSet;
 
 fn two_unit_swf() -> Vec<u8> {
     let a = LinkUnit::new("A", &["A"], minimal_abc_bytes(), false);
     let m = LinkUnit::new("Main", &["Main"], minimal_abc_bytes(), true);
-    flex_linker::link::link(&[a, m], &LinkConfig::default(), None, &HashSet::new(), None).unwrap()
+    ash_linker::link::link(&[a, m], &LinkConfig::default(), None, &HashSet::new(), None).unwrap()
 }
 
 fn doabc2s(bytes: &[u8]) -> Vec<(String, u32, usize)> {
@@ -44,7 +44,7 @@ fn optimize_merges_one_frame_into_frame1() {
         .unwrap()
         .tags
         .iter()
-        .map(flex_swf::roundtrip::tag_name)
+        .map(ash_swf::roundtrip::tag_name)
         .collect();
     let abc_pos = names.iter().position(|n| n == "DoAbc2").unwrap();
     // Relative layout: merged blob before SymbolClass before frame end.

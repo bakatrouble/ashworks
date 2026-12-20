@@ -19,9 +19,9 @@
 
 use std::io::Cursor;
 
-use flex_swc::SwcArchive;
-use flex_swc::parse_catalog_xml;
-use flex_swc::write::{CatalogScript, assemble_archive};
+use ash_swc::SwcArchive;
+use ash_swc::parse_catalog_xml;
+use ash_swc::write::{CatalogScript, assemble_archive};
 
 #[test]
 fn all_five_feature_elements_parse_true() {

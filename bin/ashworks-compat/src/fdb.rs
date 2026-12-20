@@ -86,14 +86,14 @@ pub fn run(
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
     let startup = parse_args(args, stderr);
-    let _ = write!(stdout, "{}", flex_fdb::help::BANNER);
+    let _ = write!(stdout, "{}", ash_fdb::help::BANNER);
     let working_directory = startup.cd_path.clone().unwrap_or_else(|| {
         std::env::current_dir().map_or_else(
             |_| String::new(),
             |path| path.to_string_lossy().into_owned(),
         )
     });
-    let mut state = flex_fdb::state::CliState::new(working_directory);
+    let mut state = ash_fdb::state::CliState::new(working_directory);
     state.connect_port = startup.connect_port;
 
     // Input order (DebugCLI.main stack discipline): $HOME/.fdbinit,
@@ -113,7 +113,7 @@ pub fn run(
     }
     queued.extend(startup.run_lines.iter().cloned());
 
-    let mut session = flex_fdb::repl::Repl::new(state, stdout);
+    let mut session = ash_fdb::repl::Repl::new(state, stdout);
     session.run_lines(queued.into_iter(), input);
     ExitCode::SUCCESS
 }

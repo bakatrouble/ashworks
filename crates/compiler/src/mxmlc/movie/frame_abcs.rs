@@ -4,7 +4,7 @@
 
 use std::collections::HashSet;
 
-use flex_linker::FrameworkScript;
+use ash_linker::FrameworkScript;
 
 /// Stage 4: run one frame's ABC(s) through the explicit ABC
 /// optimizer (`config` present only on an explicit request). In
@@ -21,17 +21,18 @@ use flex_linker::FrameworkScript;
 /// selected passes still run on them).
 pub(crate) fn optimize_frame_abcs(
     frame: &mut FrameAbcs,
-    config: abc_core::OptimizeConfig,
-    roots: &abc_core::TreeShakeRoots,
-    reports: &mut Vec<abc_core::OptimizeReport>,
+    config: ash_abc_core::OptimizeConfig,
+    roots: &ash_abc_core::TreeShakeRoots,
+    reports: &mut Vec<ash_abc_core::OptimizeReport>,
 ) {
     let (bytes, report) = optimize_blob(&frame.data, config, roots, true);
     frame.data = bytes;
     if let Some(report) = report {
         reports.push(report);
     }
-    let multi_unit =
-        abc_core::TreeShakeRoots::NotClosed(abc_core::optimizer::reach::SKIP_NOT_CLOSED_MULTI_UNIT);
+    let multi_unit = ash_abc_core::TreeShakeRoots::NotClosed(
+        ash_abc_core::optimizer::reach::SKIP_NOT_CLOSED_MULTI_UNIT,
+    );
     for (_, bytes) in &mut frame.extra {
         let (optimized, report) = optimize_blob(bytes, config, &multi_unit, false);
         *bytes = optimized;
@@ -50,19 +51,19 @@ pub(crate) fn optimize_frame_abcs(
 /// `Unavailable` form on rejection).
 fn optimize_blob(
     bytes: &[u8],
-    config: abc_core::OptimizeConfig,
-    roots: &abc_core::TreeShakeRoots,
+    config: ash_abc_core::OptimizeConfig,
+    roots: &ash_abc_core::TreeShakeRoots,
     is_main: bool,
-) -> (Vec<u8>, Option<abc_core::OptimizeReport>) {
+) -> (Vec<u8>, Option<ash_abc_core::OptimizeReport>) {
     match config.optimize_reported_with_roots(bytes, roots) {
         Ok(pair) => (pair.0, Some(pair.1)),
         Err(error) => {
-            let report = abc_core::OptimizeReport {
+            let report = ash_abc_core::OptimizeReport {
                 requested: true,
-                outcome: abc_core::OptimizeOutcome::Unavailable,
+                outcome: ash_abc_core::OptimizeOutcome::Unavailable,
                 selected_passes: config.passes.names(),
                 executed_passes: Vec::new(),
-                skipped: vec![abc_core::OptimizeSkip::UnsupportedInput {
+                skipped: vec![ash_abc_core::OptimizeSkip::UnsupportedInput {
                     reason: error.to_string(),
                 }],
                 applied_transforms: false,
@@ -80,13 +81,18 @@ fn optimize_blob(
                 methods_removed: 0,
                 pool_entries_removed: 0,
                 tree_shaking_blocked: Vec::new(),
-                tree_shaking_roots: if config.passes.contains(abc_core::OptimizePass::TreeShaking) {
+                tree_shaking_roots: if config
+                    .passes
+                    .contains(ash_abc_core::OptimizePass::TreeShaking)
+                {
                     match roots {
-                        abc_core::TreeShakeRoots::NotSelected => abc_core::TreeShakeRoots::Unknown,
+                        ash_abc_core::TreeShakeRoots::NotSelected => {
+                            ash_abc_core::TreeShakeRoots::Unknown
+                        }
                         other => other.clone(),
                     }
                 } else {
-                    abc_core::TreeShakeRoots::NotSelected
+                    ash_abc_core::TreeShakeRoots::NotSelected
                 },
                 bytes_in: bytes.len(),
                 bytes_out: bytes.len(),
@@ -111,10 +117,10 @@ pub(crate) fn optimize_frames_jobs(
     loader: &mut Option<FrameAbcs>,
     merged: &mut FrameAbcs,
     extras: &mut [Option<FrameAbcs>],
-    config: abc_core::OptimizeConfig,
+    config: ash_abc_core::OptimizeConfig,
     jobs: usize,
-    shake_roots: &abc_core::TreeShakeRoots,
-    reports: &mut Vec<abc_core::OptimizeReport>,
+    shake_roots: &ash_abc_core::TreeShakeRoots,
+    reports: &mut Vec<ash_abc_core::OptimizeReport>,
 ) {
     let mut config = config;
     config.jobs = jobs;
@@ -122,10 +128,10 @@ pub(crate) fn optimize_frames_jobs(
         || !merged.extra.is_empty()
         || extras.iter().flatten().any(|f| !f.extra.is_empty());
     if unmerged {
-        let multi_unit = abc_core::TreeShakeRoots::NotClosed(
-            abc_core::optimizer::reach::SKIP_NOT_CLOSED_MULTI_UNIT,
+        let multi_unit = ash_abc_core::TreeShakeRoots::NotClosed(
+            ash_abc_core::optimizer::reach::SKIP_NOT_CLOSED_MULTI_UNIT,
         );
-        let mut tasks: Vec<(&[u8], &abc_core::TreeShakeRoots, bool)> = Vec::new();
+        let mut tasks: Vec<(&[u8], &ash_abc_core::TreeShakeRoots, bool)> = Vec::new();
         if let Some(frame) = loader.as_ref() {
             collect_tasks(frame, shake_roots, &multi_unit, &mut tasks);
         }
@@ -137,15 +143,16 @@ pub(crate) fn optimize_frames_jobs(
             let pool = cached_pool(crate::resolve_threads(jobs, tasks.len()));
             let mut task_config = config;
             task_config.jobs = 1;
-            let outcomes: Vec<(Vec<u8>, Option<abc_core::OptimizeReport>)> = pool.install(|| {
-                use rayon::prelude::*;
-                tasks
-                    .par_iter()
-                    .map(|&(bytes, roots, is_main)| {
-                        optimize_blob(bytes, task_config, roots, is_main)
-                    })
-                    .collect()
-            });
+            let outcomes: Vec<(Vec<u8>, Option<ash_abc_core::OptimizeReport>)> =
+                pool.install(|| {
+                    use rayon::prelude::*;
+                    tasks
+                        .par_iter()
+                        .map(|&(bytes, roots, is_main)| {
+                            optimize_blob(bytes, task_config, roots, is_main)
+                        })
+                        .collect()
+                });
             let mut outcomes = outcomes.into_iter();
             if let Some(frame) = loader.as_mut() {
                 apply_outcomes(frame, &mut outcomes, reports);
@@ -173,9 +180,9 @@ pub(crate) fn optimize_frames_jobs(
 
 fn collect_tasks<'a>(
     frame: &'a FrameAbcs,
-    shake_roots: &'a abc_core::TreeShakeRoots,
-    multi_unit: &'a abc_core::TreeShakeRoots,
-    tasks: &mut Vec<(&'a [u8], &'a abc_core::TreeShakeRoots, bool)>,
+    shake_roots: &'a ash_abc_core::TreeShakeRoots,
+    multi_unit: &'a ash_abc_core::TreeShakeRoots,
+    tasks: &mut Vec<(&'a [u8], &'a ash_abc_core::TreeShakeRoots, bool)>,
 ) {
     tasks.push((&frame.data, shake_roots, true));
     for (_, bytes) in &frame.extra {
@@ -185,8 +192,8 @@ fn collect_tasks<'a>(
 
 fn apply_outcomes(
     frame: &mut FrameAbcs,
-    outcomes: &mut std::vec::IntoIter<(Vec<u8>, Option<abc_core::OptimizeReport>)>,
-    reports: &mut Vec<abc_core::OptimizeReport>,
+    outcomes: &mut std::vec::IntoIter<(Vec<u8>, Option<ash_abc_core::OptimizeReport>)>,
+    reports: &mut Vec<ash_abc_core::OptimizeReport>,
 ) {
     if let Some((bytes, report)) = outcomes.next() {
         frame.data = bytes;
@@ -248,15 +255,15 @@ fn merge_refs(
     keep_metadata: &HashSet<String>,
 ) -> Vec<u8> {
     if abc_refs.is_empty() {
-        return flex_linker::minimal_abc_bytes();
+        return ash_linker::minimal_abc_bytes();
     }
-    let options = abc_core::MergeOptions {
+    let options = ash_abc_core::MergeOptions {
         debug,
         keep_metadata: keep_metadata.clone(),
         peephole: optimize,
         jobs,
     };
-    abc_core::merge_abcs(abc_refs, &options).unwrap_or_else(|_| flex_linker::minimal_abc_bytes())
+    ash_abc_core::merge_abcs(abc_refs, &options).unwrap_or_else(|_| ash_linker::minimal_abc_bytes())
 }
 
 /// One frame's exported ABCs: the main `DoABC2` plus, for debug compiles
@@ -272,7 +279,7 @@ impl FrameAbcs {
     pub(crate) fn stub(name: &str) -> Self {
         Self {
             name: name.to_string(),
-            data: flex_linker::minimal_abc_bytes(),
+            data: ash_linker::minimal_abc_bytes(),
             extra: Vec::new(),
         }
     }
@@ -315,7 +322,7 @@ pub(crate) fn frame_abcs(
 
 /// Debug `DoABC2` name for a compiled unit: its first definition in
 /// slash form (`mx/managers/SystemManager`), else the source stem.
-pub(crate) fn unit_abc_name(unit: &flex_linker::LinkUnit) -> String {
+pub(crate) fn unit_abc_name(unit: &ash_linker::LinkUnit) -> String {
     if let Some(def) = unit.definitions.first() {
         return def.replace(['.', ':'], "/");
     }
@@ -329,7 +336,7 @@ pub(crate) fn unit_abc_name(unit: &flex_linker::LinkUnit) -> String {
 
 /// Merge each extra frame's claimed scripts (`None` = nothing new).
 /// `frame_base` is the 1-based number of the first extra frame, so its
-/// 0-based index for [`flex_linker::frame_abc_name`] is `frame_base - 1`.
+/// 0-based index for [`ash_linker::frame_abc_name`] is `frame_base - 1`.
 pub(crate) fn merge_extra_frames(
     framework: &[FrameworkScript],
     claimed: &[Vec<usize>],
@@ -358,7 +365,7 @@ pub(crate) fn merge_extra_frames(
                 debug,
                 optimize,
                 jobs,
-                &flex_linker::frame_abc_name(frame_base + index - 1),
+                &ash_linker::frame_abc_name(frame_base + index - 1),
                 keep_metadata,
             )));
         }

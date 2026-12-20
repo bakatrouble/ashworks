@@ -1,7 +1,7 @@
 //! Compiled-library harvests beyond superclass chains: namespace
 //! definition values (`mx.core.mx_internal` → its URI), `[SkinPart]`
 //! members per class, and interface class names. All read the same
-//! lazily built [`abc_core::catalog::ClassCatalog`] over one
+//! lazily built [`ash_abc_core::catalog::ClassCatalog`] over one
 //! `library.swf`; first entry wins when the driver
 //! merges maps across libraries.
 
@@ -18,12 +18,12 @@ use super::chains::ChainsError;
 /// model. Undecodable payloads are skipped (historical reader
 /// behaviour). One build serves every harvest projection.
 #[must_use]
-pub fn class_catalog_from_library_swf(swf_bytes: &[u8]) -> abc_core::catalog::ClassCatalog {
-    let Ok(dec) = flex_swf::limits::decompress_swf_checked(swf_bytes) else {
-        return abc_core::catalog::ClassCatalog::default();
+pub fn class_catalog_from_library_swf(swf_bytes: &[u8]) -> ash_abc_core::catalog::ClassCatalog {
+    let Ok(dec) = ash_swf::limits::decompress_swf_checked(swf_bytes) else {
+        return ash_abc_core::catalog::ClassCatalog::default();
     };
     let Ok(movie) = swf::parse_swf(&dec) else {
-        return abc_core::catalog::ClassCatalog::default();
+        return ash_abc_core::catalog::ClassCatalog::default();
     };
     let payloads: Vec<&[u8]> = movie
         .tags
@@ -34,11 +34,13 @@ pub fn class_catalog_from_library_swf(swf_bytes: &[u8]) -> abc_core::catalog::Cl
             _ => None,
         })
         .collect();
-    abc_core::catalog::ClassCatalog::from_payloads(&payloads)
+    ash_abc_core::catalog::ClassCatalog::from_payloads(&payloads)
 }
 
 /// [`class_catalog_from_library_swf`] over a `.swc` path.
-pub fn class_catalog_from_swc(path: &Path) -> Result<abc_core::catalog::ClassCatalog, ChainsError> {
+pub fn class_catalog_from_swc(
+    path: &Path,
+) -> Result<ash_abc_core::catalog::ClassCatalog, ChainsError> {
     with_library_bytes(path, class_catalog_from_library_swf)
 }
 
@@ -63,7 +65,7 @@ fn catalog_key(path: &Path) -> CatalogKey {
 /// sharing one build per location is output-identical. Builds run
 /// outside the lock (a concurrent duplicate build is benign and
 /// the first inserted entry wins); failures are not memoized.
-type CatalogMemo = RwLock<HashMap<String, (CatalogKey, Arc<abc_core::catalog::ClassCatalog>)>>;
+type CatalogMemo = RwLock<HashMap<String, (CatalogKey, Arc<ash_abc_core::catalog::ClassCatalog>)>>;
 
 fn catalog_memo() -> &'static CatalogMemo {
     static MEMO: OnceLock<CatalogMemo> = OnceLock::new();
@@ -80,7 +82,9 @@ fn catalog_memo() -> &'static CatalogMemo {
 /// match [`with_library_bytes`] (open faults and a missing
 /// `library.swf` are `Err`; an undecodable SWF payload yields an
 /// empty catalog, like [`class_catalog_from_library_swf`]).
-pub fn catalog_from_swc(path: &Path) -> Result<Arc<abc_core::catalog::ClassCatalog>, ChainsError> {
+pub fn catalog_from_swc(
+    path: &Path,
+) -> Result<Arc<ash_abc_core::catalog::ClassCatalog>, ChainsError> {
     let location = path.to_string_lossy().into_owned();
     let key = catalog_key(path);
     if let Ok(memo) = catalog_memo().read()
@@ -119,7 +123,7 @@ pub fn namespace_value_map_from_library_swf(swf_bytes: &[u8]) -> HashMap<String,
 /// Project namespace-definition values from a built catalog.
 #[must_use]
 pub fn namespace_value_map_from_catalog(
-    catalog: &abc_core::catalog::ClassCatalog,
+    catalog: &ash_abc_core::catalog::ClassCatalog,
 ) -> HashMap<String, String> {
     let mut map = HashMap::new();
     for (name, uri) in catalog.namespace_values() {
@@ -152,7 +156,7 @@ pub fn skin_part_map_from_library_swf(swf_bytes: &[u8]) -> HashMap<String, Vec<(
 }
 
 pub(crate) fn skin_part_map_from_catalog(
-    catalog: &abc_core::catalog::ClassCatalog,
+    catalog: &ash_abc_core::catalog::ClassCatalog,
 ) -> HashMap<String, Vec<(String, bool)>> {
     let mut map: HashMap<String, Vec<(String, bool)>> = HashMap::new();
     for class in catalog.classes() {
@@ -194,7 +198,7 @@ pub fn interface_set_from_library_swf(swf_bytes: &[u8]) -> HashSet<String> {
 }
 
 pub(crate) fn interface_set_from_catalog(
-    catalog: &abc_core::catalog::ClassCatalog,
+    catalog: &ash_abc_core::catalog::ClassCatalog,
 ) -> HashSet<String> {
     let mut set = HashSet::new();
     for class in catalog.classes() {
@@ -232,7 +236,7 @@ pub fn interface_map_from_library_swf(swf_bytes: &[u8]) -> HashMap<String, Libra
 
 #[must_use]
 pub fn interface_map_from_catalog(
-    catalog: &abc_core::catalog::ClassCatalog,
+    catalog: &ash_abc_core::catalog::ClassCatalog,
 ) -> HashMap<String, LibraryInterface> {
     let mut map: HashMap<String, LibraryInterface> = HashMap::new();
     for class in catalog.classes() {

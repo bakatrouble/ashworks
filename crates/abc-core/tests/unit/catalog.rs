@@ -1,9 +1,9 @@
 //! ClassCatalog tests: build from a hand-built model,
 //! check base/members/details/meta projections.
 
-use abc_core::catalog::{ClassCatalog, NsKindFact};
-use abc_core::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
-use abc_core::model::{
+use ash_abc_core::catalog::{ClassCatalog, NsKindFact};
+use ash_abc_core::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
+use ash_abc_core::model::{
     Abc, Class, Instance, Method, MethodIdx, MultinameIdx, NsIdx, StringIdx, Trait, TraitTag,
     ValueRef,
 };
@@ -126,7 +126,7 @@ fn catalog_from_payloads_skips_garbage() {
 }
 use std::collections::HashSet;
 
-use abc_core::catalog::{
+use ash_abc_core::catalog::{
     CatalogClassMeta, CatalogLibraryMember, CatalogMember, CatalogMemberDetail, ClassInfo,
     LibraryMemberKindFact, NamespaceFact, decode_catalog, encode_catalog,
 };

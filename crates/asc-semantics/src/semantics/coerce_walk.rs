@@ -14,12 +14,12 @@ use super::symbols::{Diagnostic, Severity};
 use super::util::position_trailer;
 use crate::type_lattice::is_any;
 use crate::typed::{ClassCatalog, ClassView};
-use asc_parser::ast::{
+use ash_asc_parser::ast::{
     Catch, ClassDef, Expr, ExprKind, FunctionDef, InterfaceDef, SelectorKind, StmtKind, VarDef,
 };
-use asc_parser::diag::AscCode;
-use asc_parser::lexer::Span;
-use asc_parser::visit::Visit;
+use ash_asc_parser::diag::AscCode;
+use ash_asc_parser::lexer::Span;
+use ash_asc_parser::visit::Visit;
 use std::collections::HashMap;
 
 fn is_numeric(ty: &str) -> bool {
@@ -32,7 +32,7 @@ pub(crate) fn is_negative_number_literal(expr: &Expr) -> bool {
     let expr = unwrapped(expr);
     match &expr.kind {
         ExprKind::Unary {
-            op: asc_parser::ast::UnOp::Neg,
+            op: ash_asc_parser::ast::UnOp::Neg,
             operand,
         } => matches!(unwrapped(operand).kind, ExprKind::Number(_)),
         ExprKind::Number(text) => text.starts_with('-'),
@@ -59,7 +59,7 @@ pub(crate) struct WalkState<'c> {
     /// Own-class method parameter types (printed forms), parallel to
     /// `class_methods` (argument-coercion expected types).
     pub(crate) class_params: Vec<HashMap<String, Vec<String>>>,
-    pub(crate) fn_returns: Vec<Option<asc_parser::ast::TypeRef>>,
+    pub(crate) fn_returns: Vec<Option<ash_asc_parser::ast::TypeRef>>,
     pub(crate) with_depth: u32,
     /// Package of the items currently walked (class-view hints).
     pub(crate) current_package: String,
@@ -81,13 +81,13 @@ impl Resolver {
         // Package-level function signatures across the retained
         // programs (bare-call argument expected types).
         let mut top_funcs: HashMap<String, Vec<String>> = HashMap::new();
-        let param_types = |f: &asc_parser::ast::FunctionDef| {
+        let param_types = |f: &ash_asc_parser::ast::FunctionDef| {
             super::inherit_provider::sig_param_types(&f.sig.params)
         };
         for program in &self.programs {
             for pkg in &program.packages {
                 for item in &pkg.items {
-                    if let asc_parser::ast::PackageItem::Stmt(stmt) = item
+                    if let ash_asc_parser::ast::PackageItem::Stmt(stmt) = item
                         && let StmtKind::Function(f) = &stmt.kind
                         && let Some(name) = &f.name
                     {
@@ -128,7 +128,7 @@ impl Resolver {
                 file,
                 state,
             };
-            asc_parser::visit::Visit::visit_program(&mut visitor, program);
+            ash_asc_parser::visit::Visit::visit_program(&mut visitor, program);
         }
         self.programs = programs;
     }
@@ -342,17 +342,17 @@ impl<'ast> Visit<'ast> for PrecollectVisitor<'_> {
                 self.locals.insert(b.name.to_string(), ty.qualified());
             }
         }
-        asc_parser::visit::walk_var_def(self, node);
+        ash_asc_parser::visit::walk_var_def(self, node);
     }
 
-    fn visit_for_in_binding(&mut self, _node: &'ast asc_parser::ast::ForInBinding) {}
+    fn visit_for_in_binding(&mut self, _node: &'ast ash_asc_parser::ast::ForInBinding) {}
 
     fn visit_catch(&mut self, node: &'ast Catch) {
         if let Some(ty) = &node.param.ty {
             self.locals
                 .insert(node.param.name.to_string(), ty.qualified());
         }
-        asc_parser::visit::walk_catch(self, node);
+        ash_asc_parser::visit::walk_catch(self, node);
     }
 
     fn visit_function_def(&mut self, _node: &'ast FunctionDef) {}

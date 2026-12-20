@@ -14,7 +14,7 @@ pub use deps::{Dependency, Deps};
 pub mod diags;
 pub use diags::{Diagnostic, Diags};
 
-use flex_ids::{QName, UnitId};
+use ash_ids::{QName, UnitId};
 
 use crate::{Source, Workflow};
 
@@ -36,9 +36,9 @@ pub struct CompilationUnit {
     /// implements ordinal; see [`Deps`]).
     pub deps: Deps,
     /// Parse-time class census for the cross-unit class table.
-    pub class_census: Vec<abc_emit::emitter::ClassCensus>,
+    pub class_census: Vec<ash_abc_emit::emitter::ClassCensus>,
     /// Same-compilation classes from other units, filled pre-`generate`.
-    pub external_classes: std::sync::Arc<abc_emit::emitter::ExternalClasses>,
+    pub external_classes: std::sync::Arc<ash_abc_emit::emitter::ExternalClasses>,
     /// Unresolved MultiName sets + histories the driver's resolve phases
     /// own (see `resolve_state.rs`; Java's `inheritance`/`namespaces`/
     /// `types` sets and `*History` maps, `CompilationUnit.java:176-195`).
@@ -56,7 +56,7 @@ pub struct CompilationUnit {
     pub assets: Assets,
     /// MXML component table for attribute validation: `(class qname,
     /// merged component view)` per tag, built in `parse1`.
-    pub mxml_components: Vec<(QName, flex_mxml::r#gen::ComponentInfo)>,
+    pub mxml_components: Vec<(QName, ash_mxml::r#gen::ComponentInfo)>,
     /// Source-path probes `parse1` touched (recording).
     pub parse_probes: Vec<crate::resolve::ProbeRecord>,
     /// Files spliced in by `include "…"` (transitive, canonical paths;

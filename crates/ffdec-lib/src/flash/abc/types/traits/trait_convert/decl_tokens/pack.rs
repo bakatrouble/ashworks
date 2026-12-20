@@ -5,7 +5,7 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use abc_core::structured::Trait;
+use ash_abc_core::structured::Trait;
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
@@ -97,7 +97,7 @@ fn packaged_trait_stmt(
 /// (Java ScriptPack.java:347; `.` → `/` path rewrite).
 fn include_stmts(
     pool: &Avm2ConstantPool,
-    script: &abc_core::structured::Script,
+    script: &ash_abc_core::structured::Script,
     used_deobfuscations: &HashSet<String>,
 ) -> Vec<Stmt> {
     let mut out = Vec::new();
@@ -298,9 +298,9 @@ pub fn script_pack_stmts(
 )]
 fn sinit_stmt(
     pack: &ScriptPack,
-    abc: &Rc<abc_core::structured::Abc>,
+    abc: &Rc<ash_abc_core::structured::Abc>,
     abc_index: &AbcIndexing,
-    script: &abc_core::structured::Script,
+    script: &ash_abc_core::structured::Script,
     convert_data: &mut ConvertData,
     swf_version: i32,
     used_deobfuscations: &HashSet<String>,
@@ -365,7 +365,7 @@ pub fn script_pack_tokens(
     script_initializer_is_empty: bool,
     used_deobfuscations: &HashSet<String>,
     generated: &mut GeneratedNamespaces,
-) -> genco_as3::Tokens {
+) -> genco_lang_as3::Tokens {
     let stmts = script_pack_stmts(
         pack,
         abc_index,
@@ -385,5 +385,5 @@ pub fn script_pack_tokens(
         fully_qualified_names: Vec::new(),
         swf_version,
     };
-    crate::ir::tokens::Printer::<genco_as3::As3>::new(&ctx).commands(&stmts)
+    crate::ir::tokens::Printer::<genco_lang_as3::As3>::new(&ctx).commands(&stmts)
 }

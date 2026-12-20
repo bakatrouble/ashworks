@@ -207,7 +207,7 @@ pub(super) fn compare_swc(
 fn live_entry_bytes(output: Option<&Path>, name: &str) -> Option<Vec<u8>> {
     match output {
         Some(path) if path.is_dir() => std::fs::read(path.join(name)).ok(),
-        Some(path) if path.is_file() => swf_inspect::swc::swc_entry_bytes(path, name),
+        Some(path) if path.is_file() => ash_inspect::swc::swc_entry_bytes(path, name),
         _ => None,
     }
 }
@@ -259,7 +259,7 @@ fn collect_dir(root: &Path, dir: &Path, out: &mut Vec<(String, Option<u64>)>) {
 
 /// Entries and catalog text of a packaged `.swc` ZIP.
 fn archive_payload(path: &Path) -> (Vec<(String, Option<u64>)>, Option<String>) {
-    match swf_inspect::parse_swc_file(path) {
+    match ash_inspect::parse_swc_file(path) {
         Ok(parsed) => {
             let entries = parsed
                 .entries

@@ -1,6 +1,6 @@
 //! Class-level MXML metadata folds for sibling source classes.
 //!
-//! Mirrors the SWC harvest (`abc_core::catalog (the unified harvest)`
+//! Mirrors the SWC harvest (`ash_abc_core::catalog (the unified harvest)`
 //! feeding `super::component_info::merge_stored`): validation reads
 //! sibling `.as` classes through the source fold before their units
 //! seed the census, so every class-level metadata kind the harvest
@@ -10,8 +10,8 @@
 //! wins per name (subclass entries, folded first by the chain walk,
 //! keep precedence), matching `merge_stored`.
 
-use asc_parser::ast::MetaData;
-use flex_mxml::r#gen::{ComponentInfo, DeprecatedInfo};
+use ash_asc_parser::ast::MetaData;
+use ash_mxml::r#gen::{ComponentInfo, DeprecatedInfo};
 
 use super::source_class::{has_meta, meta_events};
 

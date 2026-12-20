@@ -2,7 +2,7 @@
 //! exact argv forms the `mxmlc` project layer already proved
 //! (`--source-path=<v>`, `--compiler.define=<v>`, `--flexlib=<v>`, …;
 //! see `crates/compiler/src/mxmlc/cli/project/argv.rs`), then the ordinary
-//! CLI pipeline (`flex_compiler::mxmlc::cli::run` / `flex_compiler::compc::run`) does the
+//! CLI pipeline (`ash_compiler::mxmlc::cli::run` / `ash_compiler::compc::run`) does the
 //! real compile. Semantic validation (define spellings, file
 //! existence, …) stays in the pipeline; only structural misuse of
 //! this struct is rejected by the facade (see [`Project::validate`]).

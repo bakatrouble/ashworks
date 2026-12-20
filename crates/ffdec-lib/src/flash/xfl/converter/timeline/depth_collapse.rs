@@ -3,8 +3,8 @@
 //! (Java `convertFrames` duration logic) plus
 //! shape/classic/motion tween application.
 
-use flex_xfl::Frame as XflFrame;
-use flex_xfl::{RawAttrs, TimelineElement};
+use ash_xfl::Frame as XflFrame;
+use ash_xfl::{RawAttrs, TimelineElement};
 
 use crate::flash::timeline::builder::Timeline;
 

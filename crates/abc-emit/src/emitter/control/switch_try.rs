@@ -3,12 +3,12 @@
 
 use super::super::Result;
 use super::super::frame::{Frame, Label};
-use abc_core::op::{
+use ash_abc_core::op::{
     OP_COERCE_A, OP_GETSCOPEOBJECT, OP_HASNEXT2, OP_IFFALSE, OP_IFSTRICTNE, OP_IFTRUE, OP_KILL,
     OP_LOOKUPSWITCH, OP_NEXTNAME, OP_NEXTVALUE, OP_POP, OP_PUSHBYTE, OP_PUSHFALSE, OP_PUSHSHORT,
     OP_PUSHUNDEFINED, OP_SETSLOT,
 };
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 impl super::super::Emitter<'_> {
     /// Iteration store (`nextvalue`/`nextname` result already on the

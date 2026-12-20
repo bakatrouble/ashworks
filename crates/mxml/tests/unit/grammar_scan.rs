@@ -1,7 +1,7 @@
 //! Scanner (Xerces) error-message parity tests: see
 //! `grammar_errors.rs` for the Grammar.jj InvalidToken family.
 
-use flex_mxml::{parse, parse_all};
+use ash_mxml::{parse, parse_all};
 
 const SPARK: &str = "xmlns:s=\"library://ns.adobe.com/flex/spark\"";
 const FX: &str = "xmlns:fx=\"http://ns.adobe.com/mxml/2009\"";

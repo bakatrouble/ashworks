@@ -125,7 +125,7 @@ impl<'a> Cursor<'a> {
                 let text = &self.src[start..start + len];
                 let kind = match other {
                     RawToken::Identifier => keyword(text)
-                        .unwrap_or_else(|| TokenKind::Ident(flex_ids::Symbol::intern(text))),
+                        .unwrap_or_else(|| TokenKind::Ident(ash_ids::Symbol::intern(text))),
                     // Span-carried: the payload range is
                     // the token's own range in the source.
                     RawToken::Number => TokenKind::Number(LitSpan { offset: start, len }),

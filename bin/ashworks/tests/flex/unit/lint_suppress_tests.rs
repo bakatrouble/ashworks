@@ -5,7 +5,7 @@
 //! does not suppress that node's finding.
 
 use super::fmt_lint_support::run_lint_with_stdin as run_with_stdin;
-use flex_lint::{Diagnostic, LintOptions, RuleId, lint_source};
+use ash_lint::{Diagnostic, LintOptions, RuleId, lint_source};
 use std::io::Cursor;
 use std::process::ExitCode;
 

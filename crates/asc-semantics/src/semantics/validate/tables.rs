@@ -1,7 +1,7 @@
-use asc_parser::ast::{
+use ash_asc_parser::ast::{
     FunctionDef, InterfaceMember, PackageItem, Program, Stmt, StmtKind, TypeRef,
 };
-use asc_parser::lexer::Span;
+use ash_asc_parser::lexer::Span;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Vis {
@@ -10,10 +10,10 @@ pub(crate) enum Vis {
     Other,
 }
 
-pub(crate) fn vis_of(attrs: &asc_parser::ast::Attrs) -> Vis {
-    if attrs.has_modifier(asc_parser::ast::Modifiers::PRIVATE) {
+pub(crate) fn vis_of(attrs: &ash_asc_parser::ast::Attrs) -> Vis {
+    if attrs.has_modifier(ash_asc_parser::ast::Modifiers::PRIVATE) {
         Vis::Private
-    } else if attrs.has_modifier(asc_parser::ast::Modifiers::PROTECTED) {
+    } else if attrs.has_modifier(ash_asc_parser::ast::Modifiers::PROTECTED) {
         Vis::Protected
     } else {
         Vis::Other
@@ -113,8 +113,10 @@ pub(crate) fn sig_of(f: &FunctionDef) -> MethodSig {
     }
     let total = u32::try_from(f.sig.params.len()).unwrap_or(u32::MAX);
     MethodSig {
-        is_override: f.attrs.has_modifier(asc_parser::ast::Modifiers::OVERRIDE),
-        is_final: f.attrs.has_modifier(asc_parser::ast::Modifiers::FINAL),
+        is_override: f
+            .attrs
+            .has_modifier(ash_asc_parser::ast::Modifiers::OVERRIDE),
+        is_final: f.attrs.has_modifier(ash_asc_parser::ast::Modifiers::FINAL),
         is_getter: f.is_getter,
         is_setter: f.is_setter,
         vis: vis_of(&f.attrs),
@@ -186,7 +188,7 @@ impl Tables {
                     base: c.base.clone(),
                     interfaces: c.interfaces.clone(),
                     span: c.span,
-                    is_final: c.attrs.has_modifier(asc_parser::ast::Modifiers::FINAL),
+                    is_final: c.attrs.has_modifier(ash_asc_parser::ast::Modifiers::FINAL),
                     ..Default::default()
                 };
                 for m in &c.members {

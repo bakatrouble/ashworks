@@ -14,7 +14,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use flex_swc::{SwcArchive, SwcCache, SwcCatalog, SwcGroup};
+use ash_swc::{SwcArchive, SwcCache, SwcCatalog, SwcGroup};
 
 fn sdk_root() -> PathBuf {
     // `FLEX_SDK_BIN` override, else the shared locator.

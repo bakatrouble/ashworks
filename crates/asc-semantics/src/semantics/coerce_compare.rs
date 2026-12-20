@@ -9,8 +9,8 @@ use super::coerce_walk::WalkState;
 use super::core::Resolver;
 use super::symbols::{Diagnostic, Severity};
 use super::util::position_trailer;
-use asc_parser::ast::{BinOp, Expr, ExprKind};
-use asc_parser::diag::AscCode;
+use ash_asc_parser::ast::{BinOp, Expr, ExprKind};
+use ash_asc_parser::diag::AscCode;
 
 impl Resolver {
     /// Comparison with `null`/`undefined` (`ConstantEvaluator.java:
@@ -25,7 +25,7 @@ impl Resolver {
         op: BinOp,
         left: &Expr,
         right: &Expr,
-        span: asc_parser::lexer::Span,
+        span: ash_asc_parser::lexer::Span,
     ) {
         if state.with_depth > 0 {
             return;

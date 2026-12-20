@@ -1,7 +1,7 @@
 //! Real-SWC member-return harvest (`member_data.rs`): trait method
 //! indices address `abc.methods` directly (0-based), with no `-1`.
 
-use flex_swc::{member_data_from_swc, member_tables_from_swc};
+use ash_swc::{member_data_from_swc, member_tables_from_swc};
 
 fn sdk_swc(rel: &str, context: &str) -> Option<std::path::PathBuf> {
     let home = golden_harness::reference_sdk::reference_sdk_home_or_skip(context)?;

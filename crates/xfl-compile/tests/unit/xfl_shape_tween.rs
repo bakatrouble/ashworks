@@ -13,7 +13,7 @@ use super::xfl::{
     frame_with, instance_element, layer_with, shape_element, solid, symbol_with, timeline_with,
 };
 use super::xfl_graphic::{graphic_symbol, placed_characters_per_frame};
-use flex_xfl::{EdgeSegment, FillStyleEntry, Matrix2d, ShapeEdge, ShapeInterior};
+use ash_xfl::{EdgeSegment, FillStyleEntry, Matrix2d, ShapeEdge, ShapeInterior};
 
 type Pt = (i32, i32);
 
@@ -51,11 +51,11 @@ const START: [Pt; 4] = [(0, 0), (2000, 0), (2000, 1000), (0, 1000)];
 const END: [Pt; 4] = [(400, 200), (3200, 200), (3200, 1800), (400, 1800)];
 
 fn morpher_symbol(
-    start: flex_xfl::TimelineElement,
-    end: flex_xfl::TimelineElement,
+    start: ash_xfl::TimelineElement,
+    end: ash_xfl::TimelineElement,
     tween_type: &str,
     acceleration: Option<&str>,
-) -> flex_xfl::SymbolItem {
+) -> ash_xfl::SymbolItem {
     let mut start_frame = frame_with(vec![start], 0, Some(tween_type));
     start_frame.duration = 4;
     if let Some(accel) = acceleration {
@@ -68,17 +68,17 @@ fn morpher_symbol(
         "Morpher",
         timeline_with(vec![layer_with(
             "Art",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![start_frame, end_frame],
         )]),
     )
 }
 
-fn quad_element(points: [Pt; 4]) -> flex_xfl::TimelineElement {
+fn quad_element(points: [Pt; 4]) -> ash_xfl::TimelineElement {
     shape_element(quad_interior(points))
 }
 
-fn shape_bounds(lowerer: &flex_xfl_compile::Lowerer<'_>) -> Vec<swf::Rectangle<swf::Twips>> {
+fn shape_bounds(lowerer: &ash_xfl_compile::Lowerer<'_>) -> Vec<swf::Rectangle<swf::Twips>> {
     lowerer
         .defs()
         .iter()
@@ -107,7 +107,7 @@ fn shape_tween_morphs_identical_structure_per_frame() {
         "shape",
         None,
     )];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let bounds = shape_bounds(&lowerer);
     assert_eq!(bounds.len(), 5, "one baked shape per frame incl. keys");
@@ -134,7 +134,7 @@ fn shape_tween_eases_with_acceleration() {
         "shape",
         Some("50"),
     )];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let bounds = shape_bounds(&lowerer);
     // t=0.5 -> p = 0.5 - 0.5*0.5*0.5 = 0.375 for span frame 2.
@@ -155,14 +155,14 @@ fn shape_tween_eases_with_acceleration() {
 fn group_shape_tween_morphs_members() {
     let group = |points: [Pt; 4]| {
         let mut el = quad_element(points);
-        el.kind = flex_xfl::ElementKind::Group;
+        el.kind = ash_xfl::ElementKind::Group;
         let member = quad_element(points);
         el.shape = None;
         el.members = vec![member];
         el
     };
     let symbols = vec![morpher_symbol(group(START), group(END), "shape", None)];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let bounds = shape_bounds(&lowerer);
     assert_eq!(bounds.len(), 5);
@@ -173,7 +173,7 @@ fn group_shape_tween_morphs_members() {
 
 #[test]
 fn mismatched_hinted_shape_tweens_gate() {
-    let mut cases: Vec<flex_xfl::SymbolItem> = Vec::new();
+    let mut cases: Vec<ash_xfl::SymbolItem> = Vec::new();
     // Differing structures no longer gate here: unhinted ones
     // morph via automatic pairing (see `xfl_auto_morph`).
     // Frame-level morph hints gate.
@@ -194,7 +194,7 @@ fn mismatched_hinted_shape_tweens_gate() {
     // Singular matrix gates (invertible differing matrices morph
     // in document space; see `xfl_matrix_morph`).
     let mut moved = quad_element(END);
-    moved.shape.as_mut().unwrap().matrix = Some(flex_xfl::Matrix2d {
+    moved.shape.as_mut().unwrap().matrix = Some(ash_xfl::Matrix2d {
         a: 0.0,
         b: 0.0,
         c: 0.0,
@@ -205,7 +205,7 @@ fn mismatched_hinted_shape_tweens_gate() {
     cases.push(morpher_symbol(quad_element(START), moved, "shape", None));
     for symbol in &cases {
         let symbols = vec![symbol.clone()];
-        let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+        let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
         assert!(
             lowerer.symbol_sprite(&symbols[0]).is_none(),
             "span on {} must gate",
@@ -221,17 +221,17 @@ fn stored_morph_shape_is_publish_inert() {
     // Phoenix rebuilds from keyframes): a stored computed
     // tween with arbitrary segments changes nothing — the
     // morph still computes from the span keyframes.
-    let garbage = flex_xfl::StoredMorph {
+    let garbage = ash_xfl::StoredMorph {
         acceleration: Some(50),
         mapping_type: Some("angular vertex".to_string()),
-        segments: vec![flex_xfl::StoredMorphSegment {
+        segments: vec![ash_xfl::StoredMorphSegment {
             start_point_a: Some((999_999.0, 999_999.0)),
             start_point_b: Some((-888_888.0, 0.0)),
             fill_index_1: Some(9),
             fill_index_2: Some(9),
             stroke_index_1: None,
             stroke_index_2: None,
-            curves: vec![flex_xfl::StoredMorphCurve {
+            curves: vec![ash_xfl::StoredMorphCurve {
                 control_point_a: Some((1.0, 2.0)),
                 anchor_point_a: Some((3.0, 4.0)),
                 control_point_b: Some((5.0, 6.0)),
@@ -246,9 +246,9 @@ fn stored_morph_shape_is_publish_inert() {
     let mut with_stored = morpher_symbol(quad_element(START), quad_element(END), "shape", None);
     with_stored.timeline.as_mut().unwrap().layers[0].frames[0].stored_morph = Some(garbage);
     let plain = morpher_symbol(quad_element(START), quad_element(END), "shape", None);
-    let bounds_of = |symbol: &flex_xfl::SymbolItem| {
+    let bounds_of = |symbol: &ash_xfl::SymbolItem| {
         let symbols = vec![symbol.clone()];
-        let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+        let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
         assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
         shape_bounds(&lowerer)
             .iter()
@@ -261,7 +261,7 @@ fn stored_morph_shape_is_publish_inert() {
         "Idle",
         timeline_with(vec![layer_with(
             "Art",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(vec![quad_element(START)], 0, None)],
         )]),
     );
@@ -270,7 +270,7 @@ fn stored_morph_shape_is_publish_inert() {
             .stored_morph
             .clone();
     let symbols = vec![idle];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
 }
 
@@ -304,13 +304,13 @@ fn graphic_loop_shape_span_differing_specs_bake_per_frame() {
         "Parent",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![start_frame, end_frame],
         )]),
     );
     let symbols = vec![graphic, parent];
-    let leaked: &'static [flex_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
-    let mut lowerer = flex_xfl_compile::Lowerer::new(leaked);
+    let leaked: &'static [ash_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
+    let mut lowerer = ash_xfl_compile::Lowerer::new(leaked);
     let parent_id = lowerer
         .symbol_sprite(&leaked[1])
         .expect("differing-spec shape self-pair bakes");
@@ -375,13 +375,13 @@ fn graphic_loop_classic_span_differing_specs_bake() {
         "Parent",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![start_frame, end_frame],
         )]),
     );
     let symbols = vec![graphic, parent];
-    let leaked: &'static [flex_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
-    let mut lowerer = flex_xfl_compile::Lowerer::new(leaked);
+    let leaked: &'static [ash_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
+    let mut lowerer = ash_xfl_compile::Lowerer::new(leaked);
     let parent_id = lowerer
         .symbol_sprite(&leaked[1])
         .expect("classic looped pair bakes");

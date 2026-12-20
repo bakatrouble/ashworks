@@ -5,7 +5,7 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use abc_core::structured::{Abc, Trait};
+use ash_abc_core::structured::{Abc, Trait};
 
 use super::namespaces::GeneratedNamespaces;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;

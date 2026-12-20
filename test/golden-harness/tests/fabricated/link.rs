@@ -146,7 +146,7 @@ fn element_kind(line: &str) -> Option<&'static str> {
 }
 
 /// Sort each maximal run of consecutive same-kind element lines.
-/// Mirrors `flex_linker::canonicalize_link_report` (library side,
+/// Mirrors `ash_linker::canonicalize_link_report` (library side,
 /// already run-sorting every kind) so the fabricated digest is
 /// order-insensitive for every element kind, not just `<dep>`.
 fn sort_element_runs(text: &str) -> String {

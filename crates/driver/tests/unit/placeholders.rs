@@ -1,48 +1,48 @@
 //! Forward-reference census decisions (`placeholder_holders`).
 
-use flex_driver::{placeholder_holders, record_generate_census};
-use flex_resolve::{CompilationUnit, CompilerContext, UnitEmbed, Workflow};
+use ash_driver::{placeholder_holders, record_generate_census};
+use ash_resolve::{CompilationUnit, CompilerContext, UnitEmbed, Workflow};
 
 fn unit(defs: &[(&str, &str)]) -> CompilationUnit {
     CompilationUnit {
         source_name: "U.as".into(),
         unit_id: None,
-        resolve_state: flex_resolve::UnitResolveState::default(),
+        resolve_state: ash_resolve::UnitResolveState::default(),
         workflow: Workflow::default(),
         context: CompilerContext::default(),
-        assets: flex_resolve::Assets::default(),
-        defs: flex_resolve::Defs {
+        assets: ash_resolve::Assets::default(),
+        defs: ash_resolve::Defs {
             list: defs
                 .iter()
                 .map(|(pkg, short)| {
-                    flex_resolve::Definition::new(
-                        flex_ids::QName::from_parts(pkg, short),
-                        flex_resolve::DefKind::DefinedClass,
+                    ash_resolve::Definition::new(
+                        ash_ids::QName::from_parts(pkg, short),
+                        ash_resolve::DefKind::DefinedClass,
                         None,
                     )
                 })
                 .collect(),
-            ..flex_resolve::Defs::default()
+            ..ash_resolve::Defs::default()
         },
-        deps: flex_resolve::Deps::default(),
+        deps: ash_resolve::Deps::default(),
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
-        diags: flex_resolve::Diags::default(),
+        diags: ash_resolve::Diags::default(),
         mxml_components: Vec::new(),
         parse_probes: Vec::new(),
         file_private_rank: None,
         file_includes: Vec::new(),
-        generated: flex_resolve::GeneratedArtifact::new(flex_resolve::GeneratedKind::None),
+        generated: ash_resolve::GeneratedArtifact::new(ash_resolve::GeneratedKind::None),
     }
 }
 
 fn embed(class_name: &str, mime: Option<&str>) -> UnitEmbed {
-    let mut args = vec![(flex_ids::Symbol::intern("source"), "asset".to_string())];
+    let mut args = vec![(ash_ids::Symbol::intern("source"), "asset".to_string())];
     if let Some(mime) = mime {
-        args.push((flex_ids::Symbol::intern("mimeType"), mime.to_string()));
+        args.push((ash_ids::Symbol::intern("mimeType"), mime.to_string()));
     }
     UnitEmbed {
-        class_name: flex_ids::QName::parse_any(class_name),
+        class_name: ash_ids::QName::parse_any(class_name),
         args,
     }
 }
@@ -93,7 +93,7 @@ fn mxml_preloader_context_marks_placeholder() {
     // definition reaches scope 0 (varIndex -1, FindProperty).
     let mut app = unit(&[]);
     app.context.set("mxml.preloader", "com.rsl.MyFactory");
-    let empty = asc_parser::parser::parse("package {}").expect("fixture must parse");
+    let empty = ash_asc_parser::parser::parse("package {}").expect("fixture must parse");
     record_generate_census(&mut app, &empty);
     let units = vec![app, unit(&[("com.rsl", "MyFactory")])];
     assert_eq!(
@@ -130,10 +130,10 @@ fn program_identifier_reference_is_not_a_placeholder() {
     // `getscopeobject 0`, not `findpropstrict` + a self-Multiname.
     let mut app = unit(&[]);
     app.context.set("mxml.class", "Main");
-    app.deps.referenced.insert(flex_ids::QName::parse_any("x0"));
+    app.deps.referenced.insert(ash_ids::QName::parse_any("x0"));
     app.deps
         .referenced
-        .insert(flex_ids::QName::parse_any("fxg.views.x0"));
+        .insert(ash_ids::QName::parse_any("fxg.views.x0"));
     let mut view = unit(&[("fxg.views", "x0")]);
     view.context.set("fxg.class", "x0");
     let units = vec![app, view];
@@ -148,9 +148,7 @@ fn plain_as3_program_reference_stays_a_placeholder() {
     // (`CodeGenerator.java:1321-1336`).
     let mut app = unit(&[]);
     app.context.set("mxml.class", "Main");
-    app.deps
-        .referenced
-        .insert(flex_ids::QName::parse_any("Acc"));
+    app.deps.referenced.insert(ash_ids::QName::parse_any("Acc"));
     let units = vec![app, unit(&[("", "Acc")])];
     assert_eq!(
         placeholder_holders(&units, 1)
@@ -172,7 +170,7 @@ fn plain_as_referrer_marks_placeholder() {
     referrer
         .deps
         .referenced
-        .insert(flex_ids::QName::parse_any("Acc"));
+        .insert(ash_ids::QName::parse_any("Acc"));
     let units = vec![referrer, unit(&[("", "Acc")])];
     assert_eq!(
         placeholder_holders(&units, 1)
@@ -194,7 +192,7 @@ fn file_backed_renderer_companion_is_not_a_placeholder() {
     let mut app = unit(&[]);
     app.deps
         .referenced
-        .insert(flex_ids::QName::parse_any("Rend"));
+        .insert(ash_ids::QName::parse_any("Rend"));
     let mut rend = unit(&[("", "Rend")]);
     rend.context.set("mxml.extra_early", "true");
     let units = vec![app, rend];
@@ -210,7 +208,7 @@ fn unflagged_companion_reference_stays_a_placeholder() {
     app.context.set("mxml.class", "Main");
     app.deps
         .referenced
-        .insert(flex_ids::QName::parse_any("Rend"));
+        .insert(ash_ids::QName::parse_any("Rend"));
     let units = vec![app, unit(&[("", "Rend")])];
     assert_eq!(
         placeholder_holders(&units, 1)

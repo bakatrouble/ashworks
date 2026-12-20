@@ -1,10 +1,10 @@
 //! `visit` + `number_nodes`: per-file ids assigned in parse order by
 //! the post-parse numbering pass.
 
-use asc_parser::NodeId;
-use asc_parser::ast::{ClassDef, Expr, FunctionDef, Param, Stmt, VarBinding, VarDef};
-use asc_parser::visit::Visit;
-use asc_parser::{ast, parser};
+use ash_asc_parser::NodeId;
+use ash_asc_parser::ast::{ClassDef, Expr, FunctionDef, Param, Stmt, VarBinding, VarDef};
+use ash_asc_parser::visit::Visit;
+use ash_asc_parser::{ast, parser};
 
 const SAMPLE: &str = "\
 package demo {
@@ -31,37 +31,37 @@ struct IdCollector {
 impl<'ast> Visit<'ast> for IdCollector {
     fn visit_expr(&mut self, node: &'ast Expr) {
         self.ids.push(node.id);
-        asc_parser::visit::walk_expr(self, node);
+        ash_asc_parser::visit::walk_expr(self, node);
     }
 
     fn visit_stmt(&mut self, node: &'ast Stmt) {
         self.ids.push(node.id);
-        asc_parser::visit::walk_stmt(self, node);
+        ash_asc_parser::visit::walk_stmt(self, node);
     }
 
     fn visit_class_def(&mut self, node: &'ast ClassDef) {
         self.ids.push(node.id);
-        asc_parser::visit::walk_class_def(self, node);
+        ash_asc_parser::visit::walk_class_def(self, node);
     }
 
     fn visit_function_def(&mut self, node: &'ast FunctionDef) {
         self.ids.push(node.id);
-        asc_parser::visit::walk_function_def(self, node);
+        ash_asc_parser::visit::walk_function_def(self, node);
     }
 
     fn visit_var_def(&mut self, node: &'ast VarDef) {
         self.ids.push(node.id);
-        asc_parser::visit::walk_var_def(self, node);
+        ash_asc_parser::visit::walk_var_def(self, node);
     }
 
     fn visit_param(&mut self, node: &'ast Param) {
         self.ids.push(node.id);
-        asc_parser::visit::walk_param(self, node);
+        ash_asc_parser::visit::walk_param(self, node);
     }
 
     fn visit_var_binding(&mut self, node: &'ast VarBinding) {
         self.ids.push(node.id);
-        asc_parser::visit::walk_var_binding(self, node);
+        ash_asc_parser::visit::walk_var_binding(self, node);
     }
 }
 
@@ -70,7 +70,7 @@ fn collect_ids(src: &str) -> Vec<NodeId> {
     let mut collector = IdCollector::default();
     collector.visit_program(&program);
     // Numbering is idempotent: renumbering restores the same ids.
-    asc_parser::number_nodes(&mut program);
+    ash_asc_parser::number_nodes(&mut program);
     let mut again = IdCollector::default();
     again.visit_program(&program);
     assert_eq!(collector.ids, again.ids, "numbering must be deterministic");
@@ -98,21 +98,24 @@ fn numbering_is_deterministic_across_parses() {
 
 #[test]
 fn hand_built_nodes_stay_unnumbered() {
-    let expr = Expr::new(ast::ExprKind::Null, asc_parser::lexer::Span::default());
+    let expr = Expr::new(ast::ExprKind::Null, ash_asc_parser::lexer::Span::default());
     assert_eq!(expr.id, ast::UNNUMBERED_NODE);
     let stmt = Stmt::new(ast::StmtKind::Empty);
     assert_eq!(stmt.id, ast::UNNUMBERED_NODE);
 }
 
 struct ClassFnTracker<'ast> {
-    ctx: asc_parser::visit::Ctx<'ast>,
-    seen: Vec<(Option<asc_parser::Symbol>, Option<asc_parser::Symbol>)>,
+    ctx: ash_asc_parser::visit::Ctx<'ast>,
+    seen: Vec<(
+        Option<ash_asc_parser::Symbol>,
+        Option<ash_asc_parser::Symbol>,
+    )>,
 }
 
 impl Default for ClassFnTracker<'_> {
     fn default() -> Self {
         Self {
-            ctx: asc_parser::visit::Ctx::new(),
+            ctx: ash_asc_parser::visit::Ctx::new(),
             seen: Vec::new(),
         }
     }
@@ -121,7 +124,7 @@ impl Default for ClassFnTracker<'_> {
 impl<'ast> Visit<'ast> for ClassFnTracker<'ast> {
     fn visit_class_def(&mut self, node: &'ast ClassDef) {
         self.ctx.enter_class(node);
-        asc_parser::visit::walk_class_def(self, node);
+        ash_asc_parser::visit::walk_class_def(self, node);
         self.ctx.leave_class();
     }
 
@@ -131,7 +134,7 @@ impl<'ast> Visit<'ast> for ClassFnTracker<'ast> {
             self.ctx.current_class().map(|c| c.name),
             self.ctx.current_function().and_then(|f| f.name),
         ));
-        asc_parser::visit::walk_function_def(self, node);
+        ash_asc_parser::visit::walk_function_def(self, node);
         self.ctx.leave_function();
     }
 }

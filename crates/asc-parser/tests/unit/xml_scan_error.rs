@@ -2,7 +2,7 @@
 //! the typed enum must render the historic scanner messages
 //! verbatim, and `scan_xml` must classify failures by variant.
 
-use asc_parser::lexer::{XmlScanError, scan_xml};
+use ash_asc_parser::lexer::{XmlScanError, scan_xml};
 
 #[test]
 fn xml_scan_error_display_text_is_unchanged() {

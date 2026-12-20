@@ -17,7 +17,7 @@ fn df4_passthrough_carries_verbatim_cff_bytes() {
     assert_eq!(code, 0, "err: {err}");
     let font_bytes = std::fs::read(lato_otf()).expect("lato fixture");
     let expected_cff =
-        flex_media::font::cff_table_bytes(&font_bytes, 0).expect("Lato carries a CFF table");
+        ash_media::font::cff_table_bytes(&font_bytes, 0).expect("Lato carries a CFF table");
     let movie = parse_output(&out_path);
     let font4 = movie
         .tags
@@ -69,7 +69,7 @@ fn df4_with_unicode_range_warns_cff_subset_gate() {
 /// for its own alias+style, and miss on a wrong style.
 #[test]
 fn generated_swfs_satisfy_compiler_font_face_lookup() {
-    use flex_media::{EmbedMeta, check_embed};
+    use ash_media::{EmbedMeta, check_embed};
 
     fn messages(source: &str, name: &str, weight: Option<&str>) -> Vec<String> {
         let mut args = vec![

@@ -3,10 +3,10 @@
 use crate::fixtures::binding;
 use crate::fixtures::managed as managed_fix;
 use crate::helpers::types_of;
-use flex_as3::ast::render;
-use flex_as3::managed::{self as managed_mod, ManagedExtension};
-use flex_as3::passes::Extension;
-use flex_as3::passes::Level;
+use ash_as3::ast::render;
+use ash_as3::managed::{self as managed_mod, ManagedExtension};
+use ash_as3::passes::Extension;
+use ash_as3::passes::Level;
 
 #[test]
 fn fixture_managed_wraps_with_bookkeeping() {
@@ -73,7 +73,7 @@ fn fixture_managed_wraps_with_bookkeeping() {
         .members
         .iter()
         .find_map(|m| match m {
-            flex_as3::ast::Member::Method(d) if d.name == "set manager" => Some(d),
+            ash_as3::ast::Member::Method(d) if d.name == "set manager" => Some(d),
             _ => None,
         })
         .expect("managed setter");
@@ -84,7 +84,7 @@ fn fixture_managed_wraps_with_bookkeeping() {
     assert!(set_manager.body_summary.contains("oldValue"), "{before}");
     // The generated declaration is real, compilable AS3.
     let src = format!("package __R {{ class __C {{ {} }} }}", set_manager.decl);
-    asc_parser::parser::parse(&src).expect("managed setter parses");
+    ash_asc_parser::parser::parse(&src).expect("managed setter parses");
     println!("--- before ---\n{before}--- after ---\n{}", render(&p));
 }
 
@@ -98,8 +98,8 @@ fn fixture_managed_bad_uid_and_stray_tag() {
     assert!(diags.iter().any(|d| d.level == Level::Error), "{diags:?}");
     // [Managed] member outside a [Managed] class is an error.
     let mut p = binding::prop_bindable_var();
-    if let flex_as3::ast::Member::Var(v) = &mut p.classes[0].members[0] {
-        v.metadata.push(flex_as3::ast::Metadata::plain("Managed"));
+    if let ash_as3::ast::Member::Var(v) = &mut p.classes[0].members[0] {
+        v.metadata.push(ash_as3::ast::Metadata::plain("Managed"));
     }
     let types = types_of(&p);
     let mut ext = ManagedExtension::new();

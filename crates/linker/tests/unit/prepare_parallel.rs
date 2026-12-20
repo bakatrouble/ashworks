@@ -5,7 +5,7 @@
 //! pinned absolutely. (Serial-equality asserts cut by
 //! .)
 
-use flex_linker::{AssetKind, EmbedAsset, emit_asset_tags, prepare_assets_with_jobs};
+use ash_linker::{AssetKind, EmbedAsset, emit_asset_tags, prepare_assets_with_jobs};
 
 pub(super) const PIXEL_PNG: &[u8] = &[
     137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0,
@@ -31,7 +31,7 @@ pub(super) fn sdk_font() -> Vec<u8> {
 }
 
 pub(super) fn jpeg_bytes() -> Vec<u8> {
-    flex_media::transcode_jpeg3(PIXEL_PNG, 80)
+    ash_media::transcode_jpeg3(PIXEL_PNG, 80)
         .expect("jpeg fixture")
         .jpeg_data
 }
@@ -148,7 +148,7 @@ fn rich_assets() -> Vec<EmbedAsset> {
 
 pub(super) fn emitted_debug(
     assets: &[EmbedAsset],
-    prepared: &[flex_linker::PreparedAsset],
+    prepared: &[ash_linker::PreparedAsset],
     font_names: &[String],
 ) -> String {
     let (mut tags, mut bindings, mut exports, mut grids, mut licenses, mut extra, mut next_id) = (
@@ -180,7 +180,7 @@ pub(super) fn emitted_debug(
 }
 
 pub(super) fn err_string(
-    result: Result<(Vec<flex_linker::PreparedAsset>, Vec<String>), flex_linker::LinkError>,
+    result: Result<(Vec<ash_linker::PreparedAsset>, Vec<String>), ash_linker::LinkError>,
 ) -> String {
     match result {
         Ok(_) => panic!("expected prepare error"),

@@ -9,7 +9,7 @@
 //! accepts them — probes C1-C13 in;
 //! adding fields to `compc` is a feature slice, not this collapse).
 
-use flex_compiler::compc::args::CompcArgs;
+use ash_compiler::compc::args::CompcArgs;
 
 fn argv(raw: &[&str]) -> Vec<String> {
     raw.iter().map(std::string::ToString::to_string).collect()

@@ -7,9 +7,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
-use flex_driver::{Driver, NullBenchmark, SwcAdapter};
-use flex_resolve::{
+use ash_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use ash_driver::{Driver, NullBenchmark, SwcAdapter};
+use ash_resolve::{
     CompilationUnit, CompileConfig, NoPreLink, Source, SourcePath, SubCompiler, SymbolTable, mime,
 };
 
@@ -63,7 +63,7 @@ pub(super) struct Outcome {
     pub(super) units: Vec<Projection>,
     pub(super) parse_hits: u64,
     pub(super) parse_stores: u64,
-    definitions: HashMap<flex_ids::QName, flex_ids::Symbol>,
+    definitions: HashMap<ash_ids::QName, ash_ids::Symbol>,
 }
 
 /// One Driver compile with fresh adapters (CLI shape): MXML
@@ -144,7 +144,7 @@ fn seeding_replay_and_sibling_mutations() {
     let roots = || vec![Source::file(app.clone(), mime::MXML)];
     let cold = run(Some(&cache), std::slice::from_ref(&src), &[], roots()).expect("cold compiles");
     assert_eq!(cold.parse_stores, 1, "cold stores the parsed entry");
-    let widget_qname = flex_ids::QName::parse_any("sibling.Widget");
+    let widget_qname = ash_ids::QName::parse_any("sibling.Widget");
     let seed_origin = cold
         .definitions
         .get(&widget_qname)

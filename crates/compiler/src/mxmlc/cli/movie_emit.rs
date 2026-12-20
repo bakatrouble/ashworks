@@ -6,7 +6,7 @@ use super::root_class::root_class_of;
 use std::collections::HashSet;
 use std::process::ExitCode;
 
-use flex_config::FlexConfig;
+use ash_config::FlexConfig;
 
 use super::config_args::mxmlc_args::MxmlcArgs;
 use super::drive::Driven;
@@ -25,17 +25,17 @@ pub(crate) fn link_units(
     target: &str,
     mime: &str,
     jobs: usize,
-) -> Result<Vec<flex_linker::LinkUnit>, String> {
+) -> Result<Vec<ash_linker::LinkUnit>, String> {
     // Compiled-unit ABC payloads are the driver's real `generate` output;
     // framework classes link their real `library.swf` ABCs (dependency
     // closure over the SWC context, prereq-ordered like the
     // `SimpleMovie`/`FlexMovie` frame export), merged per frame like
     // `PostLink` (see the `movie` module).
-    let root_name = flex_resolve::Source::file(target, mime).name;
+    let root_name = ash_resolve::Source::file(target, mime).name;
     let units = &driven.link_input.units;
     let pool =
         crate::mxmlc::movie::frame_abcs::cached_pool(crate::resolve_threads(jobs, units.len()));
-    let outcomes: Vec<Result<flex_linker::LinkUnit, String>> = pool.install(|| {
+    let outcomes: Vec<Result<ash_linker::LinkUnit, String>> = pool.install(|| {
         use rayon::prelude::*;
         units
             .par_iter()
@@ -49,14 +49,14 @@ pub(crate) fn link_units(
     Ok(out)
 }
 
-/// One driven unit as a [`flex_linker::LinkUnit`] (pure per unit:
+/// One driven unit as a [`ash_linker::LinkUnit`] (pure per unit:
 /// field clones plus that unit's embed file reads).
 fn build_link_unit(
-    unit: &flex_resolve::CompilationUnit,
+    unit: &ash_resolve::CompilationUnit,
     root_name: &str,
     source_path_dirs: &[std::path::PathBuf],
-) -> Result<flex_linker::LinkUnit, String> {
-    Ok(flex_linker::LinkUnit {
+) -> Result<ash_linker::LinkUnit, String> {
+    Ok(ash_linker::LinkUnit {
         name: unit.source_name.clone(),
         definitions: unit.defs.definitions().map(|q| q.to_string()).collect(),
         // Java `CompilationUnit.inheritance` → `CULinkable` `pre`.
@@ -64,7 +64,7 @@ fn build_link_unit(
             .deps
             .list
             .iter()
-            .filter(|dep| dep.kind.contains(flex_ids::DepKinds::INHERITANCE))
+            .filter(|dep| dep.kind.contains(ash_ids::DepKinds::INHERITANCE))
             .map(|dep| dep.name)
             .collect(),
         references: unit.deps.names().collect(),
@@ -72,7 +72,7 @@ fn build_link_unit(
         abc: unit
             .generated
             .bytes()
-            .map_or_else(flex_linker::minimal_abc_bytes, <[u8]>::to_vec),
+            .map_or_else(ash_linker::minimal_abc_bytes, <[u8]>::to_vec),
         is_root: unit.source_name == root_name,
         embeds: super::unit_embeds::unit_embeds(unit, source_path_dirs)?,
         extra_classes: unit.defs.extra_classes().map(|q| q.to_string()).collect(),
@@ -99,10 +99,10 @@ fn build_link_unit(
 }
 
 /// In-set definitions (Java shared `LinkState`; no version stamp).
-pub(crate) fn local_definitions(units: &[flex_linker::LinkUnit]) -> HashSet<String> {
+pub(crate) fn local_definitions(units: &[ash_linker::LinkUnit]) -> HashSet<String> {
     let mut local_defs: HashSet<String> = HashSet::new();
     for unit in units {
-        if flex_linker::is_version_stamp(&unit.name, &unit.definitions) {
+        if ash_linker::is_version_stamp(&unit.name, &unit.definitions) {
             continue;
         }
         for def in &unit.definitions {
@@ -156,8 +156,8 @@ pub(crate) fn collect_externs(
 
 /// One movie-assembly request (keeps the parameter list small).
 pub(crate) struct MovieRequest<'a> {
-    pub units: &'a [flex_linker::LinkUnit],
-    pub framework: &'a [flex_linker::FrameworkScript],
+    pub units: &'a [ash_linker::LinkUnit],
+    pub framework: &'a [ash_linker::FrameworkScript],
     pub externs: &'a HashSet<String>,
     pub extra: &'a crate::mxmlc::staging::ExtraConfig,
     pub args: &'a MxmlcArgs,
@@ -168,7 +168,7 @@ pub(crate) struct MovieRequest<'a> {
     /// Strict `-frames.frame` entries (config + CLI merged in staging).
     pub frames: &'a [crate::mxmlc::staging::FrameEntry],
     /// Dynamic RSL link entries (empty when statically linked).
-    pub rsl_links: &'a [flex_linker::RslLink],
+    pub rsl_links: &'a [ash_linker::RslLink],
     /// `true` when RSLs are configured (header vs warning fork).
     pub rsl_configured: bool,
     /// Bare `-runtime-shared-libraries` URLs (loader runtime list).
@@ -180,8 +180,8 @@ pub(crate) struct MovieRequest<'a> {
 /// Output of [`validate_movie`]: the bootstrap frame shape and the
 /// resolved movie config the link consumes.
 pub(crate) struct ValidatedMovie {
-    pub(crate) bootstrap: flex_linker::FlexBootstrap,
-    pub(crate) movie_config: flex_linker::FlexMovieConfig,
+    pub(crate) bootstrap: ash_linker::FlexBootstrap,
+    pub(crate) movie_config: ash_linker::FlexMovieConfig,
 }
 
 /// Pre-link movie validation shared by the full assemble and by
@@ -233,7 +233,7 @@ pub(crate) fn validate_movie(
         );
         return Err(ExitCode::from(1));
     }
-    let root_background = if mime == flex_resolve::mime::MXML {
+    let root_background = if mime == ash_resolve::mime::MXML {
         movie::meta::probe_mxml_root(text).and_then(|(_, background)| background)
     } else {
         None
@@ -260,7 +260,7 @@ pub(crate) fn validate_movie(
     let metadata_payload = movie::metadata::MetadataConfig::resolve_payload(
         &extra.metadata,
         &cli_movie.metadata,
-        &flex_linker::current_metadata_date(),
+        &ash_linker::current_metadata_date(),
     );
     let movie_config = movie::link::movie_config(
         &settings,

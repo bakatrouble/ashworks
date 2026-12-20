@@ -7,7 +7,7 @@ use super::member_details::member_details_of;
 use super::symbols::{BindingKind, ItemInfo, ScopeKind};
 use super::util::{accessor_name, qualify};
 use crate::typed::MemberDetail;
-use asc_parser::ast::{ClassDef, StmtKind};
+use ash_asc_parser::ast::{ClassDef, StmtKind};
 use std::collections::HashMap;
 
 impl CollectVisitor<'_> {
@@ -84,7 +84,7 @@ impl CollectVisitor<'_> {
                         stmt: v.id,
                         span: b.span,
                         attrs: v.attrs.clone(),
-                        is_static: v.attrs.has_modifier(asc_parser::ast::Modifiers::STATIC),
+                        is_static: v.attrs.has_modifier(ash_asc_parser::ast::Modifiers::STATIC),
                         index,
                     });
                 }
@@ -118,14 +118,14 @@ impl CollectVisitor<'_> {
                     attrs: f.attrs.clone(),
                     is_getter: f.is_getter,
                     is_setter: f.is_setter,
-                    is_static: f.attrs.has_modifier(asc_parser::ast::Modifiers::STATIC),
+                    is_static: f.attrs.has_modifier(ash_asc_parser::ast::Modifiers::STATIC),
                     index,
                     param_types: super::inherit_provider::sig_param_types(&f.sig.params),
                     value_type: f
                         .sig
                         .return_type
                         .as_ref()
-                        .map(asc_parser::ast::TypeRef::qualified),
+                        .map(ash_asc_parser::ast::TypeRef::qualified),
                     pair_span,
                 });
             }
@@ -160,8 +160,10 @@ impl CollectVisitor<'_> {
                         members,
                         member_details: member_details.clone(),
                         is_namespace: false,
-                        is_dynamic: c.attrs.has_modifier(asc_parser::ast::Modifiers::DYNAMIC),
-                        is_final: c.attrs.has_modifier(asc_parser::ast::Modifiers::FINAL),
+                        is_dynamic: c
+                            .attrs
+                            .has_modifier(ash_asc_parser::ast::Modifiers::DYNAMIC),
+                        is_final: c.attrs.has_modifier(ash_asc_parser::ast::Modifiers::FINAL),
                         span: c.span,
                         node: c.id,
                     },
@@ -175,7 +177,9 @@ impl CollectVisitor<'_> {
             name: c.name.to_string(),
             package: package.clone(),
             is_interface: false,
-            is_dynamic: c.attrs.has_modifier(asc_parser::ast::Modifiers::DYNAMIC),
+            is_dynamic: c
+                .attrs
+                .has_modifier(ash_asc_parser::ast::Modifiers::DYNAMIC),
             base: c.base.clone(),
             bases: Vec::new(),
             member_details: member_details.clone(),
@@ -189,7 +193,7 @@ impl CollectVisitor<'_> {
                 .as_ref()
                 .map(|b| self.resolver.resolve_qname(scope, b)),
             base_span: c.base.as_ref().map(|b| b.span),
-            is_final: c.attrs.has_modifier(asc_parser::ast::Modifiers::FINAL),
+            is_final: c.attrs.has_modifier(ash_asc_parser::ast::Modifiers::FINAL),
             interfaces: c
                 .interfaces
                 .iter()

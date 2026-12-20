@@ -1,6 +1,6 @@
-//! `flex_config::compat` tests (moved from `src/compat.rs`, public API only).
+//! `ash_config::compat` tests (moved from `src/compat.rs`, public API only).
 
-use flex_config::compat::*;
+use ash_config::compat::*;
 
 #[test]
 fn error_texts_match_reference_en() {

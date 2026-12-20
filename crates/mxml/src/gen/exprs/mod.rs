@@ -14,9 +14,9 @@ impl Codegen<'_> {
         &mut self,
         attributes: &[Attribute],
         children: &[Node],
-    ) -> Result<(Vec<genco_as3::Tokens>, genco_as3::Tokens), GenError> {
+    ) -> Result<(Vec<genco_lang_as3::Tokens>, genco_lang_as3::Tokens), GenError> {
         let mut stmts = Vec::new();
-        let mut pairs: Vec<(String, genco_as3::Tokens)> = Vec::new();
+        let mut pairs: Vec<(String, genco_lang_as3::Tokens)> = Vec::new();
         for attr in attributes {
             if self.is_id_attr(attr) {
                 continue;
@@ -124,7 +124,7 @@ impl Codegen<'_> {
         &mut self,
         attributes: &[Attribute],
         children: &[Node],
-    ) -> Result<(Vec<genco_as3::Tokens>, genco_as3::Tokens), GenError> {
+    ) -> Result<(Vec<genco_lang_as3::Tokens>, genco_lang_as3::Tokens), GenError> {
         let elements: Vec<&Node> = children
             .iter()
             .filter(|c| !matches!(c, Node::Text(_)))
@@ -166,7 +166,7 @@ impl Codegen<'_> {
                 if elements.len() == 1 && text.is_none() {
                     Ok((Vec::new(), self.inline_value(head, &[])?))
                 } else {
-                    let mut items: Vec<genco_as3::Tokens> = Vec::new();
+                    let mut items: Vec<genco_lang_as3::Tokens> = Vec::new();
                     for c in children {
                         match c {
                             Node::Text(t) if !t.trim().is_empty() => {
@@ -193,7 +193,7 @@ pub(crate) struct StateDecl {
     /// StatesModel.java:1194-1211): every attribute except `name`,
     /// `stateGroups`, `overrides`, `id`, and event attributes
     /// (event initializers are a separate iterator, ibid.:1316-1319).
-    pub(crate) props: Vec<(String, genco_as3::Tokens)>,
+    pub(crate) props: Vec<(String, genco_lang_as3::Tokens)>,
     /// `stateGroups=` memberships (`InterfaceCompiler.java:1618-1624`
     /// via `TextParser.parseStringList`).
     pub(crate) groups: Vec<String>,
@@ -332,7 +332,11 @@ pub(crate) fn node_kind(node: &Node) -> &'static str {
     }
 }
 
-fn push_pair(pairs: &mut Vec<(String, genco_as3::Tokens)>, key: String, value: genco_as3::Tokens) {
+fn push_pair(
+    pairs: &mut Vec<(String, genco_lang_as3::Tokens)>,
+    key: String,
+    value: genco_lang_as3::Tokens,
+) {
     if let Some(existing) = pairs.iter_mut().find(|(k, _)| *k == key) {
         // Duplicate keys fold into an array literal (text surgery on
         // the rendered fragment; the common path is a plain push).

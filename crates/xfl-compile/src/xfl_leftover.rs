@@ -8,7 +8,7 @@
 use crate::xfl_hints::{hint_links, resample_core, snapped_pairs};
 use crate::xfl_leaves::{hinted_leaves, leaf_layout};
 use crate::xfl_measure::{Measured, outline_pieces, split_quad};
-use flex_xfl::{EdgeSegment, MorphHint, ShapeEdge, ShapeInterior, TimelineElement};
+use ash_xfl::{EdgeSegment, MorphHint, ShapeEdge, ShapeInterior, TimelineElement};
 
 /// Leftover grouping key: (leaf, effective fill, negative area, stroke).
 type GroupKey = (usize, u16, bool, u16);

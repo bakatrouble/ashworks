@@ -1,7 +1,7 @@
 //! §3 registration-record consumer mapping (synthetic records).
 
-use flex_linker::RegistrationOutputs;
-use flex_xfl_compile::{
+use ash_linker::RegistrationOutputs;
+use ash_xfl_compile::{
     DocumentRegistration, RegistrationRecord, SymbolRegistration, remap_registration_records,
 };
 

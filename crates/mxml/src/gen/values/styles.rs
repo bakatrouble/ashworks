@@ -12,9 +12,9 @@ use super::super::manifest::component_class;
 /// (outermost first), the qualified selector text, and the
 /// declaration blocks (media list, properties, effect styles).
 pub(crate) struct StyleRule {
-    pub(crate) chain: Vec<flex_css::r#gen::SelectorNodeIr>,
+    pub(crate) chain: Vec<ash_css::r#gen::SelectorNodeIr>,
     pub(crate) selector_text: String,
-    pub(crate) blocks: Vec<flex_css::r#gen::DeclBlockIr>,
+    pub(crate) blocks: Vec<ash_css::r#gen::DeclBlockIr>,
 }
 
 /// Collect `@namespace PREFIX "uri";` declarations from a style block.
@@ -55,7 +55,7 @@ pub(crate) fn parse_style_rules(
     embed_base: Option<&str>,
 ) -> (Vec<StyleRule>, Vec<FontEmbed>) {
     let font_embeds = collect_font_embeds(text, first_line, embed_base);
-    let mut sheet = flex_css::parse_stylesheet(text);
+    let mut sheet = ash_css::parse_stylesheet(text);
     // Document prefixes the sheet did not declare seed resolution
     // (gen-level fallback; the driver rejects undeclared prefixes
     // before generation, matching the reference pipeline).
@@ -65,7 +65,7 @@ pub(crate) fn parse_style_rules(
             .iter()
             .any(|decl| decl.prefix.as_deref() == Some(prefix.as_str()))
         {
-            sheet.namespaces.push(flex_css::model::NamespaceDecl {
+            sheet.namespaces.push(ash_css::model::NamespaceDecl {
                 prefix: Some(prefix.clone()),
                 uri: uri.clone(),
                 line: 0,
@@ -82,8 +82,8 @@ pub(crate) fn parse_style_rules(
             end_line: 0,
         })
     };
-    flex_css::r#gen::qualify_sheet(&mut sheet, &resolve);
-    let defs = flex_css::r#gen::build_style_defs(&sheet, true);
+    ash_css::r#gen::qualify_sheet(&mut sheet, &resolve);
+    let defs = ash_css::r#gen::build_style_defs(&sheet, true);
     let mut rules = Vec::new();
     for def in &defs {
         for decl in &def.declarations {

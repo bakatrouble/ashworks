@@ -4,7 +4,7 @@
 //! four-state button timelines with a sound
 //! layer when a DefineButtonSound exists.
 
-use flex_xfl::{
+use ash_xfl::{
     Frame as XflFrame, Layer, LayerType, RawAttrs, Timeline as XflTimeline, TimelineElement,
 };
 
@@ -32,7 +32,7 @@ fn record_elements(
     converter: &mut Converter<'_>,
     character_id: i32,
     matrix: &Matrix,
-    color: Option<flex_xfl::InstanceColor>,
+    color: Option<ash_xfl::InstanceColor>,
     blend_mode: i32,
     swf_filters: &[Option<crate::flash::types::filters::filter::Filter>],
 ) -> Vec<TimelineElement> {

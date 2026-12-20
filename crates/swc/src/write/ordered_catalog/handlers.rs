@@ -34,7 +34,7 @@ impl Parser {
             "def" => {
                 let id = required_attr(e, "def", "id")?;
                 let id = if self.is_version_1_0 {
-                    flex_ids::QName::parse_any(&id).colon().to_string()
+                    ash_ids::QName::parse_any(&id).colon().to_string()
                 } else {
                     id
                 };

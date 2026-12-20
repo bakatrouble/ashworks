@@ -1,6 +1,6 @@
 //! Regression tests for the strict config walker (`flex-config::strict`).
 
-use flex_config::strict::validate_text;
+use ash_config::strict::validate_text;
 
 #[test]
 fn unknown_variable_reports_name() {
@@ -296,7 +296,7 @@ fn source_path_locale_token_expands_before_path_check() {
 
 #[test]
 fn token_expanded_numeric_value_is_validated_after_substitution() {
-    use flex_config::{TokenContext, strict::validate_file};
+    use ash_config::{TokenContext, strict::validate_file};
 
     let ok = TokenContext::new("/sdk/frameworks", "flex")
         .with_custom_tokens(vec![("rate".to_string(), "30".to_string())]);
@@ -323,7 +323,7 @@ fn token_expanded_numeric_value_is_validated_after_substitution() {
 
 #[test]
 fn token_expanded_source_path_resolves_beside_config_file() {
-    use flex_config::{TokenContext, strict::validate_file};
+    use ash_config::{TokenContext, strict::validate_file};
 
     let root = std::env::temp_dir().join("flex-config-token-path-test");
     let cfg = root.join("cfg");

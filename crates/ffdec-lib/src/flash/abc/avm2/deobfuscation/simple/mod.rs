@@ -31,7 +31,7 @@ pub mod execute;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use abc_core::structured::{Abc, MethodBody};
+use ash_abc_core::structured::{Abc, MethodBody};
 
 use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::avm2_code::Avm2Code;

@@ -3,7 +3,7 @@
 use super::member::{FunctionDef, Iterator, Qualified, Selector};
 use super::ty::TypeRef;
 use crate::lexer::Span;
-use flex_ids::{NodeId, Symbol};
+use ash_ids::{NodeId, Symbol};
 
 /// An expression with its source span. Mirrors `Node.pos`: every Java node
 /// carries a position, and the semantic passes need them on expressions

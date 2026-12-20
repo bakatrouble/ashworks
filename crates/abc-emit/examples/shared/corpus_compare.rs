@@ -58,8 +58,8 @@ fn compare_unit(ours: &[u8], ref_bytes: &[u8]) -> (bool, String) {
         ref_bytes.len()
     );
     if let (Ok(o), Ok(r)) = (
-        abc_core::UnifiedAbc::decode(ours),
-        abc_core::UnifiedAbc::decode(ref_bytes),
+        ash_abc_core::UnifiedAbc::decode(ours),
+        ash_abc_core::UnifiedAbc::decode(ref_bytes),
     ) {
         use std::fmt::Write as _;
         let os = o.counts();
@@ -109,14 +109,14 @@ fn merged_frame(units: &[(String, Vec<u8>)]) -> Result<Vec<(String, Vec<u8>)>, S
     if inputs.is_empty() {
         return Err(String::from("no port units to merge"));
     }
-    let merged = abc_core::merge_abcs(&inputs, &abc_core::MergeOptions::default())
+    let merged = ash_abc_core::merge_abcs(&inputs, &ash_abc_core::MergeOptions::default())
         .map_err(|e| format!("merge: {e:?}"))?;
     Ok(vec![(String::from("frame1"), merged)])
 }
 
 /// Port-side units for one case: the per-unit emit, or the merged frame.
 fn port_units(
-    sources: &[(String, asc_parser::ast::Program)],
+    sources: &[(String, ash_asc_parser::ast::Program)],
     chains: &AncestorSource,
     main_stem: &str,
     texts: &[(String, String)],

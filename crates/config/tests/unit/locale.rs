@@ -5,7 +5,7 @@
 //! `ConfigurationBuffer.storeValue` survivor list (`:291-315`).
 //! Hermetic defaults pin `[en_US]` for the JVM-default layer.
 
-use flex_config::{CliOverrides, FlexConfig, LocaleOccurrence, TokenContext};
+use ash_config::{CliOverrides, FlexConfig, LocaleOccurrence, TokenContext};
 
 fn tokens() -> TokenContext {
     TokenContext::new("/sdk/frameworks", "flex")

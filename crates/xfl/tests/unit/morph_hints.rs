@@ -5,7 +5,7 @@
 //! real Animate files).
 
 use crate::xfl::{scratch, write_zip};
-use flex_xfl::XflPackage;
+use ash_xfl::XflPackage;
 
 const DOC: &str = r##"<?xml version="1.0" encoding="utf-8"?>
 <DOMDocument xmlns="http://ns.adobe.com/xfl/2008/">

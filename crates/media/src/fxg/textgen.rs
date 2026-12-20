@@ -2,7 +2,7 @@
 
 use super::text::{TextChild, TextTree, assign_stmt, call_stmt, ident, member, quoted, raw};
 use super::textattrs::{AttrAction, VarKind, classify_attr};
-use genco_as3::{
+use genco_lang_as3::{
     ArrayItem, CallItem, CommentItem, FunctionItem, IfItem, MetadataItem, NewItem, Parameter,
     SequenceItem, Tokens, VariableItem,
 };

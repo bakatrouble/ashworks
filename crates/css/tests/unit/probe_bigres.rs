@@ -7,7 +7,7 @@
 //! The probe's other half, `StyleParserErrorTranslator.getUserFriendlyErrror`,
 //! has no Rust equivalent.
 
-use flex_css::value::named_color;
+use ash_css::value::named_color;
 
 #[test]
 fn html_sixteen_and_extra_colors_match_descriptor_table() {

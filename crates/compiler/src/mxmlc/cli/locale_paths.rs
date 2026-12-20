@@ -12,7 +12,7 @@ use std::path::Path;
 /// Report the locale library-path error (with `StartMessage`, no help
 /// suffix) when one applies; `true` when the compile must stop.
 pub(crate) fn report_locale_error(
-    config: &flex_config::FlexConfig,
+    config: &ash_config::FlexConfig,
     config_texts: &[String],
     loaded: &[String],
     flexlib: &str,
@@ -32,7 +32,7 @@ pub(crate) fn report_locale_error(
 /// effective library-path carries no `{locale}` entries).
 #[must_use]
 pub(crate) fn locale_library_path_error(
-    config: &flex_config::FlexConfig,
+    config: &ash_config::FlexConfig,
     config_texts: &[String],
     loaded: &[String],
     flexlib: &str,
@@ -42,7 +42,7 @@ pub(crate) fn locale_library_path_error(
         if !entry.contains("{locale}") {
             continue;
         }
-        for expanded in flex_resolve::resolve::expand_path_element(entry, flexlib, locales) {
+        for expanded in ash_resolve::resolve::expand_path_element(entry, flexlib, locales) {
             let anchored = Path::new(flexlib).join(&expanded);
             if Path::new(&expanded).exists() || anchored.exists() {
                 continue;
@@ -62,10 +62,10 @@ pub(crate) fn locale_library_path_error(
 /// the compile must stop (the report already printed the block).
 pub(crate) fn report_commit_path_errors(
     parsed: &super::config_args::mxmlc_args::MxmlcArgs,
-    config: &flex_config::FlexConfig,
+    config: &ash_config::FlexConfig,
     config_texts: &[String],
     loaded: &[String],
-    tokens: &flex_config::TokenContext,
+    tokens: &ash_config::TokenContext,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> bool {
@@ -106,7 +106,7 @@ pub(crate) fn report_commit_path_errors(
 /// work, not AIR work). `{locale}` entries keep the existing
 /// [`locale_library_path_error`] pass below.
 pub(crate) fn report_config_path_error(
-    config: &flex_config::FlexConfig,
+    config: &ash_config::FlexConfig,
     config_texts: &[String],
     loaded: &[String],
     flexlib: &str,
@@ -128,7 +128,7 @@ pub(crate) fn report_config_path_error(
 /// defaults declare nothing).
 #[must_use]
 pub(crate) fn config_path_error(
-    _config: &flex_config::FlexConfig,
+    _config: &ash_config::FlexConfig,
     config_texts: &[String],
     loaded: &[String],
     flexlib: &str,

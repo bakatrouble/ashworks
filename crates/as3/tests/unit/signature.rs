@@ -2,9 +2,9 @@
 
 use crate::fixtures::signature as sig_fix;
 use crate::helpers::types_of;
-use flex_as3::ast::render;
-use flex_as3::passes::Extension;
-use flex_as3::signature::SignatureExtension;
+use ash_as3::ast::render;
+use ash_as3::passes::Extension;
+use ash_as3::signature::SignatureExtension;
 
 #[test]
 fn fixture_signature_compact_and_checksum() {
@@ -30,7 +30,7 @@ fn fixture_signature_compact_and_checksum() {
     assert!(!sig.text.contains("_secret"), "{}", sig.text);
     assert_eq!(
         sig.checksum,
-        flex_as3::signature::adler32(sig.text.as_bytes())
+        ash_as3::signature::adler32(sig.text.as_bytes())
     );
     println!("--- before ---\n{before}--- sig ---\n{}", sig.text);
 }
@@ -39,7 +39,7 @@ fn fixture_signature_compact_and_checksum() {
 fn fixture_signature_readable_and_file_name() {
     let mut p = sig_fix::card();
     let types = types_of(&p);
-    let mut ext = SignatureExtension::new(flex_as3::signature::SignatureConfig {
+    let mut ext = SignatureExtension::new(ash_as3::signature::SignatureConfig {
         keep_signatures: true,
         signature_directory: "generated-signatures".into(),
     });
@@ -56,10 +56,10 @@ fn fixture_signature_readable_and_file_name() {
         sig.text
     );
     assert_eq!(
-        flex_as3::signature::sig_file_name("com.example", "Card"),
+        ash_as3::signature::sig_file_name("com.example", "Card"),
         "com_example_Card.sig"
     );
-    assert_eq!(flex_as3::signature::sig_file_name("", "Card"), "Card.sig");
+    assert_eq!(ash_as3::signature::sig_file_name("", "Card"), "Card.sig");
     // generate surfaces a recorded write failure as a warning.
     ext.note_write_failure("com_example_Card.sig");
     let diags = ext.generate(&mut p, &types);

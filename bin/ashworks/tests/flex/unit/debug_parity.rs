@@ -1,5 +1,5 @@
 //! `flex debug` parity: modern
-//! invocations against direct `flex_fdb::repl::Repl` runs
+//! invocations against direct `ash_fdb::repl::Repl` runs
 //! wired the way the legacy adapter wires them (banner,
 //! synthetic run lines, keyboard lines) on identical input
 //! scripts; stdout and exit codes must match. The legacy
@@ -21,7 +21,7 @@ fn run_modern(args: &[&str], lines: &[&str]) -> (u32, String, String) {
         .into_iter();
     let mut out = String::new();
     let mut err = String::new();
-    let code = flex_cli::flex::run_with_stdin(&owned, &mut input, &mut out, &mut err);
+    let code = ashworks::flex::run_with_stdin(&owned, &mut input, &mut out, &mut err);
     (exit_n(code), out, err)
 }
 
@@ -30,10 +30,10 @@ fn run_modern(args: &[&str], lines: &[&str]) -> (u32, String, String) {
 fn run_legacy(run_lines: &[&str], lines: &[&str]) -> (u32, String, String) {
     use std::io::BufRead as _;
     let mut out = String::new();
-    out.push_str(flex_fdb::help::BANNER);
+    out.push_str(ash_fdb::help::BANNER);
     let cwd = std::env::current_dir().unwrap_or_default();
-    let state = flex_fdb::state::CliState::new(cwd.to_string_lossy().into_owned());
-    let mut session = flex_fdb::repl::Repl::new(state, &mut out);
+    let state = ash_fdb::state::CliState::new(cwd.to_string_lossy().into_owned());
+    let mut session = ash_fdb::repl::Repl::new(state, &mut out);
     let read_lines = |path: &std::path::Path| -> Option<Vec<String>> {
         let file = std::fs::File::open(path).ok()?;
         Some(
@@ -72,7 +72,7 @@ fn debug_eof_banner_and_prompt_matches_legacy() {
     assert_eq!(code_m, code_l);
     assert_eq!(out_m, out_l);
     assert_eq!(err_m, err_l);
-    assert!(out_m.starts_with(flex_fdb::help::BANNER));
+    assert!(out_m.starts_with(ash_fdb::help::BANNER));
     assert!(out_m.contains("(fdb) "));
 }
 
@@ -123,8 +123,8 @@ fn debug_help_and_translate() {
     ] {
         assert!(out.contains(flag), "help missing {flag}: {out}");
     }
-    assert!(flex_cli::flex::translate(&["debug".to_string()]).is_err());
-    assert!(flex_cli::flex::translate(&["debug".to_string(), "--ws".to_string()]).is_err());
+    assert!(ashworks::flex::translate(&["debug".to_string()]).is_err());
+    assert!(ashworks::flex::translate(&["debug".to_string(), "--ws".to_string()]).is_err());
     // Unknown options are clap errors on the modern surface
     // (the legacy adapter warns and continues; see tool_debug
     // docs for the listed divergence).

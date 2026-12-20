@@ -4,7 +4,7 @@
 //! `getMultinameRequiredStackSize` over the constant pool
 //! or directly over the ABC pool.
 
-use abc_core::structured::Abc;
+use ash_abc_core::structured::Abc;
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 
@@ -29,7 +29,7 @@ pub fn multiname_required_stack_size(constants: &Avm2ConstantPool, multiname_ind
 /// kind arms as `multiname_needs_name`/`multiname_needs_ns`).
 #[must_use]
 pub fn multiname_required_stack_size_abc(abc: &Abc, multiname_index: i32) -> i32 {
-    use abc_core::constant_pool::Multiname;
+    use ash_abc_core::constant_pool::Multiname;
     let mut res = 0;
     let count = i32::try_from(abc.pool.multinames.len()).unwrap_or(i32::MAX);
     if multiname_index > 0

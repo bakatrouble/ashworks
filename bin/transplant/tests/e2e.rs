@@ -12,9 +12,9 @@
 
 #![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
 
-use abc_transplant::doabc::{parse_abc, split_doabc2};
-use flex_swf::raw::RawSwf;
-use flex_swf::raw::TAG_DO_ABC2;
+use ash_swf::raw::RawSwf;
+use ash_swf::raw::TAG_DO_ABC2;
+use ash_transplant_lib::doabc::{parse_abc, split_doabc2};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -114,7 +114,7 @@ fn assert_untouched_tags(app_bytes: &[u8], patched_bytes: &[u8]) -> usize {
 }
 
 fn assert_inspect_diff(app_bytes: &[u8], patched_bytes: &[u8], modified: usize) {
-    let report = swf_inspect::diff_bytes(app_bytes, patched_bytes).expect("swf-inspect diff");
+    let report = ash_inspect::diff_bytes(app_bytes, patched_bytes).expect("swf-inspect diff");
     assert!(
         report.header_divergence.is_none(),
         "header divergence: {:?}",
@@ -140,7 +140,7 @@ fn assert_inspect_diff(app_bytes: &[u8], patched_bytes: &[u8], modified: usize) 
         "modified ABC unit still compares equal"
     );
     // The merged ABC also re-walks cleanly through swf-inspect's summary.
-    let parsed = swf_inspect::parse_bytes(patched_bytes).expect("swf-inspect parse patched");
+    let parsed = ash_inspect::parse_bytes(patched_bytes).expect("swf-inspect parse patched");
     for (_, unit) in parsed.abc_units() {
         assert!(
             unit.summary.error.is_none(),
@@ -206,8 +206,9 @@ fn transplant_compiled_app_roundtrip() {
     let patched_swf = RawSwf::parse(&patched_bytes).expect("re-parse patched");
     let app_abc = frame1_abc(&app_swf, modified);
     let merged_abc = frame1_abc(&patched_swf, modified);
-    abc_transplant::verify::verify_abc(&merged_abc, &app_abc).expect("verifier-lite on merged ABC");
-    let dump = swf_inspect::render_symbolic_abc(&merged_abc);
+    ash_transplant_lib::verify::verify_abc(&merged_abc, &app_abc)
+        .expect("verifier-lite on merged ABC");
+    let dump = ash_inspect::render_symbolic_abc(&merged_abc);
     assert!(
         dump.contains("hello v2 gloriously longer"),
         "merged ABC does not contain the fresh class body"

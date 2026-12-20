@@ -17,14 +17,14 @@
 //!   prebuilt) are still nested closures: no `this` prologue push.
 
 use super::emitter_helpers::ruffle_abc;
-use abc_core::UnifiedAbc;
-use abc_emit::Emitter;
+use ash_abc_core::UnifiedAbc;
+use ash_abc_emit::Emitter;
 use swf::avm2::types::Op as Instruction;
 
 type RuffleAbc = swf::avm2::types::AbcFile;
 
 fn emit(src: &str) -> RuffleAbc {
-    let prog = asc_parser::parser::parse(src).expect("fixture must parse");
+    let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
     let mut em = Emitter::new();
     em.set_debug(true);
     em.emit_program(&prog).expect("fixture must emit");

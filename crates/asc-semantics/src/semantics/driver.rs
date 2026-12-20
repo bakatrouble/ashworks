@@ -6,9 +6,9 @@ use super::deps::DefinitionCatalog;
 use super::symbols::{Diagnostic, Resolution, ScopeId, ScopeKind, Severity};
 use super::util::position_trailer;
 use crate::typed::ClassCatalog;
-use asc_parser::ast::Program;
-use asc_parser::diag::AscCode;
-use asc_parser::lexer::Span;
+use ash_asc_parser::ast::Program;
+use ash_asc_parser::diag::AscCode;
+use ash_asc_parser::lexer::Span;
 use std::collections::{HashMap, HashSet};
 
 impl Resolver {
@@ -21,11 +21,11 @@ impl Resolver {
         self.namespace_uris_by_file.push(HashMap::new());
         self.member_bases.push(Vec::new());
         let mut owned = program.clone();
-        asc_parser::number_nodes(&mut owned);
+        ash_asc_parser::number_nodes(&mut owned);
         let file_scope = self.push_scope(ScopeKind::File, ScopeId(0), None, file);
         {
             let mut visitor = CollectVisitor::new(self, file, file_scope);
-            asc_parser::visit::Visit::visit_program(&mut visitor, &owned);
+            ash_asc_parser::visit::Visit::visit_program(&mut visitor, &owned);
         }
         self.programs.push(owned);
     }
@@ -36,7 +36,7 @@ impl Resolver {
     /// (`ConstantEvaluator.java:1782-1787`).
     pub fn set_config_defines(&mut self, defines: &[(String, String)]) {
         self.config_cast_types =
-            asc_parser::parser::define_parse::eval_define_values(defines).const_types;
+            ash_asc_parser::parser::define_parse::eval_define_values(defines).const_types;
     }
 
     /// Resolve every recorded use and import. Consumes the resolver.

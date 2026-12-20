@@ -5,7 +5,7 @@
 //! fragments are caller-provided source, not validated or escaped identifiers.
 //!
 //! ```
-//! use genco_as3::{ClassItem, FunctionItem, PackageItem, ReturnItem};
+//! use genco_lang_as3::{ClassItem, FunctionItem, PackageItem, ReturnItem};
 //! use genco::quote;
 //!
 //! let body = ReturnItem::tokens(Some(&quote!(42)));

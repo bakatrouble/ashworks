@@ -1,15 +1,15 @@
 //! Cache hashing: the unit fingerprints (signature,
 //! pre-`generate` state, symbols) the persistent cache keys are
 //! built from; see `cache_store`. The stable FNV-1a hasher itself
-//! lives in `flex_resolve::cache_hash` (split).
+//! lives in `ash_resolve::cache_hash` (split).
 
-use flex_mxml::r#gen::{ComponentInfo, PropertyInfo};
+use ash_mxml::r#gen::{ComponentInfo, PropertyInfo};
 
 use crate::{CompilationUnit, SymbolTable};
 
-pub(crate) use flex_resolve::cache_hash::Hash64;
+pub(crate) use ash_resolve::cache_hash::Hash64;
 
-fn hash_qnames(hash: &mut Hash64, names: impl Iterator<Item = flex_ids::QName>) {
+fn hash_qnames(hash: &mut Hash64, names: impl Iterator<Item = ash_ids::QName>) {
     let texts: Vec<String> = names.map(|q| q.to_string()).collect();
     hash.texts(texts.iter().map(String::as_str));
 }
@@ -35,7 +35,7 @@ fn census_hash(hash: &mut Hash64, unit: &CompilationUnit) {
 pub(crate) fn signature_hash(unit: &CompilationUnit) -> u64 {
     let mut hash = Hash64::new("flex-unit-signature-v1");
     hash_qnames(&mut hash, unit.defs.definitions());
-    let defined: Vec<flex_ids::QName> = unit.defs.defined_classes().collect();
+    let defined: Vec<ash_ids::QName> = unit.defs.defined_classes().collect();
     hash.count(u64::try_from(defined.len()).unwrap_or(u64::MAX));
     for def in &defined {
         hash.text(def.package.as_str());
@@ -197,7 +197,7 @@ fn component_info_hash(hash: &mut Hash64, info: &ComponentInfo) {
 }
 
 fn components_hash(hash: &mut Hash64, unit: &CompilationUnit) {
-    let mut rows: Vec<(&flex_ids::QName, &ComponentInfo)> = unit
+    let mut rows: Vec<(&ash_ids::QName, &ComponentInfo)> = unit
         .mxml_components
         .iter()
         .map(|(qname, info)| (qname, info))

@@ -9,7 +9,7 @@
 //!
 //! ```
 //! use genco::quote;
-//! use genco_as2::{AssignmentItem, ExpressionStatementItem, FormatOptions, PrototypeClassItem, PrototypeMethod, ReturnItem};
+//! use genco_lang_as2::{AssignmentItem, ExpressionStatementItem, FormatOptions, PrototypeClassItem, PrototypeMethod, ReturnItem};
 //!
 //! let ctor_expr = AssignmentItem::tokens(
 //!     &quote!(this.x),

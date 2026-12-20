@@ -6,8 +6,8 @@
 
 use std::collections::HashMap;
 
-use flex_mxml::dom::{Attribute, Tag};
-use flex_mxml::r#gen::ValidationError;
+use ash_mxml::dom::{Attribute, Tag};
+use ash_mxml::r#gen::ValidationError;
 
 /// State/Reparent facts gathered during the walk (validated after, so
 /// `<s:states>` order does not matter).
@@ -55,7 +55,7 @@ pub(crate) fn repeater_context(
     declared: &[String],
     level: usize,
     line: u32,
-    info: Option<&(String, flex_mxml::r#gen::ComponentInfo)>,
+    info: Option<&(String, ash_mxml::r#gen::ComponentInfo)>,
     out: &mut Vec<ValidationError>,
 ) -> usize {
     if level > 0 && has_declared_state_filter(attributes, declared) {
@@ -66,7 +66,7 @@ pub(crate) fn repeater_context(
     }
     match info {
         Some((class, info))
-            if flex_mxml::r#gen::is_assignable_to(class, Some(info), "mx.core.Repeater") =>
+            if ash_mxml::r#gen::is_assignable_to(class, Some(info), "mx.core.Repeater") =>
         {
             level + 1
         }
@@ -102,7 +102,7 @@ pub(crate) fn attr_value<'a>(attributes: &'a [Attribute], name: &str) -> Option<
 /// elements (and a lone empty element for empty text) survive,
 /// exactly as the Java loop emits them.
 pub(crate) fn parse_string_list(value: Option<&str>) -> Vec<String> {
-    flex_mxml::r#gen::parse_string_list(value)
+    ash_mxml::r#gen::parse_string_list(value)
 }
 
 pub(crate) fn gather_filters(attributes: &[Attribute], line: u32, gathered: &mut Gathered) {
@@ -266,14 +266,14 @@ pub(crate) fn check_reparents(gathered: &Gathered, out: &mut Vec<ValidationError
 /// itself).
 pub(crate) fn check_repeater_halo_parent(
     line: u32,
-    parent: Option<&(String, flex_mxml::r#gen::ComponentInfo)>,
-    info_pair: Option<&(String, flex_mxml::r#gen::ComponentInfo)>,
+    parent: Option<&(String, ash_mxml::r#gen::ComponentInfo)>,
+    info_pair: Option<&(String, ash_mxml::r#gen::ComponentInfo)>,
     out: &mut Vec<ValidationError>,
 ) {
     if let (Some((pclass, pinfo)), Some((class, info))) = (parent, info_pair)
-        && flex_mxml::r#gen::is_assignable_to(class, Some(info), "mx.core.Repeater")
-        && !flex_mxml::r#gen::is_assignable_to(pclass, Some(pinfo), "mx.core.IContainer")
-        && !flex_mxml::r#gen::is_assignable_to(pclass, Some(pinfo), "mx.core.Repeater")
+        && ash_mxml::r#gen::is_assignable_to(class, Some(info), "mx.core.Repeater")
+        && !ash_mxml::r#gen::is_assignable_to(pclass, Some(pinfo), "mx.core.IContainer")
+        && !ash_mxml::r#gen::is_assignable_to(pclass, Some(pinfo), "mx.core.Repeater")
     {
         out.push(ValidationError {
             line,

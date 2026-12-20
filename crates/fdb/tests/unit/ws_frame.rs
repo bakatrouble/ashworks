@@ -1,4 +1,4 @@
-use flex_fdb::ws_frame::{
+use ash_fdb::ws_frame::{
     DecodedFrame, MessageAssembler, WsMessage, accept_key, base64_encode, decode_client_frame,
     encode_client_frame, encode_server_frame,
 };

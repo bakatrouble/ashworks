@@ -1,4 +1,4 @@
-//! Text lowering tests (`flex_xfl_compile::xfl_sprite` text path):
+//! Text lowering tests (`ash_xfl_compile::xfl_sprite` text path):
 //! generic- and named-device-face dynamic text -> empty
 //! `DefineFont3` + `DefineEditText`; static text ->
 //! `DefineText2` (see `xfl_static_text`); multi-run rich
@@ -12,23 +12,23 @@ pub(super) fn text_element(
     face: &str,
     width: f64,
     height: f64,
-) -> flex_xfl::TimelineElement {
-    let mut element = shape_element(flex_xfl::ShapeInterior::default());
-    element.kind = flex_xfl::ElementKind::Text;
+) -> ash_xfl::TimelineElement {
+    let mut element = shape_element(ash_xfl::ShapeInterior::default());
+    element.kind = ash_xfl::ElementKind::Text;
     element.shape = None;
     element.name = Some("txt".to_string());
-    element.matrix = Some(flex_xfl::Matrix2d::default());
+    element.matrix = Some(ash_xfl::Matrix2d::default());
     element.raw_attrs = [
         ("isSelectable".to_string(), "false".to_string()),
         ("lineType".to_string(), "multiline".to_string()),
     ]
     .into();
-    element.text = Some(flex_xfl::TextData {
+    element.text = Some(ash_xfl::TextData {
         dynamic,
         input: false,
         width,
         height,
-        runs: vec![flex_xfl::TextRun {
+        runs: vec![ash_xfl::TextRun {
             characters: characters.to_string(),
             face: Some(face.to_string()),
             size: None,
@@ -48,19 +48,19 @@ pub(super) fn text_element(
 
 pub(super) fn symbol_with_text(
     name: &str,
-    element: flex_xfl::TimelineElement,
-) -> flex_xfl::SymbolItem {
+    element: ash_xfl::TimelineElement,
+) -> ash_xfl::SymbolItem {
     symbol_with(
         name,
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(vec![element], 0, None)],
         )]),
     )
 }
 
-pub(super) fn edit_text<'a>(lowerer: &flex_xfl_compile::Lowerer<'a>) -> swf::EditText<'a> {
+pub(super) fn edit_text<'a>(lowerer: &ash_xfl_compile::Lowerer<'a>) -> swf::EditText<'a> {
     lowerer
         .defs()
         .iter()
@@ -71,7 +71,7 @@ pub(super) fn edit_text<'a>(lowerer: &flex_xfl_compile::Lowerer<'a>) -> swf::Edi
         .expect("edit text tag")
 }
 
-fn assert_empty_generic_font(lowerer: &flex_xfl_compile::Lowerer<'_>) {
+fn assert_empty_generic_font(lowerer: &ash_xfl_compile::Lowerer<'_>) {
     let font = lowerer
         .defs()
         .iter()
@@ -139,7 +139,7 @@ fn dynamic_generic_empty_run_lowers_empty_font_and_edittext() {
     // 40 twips per side, height from bitmapSize, leading 40.
     let symbol = symbol_with_text("Stats", text_element(true, "", "_sans", 45.8, 15.9));
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert_eq!(lowerer.symbol_sprite(&symbols[0]), Some(3));
     assert_empty_generic_font(&lowerer);
     let edit = edit_text(&lowerer);
@@ -153,7 +153,7 @@ fn generic_font_dedups_by_face() {
     let b = symbol_with_text("B", text_element(true, "", "_sans", 10.0, 10.0));
     let c = symbol_with_text("C", text_element(true, "", "_serif", 10.0, 10.0));
     let symbols = vec![a, b, c];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     for symbol in &symbols {
         assert!(lowerer.symbol_sprite(symbol).is_some());
     }
@@ -182,7 +182,7 @@ fn dynamic_nonempty_run_emits_paragraph_html_and_size_height() {
     run.line_spacing = Some(-18.0);
     let symbol = symbol_with_text("BtnText", element);
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let edit = edit_text(&lowerer);
     // size wins over bitmapSize for the tag height.
@@ -208,9 +208,9 @@ fn dynamic_nonempty_run_emits_paragraph_html_and_size_height() {
 #[test]
 fn button_with_generic_text_lowers_records() {
     let mut button = symbol_with_text("TxtBtn", text_element(true, "", "_sans", 103.0, 15.6));
-    button.symbol_type = flex_xfl::SymbolType::Button;
+    button.symbol_type = ash_xfl::SymbolType::Button;
     let symbols = vec![button];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let edit = edit_text(&lowerer);
     let records = lowerer
@@ -239,13 +239,13 @@ fn blended_text_places_po3_with_filters() {
     // Text placements share the sprite PlaceObject route, so an
     // authored blendMode emits PO3 alongside drop-shadow filters.
     let mut blended = text_element(true, "", "_sans", 10.0, 10.0);
-    blended.filters = vec![flex_xfl::FilterEntry {
-        kind: flex_xfl::FilterKind::DropShadow(flex_xfl::DropShadowData {
+    blended.filters = vec![ash_xfl::FilterEntry {
+        kind: ash_xfl::FilterKind::DropShadow(ash_xfl::DropShadowData {
             blur_x: Some(3.0),
             blur_y: Some(3.0),
             strength: Some(1.15),
             quality: Some(3.0),
-            ..flex_xfl::DropShadowData::default()
+            ..ash_xfl::DropShadowData::default()
         }),
         raw_attrs: std::collections::BTreeMap::new(),
     }];
@@ -254,7 +254,7 @@ fn blended_text_places_po3_with_filters() {
         .insert("blendMode".to_string(), "overlay".to_string());
     let symbol = symbol_with_text("Blended", blended);
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     let sprite_id = lowerer.symbol_sprite(&symbols[0]).expect("sprite");
     let sprite = lowerer
         .defs()
@@ -286,7 +286,7 @@ fn cached_text_places_po3_cache_flag() {
         .insert("cacheAsBitmap".to_string(), "true".to_string());
     let symbol = symbol_with_text("CachedText", cached);
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     let sprite_id = lowerer.symbol_sprite(&symbols[0]).expect("sprite");
     let sprite = lowerer
         .defs()
@@ -309,10 +309,10 @@ fn cached_text_places_po3_cache_flag() {
     assert_eq!(places[0].is_bitmap_cached, Some(true));
 }
 
-fn dyn_html(element: flex_xfl::TimelineElement, name: &str) -> Option<String> {
+fn dyn_html(element: ash_xfl::TimelineElement, name: &str) -> Option<String> {
     let symbol = symbol_with_text(name, element);
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     lowerer.symbol_sprite(&symbols[0])?;
     let edit = edit_text(&lowerer);
     Some(String::from_utf8_lossy(edit.initial_text().unwrap().as_bytes()).into_owned())
@@ -339,8 +339,8 @@ fn dynamic_unknown_alignment_and_malformed_indent_gate() {
     // Alignment outside the XSD enum {left,right,center,
     // justify} and malformed indent gate before emission.
     for mutate in [
-        |run: &mut flex_xfl::TextRun| run.alignment = Some("start".to_string()),
-        |run: &mut flex_xfl::TextRun| {
+        |run: &mut ash_xfl::TextRun| run.alignment = Some("start".to_string()),
+        |run: &mut ash_xfl::TextRun| {
             run.raw_attrs
                 .insert("indent".to_string(), "bogus".to_string());
         },
@@ -349,7 +349,7 @@ fn dynamic_unknown_alignment_and_malformed_indent_gate() {
         mutate(&mut element.text.as_mut().unwrap().runs[0]);
         let symbol = symbol_with_text("DynGate", element);
         let symbols = vec![symbol];
-        let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+        let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
         assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
         assert!(lowerer.defs().is_empty(), "gate fires before emission");
     }
@@ -393,7 +393,7 @@ fn multi_run_unknown_alignment_gates() {
     text.runs.push(second);
     let symbol = symbol_with_text("DynMultiGate", element);
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
     assert!(lowerer.defs().is_empty(), "gate fires before emission");
 }

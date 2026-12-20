@@ -2,7 +2,7 @@
 //! writable `String`, `click` carries `flash.events.MouseEvent`
 //! (`TypeTable.EventListHelper`).
 
-use flex_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};
+use ash_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};
 
 /// Synthetic type table: `text` is a writable `String`, `click` a
 /// `MouseEvent` (`TypeTable.EventListHelper`).

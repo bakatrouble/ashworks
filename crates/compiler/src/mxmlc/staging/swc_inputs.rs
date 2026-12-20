@@ -16,8 +16,8 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use flex_config::FlexConfig;
-use flex_resolve::SwcLibpath;
+use ash_config::FlexConfig;
+use ash_resolve::SwcLibpath;
 
 pub use super::config_entries::config_external_entries;
 pub(crate) use super::config_entries::{
@@ -212,14 +212,14 @@ fn load_single(libpath: &mut Option<SwcLibpath>, path: &Path) -> Result<(), Stri
     }
 }
 
-/// Render a [`flex_swc::CacheError`] as the reference `SwcNotLoaded` cause:
+/// Render a [`ash_swc::CacheError`] as the reference `SwcNotLoaded` cause:
 /// catalog faults pass through, missing exploded catalogs read as
 /// `CatalogNotFound`, everything else is already reference-shaped.
-fn render_cache_fault(fault: &flex_swc::CacheError, path: &Path) -> String {
+fn render_cache_fault(fault: &ash_swc::CacheError, path: &Path) -> String {
     match fault {
-        flex_swc::CacheError::Archive(_) => fault.to_string(),
-        flex_swc::CacheError::NotFound(missing) => {
-            if missing.ends_with(flex_swc::CATALOG_XML) || path.is_dir() {
+        ash_swc::CacheError::Archive(_) => fault.to_string(),
+        ash_swc::CacheError::NotFound(missing) => {
+            if missing.ends_with(ash_swc::CATALOG_XML) || path.is_dir() {
                 "could not find catalog.xml within the SWC.".to_string()
             } else {
                 fault.to_string()
@@ -234,10 +234,10 @@ fn render_cache_fault(fault: &flex_swc::CacheError, path: &Path) -> String {
 fn check_lib_version(libpath: Option<&SwcLibpath>, path: &Path, display: &str) -> Option<String> {
     let cached = libpath?.cache_location(&path.to_string_lossy())?;
     let swc_version = cached.catalog.versions.lib_version.clone()?;
-    if flex_swc::is_newer_lib_version(Some(swc_version.as_str())) {
+    if ash_swc::is_newer_lib_version(Some(swc_version.as_str())) {
         Some(format!(
             "Warning: {display} version {swc_version} is incompatible with compiler version {}.",
-            flex_swc::COMPILER_LIB_VERSION
+            ash_swc::COMPILER_LIB_VERSION
         ))
     } else {
         None
@@ -303,12 +303,12 @@ pub(crate) fn check_partial_externs(
     }
     let extern_set: Vec<String> = externs
         .iter()
-        .map(|e| flex_ids::QName::parse_any(e).colon().to_string())
+        .map(|e| ash_ids::QName::parse_any(e).colon().to_string())
         .collect();
     let is_extern = |def: &str| {
         extern_set
             .iter()
-            .any(|e| e == def || e == &flex_ids::QName::parse_any(def).colon().to_string())
+            .any(|e| e == def || e == &ash_ids::QName::parse_any(def).colon().to_string())
     };
     let Some(libpath) = libpath else {
         return Ok(());

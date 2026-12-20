@@ -12,7 +12,7 @@
 use super::expr::{Expr, ExprKind};
 use super::member::SelectorKind;
 use crate::lexer::Span;
-use flex_ids::Symbol;
+use ash_ids::Symbol;
 
 /// One metadata argument: `key=value` (`Some(key)`) or a bare
 /// keyless value (`None`, pool key index 0 in ABC).

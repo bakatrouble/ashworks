@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Opcode constants (data port of FFDec
 //! `AVM2Instructions`); values cross-checked against the
-//! in-tree `abc_core::op` constants.
+//! in-tree `ash_abc_core::op` constants.
 
 #![expect(non_upper_case_globals, reason = "Java const names preserved")]
 

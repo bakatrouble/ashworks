@@ -1,21 +1,21 @@
-//! `flex_as3::rewrite` mini-to-real tree mirroring (public API only).
+//! `ash_as3::rewrite` mini-to-real tree mirroring (public API only).
 
-use asc_parser::ast as A;
-use flex_as3::ast::{Member, Program};
-use flex_as3::lowering::{build_class_infos, lower_typed};
-use flex_as3::rewrite::apply;
+use ash_as3::ast::{Member, Program};
+use ash_as3::lowering::{build_class_infos, lower_typed};
+use ash_as3::rewrite::apply;
+use ash_asc_parser::ast as A;
 
 fn pipe(source: &str) -> (A::Program, Program) {
-    let mut asc = asc_parser::parser::parse(source).expect("fixture parses");
+    let mut asc = ash_asc_parser::parser::parse(source).expect("fixture parses");
     let mut mini = lower_typed(&asc, source);
     let types = build_class_infos(&mini);
-    let (state, diags) = flex_as3::run_all_phases(&mut mini, &types);
+    let (state, diags) = ash_as3::run_all_phases(&mut mini, &types);
     let errors: Vec<_> = diags
         .iter()
-        .filter(|d| d.level == flex_as3::passes::Level::Error)
+        .filter(|d| d.level == ash_as3::passes::Level::Error)
         .collect();
     assert!(errors.is_empty(), "{errors:?}");
-    let plans = flex_as3::plans_of(&state);
+    let plans = ash_as3::plans_of(&state);
     apply(&mut asc, &mini, &plans).expect("rewrite applies");
     (asc, mini)
 }
@@ -195,14 +195,14 @@ fn databinding_merges_setup_class() {
     // Bindings reach the mini program through fixtures here (the
     // driver fills them from real binding sites); exercise the
     // merge arm directly.
-    let mut asc = asc_parser::parser::parse("package { public class Doc { } }").unwrap();
+    let mut asc = ash_asc_parser::parser::parse("package { public class Doc { } }").unwrap();
     let mut mini = lower_typed(&asc, "package { public class Doc { } }");
-    mini.classes[0].bindings.push(flex_as3::ast::BindingExpr {
+    mini.classes[0].bindings.push(ash_as3::ast::BindingExpr {
         id: 0,
         source: "user.name".into(),
     });
     let types = build_class_infos(&mini);
-    let (state, _diags) = flex_as3::run_all_phases(&mut mini, &types);
+    let (state, _diags) = ash_as3::run_all_phases(&mut mini, &types);
     assert!(
         mini.classes
             .iter()
@@ -222,7 +222,7 @@ fn databinding_merges_setup_class() {
         })
         .expect("setup decl");
     assert!(decl.contains("watcher0"), "{decl}");
-    let plans = flex_as3::plans_of(&state);
+    let plans = ash_as3::plans_of(&state);
     apply(&mut asc, &mini, &plans).expect("rewrite applies");
     let names = member_names(class_named(&asc, "Doc_watcherSetupUtil"));
     assert!(names.iter().any(|m| m == "fn setup{body}"), "{names:?}");

@@ -2,8 +2,8 @@
 //! Everything here renders from real AST fields; defaults and
 //! initializers are sliced from the declaring file's text.
 
-use asc_parser::ast::{ClassDef, FunctionDef, FunctionSig, InterfaceDef, Param, TypeRef};
-use asc_semantics::semantics::{BindingKind, SymbolHit};
+use ash_asc_parser::ast::{ClassDef, FunctionDef, FunctionSig, InterfaceDef, Param, TypeRef};
+use ash_asc_semantics::semantics::{BindingKind, SymbolHit};
 
 /// Fallback signature from the hit alone (kind/name/declared type),
 /// used when the declaring AST node is not found.
@@ -25,7 +25,7 @@ pub(super) fn fallback(hit: &SymbolHit) -> String {
     }
 }
 
-pub(super) fn attrs_prefix(attrs: &asc_parser::ast::Attrs) -> String {
+pub(super) fn attrs_prefix(attrs: &ash_asc_parser::ast::Attrs) -> String {
     if attrs.is_empty() {
         String::new()
     } else {
@@ -33,7 +33,7 @@ pub(super) fn attrs_prefix(attrs: &asc_parser::ast::Attrs) -> String {
     }
 }
 
-pub(super) fn source_slice(text: &str, span: asc_parser::lexer::Span) -> Option<String> {
+pub(super) fn source_slice(text: &str, span: ash_asc_parser::lexer::Span) -> Option<String> {
     let sliced = text.get(span.offset..span.end())?.trim();
     (!sliced.is_empty()).then(|| sliced.to_string())
 }

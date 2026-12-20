@@ -4,7 +4,7 @@
 //! `flex-config`; the launcher `+flexlib=` token normalizes to
 //! the same flag in both drivers).
 
-use flex_config_derive::FlexConfig;
+use ash_config_derive::FlexConfig;
 
 /// Flexlib/configname tokens shared by both CLIs.
 #[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]

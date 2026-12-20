@@ -1,7 +1,7 @@
 //! Link-report local script names are the recorded source names
 //! verbatim: a relative target compiled from its own directory
 //! keeps its relative name in `<script name=…>` (no cwd
-//! absolutization), through the public [`flex_compiler::mxmlc::cli::run`].
+//! absolutization), through the public [`ash_compiler::mxmlc::cli::run`].
 
 use std::path::PathBuf;
 

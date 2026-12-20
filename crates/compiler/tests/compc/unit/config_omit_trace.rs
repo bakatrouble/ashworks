@@ -3,7 +3,7 @@
 //! alias both parse (the reference `compc -help compiler` lists the
 //! pair; bare is true, `=false` reads false).
 
-use flex_compiler::compc::args::CompcArgs;
+use ash_compiler::compc::args::CompcArgs;
 
 fn argv(raw: &[&str]) -> Vec<String> {
     raw.iter().map(std::string::ToString::to_string).collect()

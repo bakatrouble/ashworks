@@ -1,12 +1,12 @@
 //! Generated-loader import gating (public API only): FlexVersion
 //! presence and unqualified-selectors StyleManager imports.
 
-use flex_prelink::codegen::{
+use ash_prelink::codegen::{
     LoaderData, LoaderKind, LoaderRsl, PreLinkConfig, emit_loader, rsl_application_domain,
 };
 
 fn parses(code: &str) -> bool {
-    asc_parser::parser::parse(code).is_ok()
+    ash_asc_parser::parser::parse(code).is_ok()
 }
 
 #[test]
@@ -34,7 +34,7 @@ fn loader_flex_version_import_gated_on_compat_version() {
         cd_rsls: Vec::new(),
         placeholder_rsls: Vec::new(),
         rsls: Vec::new(),
-        defaults: flex_prelink::codegen::LoaderDefaults::default(),
+        defaults: ash_prelink::codegen::LoaderDefaults::default(),
     };
     let without = emit_loader(&data);
     assert!(
@@ -73,7 +73,7 @@ fn loader_unqualified_selectors_import_style_manager() {
         cd_rsls: Vec::new(),
         placeholder_rsls: Vec::new(),
         rsls: Vec::new(),
-        defaults: flex_prelink::codegen::LoaderDefaults::default(),
+        defaults: ash_prelink::codegen::LoaderDefaults::default(),
     };
     let loader = emit_loader(&data);
     assert!(
@@ -98,7 +98,7 @@ fn sprite_factory_shape_matches_library_ref() {
         kind: LoaderKind::SpriteFactory,
         main_class: "Main".into(),
         locales: vec!["en_US".into()],
-        fonts: vec![flex_mxml::r#gen::FontFaceInfo {
+        fonts: vec![ash_mxml::r#gen::FontFaceInfo {
             family: "MfFace".into(),
             bold: false,
             italic: false,
@@ -116,7 +116,7 @@ fn sprite_factory_shape_matches_library_ref() {
         cd_rsls: Vec::new(),
         placeholder_rsls: Vec::new(),
         rsls: Vec::new(),
-        defaults: flex_prelink::codegen::LoaderDefaults::default(),
+        defaults: ash_prelink::codegen::LoaderDefaults::default(),
     };
     let code = emit_loader(&data);
     assert!(parses(&code), "{code}");
@@ -160,7 +160,7 @@ fn loader_event_import_library_with_fonts_only() {
     // Java codegenEventImport: library compiles with fonts emit a
     // leading `import flash.events.Event` (no semicolon) before the
     // fixed imports; app compiles and font-less libraries do not.
-    let make = |is_library: bool, fonts: Vec<flex_mxml::r#gen::FontFaceInfo>| LoaderData {
+    let make = |is_library: bool, fonts: Vec<ash_mxml::r#gen::FontFaceInfo>| LoaderData {
         resource_bundles: Vec::new(),
         mixins: Vec::new(),
         class_name: "_Main_mx_managers_SystemManager".into(),
@@ -181,9 +181,9 @@ fn loader_event_import_library_with_fonts_only() {
         cd_rsls: Vec::new(),
         placeholder_rsls: Vec::new(),
         rsls: Vec::new(),
-        defaults: flex_prelink::codegen::LoaderDefaults::default(),
+        defaults: ash_prelink::codegen::LoaderDefaults::default(),
     };
-    let font = flex_mxml::r#gen::FontFaceInfo {
+    let font = ash_mxml::r#gen::FontFaceInfo {
         family: "MfFace".into(),
         bold: false,
         italic: false,
@@ -208,7 +208,7 @@ fn loader_emitter_with_fonts() {
         main_class: "Main".into(),
         mixins: vec!["_Main_FlexInit".into(), "_Main_Styles".into()],
         locales: vec!["en_US".into()],
-        fonts: vec![flex_mxml::r#gen::FontFaceInfo {
+        fonts: vec![ash_mxml::r#gen::FontFaceInfo {
             family: "MfFace".into(),
             bold: false,
             italic: false,
@@ -226,7 +226,7 @@ fn loader_emitter_with_fonts() {
         cd_rsls: Vec::new(),
         placeholder_rsls: Vec::new(),
         rsls: Vec::new(),
-        defaults: flex_prelink::codegen::LoaderDefaults::default(),
+        defaults: ash_prelink::codegen::LoaderDefaults::default(),
     });
     assert!(parses(&loader), "{loader}");
     assert!(loader.contains("import mx.core.EmbeddedFontRegistry;"));
@@ -267,7 +267,7 @@ fn factory_emitter_parses_without_preloader() {
             application_domain: "default".into(),
         }]],
         rsls: vec!["http://cdn61.example.com/a.swf".into()],
-        defaults: flex_prelink::codegen::LoaderDefaults::default(),
+        defaults: ash_prelink::codegen::LoaderDefaults::default(),
     });
     assert!(parses(&factory), "{factory}");
     // No preloader configured: none emitted (the preloader import
@@ -349,7 +349,7 @@ fn emitted_rsldata_uses_resolved_application_domain() {
         }]],
         placeholder_rsls: Vec::new(),
         rsls: Vec::new(),
-        defaults: flex_prelink::codegen::LoaderDefaults::default(),
+        defaults: ash_prelink::codegen::LoaderDefaults::default(),
     });
     assert!(parses(&loader), "{loader}");
     assert!(

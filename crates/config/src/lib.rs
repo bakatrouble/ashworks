@@ -78,10 +78,10 @@ pub mod normalize;
 pub mod option_def;
 pub mod option_loader;
 
-// The `FlexConfig` derive generates code naming `::flex_config`
+// The `FlexConfig` derive generates code naming `::ash_config`
 // (see `group`); inside this crate that path must resolve to
 // ourselves for the shared `defs` groups.
-extern crate self as flex_config;
+extern crate self as ash_config;
 
 /// Where a resolved value came from. Later sources win:
 /// `Defaults < File < Cli`, mirroring `Mxmlc.processConfiguration`.

@@ -6,7 +6,7 @@
 
 use std::rc::Rc;
 
-use abc_core::structured::{Abc, Instance, Metadata, MethodBody, Trait};
+use ash_abc_core::structured::{Abc, Instance, Metadata, MethodBody, Trait};
 
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::abc::avm2::avm2_code::asm_source::ScriptExportMode;

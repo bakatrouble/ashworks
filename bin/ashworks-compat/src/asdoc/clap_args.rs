@@ -1,5 +1,5 @@
 //! `clap` derive surface for `asdoc`: single-dash Java spellings are
-//! rewritten first (shared `flex_config::normalize`, as in
+//! rewritten first (shared `ash_config::normalize`, as in
 //! `compc`), then parsed into [`ClapArgs`]; the caller maps
 //! failures back to the reference-shaped error line.
 //!
@@ -15,7 +15,7 @@
 use clap::Parser;
 
 use crate::asdoc::args::{push_list, push_path_list};
-use flex_asdoc::args::AsdocArgs;
+use ash_asdoc::args::AsdocArgs;
 
 /// Long flags the Java launcher spells with one dash (covered set +
 /// accepted-and-ignored set). Single-char alphas stay clap shorts.
@@ -60,7 +60,7 @@ const JAVA_LONG_FLAGS: &[&str] = &[
 ];
 
 pub(crate) fn normalize_java_flags(args: &[String]) -> Vec<String> {
-    flex_config::normalize::normalize_with_flags(args, JAVA_LONG_FLAGS)
+    ash_config::normalize::normalize_with_flags(args, JAVA_LONG_FLAGS)
 }
 
 /// `asdoc` command-line surface (covered subset), clap derive mirror

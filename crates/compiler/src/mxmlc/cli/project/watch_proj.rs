@@ -1,6 +1,6 @@
 //! Project-mode `--watch` support (watch): recursive
 //! argv hygiene and the watched set. The loop itself lives in
-//! `maybe_run_project` over the shared `flex_driver::watch`
+//! `maybe_run_project` over the shared `ash_driver::watch`
 //! engine; each iteration re-reads and re-parses the project file
 //! and re-runs the ordinary per-target compiles, so project-file
 //! edits (targets added/removed, options flipped) are honored by
@@ -8,7 +8,7 @@
 
 use std::path::{Path, PathBuf};
 
-use flex_driver::watch::{WatchSpec, absolutize_lexical};
+use ash_driver::watch::{WatchSpec, absolutize_lexical};
 
 use super::{TargetConfig, parse_project_str};
 use crate::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;

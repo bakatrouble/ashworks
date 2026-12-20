@@ -115,7 +115,7 @@ pub fn is_wildcard_spec(qname: &str) -> bool {
     qname.ends_with(".*") || qname.ends_with(":*") || qname == "*"
 }
 
-/// [`asc_semantics::semantics::DefinitionCatalog`] over the driver
+/// [`ash_asc_semantics::semantics::DefinitionCatalog`] over the driver
 /// [`SymbolTable`] — the trait boundary the resolvers use for the SWC /
 /// sibling half of name resolution. The table is seeded with every SWC
 /// definition (both `a.b:C` and `a.b.C` folds) before the driver runs, plus
@@ -150,7 +150,7 @@ impl<'a> SymbolCatalog<'a> {
     }
 }
 
-impl asc_semantics::semantics::DefinitionCatalog for SymbolCatalog<'_> {
+impl ash_asc_semantics::semantics::DefinitionCatalog for SymbolCatalog<'_> {
     fn has_definition(&self, qname: &str) -> bool {
         if self.symbols.lookup_str(qname).is_some() {
             return true;

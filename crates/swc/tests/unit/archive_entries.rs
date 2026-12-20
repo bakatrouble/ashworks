@@ -5,7 +5,7 @@
 
 use std::io::{Cursor, Write as _};
 
-use flex_swc::{ArchiveError, SwcArchive, parse_catalog_xml};
+use ash_swc::{ArchiveError, SwcArchive, parse_catalog_xml};
 
 use super::support::SAMPLE;
 

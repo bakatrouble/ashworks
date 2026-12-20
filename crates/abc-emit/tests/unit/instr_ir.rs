@@ -10,11 +10,11 @@
 //! pinned by golden fixtures under `fixtures/instr_ir/` (bless
 //! with `INSTR_IR_BLESS=1`).
 
-use abc_core::UnifiedAbc;
-use abc_core::constant_pool::ConstantPool;
-use abc_emit::instr_ir::{Instr, LabelId, dump, encode, encode_fragment, lower_leaf};
-use asc_parser::ast as A;
-use asc_parser::lexer::Span;
+use ash_abc_core::UnifiedAbc;
+use ash_abc_core::constant_pool::ConstantPool;
+use ash_abc_emit::instr_ir::{Instr, LabelId, dump, encode, encode_fragment, lower_leaf};
+use ash_asc_parser::ast as A;
+use ash_asc_parser::lexer::Span;
 use std::path::PathBuf;
 
 /// Dual-run cases: (fixture name, `return` source snippet, leaf AST).
@@ -66,8 +66,8 @@ pub(crate) fn expr(kind: A::ExprKind) -> A::Expr {
 pub(crate) fn old_body(src: &str) -> (ConstantPool, Vec<u8>) {
     let source =
         format!("package {{ public class Main {{ public function f():* {{ return {src}; }} }} }}");
-    let prog = asc_parser::parser::parse(&source).expect("fixture must parse");
-    let mut em = abc_emit::Emitter::new();
+    let prog = ash_asc_parser::parser::parse(&source).expect("fixture must parse");
+    let mut em = ash_abc_emit::Emitter::new();
     em.set_debug(true);
     em.emit_program(&prog).expect("fixture must emit");
     let bytes = em.finish();
@@ -204,7 +204,7 @@ fn lower_declines_non_leaf() {
     assert!(
         matches!(
             err,
-            abc_emit::EmitError::UnsupportedInstrLeaf { kind: "array", .. }
+            ash_abc_emit::EmitError::UnsupportedInstrLeaf { kind: "array", .. }
         ),
         "unexpected error: {err:?}"
     );
@@ -244,12 +244,12 @@ fn encode_label_errors() {
     let dup = vec![Instr::Label(id), Instr::Label(id)];
     assert!(matches!(
         encode_fragment(&dup),
-        Err(abc_emit::EmitError::DuplicateInstrLabel { label: 7 })
+        Err(ash_abc_emit::EmitError::DuplicateInstrLabel { label: 7 })
     ));
     let unbound = vec![Instr::Jump(id)];
     assert!(matches!(
         encode_fragment(&unbound),
-        Err(abc_emit::EmitError::UnboundLabel { label: 7 })
+        Err(ash_abc_emit::EmitError::UnboundLabel { label: 7 })
     ));
 }
 

@@ -16,7 +16,7 @@
 //! `asformat-config.xml` unless skipped, then the
 //! command line re-applied on top).
 
-use flex_lint::xml_config::{AppendProblem, ConfigXmlHandler};
+use ash_lint::xml_config::{AppendProblem, ConfigXmlHandler};
 use quick_xml::events::BytesStart;
 use std::collections::HashSet;
 use std::fmt;
@@ -188,7 +188,7 @@ impl Parser {
         name: &str,
         line: u32,
     ) -> Result<(), FormatConfigError> {
-        flex_lint::xml_config::check_append(e, true)
+        ash_lint::xml_config::check_append(e, true)
             .map(|_| ())
             .map_err(|problem| match problem {
                 AppendProblem::InvalidValue(value) => {
@@ -310,7 +310,7 @@ pub(crate) fn parse_format_config_text(
         text: String::new(),
     };
     let err_source = parser.source.clone();
-    flex_lint::xml_config::run_config_xml(text, &mut parser, |line, message| FormatConfigError {
+    ash_lint::xml_config::run_config_xml(text, &mut parser, |line, message| FormatConfigError {
         source: err_source.clone(),
         line: Some(line),
         message,
@@ -318,7 +318,7 @@ pub(crate) fn parse_format_config_text(
     match parser.state {
         State::AfterRoot => Ok(parser.cfg),
         _ => Err(parser.err(
-            flex_lint::xml_config::line_at(text, text.len()),
+            ash_lint::xml_config::line_at(text, text.len()),
             "malformed config XML: unexpected end of input".to_string(),
         )),
     }

@@ -7,17 +7,17 @@
 //! (`:168-171,289-292`) and colon-qualified source bases have no
 //! Rust equivalent — recorded in.
 
-use asc_parser::parser::parse;
-use asc_semantics::semantics::{DepKind, Resolver};
+use ash_asc_parser::parser::parse;
+use ash_asc_semantics::semantics::{DepKind, Resolver};
 
-fn uses(src: &str) -> Vec<asc_semantics::semantics::MultiNameUse> {
+fn uses(src: &str) -> Vec<ash_asc_semantics::semantics::MultiNameUse> {
     let program = parse(src).expect("fixture parses");
     let mut resolver = Resolver::new();
     resolver.add_source("test.as", &program);
     resolver.multi_name_uses()
 }
 
-fn inheritance(uses: &[asc_semantics::semantics::MultiNameUse], local: &str) -> bool {
+fn inheritance(uses: &[ash_asc_semantics::semantics::MultiNameUse], local: &str) -> bool {
     uses.iter()
         .any(|u| u.kind == DepKind::Inheritance && u.local == local)
 }

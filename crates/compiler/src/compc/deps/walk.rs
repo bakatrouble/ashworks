@@ -4,8 +4,8 @@
 
 use super::{Ctx, VECTOR_QNAME, inherit_dep, push, qualify, type_dep};
 use DependencyKind::{Expression, Inheritance, Signature};
-use asc_parser::ast as A;
-use flex_as3::dependencies::{Dependency, DependencyKind};
+use ash_as3::dependencies::{Dependency, DependencyKind};
+use ash_asc_parser::ast as A;
 
 pub(super) fn var_deps(var: &A::VarDef, ctx: &Ctx, out: &mut Vec<Dependency>) {
     for binding in &var.bindings {

@@ -193,7 +193,7 @@ pub(super) fn link_inner<S: std::hash::BuildHasher>(
     units: &[LinkUnit],
     framework: &[crate::FrameworkScript],
     config: &LinkConfig,
-    swc: Option<&flex_swc::SwcGroup>,
+    swc: Option<&ash_swc::SwcGroup>,
     externs: &HashSet<String, S>,
     post_link: Option<&dyn PostLink>,
     assets: &[EmbedAsset],
@@ -302,7 +302,7 @@ pub(super) fn link_inner<S: std::hash::BuildHasher>(
     tags.push(swf::Tag::ShowFrame);
 
     let mut buf = Vec::new();
-    flex_swf::write::write_swf_java(&header, &tags, &mut buf)?;
+    ash_swf::write::write_swf_java(&header, &tags, &mut buf)?;
     if let Some(post) = post_link {
         post.run(&mut buf);
     }

@@ -11,9 +11,9 @@ use super::driver_typed::resolve_driver_targets;
 use super::early_exit::early_exit;
 use super::layer::{resolve_config, token_context};
 use super::{extract_dup_var, extract_unknown_var, is_interspersed};
-use flex_config::LocaleOccurrence;
-use flex_config::normalize::normalize_java_flags;
-use flex_config::{FlexConfig, TokenContext};
+use ash_config::LocaleOccurrence;
+use ash_config::normalize::normalize_java_flags;
+use ash_config::{FlexConfig, TokenContext};
 
 /// Parse CLI args; on clap failure emit the reference `StartMessage` +
 /// config-variable error and return the exit code.
@@ -25,7 +25,7 @@ pub(crate) fn parse_cli_args(
 ) -> Result<MxmlcArgs, ExitCode> {
     // `AmbiguousParse`: `-compiler.locale en_US Hello.as` cannot be split
     // between the list option and the default file specs.
-    if let Some(var) = flex_config::normalize::ambiguous_list_var(&args) {
+    if let Some(var) = ash_config::normalize::ambiguous_list_var(&args) {
         let _ = write!(stdout, "{}", super::help::start_message());
         let _ = write!(
             stderr,
@@ -212,10 +212,10 @@ pub(crate) fn run_inner(
     // Structured diagnostics: the pipeline's stderr writer is the one
     // collection point; capture it in json/sarif modes (text mode
     // never wraps), render once at the end, keep the text exit code.
-    let format = flex_driver::structdiag::DiagnosticsFormat::from_flag(
+    let format = ash_driver::structdiag::DiagnosticsFormat::from_flag(
         parsed.diagnostics.diagnostics_format.as_deref(),
     );
-    flex_driver::structdiag::run_structured(
+    ash_driver::structdiag::run_structured(
         format,
         "mxmlc",
         env!("CARGO_PKG_VERSION"),

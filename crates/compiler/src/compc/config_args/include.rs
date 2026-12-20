@@ -9,7 +9,7 @@
 //! (`CompcConfiguration.getAliases`). Comma lists expand at
 //! conversion except `-include-file` pairs, which stay raw.
 
-use flex_config_derive::FlexConfig;
+use ash_config_derive::FlexConfig;
 
 /// SWC roots to include.
 #[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]

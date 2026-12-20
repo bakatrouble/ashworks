@@ -10,7 +10,7 @@ pub(crate) fn rsl_referenced(swc_arg: &str, flexlib: &str, text: &str) -> bool {
     if !path.is_file() {
         return false;
     }
-    let mut cache = flex_swc::SwcCache::new();
+    let mut cache = ash_swc::SwcCache::new();
     let locations = cache.load_path(path).unwrap_or_default();
     let Some(catalog) = locations
         .first()
@@ -19,7 +19,7 @@ pub(crate) fn rsl_referenced(swc_arg: &str, flexlib: &str, text: &str) -> bool {
     else {
         return false;
     };
-    let Some(library) = catalog.libraries.get(flex_swc::archive::LIBRARY_SWF) else {
+    let Some(library) = catalog.libraries.get(ash_swc::archive::LIBRARY_SWF) else {
         return false;
     };
     let mut names: Vec<String> = Vec::new();

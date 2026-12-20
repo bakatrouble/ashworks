@@ -2,7 +2,7 @@
 //! tables: `blendMode` (PlaceObject placements and button
 //! records) and `cacheAsBitmap` (placements).
 
-use flex_xfl::TimelineElement;
+use ash_xfl::TimelineElement;
 
 /// Authored `blendMode` converted for placement: absent (no
 /// authored attribute), a SWF blend mode, or gated (the

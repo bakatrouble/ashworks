@@ -8,11 +8,11 @@ mod jumps;
 
 use super::Result;
 use super::frame::Frame;
-use abc_core::op::{
+use ash_abc_core::op::{
     OP_COERCE, OP_COERCE_A, OP_COERCE_S, OP_CONVERT_B, OP_CONVERT_D, OP_CONVERT_I, OP_CONVERT_U,
     OP_POP,
 };
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 impl super::Emitter<'_> {
     pub(super) fn gen_expr_stmt(&mut self, fr: &mut Frame, e: &A::Expr) -> Result<()> {

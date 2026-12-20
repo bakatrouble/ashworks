@@ -1,5 +1,5 @@
-//! Unit tests for `flex_media::pbj` (public API only).
-use flex_media::pbj::*;
+//! Unit tests for `ash_media::pbj` (public API only).
+use ash_media::pbj::*;
 #[test]
 fn real_pbj_files_pass_through_verbatim() {
     let rel = "frameworks/projects/framework/src/mx/graphics/shaderClasses";

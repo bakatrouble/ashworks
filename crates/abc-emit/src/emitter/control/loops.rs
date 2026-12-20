@@ -4,8 +4,8 @@
 use super::super::Result;
 use super::super::frame::{Frame, Label};
 use crate::emitter::cond::{Polarity, classify};
-use abc_core::op::{OP_IFTRUE, OP_PUSHTRUE};
-use asc_parser::ast as A;
+use ash_abc_core::op::{OP_IFTRUE, OP_PUSHTRUE};
+use ash_asc_parser::ast as A;
 
 impl super::super::Emitter<'_> {
     /// Emit a loop test: fused comparison branching back to `l_body`

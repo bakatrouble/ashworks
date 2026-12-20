@@ -69,7 +69,7 @@ pub(crate) fn recover_to_ident(expr: BP<'_, Expr>) -> BP<'_, Expr> {
             inp.parse(expr.clone())
         } else {
             let span = peek_span(inp);
-            Ok(Expr::new(ExprKind::Ident(flex_ids::Symbol::empty()), span))
+            Ok(Expr::new(ExprKind::Ident(ash_ids::Symbol::empty()), span))
         }
     })
     .boxed()

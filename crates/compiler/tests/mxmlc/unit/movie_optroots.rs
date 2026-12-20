@@ -3,12 +3,12 @@
 //! `ExportAssets`, frame entries, combined set, and every
 //! not-closed shape. See.
 
-use flex_compiler::mxmlc::movie::optroots::{
+use ash_compiler::mxmlc::movie::optroots::{
     ClosedWorldShape, SwfReachabilityRoots, closed_world_roots,
 };
-use flex_compiler::mxmlc::staging::FrameEntry;
-use flex_linker::RegistrationOutputs;
-use flex_linker::movie::{FlexExport, FlexSymbol};
+use ash_compiler::mxmlc::staging::FrameEntry;
+use ash_linker::RegistrationOutputs;
+use ash_linker::movie::{FlexExport, FlexSymbol};
 
 fn symbol(id: u16, class_name: &str) -> FlexSymbol {
     FlexSymbol {
@@ -33,7 +33,7 @@ fn frame(classes: &[&str]) -> FrameEntry {
 
 fn roots() -> SwfReachabilityRoots {
     SwfReachabilityRoots::from_movie(
-        &flex_linker::FlexBootstrap::single_frame("pkg.Doc"),
+        &ash_linker::FlexBootstrap::single_frame("pkg.Doc"),
         &[],
         &[],
         &[],
@@ -47,7 +47,7 @@ fn document_class_single_frame_and_preloaded_loader() {
     assert_eq!(roots().document_class.as_deref(), Some("pkg.Doc"));
     // Preloaded: frame-1 root is the loader class.
     let preloaded = SwfReachabilityRoots::from_movie(
-        &flex_linker::FlexBootstrap::preloaded("pkg.App", "pkg.Loader1"),
+        &ash_linker::FlexBootstrap::preloaded("pkg.App", "pkg.Loader1"),
         &[],
         &[],
         &[],
@@ -56,7 +56,7 @@ fn document_class_single_frame_and_preloaded_loader() {
     assert_eq!(preloaded.document_class.as_deref(), Some("pkg.Loader1"));
     // Colon spelling normalizes to the dotted SymbolClass form.
     let colon = SwfReachabilityRoots::from_movie(
-        &flex_linker::FlexBootstrap::single_frame("pkg:Doc"),
+        &ash_linker::FlexBootstrap::single_frame("pkg:Doc"),
         &[],
         &[],
         &[],
@@ -73,7 +73,7 @@ fn document_class_registration_override_wins() {
         root_class: Some("pkg.RootDoc".to_string()),
     };
     let extracted = SwfReachabilityRoots::from_movie(
-        &flex_linker::FlexBootstrap::single_frame("pkg.App"),
+        &ash_linker::FlexBootstrap::single_frame("pkg.App"),
         &[],
         &[],
         &[],
@@ -86,7 +86,7 @@ fn document_class_registration_override_wins() {
 #[test]
 fn symbol_class_and_export_assets_extracted() {
     let extracted = SwfReachabilityRoots::from_movie(
-        &flex_linker::FlexBootstrap::single_frame("pkg.Doc"),
+        &ash_linker::FlexBootstrap::single_frame("pkg.Doc"),
         &[
             symbol(1, "pkg.EmbeddedBitmap"),
             symbol(2, "mx.graphics:ShaderClass"),
@@ -108,7 +108,7 @@ fn symbol_class_and_export_assets_extracted() {
 #[test]
 fn frame_entries_extracted_dotted() {
     let extracted = SwfReachabilityRoots::from_movie(
-        &flex_linker::FlexBootstrap::single_frame("pkg.Doc"),
+        &ash_linker::FlexBootstrap::single_frame("pkg.Doc"),
         &[],
         &[],
         &[frame(&["pkg.One", "pkg:Two"])],
@@ -120,7 +120,7 @@ fn frame_entries_extracted_dotted() {
 #[test]
 fn combined_roots_dedup_in_source_order() {
     let extracted = SwfReachabilityRoots::from_movie(
-        &flex_linker::FlexBootstrap::single_frame("pkg.Doc"),
+        &ash_linker::FlexBootstrap::single_frame("pkg.Doc"),
         &[symbol(1, "pkg.Doc"), symbol(2, "pkg.Asset")],
         &[export(2, "pkg.Asset"), export(3, "pkg.Exported")],
         &[frame(&["pkg.FrameClass", "pkg.Doc"])],
@@ -147,13 +147,13 @@ fn closed_world_single_unit_passes_combined_roots() {
     let decision = closed_world_roots(&roots(), &ClosedWorldShape::default());
     assert_eq!(
         decision,
-        abc_core::TreeShakeRoots::Closed(vec!["pkg.Doc".to_string()])
+        ash_abc_core::TreeShakeRoots::Closed(vec!["pkg.Doc".to_string()])
     );
 }
 
 #[test]
 fn closed_world_blocks_each_open_shape() {
-    use abc_core::optimizer::reach::*;
+    use ash_abc_core::optimizer::reach::*;
     let cases: [(ClosedWorldShape, &str); 5] = [
         (
             ClosedWorldShape {
@@ -194,7 +194,7 @@ fn closed_world_blocks_each_open_shape() {
     for (shape, reason) in cases {
         assert_eq!(
             closed_world_roots(&roots(), &shape),
-            abc_core::TreeShakeRoots::NotClosed(reason),
+            ash_abc_core::TreeShakeRoots::NotClosed(reason),
             "shape {shape:?}"
         );
     }
@@ -202,7 +202,7 @@ fn closed_world_blocks_each_open_shape() {
 
 #[test]
 fn closed_world_precedence_and_no_document() {
-    use abc_core::optimizer::reach::*;
+    use ash_abc_core::optimizer::reach::*;
     // RSL outranks loader/multi-unit; loader outranks multiple.
     let shape = ClosedWorldShape {
         rsl_present: true,
@@ -212,7 +212,7 @@ fn closed_world_precedence_and_no_document() {
     };
     assert_eq!(
         closed_world_roots(&roots(), &shape),
-        abc_core::TreeShakeRoots::NotClosed(SKIP_NOT_CLOSED_RSL)
+        ash_abc_core::TreeShakeRoots::NotClosed(SKIP_NOT_CLOSED_RSL)
     );
     let shape = ClosedWorldShape {
         loader_present: true,
@@ -221,11 +221,11 @@ fn closed_world_precedence_and_no_document() {
     };
     assert_eq!(
         closed_world_roots(&roots(), &shape),
-        abc_core::TreeShakeRoots::NotClosed(SKIP_NOT_CLOSED_LOADER)
+        ash_abc_core::TreeShakeRoots::NotClosed(SKIP_NOT_CLOSED_LOADER)
     );
     // No document class (empty app name): never Closed.
     let no_doc = SwfReachabilityRoots::from_movie(
-        &flex_linker::FlexBootstrap::single_frame(""),
+        &ash_linker::FlexBootstrap::single_frame(""),
         &[symbol(1, "pkg.Asset")],
         &[],
         &[],
@@ -234,6 +234,6 @@ fn closed_world_precedence_and_no_document() {
     assert_eq!(no_doc.document_class, None);
     assert_eq!(
         closed_world_roots(&no_doc, &ClosedWorldShape::default()),
-        abc_core::TreeShakeRoots::NotClosed(SKIP_NOT_CLOSED_NO_DOCUMENT)
+        ash_abc_core::TreeShakeRoots::NotClosed(SKIP_NOT_CLOSED_NO_DOCUMENT)
     );
 }

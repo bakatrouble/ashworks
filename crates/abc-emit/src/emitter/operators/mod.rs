@@ -9,11 +9,11 @@ mod unary;
 
 use super::frame::{Frame, FrameKind};
 use super::{EmitError, Result};
-use abc_core::op::{
+use ash_abc_core::op::{
     OP_DELETEPROPERTY, OP_DUP, OP_GETPROPERTY, OP_GETSCOPEOBJECT, OP_INITPROPERTY, OP_KILL, OP_POP,
     OP_PUSHFALSE, OP_SETPROPERTY, OP_SETSLOT,
 };
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 impl super::Emitter<'_> {
     pub(in crate::emitter) fn gen_assign_value(

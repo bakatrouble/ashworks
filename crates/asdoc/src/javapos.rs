@@ -2,7 +2,7 @@
 //! expressions (`NodeFactory` position assignment; see
 //! `paramdefault` module docs).
 
-use asc_parser::ast::{Expr, ExprKind, FunctionDef, Selector, SelectorKind, UnOp};
+use ash_asc_parser::ast::{Expr, ExprKind, FunctionDef, Selector, SelectorKind, UnOp};
 
 use crate::constdefault::is_numeric_literal;
 

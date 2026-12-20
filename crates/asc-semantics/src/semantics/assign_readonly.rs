@@ -73,13 +73,13 @@ use super::receiver::base_receiver;
 use super::symbols::{Diagnostic, ScopeId, ScopeKind, Severity};
 use crate::type_lattice::short_name;
 use crate::typed::{ClassCatalog, MemberDetail};
-use asc_parser::diag::AscCode;
+use ash_asc_parser::diag::AscCode;
 
 /// Receiver types whose member slots the reference resolves
 /// dynamically (`Object`, `XML`, `XMLList`): assignments through
 /// them never report read-only.
 pub(crate) fn is_dynamic_type(ty: &str) -> bool {
-    let ty = asc_parser::ast::TypeRef::from_printed(ty, asc_parser::lexer::Span::default());
+    let ty = ash_asc_parser::ast::TypeRef::from_printed(ty, ash_asc_parser::lexer::Span::default());
     ty.head_is("Object") || ty.head_is("XML") || ty.head_is("XMLList")
 }
 

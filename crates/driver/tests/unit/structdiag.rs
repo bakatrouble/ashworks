@@ -3,8 +3,8 @@
 
 use std::fmt::Write as _;
 
-use asc_semantics::semantics::validate::{CheckDiagnostic, DiagKind};
-use flex_driver::structdiag::{
+use ash_asc_semantics::semantics::validate::{CheckDiagnostic, DiagKind};
+use ash_driver::structdiag::{
     CaptureWriter, DiagnosticRecord, DiagnosticsFormat, Severity, group_by_target,
     parse_text_diagnostics, render, render_json, render_sarif,
 };
@@ -15,17 +15,17 @@ const SAMPLE_TEXT: &str = "/work/src/App.as(2): col: 9 Error: Definition a:B cou
 
 fn golden_records() -> Vec<DiagnosticRecord> {
     let mut records = parse_text_diagnostics(SAMPLE_TEXT);
-    let asc = asc_semantics::semantics::Diagnostic {
+    let asc = ash_asc_semantics::semantics::Diagnostic {
         path: "/work/src/B.as".to_string(),
         message: "Access of undefined property i.".to_string(),
-        span: asc_parser::lexer::Span {
+        span: ash_asc_parser::lexer::Span {
             offset: 0,
             len: 1,
             line: 4,
             column: 7,
         },
-        severity: asc_semantics::semantics::Severity::Error,
-        code: asc_parser::AscCode::UnfoundProperty,
+        severity: ash_asc_semantics::semantics::Severity::Error,
+        code: ash_asc_parser::AscCode::UnfoundProperty,
     };
     records.push(DiagnosticRecord::from_asc_diagnostic(&asc).with_target("B.as"));
     records
@@ -223,7 +223,7 @@ fn json_escaping() {
 #[test]
 fn typed_conversions_carry_only_what_the_type_has() {
     // ValidationError: line kept, line 0 = file-level, never a code.
-    let positioned = flex_mxml::r#gen::ValidationError {
+    let positioned = ash_mxml::r#gen::ValidationError {
         line: 12,
         message: "bad attr".to_string(),
     };
@@ -231,7 +231,7 @@ fn typed_conversions_carry_only_what_the_type_has() {
     assert_eq!(record.line, Some(12));
     assert_eq!(record.column, None);
     assert_eq!(record.code, None);
-    let file_level = flex_mxml::r#gen::ValidationError {
+    let file_level = ash_mxml::r#gen::ValidationError {
         line: 0,
         message: "file level".to_string(),
     };
@@ -269,17 +269,17 @@ fn typed_conversions_carry_only_what_the_type_has() {
     assert_eq!(record.line, None);
 
     // ASC diagnostic: uncoded stays codeless, zero span is unpositioned.
-    let uncoded = asc_semantics::semantics::Diagnostic {
+    let uncoded = ash_asc_semantics::semantics::Diagnostic {
         path: "/w/A.as".to_string(),
         message: "plain".to_string(),
-        span: asc_parser::lexer::Span {
+        span: ash_asc_parser::lexer::Span {
             offset: 0,
             len: 0,
             line: 0,
             column: 0,
         },
-        severity: asc_semantics::semantics::Severity::Warning,
-        code: asc_parser::AscCode::Uncoded,
+        severity: ash_asc_semantics::semantics::Severity::Warning,
+        code: ash_asc_parser::AscCode::Uncoded,
     };
     let record = DiagnosticRecord::from_asc_diagnostic(&uncoded);
     assert_eq!(record.severity, Severity::Warning);
@@ -310,24 +310,24 @@ fn group_by_target_preserves_first_appearance_order() {
 #[test]
 fn typed_conversions_thread_byte_spans() {
     // asc-semantics diagnostics carry a full byte span.
-    let asc = asc_semantics::semantics::Diagnostic {
+    let asc = ash_asc_semantics::semantics::Diagnostic {
         path: "/work/src/B.as".to_string(),
         message: "Access of undefined property i.".to_string(),
-        span: asc_parser::lexer::Span {
+        span: ash_asc_parser::lexer::Span {
             offset: 40,
             len: 3,
             line: 4,
             column: 7,
         },
-        severity: asc_semantics::semantics::Severity::Warning,
-        code: asc_parser::AscCode::Uncoded,
+        severity: ash_asc_semantics::semantics::Severity::Warning,
+        code: ash_asc_parser::AscCode::Uncoded,
     };
     let record = DiagnosticRecord::from_asc_diagnostic(&asc);
     assert_eq!(record.byte_span, Some((40, 43)));
     assert_eq!(record.severity, Severity::Warning);
     // Spanless (line 0) diagnostics carry no byte span.
-    let unpositioned = asc_semantics::semantics::Diagnostic {
-        span: asc_parser::lexer::Span::default(),
+    let unpositioned = ash_asc_semantics::semantics::Diagnostic {
+        span: ash_asc_parser::lexer::Span::default(),
         ..asc.clone()
     };
     assert_eq!(
@@ -335,12 +335,12 @@ fn typed_conversions_thread_byte_spans() {
         None
     );
     // Parse errors carry a byte point span + typed code.
-    let error = asc_parser::parser::ParseError {
+    let error = ash_asc_parser::parser::ParseError {
         offset: 12,
         line: 2,
         column: 5,
         message: "Syntax error: expecting semicolon.".to_string(),
-        code: asc_parser::AscCode::Uncoded,
+        code: ash_asc_parser::AscCode::Uncoded,
     };
     let record = DiagnosticRecord::from_parse_error("/work/T.as", &error);
     assert_eq!(record.byte_span, Some((12, 12)));

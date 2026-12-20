@@ -12,7 +12,7 @@
 //! hierarchy and the `KeepGeneratedSignatureFileWritingFailed` key
 //! are recorded as gaps.
 
-use flex_localization::format_en;
+use ash_localization::format_en;
 
 #[test]
 fn css_parse_error_and_style_conflict_texts() {

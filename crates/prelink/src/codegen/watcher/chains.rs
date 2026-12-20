@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 
 use genco::quote;
-use genco_as3::{FunctionItem, ImportDirectiveItem, ReturnItem};
+use genco_lang_as3::{FunctionItem, ImportDirectiveItem, ReturnItem};
 
 use super::super::genco_render::{Tokens, quoted, raw, seq};
 use super::segments::{

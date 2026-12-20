@@ -42,9 +42,9 @@ fn package_path_jpeg_and_lossless_end_to_end() {
  </layers></DOMTimeline></timelines>
 </DOMDocument>"#;
     std::fs::write(dir.join("DOMDocument.xml"), doc_xml).unwrap();
-    let package = flex_xfl::XflPackage::open(&dir).unwrap();
+    let package = ash_xfl::XflPackage::open(&dir).unwrap();
     let doc = package.parse_document().unwrap();
-    let tags = flex_xfl_compile::lower_document_with_package(&doc, &[], &package).expect("lowered");
+    let tags = ash_xfl_compile::lower_document_with_package(&doc, &[], &package).expect("lowered");
     let jpeg3 = tags.iter().find_map(|t| match t {
         swf::Tag::DefineBitsJpeg3(b) => Some(b),
         _ => None,
@@ -54,8 +54,8 @@ fn package_path_jpeg_and_lossless_end_to_end() {
     assert_eq!(jpeg3.deblocking, swf::Fixed8::ZERO);
     assert_eq!(&jpeg3.data[..2], &[0xFF, 0xD8], "JPEG SOI");
     // Lossless control byte-identical to the direct transcode.
-    let asset = flex_media::transcode_png(PNG_2X2).unwrap();
-    let expect = flex_media::zlib_compress_best(&asset.argb);
+    let asset = ash_media::transcode_png(PNG_2X2).unwrap();
+    let expect = ash_media::zlib_compress_best(&asset.argb);
     let lossless = tags.iter().find_map(|t| match t {
         swf::Tag::DefineBitsLossless(b) => Some(b),
         _ => None,
@@ -94,9 +94,9 @@ fn eyemakeup_shaped_lossless_package_end_to_end() {
         [layer("L1"), layer("L2")].concat()
     );
     std::fs::write(dir.join("DOMDocument.xml"), doc_xml).unwrap();
-    let package = flex_xfl::XflPackage::open(&dir).unwrap();
+    let package = ash_xfl::XflPackage::open(&dir).unwrap();
     let doc = package.parse_document().unwrap();
-    let tags = flex_xfl_compile::lower_document_with_package(&doc, &[], &package).expect("lowered");
+    let tags = ash_xfl_compile::lower_document_with_package(&doc, &[], &package).expect("lowered");
     let chars: Vec<_> = tags
         .iter()
         .filter_map(|t| match t {
@@ -110,7 +110,7 @@ fn eyemakeup_shaped_lossless_package_end_to_end() {
         (2, 2, 2)
     );
     assert_eq!(chars[0].format, swf::BitmapFormat::Rgb32);
-    let asset = flex_media::transcode_png(PNG_2X2).unwrap();
+    let asset = ash_media::transcode_png(PNG_2X2).unwrap();
     let mut inflated = Vec::new();
     ZlibDecoder::new(chars[0].data)
         .read_to_end(&mut inflated)
@@ -119,12 +119,12 @@ fn eyemakeup_shaped_lossless_package_end_to_end() {
     // Generator path: scriptless document never invokes.
     let calls = std::rc::Rc::new(std::cell::Cell::new(0usize));
     let seen = calls.clone();
-    let generator: flex_xfl_compile::TimelineGenerator<'_> = Box::new(move |_| {
+    let generator: ash_xfl_compile::TimelineGenerator<'_> = Box::new(move |_| {
         seen.set(seen.get() + 1);
         Some(vec![1])
     });
     let (tags2, classes) =
-        flex_xfl_compile::lower_document_with_package_and_generator(&doc, &[], &package, generator)
+        ash_xfl_compile::lower_document_with_package_and_generator(&doc, &[], &package, generator)
             .expect("lowered");
     assert_eq!(calls.get(), 0);
     assert!(classes.is_empty());

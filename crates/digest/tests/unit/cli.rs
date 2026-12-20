@@ -6,8 +6,8 @@ fn run(args: &[&str]) -> (i32, String, String) {
     let args: Vec<std::ffi::OsString> = args.iter().map(std::ffi::OsString::from).collect();
     let mut out: Vec<u8> = Vec::new();
     let mut err: Vec<u8> = Vec::new();
-    let mut inv = flex_cli_kit::Invocation::new(args, &mut out, &mut err);
-    let code = flex_digest::run(&mut inv).as_i32();
+    let mut inv = ash_cli_kit::Invocation::new(args, &mut out, &mut err);
+    let code = ash_digest::run(&mut inv).as_i32();
     (
         code,
         String::from_utf8(out).expect("digest stdout is utf8"),

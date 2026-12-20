@@ -6,8 +6,8 @@
 
 use std::collections::HashSet;
 
-use flex_mxml::dom::{Attribute, Node};
-use flex_mxml::r#gen::ValidationError;
+use ash_mxml::dom::{Attribute, Node};
+use ash_mxml::r#gen::ValidationError;
 
 use super::mxml_model::children_of;
 use super::mxml_object_checks::{SPECIAL_ATTRS, err};

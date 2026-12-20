@@ -3,7 +3,7 @@
 use super::core::{ChainLink, Receiver, ReceiverLink, Resolver, Use, UseKind};
 use super::deps::DefinitionCatalog;
 use super::symbols::{BindingKind, ItemInfo, ScopeId};
-use asc_parser::ast::{QNameRef, TypeRef};
+use ash_asc_parser::ast::{QNameRef, TypeRef};
 
 use crate::type_lattice::short_name;
 use crate::typed::builtin_calls::builtin_kind;
@@ -17,22 +17,22 @@ impl Resolver {
         let (_, kind) = self.binding_scope_of(scope, name)?;
         match kind {
             BindingKind::Class | BindingKind::Interface => Some(ReceiverLink::Class(
-                QNameRef::single(flex_ids::Symbol::intern(name)),
+                QNameRef::single(ash_ids::Symbol::intern(name)),
             )),
             BindingKind::Import { path, .. } => {
-                if self.import_ok(asc_parser::ast::ImportPath::parse(&path), None) {
+                if self.import_ok(ash_asc_parser::ast::ImportPath::parse(&path), None) {
                     // The imported name itself is the class under test
                     // (`Utils.check()` checks the `Utils` class members).
                     // A broken import contributes nothing: dynamic.
                     Some(ReceiverLink::Class(QNameRef::single(
-                        flex_ids::Symbol::intern(short_name(&path)),
+                        ash_ids::Symbol::intern(short_name(&path)),
                     )))
                 } else {
                     Some(ReceiverLink::Dynamic)
                 }
             }
             BindingKind::Var | BindingKind::Const | BindingKind::Param => {
-                let ty = self.static_type_of(scope, flex_ids::Symbol::intern(name));
+                let ty = self.static_type_of(scope, ash_ids::Symbol::intern(name));
                 if ty.is_any() || ty.is_void() {
                     Some(ReceiverLink::Dynamic)
                 } else {
@@ -52,7 +52,7 @@ impl Resolver {
             members: info
                 .sorted_member_names()
                 .into_iter()
-                .map(|n| flex_ids::Symbol::intern(&n))
+                .map(|n| ash_ids::Symbol::intern(&n))
                 .collect(),
             parents: info
                 .base
@@ -87,14 +87,14 @@ impl Resolver {
             members: view
                 .members
                 .into_iter()
-                .map(|n| flex_ids::Symbol::intern(&n))
+                .map(|n| ash_ids::Symbol::intern(&n))
                 .collect(),
             parents: view
                 .base
                 .map_or_default(|b| vec![b])
                 .into_iter()
                 .chain(view.interfaces)
-                .map(|b| TypeRef::from_printed(&b, asc_parser::lexer::Span::default()))
+                .map(|b| TypeRef::from_printed(&b, ash_asc_parser::lexer::Span::default()))
                 .collect(),
         })
     }
@@ -207,7 +207,7 @@ impl Resolver {
                 }
                 CallKind::Method => None,
             };
-            let resolved = resolved_qname.as_deref().map(flex_ids::QName::parse_any);
+            let resolved = resolved_qname.as_deref().map(ash_ids::QName::parse_any);
             // a bare call whose innermost binding is the
             // global builtin binding publishes its intrinsic kind;
             // shadowed (local/member/top-level) callees stay `None`.
@@ -238,7 +238,7 @@ impl Resolver {
                 .decl_types
                 .get(&(*scope, *name))
                 .cloned()
-                .unwrap_or_else(|| TypeRef::any(asc_parser::lexer::Span::default()));
+                .unwrap_or_else(|| TypeRef::any(ash_asc_parser::lexer::Span::default()));
             let flow_ty = self
                 .flow_types
                 .get(&(*scope, *name))

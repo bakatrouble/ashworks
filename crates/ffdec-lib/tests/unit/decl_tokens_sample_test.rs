@@ -115,7 +115,7 @@ fn decl_tokens_match_old_printer_for_all_sample_packs() {
     let mut mismatches: Vec<String> = Vec::new();
     let mut decoded = Vec::new();
     for block in &blocks {
-        if let Ok(abc) = abc_core::structured::decode_abc(block) {
+        if let Ok(abc) = ash_abc_core::structured::decode_abc(block) {
             decoded.push(Rc::new(abc));
         }
     }

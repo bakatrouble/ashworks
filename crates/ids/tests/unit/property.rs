@@ -6,7 +6,7 @@
 //! is std-only by design, and a seeded generator
 //! keeps failures reproducible without a dev-dependency.
 
-use flex_ids::{PackageName, QName, Symbol};
+use ash_ids::{PackageName, QName, Symbol};
 
 struct Lcg(u64);
 

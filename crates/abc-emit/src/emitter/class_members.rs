@@ -3,11 +3,11 @@
 use super::functions::qualify_debug;
 use super::namespaces::qualify_pkg;
 use super::{MemberDecl, Result, TRAIT_GETTER, TRAIT_METHOD, TRAIT_SETTER};
-use abc_core::constant_pool::{
+use ash_abc_core::constant_pool::{
     C_EXPLICIT_NS, C_NAMESPACE, C_PACKAGE_INTERNAL_NS, C_PRIVATE_NS, C_PROTECTED_NS,
     C_STATIC_PROTECTED_NS, Multiname as Mn,
 };
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 impl super::Emitter<'_> {
     /// Own member declaration by name (cloned; callers intern after).
@@ -29,7 +29,7 @@ impl super::Emitter<'_> {
     /// type, or a getter's return type — the `[Bindable]` var shape,
     /// where the name carries an accessor pair and no slot type.
     /// Compiled-library members fall back to the harvested chain type.
-    pub(super) fn member_is_int(&self, name: &str, span: asc_parser::lexer::Span) -> bool {
+    pub(super) fn member_is_int(&self, name: &str, span: ash_asc_parser::lexer::Span) -> bool {
         fn decl_is_int(m: &MemberDecl) -> bool {
             let ty = if m.kind == TRAIT_GETTER {
                 m.ret.as_ref()
@@ -84,7 +84,7 @@ impl super::Emitter<'_> {
                 let n = self.pool.string(&m.name);
                 let ns = self.member_ns_of(&m.attrs, &cur.pkg_uri, &cur.short, cur.private_ns);
                 self.pool
-                    .multiname(abc_core::constant_pool::Multiname::QName { ns, name: n })
+                    .multiname(ash_abc_core::constant_pool::Multiname::QName { ns, name: n })
             }
             None => self.prop_mn(&m.name, false),
         }
@@ -110,8 +110,8 @@ impl super::Emitter<'_> {
     /// Multiname for an inherited member (defining class's namespace).
     /// Property-lookup order (name first, like `FindProperty`).
     pub(super) fn inherited_mn(&mut self, dotted: &str, m: &MemberDecl) -> u32 {
-        use abc_core::constant_pool::Multiname as Mn;
-        let qname = flex_ids::QName::parse_dotted(dotted);
+        use ash_abc_core::constant_pool::Multiname as Mn;
+        let qname = ash_ids::QName::parse_dotted(dotted);
         let (pkg, short) = (qname.package().as_str(), qname.local().as_str());
         let has = |n: &str| m.attrs.has_word(n);
         let n = self.pool.string(&m.name);
@@ -164,7 +164,7 @@ impl super::Emitter<'_> {
             C_PRIVATE_NS => self.pool.namespace(C_PRIVATE_NS, s),
             _ => self
                 .pool
-                .namespace(abc_core::constant_pool::C_PACKAGE_NS, s),
+                .namespace(ash_abc_core::constant_pool::C_PACKAGE_NS, s),
         };
         let n = self.pool.string(name);
         self.pool.multiname(Mn::QName { ns, name: n })
@@ -191,7 +191,7 @@ impl super::Emitter<'_> {
         &self,
         ty_base: &str,
         name: &str,
-        span: asc_parser::lexer::Span,
+        span: ash_asc_parser::lexer::Span,
     ) -> Option<A::TypeRef> {
         let (pkg, short) = self.resolve_type_name(ty_base);
         let dotted = qualify_pkg(&pkg, &short);

@@ -1,7 +1,7 @@
 //! Motion-object filter-curve support: one filter family per span
 //! with landed channels only.
 
-use flex_xfl::{Frame, MotionObject};
+use ash_xfl::{Frame, MotionObject};
 
 /// Landed filter curve channels.
 const ALLOWED: [&str; 35] = [
@@ -103,21 +103,21 @@ pub(crate) fn filter_curves_supported(mo: &MotionObject, frame: &Frame, end: &Fr
     {
         return false;
     }
-    let kind_ok = |f: &flex_xfl::FilterEntry, glow: bool, shadow: bool| {
+    let kind_ok = |f: &ash_xfl::FilterEntry, glow: bool, shadow: bool| {
         if gradient_glow > 0 {
-            matches!(f.kind, flex_xfl::FilterKind::GradientGlow(_))
+            matches!(f.kind, ash_xfl::FilterKind::GradientGlow(_))
         } else if gradient_bevel > 0 {
-            matches!(f.kind, flex_xfl::FilterKind::GradientBevel(_))
+            matches!(f.kind, ash_xfl::FilterKind::GradientBevel(_))
         } else if bevel > 0 {
-            matches!(f.kind, flex_xfl::FilterKind::Bevel(_))
+            matches!(f.kind, ash_xfl::FilterKind::Bevel(_))
         } else if adjust > 0 {
-            matches!(f.kind, flex_xfl::FilterKind::AdjustColor(_))
+            matches!(f.kind, ash_xfl::FilterKind::AdjustColor(_))
         } else if glow {
-            matches!(f.kind, flex_xfl::FilterKind::Glow(_))
+            matches!(f.kind, ash_xfl::FilterKind::Glow(_))
         } else if shadow {
-            matches!(f.kind, flex_xfl::FilterKind::DropShadow(_))
+            matches!(f.kind, ash_xfl::FilterKind::DropShadow(_))
         } else {
-            matches!(f.kind, flex_xfl::FilterKind::Blur(_))
+            matches!(f.kind, ash_xfl::FilterKind::Blur(_))
         }
     };
     frame.elements.len() == end.elements.len()

@@ -46,18 +46,18 @@ pub struct AscAdapter {
     /// . Adapter-lived; both CLIs build a fresh adapter
     /// per compile and keys are content hashes, so reuse across
     /// compiles can only hit identical trees.
-    pub(super) parse_memo: super::super::ParseMemo<asc_parser::ast::Program>,
+    pub(super) parse_memo: super::super::ParseMemo<ash_asc_parser::ast::Program>,
     /// Player/framework ABC member tables (lazily parsed per defining
     /// SWC, cached per compile): inherited player members (`message`,
     /// `dispatchEvent`) resolve instead of erroring, while genuinely
     /// unknown names still error.
-    pub(super) abc: flex_resolve::resolve::AbcCache,
+    pub(super) abc: ash_resolve::resolve::AbcCache,
     /// Compiler source path; fused into per-use resolution catalogs
     /// (`SymbolCatalog::with_source_path`, mirroring `CompilerAPI.
     /// hasDefinition`/`hasPackage` over `SourcePath`) so same-package
     /// sibling `.as` files resolve without being SWC seeds
     /// (`CompilerAPI.java:3387-3410`; `SourcePath.java:146-214`).
-    pub(super) source_path: Option<flex_resolve::SourcePath>,
+    pub(super) source_path: Option<ash_resolve::SourcePath>,
 }
 
 impl Default for AscAdapter {
@@ -72,14 +72,14 @@ impl Default for AscAdapter {
             defines: Vec::new(),
             parse_memo_enabled: true,
             parse_memo: super::super::ParseMemo::new(),
-            abc: flex_resolve::resolve::AbcCache::new(),
+            abc: ash_resolve::resolve::AbcCache::new(),
             source_path: None,
         }
     }
 }
 
 impl AscAdapter {
-    pub(super) fn memo(&self) -> Option<&super::super::ParseMemo<asc_parser::ast::Program>> {
+    pub(super) fn memo(&self) -> Option<&super::super::ParseMemo<ash_asc_parser::ast::Program>> {
         self.parse_memo_enabled.then_some(&self.parse_memo)
     }
 

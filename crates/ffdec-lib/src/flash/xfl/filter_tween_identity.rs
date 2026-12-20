@@ -3,7 +3,7 @@
 //! sampling (Java `FilterTweenDetector.normalizeIdentity`,
 //! `FilterTweenDetector.java:262-288`).
 
-use flex_xfl::{FilterKind, TimelineElement};
+use ash_xfl::{FilterKind, TimelineElement};
 
 use super::filter_tween_detector::FilterChannel;
 

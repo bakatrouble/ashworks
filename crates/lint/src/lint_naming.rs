@@ -35,7 +35,7 @@
 use crate::lint::{Diagnostic, LintOptions, RuleId};
 use crate::lint_checks::{check_wildcard_import, push_diag};
 use crate::lint_suppress::Suppressions;
-use asc_parser::ast::{
+use ash_asc_parser::ast::{
     ClassDef, FunctionDef, InterfaceDef, Package, PackageItem, Param, Program, VarBinding,
 };
 
@@ -309,7 +309,7 @@ pub(crate) fn check_local_var_name(
 /// `no-wildcard-import` per import item.
 pub(crate) fn check_package_head(
     program: &Program,
-    toks: &[asc_parser::lexer::Token],
+    toks: &[ash_asc_parser::lexer::Token],
     opts: &LintOptions,
     out: &mut Vec<Diagnostic>,
     suppressions: &Suppressions,

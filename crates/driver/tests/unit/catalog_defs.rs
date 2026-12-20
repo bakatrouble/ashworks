@@ -5,9 +5,9 @@
 //! `resolveInheritance` registers and the compc catalog writer emits
 //! (`Swc.java:206-212`).
 
-use flex_as3::adapters::AscAdapter;
-use flex_driver::{Driver, NullBenchmark};
-use flex_resolve::{CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime};
+use ash_as3::adapters::AscAdapter;
+use ash_driver::{Driver, NullBenchmark};
+use ash_resolve::{CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime};
 
 fn definitions_of(name: &str, text: &str) -> Vec<String> {
     let asc = AscAdapter::new();

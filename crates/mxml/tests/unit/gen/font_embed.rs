@@ -2,7 +2,7 @@
 //! (public API only): the reference's full param set, hash-suffixed
 //! mangled name, instance var, and no document `registerFont`.
 
-use flex_mxml::{GenOptions, generate, parse};
+use ash_mxml::{GenOptions, generate, parse};
 
 #[test]
 fn font_face_full_params_and_suffix_for_url_and_local_sources() {

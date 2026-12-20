@@ -9,9 +9,9 @@
 //! Exit codes: 0 ok; 2 usage/structural error; 3 transplant valve (the
 //! caller should fall back to FFDec for the file).
 //!
-//! All planning lives in [`abc_transplant::plan`]; this binary only parses args
+//! All planning lives in [`ash_transplant_lib::plan`]; this binary only parses args
 //! and maps the typed result to an exit code.
-use abc_transplant::plan::{self, Replace};
+use ash_transplant_lib::plan::{self, Replace};
 use clap::Parser;
 use std::process::ExitCode;
 

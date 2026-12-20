@@ -6,9 +6,9 @@ use super::{
     Emitter, MemberDecl, Result, TRAIT_CLASS, TRAIT_CONST, TRAIT_FUNCTION, TRAIT_GETTER,
     TRAIT_METHOD, TRAIT_SETTER, TRAIT_SLOT, TraitRec,
 };
-use abc_core::constant_pool::{C_NAMESPACE, C_PACKAGE_INTERNAL_NS};
-use abc_core::reader::Writer;
-use asc_parser::ast as A;
+use ash_abc_core::constant_pool::{C_NAMESPACE, C_PACKAGE_INTERNAL_NS};
+use ash_abc_core::reader::Writer;
+use ash_asc_parser::ast as A;
 
 /// Member declarations of a class body, in source order (for the
 /// same-file member index and the emitter's own-member table).
@@ -327,9 +327,9 @@ impl Emitter<'_> {
         &self,
         f: &A::FunctionDef,
     ) -> (
-        std::collections::HashMap<asc_parser::Symbol, u32>,
-        std::collections::HashMap<asc_parser::Symbol, u32>,
-        std::collections::HashMap<asc_parser::Symbol, A::TypeRef>,
+        std::collections::HashMap<ash_asc_parser::Symbol, u32>,
+        std::collections::HashMap<ash_asc_parser::Symbol, u32>,
+        std::collections::HashMap<ash_asc_parser::Symbol, A::TypeRef>,
     ) {
         let body = f.body.clone().unwrap_or_default();
         let has_rest = f.sig.params.iter().any(|p| p.rest);
@@ -350,7 +350,7 @@ impl Emitter<'_> {
             fr.next_local += 1;
             if !needs_act {
                 fr.locals.insert(
-                    asc_parser::Symbol::intern("arguments"),
+                    ash_asc_parser::Symbol::intern("arguments"),
                     f.sig.params.len() as u32 + 1,
                 );
             }

@@ -1,5 +1,5 @@
 //! Translation from the modern `ashworks` surface to the exact argv the
-//! `mxmlc` pipeline (`flex_compiler::mxmlc::cli::run`) consumes.
+//! `mxmlc` pipeline (`ash_compiler::mxmlc::cli::run`) consumes.
 //!
 //! General rules only, no per-flag behaviour beyond the mapping
 //! below:

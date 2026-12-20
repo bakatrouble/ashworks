@@ -6,7 +6,6 @@ rust-version.workspace = true
 license.workspace = true
 
 [lib]
-name = "abc_core"
 path = "src/lib.rs"
 
 [dependencies]

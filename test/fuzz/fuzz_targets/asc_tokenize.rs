@@ -1,12 +1,12 @@
 #![no_main]
-//! Fuzz `asc_parser::lexer::tokenize` (strict + recovery) on lossy text.
+//! Fuzz `ash_asc_parser::lexer::tokenize` (strict + recovery) on lossy text.
 //!
 //! Properties beyond "no panic": on success the stream respects the
 //! allocation caps from `lexer::scanner` (token count, identifier and
 //! literal lengths). Errors are typed `LexError`s.
 
-use asc_parser::lexer::scanner::{MAX_IDENT_LEN, MAX_LITERAL_LEN, MAX_TOKENS};
-use asc_parser::lexer::{tokenize, tokenize_all, TokenKind};
+use ash_asc_parser::lexer::scanner::{MAX_IDENT_LEN, MAX_LITERAL_LEN, MAX_TOKENS};
+use ash_asc_parser::lexer::{tokenize, tokenize_all, TokenKind};
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {

@@ -7,9 +7,9 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-use flex_as3::adapters::AscAdapter;
-use flex_driver::{CacheStats, Driver, NullBenchmark};
-use flex_resolve::{
+use ash_as3::adapters::AscAdapter;
+use ash_driver::{CacheStats, Driver, NullBenchmark};
+use ash_resolve::{
     CompilationUnit, CompileConfig, CompileError, CompilerSlot, NoPreLink, Source, SourcePath,
     SubCompiler, SymbolTable, mime,
 };
@@ -48,8 +48,8 @@ impl SubCompiler for Fake {
             let fields: Vec<&str> = line.split_whitespace().collect();
             match fields.as_slice() {
                 ["class", qname, "members", members] => {
-                    unit.defs.add_top_level(flex_ids::QName::parse_any(qname));
-                    unit.class_census.push(abc_emit::emitter::ClassCensus {
+                    unit.defs.add_top_level(ash_ids::QName::parse_any(qname));
+                    unit.class_census.push(ash_abc_emit::emitter::ClassCensus {
                         dotted: (*qname).to_string(),
                         dynamic: false,
                         base: Some("Object".to_string()),
@@ -62,8 +62,8 @@ impl SubCompiler for Fake {
                         iface_bases: Vec::new(),
                     });
                 }
-                ["def", qname] => unit.defs.add_top_level(flex_ids::QName::parse_any(qname)),
-                ["use", qname] => unit.deps.add(flex_ids::QName::parse_any(qname)),
+                ["def", qname] => unit.defs.add_top_level(ash_ids::QName::parse_any(qname)),
+                ["use", qname] => unit.deps.add(ash_ids::QName::parse_any(qname)),
                 _ => {}
             }
         }
@@ -92,7 +92,7 @@ impl SubCompiler for Fake {
     ) -> Result<(), CompileError> {
         let text = source.inline_text.clone().unwrap_or_default();
         if text.lines().any(|line| line.trim() == "grow") {
-            unit.class_census.push(abc_emit::emitter::ClassCensus {
+            unit.class_census.push(ash_abc_emit::emitter::ClassCensus {
                 dotted: "a.Extra".to_string(),
                 dynamic: false,
                 base: Some("Object".to_string()),
@@ -128,10 +128,10 @@ impl SubCompiler for Fake {
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
         if unit.generated.bytes().is_none() {
             return Err(CompileError::SubCompilerFailed {
-                stage: flex_resolve::Stage::Postprocess,
+                stage: ash_resolve::Stage::Postprocess,
                 source: source.name.clone(),
                 message: "no bytes".to_string(),
-                kind: flex_resolve::SubCompilerFailureKind::Other,
+                kind: ash_resolve::SubCompilerFailureKind::Other,
             });
         }
         Ok(())

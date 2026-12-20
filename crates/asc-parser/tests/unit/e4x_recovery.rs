@@ -14,7 +14,7 @@
 // grammar, so its first diagnostic differs from the reference
 // expression-list cascade. Cascade-only divergences documented for
 // the lead audit, not accepted-program changes.
-use asc_parser::parser::parse_all;
+use ash_asc_parser::parser::parse_all;
 
 #[test]
 fn recovery_unterminated_xml_snippet_cascade() {

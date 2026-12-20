@@ -43,8 +43,8 @@
 //! (`PreLink.java:2074-2078`), unlike `preloader=`, which the
 //! document records for the loader round (`DocumentBuilder.java:1132-1143`).
 
-use asc_parser::ast::Program;
-use flex_ids::{QName, Symbol};
+use ash_asc_parser::ast::Program;
+use ash_ids::{QName, Symbol};
 
 use crate::CompilationUnit;
 
@@ -54,8 +54,7 @@ use crate::CompilationUnit;
 /// `unit.context` directly by [`placeholder_holders`], so they no longer
 /// need to be folded into `referenced_names`.
 pub fn record_generate_census(unit: &mut CompilationUnit, program: &Program) {
-    let censuses =
-        flex_resolve::abc_emit::program_censuses_from_program(program, &unit.source_name);
+    let censuses = ash_resolve::abc_emit::program_censuses_from_program(program, &unit.source_name);
     unit.defs.replace_defined_classes(censuses.defined_classes);
     unit.deps.referenced = censuses.referenced_names;
     unit.deps.implements = crate::implements::implements_interfaces(program);
@@ -130,7 +129,7 @@ fn contributions_of(unit: &CompilationUnit) -> Contributions {
             .deps
             .referenced
             .iter()
-            .map(flex_ids::QName::local)
+            .map(ash_ids::QName::local)
             .collect(),
         ..Contributions::default()
     };

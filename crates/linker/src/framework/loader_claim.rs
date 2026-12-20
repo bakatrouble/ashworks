@@ -186,7 +186,7 @@ pub fn loader_frame_claims(
             queue.push(dotted(edge));
         }
     };
-    let enqueue_qname_edges = |edges: &[flex_ids::QName], queue: &mut Vec<String>| {
+    let enqueue_qname_edges = |edges: &[ash_ids::QName], queue: &mut Vec<String>| {
         for edge in edges {
             queue.push(edge.to_string());
         }

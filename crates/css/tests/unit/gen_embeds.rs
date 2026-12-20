@@ -1,8 +1,8 @@
 //! StyleDef embed emission order: first-seen order of prop names
 //! in the generated `_Styles` class.
 
-use flex_css::r#gen::{CodegenOptions, collect_embeds_from_sheet, emit_style_def_class};
-use flex_css::parse_stylesheet;
+use ash_css::r#gen::{CodegenOptions, collect_embeds_from_sheet, emit_style_def_class};
+use ash_css::parse_stylesheet;
 
 fn advanced_opts() -> CodegenOptions {
     CodegenOptions {

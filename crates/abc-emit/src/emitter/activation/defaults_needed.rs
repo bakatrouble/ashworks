@@ -1,7 +1,7 @@
 //! Entry-default name collection for activation frames.
 
-use asc_parser::Symbol;
-use asc_parser::ast as A;
+use ash_asc_parser::Symbol;
+use ash_asc_parser::ast as A;
 use std::collections::HashSet;
 
 /// All entry-default names for one activation frame: captured by a

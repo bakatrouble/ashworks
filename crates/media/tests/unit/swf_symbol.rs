@@ -1,5 +1,5 @@
-//! Unit tests for `flex_media::swf_symbol` (public API only).
-use flex_media::swf_symbol::*;
+//! Unit tests for `ash_media::swf_symbol` (public API only).
+use ash_media::swf_symbol::*;
 fn assets_swf() -> Option<Vec<u8>> {
     let rel = "frameworks/projects/framework/assets/Assets.swf";
     let mut candidates = Vec::new();

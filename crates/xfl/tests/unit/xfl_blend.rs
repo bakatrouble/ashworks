@@ -4,9 +4,9 @@
 //! attributes stay absent (no invented default).
 
 use super::xfl::{scratch, write_zip};
-use flex_xfl::{ElementKind, XflPackage};
+use ash_xfl::{ElementKind, XflPackage};
 
-fn blended_instance(name: &str, blend_attr: &str) -> flex_xfl::TimelineElement {
+fn blended_instance(name: &str, blend_attr: &str) -> ash_xfl::TimelineElement {
     let doc = format!(
         r#"<?xml version="1.0" encoding="utf-8"?>
  <DOMDocument xmlns="http://ns.adobe.com/xfl/2008/2008">

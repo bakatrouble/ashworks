@@ -1,7 +1,7 @@
 //! `Frame` methods (stack bookkeeping, register allocation, scope depth).
 
 use super::{Asm, DbgState, Frame, FrameKind, Label};
-use abc_core::op::{
+use ash_abc_core::op::{
     OP_DEBUGLINE, OP_GETLOCAL, OP_GETLOCAL0, OP_GETLOCAL1, OP_GETLOCAL2, OP_GETLOCAL3, OP_JUMP,
     OP_SETLOCAL, OP_SETLOCAL0, OP_SETLOCAL1, OP_SETLOCAL2, OP_SETLOCAL3,
 };
@@ -154,14 +154,14 @@ impl Frame {
         }
         let r = self.next_local;
         self.next_local += 1;
-        self.locals.insert(flex_ids::Symbol::intern(name), r);
+        self.locals.insert(ash_ids::Symbol::intern(name), r);
         r
     }
 
     /// Bind parameter `i` (0-based) to register `i + 1`.
     pub(in crate::emitter) fn bind_param(&mut self, i: u32, name: &str) {
         let r = i + 1;
-        self.locals.insert(flex_ids::Symbol::intern(name), r);
+        self.locals.insert(ash_ids::Symbol::intern(name), r);
         self.next_local = self.next_local.max(r + 1);
     }
 

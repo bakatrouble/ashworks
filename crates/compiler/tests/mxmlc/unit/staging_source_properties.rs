@@ -1,8 +1,8 @@
 //! `stage_source_path_properties` tests: `.properties` files directly
 //! under a source-path entry are staged; everything else is not.
 
-use flex_compiler::mxmlc::staging::env;
-use flex_resolve::SourcePath;
+use ash_compiler::mxmlc::staging::env;
+use ash_resolve::SourcePath;
 
 #[test]
 fn source_path_properties_direct_children_only() {

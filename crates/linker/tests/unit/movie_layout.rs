@@ -1,6 +1,6 @@
 //! Movie layout order tests.
-use flex_linker::link::minimal_abc_bytes;
-use flex_linker::movie::{
+use ash_linker::link::minimal_abc_bytes;
+use ash_linker::movie::{
     FlexExport, FlexFrame, FlexMovieConfig, FlexMovieSpec, FlexSymbol, emit_movie, frame_abc_name,
     frame_label_for_class, frame_label_for_dotted, metadata_xml,
 };
@@ -96,7 +96,7 @@ fn tag_names_of(bytes: &[u8]) -> (u8, u16, Vec<String>) {
     let names = movie
         .tags
         .iter()
-        .map(flex_swf::roundtrip::tag_name)
+        .map(ash_swf::roundtrip::tag_name)
         .collect();
     (h.version, h.num_frames, names)
 }
@@ -162,7 +162,7 @@ fn single_frame_layout_is_structurally_sound() {
         "{names:?}"
     );
     // And the bytes re-parse (loadable, like the link test).
-    flex_swf::roundtrip::roundtrip_bytes(&bytes, &flex_swf::roundtrip::RoundTripOptions::default())
+    ash_swf::roundtrip::roundtrip_bytes(&bytes, &ash_swf::roundtrip::RoundTripOptions::default())
         .expect("re-parse");
 }
 

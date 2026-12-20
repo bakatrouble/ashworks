@@ -10,7 +10,7 @@
 //! one definition sprite across instances; the port memoizes
 //! the wrapped sprite per definition + ambient context, fu14/15).
 
-use flex_media::fxg::{FxgPiece, FxgTarget, fxg_to_swf, fxg_to_swf_with_images};
+use ash_media::fxg::{FxgPiece, FxgTarget, fxg_to_swf, fxg_to_swf_with_images};
 
 const NS: &str = "http://ns.adobe.com/fxg/2008";
 const MASK: &str = "<mask><Group><Ellipse width=\"120\" height=\"90\"><fill><SolidColor color=\"#000000\"/></fill></Ellipse></Group></mask>";
@@ -23,7 +23,7 @@ fn doc(body: &str) -> String {
 
 /// Collect fill-style kinds under a group sprite (test helper).
 fn fill_kinds(
-    swf: &flex_media::fxg::FxgSwf,
+    swf: &ash_media::fxg::FxgSwf,
     group_idx: usize,
     depth: usize,
     out: &mut Vec<&'static str>,
@@ -47,7 +47,7 @@ fn fill_kinds(
     }
 }
 
-fn has_blur(place: &flex_media::fxg::FxgPlacement) -> bool {
+fn has_blur(place: &ash_media::fxg::FxgPlacement) -> bool {
     matches!(place.filters.as_deref(), Some([swf::Filter::BlurFilter(_)]))
 }
 

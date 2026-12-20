@@ -55,7 +55,7 @@ fn static_underline_run_gates() {
         .insert("underline".to_string(), "true".to_string());
     let symbol = symbol_with_text("StaticUnderline", element);
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
     assert!(lowerer.defs().is_empty());
 }
@@ -70,7 +70,7 @@ fn multi_run_library_unbold_emits_both_variants() {
         eprintln!("skip: no sans system font on this box");
         return;
     };
-    if flex_media::find_system_font(&family, true, false).is_none() {
+    if ash_media::find_system_font(&family, true, false).is_none() {
         eprintln!("skip: no bold face for {family} on this box");
         return;
     }
@@ -87,7 +87,7 @@ fn multi_run_library_unbold_emits_both_variants() {
         .as_mut()
         .unwrap()
         .runs = vec![bold, run("MyLibFont", "7")];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&[]);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&[]);
     let tags = lowerer
         .document_tags(&doc)
         .expect("library unbold variance lowers");
@@ -126,7 +126,7 @@ fn tlf_parsed_element(
     node_attrs: &str,
     object_attrs: &str,
     flow_inner: &str,
-) -> flex_xfl::TimelineElement {
+) -> ash_xfl::TimelineElement {
     let dir = std::env::temp_dir().join(format!("flex-media-tlf-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
@@ -144,7 +144,7 @@ fn tlf_parsed_element(
 </DOMDocument>"#
     );
     std::fs::write(dir.join("DOMDocument.xml"), doc).unwrap();
-    let pkg = flex_xfl::XflPackage::open(&dir).unwrap();
+    let pkg = ash_xfl::XflPackage::open(&dir).unwrap();
     let parsed = pkg.parse_document().unwrap();
     let element = parsed.timelines[0].layers[0].frames[0].elements[0].clone();
     let _ = std::fs::remove_dir_all(&dir);
@@ -181,7 +181,7 @@ fn classic_dynamic_variable_name_and_max_length_carry() {
         .insert("maxCharacters".to_string(), "7".to_string());
     let symbol = symbol_with_text("DynVar", element);
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let edit = super::xfl_text::edit_text(&lowerer);
     assert_eq!(edit.variable_name().as_bytes(), b"myVar");
@@ -197,7 +197,7 @@ fn classic_dynamic_variable_name_and_max_length_carry() {
         .insert("maxCharacters".to_string(), "abc".to_string());
     let symbol = symbol_with_text("DynVarBad", element);
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
 }
 
@@ -221,7 +221,7 @@ fn tlf_readselect_flags_match_classic_dynamic() {
     );
     let symbol = symbol_with_text("TlfRs", tlf_element);
     let symbols = vec![symbol];
-    let mut tlf_lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut tlf_lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(
         tlf_lowerer.symbol_sprite(&symbols[0]).is_some(),
         "TLF readWrite lowers"
@@ -235,7 +235,7 @@ fn tlf_readselect_flags_match_classic_dynamic() {
     raw.insert("maxCharacters".to_string(), "7".to_string());
     let symbol = symbol_with_text("ClassicDyn", classic);
     let symbols = vec![symbol];
-    let mut classic_lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut classic_lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(classic_lowerer.symbol_sprite(&symbols[0]).is_some());
     let classic_flags = edit_flags(&super::xfl_text::edit_text(&classic_lowerer));
     assert_eq!(tlf_flags, classic_flags);
@@ -258,7 +258,7 @@ fn classic_input_text_emits_editable_field() {
     input_el.text.as_mut().unwrap().input = true;
     let symbol = symbol_with_text("ClassicInput", input_el);
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some(), "input lowers");
     let flags = edit_flags(&super::xfl_text::edit_text(&lowerer));
     assert_eq!(flags, (true, true, false, true, b"myVar".to_vec(), Some(7)));
@@ -278,7 +278,7 @@ fn tlf_readwrite_flags_match_classic_input() {
     assert!(text.dynamic && text.input, "readWrite is dynamic input");
     let symbol = symbol_with_text("TlfRw", tlf_element);
     let symbols = vec![symbol];
-    let mut tlf_lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut tlf_lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(
         tlf_lowerer.symbol_sprite(&symbols[0]).is_some(),
         "TLF readWrite lowers"
@@ -297,7 +297,7 @@ fn tlf_readwrite_flags_match_classic_input() {
     classic.text.as_mut().unwrap().input = true;
     let symbol = symbol_with_text("ClassicInput2", classic);
     let symbols = vec![symbol];
-    let mut classic_lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut classic_lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(classic_lowerer.symbol_sprite(&symbols[0]).is_some());
     assert_eq!(
         tlf_flags,
@@ -317,7 +317,7 @@ fn static_url_run_gates() {
         .insert("url".to_string(), "http://x".to_string());
     let symbol = symbol_with_text("StaticUrl", element);
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
     assert!(lowerer.defs().is_empty());
 }
@@ -335,7 +335,7 @@ fn tlf_dynamic_link_encodes_anchor_tag() {
     assert!(element.text.as_ref().unwrap().dynamic);
     let symbol = symbol_with_text("TlfLinkDyn", element);
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(
         lowerer.symbol_sprite(&symbols[0]).is_some(),
         "TLF dynamic link lowers"
@@ -360,7 +360,7 @@ fn tlf_static_link_gates() {
     assert!(!element.text.as_ref().unwrap().dynamic);
     let symbol = symbol_with_text("TlfLinkStatic", element);
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
     assert!(lowerer.defs().is_empty());
 }
@@ -378,7 +378,7 @@ fn static_tab_char_gates() {
     let element = text_element(false, "A\tB", "_sans", 80.0, 20.0);
     let symbol = symbol_with_text("StaticTab", element);
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
     assert!(lowerer.defs().is_empty());
 }

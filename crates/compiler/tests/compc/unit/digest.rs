@@ -3,8 +3,8 @@
 //! name/checksum/defs/deps lines. Both digests must reproduce
 //! bit-exact from the closure rule over these catalogs.
 
-use flex_compiler::compc::library::digest;
-use flex_swc::CatalogScript;
+use ash_compiler::compc::library::digest;
+use ash_swc::CatalogScript;
 
 fn parse_fixture(text: &str) -> Vec<CatalogScript> {
     text.lines()
@@ -124,7 +124,7 @@ fn multi_library_flexlib_loads_in_document_order_stable_digest() {
         ["BScript", "BExtra", "AScript", "AExtra"],
         "document order across libraries"
     );
-    let expected = flex_swc::compute_sha256_hex(b"111");
+    let expected = ash_swc::compute_sha256_hex(b"111");
     for _ in 0..3 {
         let again = digest::load_flexlib_catalogs(&flexlib);
         assert_eq!(

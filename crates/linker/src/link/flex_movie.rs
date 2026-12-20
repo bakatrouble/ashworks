@@ -149,7 +149,7 @@ fn movie_frames<'a>(
 pub fn link_flex_movie<S: std::hash::BuildHasher>(
     units: &[LinkUnit],
     config: &LinkConfig,
-    swc: Option<&flex_swc::SwcGroup>,
+    swc: Option<&ash_swc::SwcGroup>,
     externs: &HashSet<String, S>,
     post_link: Option<&dyn PostLink>,
     assets: &[EmbedAsset],

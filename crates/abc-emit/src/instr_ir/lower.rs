@@ -1,4 +1,4 @@
-//! Leaf-expression lowering: `asc_parser` AST → [`Instr`] list.
+//! Leaf-expression lowering: `ash_asc_parser` AST → [`Instr`] list.
 //!
 //! Each arm mirrors the corresponding `gen_value` arm in
 //! `emitter/expressions/mod.rs` (literals in
@@ -11,7 +11,7 @@
 
 use super::{Instr, Result};
 use crate::emitter::EmitError;
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 /// Lower one leaf expression. Declines (`UnsupportedInstrLeaf`)
 /// for every non-leaf shape; widening the subtree is a later R4
@@ -82,7 +82,7 @@ fn kind_tag(kind: &A::ExprKind) -> &'static str {
 /// exact branch order, including the fallthrough where a hex
 /// digit string containing `e`/`E` is classified float-shaped
 /// and then refused by the `f64` parse.
-fn lower_number(raw: &str, span: asc_parser::lexer::Span) -> Result<Vec<Instr>> {
+fn lower_number(raw: &str, span: ash_asc_parser::lexer::Span) -> Result<Vec<Instr>> {
     use crate::emitter::decimal128::{
         IntForce, decimal_core, rep_for, strip_double_suffix, strip_int_suffix,
     };

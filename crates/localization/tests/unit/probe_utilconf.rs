@@ -12,7 +12,7 @@
 //! already covered in `probe_util_messages.rs`/`probe_logger.rs`
 //! (flex-compiler-core) and not re-tested.
 
-use flex_localization::format_en;
+use ash_localization::format_en;
 
 #[test]
 fn benchmark_nested_texts_match_catalog() {

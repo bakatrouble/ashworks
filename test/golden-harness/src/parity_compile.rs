@@ -283,19 +283,19 @@ fn tally_link_report(
 ) {
     let want_raw =
         std::fs::read_to_string(cases_root.join(case).join("link-report.xml")).unwrap_or_default();
-    let want = flex_linker::canonicalize_link_report(&want_raw, flex_home, "");
+    let want = ash_linker::canonicalize_link_report(&want_raw, flex_home, "");
     let mut got_owned = got_raw.to_string();
     for rel in staged_rels {
         for spelling in [format!("name=\"{rel}\""), format!("name=\"./{rel}\"")] {
             got_owned = got_owned.replace(&spelling, &format!("name=\"<WORKDIR>/{rel}\""));
         }
     }
-    let got = flex_linker::canonicalize_link_report(&got_owned, flex_home, workdir);
+    let got = ash_linker::canonicalize_link_report(&got_owned, flex_home, workdir);
     // The blessed file stores `<WORKDIR>` for the staged absolute path;
     // our side normalized the same scratch dir, so compare directly.
-    let exact_div = flex_linker::first_divergence(&want, &got, flex_linker::ReportFidelity::Exact);
+    let exact_div = ash_linker::first_divergence(&want, &got, ash_linker::ReportFidelity::Exact);
     let structural_div =
-        flex_linker::first_divergence(&want, &got, flex_linker::ReportFidelity::Structural);
+        ash_linker::first_divergence(&want, &got, ash_linker::ReportFidelity::Structural);
     match (&exact_div, &structural_div) {
         (None, None) => {
             tally.exact = true;

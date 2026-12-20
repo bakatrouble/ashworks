@@ -91,7 +91,7 @@ fn sample_swf_decompiles_cleanly() {
     let mut total_bodies = 0usize;
     let mut total_items = 0usize;
     for block in &blocks {
-        let abc = match abc_core::structured::decode_abc(block) {
+        let abc = match ash_abc_core::structured::decode_abc(block) {
             Ok(abc) => Rc::new(abc),
             Err(e) => {
                 failures.push(format!("decode_abc failed: {e}"));

@@ -1,5 +1,5 @@
 //! `flex asc` parity: modern invocations
-//! against direct `flex_asc::compile::compile_file` runs with
+//! against direct `ash_asc::compile::compile_file` runs with
 //! hand-built legacy `Options` snapshots on twin fixtures;
 //! exit codes, streams (paths/sizes masked) and produced
 //! artifact trees must match. The legacy single-pass adapter
@@ -9,8 +9,8 @@
 
 use std::path::{Path, PathBuf};
 
-use flex_asc::compile::Flow;
-use flex_asc::options::Options;
+use ash_asc::compile::Flow;
+use ash_asc::options::Options;
 
 use super::{exit_n, run_flex, scratch};
 
@@ -27,9 +27,9 @@ fn run_legacy(display: &Path, options: &Options) -> (i32, String, String) {
     let mut out = String::new();
     let mut err = String::new();
     let name = display.to_string_lossy().into_owned();
-    let flow = flex_asc::compile::compile_file(
+    let flow = ash_asc::compile::compile_file(
         &name,
-        flex_asc::filespec_ext(&name),
+        ash_asc::filespec_ext(&name),
         options,
         &mut out,
         &mut err,
@@ -208,9 +208,9 @@ fn asc_multiple_files_and_compile_errors_match_legacy() {
     let mut err_l = String::new();
     for file in [&file_l, &second_l] {
         let name = file.to_string_lossy().into_owned();
-        let _ = flex_asc::compile::compile_file(
+        let _ = ash_asc::compile::compile_file(
             &name,
-            flex_asc::filespec_ext(&name),
+            ash_asc::filespec_ext(&name),
             &Options::default(),
             &mut out_l,
             &mut err_l,
@@ -285,5 +285,5 @@ fn asc_help_errors_and_translate() {
         "bogus".into(),
     ]);
     assert_eq!(exit_n(code), 2);
-    assert!(flex_cli::flex::translate(&["asc".to_string(), "A.as".to_string(),]).is_err());
+    assert!(ashworks::flex::translate(&["asc".to_string(), "A.as".to_string(),]).is_err());
 }

@@ -2,12 +2,12 @@
 
 use super::frame::Frame;
 use super::{EmitError, Result};
-use abc_core::constant_pool::Multiname;
-use abc_core::op::{
+use ash_abc_core::constant_pool::Multiname;
+use ash_abc_core::op::{
     OP_APPLYTYPE, OP_COERCE, OP_FINDPROPSTRICT, OP_GETDESCENDANTS, OP_GETLEX, OP_GETPROPERTY,
     OP_GETSUPER, OP_POP,
 };
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 impl super::Emitter<'_> {
     /// Property multiname for `.name` / `.@name` selectors.
@@ -190,7 +190,9 @@ impl super::Emitter<'_> {
             } else if self.ns_var_kind_namespace {
                 let n = self.pool.string(&short);
                 let s = self.pool.string(&pkg);
-                let ns = self.pool.namespace(abc_core::constant_pool::C_NAMESPACE, s);
+                let ns = self
+                    .pool
+                    .namespace(ash_abc_core::constant_pool::C_NAMESPACE, s);
                 self.pool.multiname(Multiname::QName { ns, name: n })
             } else {
                 self.pool.qname_package(&pkg, &short)

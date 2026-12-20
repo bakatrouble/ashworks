@@ -23,8 +23,8 @@
 
 use std::collections::HashSet;
 
-use asc_parser::ast::Stmt;
-use flex_mxml::dom::Node;
+use ash_asc_parser::ast::Stmt;
+use ash_mxml::dom::Node;
 
 use super::scrape::Binding;
 use super::script_declared_names;
@@ -47,18 +47,18 @@ fn binding_root(expr: &str) -> Option<String> {
 /// and bare-`*` namespaces concatenate (`NameMappings.java:81-101`),
 /// framework namespaces read the manifest table the generator uses.
 fn root_superclass_qname(text: &str) -> Option<String> {
-    let doc = flex_mxml::parser::parse(text).ok()?;
+    let doc = ash_mxml::parser::parse(text).ok()?;
     let Node::Application { tag, .. } = &doc.root else {
         return None;
     };
-    if let Some(qname) = flex_resolve::resolve::component_qname(
+    if let Some(qname) = ash_resolve::resolve::component_qname(
         &tag.namespace,
         &tag.local,
-        &flex_resolve::resolve::NamespaceManifests::default(),
+        &ash_resolve::resolve::NamespaceManifests::default(),
     ) {
         return Some(qname);
     }
-    flex_mxml::r#gen::resolve_tag_class(tag, None)
+    ash_mxml::r#gen::resolve_tag_class(tag, None)
 }
 
 /// Inherited member names (properties and methods, static included)
@@ -68,8 +68,8 @@ pub(super) fn superclass_scope_statements(
     text: &str,
     scope_statements: &[Stmt],
     bindings: &[Binding],
-    source_path: Option<&flex_resolve::SourcePath>,
-    tables: &flex_resolve::resolve::AbcMemberTables<'_>,
+    source_path: Option<&ash_resolve::SourcePath>,
+    tables: &ash_resolve::resolve::AbcMemberTables<'_>,
 ) -> Vec<Stmt> {
     let Some(head) = root_superclass_qname(text) else {
         return Vec::new();
@@ -109,8 +109,8 @@ pub(super) fn inline_region_scope_statements(
     region_index: usize,
     bindings: &[Binding],
     scope_statements: &[Stmt],
-    source_path: Option<&flex_resolve::SourcePath>,
-    tables: &flex_resolve::resolve::AbcMemberTables<'_>,
+    source_path: Option<&ash_resolve::SourcePath>,
+    tables: &ash_resolve::resolve::AbcMemberTables<'_>,
 ) -> Vec<Stmt> {
     let Some(head) = inline_root_qname(text, region_start, root_element) else {
         return Vec::new();
@@ -152,16 +152,16 @@ fn inline_root_qname(text: &str, region_start: usize, element: &str) -> Option<S
         }
         None => xmlns_uri_before(text, region_start, None).unwrap_or_else(|| "*".to_string()),
     };
-    flex_resolve::resolve::component_qname(
+    ash_resolve::resolve::component_qname(
         &uri,
         local,
-        &flex_resolve::resolve::NamespaceManifests::default(),
+        &ash_resolve::resolve::NamespaceManifests::default(),
     )
     .or_else(|| {
         // Framework namespaces read the generator's manifest table
         // (`resolve_tag_class`, the host-root fallback above).
-        flex_mxml::r#gen::resolve_tag_class(
-            &flex_mxml::dom::Tag {
+        ash_mxml::r#gen::resolve_tag_class(
+            &ash_mxml::dom::Tag {
                 prefix: prefix.unwrap_or_default().to_string(),
                 local: local.to_string(),
                 namespace: uri,
@@ -213,7 +213,7 @@ fn decl_statements(names: &[String]) -> Vec<Stmt> {
         .map(|name| format!("var {name}:*;"))
         .collect::<Vec<_>>()
         .join("\n");
-    asc_parser::parser::parse(&decls).map_or_else(|_| Vec::new(), |program| program.statements)
+    ash_asc_parser::parser::parse(&decls).map_or_else(|_| Vec::new(), |program| program.statements)
 }
 
 /// Chain walk shared by the host-document and inline-region scopes:
@@ -223,10 +223,10 @@ fn inherited_names(
     head: &str,
     wanted: &HashSet<String>,
     declared: &HashSet<String>,
-    source_path: Option<&flex_resolve::SourcePath>,
-    tables: &flex_resolve::resolve::AbcMemberTables<'_>,
+    source_path: Option<&ash_resolve::SourcePath>,
+    tables: &ash_resolve::resolve::AbcMemberTables<'_>,
 ) -> Vec<String> {
-    use asc_semantics::typed::ClassCatalog as _;
+    use ash_asc_semantics::typed::ClassCatalog as _;
     if wanted.is_empty() {
         return Vec::new();
     }
@@ -261,7 +261,7 @@ fn inherited_names(
             });
         if let Some(file) = source_hit
             && let Some((info, base, interfaces)) =
-                flex_resolve::resolve::source_class_extent(&file.to_string_lossy(), &current)
+                ash_resolve::resolve::source_class_extent(&file.to_string_lossy(), &current)
         {
             // Sorted: `properties` is a HashMap — its
             // iteration order is per-process random and reaches the
@@ -295,10 +295,10 @@ fn inherited_names(
 
 /// Wrap host scope statements in the program shape
 /// `script_declared_names` reads (its input is parsed Script bodies).
-fn host_program(statements: &[Stmt]) -> asc_parser::ast::Program {
-    asc_parser::ast::Program {
+fn host_program(statements: &[Stmt]) -> ash_asc_parser::ast::Program {
+    ash_asc_parser::ast::Program {
         packages: Vec::new(),
         statements: statements.to_vec(),
-        span: asc_parser::lexer::Span::default(),
+        span: ash_asc_parser::lexer::Span::default(),
     }
 }

@@ -4,7 +4,7 @@
 //! Public API only, synthetic inputs.
 
 use super::builder_stub::{StubModel, code, doc, messages, opts, root_doc};
-use flex_mxml::generate;
+use ash_mxml::generate;
 
 #[test]
 fn root_frame_rate_parsed_as_uint() {

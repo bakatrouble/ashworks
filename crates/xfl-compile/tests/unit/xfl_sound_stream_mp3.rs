@@ -53,7 +53,7 @@ fn mp3_stream_envelope_bakes_and_reencodes() {
         r#"<SoundEnvelope><SoundEnvelopePoint mark44="0" level0="0" level1="0"/><SoundEnvelopePoint mark44="5513" level0="32768" level1="32768"/></SoundEnvelope>"#,
         &[("bin/asset0.dat", &mp3)],
     );
-    let tags = flex_xfl_compile::lower_document_with_package(&doc, &[], &package)
+    let tags = ash_xfl_compile::lower_document_with_package(&doc, &[], &package)
         .expect("mp3 envelope lowers");
     let head = tags
         .iter()
@@ -101,7 +101,7 @@ fn mp3_stream_envelope_silence_and_full_gain() {
             &envelope,
             &[("bin/asset0.dat", &mp3)],
         );
-        let tags = flex_xfl_compile::lower_document_with_package(&doc, &[], &package)
+        let tags = ash_xfl_compile::lower_document_with_package(&doc, &[], &package)
             .expect("mp3 envelope lowers");
         let (_headers, decoded) = decode_blocks(&tags);
         let mid = rms(&decoded[4000..8000]);
@@ -128,7 +128,7 @@ fn mp3_stream_envelope_trim_and_loop_reencode() {
         r#"<SoundEnvelope><SoundEnvelopePoint mark44="0" level0="32768" level1="32768"/></SoundEnvelope>"#,
         &[("bin/asset0.dat", &mp3)],
     );
-    let tags = flex_xfl_compile::lower_document_with_package(&doc, &[], &package)
+    let tags = ash_xfl_compile::lower_document_with_package(&doc, &[], &package)
         .expect("mp3 envelope trim/loop lowers");
     let (headers, decoded) = decode_blocks(&tags);
     assert_eq!(headers[0].1, 528);
@@ -148,7 +148,7 @@ fn mp3_stream_envelope_mono_mpeg2_reencodes() {
         r#"<SoundEnvelope><SoundEnvelopePoint mark44="0" level0="32768" level1="32768"/></SoundEnvelope>"#,
         &[("bin/asset0.dat", &mp3)],
     );
-    let tags = flex_xfl_compile::lower_document_with_package(&doc, &[], &package)
+    let tags = ash_xfl_compile::lower_document_with_package(&doc, &[], &package)
         .expect("mono mp3 envelope lowers");
     let (headers, decoded) = decode_blocks_at(&tags, 22050);
     assert_eq!(headers[0].1, 528);
@@ -193,7 +193,7 @@ fn mp3_stream_envelope_format_change_gates() {
             &[("bin/asset0.dat", payload)],
         );
         assert!(
-            flex_xfl_compile::lower_document_with_package(&doc, &[], &package).is_none(),
+            ash_xfl_compile::lower_document_with_package(&doc, &[], &package).is_none(),
             "{tag} gates"
         );
         let _ = std::fs::remove_dir_all(&dir);
@@ -215,7 +215,7 @@ fn mp3_stream_plain_rate_change_gates() {
         &[("bin/asset0.dat", &splice)],
     );
     assert!(
-        flex_xfl_compile::lower_document_with_package(&doc, &[], &package).is_none(),
+        ash_xfl_compile::lower_document_with_package(&doc, &[], &package).is_none(),
         "plain rate-change gates"
     );
     let _ = std::fs::remove_dir_all(&dir);
@@ -245,7 +245,7 @@ fn mp3_stream_envelope_malformed_gates() {
             &[("bin/asset0.dat", &mp3)],
         );
         assert!(
-            flex_xfl_compile::lower_document_with_package(&doc, &[], &package).is_none(),
+            ash_xfl_compile::lower_document_with_package(&doc, &[], &package).is_none(),
             "{tag} gates"
         );
         let _ = std::fs::remove_dir_all(&dir);

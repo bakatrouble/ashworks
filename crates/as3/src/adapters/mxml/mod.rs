@@ -17,10 +17,10 @@
 pub struct MxmlAdapter {
     /// Source path used to answer package-form child tags (`<f:x0/>` under
     /// `fxg.views.*`); `None` keeps those tags unresolvable.
-    source_path: Option<flex_resolve::SourcePath>,
+    source_path: Option<ash_resolve::SourcePath>,
     /// `-keep-generated-actionscript` config (`ImplementationCompiler` /
     /// `InterfaceCompiler` write sites); `None` writes nothing.
-    keep_generated: Option<flex_prelink::codegen::PreLinkConfig>,
+    keep_generated: Option<ash_prelink::codegen::PreLinkConfig>,
     /// `-compiler.debug`: debug names/metadata and `Debug*` ops (with
     /// generated lines mapped back to MXML lines) for generated units.
     debug: bool,
@@ -33,11 +33,11 @@ pub struct MxmlAdapter {
     keep_embed_metadata: bool,
     /// `-compiler.strict` (reference default on): generated-unit
     /// member references take scope-set operands when off (see
-    /// `abc_emit::Emitter::set_strict`), like plain-AS units delegating
+    /// `ash_abc_emit::Emitter::set_strict`), like plain-AS units delegating
     /// to `As3Compiler` under the same configuration.
     strict: bool,
     /// ABC cache: package-function dep filter (see ASC adapter).
-    abc: flex_resolve::resolve::AbcCache,
+    abc: ash_resolve::resolve::AbcCache,
     /// Compile target name (`MxmlDocument.getIsMain()`).
     main_source: Option<String>,
     /// `-compiler.show-binding-warnings` (default on,
@@ -49,7 +49,7 @@ pub struct MxmlAdapter {
     warnings: bool,
     /// In-compile MXML parse memo: shared by
     /// parse1/parse2/generate.
-    parse_memo: super::ParseMemo<flex_mxml::dom::Document>,
+    parse_memo: super::ParseMemo<ash_mxml::dom::Document>,
     /// `-define=NS::name,value` pairs: generated-code and script-body
     /// parses run under the same config vars as plain `.as` units.
     defines: Vec<(String, String)>,
@@ -73,7 +73,7 @@ use renderer_units::record_generated_context;
 
 use super::fail;
 use crate::asc_lower::finish_generate_with;
-use flex_resolve::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
+use ash_resolve::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
 
 impl SubCompiler for MxmlAdapter {
     fn name(&self) -> &'static str {
@@ -85,7 +85,7 @@ impl SubCompiler for MxmlAdapter {
     }
 
     fn is_supported(&self, mime: &str) -> bool {
-        mime == flex_resolve::mime::MXML
+        mime == ash_resolve::mime::MXML
     }
 
     // Slice 8: key framing covers harvest/seeding/scrape inputs.
@@ -109,12 +109,12 @@ impl SubCompiler for MxmlAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-        symbols: &mut flex_resolve::SymbolTable,
+        symbols: &mut ash_resolve::SymbolTable,
     ) -> Result<(), CompileError> {
         // Slice 12 composition (see parse1.rs), wrapped in the
         // probe session (serial path; batch2 two-phase
         // runs only with the cache off — driver/batch2.rs).
-        let session = flex_resolve::resolve::ProbeSession::start();
+        let session = ash_resolve::resolve::ProbeSession::start();
         let result = (|| {
             let doc = self.parse1_prepare_with(source, unit)?;
             self.parse1_tail_with(source, unit, symbols, &doc)
@@ -136,10 +136,10 @@ impl SubCompiler for MxmlAdapter {
     fn parse1_prepare_batch(
         &self,
         items: &mut [(&Source, &mut CompilationUnit)],
-        _symbols: &flex_resolve::SymbolTable,
+        _symbols: &ash_resolve::SymbolTable,
         jobs: usize,
-    ) -> Option<Vec<flex_resolve::api::Parse1Prepared>> {
-        Some(flex_resolve::pool::rayon_batch_mut(items, jobs, |item| {
+    ) -> Option<Vec<ash_resolve::api::Parse1Prepared>> {
+        Some(ash_resolve::pool::rayon_batch_mut(items, jobs, |item| {
             self.parse1_prepare_with(item.0, item.1)
                 .map(|doc| Some(Box::new(doc) as Box<dyn std::any::Any + Send>))
         }))
@@ -149,7 +149,7 @@ impl SubCompiler for MxmlAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-        symbols: &mut flex_resolve::SymbolTable,
+        symbols: &mut ash_resolve::SymbolTable,
         payload: Option<Box<dyn std::any::Any + Send>>,
     ) -> Result<(), CompileError> {
         let Some(payload) = payload else {
@@ -159,15 +159,13 @@ impl SubCompiler for MxmlAdapter {
                 "missing prepared document".to_string(),
             ));
         };
-        let doc = payload
-            .downcast::<flex_mxml::dom::Document>()
-            .map_err(|_| {
-                fail(
-                    source,
-                    Stage::Parse1,
-                    "invalid prepared document".to_string(),
-                )
-            })?;
+        let doc = payload.downcast::<ash_mxml::dom::Document>().map_err(|_| {
+            fail(
+                source,
+                Stage::Parse1,
+                "invalid prepared document".to_string(),
+            )
+        })?;
         self.parse1_tail_with(source, unit, symbols, &doc)
     }
 
@@ -186,7 +184,7 @@ impl SubCompiler for MxmlAdapter {
         _source: &Source,
         _pass: u8,
         _unit: &mut CompilationUnit,
-        _symbols: &mut flex_resolve::SymbolTable,
+        _symbols: &mut ash_resolve::SymbolTable,
     ) -> Result<(), CompileError> {
         // Runs over generated AS3 via the ASC pipeline in the real driver.
         Ok(())
@@ -196,11 +194,11 @@ impl SubCompiler for MxmlAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-        symbols: &mut flex_resolve::SymbolTable,
+        symbols: &mut ash_resolve::SymbolTable,
     ) -> Result<(), CompileError> {
         // Slice 10 union: recorded generate probes
         // (deps_refresh catalog lookups) ride the delta.
-        let session = flex_resolve::resolve::ProbeSession::start();
+        let session = ash_resolve::resolve::ProbeSession::start();
         let result = (|| {
             let (program, code, debug_line_map) = self.generate_prologue(source, unit, symbols)?;
             finish_generate_with(
@@ -223,7 +221,7 @@ impl SubCompiler for MxmlAdapter {
         items: &mut [(&Source, &mut CompilationUnit)],
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
-        let pool = flex_resolve::pool::resolve_pool(jobs, items.len());
+        let pool = ash_resolve::pool::resolve_pool(jobs, items.len());
         Some(pool.install(|| {
             use rayon::prelude::*;
             items
@@ -240,10 +238,10 @@ impl SubCompiler for MxmlAdapter {
     fn generate_prepare_batch(
         &self,
         items: &[(&Source, &CompilationUnit)],
-        symbols: &flex_resolve::SymbolTable,
+        symbols: &ash_resolve::SymbolTable,
         jobs: usize,
-    ) -> Option<Vec<Result<flex_resolve::prepared::PreparedGenerate, CompileError>>> {
-        let pool = flex_resolve::pool::resolve_pool(jobs, items.len());
+    ) -> Option<Vec<Result<ash_resolve::prepared::PreparedGenerate, CompileError>>> {
+        let pool = ash_resolve::pool::resolve_pool(jobs, items.len());
         Some(pool.install(|| {
             use rayon::prelude::*;
             items
@@ -256,11 +254,11 @@ impl SubCompiler for MxmlAdapter {
     fn generate_emit_batch(
         &self,
         items: &mut [(&Source, &mut CompilationUnit)],
-        prepared: &mut [Option<flex_resolve::prepared::PreparedGenerate>],
-        _symbols: &flex_resolve::SymbolTable,
+        prepared: &mut [Option<ash_resolve::prepared::PreparedGenerate>],
+        _symbols: &ash_resolve::SymbolTable,
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
-        let pool = flex_resolve::pool::resolve_pool(jobs, items.len());
+        let pool = ash_resolve::pool::resolve_pool(jobs, items.len());
         Some(pool.install(|| {
             use rayon::prelude::*;
             items
@@ -282,8 +280,8 @@ impl SubCompiler for MxmlAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-        prepared: flex_resolve::prepared::PreparedGenerate,
-        _symbols: &flex_resolve::SymbolTable,
+        prepared: ash_resolve::prepared::PreparedGenerate,
+        _symbols: &ash_resolve::SymbolTable,
     ) -> Result<(), CompileError> {
         self.emit_prepared_unit(source, unit, &prepared)
     }
@@ -293,7 +291,7 @@ impl SubCompiler for MxmlAdapter {
         items: &mut [(&Source, &mut CompilationUnit)],
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
-        let pool = flex_resolve::pool::resolve_pool(jobs, items.len());
+        let pool = ash_resolve::pool::resolve_pool(jobs, items.len());
         Some(pool.install(|| {
             use rayon::prelude::*;
             items

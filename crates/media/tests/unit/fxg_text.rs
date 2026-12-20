@@ -4,7 +4,7 @@
 //! `FlexFXG2SWFTranscoder.flexText` generation shape
 //! (keep-generated fxg-14/19/23 + crafted graphic-attr probe).
 
-use flex_media::{
+use ash_media::{
     FxgMapping, FxgPiece, FxgTarget, fxg_text_wrappers, fxg_to_swf, fxg_to_swf_with_class,
     transcode_fxg,
 };
@@ -12,7 +12,7 @@ use flex_media::{
 const FXG14: &str = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\" viewWidth=\"100\" viewHeight=\"100\"><RichText color=\"#112233\" fontSize=\"14\"><content><p><span>Rich </span></p><div><p><span>block</span></p></div></content></RichText></Graphic>";
 const FXG19: &str = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\" viewWidth=\"100\" viewHeight=\"100\"><RichText blockProgression=\"rl\" direction=\"ltr\" justificationRule=\"space\" leadingModel=\"auto\" textAlign=\"center\"><content><p textAlign=\"justify\"><span fontStyle=\"italic\">Hi </span><a href=\"http://example.com\">link</a><tcy>12</tcy><br/><tab/>x</p></content></RichText></Graphic>";
 
-fn only_wrapper(view: &str, class: &str) -> flex_media::FxgTextWrapper {
+fn only_wrapper(view: &str, class: &str) -> ash_media::FxgTextWrapper {
     let wrappers = fxg_text_wrappers(view.as_bytes(), "fxg.views", class);
     assert_eq!(wrappers.len(), 1, "wrappers: {wrappers:?}");
     wrappers.into_iter().next().unwrap()

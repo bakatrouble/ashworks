@@ -148,13 +148,13 @@ impl DiagnosticRecord {
     }
 
     /// From a `flex-mxml` validation diagnostic
-    /// (`flex_mxml::gen::ValidationError { line, message }`): always an
+    /// (`ash_mxml::gen::ValidationError { line, message }`): always an
     /// error (the renderer emits `Error:` for every entry,
     /// `adapters/mxml_model.rs::render_validation_errors`); line 0 is
     /// the file-level shape, so it maps to no line. The type carries
     /// no code, so `code` stays `None`.
     #[must_use]
-    pub fn from_validation_error(file: &str, error: &flex_mxml::r#gen::ValidationError) -> Self {
+    pub fn from_validation_error(file: &str, error: &ash_mxml::r#gen::ValidationError) -> Self {
         Self {
             file: Some(file.to_string()),
             line: (error.line > 0).then_some(error.line),
@@ -177,9 +177,9 @@ impl DiagnosticRecord {
     /// code, so `code` stays `None`.
     #[must_use]
     pub fn from_check_diagnostic(
-        diagnostic: &asc_semantics::semantics::validate::CheckDiagnostic,
+        diagnostic: &ash_asc_semantics::semantics::validate::CheckDiagnostic,
     ) -> Self {
-        use asc_semantics::semantics::validate::DiagKind;
+        use ash_asc_semantics::semantics::validate::DiagKind;
         let (severity, positioned) = match diagnostic.kind {
             DiagKind::Error => (Severity::Error, true),
             DiagKind::FileError => (Severity::Error, false),
@@ -206,15 +206,15 @@ impl DiagnosticRecord {
     /// From an `asc-frontend` resolution diagnostic
     /// (`semantics::Diagnostic`): severity and ASC code are the typed
     /// fields stamped at emission (`symbols.rs`); the rule id is the
-    /// `AscCode` variant name, `None` for [`asc_parser::AscCode::Uncoded`].
+    /// `AscCode` variant name, `None` for [`ash_asc_parser::AscCode::Uncoded`].
     /// Span line/column 0 (no span recorded) map to `None`.
     #[must_use]
-    pub fn from_asc_diagnostic(diagnostic: &asc_semantics::semantics::Diagnostic) -> Self {
+    pub fn from_asc_diagnostic(diagnostic: &ash_asc_semantics::semantics::Diagnostic) -> Self {
         let severity = match diagnostic.severity {
-            asc_semantics::semantics::Severity::Error => Severity::Error,
-            asc_semantics::semantics::Severity::Warning => Severity::Warning,
+            ash_asc_semantics::semantics::Severity::Error => Severity::Error,
+            ash_asc_semantics::semantics::Severity::Warning => Severity::Warning,
         };
-        let code = if diagnostic.code == asc_parser::AscCode::Uncoded {
+        let code = if diagnostic.code == ash_asc_parser::AscCode::Uncoded {
             None
         } else {
             Some(format!("{:?}", diagnostic.code))
@@ -228,7 +228,7 @@ impl DiagnosticRecord {
             code,
             target: None,
             // The typed span is already in byte offsets
-            // (`asc_parser::lexer::Span`): thread it verbatim.
+            // (`ash_asc_parser::lexer::Span`): thread it verbatim.
             byte_span: (diagnostic.span.line > 0)
                 .then_some((diagnostic.span.offset, diagnostic.span.end())),
         }
@@ -239,8 +239,8 @@ impl DiagnosticRecord {
     /// error carries a byte `offset` but no length — the byte
     /// span is the point (pretty renderers widen it).
     #[must_use]
-    pub fn from_parse_error(file: &str, error: &asc_parser::parser::ParseError) -> Self {
-        let code = if error.code == asc_parser::AscCode::Uncoded {
+    pub fn from_parse_error(file: &str, error: &ash_asc_parser::parser::ParseError) -> Self {
+        let code = if error.code == ash_asc_parser::AscCode::Uncoded {
             None
         } else {
             Some(format!("{:?}", error.code))

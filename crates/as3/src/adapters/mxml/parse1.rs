@@ -14,7 +14,7 @@ use super::super::mxml_model;
 use super::super::{dotted, fail};
 use super::MxmlAdapter;
 use super::parse::{absolute_source_path, harvest_root_attrs};
-use flex_resolve::{CompilationUnit, CompileError, Source, Stage};
+use ash_resolve::{CompilationUnit, CompileError, Source, Stage};
 
 impl MxmlAdapter {
     /// Catalog-free parse1 half; returns the parsed document.
@@ -22,7 +22,7 @@ impl MxmlAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-    ) -> Result<flex_mxml::dom::Document, CompileError> {
+    ) -> Result<ash_mxml::dom::Document, CompileError> {
         let text = source
             .load_text()
             .map_err(|message| fail(source, Stage::Parse1, message))?;
@@ -66,14 +66,14 @@ impl MxmlAdapter {
         unit.diags.extend_texts(xml_blocks);
         let (package, class) = self.derive(&source.name);
         unit.defs
-            .add_top_level(flex_ids::QName::parse_any(&dotted(&package, &class)));
+            .add_top_level(ash_ids::QName::parse_any(&dotted(&package, &class)));
         for import in mxml_model::script_imports(&doc) {
             // Wildcard specs never become deps (link-side package expansion
             // over-links); precise names are recomputed in `generate` over
             // the generated AS3. Explicit imports stay as the pre-generate
             // hint for source-path discovery.
-            if !flex_resolve::resolve::is_wildcard_spec(&import) {
-                unit.deps.add(flex_ids::QName::parse_any(&import));
+            if !ash_resolve::resolve::is_wildcard_spec(&import) {
+                unit.deps.add(ash_ids::QName::parse_any(&import));
             }
         }
         unit.context.set("mxml.class", format!("{package}.{class}"));
@@ -88,8 +88,8 @@ impl MxmlAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-        symbols: &mut flex_resolve::SymbolTable,
-        doc: &flex_mxml::dom::Document,
+        symbols: &mut ash_resolve::SymbolTable,
+        doc: &ash_mxml::dom::Document,
     ) -> Result<(), CompileError> {
         let text = source
             .load_text()

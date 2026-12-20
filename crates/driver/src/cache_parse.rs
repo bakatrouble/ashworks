@@ -155,7 +155,7 @@ impl PersistentCache {
             pending.payload = None;
             return;
         }
-        let mut seeded: Vec<(flex_ids::QName, flex_ids::Symbol)> = symbols
+        let mut seeded: Vec<(ash_ids::QName, ash_ids::Symbol)> = symbols
             .definitions()
             .iter()
             .filter(|(qname, _)| !pre.contains_key(*qname))

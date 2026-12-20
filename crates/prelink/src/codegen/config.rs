@@ -175,7 +175,7 @@ pub struct PreLinkConfig {
     pub accessibility: Vec<String>,
     /// `@font-face` declarations collected from units (loader `info()`
     /// fonts entry + embedded-font registration in `create()`).
-    pub fonts: Vec<flex_mxml::r#gen::FontFaceInfo>,
+    pub fonts: Vec<ash_mxml::r#gen::FontFaceInfo>,
     /// Inheriting style names registered on the style manager.
     pub inheriting_styles: Vec<String>,
     /// `FlexVersion.compatibilityVersionString` line value. When the flag is

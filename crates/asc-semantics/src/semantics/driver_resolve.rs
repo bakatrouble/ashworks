@@ -6,7 +6,7 @@ use super::core::{Resolver, Use, is_external};
 use super::deps::{DefinitionCatalog, normalize_qname};
 use super::symbols::{BindingKind, ScopeId, ScopeKind};
 use super::util::package_has;
-use flex_ids::QName;
+use ash_ids::QName;
 
 impl Resolver {
     /// `use namespace N`: scope bindings (definitions and imports) win;

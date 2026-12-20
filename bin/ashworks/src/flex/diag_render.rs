@@ -1,7 +1,7 @@
 //! Modern diagnostics for the `ashworks` front end:
 //! resolution of `--diagnostics-format` into a rendering
 //! mode, conversion of pipeline records
-//! (`flex_compiler::Diagnostic`) into `flex-cli-kit`
+//! (`ash_compiler::Diagnostic`) into `flex-cli-kit`
 //! diagnostics with source text loaded from disk, and
 //! emission helpers shared by the typed/facade compile
 //! runners and the kit-tool subcommands.
@@ -22,7 +22,7 @@ use std::collections::HashMap;
 
 use crate::flex::args::Command;
 
-use flex_cli_kit::report::{
+use ash_cli_kit::report::{
     ByteSpan, Diagnostic as KitDiagnostic, ReportFormat, Severity as KitSeverity, SpanLabel,
     render_diagnostic,
 };
@@ -150,10 +150,10 @@ fn load_source(file: &str, cache: &mut HashMap<String, Option<String>>) -> Optio
 /// `(line, column)`, then the whole line.
 #[must_use]
 pub fn to_kit_diagnostic(
-    record: &flex_compiler::Diagnostic,
+    record: &ash_compiler::Diagnostic,
     cache: &mut HashMap<String, Option<String>>,
 ) -> KitDiagnostic {
-    let severity = if matches!(record.severity, flex_compiler::Severity::Error) {
+    let severity = if matches!(record.severity, ash_compiler::Severity::Error) {
         KitSeverity::Error
     } else {
         KitSeverity::Warning
@@ -195,7 +195,7 @@ pub fn to_kit_diagnostic(
 /// diagnostic + newline each, in order).
 #[must_use]
 pub fn render_records(
-    records: &[flex_compiler::Diagnostic],
+    records: &[ash_compiler::Diagnostic],
     format: ReportFormat,
     color: bool,
 ) -> String {
@@ -214,7 +214,7 @@ pub fn render_records(
 /// the verbatim text when nothing parsed); pass-through
 /// emits the text verbatim.
 pub(crate) fn emit_stderr(
-    records: &[flex_compiler::Diagnostic],
+    records: &[ash_compiler::Diagnostic],
     fallback_text: &str,
     diag: ModernDiag,
     stderr: &mut dyn std::fmt::Write,

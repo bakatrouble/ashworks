@@ -4,23 +4,23 @@
 //! `collect_component_model` runs in `parse1` (SWC definitions are seeded
 //! by then): every component tag resolves through the same lookup the
 //! generator uses, framework classes gain their merged
-//! [`ComponentInfo`](flex_mxml::r#gen::ComponentInfo) view, and the known
+//! [`ComponentInfo`](ash_mxml::r#gen::ComponentInfo) view, and the known
 //! definition set is snapshotted for the existence check. `generate`
 //! hands the map to the lowering, which stays silent without it.
 
-use flex_ids::QName;
+use ash_ids::QName;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use flex_mxml::dom::Node;
-use flex_mxml::r#gen::{ComponentInfo, ComponentModel, resolve_tag_class};
+use ash_mxml::dom::Node;
+use ash_mxml::r#gen::{ComponentInfo, ComponentModel, resolve_tag_class};
 
 use super::mxml::component_tags::component_tags;
 use super::mxml_service_meta::{collect_import_views, collect_renderer_views, collect_views};
-use flex_resolve::resolve::{
+use ash_resolve::resolve::{
     AbcCache, AbcMemberTables, component_info, component_info_with_sources,
 };
-use flex_resolve::{Source, SourcePath, SymbolTable};
+use ash_resolve::{Source, SourcePath, SymbolTable};
 
 /// Driver-side [`ComponentModel`]: parse1-built class views plus the parse1 definition set for existence checks.
 #[derive(Debug, Clone)]
@@ -61,17 +61,17 @@ impl ComponentModel for UnitModel {
     reason = "tags, RPC services, checks and warnings"
 )]
 pub fn collect_component_model(
-    unit: &mut flex_resolve::CompilationUnit,
+    unit: &mut ash_resolve::CompilationUnit,
     source: &Source,
     text: &str,
-    doc: &flex_mxml::dom::Document,
+    doc: &ash_mxml::dom::Document,
     symbols: &SymbolTable,
     source_path: Option<&SourcePath>,
-) -> (Vec<flex_mxml::r#gen::ValidationError>, Vec<String>) {
+) -> (Vec<ash_mxml::r#gen::ValidationError>, Vec<String>) {
     let check = source_path.map(|path| {
         let path = path.clone();
         let probe = move |qname: &str| matches!(path.find_file(qname), Ok(Some(_))); // duplicates are misses (`hasDefinition` catch, `SourcePath.java:207-209`)
-        flex_mxml::r#gen::PackageClassCheck::new(probe)
+        ash_mxml::r#gen::PackageClassCheck::new(probe)
     });
     let cache = AbcCache::new();
     let tables = AbcMemberTables::new(symbols.snapshot_arc(), &cache);
@@ -89,7 +89,7 @@ pub fn collect_component_model(
         )
     {
         return (
-            vec![flex_mxml::r#gen::ValidationError {
+            vec![ash_mxml::r#gen::ValidationError {
                 line: 0,
                 message: format!(
                     "unsupported MXML namespace found ('{}'). Please use the MXML namespace 'http://ns.adobe.com/mxml/2009' for MXML 2 source code.",
@@ -101,14 +101,14 @@ pub fn collect_component_model(
     }
     let language_missing = doc.language_namespace.is_none();
     if language_missing {
-        unresolved.push(flex_mxml::r#gen::ValidationError {
+        unresolved.push(ash_mxml::r#gen::ValidationError {
             line: 0,
             message: "Unable to resolve MXML language version. Please specify the language namespace on the root document tag.".to_string(),
         });
         if let Some(root) = root_tag(doc)
             && resolve_tag_class(root, check.as_ref()).is_none()
         {
-            unresolved.push(flex_mxml::r#gen::ValidationError {
+            unresolved.push(ash_mxml::r#gen::ValidationError {
                 line: root.line,
                 message: format!(
                     "Could not resolve <{}> to a component implementation.",
@@ -131,7 +131,7 @@ pub fn collect_component_model(
             // reference's per-use-site error (the root keeps the
             // base-class rejection downstream).
             if !is_root && !suppress_children {
-                unresolved.push(flex_mxml::r#gen::ValidationError {
+                unresolved.push(ash_mxml::r#gen::ValidationError {
                     line: tag.line,
                     message: format!(
                         "Could not resolve <{}> to a component implementation.",
@@ -167,7 +167,7 @@ pub fn collect_component_model(
             })
             && !is_root
         {
-            unresolved.push(flex_mxml::r#gen::ValidationError {
+            unresolved.push(ash_mxml::r#gen::ValidationError {
                 line: tag.line,
                 message: format!(
                     "Could not resolve <{}> to a component implementation.",
@@ -201,8 +201,8 @@ pub fn collect_component_model(
         super::mxml_builder_checks::builder_errors(doc, &tables, &cache, check.as_ref(), &views);
     unresolved.extend(builder_errors);
     let class_of =
-        |tag: &flex_mxml::dom::Tag| class_info(tag, &tables, &cache, check.as_ref(), &views);
-    unresolved.extend(flex_mxml::r#gen::document_contiguity(doc, &class_of));
+        |tag: &ash_mxml::dom::Tag| class_info(tag, &tables, &cache, check.as_ref(), &views);
+    unresolved.extend(ash_mxml::r#gen::document_contiguity(doc, &class_of));
     // Builder warnings return pre-rendered: the caller routes them
     // to unit diagnostics on success or prepends them to the abort
     // body on failure (unit diagnostics do not survive a parse1 abort).
@@ -228,12 +228,12 @@ pub fn collect_component_model(
         known.push(*name);
     }
     unit.defs
-        .replace_kind(flex_resolve::DefKind::KnownDef, known);
+        .replace_kind(ash_resolve::DefKind::KnownDef, known);
     (unresolved, warning_blocks)
 }
 
 /// Build the [`ComponentModel`] for lowering from this unit's table.
-pub fn unit_model(unit: &flex_resolve::CompilationUnit) -> UnitModel {
+pub fn unit_model(unit: &ash_resolve::CompilationUnit) -> UnitModel {
     if unit.mxml_components.is_empty() {
         return UnitModel::empty();
     }
@@ -247,8 +247,8 @@ pub fn unit_model(unit: &flex_resolve::CompilationUnit) -> UnitModel {
     }
 }
 
-/// Shareable model handle for [`flex_mxml::r#gen::GenOptions`].
-pub fn shared_model(unit: &flex_resolve::CompilationUnit) -> Option<Arc<dyn ComponentModel>> {
+/// Shareable model handle for [`ash_mxml::r#gen::GenOptions`].
+pub fn shared_model(unit: &ash_resolve::CompilationUnit) -> Option<Arc<dyn ComponentModel>> {
     let model = unit_model(unit);
     if !model.has_views() {
         return None;
@@ -258,10 +258,10 @@ pub fn shared_model(unit: &flex_resolve::CompilationUnit) -> Option<Arc<dyn Comp
 
 /// Resolve an element tag to `(class, merged view)`: manifest/package lookup first, then the collected views or the SWC tables. `None` for `Object`/`Array` literals and unresolvable tags.
 pub(crate) fn class_info(
-    tag: &flex_mxml::dom::Tag,
+    tag: &ash_mxml::dom::Tag,
     tables: &AbcMemberTables,
     cache: &AbcCache,
-    check: Option<&flex_mxml::r#gen::PackageClassCheck>,
+    check: Option<&ash_mxml::r#gen::PackageClassCheck>,
     views: &HashMap<String, ComponentInfo>,
 ) -> Option<(String, ComponentInfo)> {
     let class = resolve_tag_class(tag, check)?;
@@ -306,7 +306,7 @@ pub(crate) fn children_of(node: &Node) -> &[Node] {
 }
 
 /// The document root element's tag (`Application`/`Component`/`Anonymous` roots only).
-pub(crate) fn root_tag(doc: &flex_mxml::dom::Document) -> Option<&flex_mxml::dom::Tag> {
+pub(crate) fn root_tag(doc: &ash_mxml::dom::Document) -> Option<&ash_mxml::dom::Tag> {
     match &doc.root {
         Node::Application { tag, .. }
         | Node::Component { tag, .. }
@@ -319,8 +319,8 @@ pub(crate) fn root_tag(doc: &flex_mxml::dom::Document) -> Option<&flex_mxml::dom
 pub fn render_validation_errors(
     source: &Source,
     text: &str,
-    errors: &[flex_mxml::r#gen::ValidationError],
-) -> flex_resolve::CompileError {
+    errors: &[ash_mxml::r#gen::ValidationError],
+) -> ash_resolve::CompileError {
     let path = super::embed::display_path(source);
     let lines: Vec<&str> = text.lines().collect();
     let mut blocks = Vec::with_capacity(errors.len());
@@ -340,7 +340,7 @@ pub fn render_validation_errors(
             path, error.line, error.message, excerpt
         ));
     }
-    flex_resolve::CompileError::ReportedDiagnostics {
+    ash_resolve::CompileError::ReportedDiagnostics {
         source: source.name.clone(),
         body: super::report::join_blocks(&blocks),
         errors: blocks.len(),
@@ -349,8 +349,8 @@ pub fn render_validation_errors(
 
 /// Root tag local name of an MXML document (`Application` for `<s:Application …>`), or `None` for tag-less roots. Used by PreLink to decide the loader shape.
 #[must_use]
-pub fn mxml_root_local(doc: &flex_mxml::dom::Document) -> Option<String> {
-    use flex_mxml::dom::Node;
+pub fn mxml_root_local(doc: &ash_mxml::dom::Document) -> Option<String> {
+    use ash_mxml::dom::Node;
     match &doc.root {
         Node::Application { tag, .. }
         | Node::Component { tag, .. }
@@ -361,14 +361,14 @@ pub fn mxml_root_local(doc: &flex_mxml::dom::Document) -> Option<String> {
 
 /// `import a.b.C;` statements inside MXML `Script` blocks — the subset of `DependencyAnalyzer` the DOM can see without the builder type table.
 #[must_use]
-pub fn script_imports(doc: &flex_mxml::dom::Document) -> Vec<String> {
+pub fn script_imports(doc: &ash_mxml::dom::Document) -> Vec<String> {
     let mut imports = Vec::new();
     walk_scripts(&doc.root, &mut imports);
     imports
 }
 
-fn walk_scripts(node: &flex_mxml::dom::Node, out: &mut Vec<String>) {
-    use flex_mxml::dom::Node;
+fn walk_scripts(node: &ash_mxml::dom::Node, out: &mut Vec<String>) {
+    use ash_mxml::dom::Node;
     match node {
         Node::Script { text, .. } => {
             for chunk in text.split(';') {

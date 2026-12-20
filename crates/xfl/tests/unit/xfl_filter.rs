@@ -1,7 +1,7 @@
 //! Filter-element parse tests (`<filters>` children).
 
 use super::xfl::{scratch, write_zip};
-use flex_xfl::XflPackage;
+use ash_xfl::XflPackage;
 
 const FILTER_DOC: &str = r##"<?xml version="1.0" encoding="utf-8"?>
 <DOMDocument xmlns="http://ns.adobe.com/xfl/2008/">
@@ -23,8 +23,8 @@ const FILTER_DOC: &str = r##"<?xml version="1.0" encoding="utf-8"?>
  </layers></DOMTimeline></timelines>
 </DOMDocument>"##;
 
-fn assert_drop_shadow(entry: &flex_xfl::FilterEntry, blur: f64, strength: f64, knockout: bool) {
-    let flex_xfl::FilterKind::DropShadow(data) = &entry.kind else {
+fn assert_drop_shadow(entry: &ash_xfl::FilterEntry, blur: f64, strength: f64, knockout: bool) {
+    let ash_xfl::FilterKind::DropShadow(data) = &entry.kind else {
         panic!("expected typed drop shadow");
     };
     assert_eq!((data.blur_x, data.blur_y), (Some(blur), Some(blur)));
@@ -35,8 +35,8 @@ fn assert_drop_shadow(entry: &flex_xfl::FilterEntry, blur: f64, strength: f64, k
     assert_eq!(data.angle, None);
 }
 
-fn assert_glow(entry: &flex_xfl::FilterEntry) {
-    let flex_xfl::FilterKind::Glow(glow) = &entry.kind else {
+fn assert_glow(entry: &ash_xfl::FilterEntry) {
+    let ash_xfl::FilterKind::Glow(glow) = &entry.kind else {
         panic!("expected typed glow");
     };
     assert_eq!(glow.blur_x, Some(5.0));
@@ -48,8 +48,8 @@ fn assert_glow(entry: &flex_xfl::FilterEntry) {
     assert_eq!(entry.raw_attrs.get("blurX").unwrap(), "5");
 }
 
-fn assert_blur(entry: &flex_xfl::FilterEntry) {
-    let flex_xfl::FilterKind::Blur(blur) = &entry.kind else {
+fn assert_blur(entry: &ash_xfl::FilterEntry) {
+    let ash_xfl::FilterKind::Blur(blur) = &entry.kind else {
         panic!("expected typed blur");
     };
     assert_eq!(
@@ -58,8 +58,8 @@ fn assert_blur(entry: &flex_xfl::FilterEntry) {
     );
 }
 
-fn assert_bevel(entry: &flex_xfl::FilterEntry) {
-    let flex_xfl::FilterKind::Bevel(bevel) = &entry.kind else {
+fn assert_bevel(entry: &ash_xfl::FilterEntry) {
+    let ash_xfl::FilterKind::Bevel(bevel) = &entry.kind else {
         panic!("expected typed bevel");
     };
     assert_eq!((bevel.blur_x, bevel.blur_y), (Some(3.0), Some(4.0)));
@@ -94,7 +94,7 @@ fn filter_children_parse_typed() {
     assert_bevel(&elements[1].filters[3]);
     assert_gradient_bevel(&elements[1].filters[4]);
     assert_gradient_glow(&elements[1].filters[5]);
-    let flex_xfl::FilterKind::AdjustColor(adjust) = &elements[1].filters[6].kind else {
+    let ash_xfl::FilterKind::AdjustColor(adjust) = &elements[1].filters[6].kind else {
         panic!("expected typed adjust color");
     };
     assert_eq!(
@@ -112,7 +112,7 @@ fn filter_children_parse_typed() {
     let conv = &elements[1].filters[7];
     assert_eq!(
         conv.kind,
-        flex_xfl::FilterKind::Unknown("ConvolutionFilter".to_string())
+        ash_xfl::FilterKind::Unknown("ConvolutionFilter".to_string())
     );
     assert_eq!(
         conv.raw_attrs.get("matrix").unwrap(),
@@ -122,14 +122,14 @@ fn filter_children_parse_typed() {
     let disp = &elements[1].filters[8];
     assert_eq!(
         disp.kind,
-        flex_xfl::FilterKind::Unknown("DisplacementMapFilter".to_string())
+        ash_xfl::FilterKind::Unknown("DisplacementMapFilter".to_string())
     );
     assert_eq!(disp.raw_attrs.get("componentX").unwrap(), "R");
     assert_eq!(disp.raw_attrs.get("mode").unwrap(), "wrap");
 }
 
-fn assert_gradient_bevel(entry: &flex_xfl::FilterEntry) {
-    let flex_xfl::FilterKind::GradientBevel(data) = &entry.kind else {
+fn assert_gradient_bevel(entry: &ash_xfl::FilterEntry) {
+    let ash_xfl::FilterKind::GradientBevel(data) = &entry.kind else {
         panic!("expected typed gradient bevel");
     };
     assert_eq!(data.blur_x, Some(6.0));
@@ -148,8 +148,8 @@ fn assert_gradient_bevel(entry: &flex_xfl::FilterEntry) {
     assert_eq!((second.alpha, second.ratio), (None, Some(1.0)));
 }
 
-fn assert_gradient_glow(entry: &flex_xfl::FilterEntry) {
-    let flex_xfl::FilterKind::GradientGlow(data) = &entry.kind else {
+fn assert_gradient_glow(entry: &ash_xfl::FilterEntry) {
+    let ash_xfl::FilterKind::GradientGlow(data) = &entry.kind else {
         panic!("expected typed gradient glow");
     };
     assert_eq!((data.blur_x, data.blur_y), (Some(7.0), Some(8.0)));

@@ -14,7 +14,7 @@
 //! real lexer produced, and anything it cannot classify is an error.
 
 use crate::error::FormatError;
-use asc_parser::lexer::Token;
+use ash_asc_parser::lexer::Token;
 
 /// One piece of inter-token trivia.
 #[derive(Clone, Debug, PartialEq, Eq)]

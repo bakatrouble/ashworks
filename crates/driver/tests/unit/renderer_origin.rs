@@ -5,11 +5,11 @@
 //! for the link report and the emitter origin (see
 //! `renderer_units::record` in the adapter).
 
-use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
-use flex_driver::{Driver, LinkInput, NullBenchmark, SwcAdapter};
-use flex_prelink::codegen::PreLinkConfig;
-use flex_prelink::prelink::DependencyPreLink;
-use flex_resolve::{CompileConfig, Source, SourcePath, SubCompiler, SymbolTable, mime};
+use ash_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use ash_driver::{Driver, LinkInput, NullBenchmark, SwcAdapter};
+use ash_prelink::codegen::PreLinkConfig;
+use ash_prelink::prelink::DependencyPreLink;
+use ash_resolve::{CompileConfig, Source, SourcePath, SubCompiler, SymbolTable, mime};
 
 fn scratch_dir(name: &str) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!("flex_core_{}_{}", std::process::id(), name));
@@ -103,11 +103,11 @@ fn compile_main_keep(
 /// Names of every private-namespace pool entry in `bytes` (the
 /// file-internal `<basename>$<ticket>` entry among them).
 fn private_ns_names(bytes: &[u8]) -> Vec<String> {
-    let abc = abc_core::structured::decode_abc(bytes).expect("decode ABC");
+    let abc = ash_abc_core::structured::decode_abc(bytes).expect("decode ABC");
     let pool = &abc.pool;
     pool.namespaces
         .iter()
-        .filter(|(kind, _)| *kind == abc_core::constant_pool::C_PRIVATE_NS)
+        .filter(|(kind, _)| *kind == ash_abc_core::constant_pool::C_PRIVATE_NS)
         .map(|(_, name_idx)| {
             pool.strings
                 .get(*name_idx as usize)

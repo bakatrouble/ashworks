@@ -7,8 +7,8 @@
 
 use std::path::{Path, PathBuf};
 
-use flex_compiler::compc::args::CompcArgs;
-use flex_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
+use ash_compiler::compc::args::CompcArgs;
+use ash_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
 
 use super::resolve::ResolvedTarget;
 
@@ -134,7 +134,7 @@ pub(crate) fn library_base_groups(target: &ResolvedTarget) -> CompcArgs {
         library_path: expanded(&opts.library_path),
         external_library_path: expanded(&opts.external_library_path),
         locale: expanded(&opts.locale),
-        locale_scan: flex_config::locale_occurrences_from_raw(&opts.locale),
+        locale_scan: ash_config::locale_occurrences_from_raw(&opts.locale),
         namespaces: opts.namespace.clone(),
         include_libraries: expanded(&opts.include_libraries),
         include_classes: vec![class],
@@ -208,7 +208,7 @@ pub(crate) fn segment_lib_groups(segment: &MxmlcArgs) -> CompcArgs {
         library_path: expanded(&segment.paths.compiler_library_path),
         external_library_path: expanded(&segment.paths.compiler_external_library_path),
         locale: expanded(&segment.paths.locale),
-        locale_scan: flex_config::locale_occurrences_from_raw(&segment.paths.locale),
+        locale_scan: ash_config::locale_occurrences_from_raw(&segment.paths.locale),
         namespaces: segment.paths.namespace.clone(),
         keep_as3_metadata: expanded(&segment.compiler.compiler_keep_as3_metadata),
         ..CompcArgs::default()

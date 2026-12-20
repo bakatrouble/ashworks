@@ -2,12 +2,12 @@
 //! documentation pipeline — config layering, validation,
 //! SWC loading, selection/extraction and output emission —
 //! lives in the `flex-asdoc` library crate behind
-//! `flex_asdoc::generate`. This module is the historical
+//! `ash_asdoc::generate`. This module is the historical
 //! binary's front end only: the `+token` argv scan
 //! ([`config`]), the clap argv grammar ([`args`] /
 //! [`clap_args`]), the reference help/version text
 //! ([`help`]), and rendering the library's
-//! `flex_asdoc::Outcome` to the reference stderr shapes
+//! `ash_asdoc::Outcome` to the reference stderr shapes
 //! and exit codes. Behavior map and Java citations live
 //! in.
 
@@ -58,23 +58,23 @@ pub fn run(
         let _ = writeln!(stdout);
         return ExitCode::SUCCESS;
     }
-    match flex_asdoc::generate(&parsed.config, &custom_tokens, stdout, stderr) {
-        flex_asdoc::Outcome::Success => ExitCode::SUCCESS,
-        flex_asdoc::Outcome::ConfigError(line) => config_error_exit(&line, stdout, stderr),
-        flex_asdoc::Outcome::LoadError(message) => {
+    match ash_asdoc::generate(&parsed.config, &custom_tokens, stdout, stderr) {
+        ash_asdoc::Outcome::Success => ExitCode::SUCCESS,
+        ash_asdoc::Outcome::ConfigError(line) => config_error_exit(&line, stdout, stderr),
+        ash_asdoc::Outcome::LoadError(message) => {
             let _ = writeln!(stderr, "Error: {message}");
             let _ = writeln!(stderr);
             ExitCode::from(1)
         }
-        flex_asdoc::Outcome::CompileError(line) => {
+        ash_asdoc::Outcome::CompileError(line) => {
             let _ = writeln!(stderr, "{line}");
             let _ = writeln!(stderr);
             ExitCode::from(1)
         }
-        flex_asdoc::Outcome::Aborted(count) => {
+        ash_asdoc::Outcome::Aborted(count) => {
             ExitCode::from(u8::try_from(count).unwrap_or(u8::MAX))
         }
-        flex_asdoc::Outcome::OutputError { error, warnings } => {
+        ash_asdoc::Outcome::OutputError { error, warnings } => {
             let _ = writeln!(stderr, "Error: {error}");
             for warning in &warnings {
                 let _ = writeln!(stderr, "Warning: {warning}");

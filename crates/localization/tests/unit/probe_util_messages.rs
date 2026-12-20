@@ -9,7 +9,7 @@
 //! assertions cover the localized texts each class resolves to,
 //! formatted with the field values the probes pass.
 
-use flex_localization::{format_current, format_en, lookup_en, toolkit};
+use ash_localization::{format_current, format_en, lookup_en, toolkit};
 
 /// One `(key, params, expected)` localization case.
 type Params<'a> = &'a [(&'a str, &'a str)];
@@ -237,7 +237,7 @@ fn abstract_logger_level_names_and_toolkit_locale_slot() {
             "LinkerException.UndefinedSymbolException",
             &[("symbol", "sym")]
         ),
-        flex_localization::format_locale(
+        ash_localization::format_locale(
             "ja",
             "LinkerException.UndefinedSymbolException",
             &[("symbol", "sym")],

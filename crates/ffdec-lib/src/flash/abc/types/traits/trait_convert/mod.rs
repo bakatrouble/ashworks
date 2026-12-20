@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port (core) of Trait AS conversion helpers over in-tree
-//! `abc_core::structured::Trait`; deviations: SkinPart/API metadata
+//! `ash_abc_core::structured::Trait`; deviations: SkinPart/API metadata
 //! synthesis deferred, identity identifier printing, highlight
 //! calls dropped (emitted text unchanged).
 
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use abc_core::structured::{Abc, Trait};
+use ash_abc_core::structured::{Abc, Trait};
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::avm2_constant_pool::namespace_kind_to_prefix;

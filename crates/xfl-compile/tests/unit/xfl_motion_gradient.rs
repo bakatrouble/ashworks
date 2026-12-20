@@ -3,15 +3,15 @@
 
 use super::xfl_motion_object::{linear_prop, motion_object, mover_with};
 
-fn gradient_prop(id: &str, goldens: &[(f64, Vec<u32>, Vec<u8>)]) -> flex_xfl::MotionProperty {
-    flex_xfl::MotionProperty {
+fn gradient_prop(id: &str, goldens: &[(f64, Vec<u32>, Vec<u8>)]) -> ash_xfl::MotionProperty {
+    ash_xfl::MotionProperty {
         id: id.to_string(),
         enabled: true,
         ignore_time_map: Some(true),
         time_map_index: None,
         keyframes: goldens
             .iter()
-            .map(|(time, colors, indexes)| flex_xfl::MotionKeyframe {
+            .map(|(time, colors, indexes)| ash_xfl::MotionKeyframe {
                 time: *time,
                 anchor: 0.0,
                 previous: (0.0, 0.0),
@@ -25,15 +25,15 @@ fn gradient_prop(id: &str, goldens: &[(f64, Vec<u32>, Vec<u8>)]) -> flex_xfl::Mo
     }
 }
 
-fn color_prop(id: &str, goldens: &[(f64, u32)]) -> flex_xfl::MotionProperty {
-    flex_xfl::MotionProperty {
+fn color_prop(id: &str, goldens: &[(f64, u32)]) -> ash_xfl::MotionProperty {
+    ash_xfl::MotionProperty {
         id: id.to_string(),
         enabled: true,
         ignore_time_map: Some(true),
         time_map_index: None,
         keyframes: goldens
             .iter()
-            .map(|&(time, packed)| flex_xfl::MotionKeyframe {
+            .map(|&(time, packed)| ash_xfl::MotionKeyframe {
                 time,
                 anchor: 0.0,
                 previous: (0.0, 0.0),
@@ -67,8 +67,8 @@ fn motion_object_bevel_filter_curves_evaluate() {
     let mut symbols = mover_with(mo, 140.0);
     for frame in &mut symbols[1].timeline.as_mut().unwrap().layers[0].frames {
         for el in &mut frame.elements {
-            el.filters = vec![flex_xfl::FilterEntry {
-                kind: flex_xfl::FilterKind::Bevel(flex_xfl::BevelData {
+            el.filters = vec![ash_xfl::FilterEntry {
+                kind: ash_xfl::FilterKind::Bevel(ash_xfl::BevelData {
                     blur_x: Some(2.0),
                     blur_y: Some(5.0),
                     angle: Some(45.0),
@@ -86,8 +86,8 @@ fn motion_object_bevel_filter_curves_evaluate() {
             }];
         }
     }
-    let symbols: &'static [flex_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
-    let mut lowerer = flex_xfl_compile::Lowerer::new(symbols);
+    let symbols: &'static [ash_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
+    let mut lowerer = ash_xfl_compile::Lowerer::new(symbols);
     let sprite_id = lowerer
         .symbol_sprite(&symbols[1])
         .expect("bevel mover lowers (probe)");
@@ -162,8 +162,8 @@ fn motion_object_gradient_filter_curves_evaluate() {
     let mut symbols = mover_with(mo, 140.0);
     for frame in &mut symbols[1].timeline.as_mut().unwrap().layers[0].frames {
         for el in &mut frame.elements {
-            el.filters = vec![flex_xfl::FilterEntry {
-                kind: flex_xfl::FilterKind::GradientGlow(flex_xfl::GradientFilterData {
+            el.filters = vec![ash_xfl::FilterEntry {
+                kind: ash_xfl::FilterKind::GradientGlow(ash_xfl::GradientFilterData {
                     blur_x: Some(2.0),
                     blur_y: Some(5.0),
                     angle: Some(45.0),
@@ -173,12 +173,12 @@ fn motion_object_gradient_filter_curves_evaluate() {
                     knockout: false,
                     bevel_type: None,
                     entries: vec![
-                        flex_xfl::GradientEntryData {
+                        ash_xfl::GradientEntryData {
                             color: Some("#FFFFFF".to_string()),
                             alpha: Some(1.0),
                             ratio: Some(0.0),
                         },
-                        flex_xfl::GradientEntryData {
+                        ash_xfl::GradientEntryData {
                             color: Some("#000000".to_string()),
                             alpha: Some(1.0),
                             ratio: Some(1.0),
@@ -189,8 +189,8 @@ fn motion_object_gradient_filter_curves_evaluate() {
             }];
         }
     }
-    let symbols: &'static [flex_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
-    let mut lowerer = flex_xfl_compile::Lowerer::new(symbols);
+    let symbols: &'static [ash_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
+    let mut lowerer = ash_xfl_compile::Lowerer::new(symbols);
     let sprite_id = lowerer
         .symbol_sprite(&symbols[1])
         .expect("gradient mover lowers (probe)");

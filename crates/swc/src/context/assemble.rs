@@ -152,7 +152,7 @@ impl SwcContext {
                 Linkage::Library => {}
             }
             for def in &script.defs {
-                let key = flex_ids::QName::parse_any(def).dotted().to_string();
+                let key = ash_ids::QName::parse_any(def).dotted().to_string();
                 if self.merged.contains_key(&key) {
                     continue;
                 }
@@ -174,7 +174,7 @@ impl SwcContext {
                     },
                 );
                 self.packages.insert(
-                    flex_ids::QName::parse_any(def)
+                    ash_ids::QName::parse_any(def)
                         .package()
                         .as_str()
                         .to_string(),
@@ -205,7 +205,7 @@ impl SwcContext {
                 None => rb_path,
             };
             let dotted = stem.replace('/', ".");
-            let qname = flex_ids::QName::parse_any(&dotted);
+            let qname = ash_ids::QName::parse_any(&dotted);
             let (ns, local) = (qname.package().as_str(), qname.local().as_str());
             self.rb_index
                 .entry((ns.to_string(), local.to_string()))

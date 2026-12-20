@@ -17,7 +17,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use flex_swc::{LibraryMemberKind, LibraryMemberTables};
+use ash_swc::{LibraryMemberKind, LibraryMemberTables};
 
 use crate::builtins::BuiltinType;
 use crate::inheritmatrix::{Found, FoundAccess, FoundKind, Lookup, check_decl, sort_conflict_refs};

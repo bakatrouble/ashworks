@@ -6,8 +6,8 @@
 use crate::lint::{Diagnostic, LintOptions, RuleId};
 use crate::lint_suppress::Suppressions;
 use crate::lint_tokens::object_key_span;
-use asc_parser::ast::{BinOp, Case, Expr, ExprKind, Import, ObjectKey, UnOp};
-use asc_parser::lexer::{Span, Token, TokenKind};
+use ash_asc_parser::ast::{BinOp, Case, Expr, ExprKind, Import, ObjectKey, UnOp};
+use ash_asc_parser::lexer::{Span, Token, TokenKind};
 use std::collections::HashMap;
 
 /// Usable `typeof` results, Royale's `ValidTypeofRule` set.

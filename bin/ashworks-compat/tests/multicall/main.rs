@@ -132,7 +132,7 @@ fn install_links_defaults_to_next_to_the_binary() {
     std::fs::write(&fake_exe, b"fake multicall").expect("write fake exe");
     let mut out = String::new();
     let mut err = String::new();
-    let code = flex_sdk_cli::dispatch::install_links(&fake_exe, &[], &mut out, &mut err);
+    let code = ashworks_compat::dispatch::install_links(&fake_exe, &[], &mut out, &mut err);
     assert_eq!(code, std::process::ExitCode::SUCCESS, "err: {err}");
     for tool in TOOLS {
         let path = dir.join(tool);

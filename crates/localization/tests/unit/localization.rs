@@ -1,6 +1,6 @@
 //! Catalog lookup, fallback chain and template formatting.
 
-use flex_localization::{
+use ash_localization::{
     EN_BUNDLE_COUNT, EN_ENTRY_COUNT, SUPPORTED_LOCALES, format_en, format_locale, format_template,
     lookup, lookup_en,
 };

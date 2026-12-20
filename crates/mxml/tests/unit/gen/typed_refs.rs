@@ -5,8 +5,8 @@
 //! references in the generated AS3, never string literals. A
 //! `String`-typed property in the same document stays quoted.
 
-use flex_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};
-use flex_mxml::{GenOptions, generate, parse};
+use ash_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};
+use ash_mxml::{GenOptions, generate, parse};
 
 #[derive(Debug)]
 struct TypedRefsModel;

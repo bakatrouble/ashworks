@@ -23,17 +23,17 @@ use genco::tokens::quoted as quoted_lit;
 use super::ir::{EmbedIr, SelectorNodeIr};
 
 /// Token stream type for generated CSS units.
-pub(crate) type Tokens = genco_as3::Tokens;
+pub(crate) type Tokens = genco_lang_as3::Tokens;
 
 /// Formatting options: brace on its own line and no space after the
 /// type colon reproduce the Velocity templates' broad shape
 /// (`var x:String`, `init(fbs:IFlexModuleFactory):void`).
-pub(crate) fn options() -> genco_as3::FormatOptions {
-    genco_as3::FormatOptions {
+pub(crate) fn options() -> genco_lang_as3::FormatOptions {
+    genco_lang_as3::FormatOptions {
         indent_package_contents: false,
         open_brace_new_line: true,
         insert_space_after_type_colon: false,
-        ..genco_as3::FormatOptions::default()
+        ..genco_lang_as3::FormatOptions::default()
     }
 }
 
@@ -171,7 +171,7 @@ pub(crate) fn emit_at_embeds(em: &mut Emitter, embeds: &[EmbedIr]) {
         }
         meta.append(")]");
         em.line(ind("    ", meta));
-        let var = genco_as3::VariableItem::tokens(
+        let var = genco_lang_as3::VariableItem::tokens(
             "private static",
             false,
             &embed.prop_name,

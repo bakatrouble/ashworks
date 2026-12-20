@@ -9,7 +9,7 @@
 
 use std::collections::HashSet;
 
-use abc_core::constant_pool::ConstantPool;
+use ash_abc_core::constant_pool::ConstantPool;
 
 use crate::registration::DefSite;
 
@@ -31,7 +31,7 @@ pub struct AbcHarvest {
 /// validation in `parse_imports` already reported them).
 #[must_use]
 pub fn harvest(bytes: &[u8]) -> AbcHarvest {
-    let Ok(abc) = abc_core::structured::decode_abc(bytes) else {
+    let Ok(abc) = ash_abc_core::structured::decode_abc(bytes) else {
         return AbcHarvest::default();
     };
     let mut out = AbcHarvest::default();
@@ -77,7 +77,7 @@ fn pool_str(pool: &ConstantPool, index: u32) -> Option<String> {
 /// Package string of a namespace index (any non-private flavor).
 fn namespace_package(pool: &ConstantPool, index: u32) -> Option<String> {
     let (kind, name) = pool.namespaces.get(index as usize).copied()?;
-    if kind == abc_core::constant_pool::C_PRIVATE_NS {
+    if kind == ash_abc_core::constant_pool::C_PRIVATE_NS {
         return None;
     }
     pool_str(pool, name)
@@ -85,7 +85,7 @@ fn namespace_package(pool: &ConstantPool, index: u32) -> Option<String> {
 
 /// `(package, short name)` of a multiname index.
 fn qualified_parts(pool: &ConstantPool, index: u32) -> Option<(String, String)> {
-    use abc_core::constant_pool::Multiname;
+    use ash_abc_core::constant_pool::Multiname;
     match pool.multinames.get(index as usize)? {
         Multiname::QName { ns, name } | Multiname::QNameA { ns, name } => {
             let package = namespace_package(pool, *ns)?;
@@ -110,7 +110,7 @@ fn qualified_parts(pool: &ConstantPool, index: u32) -> Option<(String, String)> 
 
 /// Bare member name of a multiname index (qualifier ignored).
 fn bare_name(pool: &ConstantPool, index: u32) -> Option<String> {
-    use abc_core::constant_pool::Multiname;
+    use ash_abc_core::constant_pool::Multiname;
     match pool.multinames.get(index as usize)? {
         Multiname::QName { name, .. }
         | Multiname::QNameA { name, .. }

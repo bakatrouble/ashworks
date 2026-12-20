@@ -1,6 +1,6 @@
 //! Reference CLI parity regressions (`cli-config` area).
 //!
-//! Each test drives [`flex_compiler::mxmlc::cli::run`] and asserts the binary SDK's
+//! Each test drives [`ash_compiler::mxmlc::cli::run`] and asserts the binary SDK's
 //! exact bytes for one fixed behavior class: version/help, `+token`
 //! handling, duplicate/interspersed detection, unknown variables, and the
 //! `Loading`/`StartMessage`/suffix ordering. Mirrors the fabricated

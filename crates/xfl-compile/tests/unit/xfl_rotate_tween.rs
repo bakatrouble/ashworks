@@ -12,14 +12,14 @@ use super::xfl::{
     timeline_with,
 };
 use super::xfl_graphic::{graphic_symbol, placed_characters_per_frame};
-use flex_xfl::Matrix2d;
+use ash_xfl::Matrix2d;
 
-fn ball_symbol() -> flex_xfl::SymbolItem {
+fn ball_symbol() -> ash_xfl::SymbolItem {
     symbol_with(
         "Ball",
         timeline_with(vec![layer_with(
             "Art",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
         )]),
     )
@@ -42,7 +42,7 @@ fn mover_symbol(
     end_deg: f64,
     rotate: Option<&str>,
     times: Option<&str>,
-) -> flex_xfl::SymbolItem {
+) -> ash_xfl::SymbolItem {
     let start = instance_element("Ball", rot(start_deg));
     let end = instance_element("Ball", rot(end_deg));
     let mut start_frame = frame_with(vec![start], 0, Some("motion"));
@@ -62,14 +62,14 @@ fn mover_symbol(
         "Mover",
         timeline_with(vec![layer_with(
             "Move",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![start_frame, end_frame],
         )]),
     )
 }
 
-fn frame_matrices(symbols: &[flex_xfl::SymbolItem]) -> Vec<swf::Matrix> {
-    let mut lowerer = flex_xfl_compile::Lowerer::new(symbols);
+fn frame_matrices(symbols: &[ash_xfl::SymbolItem]) -> Vec<swf::Matrix> {
+    let mut lowerer = ash_xfl_compile::Lowerer::new(symbols);
     let sprite_id = lowerer.symbol_sprite(&symbols[1]).expect("mover lowers");
     let sprite = lowerer
         .defs()
@@ -192,7 +192,7 @@ fn clockwise_on_reflected_keys_lands_via_parts() {
         "Mover",
         timeline_with(vec![layer_with(
             "Move",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![start_frame, end_frame],
         )]),
     );
@@ -224,7 +224,7 @@ fn malformed_rotation_specs_gate() {
             ball_symbol(),
             mover_symbol(start_deg, end_deg, rotate, times),
         ];
-        let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+        let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
         assert!(
             lowerer.symbol_sprite(&symbols[1]).is_none(),
             "rotate={rotate:?} times={times:?} must gate"
@@ -233,11 +233,11 @@ fn malformed_rotation_specs_gate() {
 }
 
 fn looped_parent(
-    start: flex_xfl::TimelineElement,
-    end: flex_xfl::TimelineElement,
+    start: ash_xfl::TimelineElement,
+    end: ash_xfl::TimelineElement,
     tween: &str,
     frame_attrs: &[(&str, &str)],
-) -> flex_xfl::SymbolItem {
+) -> ash_xfl::SymbolItem {
     let mut start_frame = frame_with(vec![start], 0, Some(tween));
     start_frame.duration = 2;
     for (k, v) in frame_attrs {
@@ -250,13 +250,13 @@ fn looped_parent(
         "Mover",
         timeline_with(vec![layer_with(
             "Move",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![start_frame, end_frame],
         )]),
     )
 }
 
-fn looped_inst(matrix: Matrix2d) -> flex_xfl::TimelineElement {
+fn looped_inst(matrix: Matrix2d) -> ash_xfl::TimelineElement {
     let mut inst = instance_element("GSym", matrix);
     inst.raw_attrs
         .insert("loop".to_string(), "loop".to_string());
@@ -286,7 +286,7 @@ fn classic_looped_pair_honors_directed_rotation() {
         "mid a={:?}",
         matrices[1].a
     );
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     let sprite_id = lowerer
         .symbol_sprite(&symbols[1])
         .expect("classic looped mover lowers");
@@ -315,7 +315,7 @@ fn classic_looped_pair_scale_false_gates() {
         &[("motionTweenScale", "false")],
     );
     let symbols = vec![graphic, parent];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[1]).is_none());
 }
 
@@ -335,6 +335,6 @@ fn classic_hinted_looped_pair_gates() {
     );
     parent.timeline.as_mut().unwrap().layers[0].frames[0].has_morph_hints = true;
     let symbols = vec![graphic, parent];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[1]).is_none());
 }

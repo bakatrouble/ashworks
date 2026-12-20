@@ -3,12 +3,12 @@
 use super::super::frame::Frame;
 use super::super::metadata::span_offset;
 use super::super::{Result, TRAIT_CLASS, TRAIT_CONST, TRAIT_SLOT, TraitRec};
-use abc_core::constant_pool::{C_NAMESPACE, C_PACKAGE_INTERNAL_NS, Multiname};
-use abc_core::op::{
+use ash_abc_core::constant_pool::{C_NAMESPACE, C_PACKAGE_INTERNAL_NS, Multiname};
+use ash_abc_core::op::{
     OP_FINDPROPSTRICT, OP_GETSCOPEOBJECT, OP_INITPROPERTY, OP_NEWCLASS, OP_PUSHNULL,
     OP_PUSHUNDEFINED,
 };
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 impl super::super::Emitter<'_> {
     /// Pre-intern chain links (name-first) plus the direct base so the
@@ -44,7 +44,7 @@ impl super::super::Emitter<'_> {
             }
         }
         for link in links {
-            let qname = flex_ids::QName::parse_dotted(link);
+            let qname = ash_ids::QName::parse_dotted(link);
             chain_mns.push(
                 self.pool
                     .qname_package(qname.package().as_str(), qname.local().as_str()),

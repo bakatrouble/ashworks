@@ -4,9 +4,9 @@
 //! across top-level literal/no-init definitions, class-body
 //! defaults, duplicate definitions and non-literal shapes.
 
-use abc_emit::Emitter;
-use asc_parser::parser::parse;
-use asc_semantics::semantics::Resolver;
+use ash_abc_emit::Emitter;
+use ash_asc_parser::parser::parse;
+use ash_asc_semantics::semantics::Resolver;
 
 fn emit(src: &str, facts: bool) -> Vec<u8> {
     let program = parse(src).expect("fixture parses");

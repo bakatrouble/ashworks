@@ -199,7 +199,9 @@ fn collect_embed_images(
 /// built with genco-as3 items (sibling `text.rs` pattern).
 fn graphic_class_source(root: &FxgNode, package: &str, class_name: &str) -> String {
     use genco::quote;
-    use genco_as3::{ClassItem, FormatOptions, FunctionItem, PackageItem, SequenceItem, Tokens};
+    use genco_lang_as3::{
+        ClassItem, FormatOptions, FunctionItem, PackageItem, SequenceItem, Tokens,
+    };
 
     // Default arm extends the short imported name; an explicit
     // `baseClassName` is imported and extended verbatim (reference
@@ -228,7 +230,7 @@ fn graphic_class_source(root: &FxgNode, package: &str, class_name: &str) -> Stri
         .unwrap_or_default()
 }
 
-fn view_size_stmt(root: &FxgNode, attr: &str) -> Option<genco_as3::Tokens> {
+fn view_size_stmt(root: &FxgNode, attr: &str) -> Option<genco_lang_as3::Tokens> {
     use genco::quote;
     let value = root.attr(attr)?;
     let parsed: f64 = value.trim().parse().ok()?;

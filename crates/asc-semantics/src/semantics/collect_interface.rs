@@ -7,7 +7,7 @@ use super::core::UseKind;
 use super::inherit_provider::ClassNodeRec;
 use super::symbols::{BindingKind, ItemInfo};
 use super::util::qualify;
-use asc_parser::ast::{InterfaceDef, InterfaceMember};
+use ash_asc_parser::ast::{InterfaceDef, InterfaceMember};
 use std::collections::HashMap;
 
 impl CollectVisitor<'_> {
@@ -68,10 +68,10 @@ impl CollectVisitor<'_> {
                             kind: crate::typed::NsKind::Custom,
                             uri: iface_colon.clone(),
                         }],
-                        has_get: !attrs.has_modifier(asc_parser::ast::Modifiers::SET),
-                        has_set: attrs.has_modifier(asc_parser::ast::Modifiers::SET),
-                        has_method: !attrs.has_modifier(asc_parser::ast::Modifiers::GET)
-                            && !attrs.has_modifier(asc_parser::ast::Modifiers::SET),
+                        has_get: !attrs.has_modifier(ash_asc_parser::ast::Modifiers::SET),
+                        has_set: attrs.has_modifier(ash_asc_parser::ast::Modifiers::SET),
+                        has_method: !attrs.has_modifier(ash_asc_parser::ast::Modifiers::GET)
+                            && !attrs.has_modifier(ash_asc_parser::ast::Modifiers::SET),
                         is_static: false,
                         is_const: false,
                         is_final: false,
@@ -80,7 +80,7 @@ impl CollectVisitor<'_> {
                         value_type: sig
                             .return_type
                             .as_ref()
-                            .map(asc_parser::ast::TypeRef::qualified),
+                            .map(ash_asc_parser::ast::TypeRef::qualified),
                         init_null: false,
                         attr_words: attrs.words.iter().map(|w| w.as_str().to_string()).collect(),
                         is_class: false,

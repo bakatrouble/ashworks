@@ -24,7 +24,7 @@
 //! term is bless-machine-specific. The name therefore depends only on
 //! the `@Embed` arguments, in both embed-base modes.
 
-use flex_css::name_hash::{attrs_hash, create_mangled_name};
+use ash_css::name_hash::{attrs_hash, create_mangled_name};
 
 /// One generated MXML `@Embed` carrier declaration.
 #[derive(Debug, Clone)]
@@ -266,7 +266,7 @@ impl SplashEmbedCarrier {
     /// `AtEmbed.codegenEmbedVar` (`AtEmbed.java:127-133`), joined
     /// with `MapEntryItemWithEquals` (`StringJoiner.java:108-117`).
     #[must_use]
-    pub fn codegen_embed_var(&self) -> genco_as3::Tokens {
+    pub fn codegen_embed_var(&self) -> genco_lang_as3::Tokens {
         let mut tokens = super::genco_render::raw("    [Embed(");
         for (index, (key, value)) in self.attrs.iter().enumerate() {
             if index > 0 {

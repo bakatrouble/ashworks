@@ -156,7 +156,7 @@ pub fn run_air(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
-    if flex_config::normalize::has_configname_token(raw) {
+    if ash_config::normalize::has_configname_token(raw) {
         return run(raw, stdout, stderr);
     }
     let mut argv: Vec<String> = Vec::with_capacity(raw.len() + 1);

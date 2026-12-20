@@ -237,7 +237,7 @@ pub fn swc_summary(path: &Path) -> String {
             let _ = writeln!(out, "props {name} {:?}", String::from_utf8_lossy(&bytes));
         }
     }
-    let archive = flex_swc::SwcArchive::open(path).expect("archive");
+    let archive = ash_swc::SwcArchive::open(path).expect("archive");
     let catalog = archive.parse_catalog().expect("parse catalog");
     let mut scripts: Vec<String> = Vec::new();
     for lib in catalog.libraries.values() {
@@ -265,8 +265,8 @@ pub fn swc_summary(path: &Path) -> String {
     files.sort();
     let _ = writeln!(out, "catalog_files={files:?}");
     let mut payloads: Vec<String> = archive
-        .library_bytes(flex_swc::LIBRARY_SWF)
-        .map_or_else(Vec::new, flex_swc::library_script_payloads)
+        .library_bytes(ash_swc::LIBRARY_SWF)
+        .map_or_else(Vec::new, ash_swc::library_script_payloads)
         .into_iter()
         .map(|(name, data)| format!("{name}:{}", data.len()))
         .collect();

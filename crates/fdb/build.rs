@@ -2,7 +2,7 @@
 // document for `flex debug --ws` with oas-forge
 // from the `@asyncapi` / `@channel` / `@openapi` doc comments
 // on the `ws_*` types, writing `OUT_DIR/asyncapi.json` (the
-// library exposes it as `flex_fdb::ASYNCAPI_JSON`).
+// library exposes it as `ash_fdb::ASYNCAPI_JSON`).
 //
 // The published spec is checked in at `asyncapi.json` next to
 // this file; `tests/unit/ws_asyncapi.rs` fails on drift

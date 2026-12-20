@@ -2,7 +2,7 @@
 
 use super::core::{Resolver, Use, UseKind};
 use super::symbols::ScopeId;
-use asc_parser::ast::TypeRef;
+use ash_asc_parser::ast::TypeRef;
 
 impl Resolver {
     /// Direct cast type operand: the head records the cast kind

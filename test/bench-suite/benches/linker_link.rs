@@ -1,4 +1,4 @@
-//! Linker benches: `flex_linker::link` (units → SWF bytes) and
+//! Linker benches: `ash_linker::link` (units → SWF bytes) and
 //! `link_console` (units → ordered ABC list) over pre-emitted units.
 
 #![expect(
@@ -20,8 +20,8 @@ fn emit_tiny(class: &str, base: Option<&str>) -> Vec<u8> {
             "package pkg {{ public class {class} {{ public function probe():int {{ return 1; }} }} }}"
         ),
     };
-    let prog = asc_parser::parser::parse(&src).expect("link fixture must parse");
-    abc_emit::emit_program(&prog)
+    let prog = ash_asc_parser::parser::parse(&src).expect("link fixture must parse");
+    ash_abc_emit::emit_program(&prog)
         .expect("link fixture must emit")
         .0
 }
@@ -32,16 +32,16 @@ fn unit(
     abc: Vec<u8>,
     inherits: &[&str],
     is_root: bool,
-) -> flex_linker::LinkUnit {
-    let mut u = flex_linker::LinkUnit::new(name, &[def], abc, is_root);
+) -> ash_linker::LinkUnit {
+    let mut u = ash_linker::LinkUnit::new(name, &[def], abc, is_root);
     u.inherits = inherits
         .iter()
-        .map(|name| flex_ids::QName::parse_any(name))
+        .map(|name| ash_ids::QName::parse_any(name))
         .collect();
     u
 }
 
-fn small_units() -> Vec<flex_linker::LinkUnit> {
+fn small_units() -> Vec<ash_linker::LinkUnit> {
     vec![
         unit("Base", "pkg.Base", emit_tiny("Base", None), &[], false),
         unit(
@@ -61,20 +61,20 @@ fn small_units() -> Vec<flex_linker::LinkUnit> {
     ]
 }
 
-fn chain_units(n: usize) -> Vec<flex_linker::LinkUnit> {
+fn chain_units(n: usize) -> Vec<ash_linker::LinkUnit> {
     let mut units = Vec::with_capacity(n);
     for i in 0..n {
         let class = format!("Unit{i}");
         let def = format!("pkg.Unit{i}");
-        let (base, inherits): (Option<String>, Vec<flex_ids::QName>) = if i == 0 {
+        let (base, inherits): (Option<String>, Vec<ash_ids::QName>) = if i == 0 {
             (None, Vec::new())
         } else {
             (
                 Some(format!("Unit{}", i - 1)),
-                vec![flex_ids::QName::parse_any(&format!("pkg.Unit{}", i - 1))],
+                vec![ash_ids::QName::parse_any(&format!("pkg.Unit{}", i - 1))],
             )
         };
-        let mut u = flex_linker::LinkUnit::new(
+        let mut u = ash_linker::LinkUnit::new(
             &class,
             &[&def],
             emit_tiny(&class, base.as_deref()),
@@ -91,13 +91,13 @@ fn bench_linker_link(c: &mut Criterion) {
     let externs: HashSet<String> = HashSet::new();
 
     let small = small_units();
-    let small_config = flex_linker::LinkConfig {
+    let small_config = ash_linker::LinkConfig {
         root_class: "pkg.Main".to_string(),
-        ..flex_linker::LinkConfig::default()
+        ..ash_linker::LinkConfig::default()
     };
     group.bench_function(BenchmarkId::new("link", "units3"), |b| {
         b.iter(|| {
-            black_box(flex_linker::link(
+            black_box(ash_linker::link(
                 black_box(&small),
                 &small_config,
                 None,
@@ -107,17 +107,17 @@ fn bench_linker_link(c: &mut Criterion) {
         });
     });
     group.bench_function(BenchmarkId::new("link_console", "units3"), |b| {
-        b.iter(|| black_box(flex_linker::link_console(black_box(&small))));
+        b.iter(|| black_box(ash_linker::link_console(black_box(&small))));
     });
 
     let chain = chain_units(32);
-    let chain_config = flex_linker::LinkConfig {
+    let chain_config = ash_linker::LinkConfig {
         root_class: "pkg.Unit31".to_string(),
-        ..flex_linker::LinkConfig::default()
+        ..ash_linker::LinkConfig::default()
     };
     group.bench_function(BenchmarkId::new("link", "units32_chain"), |b| {
         b.iter(|| {
-            black_box(flex_linker::link(
+            black_box(ash_linker::link(
                 black_box(&chain),
                 &chain_config,
                 None,
@@ -127,7 +127,7 @@ fn bench_linker_link(c: &mut Criterion) {
         });
     });
     group.bench_function(BenchmarkId::new("link_console", "units32_chain"), |b| {
-        b.iter(|| black_box(flex_linker::link_console(black_box(&chain))));
+        b.iter(|| black_box(ash_linker::link_console(black_box(&chain))));
     });
 
     group.finish();

@@ -7,7 +7,7 @@
 //! asserted as localized texts in `flex-localization` and recorded as
 //! gaps (no `ConfigurationException` type hierarchy in Rust).
 
-use flex_config::{TokenContext, strict::validate_file, strict::validate_text};
+use ash_config::{TokenContext, strict::validate_file, strict::validate_text};
 
 #[test]
 fn unknown_token_reports_token_name() {

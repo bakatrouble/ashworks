@@ -30,7 +30,7 @@ pub fn theme_sheet_texts(
                 sheets.push((path.display().to_string(), text));
             }
         } else if ext == "swc"
-            && let Ok(archive) = flex_swc::SwcArchive::open(path)
+            && let Ok(archive) = ash_swc::SwcArchive::open(path)
         {
             let mut names: Vec<&String> = archive
                 .entries

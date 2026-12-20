@@ -2,7 +2,7 @@
 //! the former standalone binaries' `run_with_stdin[_in_dir]`
 //! entry shapes, re-implemented over the top-level
 //! `ashworks fmt`/`ashworks lint` clap parse plus the
-//! [`flex_cli::flex::fmt_lint`] injected-stdin seams. Clap
+//! [`ashworks::flex::fmt_lint`] injected-stdin seams. Clap
 //! errors render exactly as the former adapters did
 //! (`err.print()`, exit 2 on stderr / 0 otherwise).
 
@@ -10,9 +10,9 @@ use std::io::{Read, Write};
 use std::path::Path;
 use std::process::ExitCode;
 
+use ashworks::flex::args::{Cli, Command};
+use ashworks::flex::fmt_lint::{FmtArgs, LintArgs};
 use clap::Parser as _;
-use flex_cli::flex::args::{Cli, Command};
-use flex_cli::flex::fmt_lint::{FmtArgs, LintArgs};
 
 fn parse_fmt(args: &[String]) -> Result<FmtArgs, ExitCode> {
     let invocation: Vec<String> = std::iter::once("ashworks".to_string())
@@ -70,7 +70,7 @@ pub(crate) fn run_format_with_stdin_in_dir(
         Ok(args) => args,
         Err(code) => return code,
     };
-    flex_cli::flex::fmt_lint::run_fmt_with_stdin_in_dir(
+    ashworks::flex::fmt_lint::run_fmt_with_stdin_in_dir(
         &fmt_args, stdin, stdout, stderr, config_dir,
     )
 }
@@ -100,7 +100,7 @@ pub(crate) fn run_lint_with_stdin_in_dir(
         Ok(args) => args,
         Err(code) => return code,
     };
-    flex_cli::flex::fmt_lint::run_lint_with_stdin_in_dir(
+    ashworks::flex::fmt_lint::run_lint_with_stdin_in_dir(
         &lint_args, stdin, stdout, stderr, config_dir,
     )
 }

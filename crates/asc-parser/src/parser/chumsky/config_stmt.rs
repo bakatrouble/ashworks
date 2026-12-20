@@ -20,7 +20,7 @@ pub(crate) fn is_config_ns(state: &SpikeState, ns: &str) -> bool {
     state.defines.is_config_ns(ns) || state.extra_config_ns.iter().any(|n| n.as_str() == ns)
 }
 
-fn ident_of(tok: &Token) -> Option<flex_ids::Symbol> {
+fn ident_of(tok: &Token) -> Option<ash_ids::Symbol> {
     match &tok.kind {
         TokenKind::Ident(s) => Some(*s),
         _ => None,
@@ -45,8 +45,8 @@ pub(crate) fn config_ref_at(ctx: &Ctx, idx: usize, state: &SpikeState) -> Option
 /// (the define table keys are `(namespace, name)` text pairs).
 pub(crate) fn config_splice(
     state: &SpikeState,
-    ns: flex_ids::Symbol,
-    name: flex_ids::Symbol,
+    ns: ash_ids::Symbol,
+    name: ash_ids::Symbol,
 ) -> Option<crate::parser::define_parse::define_eval::DefineSplice> {
     state
         .defines

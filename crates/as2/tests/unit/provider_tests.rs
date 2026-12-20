@@ -4,8 +4,8 @@
 //! `asc-semantics` — produces the identical program the
 //! filesystem provider builds from the same texts.
 
-use flex_as2::ProgramBuilder;
-use flex_source::{FileSystemSourceProvider, InMemorySourceProvider};
+use ash_as2::ProgramBuilder;
+use ash_source::{FileSystemSourceProvider, InMemorySourceProvider};
 
 const MAIN_SRC: &str = "var g = new Greeter();\ng.greet();\n";
 const GREETER_SRC: &str = "class Greeter {\n    function greet():Void { trace(\"hi\"); }\n}\n";

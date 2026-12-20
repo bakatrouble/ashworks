@@ -22,8 +22,8 @@
 //! the eight-record gradient cap are already covered by the `probe_bigres`
 //! and `fxg_emit` suites and are not duplicated here.
 
-use flex_media::fxg::*;
-use flex_media::svg::*;
+use ash_media::fxg::*;
+use ash_media::svg::*;
 
 fn straights(shape: &swf::Shape) -> Vec<(i32, i32)> {
     shape

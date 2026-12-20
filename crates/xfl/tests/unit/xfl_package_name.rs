@@ -9,7 +9,7 @@
 //! documented override-required evidence, spec §8.3).
 
 use super::xfl::scratch;
-use flex_xfl::XflPackage;
+use ash_xfl::XflPackage;
 use std::io::Write as _;
 use std::path::Path;
 

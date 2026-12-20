@@ -1,9 +1,9 @@
 //! `ashworks doc` argument surface (see [`super`] for the run
 //! path): the clap mirror of the legacy `asdoc` variable set
-//! (`flex_asdoc::args::AsdocArgs`).
+//! (`ash_asdoc::args::AsdocArgs`).
 
+use ash_asdoc::args::AsdocArgs;
 use clap::Args as ClapArgs;
-use flex_asdoc::args::AsdocArgs;
 
 /// `ashworks doc` arguments (the `AsdocArgs` variable set).
 #[derive(Debug, ClapArgs)]

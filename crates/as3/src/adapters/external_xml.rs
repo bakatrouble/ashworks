@@ -9,11 +9,11 @@
 
 use std::path::{Path, PathBuf};
 
-use flex_mxml::dom::{Attribute, Document, Node};
-use flex_mxml::r#gen::ValidationError;
+use ash_mxml::dom::{Attribute, Document, Node};
+use ash_mxml::r#gen::ValidationError;
 
 use super::mxml_model::children_of;
-use flex_resolve::Source;
+use ash_resolve::Source;
 
 /// Validate every `<fx:XML source="…">`, `<fx:Model source="…">` and
 /// primitive `source="…"` in the document (`SyntaxAnalyzer.analyze`
@@ -135,7 +135,7 @@ fn check_source(
 ) {
     // `CompileTimeAttributeBindingExpressionUnsupported`
     // (`SyntaxAnalyzer.java:117-120` and siblings).
-    if flex_mxml::r#gen::is_binding_expression(src) {
+    if ash_mxml::r#gen::is_binding_expression(src) {
         errors.push(ValidationError {
             line,
             message:
@@ -162,7 +162,7 @@ fn check_source(
     }
     match std::fs::read_to_string(&candidate) {
         Ok(text) => {
-            if let Some(problem) = flex_mxml::parser::xml_problem(&text) {
+            if let Some(problem) = ash_mxml::parser::xml_problem(&text) {
                 errors.push(err(format!(
                     "Problem parsing external XML: {display} - (line {line}) {problem}"
                 )));
@@ -183,7 +183,7 @@ fn check_source(
 /// `SyntaxAnalyzer.java:206-213`). Unreadable or ill-formed files
 /// leave the node untouched (the reference reports them at analysis
 /// time; generation keeps the inline shape).
-pub(super) fn substitute_model_sources(source: &Source, doc: &mut flex_mxml::dom::Document) {
+pub(super) fn substitute_model_sources(source: &Source, doc: &mut ash_mxml::dom::Document) {
     fn walk(source: &Source, node: &mut Node) {
         // `PrimitiveNode.setSourceFile` (`SyntaxAnalyzer.java:
         // 661-665`): the external file's text replaces the inline
@@ -192,11 +192,11 @@ pub(super) fn substitute_model_sources(source: &Source, doc: &mut flex_mxml::dom
             attributes, text, ..
         } = node
             && let Some(attr) = attributes.iter().find(|a| a.name == "source")
-            && !flex_mxml::r#gen::is_binding_expression(&attr.value)
+            && !ash_mxml::r#gen::is_binding_expression(&attr.value)
             && let candidate = resolve_candidate(source, &attr.value)
             && let Ok(bytes) = std::fs::read(&candidate)
         {
-            *text = flex_resolve::decode_source_text(&bytes);
+            *text = ash_resolve::decode_source_text(&bytes);
         }
         if let Node::Model {
             attributes,
@@ -212,7 +212,7 @@ pub(super) fn substitute_model_sources(source: &Source, doc: &mut flex_mxml::dom
                 && !src.trim_start().starts_with('{')
                 && let candidate = resolve_candidate(source, &src)
                 && let Ok(text) = std::fs::read_to_string(&candidate)
-                && let Ok(root) = flex_mxml::parser::parse_xml_fragment(&text)
+                && let Ok(root) = ash_mxml::parser::parse_xml_fragment(&text)
             {
                 *children = vec![root];
             }

@@ -1,5 +1,5 @@
 //! Unit tests for unresolved SVG paint/filter `url(#id)` references
-//! (`flex_media::svg` + embed-check diagnostics).
+//! (`ash_media::svg` + embed-check diagnostics).
 //!
 //! Java rule (probed exit 2 against the reference SDK for both
 //! fill and filter): Batik's bridge fails the transcode with
@@ -8,8 +8,8 @@
 //! with the enclosed-exception block. Generalizes the Dec-14
 //! clip/mask scan to fill/stroke/filter (probes
 //! scratch probe files).
-use flex_media::svg::*;
-use flex_media::{EmbedMeta, check_embed};
+use ash_media::svg::*;
+use ash_media::{EmbedMeta, check_embed};
 use std::path::PathBuf;
 
 fn bridge_err(id: &str, tag: &str) -> String {

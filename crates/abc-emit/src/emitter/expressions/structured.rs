@@ -3,12 +3,12 @@
 
 use super::super::Result;
 use super::super::frame::Frame;
-use abc_core::constant_pool::Multiname;
-use abc_core::op::{
+use ash_abc_core::constant_pool::Multiname;
+use ash_abc_core::op::{
     OP_ADD, OP_APPLYTYPE, OP_CONSTRUCT, OP_DUP, OP_ESC_XELEM, OP_FINDPROPSTRICT, OP_GETGLOBALSCOPE,
     OP_GETPROPERTY, OP_GETSLOT, OP_NEWFUNCTION, OP_PUSHSTRING, OP_SETPROPERTY,
 };
-use asc_parser::ast as A;
+use ash_asc_parser::ast as A;
 
 impl super::super::Emitter<'_> {
     /// Enclosing-class object load (`Main` as a value, or as a member
@@ -148,16 +148,16 @@ impl super::super::Emitter<'_> {
             r?
         };
         if let Some(name) = &f.name {
-            fr.op1(abc_core::op::OP_NEWOBJECT, 0, 1);
-            fr.op0(abc_core::op::OP_PUSHWITH, -1);
+            fr.op1(ash_abc_core::op::OP_NEWOBJECT, 0, 1);
+            fr.op0(ash_abc_core::op::OP_PUSHWITH, -1);
             fr.push_scope_extra(1);
             fr.op1(OP_NEWFUNCTION, mi, 1);
-            fr.op0(abc_core::op::OP_DUP, 1);
-            fr.op1(abc_core::op::OP_GETSCOPEOBJECT, fr.act_depth + 1, 1);
-            fr.op0(abc_core::op::OP_SWAP, 0);
+            fr.op0(ash_abc_core::op::OP_DUP, 1);
+            fr.op1(ash_abc_core::op::OP_GETSCOPEOBJECT, fr.act_depth + 1, 1);
+            fr.op0(ash_abc_core::op::OP_SWAP, 0);
             let mn = self.qname_public(name);
-            fr.op1(abc_core::op::OP_SETPROPERTY, mn, -2);
-            fr.op0(abc_core::op::OP_POPSCOPE, 0);
+            fr.op1(ash_abc_core::op::OP_SETPROPERTY, mn, -2);
+            fr.op0(ash_abc_core::op::OP_POPSCOPE, 0);
             fr.pop_scope_extra(1);
             return Ok(());
         }
@@ -201,8 +201,8 @@ impl super::super::Emitter<'_> {
             // Catch variable: exception object slot 1, one scope deeper
             // than the activation object (`getscopeobject act+1;
             // getslot 1`).
-            fr.op1(abc_core::op::OP_GETSCOPEOBJECT, fr.act_depth + 1, 1);
-            fr.op1(abc_core::op::OP_GETSLOT, 1, 0);
+            fr.op1(ash_abc_core::op::OP_GETSCOPEOBJECT, fr.act_depth + 1, 1);
+            fr.op1(ash_abc_core::op::OP_GETSLOT, 1, 0);
         } else if let Some(&slot) = fr.act_slot_map.get(name) {
             Self::act_load(fr, slot);
         } else if let Some(&r) = fr.locals.get(name) {

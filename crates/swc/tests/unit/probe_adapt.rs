@@ -7,7 +7,7 @@
 
 use std::io::Cursor;
 
-use flex_swc::{
+use ash_swc::{
     ArchiveError, SwcArchive, SwcComponent, SwcFeatures, SwcScript, Versions, parse_catalog_xml,
 };
 

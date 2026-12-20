@@ -14,21 +14,21 @@
 //! (`compiler.library-path` reaches the pipeline; other sections
 //! are parsed by the shared resolver and ignored here).
 
-use flex_config::{CliOverrides, FlexConfig, TokenContext};
+use ash_config::{CliOverrides, FlexConfig, TokenContext};
 
 use crate::args::AsdocArgs;
 
 /// Resolve the token context: `-flexlib`/`+flexlib` >
 /// `$FLEX_HOME/frameworks` > `"."`; configname defaults to
-/// `"flex"` (`flex_config::compat`, as in `compc`).
+/// `"flex"` (`ash_config::compat`, as in `compc`).
 #[must_use]
 pub fn token_context(args: &AsdocArgs, custom: &[(String, String)]) -> TokenContext {
     let home = std::env::var("FLEX_HOME").ok();
-    let flexlib = flex_config::compat::resolve_flexlib(args.flexlib.as_deref(), home.as_deref());
+    let flexlib = ash_config::compat::resolve_flexlib(args.flexlib.as_deref(), home.as_deref());
     let configname = args
         .configname
         .clone()
-        .unwrap_or_else(flex_config::compat::default_configname);
+        .unwrap_or_else(ash_config::compat::default_configname);
     TokenContext::new(flexlib, configname).with_custom_tokens(custom.to_vec())
 }
 
@@ -45,7 +45,7 @@ pub fn expand_args(args: &mut AsdocArgs, tokens: &TokenContext) {
         &mut args.load_config,
     ] {
         for value in list.iter_mut() {
-            *value = flex_config::expand_tokens(value, tokens);
+            *value = ash_config::expand_tokens(value, tokens);
         }
     }
     for value in [
@@ -58,10 +58,10 @@ pub fn expand_args(args: &mut AsdocArgs, tokens: &TokenContext) {
     .into_iter()
     .flatten()
     {
-        *value = flex_config::expand_tokens(value, tokens);
+        *value = ash_config::expand_tokens(value, tokens);
     }
     for value in &mut args.namespaces {
-        *value = flex_config::expand_tokens(value, tokens);
+        *value = ash_config::expand_tokens(value, tokens);
     }
 }
 

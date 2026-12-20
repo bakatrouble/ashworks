@@ -3,10 +3,10 @@
 //! text: a literal `WatcherSetupUtil` string with no bindings does
 //! not mark the companion, and a real binding does.
 
-use flex_mxml::{GenOptions, generate, parse};
+use ash_mxml::{GenOptions, generate, parse};
 
 #[expect(clippy::unwrap_used, reason = "test helper: fixtures are known-valid")]
-fn renderer_unit(label_attr: &str) -> flex_mxml::r#gen::GeneratedUnit {
+fn renderer_unit(label_attr: &str) -> ash_mxml::r#gen::GeneratedUnit {
     let src = format!(
         "<s:Application xmlns=\"http://ns.adobe.com/mxml/2009\" \
          xmlns:s=\"library://ns.adobe.com/flex/spark\" \

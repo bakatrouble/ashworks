@@ -4,7 +4,7 @@
 //! subset): format/bitrate probing, PCM->WAV
 //! wrapping, MP3 passthrough.
 
-use flex_xfl::{MediaItem, MediaKind, RawAttrs};
+use ash_xfl::{MediaItem, MediaKind, RawAttrs};
 
 use crate::flash::tags::resolved_tag::ResolvedTag;
 

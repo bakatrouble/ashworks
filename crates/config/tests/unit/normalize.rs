@@ -4,7 +4,7 @@
 //! (it lives here because a proc-macro crate cannot export
 //! runtime items; see `src/group.rs`).
 
-use flex_config::normalize::{
+use ash_config::normalize::{
     ambiguous_list_var, normalize_java_flags, scan_locale_occurrences, split_multi,
 };
 
@@ -52,7 +52,7 @@ fn append_markers_stripped() {
 
 #[test]
 fn scan_locale_occurrences_preserves_order_and_append() {
-    use flex_config::LocaleOccurrence as Occ;
+    use ash_config::LocaleOccurrence as Occ;
     let found = scan_locale_occurrences(&argv(&[
         "-locale=fr_FR,de_DE",
         "--compiler.locale+=ja_JP",
@@ -87,7 +87,7 @@ fn scan_locale_occurrences_preserves_order_and_append() {
 
 #[test]
 fn has_configname_token_spellings() {
-    use flex_config::normalize::has_configname_token;
+    use ash_config::normalize::has_configname_token;
     for yes in [
         "+configname=air",
         "++configname=air",

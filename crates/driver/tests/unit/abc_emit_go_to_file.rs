@@ -5,7 +5,7 @@
 //! `As3Compiler.java:274,309`).
 
 use super::abc_emit_metadata::{compile_with_adapter, meta_table};
-use flex_as3::adapters::AscAdapter;
+use ash_as3::adapters::AscAdapter;
 
 #[test]
 fn asc_adapter_optimize_gates_go_to_file_item() {

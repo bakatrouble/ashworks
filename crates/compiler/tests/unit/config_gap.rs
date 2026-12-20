@@ -1,14 +1,14 @@
 //! Gap guard: every compiler-affecting (`A`)
 //! canonical in the live mxmlc `OptionDef` table must be typed
-//! in `flex_config::FlexConfig` (via `TYPED_CANONICALS`), driving
+//! in `ash_config::FlexConfig` (via `TYPED_CANONICALS`), driving
 //! the field list from the table instead of a hand-kept roster.
 //! The `B`-category driver knobs stay front-end state
 //! by design and are listed here as the explicit exception set.
 
 use std::collections::BTreeSet;
 
-use flex_compiler::mxmlc::cli::config_args::all_option_defs;
-use flex_config::FlexConfig;
+use ash_compiler::mxmlc::cli::config_args::all_option_defs;
+use ash_config::FlexConfig;
 
 /// Spike §2 category B (18 driver/invocation/output knobs):
 /// deliberately NOT `FlexConfig` fields.
@@ -35,7 +35,7 @@ const DRIVER_KNOBS: &[&str] = &[
 
 /// Canonicals `FlexConfig` types that the mxmlc table spells
 /// through shared groups (`target-player`/`swf-version`/`output`
-/// live in `flex_config::defs` groups whose rows carry them, so
+/// live in `ash_config::defs` groups whose rows carry them, so
 /// they do appear in the table; this list only absorbs rows the
 /// table represents under a different canonical key).
 const TABLE_ALIASES: &[&str] = &[];

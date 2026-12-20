@@ -1,8 +1,8 @@
 //! Receiver resolution for member completion: which type's
 //! members a `recv.` position lists (open-document or SWC).
 
-use asc_parser::ast::Program;
-use asc_semantics::semantics::{BindingKind, Resolver};
+use ash_asc_parser::ast::Program;
+use ash_asc_semantics::semantics::{BindingKind, Resolver};
 
 use crate::documents::Document;
 

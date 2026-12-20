@@ -11,13 +11,13 @@
 use std::path::Path;
 use std::process::ExitCode;
 
-use flex_config::{ConfigError, FlexConfig, LocaleOccurrence, TokenContext};
+use ash_config::{ConfigError, FlexConfig, LocaleOccurrence, TokenContext};
 
 use super::config_args::mxmlc_args::MxmlcArgs;
 
 /// Resolve the token context: `--flexlib` (or `+flexlib`) >
 /// `$FLEX_HOME/frameworks` > `"."` (single owner for the order is
-/// `flex_config::compat::resolve_flexlib`).
+/// `ash_config::compat::resolve_flexlib`).
 ///
 /// Java's `mxmlc` launcher passes `+flexlib=$FLEX_HOME/frameworks`, so a raw
 /// `FLEX_HOME` fallback must gain the `frameworks` segment; an explicit
@@ -27,16 +27,16 @@ use super::config_args::mxmlc_args::MxmlcArgs;
 pub(crate) fn token_context(args: &MxmlcArgs, custom_tokens: &[(String, String)]) -> TokenContext {
     let home = std::env::var("FLEX_HOME").ok();
     let flexlib =
-        flex_config::compat::resolve_flexlib(args.tokens.flexlib.as_deref(), home.as_deref());
+        ash_config::compat::resolve_flexlib(args.tokens.flexlib.as_deref(), home.as_deref());
     // Feed the resolved flexlib to the emitter chain harvest (script-init
     // superclass walks) so chains resolve without FLEX_HOME env; env
     // roots keep precedence inside the harvest.
-    flex_resolve::abc_emit::note_flexlib(Path::new(&flexlib));
+    ash_resolve::abc_emit::note_flexlib(Path::new(&flexlib));
     let configname = args
         .tokens
         .configname
         .clone()
-        .unwrap_or_else(flex_config::compat::default_configname);
+        .unwrap_or_else(ash_config::compat::default_configname);
     TokenContext::new(flexlib, configname).with_custom_tokens(custom_tokens.to_vec())
 }
 
@@ -106,7 +106,7 @@ pub(crate) fn resolve_config(
             let _ = writeln!(
                 stderr,
                 "{}",
-                flex_config::compat::CompatError::cannot_open("defaults", path).to_reference_line()
+                ash_config::compat::CompatError::cannot_open("defaults", path).to_reference_line()
             );
             return Err(ExitCode::from(1));
         }
@@ -125,7 +125,7 @@ pub(crate) fn resolve_config(
                 // reference `{path}({line}): Error:` shape (sentinel 4:
                 // `StartMessage` on stdout, no help suffix).
                 let config_dir = Path::new(path).parent();
-                if let Err(strict) = flex_config::strict::validate_file(&text, config_dir, tokens) {
+                if let Err(strict) = ash_config::strict::validate_file(&text, config_dir, tokens) {
                     for loaded_path in &loaded {
                         let _ = writeln!(
                             stdout,

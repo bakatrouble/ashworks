@@ -2,13 +2,13 @@
 //!
 //! `Resolver::add_source` takes a parsed tree; embedders and
 //! tests that start from source *text* stage that text behind
-//! the shared two-method `flex_source::SourceProvider` seam
+//! the shared two-method `ash_source::SourceProvider` seam
 //! (in-memory map, filesystem roots, an editor document store)
 //! and load through [`Resolver::add_source_from_provider`].
 
 use super::core::Resolver;
-use asc_parser::ast::Program;
-use flex_source::SourceProvider;
+use ash_asc_parser::ast::Program;
+use ash_source::SourceProvider;
 
 impl Resolver {
     /// Load `path` through `provider`, parse it, and add it as one
@@ -32,7 +32,7 @@ impl Resolver {
         path: &str,
     ) -> Result<Option<Program>, std::io::Error> {
         let text = provider.load(path)?;
-        match asc_parser::parser::parse_all(&text) {
+        match ash_asc_parser::parser::parse_all(&text) {
             Ok(program) => {
                 self.add_source(path, &program);
                 Ok(Some(program))

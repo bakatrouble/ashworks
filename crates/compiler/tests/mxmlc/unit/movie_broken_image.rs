@@ -10,7 +10,7 @@ use super::movie_assets::{
     asset_flexlib, export_assets, framework_with, link_inputs_with, reachable_of, swf_tag,
     tiny_swf, write_asset_swc,
 };
-use flex_compiler::mxmlc::movie::link::link_movie;
+use ash_compiler::mxmlc::movie::link::link_movie;
 
 fn symbol_class_names(bytes: &[u8]) -> Vec<String> {
     let buf = swf::decompress_swf(bytes).expect("decompress");
@@ -45,16 +45,15 @@ fn framework_mxml_embed_class_stages_its_assets_swf_symbol() {
     let embed_def = "spark.skins.spark:ImageSkin__embed_mxml_Assets_swf___brokenImage_616927703";
     let framework = vec![framework_with(&dir, "cursor.swc", &[embed_def])];
     let units = vec![
-        flex_linker::LinkUnit::new("Test", &["Test"], flex_linker::minimal_abc_bytes(), true),
-        flex_linker::LinkUnit::new(
+        ash_linker::LinkUnit::new("Test", &["Test"], ash_linker::minimal_abc_bytes(), true),
+        ash_linker::LinkUnit::new(
             "_Test_Styles.as",
             &["_Test_Styles"],
-            flex_linker::minimal_abc_bytes(),
+            ash_linker::minimal_abc_bytes(),
             false,
         ),
     ];
-    let preloaded =
-        flex_linker::FlexBootstrap::preloaded("Test", "_Test_mx_managers_SystemManager");
+    let preloaded = ash_linker::FlexBootstrap::preloaded("Test", "_Test_mx_managers_SystemManager");
     let bytes = link_movie(link_inputs_with(
         &units,
         &preloaded,

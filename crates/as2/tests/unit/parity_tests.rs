@@ -5,8 +5,8 @@
 //! `tests/fixtures/README.md`). AST parity lands with the parser
 //! slice and extends this file's sibling.
 
-use flex_as2::lexer::Lexer;
-use flex_as2::span::FileId;
+use ash_as2::lexer::Lexer;
+use ash_as2::span::FileId;
 use std::path::PathBuf;
 
 fn sample_files(relative: &str) -> Vec<PathBuf> {
@@ -125,14 +125,13 @@ fn ast_matches_rascal_oracle_on_all_samples() {
     for rel_root in ["as2", "as2_classes"] {
         for path in sample_files(rel_root) {
             let src = std::fs::read_to_string(&path).unwrap();
-            let doc =
-                flex_as2::parse_document(&src, FileId::new(0), None).unwrap_or_else(|diags| {
-                    panic!(
-                        "new parser rejected {}: {:?}",
-                        path.display(),
-                        diags.iter().map(|d| d.message.clone()).collect::<Vec<_>>()
-                    )
-                });
+            let doc = ash_as2::parse_document(&src, FileId::new(0), None).unwrap_or_else(|diags| {
+                panic!(
+                    "new parser rejected {}: {:?}",
+                    path.display(),
+                    diags.iter().map(|d| d.message.clone()).collect::<Vec<_>>()
+                )
+            });
             let ours = normalize_attr_maps(&format!("{doc:#?}\n"));
             let rel = path.strip_prefix(&fixtures).unwrap().with_extension("txt");
             let oracle_path = fixtures.join("rascal-oracle/ast").join(&rel);

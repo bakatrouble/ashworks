@@ -17,13 +17,13 @@ use crate::dom::Node;
 /// XML with identical DOM meaning (see
 /// mxml-gencode.md). Gates and paired-element form unchanged.
 pub(super) fn ser_xml_node(node: &Node) -> Option<String> {
-    fn tokens(node: &Node) -> Option<genco_xml::Tokens> {
+    fn tokens(node: &Node) -> Option<genco_lang_xml::Tokens> {
         match node {
             Node::Text(t) => {
                 if t.contains('{') {
                     None
                 } else {
-                    Some(genco_xml::Text::tokens(t))
+                    Some(genco_lang_xml::Text::tokens(t))
                 }
             }
             Node::Anonymous {
@@ -39,22 +39,24 @@ pub(super) fn ser_xml_node(node: &Node) -> Option<String> {
                     if a.name.contains(':') || a.value.contains('{') {
                         return None;
                     }
-                    attrs.push(genco_xml::Attribute {
+                    attrs.push(genco_lang_xml::Attribute {
                         name: &a.name,
                         value: &a.value,
                     });
                 }
-                let mut body = genco_xml::Tokens::new();
+                let mut body = genco_lang_xml::Tokens::new();
                 for child in children {
                     body.append(tokens(child)?);
                 }
-                Some(genco_xml::Element::tokens(&tag.local, &attrs, &body))
+                Some(genco_lang_xml::Element::tokens(&tag.local, &attrs, &body))
             }
             _ => None,
         }
     }
     let tokens = tokens(node)?;
-    genco_xml::FormatOptions::default().format(&tokens).ok()
+    genco_lang_xml::FormatOptions::default()
+        .format(&tokens)
+        .ok()
 }
 
 /// `ValueInitializer.fixupXMLString`: drop `\r`, escape `\n`, and

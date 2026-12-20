@@ -5,7 +5,7 @@
 //! error count (which is the exit code) are unchanged — only the block
 //! separator is exercised here.
 
-use flex_compiler::mxmlc::cli::drive_post::render_post_diagnostic_blocks;
+use ash_compiler::mxmlc::cli::drive_post::render_post_diagnostic_blocks;
 
 #[test]
 fn post_diagnostics_are_blank_line_blocks_preserving_bodies_and_count() {
@@ -36,10 +36,10 @@ fn post_diagnostics_are_blank_line_blocks_preserving_bodies_and_count() {
     }
 }
 
-use flex_as3::adapters::AscAdapter;
-use flex_compiler::mxmlc::cli::drive_post::is_prelink_generated_loader_unit;
-use flex_driver::{Driver, NullBenchmark};
-use flex_resolve::{CompileConfig, GeneratedKind, NoPreLink, Source, SubCompiler, SymbolTable};
+use ash_as3::adapters::AscAdapter;
+use ash_compiler::mxmlc::cli::drive_post::is_prelink_generated_loader_unit;
+use ash_driver::{Driver, NullBenchmark};
+use ash_resolve::{CompileConfig, GeneratedKind, NoPreLink, Source, SubCompiler, SymbolTable};
 
 /// Compile one generated source through the driver and return its
 /// exemption verdict (kind propagates Source → CompilationUnit).

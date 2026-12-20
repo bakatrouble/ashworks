@@ -9,7 +9,7 @@
 //! writes 1 — both decode as normal (pre-existing, see
 //! `emit/state.rs`).
 
-use flex_media::fxg::{FxgTarget, fxg_to_swf, fxg_to_swf_with_images};
+use ash_media::fxg::{FxgTarget, fxg_to_swf, fxg_to_swf_with_images};
 
 const NS: &str = "http://ns.adobe.com/fxg/2008";
 
@@ -23,7 +23,7 @@ fn rect(blend: &str) -> String {
     )
 }
 
-fn has_blend_gate(swf: &flex_media::fxg::FxgSwf) -> bool {
+fn has_blend_gate(swf: &ash_media::fxg::FxgSwf) -> bool {
     swf.main
         .gates
         .iter()

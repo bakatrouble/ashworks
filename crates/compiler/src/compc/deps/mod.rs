@@ -29,8 +29,8 @@
 use std::collections::HashSet;
 
 use DependencyKind::{Expression, Inheritance, Signature};
-use asc_parser::ast as A;
-use flex_as3::dependencies::{Dependency, DependencyKind};
+use ash_as3::dependencies::{Dependency, DependencyKind};
+use ash_asc_parser::ast as A;
 
 /// Never a dependency in any phase: `*` is the no-type name
 /// (`Context.java:1042`) and `void` a bound intrinsic
@@ -142,7 +142,7 @@ pub(super) fn qualify(name: &str, ctx: &Ctx, same_package: bool) -> Option<Strin
 /// Dotted name → reference QName (`com.acme.Foo` → `com.acme:Foo`).
 #[must_use]
 pub fn to_colon(name: &str) -> String {
-    flex_ids::QName::parse_any(name).colon().to_string()
+    ash_ids::QName::parse_any(name).colon().to_string()
 }
 
 pub(super) fn push(out: &mut Vec<Dependency>, qname: String, kind: DependencyKind) {

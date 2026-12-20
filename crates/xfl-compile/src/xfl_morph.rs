@@ -6,11 +6,11 @@
 
 use crate::xfl_decompose::RotationSpec;
 use crate::xfl_tween::lerp;
-use flex_xfl::{EdgeSegment, ElementKind, Matrix2d, ShapeInterior, TimelineElement};
+use ash_xfl::{EdgeSegment, ElementKind, Matrix2d, ShapeInterior, TimelineElement};
 
 /// Edge-pair morph compatibility: same decodability, alternate
 /// flag, style refs, segment count and kinds.
-fn edges_compatible(start: &flex_xfl::ShapeEdge, end: &flex_xfl::ShapeEdge) -> bool {
+fn edges_compatible(start: &ash_xfl::ShapeEdge, end: &ash_xfl::ShapeEdge) -> bool {
     start.decodable
         && end.decodable
         && start.alternate == end.alternate

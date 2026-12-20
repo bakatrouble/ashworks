@@ -5,8 +5,8 @@
 use super::batch::GeneratedBatch;
 use super::rsl_harvest::{loader_rsl_groups, qualified_type_selectors};
 use crate::codegen::{self, LoaderData, LoaderKind, PreLinkConfig, WatcherData};
-use flex_resolve::CompilationUnit;
-use flex_resolve::GeneratedKind;
+use ash_resolve::CompilationUnit;
+use ash_resolve::GeneratedKind;
 use std::collections::HashMap;
 
 /// `info()` mixin list for loader units: the generated FlexInit (MXML
@@ -73,7 +73,7 @@ pub(super) fn collected_bundles(units: &[CompilationUnit], config: &PreLinkConfi
 pub(super) type HarvestedMetadata = (Vec<String>, Vec<String>, Vec<String>, Vec<(String, String)>);
 
 pub(super) fn harvested_metadata(
-    swc: &flex_resolve::resolve::SwcLibpath,
+    swc: &ash_resolve::resolve::SwcLibpath,
     units: &[CompilationUnit],
     extra_roots: &[String],
     jobs: usize,
@@ -87,14 +87,14 @@ pub(super) fn harvested_metadata(
     // by location order (fold stays serial: first-wins, mixin
     // extend). (always pool, never inline.)
     let locations = swc.locations();
-    let pool = flex_resolve::pool::resolve_pool(jobs, locations.len());
-    let per_file: Vec<Option<flex_swc::SwcClassMetadata>> = {
+    let pool = ash_resolve::pool::resolve_pool(jobs, locations.len());
+    let per_file: Vec<Option<ash_swc::SwcClassMetadata>> = {
         use rayon::prelude::*;
         pool.install(|| {
             locations
                 .par_iter()
                 .map(|location| {
-                    flex_swc::class_metadata_all_from_swc(std::path::Path::new(location)).ok()
+                    ash_swc::class_metadata_all_from_swc(std::path::Path::new(location)).ok()
                 })
                 .collect()
         })
@@ -218,8 +218,8 @@ pub(super) fn parse_watcher_chains(text: &str) -> Option<Vec<(usize, Vec<String>
 /// Reference QNames of a generated `_Styles` body, as extra harvest roots. Java's inventory at `processResourceBundleNames` time already includes the compiled `_Styles` unit (`StylesContainer` generates it during analyze, before `PreLink` runs), so its references pull the SWC units whose `[ResourceBundle]` histories land in the loader list (HaloFocusRect → … → UIComponent → skins/core + EffectManager). The port generates the styles body in the same batch as the loader, so its references seed the harvest directly. Unparseable bodies (the hermetic stub always parses) yield no roots.
 pub(super) fn styles_dep_roots(code: &str) -> Vec<String> {
     let mut roots: Vec<String> = Vec::new();
-    if let Ok(program) = asc_parser::parser::parse(code) {
-        roots = flex_resolve::resolve::asc_dependency_qnames(&program, "_Styles", None, true)
+    if let Ok(program) = ash_asc_parser::parser::parse(code) {
+        roots = ash_resolve::resolve::asc_dependency_qnames(&program, "_Styles", None, true)
             .into_iter()
             .map(|dep| dep.qname)
             .collect();
@@ -254,8 +254,8 @@ pub(super) fn styles_dep_roots(code: &str) -> Vec<String> {
 pub(super) fn as_window(unit: Option<&CompilationUnit>) -> Option<String> {
     let unit = unit?;
     let has_base = unit.deps.list.iter().any(|dep| {
-        dep.kind.contains(flex_ids::DepKinds::INHERITANCE)
-            && dep.name == flex_ids::QName::from_parts("mx.modules", "ModuleBase")
+        dep.kind.contains(ash_ids::DepKinds::INHERITANCE)
+            && dep.name == ash_ids::QName::from_parts("mx.modules", "ModuleBase")
     });
     if has_base {
         unit.defs.definitions().last().map(|q| q.to_string())

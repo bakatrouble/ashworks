@@ -23,7 +23,7 @@
 //!   on one line) is discarded and replaced by the localized
 //!   `InvalidToken(parent, child)` built from the *raw* token images.
 
-use flex_mxml::{Node, parse};
+use ash_mxml::{Node, parse};
 
 const SPARK: &str = "xmlns:s=\"library://ns.adobe.com/flex/spark\"";
 const FX: &str = "xmlns:fx=\"http://ns.adobe.com/mxml/2009\"";
@@ -95,7 +95,7 @@ fn script_second_cdata_token_is_invalid_token() {
     // Positioned at the offending token's `<` (the CDATA section
     // start; binary-SDK probe: col 156 on this exact document).
     match &err {
-        flex_mxml::ParseError::InvalidToken { line, col, .. } => {
+        ash_mxml::ParseError::InvalidToken { line, col, .. } => {
             assert_eq!((*line, *col), (1, 156));
         }
         other => panic!("expected InvalidToken, got {other:?}"),

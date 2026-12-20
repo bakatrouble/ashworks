@@ -1,8 +1,8 @@
-//! Unit tests for SVG pattern paints (`flex_media::svg`, public API only).
+//! Unit tests for SVG pattern paints (`ash_media::svg`, public API only).
 //! Java rule: Batik `PatternPaint` has no `FillStyleBuilder` branch
 //! (`FillStyleBuilder.java:60-181`) and pattern strokes keep the default
 //! transparent `LineStyle` (`LineStyleBuilder.java:41-52`).
-use flex_media::svg::*;
+use ash_media::svg::*;
 
 const PATTERN_DEFS: &str = r#"<defs><pattern id="pat" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="gray"/></pattern></defs>"#;
 

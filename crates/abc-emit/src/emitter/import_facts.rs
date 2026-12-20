@@ -16,9 +16,9 @@ use super::namespaces::qualify_pkg;
 use super::{
     MemberDecl, TRAIT_CLASS, TRAIT_CONST, TRAIT_GETTER, TRAIT_METHOD, TRAIT_SETTER, TRAIT_SLOT,
 };
-use abc_core::constant_pool::{C_NAMESPACE, C_PACKAGE_INTERNAL_NS};
-use asc_parser::ast as A;
-use asc_semantics::typed::{
+use ash_abc_core::constant_pool::{C_NAMESPACE, C_PACKAGE_INTERNAL_NS};
+use ash_asc_parser::ast as A;
+use ash_asc_semantics::typed::{
     ClassFact, IdentUse, ImportContext, ImportFact, ImportFactKind, MemberFact, MemberFactKind,
     NamespaceFact, NsDefKind,
 };
@@ -48,7 +48,7 @@ pub(super) struct EmitFacts {
     pub(super) namespaces: Option<Vec<NamespaceFact>>,
     /// Per-point ident facts keyed by node id (unnumbered nodes
     /// excluded: their shared id 0 would collide).
-    pub(super) ident_uses: Option<HashMap<asc_parser::NodeId, IdentUse>>,
+    pub(super) ident_uses: Option<HashMap<ash_asc_parser::NodeId, IdentUse>>,
 }
 
 impl super::Emitter<'_> {
@@ -299,14 +299,14 @@ fn scan_package_imports(extra_stmts: &[A::Stmt], pkg: &A::Package) -> (ImportTab
 fn member_decl_of(fact: &MemberFact) -> MemberDecl {
     let printed = |text: &Option<String>| {
         text.as_deref()
-            .map(|t| A::TypeRef::from_printed(t, asc_parser::lexer::Span::default()))
+            .map(|t| A::TypeRef::from_printed(t, ash_asc_parser::lexer::Span::default()))
     };
     MemberDecl {
         name: fact.name.clone(),
         attrs: A::Attrs::from_words(
             fact.attr_words
                 .iter()
-                .map(|w| asc_parser::Symbol::intern(w)),
+                .map(|w| ash_asc_parser::Symbol::intern(w)),
         ),
         is_static: fact.is_static,
         kind: match fact.kind {

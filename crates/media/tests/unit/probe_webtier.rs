@@ -19,7 +19,7 @@
 //! routing; this file completes the remaining registrations through
 //! `TranscoderKind::for_mime`/`mime_types`.
 
-use flex_media::transcoder::{TRANSCODER_ORDER, TranscoderKind};
+use ash_media::transcoder::{TRANSCODER_ORDER, TranscoderKind};
 
 #[test]
 fn webtier_transcoder_mime_registrations_route() {

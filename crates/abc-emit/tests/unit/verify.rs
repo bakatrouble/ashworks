@@ -1,8 +1,8 @@
 //! AVM2 verifier tests: hand-built bodies over a fixed pool, plus whole-file fixtures.
 
-use abc_core::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
-use abc_core::reader::Writer;
-use abc_core::verify::{
+use ash_abc_core::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
+use ash_abc_core::reader::Writer;
+use ash_abc_core::verify::{
     ExceptionEntry, MethodBody, MethodInfo, VerifyError, verify_abc, verify_body,
 };
 
@@ -52,7 +52,7 @@ fn body(code: Vec<u8>, max_stack: u32, max_regs: u32) -> MethodBody {
     }
 }
 
-fn check(method: MethodInfo, b: &MethodBody) -> Result<abc_core::VerifyReport, VerifyError> {
+fn check(method: MethodInfo, b: &MethodBody) -> Result<ash_abc_core::VerifyReport, VerifyError> {
     verify_body(&pool(), &method, b, 4, 2)
 }
 
@@ -374,8 +374,8 @@ fn emitted_vector_literal_ctor_verifies() {
     let src = "package { public class C { \
                private var vec:Vector.<int> = new <int>[1, 2, 3]; \
                public function C() { super(); } } }";
-    let prog = asc_parser::parser::parse(src).expect("fixture must parse");
-    let (bytes, _stats) = abc_emit::emit_program(&prog).expect("fixture must emit");
+    let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
+    let (bytes, _stats) = ash_abc_emit::emit_program(&prog).expect("fixture must emit");
     let report = verify_abc(&bytes).expect("emitted ABC must decode");
     assert!(report.is_ok(), "failures: {:?}", report.failures);
 }

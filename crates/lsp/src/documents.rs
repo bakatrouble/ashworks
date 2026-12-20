@@ -67,7 +67,7 @@ impl Document {
 /// Open documents by URI, in URI order.
 pub type DocumentStore = BTreeMap<String, Document>;
 
-/// [`flex_source::SourceProvider`] view over a [`DocumentStore`]
+/// [`ash_source::SourceProvider`] view over a [`DocumentStore`]
 ///: the open-document store *is* the in-memory source
 /// set for the navigation resolver, keyed by each document's
 /// compiler path ([`Document::path`]). `load` clones the open
@@ -84,7 +84,7 @@ impl<'a> StoreProvider<'a> {
     }
 }
 
-impl flex_source::SourceProvider for StoreProvider<'_> {
+impl ash_source::SourceProvider for StoreProvider<'_> {
     fn load(&self, path: &str) -> Result<String, std::io::Error> {
         self.store
             .values()

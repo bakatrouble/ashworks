@@ -3,7 +3,7 @@
 
 use super::StoreShape;
 use super::frame::Frame;
-use abc_core::op::{
+use ash_abc_core::op::{
     OP_FINDPROPERTY, OP_FINDPROPSTRICT, OP_GETPROPERTY, OP_INITPROPERTY, OP_SETPROPERTY,
 };
 

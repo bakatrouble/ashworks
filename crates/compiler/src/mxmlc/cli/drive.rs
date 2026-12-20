@@ -4,9 +4,9 @@
 
 use std::process::ExitCode;
 
-use flex_driver::{Benchmark, Driver, LinkInput, SwcAdapter};
-use flex_prelink::prelink::DependencyPreLink;
-use flex_resolve::{
+use ash_driver::{Benchmark, Driver, LinkInput, SwcAdapter};
+use ash_prelink::prelink::DependencyPreLink;
+use ash_resolve::{
     CompileConfig, CompileError, Source, SubCompiler, SubCompilerFailureKind, SymbolTable,
 };
 
@@ -25,7 +25,7 @@ pub(crate) struct Driven {
     /// Strict `-frames.frame` entries (config + CLI merged).
     pub(crate) frames: Vec<crate::mxmlc::staging::FrameEntry>,
     /// Dynamic RSL link entries (empty when statically linked).
-    pub(crate) rsl_links: Vec<flex_linker::RslLink>,
+    pub(crate) rsl_links: Vec<ash_linker::RslLink>,
     /// `true` when RSLs are configured (loader logs `Required RSLs:`,
     /// loader-less targets warn and link statically).
     pub(crate) rsl_configured: bool,
@@ -136,7 +136,7 @@ pub(crate) fn run_driver(
         conservative: false,
         strict,
         warnings,
-        benchmark_details: flex_driver::benchmark_details_level(
+        benchmark_details: ash_driver::benchmark_details_level(
             request.config.benchmark_compiler_details.value,
         ),
         incremental_cache_dir: cache_dir,
@@ -257,7 +257,7 @@ fn print_unit_diagnostics(link_input: &LinkInput, stderr: &mut dyn std::fmt::Wri
 fn count_roots(roots: &[Source]) -> usize {
     roots
         .iter()
-        .filter(|r| r.mime == flex_resolve::mime::AS || r.mime == flex_resolve::mime::MXML)
+        .filter(|r| r.mime == ash_resolve::mime::AS || r.mime == ash_resolve::mime::MXML)
         .count()
 }
 

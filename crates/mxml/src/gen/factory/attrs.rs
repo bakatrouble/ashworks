@@ -134,7 +134,7 @@ impl Codegen<'_> {
         attributes: &'b [Attribute],
         element_ns: &str,
         line: u32,
-        lines: &mut Vec<genco_as3::Tokens>,
+        lines: &mut Vec<genco_lang_as3::Tokens>,
         props: &mut Vec<(String, &'b Attribute)>,
         events: &mut Vec<(String, &'b Attribute)>,
         styles: &mut Vec<(String, &'b Attribute)>,

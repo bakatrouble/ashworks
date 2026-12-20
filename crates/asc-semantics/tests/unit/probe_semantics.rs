@@ -30,10 +30,10 @@
 //! . Number-literal classification
 //! lives in the `abc` emitter and is tested there.
 
-use asc_parser::ast::StmtKind;
-use asc_parser::parser::parse;
-use asc_semantics::semantics::{Resolution, Resolver};
-use asc_semantics::typed::{CallKind, Lowering};
+use ash_asc_parser::ast::StmtKind;
+use ash_asc_parser::parser::parse;
+use ash_asc_semantics::semantics::{Resolution, Resolver};
+use ash_asc_semantics::typed::{CallKind, Lowering};
 
 fn resolve_files(files: &[(&str, &str)]) -> Resolution {
     let mut resolver = Resolver::new();
@@ -182,7 +182,7 @@ fn inherited_member_resolves_across_files() {
         sub_info
             .base
             .as_ref()
-            .map(asc_parser::ast::TypeRef::head)
+            .map(ash_asc_parser::ast::TypeRef::head)
             .as_deref(),
         Some("Base")
     );

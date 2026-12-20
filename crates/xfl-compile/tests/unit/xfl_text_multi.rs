@@ -10,13 +10,13 @@ use super::xfl_text_named::{attrs, library_doc, sans_family};
 
 pub(super) fn multi_symbol(
     name: &str,
-    runs: Vec<flex_xfl::TextRun>,
-) -> flex_xfl_compile::Lowerer<'static> {
+    runs: Vec<ash_xfl::TextRun>,
+) -> ash_xfl_compile::Lowerer<'static> {
     let mut element = text_element(true, "", "_sans", 40.0, 20.0);
     element.text.as_mut().unwrap().runs = runs;
     let symbol = symbol_with_text(name, element);
-    let symbols: &'static [flex_xfl::SymbolItem] = Box::leak(vec![symbol].into_boxed_slice());
-    let mut lowerer = flex_xfl_compile::Lowerer::new(symbols);
+    let symbols: &'static [ash_xfl::SymbolItem] = Box::leak(vec![symbol].into_boxed_slice());
+    let mut lowerer = ash_xfl_compile::Lowerer::new(symbols);
     assert!(
         lowerer.symbol_sprite(&symbols[0]).is_some(),
         "{name} lowers"
@@ -24,8 +24,8 @@ pub(super) fn multi_symbol(
     lowerer
 }
 
-pub(super) fn run(face: &str, chars: &str) -> flex_xfl::TextRun {
-    flex_xfl::TextRun {
+pub(super) fn run(face: &str, chars: &str) -> ash_xfl::TextRun {
+    ash_xfl::TextRun {
         characters: chars.to_string(),
         face: Some(face.to_string()),
         bitmap_size: Some(240.0),
@@ -34,7 +34,7 @@ pub(super) fn run(face: &str, chars: &str) -> flex_xfl::TextRun {
     }
 }
 
-pub(super) fn initial_html(lowerer: &flex_xfl_compile::Lowerer<'_>) -> String {
+pub(super) fn initial_html(lowerer: &ash_xfl_compile::Lowerer<'_>) -> String {
     String::from_utf8_lossy(edit_text(lowerer).initial_text().unwrap().as_bytes()).into_owned()
 }
 
@@ -146,7 +146,7 @@ fn multi_run_mixed_device_and_library_lowers() {
         .as_mut()
         .unwrap()
         .runs = vec![run("_sans", "AB"), run("MyLibFont", "5")];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&[]);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&[]);
     let tags = lowerer.document_tags(&doc).expect("mixed lowers");
     let embedded = tags
         .iter()
@@ -182,7 +182,7 @@ fn multi_run_library_bold_variance_emits_bold_variant() {
         eprintln!("skip: no sans system font on this box");
         return;
     };
-    if flex_media::find_system_font(&family, true, false).is_none() {
+    if ash_media::find_system_font(&family, true, false).is_none() {
         eprintln!("skip: no bold face for {family} on this box");
         return;
     }
@@ -199,7 +199,7 @@ fn multi_run_library_bold_variance_emits_bold_variant() {
         .as_mut()
         .unwrap()
         .runs = vec![run("MyLibFont", "5"), bold];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&[]);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&[]);
     let tags = lowerer
         .document_tags(&doc)
         .expect("library bold variance lowers");
@@ -248,7 +248,7 @@ fn multi_run_uniform_library_face_lowers() {
         .as_mut()
         .unwrap()
         .runs = vec![run("MyLibFont", "5"), second];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&[]);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&[]);
     let tags = lowerer
         .document_tags(&doc)
         .expect("uniform library multi-run lowers");
@@ -277,10 +277,10 @@ fn multi_run_uniform_library_face_lowers() {
 }
 
 fn anchored(
-    mut run: flex_xfl::TextRun,
+    mut run: ash_xfl::TextRun,
     url: Option<&str>,
     target: Option<&str>,
-) -> flex_xfl::TextRun {
+) -> ash_xfl::TextRun {
     if let Some(url) = url {
         run.raw_attrs.insert("url".to_string(), url.to_string());
     }

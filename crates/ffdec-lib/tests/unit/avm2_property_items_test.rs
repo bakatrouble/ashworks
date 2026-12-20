@@ -8,7 +8,7 @@
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use abc_core::structured::MethodBody;
+use ash_abc_core::structured::MethodBody;
 
 use crate::avm2_property_fixture::{make_abc, make_local_data, render};
 use ffdec_lib::flash::abc::avm2::avm2_constant_pool::{

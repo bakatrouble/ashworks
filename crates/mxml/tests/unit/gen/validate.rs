@@ -5,8 +5,8 @@
 //! the lowering collects positioned `ValidationError`s instead of
 //! emitting blindly; without one the unchecked behavior stays.
 
-use flex_mxml::r#gen::{ComponentInfo, ComponentModel, GenError, PropertyInfo, ValidationError};
-use flex_mxml::{GenOptions, generate, parse};
+use ash_mxml::r#gen::{ComponentInfo, ComponentModel, GenError, PropertyInfo, ValidationError};
+use ash_mxml::{GenOptions, generate, parse};
 use std::collections::{HashMap, HashSet};
 
 #[derive(Debug, Clone)]
@@ -118,13 +118,13 @@ fn opts_with_model() -> GenOptions {
     opts
 }
 
-fn doc(body: &str) -> Result<flex_mxml::dom::Document, flex_mxml::ParseError> {
+fn doc(body: &str) -> Result<ash_mxml::dom::Document, ash_mxml::ParseError> {
     parse(&format!(
         "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\">{body}</s:Application>"
     ))
 }
 
-fn validation_messages(doc: &flex_mxml::dom::Document) -> Vec<ValidationError> {
+fn validation_messages(doc: &ash_mxml::dom::Document) -> Vec<ValidationError> {
     match generate(doc, &opts_with_model()) {
         Err(GenError::Validation { errors }) => errors,
         Ok(_) => panic!("expected validation errors"),

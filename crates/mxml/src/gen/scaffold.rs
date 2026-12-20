@@ -20,7 +20,7 @@ use super::{Emitter, EventMethod};
 /// `NamespaceValue` never carries the package flag and therefore
 /// emits as a plain `ConstantNamespace`
 /// (`ActionBlockEmitter.java:583-605`).
-fn emit_selector_chain(e: &mut Emitter, chain: &[flex_css::r#gen::SelectorNodeIr]) {
+fn emit_selector_chain(e: &mut Emitter, chain: &[ash_css::r#gen::SelectorNodeIr]) {
     // `generateSelectorAncestor` (:2350-2435): ancestors first;
     // typeless nodes reset `conditions = null`, conditioned
     // nodes build `[]` + pushes.
@@ -80,7 +80,7 @@ fn emit_style_factory(e: &mut Emitter, rule: &StyleRule) {
             } else {
                 "                "
             };
-            for prop in flex_css::r#gen::source_ordered_props(&block.props) {
+            for prop in ash_css::r#gen::source_ordered_props(&block.props) {
                 let name = &prop.name;
                 let value = &prop.value;
                 e.push_tokens(indented(indent, quote!(this.$name = $value;)));
@@ -175,7 +175,7 @@ pub(crate) fn emit_style_rules(e: &mut Emitter, style_rules: &[StyleRule]) {
 pub(crate) fn emit_module(
     e: &mut Emitter,
     class_name: &str,
-    style_inits: &[genco_as3::Tokens],
+    style_inits: &[genco_lang_as3::Tokens],
     renderer: bool,
     styles_init: bool,
 ) {
@@ -185,7 +185,7 @@ pub(crate) fn emit_module(
 pub(crate) fn emit_module_factory(
     e: &mut Emitter,
     class_name: &str,
-    style_inits: &[genco_as3::Tokens],
+    style_inits: &[genco_lang_as3::Tokens],
     renderer: bool,
     styles_init: bool,
 ) {
@@ -245,7 +245,7 @@ pub(crate) fn emit_module_factory(
     e.push_blank();
     e.push_tokens(super::genco_render::indented(
         "        ",
-        genco_as3::CommentItem::tokens("our style settings"),
+        genco_lang_as3::CommentItem::tokens("our style settings"),
     ));
     if style_inits.is_empty() {
         e.push_blank();
@@ -253,7 +253,7 @@ pub(crate) fn emit_module_factory(
     } else {
         e.push_tokens(super::genco_render::indented(
             "        ",
-            genco_as3::CommentItem::tokens(" initialize component styles"),
+            genco_lang_as3::CommentItem::tokens(" initialize component styles"),
         ));
         e.push_tokens(super::genco_render::indented(
             "        ",
@@ -288,7 +288,7 @@ pub(crate) fn emit_module_factory(
     if styles_init && !renderer {
         e.push_tokens(super::genco_render::indented(
             "        ",
-            genco_as3::CommentItem::tokens("ambient styles"),
+            genco_lang_as3::CommentItem::tokens("ambient styles"),
         ));
         let init_fn = format!("_{class_name}_StylesInit");
         e.push_tokens(indented("        ", quote!(mx_internal::$init_fn();)));

@@ -6,8 +6,8 @@
 
 use std::sync::Arc;
 
-use flex_mxml::r#gen::{ComponentInfo, ComponentModel, PackageClassCheck};
-use flex_mxml::{GenOptions, generate, parse};
+use ash_mxml::r#gen::{ComponentInfo, ComponentModel, PackageClassCheck};
+use ash_mxml::{GenOptions, generate, parse};
 
 #[derive(Debug, Default)]
 struct TableModel {

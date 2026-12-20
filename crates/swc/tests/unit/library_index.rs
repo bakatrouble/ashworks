@@ -1,6 +1,6 @@
 //! `library.swf` index: DoABC2/script join, SymbolClass, frame labels.
 
-use flex_swc::{LibraryIndexError, LibrarySwfIndex};
+use ash_swc::{LibraryIndexError, LibrarySwfIndex};
 
 use super::support::fixture_index;
 

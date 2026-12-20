@@ -24,7 +24,7 @@
 //! (element ordering, feature/component conditions, component
 //! attribute sets) stays with the callers.
 
-use genco_xml::{Attribute, Element, EmptyElement, FormatOptions, Node, Text, Tokens};
+use genco_lang_xml::{Attribute, Element, EmptyElement, FormatOptions, Node, Text, Tokens};
 
 /// One owned `(name, value)` attribute pair for [`container`]
 /// and [`empty`]; values are passed unescaped (genco-xml
@@ -84,7 +84,7 @@ pub(super) fn document(sections: &[Tokens]) -> String {
         1,
     ));
     let options = FormatOptions {
-        attribute_quote: genco_xml::AttributeQuote::Double,
+        attribute_quote: genco_lang_xml::AttributeQuote::Double,
         empty_element_space: true,
         insert_final_new_line: true,
     };

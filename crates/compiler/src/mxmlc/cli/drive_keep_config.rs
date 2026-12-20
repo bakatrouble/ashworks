@@ -1,7 +1,7 @@
 //! `drive_keep_config`: PreLink/adapter kept-write config construction
 //! (extracted from `drive.rs` for the layout bound).
 
-use flex_prelink::codegen::{DEFAULT_COMPATIBILITY_VERSION, PreLinkConfig};
+use ash_prelink::codegen::{DEFAULT_COMPATIBILITY_VERSION, PreLinkConfig};
 
 /// Every catalog def (colon form) of each
 /// `-compiler.include-libraries` SWC (CLI and config-file entries;
@@ -27,7 +27,7 @@ pub(crate) fn include_library_defs(request: &super::compile::CompileRequest<'_>)
             continue;
         }
         let resolved = crate::mxmlc::staging::paths::resolve_entry(piece, &request.tokens.flexlib);
-        let Ok(archive) = flex_swc::SwcArchive::open(std::path::Path::new(&resolved)) else {
+        let Ok(archive) = ash_swc::SwcArchive::open(std::path::Path::new(&resolved)) else {
             continue;
         };
         let Ok(catalog) = archive.parse_catalog() else {
@@ -59,14 +59,14 @@ fn include_class_list(includes: &[String]) -> Vec<String> {
 
 /// First readable `-compiler.services` document, transformed for the
 /// FlexInit services block (`None` when no file reads or parses).
-fn services_config(values: &[String]) -> Option<flex_prelink::codegen::ServicesConfig> {
+fn services_config(values: &[String]) -> Option<ash_prelink::codegen::ServicesConfig> {
     values
         .iter()
         .flat_map(|value| value.split(','))
         .map(str::trim)
         .filter(|piece| !piece.is_empty())
         .find_map(|piece| std::fs::read_to_string(piece).ok())
-        .and_then(|content| flex_prelink::codegen::services_block(&content))
+        .and_then(|content| ash_prelink::codegen::services_block(&content))
 }
 
 fn include_root_classes(request: &super::compile::CompileRequest<'_>) -> Vec<String> {
@@ -88,7 +88,7 @@ pub(crate) fn keep_config_for(
     request: &super::compile::CompileRequest<'_>,
     keep_generated: bool,
     generated_dir: std::path::PathBuf,
-    rsl_links: &[flex_linker::RslLink],
+    rsl_links: &[ash_linker::RslLink],
     runtime_urls: &[String],
     frames: &[crate::mxmlc::staging::FrameEntry],
     theme_files: &[std::path::PathBuf],
@@ -115,7 +115,7 @@ pub(crate) fn keep_config_for(
         frames: frames
             .iter()
             .map(|frame| {
-                flex_prelink::codegen::FrameInfo::new(frame.label.clone(), frame.classes.clone())
+                ash_prelink::codegen::FrameInfo::new(frame.label.clone(), frame.classes.clone())
             })
             .collect(),
         include_classes: include_root_classes(request),
@@ -124,7 +124,7 @@ pub(crate) fn keep_config_for(
         // marked at harvest time from unit contributions).
         rsls: rsl_links
             .iter()
-            .map(|link| flex_prelink::codegen::PreLinkRsl {
+            .map(|link| ash_prelink::codegen::PreLinkRsl {
                 swc: link.swc.clone(),
                 url: link.rsl_url.clone(),
                 policy_file_url: link.policy_file_url.clone(),

@@ -10,7 +10,7 @@ use super::framework;
 /// Shared inputs for [`resolve_framework_closure`]: the compiled units,
 /// their reachable subset, and the framework context to close over.
 pub(crate) struct ClosureRequest<'a> {
-    pub(crate) units: &'a [flex_linker::LinkUnit],
+    pub(crate) units: &'a [ash_linker::LinkUnit],
     pub(crate) reachable: &'a HashSet<String>,
     pub(crate) local_defs: &'a HashSet<String>,
     pub(crate) framework_inputs: Option<&'a framework::FrameworkInputs>,
@@ -28,7 +28,7 @@ pub(crate) struct ClosureRequest<'a> {
 /// `-include-inheritance-dependencies-only`, else every reachable unit
 /// reference (reference `DependencyWalker.traverse` roots).
 pub(crate) fn collect_closure_roots(
-    units: &[flex_linker::LinkUnit],
+    units: &[ash_linker::LinkUnit],
     reachable: &HashSet<String>,
     extra_roots: &[String],
     inheritance_only: bool,
@@ -43,7 +43,7 @@ pub(crate) fn collect_closure_roots(
             if !reachable.contains(&unit.name) {
                 continue;
             }
-            if flex_linker::is_version_stamp(&unit.name, &unit.definitions) {
+            if ash_linker::is_version_stamp(&unit.name, &unit.definitions) {
                 continue;
             }
             // A generated loader subclass implements `ISWFContext`
@@ -86,10 +86,10 @@ pub(crate) fn expand_closure_roots(
         match package {
             None => expanded.push(root.clone()),
             Some(package) => {
-                let dotted = flex_ids::QName::parse_any(&package).to_string();
+                let dotted = ash_ids::QName::parse_any(&package).to_string();
                 let mut hits = 0;
                 for (def, _) in inputs.group.iter_defs() {
-                    let pkg = flex_ids::QName::parse_any(def).package().as_str();
+                    let pkg = ash_ids::QName::parse_any(def).package().as_str();
                     if pkg == dotted.as_str() || pkg == package.as_str() {
                         expanded.push(def.clone());
                         hits += 1;
@@ -140,7 +140,7 @@ pub(crate) fn resolve_framework_closure(
     req: &ClosureRequest<'_>,
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<FrameworkResolution, ExitCode> {
-    let mut framework_scripts: Vec<flex_linker::FrameworkScript> = Vec::new();
+    let mut framework_scripts: Vec<ash_linker::FrameworkScript> = Vec::new();
     let mut framework_externs: HashSet<String> = HashSet::new();
     // Defs the traversal actually visited (roots resolved against the
     // context plus the closure's extern/missing sets): only these can
@@ -159,7 +159,7 @@ pub(crate) fn resolve_framework_closure(
         // where Java's ASC analysis would record per-use QNames (method-level
         // resolution is blocker 5): expand to every merged winner.
         let expanded = expand_closure_roots(&roots, inputs);
-        match flex_linker::resolve_framework_closure(
+        match ash_linker::resolve_framework_closure(
             &expanded,
             req.local_defs,
             &inputs.ctx,
@@ -207,7 +207,7 @@ pub(crate) fn resolve_framework_closure(
             if !loader_roots.is_empty() {
                 loader_roots.push("flashx.textLayout.compose.ISWFContext".to_string());
                 let expanded = expand_closure_roots(&loader_roots, inputs);
-                match flex_linker::resolve_framework_closure(
+                match ash_linker::resolve_framework_closure(
                     &expanded,
                     req.local_defs,
                     &inputs.ctx,
@@ -252,12 +252,12 @@ pub(crate) fn resolve_framework_closure(
 /// name"). Return the class definition when a compiled unit actually provides
 /// it, so the assemble phase can promote it to a link root like an explicit
 /// `-includes` entry.
-pub(crate) fn forced_generated_roots(units: &[flex_resolve::CompilationUnit]) -> Vec<String> {
-    let def = flex_prelink::codegen::BUNDLE_INFO_CLASS;
+pub(crate) fn forced_generated_roots(units: &[ash_resolve::CompilationUnit]) -> Vec<String> {
+    let def = ash_prelink::codegen::BUNDLE_INFO_CLASS;
     if units.iter().any(|u| {
         u.defs
             .definitions()
-            .any(|d| d == flex_ids::QName::parse_any(def))
+            .any(|d| d == ash_ids::QName::parse_any(def))
     }) {
         vec![def.to_string()]
     } else {
@@ -271,9 +271,9 @@ pub(crate) fn forced_generated_roots(units: &[flex_resolve::CompilationUnit]) ->
 /// removes it from `extdefs` when `allowExternal` is false) — drop it from
 /// the app frame's extern set.
 fn merge_loader_closure(
-    scripts: &mut Vec<flex_linker::FrameworkScript>,
+    scripts: &mut Vec<ash_linker::FrameworkScript>,
     externs: &mut HashSet<String>,
-    loader: flex_linker::FrameworkClosure,
+    loader: ash_linker::FrameworkClosure,
 ) {
     let mut have: HashSet<(String, String)> = scripts
         .iter()
@@ -281,7 +281,7 @@ fn merge_loader_closure(
         .collect();
     for script in loader.scripts {
         for def in &script.defs {
-            externs.remove(&flex_linker::fold_qname(def));
+            externs.remove(&ash_linker::fold_qname(def));
         }
         if have.insert((script.swc_location.clone(), script.script_name.clone())) {
             scripts.push(script);
@@ -300,13 +300,13 @@ fn merge_loader_closure(
 pub(crate) fn user_bundle_roots(driven: &super::drive::Driven) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for unit in &driven.link_input.units {
-        let all_defs: Vec<flex_ids::QName> = unit.defs.definitions().collect();
+        let all_defs: Vec<ash_ids::QName> = unit.defs.definitions().collect();
         if !all_defs.is_empty() && all_defs.iter().all(|name| name.to_string().contains('$')) {
             continue;
         }
         for name in &unit.assets.resource_bundle_history {
             for locale in &driven.locales {
-                let id = flex_linker::resource_bundle_id(locale, name.name.as_str());
+                let id = ash_linker::resource_bundle_id(locale, name.name.as_str());
                 if !out.contains(&id) {
                     out.push(id);
                 }
@@ -321,8 +321,8 @@ pub(crate) fn user_bundle_roots(driven: &super::drive::Driven) -> Vec<String> {
 /// framework scripts name through their `[ResourceBundle]` edges and that a
 /// compiled unit provides. Returned as definition roots, skipping `have`.
 pub(crate) fn rb_unit_roots(
-    framework: &[flex_linker::FrameworkScript],
-    units: &[flex_linker::LinkUnit],
+    framework: &[ash_linker::FrameworkScript],
+    units: &[ash_linker::LinkUnit],
     locales: &[String],
     have: &[String],
 ) -> Vec<String> {
@@ -332,9 +332,9 @@ pub(crate) fn rb_unit_roots(
         .collect();
     let mut out: Vec<String> = Vec::new();
     for script in framework {
-        for bundle in flex_linker::resource_bundle_names(&script.abc) {
+        for bundle in ash_linker::resource_bundle_names(&script.abc) {
             for locale in locales {
-                let id = flex_linker::resource_bundle_id(locale, &bundle);
+                let id = ash_linker::resource_bundle_id(locale, &bundle);
                 if provided.contains(id.as_str()) && !have.contains(&id) && !out.contains(&id) {
                     out.push(id);
                 }
@@ -346,7 +346,7 @@ pub(crate) fn rb_unit_roots(
 
 pub(crate) struct FrameworkResolution {
     /// Linked SWC scripts in export order.
-    pub(crate) framework_scripts: Vec<flex_linker::FrameworkScript>,
+    pub(crate) framework_scripts: Vec<ash_linker::FrameworkScript>,
     /// Extern-linkage defs actually referenced (RSL/player).
     pub(crate) framework_externs: HashSet<String>,
     /// Defs the traversal visited without linking (extern or missing).

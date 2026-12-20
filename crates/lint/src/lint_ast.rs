@@ -16,9 +16,9 @@ use crate::lint_naming;
 use crate::lint_scope::{self, NsKind};
 use crate::lint_suppress::Suppressions;
 use crate::lint_vars;
-use asc_parser::ast::{FunctionDef, Program, Stmt};
-use asc_parser::lexer::{Span, Token, TokenKind};
-use asc_parser::visit::Visit;
+use ash_asc_parser::ast::{FunctionDef, Program, Stmt};
+use ash_asc_parser::lexer::{Span, Token, TokenKind};
+use ash_asc_parser::visit::Visit;
 use std::collections::HashMap;
 
 /// Declaration scope of a statement list (scope rules).

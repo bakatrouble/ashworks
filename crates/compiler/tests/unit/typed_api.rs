@@ -5,9 +5,9 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use flex_compiler::compc::args::CompcArgs;
-use flex_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
-use flex_compiler::{
+use ash_compiler::compc::args::CompcArgs;
+use ash_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
+use ash_compiler::{
     ArtifactKind, CompileRequest, Project, Severity, TargetKind, compile, compile_argv,
     compile_typed,
 };
@@ -189,7 +189,7 @@ fn typed_watch_and_version_are_rejected_with_codes() {
     assert_eq!(err.exit_code(), 1);
     assert_eq!(
         err.records()[0].code.as_deref(),
-        Some(flex_compiler::INVALID_REQUEST_CODE)
+        Some(ash_compiler::INVALID_REQUEST_CODE)
     );
 
     let mut version = app_args(&dir, "Solo.as", &dir.join("out.swf"));
@@ -198,7 +198,7 @@ fn typed_watch_and_version_are_rejected_with_codes() {
         .expect_err("version exit must be rejected typed");
     assert_eq!(
         err.records()[0].code.as_deref(),
-        Some(flex_compiler::INVALID_REQUEST_CODE)
+        Some(ash_compiler::INVALID_REQUEST_CODE)
     );
     assert!(err.records().iter().all(|r| r.severity == Severity::Error));
 }
@@ -299,7 +299,7 @@ fn overlay_library_request_is_rejected() {
     assert_eq!(err.exit_code(), 1);
     assert_eq!(
         err.records()[0].code.as_deref(),
-        Some(flex_compiler::INVALID_REQUEST_CODE)
+        Some(ash_compiler::INVALID_REQUEST_CODE)
     );
 }
 

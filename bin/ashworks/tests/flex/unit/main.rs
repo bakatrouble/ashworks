@@ -1,7 +1,7 @@
 //! `flex-cli` unit tests (public API only).
 //!
 //! Equivalence is proven against the public `mxmlc` entry point
-//! (`flex_compiler::mxmlc::cli::run`) on the same hermetic fixtures the
+//! (`ash_compiler::mxmlc::cli::run`) on the same hermetic fixtures the
 //! `mxmlc` suite uses: same scratch directory, same absolute
 //! paths, sequential runs, outputs cleaned between runs. SWF
 //! equality is judged on the masked tag dump (ProductInfo
@@ -107,14 +107,14 @@ pub(crate) fn mxmlc_base(dir: &Path) -> Vec<String> {
 pub(crate) fn run_flex(args: &[String]) -> (ExitCode, String, String) {
     let mut out = String::new();
     let mut err = String::new();
-    let code = flex_cli::flex::run(args, &mut out, &mut err);
+    let code = ashworks::flex::run(args, &mut out, &mut err);
     (code, out, err)
 }
 
 pub(crate) fn run_mxmlc(args: &[String]) -> (ExitCode, String, String) {
     let mut out = String::new();
     let mut err = String::new();
-    let code = flex_compiler::mxmlc::cli::run(args, &mut out, &mut err);
+    let code = ash_compiler::mxmlc::cli::run(args, &mut out, &mut err);
     (code, out, err)
 }
 

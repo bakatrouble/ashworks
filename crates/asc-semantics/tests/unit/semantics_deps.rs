@@ -1,7 +1,7 @@
 //! Dependency-query tests (was `semantics.rs` unit tests, part 3).
 
-use asc_parser::parser::parse;
-use asc_semantics::semantics::{DefinitionCatalog, DepKind, Dependency, Resolver};
+use ash_asc_parser::parser::parse;
+use ash_asc_semantics::semantics::{DefinitionCatalog, DepKind, Dependency, Resolver};
 use std::collections::HashSet;
 
 fn referenced(src: &str, catalog: Option<&dyn DefinitionCatalog>) -> Vec<Dependency> {

@@ -196,7 +196,7 @@ impl NamespaceTable {
 
 /// Parse one `frames.frame` argument list: `args[0]` is the label, the rest
 /// are class names normalized to colon form (`NameFormatter.toColon`
-/// via `flex_ids::QName`). Fewer than 2 args is
+/// via `ash_ids::QName`). Fewer than 2 args is
 /// `BadFrameParameters` (mirrors `FramesConfiguration.cfgFrame`).
 pub fn parse_frame_args(
     args: &[String],
@@ -208,7 +208,7 @@ pub fn parse_frame_args(
     let label = args[0].clone();
     let classes = args[1..]
         .iter()
-        .map(|c| flex_ids::QName::parse_any(c).colon().to_string())
+        .map(|c| ash_ids::QName::parse_any(c).colon().to_string())
         .collect();
     Ok((label, classes))
 }

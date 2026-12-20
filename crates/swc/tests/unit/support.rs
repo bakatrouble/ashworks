@@ -7,7 +7,7 @@
 
 use std::io::{Cursor, Write as _};
 
-use flex_swc::{LibrarySwfIndex, SwcCache};
+use ash_swc::{LibrarySwfIndex, SwcCache};
 
 /// Sample `catalog.xml` covering versions, features, one component, one
 /// library (one script, defs+deps, metadata, digest) and one file entry.
@@ -150,7 +150,7 @@ pub(crate) fn fixture_swc(catalog: &str, with_swf: bool) -> Vec<u8> {
         let mut writer = zip::ZipWriter::new(&mut buf);
         writer
             .start_file(
-                flex_swc::CATALOG_XML,
+                ash_swc::CATALOG_XML,
                 zip::write::SimpleFileOptions::default(),
             )
             .unwrap();
@@ -158,7 +158,7 @@ pub(crate) fn fixture_swc(catalog: &str, with_swf: bool) -> Vec<u8> {
         if with_swf {
             writer
                 .start_file(
-                    flex_swc::LIBRARY_SWF,
+                    ash_swc::LIBRARY_SWF,
                     zip::write::SimpleFileOptions::default(),
                 )
                 .unwrap();
@@ -222,9 +222,9 @@ pub(crate) fn fixture_cache(tag: &str) -> (SwcCache, String, String) {
         {
             let mut writer = zip::ZipWriter::new(&mut buf);
             let opts = zip::write::SimpleFileOptions::default();
-            writer.start_file(flex_swc::CATALOG_XML, opts).unwrap();
+            writer.start_file(ash_swc::CATALOG_XML, opts).unwrap();
             writer.write_all(catalog.as_bytes()).unwrap();
-            writer.start_file(flex_swc::LIBRARY_SWF, opts).unwrap();
+            writer.start_file(ash_swc::LIBRARY_SWF, opts).unwrap();
             writer
                 .write_all(&fixture_swf_bytes(10, swf::Compression::Zlib))
                 .unwrap();

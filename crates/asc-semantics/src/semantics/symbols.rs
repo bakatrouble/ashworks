@@ -1,8 +1,8 @@
 //! Semantics: Symbol tables and diagnostics.
 
-use asc_parser::NodeId;
-use asc_parser::diag::AscCode;
-use asc_parser::lexer::Span;
+use ash_asc_parser::NodeId;
+use ash_asc_parser::diag::AscCode;
+use ash_asc_parser::lexer::Span;
 use std::collections::HashMap;
 
 /// Diagnostic severity.
@@ -124,11 +124,11 @@ pub struct ItemInfo {
     /// from the use's own file (single-file compilation reality).
     pub file: usize,
     /// `extends` target (written type), classes only.
-    pub base: Option<asc_parser::ast::TypeRef>,
+    pub base: Option<ash_asc_parser::ast::TypeRef>,
     /// `implements` targets, classes only.
-    pub interfaces: Vec<asc_parser::ast::TypeRef>,
+    pub interfaces: Vec<ash_asc_parser::ast::TypeRef>,
     /// `extends` targets, interfaces only.
-    pub bases: Vec<asc_parser::ast::TypeRef>,
+    pub bases: Vec<ash_asc_parser::ast::TypeRef>,
     /// Method/field names (classes) or method names (interfaces).
     pub members: HashMap<String, Span>,
     /// Per-trait namespace/access detail (inherited-slot matching).

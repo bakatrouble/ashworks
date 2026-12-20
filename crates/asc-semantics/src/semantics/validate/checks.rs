@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
-use asc_parser::ast::{FunctionDef, PackageItem, Program, Stmt, StmtKind};
-use asc_parser::lexer::Span;
+use ash_asc_parser::ast::{FunctionDef, PackageItem, Program, Stmt, StmtKind};
+use ash_asc_parser::lexer::Span;
 
 use super::meta::find_metadata_spans;
 use super::tables::{ClassInfo, Tables};
@@ -285,13 +285,13 @@ impl<'a> FileChecks<'a> {
             walker.package = pkg.name.map_or_default(|n| n.to_string());
             for item in &pkg.items {
                 if let PackageItem::Stmt(stmt) = item {
-                    asc_parser::visit::Visit::visit_stmt(&mut walker, stmt);
+                    ash_asc_parser::visit::Visit::visit_stmt(&mut walker, stmt);
                 }
             }
         }
         walker.package.clear();
         for stmt in &program.statements {
-            asc_parser::visit::Visit::visit_stmt(&mut walker, stmt);
+            ash_asc_parser::visit::Visit::visit_stmt(&mut walker, stmt);
         }
     }
 

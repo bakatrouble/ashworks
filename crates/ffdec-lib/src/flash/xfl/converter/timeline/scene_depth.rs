@@ -7,7 +7,7 @@
 //! merge assigns outline colors / uniqueIDs / imported
 //! numbering in the original call order.
 
-use flex_xfl::{Frame as XflFrame, Layer, LayerType, RawAttrs};
+use ash_xfl::{Frame as XflFrame, Layer, LayerType, RawAttrs};
 
 use crate::flash::timeline::builder::Timeline;
 use crate::flash::xfl::converter::context::Converter;

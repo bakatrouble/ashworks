@@ -9,7 +9,7 @@
 //! short-wins — so this group stays per-consumer (see
 //!).
 
-use flex_config_derive::FlexConfig;
+use ash_config_derive::FlexConfig;
 
 /// Library paths, source paths, namespaces, and locales.
 #[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]

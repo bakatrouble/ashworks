@@ -15,7 +15,7 @@
 //! and never enter the loop.
 //!
 //! The polling/snapshot/debounce/signals engine lives in
-//! `flex_driver::watch` (shared with `compc` since
+//! `ash_driver::watch` (shared with `compc` since
 //! watch); this module owns the mxmlc-side watched set
 //! (target plus resolved source-path directories), exclusions,
 //! and composition rules. With `--incremental-cache-dir` every
@@ -25,9 +25,9 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use flex_config::{FlexConfig, TokenContext};
-use flex_driver::structdiag::DiagnosticsFormat;
-use flex_driver::watch::{WatchSpec, absolutize_lexical, run_watch};
+use ash_config::{FlexConfig, TokenContext};
+use ash_driver::structdiag::DiagnosticsFormat;
+use ash_driver::watch::{WatchSpec, absolutize_lexical, run_watch};
 
 use super::compile::{CompileRequest, compile_target, derived_output};
 use super::config_args::mxmlc_args::MxmlcArgs;

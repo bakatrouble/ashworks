@@ -5,7 +5,7 @@
 //! group scale grid, solid rects when invisible, image-size
 //! defaults. Public API only.
 
-use flex_media::fxg::*;
+use ash_media::fxg::*;
 
 /// Encode a solid 2×2 RGBA PNG for the bitmap cases.
 fn png_2x2() -> Vec<u8> {

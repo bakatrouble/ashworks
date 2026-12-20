@@ -8,7 +8,7 @@
 //! namespace works, type positions report `kError_UnknownType`);
 //! per-gap exact-diagnostic pins live in `cfgaps.rs`.
 
-use asc_parser::parser::{parse_all_with_defines, parse_with_defines};
+use ash_asc_parser::parser::{parse_all_with_defines, parse_with_defines};
 
 use super::chumsky_grammar::shape;
 

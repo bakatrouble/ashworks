@@ -3,9 +3,9 @@
 //! pool family, so optimized-vs-unoptimized equality is decode-back
 //! behavioral equivalence evidence.
 
-use abc_core::constant_pool::{C_DOUBLE, C_INTEGER, C_UTF8, ConstantPool, Multiname};
-use abc_core::optimizer::file::decode_abc_ir;
-use abc_core::structured::{Trait, decode_abc};
+use ash_abc_core::constant_pool::{C_DOUBLE, C_INTEGER, C_UTF8, ConstantPool, Multiname};
+use ash_abc_core::optimizer::file::decode_abc_ir;
+use ash_abc_core::structured::{Trait, decode_abc};
 
 fn str_at(pool: &ConstantPool, i: u32) -> String {
     pool.strings.get(i as usize).map_or_else(

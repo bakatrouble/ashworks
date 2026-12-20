@@ -30,7 +30,7 @@ impl Scan<'_> {
 const MESSAGE: &str = "'' declaration must be contained within the <Declarations> tag, since it is not assignable to the default property's element type 'mx.core.IVisualElement'.";
 
 fn block(path: &str, lines: &[&str], line: u32) -> String {
-    flex_prelink::report::generic(
+    ash_prelink::report::generic(
         path,
         i32::try_from(line).unwrap_or(i32::MAX),
         false,

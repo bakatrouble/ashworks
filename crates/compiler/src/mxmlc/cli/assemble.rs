@@ -8,7 +8,7 @@ use std::collections::HashSet;
 use std::path::Path;
 use std::process::ExitCode;
 
-use flex_config::FlexConfig;
+use ash_config::FlexConfig;
 
 use super::compile::CompileRequest;
 use super::config_args::mxmlc_args::MxmlcArgs;
@@ -24,7 +24,7 @@ fn linker_units(
     mime: &str,
     stderr: &mut dyn std::fmt::Write,
     jobs: usize,
-) -> Option<Vec<flex_linker::LinkUnit>> {
+) -> Option<Vec<ash_linker::LinkUnit>> {
     match super::movie_emit::link_units(driven, target, mime, jobs) {
         Ok(units) => Some(units),
         Err(message) => {
@@ -43,7 +43,7 @@ fn linker_units(
     reason = "bundle fixed-point inputs threaded verbatim; grouping churns the single call site"
 )]
 fn resolve_with_bundles(
-    units: &[flex_linker::LinkUnit],
+    units: &[ash_linker::LinkUnit],
     local_defs: &HashSet<String>,
     driven: &Driven,
     extra_roots: &[String],
@@ -90,8 +90,8 @@ fn resolve_with_bundles(
 /// generated `StyleModule`/factory against the loading SWF's classes, so
 /// the standard set is external there (never linked into the module).
 fn css_forced_externs(mime: &str) -> HashSet<String> {
-    if mime == flex_resolve::mime::CSS {
-        flex_as3::adapters::STANDARD_EXTERNS
+    if mime == ash_resolve::mime::CSS {
+        ash_as3::adapters::STANDARD_EXTERNS
             .iter()
             .map(|def| (*def).to_string())
             .collect()
@@ -104,7 +104,7 @@ fn css_forced_externs(mime: &str) -> HashSet<String> {
 /// validation (`check_validate`): linker units (embed collection),
 /// the reachable set, the framework closure, and the extern sets.
 pub(crate) struct ResolvedAssembly {
-    pub(crate) units: Vec<flex_linker::LinkUnit>,
+    pub(crate) units: Vec<ash_linker::LinkUnit>,
     pub(crate) reachable: HashSet<String>,
     pub(crate) resolution: super::closure::FrameworkResolution,
     pub(crate) externs: HashSet<String>,
@@ -174,7 +174,7 @@ pub(crate) fn link_and_write(
     text: &str,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
-    bench: &mut dyn flex_driver::Benchmark,
+    bench: &mut dyn ash_driver::Benchmark,
 ) -> ExitCode {
     let target = request.target;
     let args: &MxmlcArgs = request.args;
@@ -259,7 +259,7 @@ pub(crate) fn link_and_write(
 /// scripts and the linked SWF bytes.
 struct EmitOutputs<'a> {
     link_report: Option<&'a Path>,
-    framework: &'a [flex_linker::FrameworkScript],
+    framework: &'a [ash_linker::FrameworkScript],
     swf_bytes: &'a [u8],
     reachable: &'a HashSet<String>,
     externs: &'a HashSet<String>,

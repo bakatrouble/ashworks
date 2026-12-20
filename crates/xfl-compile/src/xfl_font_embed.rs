@@ -92,7 +92,7 @@ fn embed_spans(index: u32) -> Option<Vec<(u32, u32)>> {
 /// (range-derived, `embeddedCharacters`) sets. `9999`
 /// expands to every index 1..=25. `None` gates malformed
 /// indices and the empty subset (no evidenced default).
-fn authored_embed_charset(item: &flex_xfl::FontItem) -> Option<(BTreeSet<char>, BTreeSet<char>)> {
+fn authored_embed_charset(item: &ash_xfl::FontItem) -> Option<(BTreeSet<char>, BTreeSet<char>)> {
     let ranges = item.raw_attrs.get("embedRanges").map_or("", String::as_str);
     let mut range_set: BTreeSet<char> = BTreeSet::new();
     let add_spans = |index: u32, range_set: &mut BTreeSet<char>| -> Option<()> {
@@ -134,7 +134,7 @@ impl<'a> Lowerer<'a> {
     /// (name, bold, italic) alongside device fonts.
     pub(crate) fn library_font_char(
         &mut self,
-        item: &'a flex_xfl::FontItem,
+        item: &'a ash_xfl::FontItem,
         display_name: &'a str,
         bold: bool,
         italic: bool,
@@ -152,9 +152,9 @@ impl<'a> Lowerer<'a> {
             return None;
         }
         let bytes = crate::xfl_static_text::resolve_font_bytes(family, bold, italic)?;
-        let transcode = flex_media::font::transcode_font(
+        let transcode = ash_media::font::transcode_font(
             &bytes,
-            &flex_media::font::FontOptions::default(),
+            &ash_media::font::FontOptions::default(),
             &charset,
         )
         .ok()?;
@@ -170,7 +170,7 @@ impl<'a> Lowerer<'a> {
             return None;
         }
         let id = self.alloc()?;
-        let mut font = flex_media::font::to_swf_font(
+        let mut font = ash_media::font::to_swf_font(
             &transcode.set,
             swf::SwfStr::from_utf8_str(display_name),
             2,

@@ -1,6 +1,6 @@
 //! Legacy `asdoc` argv grammar: clap parsing
 //! over normalized Java spellings into the library's
-//! typed config (`flex_asdoc::args::AsdocArgs`), plus the
+//! typed config (`ash_asdoc::args::AsdocArgs`), plus the
 //! `-version`/`-help` presence triggers the reference
 //! checks before the pipeline runs.
 //!
@@ -11,7 +11,7 @@
 //! (`command line: Error: unknown configuration variable`).
 //! Parsing itself is `clap` derive (see [`super::clap_args`]):
 //! single-dash Java spellings are rewritten first via the
-//! shared `flex_config::normalize` (as in `compc`), and
+//! shared `ash_config::normalize` (as in `compc`), and
 //! boolean flags use `require_equals` (a boolean never
 //! consumes a space-separated value,
 //! `CommandLineConfigurator.java:219-223`).
@@ -20,8 +20,8 @@
 /// argv-presence triggers handled by the adapter's `run`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ParsedArgs {
-    /// Typed configuration for `flex_asdoc::generate`.
-    pub config: flex_asdoc::args::AsdocArgs,
+    /// Typed configuration for `ash_asdoc::generate`.
+    pub config: ash_asdoc::args::AsdocArgs,
     /// `-version` present (any boolean value triggers, as in
     /// `Mxmlc.processConfiguration`'s `getVar("version") != null`).
     pub version: bool,

@@ -1,8 +1,8 @@
 //! Lossless-layer tests: gaps between token spans classify cleanly
 //! and rebuild the source byte for byte.
 
-use asc_parser::lexer::tokenize;
-use flex_lint::trivia::{Segment, newline_count, reconstruct, split_gap};
+use ash_asc_parser::lexer::tokenize;
+use ash_lint::trivia::{Segment, newline_count, reconstruct, split_gap};
 
 const SAMPLES: &[&str] = &[
     "package p {}\n",

@@ -6,7 +6,7 @@
 //! `<target>-config.xml` pass), so only the default and `-load-config`
 //! layers apply.
 
-use flex_config::{FlexConfig, TokenContext};
+use ash_config::{FlexConfig, TokenContext};
 
 use crate::compc::args::CompcArgs;
 
@@ -53,11 +53,11 @@ pub struct Config {
 #[must_use]
 pub fn token_context(args: &CompcArgs) -> TokenContext {
     let home = std::env::var("FLEX_HOME").ok();
-    let flexlib = flex_config::compat::resolve_flexlib(args.flexlib.as_deref(), home.as_deref());
+    let flexlib = ash_config::compat::resolve_flexlib(args.flexlib.as_deref(), home.as_deref());
     let configname = args
         .configname
         .clone()
-        .unwrap_or_else(flex_config::compat::default_configname);
+        .unwrap_or_else(ash_config::compat::default_configname);
     TokenContext::new(flexlib, configname)
 }
 
@@ -121,7 +121,7 @@ pub fn resolve(
     for path in &loaded {
         let _ = writeln!(stdout, "Loading configuration file {}", absolutize(path));
     }
-    let overrides = flex_config::CliOverrides {
+    let overrides = ash_config::CliOverrides {
         debug: args.debug,
         omit_trace_statements: args.omit_trace_statements,
         allow_source_path_overlap: args.allow_source_path_overlap,
@@ -135,7 +135,7 @@ pub fn resolve(
         library_path: (!args.library_path.is_empty()).then(|| args.library_path.clone()),
         keep_as3_metadata: (!args.keep_as3_metadata.is_empty())
             .then(|| args.keep_as3_metadata.clone()),
-        ..flex_config::CliOverrides::default()
+        ..ash_config::CliOverrides::default()
     };
     let refs: Vec<(&str, &TokenContext)> = texts.iter().map(|t| (t.as_str(), tokens)).collect();
     let config = match FlexConfig::resolve(&refs, &overrides) {
@@ -150,7 +150,7 @@ pub fn resolve(
     // resolver bakes the mxmlc default (`false`, `Source::Defaults`),
     // so an unset layer resolves to true here.
     let debug = match config.compiler.debug.source {
-        flex_config::Source::Defaults => true,
+        ash_config::Source::Defaults => true,
         _ => config.compiler.debug.value,
     };
     // Java `CompilerConfiguration.cfgSourcePath` validates every

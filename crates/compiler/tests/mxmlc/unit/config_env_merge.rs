@@ -3,8 +3,8 @@
 //! concatenating and scalars replacing (keep-as3-metadata unions;
 //! `locale` replaces, the Java plain-layer rule —).
 
-use flex_compiler::mxmlc::cli::config_args::merge::{apply_env, merge_over, resolved_flexlib};
-use flex_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
+use ash_compiler::mxmlc::cli::config_args::merge::{apply_env, merge_over, resolved_flexlib};
+use ash_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
 
 use super::config_parse::argv;
 
@@ -107,8 +107,8 @@ fn locale_field_occurrences_dotted_first_short_leads() {
     assert_eq!(
         parsed.paths.locale_occurrences(),
         Some(vec![
-            flex_config::LocaleOccurrence::plain(vec!["ja_JP".to_string()]),
-            flex_config::LocaleOccurrence::plain(vec!["en_US".to_string(), "fr_FR".to_string()]),
+            ash_config::LocaleOccurrence::plain(vec!["ja_JP".to_string()]),
+            ash_config::LocaleOccurrence::plain(vec!["en_US".to_string(), "fr_FR".to_string()]),
         ])
     );
 }

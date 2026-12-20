@@ -4,7 +4,7 @@
 //! against `MxmlcArgs::parse_compat`. Driver-level byte behavior
 //! (exit codes, stderr) is covered by the `cli_*` suites.
 
-use flex_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
+use ash_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
 
 pub(crate) fn argv(raw: &[&str]) -> Vec<String> {
     raw.iter().map(std::string::ToString::to_string).collect()
@@ -216,7 +216,7 @@ fn jobs_spellings_and_effective_values() {
     // Derive-generated layer merge carries the scalar across.
     let mut base = parse_ok(&["Main.mxml"]);
     let upper = parse_ok(&["-jobs=4", "Main.mxml"]);
-    flex_compiler::mxmlc::cli::config_args::merge::merge_over(&mut base, &upper);
+    ash_compiler::mxmlc::cli::config_args::merge::merge_over(&mut base, &upper);
     assert_eq!(base.compiler.effective_jobs(), 4);
 }
 
@@ -276,7 +276,7 @@ fn bools_bare_equals_and_resolved_accessors() {
         ])
     );
     let occ = parsed.paths.locale_occurrences().expect("locale layer");
-    let folded_all = flex_config::fold_locale_layer(&[], &occ);
+    let folded_all = ash_config::fold_locale_layer(&[], &occ);
     let folded: Vec<&str> = folded_all.iter().map(String::as_str).collect();
     assert_eq!(folded, ["en_US", "fr_FR", "ja_JP"]);
 }
@@ -379,21 +379,21 @@ fn normalize_and_ambiguous_agree_with_runtime() {
     // here the driver-facing cases are pinned through the same
     // runtime the driver calls.
     let raw = argv(&["-compiler.locale", "en_US", "Hello.as"]);
-    let normalized = flex_config::normalize::normalize_java_flags(&raw);
+    let normalized = ash_config::normalize::normalize_java_flags(&raw);
     assert_eq!(normalized[0], "--compiler.locale");
     assert_eq!(
-        flex_config::normalize::ambiguous_list_var(&normalized),
+        ash_config::normalize::ambiguous_list_var(&normalized),
         Some("compiler.locale")
     );
     assert_eq!(
-        flex_config::normalize::ambiguous_list_var(&flex_config::normalize::normalize_java_flags(
+        ash_config::normalize::ambiguous_list_var(&ash_config::normalize::normalize_java_flags(
             &argv(&["--locale=en_US", "Hello.as"])
         )),
         None
     );
     assert_eq!(
-        flex_config::normalize::split_multi(&argv(&["a,b", "c"])),
+        ash_config::normalize::split_multi(&argv(&["a,b", "c"])),
         Some(vec!["a".to_string(), "b".to_string(), "c".to_string()])
     );
-    assert_eq!(flex_config::normalize::split_multi(&[]), None);
+    assert_eq!(ash_config::normalize::split_multi(&[]), None);
 }

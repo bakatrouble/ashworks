@@ -7,22 +7,22 @@ use super::xfl::{
 };
 use super::xfl_text::{symbol_with_text, text_element};
 
-fn drop_shadow(blur: f64, strength: f64, knockout: bool) -> flex_xfl::FilterEntry {
-    flex_xfl::FilterEntry {
-        kind: flex_xfl::FilterKind::DropShadow(flex_xfl::DropShadowData {
+fn drop_shadow(blur: f64, strength: f64, knockout: bool) -> ash_xfl::FilterEntry {
+    ash_xfl::FilterEntry {
+        kind: ash_xfl::FilterKind::DropShadow(ash_xfl::DropShadowData {
             blur_x: Some(blur),
             blur_y: Some(blur),
             strength: Some(strength),
             quality: Some(3.0),
             knockout,
-            ..flex_xfl::DropShadowData::default()
+            ..ash_xfl::DropShadowData::default()
         }),
         raw_attrs: std::collections::BTreeMap::new(),
     }
 }
 
 pub(super) fn sprite_place_tags<'x, 'a>(
-    lowerer: &'x flex_xfl_compile::Lowerer<'a>,
+    lowerer: &'x ash_xfl_compile::Lowerer<'a>,
 ) -> Vec<&'x swf::PlaceObject<'a>> {
     lowerer
         .defs()
@@ -53,7 +53,7 @@ fn drop_shadow_filter_encodes_paired_fields() {
     element.filters = vec![drop_shadow(3.0, 1.15, false)];
     let symbol = symbol_with_text("Stats", element);
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let places = sprite_place_tags(&lowerer);
     assert_eq!(places.len(), 1);
@@ -88,7 +88,7 @@ fn drop_shadow_filter_encodes_paired_fields() {
 fn no_filters_places_placeobject2() {
     let symbol = symbol_with_text("Stats", text_element(true, "", "_sans", 45.8, 15.9));
     let symbols = vec![symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
     let places = sprite_place_tags(&lowerer);
     assert_eq!(places[0].version, 2);
@@ -97,13 +97,13 @@ fn no_filters_places_placeobject2() {
 
 #[test]
 fn span_modify_with_unchanged_filters_omits_them() {
-    let mut first = instance_element("Inner", flex_xfl::Matrix2d::default());
+    let mut first = instance_element("Inner", ash_xfl::Matrix2d::default());
     first.filters = vec![drop_shadow(3.0, 1.15, false)];
     let mut second = instance_element(
         "Inner",
-        flex_xfl::Matrix2d {
+        ash_xfl::Matrix2d {
             tx: 5.0,
-            ..flex_xfl::Matrix2d::default()
+            ..ash_xfl::Matrix2d::default()
         },
     );
     second.filters = vec![drop_shadow(3.0, 1.15, false)];
@@ -111,7 +111,7 @@ fn span_modify_with_unchanged_filters_omits_them() {
         "Inner",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
         )]),
     );
@@ -119,7 +119,7 @@ fn span_modify_with_unchanged_filters_omits_them() {
         "Span",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![
                 frame_with(vec![first], 0, None),
                 frame_with(vec![second], 1, None),
@@ -127,7 +127,7 @@ fn span_modify_with_unchanged_filters_omits_them() {
         )]),
     );
     let symbols = vec![inner, symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[1]).is_some());
     let places = sprite_place_tags(&lowerer);
     assert_eq!(places.len(), 2);
@@ -147,14 +147,14 @@ fn overlay_and_add_instances_emit_po3_blend_bytes() {
         ("overlay", swf::BlendMode::Overlay, 13u8),
         ("add", swf::BlendMode::Add, 8u8),
     ] {
-        let mut inst = instance_element("Inner", flex_xfl::Matrix2d::default());
+        let mut inst = instance_element("Inner", ash_xfl::Matrix2d::default());
         inst.raw_attrs
             .insert("blendMode".to_string(), mode.to_string());
         let inner = symbol_with(
             "Inner",
             timeline_with(vec![layer_with(
                 "L",
-                flex_xfl::LayerType::Normal,
+                ash_xfl::LayerType::Normal,
                 vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
             )]),
         );
@@ -162,12 +162,12 @@ fn overlay_and_add_instances_emit_po3_blend_bytes() {
             "Outer",
             timeline_with(vec![layer_with(
                 "L",
-                flex_xfl::LayerType::Normal,
+                ash_xfl::LayerType::Normal,
                 vec![frame_with(vec![inst], 0, None)],
             )]),
         );
         let symbols = vec![inner, outer];
-        let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+        let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
         assert!(lowerer.symbol_sprite(&symbols[1]).is_some(), "{mode}");
         let places = sprite_place_tags(&lowerer);
         assert_eq!(places.len(), 1, "{mode}");
@@ -182,15 +182,15 @@ fn span_modify_omits_unchanged_blend() {
     // EyeMakeup glare sprites carry dozens of frames; the paired
     // SWF has exactly one blend placement per sprite, so a span
     // Modify with unchanged blend emits no blend (PO2).
-    let mut first = instance_element("Inner", flex_xfl::Matrix2d::default());
+    let mut first = instance_element("Inner", ash_xfl::Matrix2d::default());
     first
         .raw_attrs
         .insert("blendMode".to_string(), "add".to_string());
     let mut second = instance_element(
         "Inner",
-        flex_xfl::Matrix2d {
+        ash_xfl::Matrix2d {
             tx: 5.0,
-            ..flex_xfl::Matrix2d::default()
+            ..ash_xfl::Matrix2d::default()
         },
     );
     second
@@ -200,7 +200,7 @@ fn span_modify_omits_unchanged_blend() {
         "Inner",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
         )]),
     );
@@ -208,7 +208,7 @@ fn span_modify_omits_unchanged_blend() {
         "Span",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![
                 frame_with(vec![first], 0, None),
                 frame_with(vec![second], 1, None),
@@ -216,7 +216,7 @@ fn span_modify_omits_unchanged_blend() {
         )]),
     );
     let symbols = vec![inner, symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[1]).is_some());
     let places = sprite_place_tags(&lowerer);
     assert_eq!(places.len(), 2);
@@ -248,14 +248,14 @@ fn blend_mode_table_emits_placeobject3_bytes() {
         ("overlay", swf::BlendMode::Overlay, 13u8),
         ("hardlight", swf::BlendMode::HardLight, 14u8),
     ] {
-        let mut inst = instance_element("Inner", flex_xfl::Matrix2d::default());
+        let mut inst = instance_element("Inner", ash_xfl::Matrix2d::default());
         inst.raw_attrs
             .insert("blendMode".to_string(), mode.to_string());
         let inner = symbol_with(
             "Inner",
             timeline_with(vec![layer_with(
                 "L",
-                flex_xfl::LayerType::Normal,
+                ash_xfl::LayerType::Normal,
                 vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
             )]),
         );
@@ -263,12 +263,12 @@ fn blend_mode_table_emits_placeobject3_bytes() {
             "Outer",
             timeline_with(vec![layer_with(
                 "L",
-                flex_xfl::LayerType::Normal,
+                ash_xfl::LayerType::Normal,
                 vec![frame_with(vec![inst], 0, None)],
             )]),
         );
         let symbols = vec![inner, outer];
-        let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+        let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
         assert!(lowerer.symbol_sprite(&symbols[1]).is_some(), "{mode}");
         let places = sprite_place_tags(&lowerer);
         assert_eq!(places.len(), 1, "{mode}");
@@ -283,15 +283,15 @@ fn span_from_add_to_normal_emits_clearing_blend() {
     // `normal` is a real placement value (not omitted): a span
     // leaving an `add` keyframe for a `normal` one emits a Modify
     // carrying blend Normal so the player clears the prior blend.
-    let mut first = instance_element("Inner", flex_xfl::Matrix2d::default());
+    let mut first = instance_element("Inner", ash_xfl::Matrix2d::default());
     first
         .raw_attrs
         .insert("blendMode".to_string(), "add".to_string());
     let mut second = instance_element(
         "Inner",
-        flex_xfl::Matrix2d {
+        ash_xfl::Matrix2d {
             tx: 5.0,
-            ..flex_xfl::Matrix2d::default()
+            ..ash_xfl::Matrix2d::default()
         },
     );
     second
@@ -301,7 +301,7 @@ fn span_from_add_to_normal_emits_clearing_blend() {
         "Inner",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
         )]),
     );
@@ -309,7 +309,7 @@ fn span_from_add_to_normal_emits_clearing_blend() {
         "Span",
         timeline_with(vec![layer_with(
             "L",
-            flex_xfl::LayerType::Normal,
+            ash_xfl::LayerType::Normal,
             vec![
                 frame_with(vec![first], 0, None),
                 frame_with(vec![second], 1, None),
@@ -317,7 +317,7 @@ fn span_from_add_to_normal_emits_clearing_blend() {
         )]),
     );
     let symbols = vec![inner, symbol];
-    let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[1]).is_some());
     let places = sprite_place_tags(&lowerer);
     assert_eq!(places.len(), 2);
@@ -343,14 +343,14 @@ fn blend_values_without_swf_byte_gate() {
         "auto",
         "bogus-mode",
     ] {
-        let mut inst = instance_element("Inner", flex_xfl::Matrix2d::default());
+        let mut inst = instance_element("Inner", ash_xfl::Matrix2d::default());
         inst.raw_attrs
             .insert("blendMode".to_string(), mode.to_string());
         let inner = symbol_with(
             "Inner",
             timeline_with(vec![layer_with(
                 "L",
-                flex_xfl::LayerType::Normal,
+                ash_xfl::LayerType::Normal,
                 vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
             )]),
         );
@@ -358,12 +358,12 @@ fn blend_values_without_swf_byte_gate() {
             "Outer",
             timeline_with(vec![layer_with(
                 "L",
-                flex_xfl::LayerType::Normal,
+                ash_xfl::LayerType::Normal,
                 vec![frame_with(vec![inst], 0, None)],
             )]),
         );
         let symbols = vec![inner, outer];
-        let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+        let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
         assert!(lowerer.symbol_sprite(&symbols[1]).is_none(), "{mode}");
     }
 }
@@ -377,13 +377,13 @@ fn unknown_filter_kind_gates() {
     // no swf Filter variant) all gate loudly.
     for name in ["GlowFilter", "ConvolutionFilter", "DisplacementMapFilter"] {
         let mut unknown = text_element(true, "", "_sans", 10.0, 10.0);
-        unknown.filters = vec![flex_xfl::FilterEntry {
-            kind: flex_xfl::FilterKind::Unknown(name.to_string()),
+        unknown.filters = vec![ash_xfl::FilterEntry {
+            kind: ash_xfl::FilterKind::Unknown(name.to_string()),
             raw_attrs: std::collections::BTreeMap::new(),
         }];
         let symbol = symbol_with_text("UnknownF", unknown);
         let symbols = vec![symbol];
-        let mut lowerer = flex_xfl_compile::Lowerer::new(&symbols);
+        let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
         assert!(lowerer.symbol_sprite(&symbols[0]).is_none(), "{name} gates");
     }
 }

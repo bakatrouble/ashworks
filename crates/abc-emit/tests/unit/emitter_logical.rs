@@ -5,8 +5,8 @@ use super::emitter_helpers::ruffle_abc;
 
 /// Raw code bytes of method `f` in `src`.
 fn f_body_code(src: &str) -> Vec<u8> {
-    use abc_emit::Emitter;
-    let prog = asc_parser::parser::parse(src).expect("fixture must parse");
+    use ash_abc_emit::Emitter;
+    let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
     let mut em = Emitter::new();
     em.set_debug(true);
     em.emit_program(&prog).expect("fixture must emit");
@@ -58,9 +58,9 @@ fn implicit_return_epilogue_shapes() {
 /// Op names of method `f` in `src` (relevant ops named, the rest
 /// collapsed to `other` so subsequence windows stay meaningful).
 fn f_op_names(src: &str) -> Vec<String> {
-    use abc_emit::Emitter;
+    use ash_abc_emit::Emitter;
     use swf::avm2::types::Op as Instruction;
-    let prog = asc_parser::parser::parse(src).expect("fixture must parse");
+    let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
     let mut em = Emitter::new();
     em.set_debug(true);
     em.emit_program(&prog).expect("fixture must emit");

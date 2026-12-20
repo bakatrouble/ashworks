@@ -4,8 +4,8 @@
 //! `.` components dropped) — never a `;`-spliced reconstruction,
 //! with or without a recorded source-relative directory.
 
-use abc_core::UnifiedAbc;
-use abc_emit::Emitter;
+use ash_abc_core::UnifiedAbc;
+use ash_abc_emit::Emitter;
 
 fn debug_file_operand(source_name: &str, rel: Option<&str>) -> String {
     let src = "package pkg {\n\
@@ -13,7 +13,7 @@ fn debug_file_operand(source_name: &str, rel: Option<&str>) -> String {
             public function Widget() {}\n\
         }\n\
     }";
-    let prog = asc_parser::parser::parse(src).expect("fixture must parse");
+    let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
     let mut em = Emitter::new();
     em.set_debug(true);
     em.set_debug_ops(true);

@@ -20,26 +20,26 @@
 /// attribute values (the reference shape `TopLevelGenerator`
 /// probed), everything else genco-xml defaults (inert for
 /// these items beyond the deltas above).
-fn options() -> genco_xml::FormatOptions {
-    genco_xml::FormatOptions {
-        attribute_quote: genco_xml::AttributeQuote::Single,
-        ..genco_xml::FormatOptions::default()
+fn options() -> genco_lang_xml::FormatOptions {
+    genco_lang_xml::FormatOptions {
+        attribute_quote: genco_lang_xml::AttributeQuote::Single,
+        ..genco_lang_xml::FormatOptions::default()
     }
 }
 
-fn owned_attrs<'a>(attrs: &'a [(&'a str, String)]) -> Vec<genco_xml::Attribute<'a>> {
+fn owned_attrs<'a>(attrs: &'a [(&'a str, String)]) -> Vec<genco_lang_xml::Attribute<'a>> {
     attrs
         .iter()
-        .map(|(name, value)| genco_xml::Attribute { name, value })
+        .map(|(name, value)| genco_lang_xml::Attribute { name, value })
         .collect()
 }
 
 /// Render `<name attrs>body</name>` with a raw (unescaped)
 /// body fragment. `None` on render failure.
 fn render_element(name: &str, attrs: &[(&str, String)], body: &str) -> Option<String> {
-    let mut tokens = genco_xml::Tokens::new();
+    let mut tokens = genco_lang_xml::Tokens::new();
     tokens.append(body.to_string());
-    let element = genco_xml::Element::tokens(name, &owned_attrs(attrs), &tokens);
+    let element = genco_lang_xml::Element::tokens(name, &owned_attrs(attrs), &tokens);
     options().format(&element).ok()
 }
 

@@ -5,7 +5,7 @@
 use super::coerce_walk::WalkState;
 use super::core::Resolver;
 use crate::type_lattice::is_any;
-use asc_parser::ast::{BinOp, Expr, ExprKind, SelectorKind, TypeRef};
+use ash_asc_parser::ast::{BinOp, Expr, ExprKind, SelectorKind, TypeRef};
 
 fn is_numeric(ty: &str) -> bool {
     matches!(ty, "int" | "uint" | "Number" | "double" | "decimal")
@@ -118,8 +118,8 @@ impl Resolver {
             ExprKind::Object(_) => Some("Object".to_string()),
             ExprKind::Function(_) => Some("Function".to_string()),
             ExprKind::Unary { op, operand } => match op {
-                asc_parser::ast::UnOp::Not => Some("Boolean".to_string()),
-                asc_parser::ast::UnOp::Typeof => Some("String".to_string()),
+                ash_asc_parser::ast::UnOp::Not => Some("Boolean".to_string()),
+                ash_asc_parser::ast::UnOp::Typeof => Some("String".to_string()),
                 _ => {
                     let inner = self.infer_type(operand, state)?;
                     is_numeric(&inner).then_some(inner)

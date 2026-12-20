@@ -1,10 +1,10 @@
 use genco::quote;
-use genco_xml::{Attribute, Element, EmptyElement, Interpolated, Part, Text};
+use genco_lang_xml::{Attribute, Element, EmptyElement, Interpolated, Part, Text};
 use quick_xml::{Reader, events::Event};
 
 #[test]
 fn nested_elements_escape_text_and_attribute_values() {
-    let child: genco_xml::Tokens = Element::tokens(
+    let child: genco_lang_xml::Tokens = Element::tokens(
         "child",
         &[Attribute {
             name: "value",
@@ -13,7 +13,7 @@ fn nested_elements_escape_text_and_attribute_values() {
         &Text::tokens("a < b & c > d\r"),
     );
     let empty = EmptyElement::tokens("empty", &[]);
-    let mut body = genco_xml::Tokens::new();
+    let mut body = genco_lang_xml::Tokens::new();
     body.append(child);
     body.append(empty);
     let output = Element::tokens("root", &[], &body).to_string().unwrap();
@@ -33,7 +33,7 @@ fn nested_elements_escape_text_and_attribute_values() {
 
 #[test]
 fn interpolation_preserves_expression_tokens() {
-    let expression: genco_xml::Tokens = quote!(value + 1);
+    let expression: genco_lang_xml::Tokens = quote!(value + 1);
     let output = Interpolated::tokens(&[
         Part::Markup("<item>"),
         Part::Expression(&expression),
@@ -44,32 +44,32 @@ fn interpolation_preserves_expression_tokens() {
 
 #[test]
 fn standalone_xml_language_quotes_attribute_values() {
-    let tokens: genco_xml::Tokens = quote!($(genco::tokens::quoted("\"<&\n")));
+    let tokens: genco_lang_xml::Tokens = quote!($(genco::tokens::quoted("\"<&\n")));
     assert_eq!(tokens.to_string().unwrap(), "\"&quot;&lt;&amp;&#xA;\"");
-    let body: genco_xml::Tokens = Text::tokens("content");
+    let body: genco_lang_xml::Tokens = Text::tokens("content");
     let output = Element::tokens("root", &[], &body);
     assert_eq!(output.to_file_string().unwrap(), "<root>content</root>\n");
 }
 
 #[test]
 fn text_is_a_composable_genco_language_item() {
-    let value = genco_xml::Text("<a & b>".to_owned());
-    let tokens: genco_xml::Tokens = quote!(<root>$(&value)</root>);
+    let value = genco_lang_xml::Text("<a & b>".to_owned());
+    let tokens: genco_lang_xml::Tokens = quote!(<root>$(&value)</root>);
     assert_eq!(
         tokens.to_string().unwrap(),
         "<root>&lt;a &amp; b&gt;</root>"
     );
-    let mut by_reference = genco_xml::Tokens::new();
+    let mut by_reference = genco_lang_xml::Tokens::new();
     by_reference.append(&value);
     assert_eq!(by_reference.to_string().unwrap(), "&lt;a &amp; b&gt;");
 }
 
 #[test]
 fn standalone_nodes_are_composable_language_items() {
-    let body: genco_xml::Tokens = quote!($(genco_xml::Text("one & two".to_owned())));
+    let body: genco_lang_xml::Tokens = quote!($(genco_lang_xml::Text("one & two".to_owned())));
     let child = Element::new("child", &[], &body);
     let empty = EmptyElement::new("empty", &[]);
-    let result: genco_xml::Tokens = quote!(<root>$child$empty</root>);
+    let result: genco_lang_xml::Tokens = quote!(<root>$child$empty</root>);
     assert_eq!(result.iter_lang().count(), 2);
     assert_eq!(
         result.to_string().unwrap(),
@@ -79,16 +79,16 @@ fn standalone_nodes_are_composable_language_items() {
 
 #[test]
 fn standalone_element_formats_current_owned_attributes() {
-    let mut element = genco_xml::Element {
+    let mut element = genco_lang_xml::Element {
         name: "item".into(),
-        attributes: vec![genco_xml::OwnedAttribute {
+        attributes: vec![genco_lang_xml::OwnedAttribute {
             name: "key".into(),
             value: "before".into(),
         }],
         body: Text::tokens("body"),
     };
     element.attributes[0].value = "<&\"".into();
-    let result: genco_xml::Tokens = quote!($element);
+    let result: genco_lang_xml::Tokens = quote!($element);
     assert_eq!(
         result.to_string().unwrap(),
         "<item key=\"&lt;&amp;&quot;\">body</item>"

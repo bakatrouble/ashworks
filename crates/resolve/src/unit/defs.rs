@@ -4,7 +4,7 @@
 //! parallel `definitions`/`defined_classes`/`mxml_known_defs`/
 //! `extra_classes`/`mixins` vectors.
 
-use flex_ids::{QName, UnitId};
+use ash_ids::{QName, UnitId};
 use serde::{Deserialize, Serialize};
 
 /// Which declaration list a [`Definition`] came from.

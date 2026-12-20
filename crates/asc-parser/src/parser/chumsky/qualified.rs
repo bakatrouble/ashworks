@@ -9,11 +9,11 @@ use crate::lexer::{Token, TokenKind};
 use chumsky::prelude::*;
 
 /// Symbol of a member-name token (mirrors `parse_member_name`).
-pub(crate) fn member_text(tok: &Token) -> flex_ids::Symbol {
+pub(crate) fn member_text(tok: &Token) -> ash_ids::Symbol {
     match &tok.kind {
         TokenKind::Ident(s) => *s,
-        TokenKind::Star => flex_ids::Symbol::intern("*"),
-        other => flex_ids::Symbol::intern(other.keyword_text().unwrap_or_default()),
+        TokenKind::Star => ash_ids::Symbol::intern("*"),
+        other => ash_ids::Symbol::intern(other.keyword_text().unwrap_or_default()),
     }
 }
 

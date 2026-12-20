@@ -7,7 +7,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use flex_swc::LibraryMemberTables;
+use ash_swc::LibraryMemberTables;
 
 use crate::model::{Document, Member, MemberKind, TypeDef};
 use crate::surface::{NegUintCallee, NegUintCandidate, NegUintKind, NegUintReceiver, Surface};
@@ -174,7 +174,7 @@ fn swc_field_is_uint(tables: &LibraryMemberTables, receiver: &NegUintReceiver) -
                     break;
                 }
                 if let Some(member) = members.get(current).and_then(|m| m.get(field)) {
-                    return member.kind == flex_swc::LibraryMemberKind::Field
+                    return member.kind == ash_swc::LibraryMemberKind::Field
                         && crate::lint::is_uint_token(&member.return_type);
                 }
                 let Some(next) = tables.supers.get(current) else {

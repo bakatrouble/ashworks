@@ -12,8 +12,8 @@
 
 use super::Result;
 use super::frame::Frame;
-use abc_core::op::{OP_CONSTRUCT, OP_CONSTRUCTPROP, OP_FINDPROPSTRICT};
-use asc_parser::ast as A;
+use ash_abc_core::op::{OP_CONSTRUCT, OP_CONSTRUCTPROP, OP_FINDPROPSTRICT};
+use ash_asc_parser::ast as A;
 
 impl super::Emitter<'_> {
     pub(super) fn gen_new_ident(

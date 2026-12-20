@@ -8,8 +8,8 @@
 use std::path::Path;
 use std::process::ExitCode;
 
-use flex_config::{FlexConfig, TokenContext};
-use flex_driver::Benchmark as _;
+use ash_config::{FlexConfig, TokenContext};
+use ash_driver::Benchmark as _;
 
 use super::config_args::mxmlc_args::MxmlcArgs;
 use super::diagnostics;
@@ -76,7 +76,7 @@ pub(crate) fn compile_target(
         text
     } else {
         match std::fs::read(request.target) {
-            Ok(bytes) => flex_resolve::decode_source_text(&bytes),
+            Ok(bytes) => ash_resolve::decode_source_text(&bytes),
             Err(e) => {
                 // Reference `Error: unable to open '…'` exits 1 (one `Error:`
                 // line → exit 1 under the exit-==count rule; measured against
@@ -97,12 +97,12 @@ pub(crate) fn compile_target(
     // Disabled benchmark collapses to `NullBenchmark` (marks no-op,
     // drains empty), keeping every print site unconditional.
     let benchmark_enabled = request.config.benchmark.value;
-    let mut timing = flex_driver::TimingBenchmark::new(flex_driver::InstantClock::new());
+    let mut timing = ash_driver::TimingBenchmark::new(ash_driver::InstantClock::new());
     if benchmark_enabled {
         timing.start_timed("precompile");
     }
-    let mut null_benchmark = flex_driver::NullBenchmark;
-    let bench: &mut dyn flex_driver::Benchmark = if benchmark_enabled {
+    let mut null_benchmark = ash_driver::NullBenchmark;
+    let bench: &mut dyn ash_driver::Benchmark = if benchmark_enabled {
         &mut timing
     } else {
         &mut null_benchmark
@@ -185,7 +185,7 @@ pub(crate) fn compile_target(
 /// `include_total` is false in `--check` mode (port-only tail
 /// suppression, slice 11).
 fn bench_error_tail(
-    bench: &mut dyn flex_driver::Benchmark,
+    bench: &mut dyn ash_driver::Benchmark,
     stdout: &mut dyn std::fmt::Write,
     emit_pending: bool,
     include_total: bool,

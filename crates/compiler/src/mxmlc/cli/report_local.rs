@@ -13,22 +13,22 @@ use std::collections::{HashMap, HashSet};
     reason = "index-aligned (scripts, ABCs, dep kinds) triple threaded to the report resolver"
 )]
 pub(crate) fn build_local_scripts(
-    input: &flex_driver::LinkInput,
+    input: &ash_driver::LinkInput,
     theme_sources: &HashSet<String>,
     reachable: &HashSet<String>,
-    ctx: Option<&flex_swc::SwcContext>,
+    ctx: Option<&ash_swc::SwcContext>,
 ) -> (
-    Vec<flex_linker::ReportScript>,
+    Vec<ash_linker::ReportScript>,
     Vec<Option<Vec<u8>>>,
-    Vec<Vec<flex_ids::DepKinds>>,
+    Vec<Vec<ash_ids::DepKinds>>,
     Vec<Vec<String>>,
 ) {
     let mut scripts = Vec::new();
     let mut local_abcs: Vec<Option<Vec<u8>>> = Vec::new();
-    let mut local_kinds: Vec<Vec<flex_ids::DepKinds>> = Vec::new();
+    let mut local_kinds: Vec<Vec<ash_ids::DepKinds>> = Vec::new();
     let mut local_chain_bases: Vec<Vec<String>> = Vec::new();
     for unit in &input.units {
-        if flex_linker::is_version_stamp(
+        if ash_linker::is_version_stamp(
             &unit.source_name,
             &unit
                 .defs
@@ -52,7 +52,7 @@ pub(crate) fn build_local_scripts(
             // (full SWC location, Java-faithful; see `report_location_name`).
             format!(
                 "{}${}",
-                flex_linker::report_location_name(&file.swc_location),
+                ash_linker::report_location_name(&file.swc_location),
                 file.file_path
             )
         } else if let Some(extra) = unit.context.get("mxml.extra_source") {
@@ -72,9 +72,9 @@ pub(crate) fn build_local_scripts(
         let modtime = if let Some(file) = bundle_file {
             file.modtime
         } else {
-            flex_swc::write::dostime::repro_epoch_millis()
+            ash_swc::write::dostime::repro_epoch_millis()
         };
-        // Real unit ABC bytes (`CompilationUnit.bytes` is the `abc_emit`
+        // Real unit ABC bytes (`CompilationUnit.bytes` is the `ash_abc_emit`
         // image, the same bytes `unit.bytes.size()` measures in Java).
         let size = unit.generated.bytes().map_or(0, |b: &[u8]| b.len()) as u64;
         // Reference `CULinkable` defs; the driver sometimes qualifies what
@@ -83,11 +83,11 @@ pub(crate) fn build_local_scripts(
         let defs: Vec<String> = unit
             .defs
             .definitions()
-            .map(|def| flex_linker::report_def_name(&unit.source_name, &def.to_string()))
+            .map(|def| ash_linker::report_def_name(&unit.source_name, &def.to_string()))
             .collect();
         let dep_names: Vec<String> = unit.deps.names().map(|q| q.to_string()).collect();
         let mut script =
-            flex_linker::unit_script_report(&display_name, modtime, size, &defs, &dep_names);
+            ash_linker::unit_script_report(&display_name, modtime, size, &defs, &dep_names);
         // `CULinkable` unions the resolved bundle definitions into
         // the deps (`CULinkable.java:47`, filled by
         // `CompilerAPI.checkResourceBundles`).
@@ -140,8 +140,8 @@ pub(crate) fn build_local_scripts(
 /// owns that file.
 fn bundle_file_ref<'a>(
     source: &str,
-    ctx: Option<&'a flex_swc::SwcContext>,
-) -> Option<&'a flex_swc::FileRef> {
+    ctx: Option<&'a ash_swc::SwcContext>,
+) -> Option<&'a ash_swc::FileRef> {
     // Staged bundles are named by their SWC key (`locale/en_US/x.properties`).
     let key = if source.starts_with("locale/") {
         source
@@ -161,7 +161,7 @@ fn bundle_file_ref<'a>(
 /// dependencies-only` still prints) — so unlike local units, framework
 /// edges are never pruned here.
 pub(crate) fn resolve_framework_script(
-    script: &mut flex_linker::ReportScript,
+    script: &mut ash_linker::ReportScript,
     linked: &HashSet<String>,
     is_extern: &dyn Fn(&str) -> bool,
 ) {
@@ -169,8 +169,8 @@ pub(crate) fn resolve_framework_script(
     for slots in [&mut script.pres, &mut script.deps] {
         *slots = std::mem::take(slots)
             .into_iter()
-            .map(|id| flex_linker::fold_qname(&id))
-            .filter(|id| flex_linker::is_link_id(id))
+            .map(|id| ash_linker::fold_qname(&id))
+            .filter(|id| ash_linker::is_link_id(id))
             .collect();
     }
 }
@@ -179,19 +179,19 @@ pub(crate) fn resolve_framework_script(
 /// generated subclass' scope pushes intern library base names that are
 /// not per-use link edges (the reference records only the `pre`).
 pub(crate) fn chain_ancestors(chain_bases: &[String]) -> HashSet<String> {
-    use abc_emit::emitter::ClassChainSource;
+    use ash_abc_emit::emitter::ClassChainSource;
     let mut out = HashSet::new();
     for base in chain_bases {
         out.insert(base.clone());
         out.insert(base.replace(':', "."));
         let mut dotted = base.replace(':', ".");
         if !dotted.contains('.')
-            && let Some(c) = flex_resolve::abc_emit::playerglobal_chains()
+            && let Some(c) = ash_resolve::abc_emit::playerglobal_chains()
                 .and_then(|chains| chains.library_type_candidates(&dotted).into_iter().next())
         {
             dotted = c;
         }
-        out.extend(flex_resolve::abc_emit::playerglobal_ancestors(&dotted));
+        out.extend(ash_resolve::abc_emit::playerglobal_ancestors(&dotted));
     }
     out
 }

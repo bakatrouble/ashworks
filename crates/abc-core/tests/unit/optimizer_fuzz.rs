@@ -18,16 +18,16 @@
     reason = "deterministic xorshift mutations deliberately reinterpret the low bits"
 )]
 
-use abc_core::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
-use abc_core::optimizer::analysis::validate;
-use abc_core::optimizer::const_branch::simplify_const_branches;
-use abc_core::optimizer::const_fold::fold_constants;
-use abc_core::optimizer::ir::{IrMethod, TargetRef, decode_method_body};
-use abc_core::optimizer::passes::optimize_method_with;
-use abc_core::optimizer::pure_pop::remove_pure_pops;
-use abc_core::reader::Writer;
-use abc_core::verify::{ExceptionEntry, MethodBody, verify_abc};
-use abc_core::{OptimizeConfig, OptimizePass, PassSelection};
+use ash_abc_core::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
+use ash_abc_core::optimizer::analysis::validate;
+use ash_abc_core::optimizer::const_branch::simplify_const_branches;
+use ash_abc_core::optimizer::const_fold::fold_constants;
+use ash_abc_core::optimizer::ir::{IrMethod, TargetRef, decode_method_body};
+use ash_abc_core::optimizer::passes::optimize_method_with;
+use ash_abc_core::optimizer::pure_pop::remove_pure_pops;
+use ash_abc_core::reader::Writer;
+use ash_abc_core::verify::{ExceptionEntry, MethodBody, verify_abc};
+use ash_abc_core::{OptimizeConfig, OptimizePass, PassSelection};
 
 struct Rng(u64);
 
@@ -235,9 +235,9 @@ fn mutated_ir_never_panics_and_ok_results_validate() {
                 _ => {
                     if let Some(e) = ir.exceptions.first_mut() {
                         let v = (rng.next() as u32) % 25;
-                        e.from = abc_core::optimizer::ir::CodePos::Instr(v);
-                        e.to = abc_core::optimizer::ir::CodePos::Instr(v + 1);
-                        e.target = abc_core::optimizer::ir::CodePos::Instr(v);
+                        e.from = ash_abc_core::optimizer::ir::CodePos::Instr(v);
+                        e.to = ash_abc_core::optimizer::ir::CodePos::Instr(v + 1);
+                        e.target = ash_abc_core::optimizer::ir::CodePos::Instr(v);
                     }
                 }
             }

@@ -14,7 +14,7 @@ const FRAMEWORK_ASSETS_SWF: &str = "projects/framework/assets/Assets.swf";
 /// framework SWC is linked or the file is absent (hermetic runs, or a
 /// flexlib without project sources — cursor staging is skipped, never
 /// an error).
-pub(crate) fn framework_assets_swf(framework: &[flex_linker::FrameworkScript]) -> Option<Vec<u8>> {
+pub(crate) fn framework_assets_swf(framework: &[ash_linker::FrameworkScript]) -> Option<Vec<u8>> {
     let flexlib = framework_flexlib(framework)?;
     let path = flexlib.join(FRAMEWORK_ASSETS_SWF);
     std::fs::read(path).ok()
@@ -24,7 +24,7 @@ pub(crate) fn framework_assets_swf(framework: &[flex_linker::FrameworkScript]) -
 /// (`<flexlib>/libs/<swc>` -> `<flexlib>`), as in
 /// [`framework_assets_swf`]. `None` when the first linked SWC is not
 /// under a `libs` directory.
-fn framework_flexlib(framework: &[flex_linker::FrameworkScript]) -> Option<std::path::PathBuf> {
+fn framework_flexlib(framework: &[ash_linker::FrameworkScript]) -> Option<std::path::PathBuf> {
     let loc = framework.first()?.swc_location.clone();
     let libs = std::path::Path::new(&loc).parent()?;
     if libs.file_name()?.to_string_lossy() != "libs" {
@@ -53,14 +53,14 @@ fn framework_flexlib(framework: &[flex_linker::FrameworkScript]) -> Option<std::
 /// `FileUtil.java:334-344`). `None` only when no flexlib can be
 /// derived, in which case no cursor bytes were located either.
 pub(crate) fn assets_swf_resolved_source(
-    framework: &[flex_linker::FrameworkScript],
+    framework: &[ash_linker::FrameworkScript],
 ) -> Option<String> {
     let mut seen: HashSet<&str> = HashSet::new();
     for script in framework {
         if !seen.insert(script.swc_location.as_str()) {
             continue;
         }
-        if flex_linker::swc_contains_entry(&script.swc_location, "Assets.swf") {
+        if ash_linker::swc_contains_entry(&script.swc_location, "Assets.swf") {
             return Some(format!("{}$Assets.swf", script.swc_location).replace('\\', "/"));
         }
     }
@@ -72,7 +72,7 @@ pub(crate) fn assets_swf_resolved_source(
         paths.sort();
         for path in paths {
             let loc = path.to_string_lossy().into_owned();
-            if flex_linker::swc_contains_entry(&loc, "Assets.swf") {
+            if ash_linker::swc_contains_entry(&loc, "Assets.swf") {
                 return Some(format!("{loc}$Assets.swf").replace('\\', "/"));
             }
         }

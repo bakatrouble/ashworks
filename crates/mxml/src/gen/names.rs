@@ -6,7 +6,7 @@
 //! harvested metadata; without one it uses the Java default for "no type
 //! information" — never a name-keyed guess.
 //!
-//! Harvesting lives in `flex_resolve::resolve::{abc_parse, abc_meta,
+//! Harvesting lives in `ash_resolve::resolve::{abc_parse, abc_meta,
 //! component_info}`: `[Event(name,type)]`, `[Inspectable(format)]`,
 //! `[Style(format)]`, `[PercentProxy]`, `[IMXMLObject]`, `DefaultProperty`,
 //! member types and the base/interface closure. Fixed lists (`is_mxml_2006`,

@@ -5,9 +5,9 @@
 //! reads `=false` as off), unlike `mxmlc`'s `SetTrue` version and
 //! keyword-list help, and `-load-config` takes an optional value
 //! here (`-load-config` bare accepts) where `mxmlc` requires one.
-//! The flexlib/configname tokens are shared (`flex_config::defs`).
+//! The flexlib/configname tokens are shared (`ash_config::defs`).
 
-use flex_config_derive::FlexConfig;
+use ash_config_derive::FlexConfig;
 
 /// Version/help triggers and config-file selection.
 #[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]

@@ -3,9 +3,9 @@
 //! bare imported-function calls to `Package("")`, matching the
 //! reference frame-1 ABC (v08 `create` callsite evidence).
 
-use flex_as3::adapters::AscAdapter;
-use flex_driver::{Driver, NullBenchmark};
-use flex_resolve::{CompileConfig, GeneratedKind, NoPreLink, Source, SubCompiler, SymbolTable};
+use ash_as3::adapters::AscAdapter;
+use ash_driver::{Driver, NullBenchmark};
+use ash_resolve::{CompileConfig, GeneratedKind, NoPreLink, Source, SubCompiler, SymbolTable};
 
 const CODE: &str = "package { \
     import flash.utils.getDefinitionByName; \
@@ -33,7 +33,7 @@ fn compile_root(source: Source) -> Vec<u8> {
 }
 
 fn get_definition_by_name_ns_uris(bytes: &[u8]) -> Vec<String> {
-    let file = abc_core::UnifiedAbc::decode(bytes).expect("decode");
+    let file = ash_abc_core::UnifiedAbc::decode(bytes).expect("decode");
     let pool = &file.pool;
     let string_at = |i: u32| match pool.strings.get(i as usize) {
         Some(b) => String::from_utf8_lossy(b).into_owned(),
@@ -41,7 +41,7 @@ fn get_definition_by_name_ns_uris(bytes: &[u8]) -> Vec<String> {
     };
     let mut uris = Vec::new();
     for mn in &pool.multinames {
-        if let abc_core::Multiname::QName { ns, name } = mn
+        if let ash_abc_core::Multiname::QName { ns, name } = mn
             && string_at(*name) == "getDefinitionByName"
         {
             let uri = if *ns > 0 && (*ns as usize) < pool.namespaces.len() {
@@ -82,7 +82,7 @@ fn system_manager_name_alone_does_not_strip_imports() {
 
 #[test]
 fn ordinary_unit_keeps_declaring_package_resolution() {
-    let bytes = compile_root(Source::inline("Other.as", flex_resolve::mime::AS, CODE));
+    let bytes = compile_root(Source::inline("Other.as", ash_resolve::mime::AS, CODE));
     assert_eq!(
         get_definition_by_name_ns_uris(&bytes),
         vec!["flash.utils".to_string()]

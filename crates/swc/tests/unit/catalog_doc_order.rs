@@ -8,7 +8,7 @@
 //! checksums — the exact shape that used to flip
 //! first-insert-wins resolution between processes.
 
-use flex_swc::parse_catalog_xml;
+use ash_swc::parse_catalog_xml;
 
 const MULTI_LIBRARY_CATALOG: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 <swc>

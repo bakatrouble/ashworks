@@ -8,8 +8,8 @@ use super::I18nAdapter;
 use super::props::PropEntry;
 use super::{bundle_package, bundle_short_name, diag, emit_bundle_source_typed};
 use crate::{CompilationUnit, CompileError, Source, Stage, SymbolTable};
-use flex_as3::asc_lower::{emit_prepared, prepare_finish};
-use flex_resolve::prepared::PreparedGenerate;
+use ash_as3::asc_lower::{emit_prepared, prepare_finish};
+use ash_resolve::prepared::PreparedGenerate;
 
 impl I18nAdapter {
     /// Analyze pass effects against a read-only snapshot (the
@@ -45,15 +45,15 @@ impl I18nAdapter {
                 self.resource_hack,
                 self.flex2_compatible,
             );
-            if let Ok(program) = asc_parser::parser::parse(&code) {
+            if let Ok(program) = ash_asc_parser::parser::parse(&code) {
                 let catalog = crate::resolve::SymbolCatalog::new(symbols);
-                let mut resolver = asc_semantics::semantics::Resolver::new();
+                let mut resolver = ash_asc_semantics::semantics::Resolver::new();
                 resolver.add_source(&source.name, &program);
                 for dep in resolver.referenced_definitions(Some(&catalog)) {
                     if !crate::resolve::is_wildcard_spec(&dep.qname) {
                         unit.deps.add_kinded(
-                            flex_ids::QName::parse_any(&dep.qname),
-                            flex_ids::DepKinds::from_codes(dep.kind.code()),
+                            ash_ids::QName::parse_any(&dep.qname),
+                            ash_ids::DepKinds::from_codes(dep.kind.code()),
                         );
                     }
                 }
@@ -67,7 +67,7 @@ impl I18nAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-    ) -> Result<(asc_parser::ast::Program, String), CompileError> {
+    ) -> Result<(ash_asc_parser::ast::Program, String), CompileError> {
         let text = source
             .load_text()
             .map_err(|message| fail(source, Stage::Generate, message))?;
@@ -93,7 +93,7 @@ impl I18nAdapter {
             let name = crate::codegen::generated_name(&package, &short, "_properties.as");
             let _ = crate::codegen::maybe_keep_generated(config, &name, false, &code);
         }
-        let program = asc_parser::parser::parse(&code)
+        let program = ash_asc_parser::parser::parse(&code)
             .map_err(|err| fail(source, Stage::Generate, err.to_string()))?;
         unit.generated.set_text(code.clone());
         Ok((program, code))

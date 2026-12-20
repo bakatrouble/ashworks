@@ -4,10 +4,10 @@
 //! `Protected("Object")`. Probe-verified against the reference.
 
 use super::emitter_helpers::ruffle_abc;
-use abc_emit::Emitter;
+use ash_abc_emit::Emitter;
 
 fn emit_debug(src: &str) -> Vec<u8> {
-    let prog = asc_parser::parser::parse(src).expect("fixture must parse");
+    let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
     let mut em = Emitter::new();
     em.set_debug(true);
     em.emit_program(&prog).expect("fixture must emit");
@@ -175,9 +175,9 @@ public function Main() {}\n}\n}\n",
 /// rank keeps `$0`.
 #[test]
 fn file_private_rank_verbatim() {
-    use abc_emit::Emitter;
+    use ash_abc_emit::Emitter;
     let emit = |src: &str, source: &str, rank: Option<u32>| -> Vec<String> {
-        let prog = asc_parser::parser::parse(src).expect("fixture must parse");
+        let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
         let mut em = Emitter::new();
         em.set_debug(true);
         em.set_source_name(Some(source.to_string()));

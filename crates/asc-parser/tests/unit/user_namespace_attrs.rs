@@ -3,7 +3,7 @@
 //! a leading identifier followed by another identifier is an attribute list,
 //! and a non-definition keyword after it is error 1071.
 
-use asc_parser::parser::parse_all;
+use ash_asc_parser::parser::parse_all;
 
 #[test]
 fn ident_ident_reports_annotatable_directive_error() {

@@ -12,9 +12,9 @@
 
 use super::Result;
 use super::frame::Frame;
-use abc_core::constant_pool::Multiname;
-use abc_core::op::{OP_CALLPROPERTY, OP_CONSTRUCTPROP, OP_FINDPROPSTRICT};
-use asc_parser::ast as A;
+use ash_abc_core::constant_pool::Multiname;
+use ash_abc_core::op::{OP_CALLPROPERTY, OP_CONSTRUCTPROP, OP_FINDPROPSTRICT};
+use ash_asc_parser::ast as A;
 
 impl super::Emitter<'_> {
     /// Multiname for a string-literal-qualified name (`"uri"::name`).
@@ -30,7 +30,9 @@ impl super::Emitter<'_> {
         if q.is_attr {
             let n = self.pool.string(name);
             let s = self.pool.string(uri);
-            let ns = self.pool.namespace(abc_core::constant_pool::C_NAMESPACE, s);
+            let ns = self
+                .pool
+                .namespace(ash_abc_core::constant_pool::C_NAMESPACE, s);
             Some(self.pool.multiname(Multiname::QNameA { ns, name: n }))
         } else {
             Some(self.pool.qname_plain_ns(uri, name))

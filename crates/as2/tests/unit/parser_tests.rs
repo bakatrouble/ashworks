@@ -3,11 +3,11 @@
 //! timeline handlers — design §7). Parity on upstream samples is
 //! covered by `parity_tests`.
 
-use flex_as2::ast::{ClassMember, ClassMemberAttribute, StatementKind};
-use flex_as2::span::FileId;
+use ash_as2::ast::{ClassMember, ClassMemberAttribute, StatementKind};
+use ash_as2::span::FileId;
 
-fn parse_ok(src: &str) -> Vec<flex_as2::ast::Statement<'_>> {
-    match flex_as2::parse_document(src, FileId::new(0), None) {
+fn parse_ok(src: &str) -> Vec<ash_as2::ast::Statement<'_>> {
+    match ash_as2::parse_document(src, FileId::new(0), None) {
         Ok(doc) => doc.statements,
         Err(diags) => panic!(
             "expected clean parse, got: {:?}",
@@ -86,21 +86,20 @@ fn parses_timeline_handlers() {
 
 #[test]
 fn timeline_handler_non_identifier_event_is_loud_error() {
-    let result =
-        flex_as2::parse_document("on(keyPress == 1) { trace(1); }\n", FileId::new(0), None);
+    let result = ash_as2::parse_document("on(keyPress == 1) { trace(1); }\n", FileId::new(0), None);
     assert!(result.is_err(), "non-identifier event must be rejected");
 }
 
 #[test]
 fn unknown_include_directive_is_error() {
-    let result = flex_as2::parse_document("#foo \"x\"\n", FileId::new(0), None);
+    let result = ash_as2::parse_document("#foo \"x\"\n", FileId::new(0), None);
     assert!(result.is_err());
 }
 
 #[test]
 fn broken_statement_recovers_with_diagnostics() {
     let src = "var x = ;\nvar y = 1;\n";
-    let result = flex_as2::parse_document(src, FileId::new(0), None);
+    let result = ash_as2::parse_document(src, FileId::new(0), None);
     let diags = result.expect_err("broken statement must produce diagnostics");
     assert!(!diags.is_empty());
     assert!(diags.iter().any(|d| d.message.contains("expected")));

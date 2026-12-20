@@ -8,7 +8,7 @@
 
 use std::path::{Path, PathBuf};
 
-use flex_format::{FormatOptions, format_mxml};
+use ash_format::{FormatOptions, format_mxml};
 
 fn corpus_files(root: &Path) -> Vec<PathBuf> {
     let mut out = Vec::new();

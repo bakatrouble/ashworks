@@ -1,9 +1,9 @@
 use std::net::TcpListener;
 use std::time::Duration;
 
-use flex_fdb::protocol::ids;
-use flex_fdb::protocol::{Message, PayloadWriter, encode_location, read_message, write_message};
-use flex_fdb::state::CliState;
+use ash_fdb::protocol::ids;
+use ash_fdb::protocol::{Message, PayloadWriter, encode_location, read_message, write_message};
+use ash_fdb::state::CliState;
 
 /// What the mock player recorded: command ids and the exit payload.
 type Recorded = (Vec<u32>, Vec<u8>);
@@ -125,7 +125,7 @@ fn drive_player(lines: &[String]) -> (String, CliState, Recorded) {
         .collect();
     let mut out = String::new();
     let state = CliState::new("/tmp".to_string());
-    let mut repl = flex_fdb::repl::Repl::new(state, &mut out);
+    let mut repl = ash_fdb::repl::Repl::new(state, &mut out);
     let mut keyboard = full.into_iter();
     repl.run_lines(std::iter::empty::<String>(), &mut keyboard);
     let state = repl.into_state();

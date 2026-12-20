@@ -75,21 +75,21 @@ Garbage already present in the input is tolerated.
 |---|---|
 | `bin/transplant/src/main.rs` (`ash-transplant` package) | CLI arguments and exit-code mapping only |
 | `src/plan.rs`, `src/spec.rs` | `--replace` parsing, routing to tags, lazy ABC parsing, output validation |
-| `src/doabc.rs` | DoABC2 payload split/join + lazy fresh-ABC entries (container framing is `flex_swf::raw`) |
-| `src/codec.rs`, `src/opcodes.rs` | bytecode decode, branch fixups, encode; thin wrapper over Apache `abc_core::operands` layout table |
+| `src/doabc.rs` | DoABC2 payload split/join + lazy fresh-ABC entries (container framing is `ash_swf::raw`) |
+| `src/codec.rs`, `src/opcodes.rs` | bytecode decode, branch fixups, encode; thin wrapper over Apache `ash_abc_core::operands` layout table |
 | `src/axis.rs` | typed indices and the `Remap` type used by delete and merge |
 | `src/delete/` | doomed-set computation and index compaction |
 | `src/merge/` | pool merge, table merge, class reorder, batch entry point |
 | `src/verify.rs` | verifier-lite (deliberately local, see note) |
-| `src/dump.rs` | thin adapter over Apache `swf_inspect::abc_symbolic` (symbolic ABC dump, order-independent) |
+| `src/dump.rs` | thin adapter over Apache `ash_inspect::abc_symbolic` (symbolic ABC dump, order-independent) |
 | `src/walk.rs` | operand scanner built on `decode` |
 | `src/bits.rs`, `src/cast.rs` | byte writer and checked narrowing conversions |
 
 ## Reuse vs. duplication (licence boundary)
 
 Opcode numbers, pool-kind tags, and the 256-entry operand-layout
-table are taken from the Apache `abc` crate (`abc_core::op`,
-`abc_core::operands`, `abc_core::constant_pool`); `src/opcodes.rs` is only a
+table are taken from the Apache `abc` crate (`ash_abc_core::op`,
+`ash_abc_core::operands`, `ash_abc_core::constant_pool`); `src/opcodes.rs` is only a
 thin re-export wrapper (the FFDec bare-unknown-opcode tolerance
 lives in `codec::decode` on top of the empty layout for
 unregistered opcodes). The structured transplant merge
@@ -98,23 +98,23 @@ is retained because the Apache crates do not yet expose an
 equivalent:
 
 - Structured decode/encode and conversion to the `swf` working
-  model are Apache (`abc_core::structured`: `decode_abc`/`encode_abc`,
+  model are Apache (`ash_abc_core::structured`: `decode_abc`/`encode_abc`,
   `to_swf_abc`/`from_swf_abc`); `src/doabc.rs` only adapts them.
   What remains local is the FFDec transplant merge itself:
-  `abc_core::merge_abcs` concatenates with lazy first-reference pool
+  `ash_abc_core::merge_abcs` concatenates with lazy first-reference pool
   interning, debug/metadata stripping and peephole rewrites, and the
   last file's version wins — semantics that cannot substitute for
   delete-then-merge-in-place with repositioning and a version-mismatch
   valve.
 - The symbolic ABC dump lives in the Apache `swf-inspect` crate
-  (`swf_inspect::abc_symbolic`, CLI: `dump --abc-symbolic`): every
+  (`ash_inspect::abc_symbolic`, CLI: `dump --abc-symbolic`): every
   pool index resolved to text, methods keyed by owner/content,
   branches as instruction labels, independent of pool/method order.
   This crate's `src/dump.rs` is only a thin adapter forwarding the
   structured `AbcFile`. Tests cross-check against
-  `swf_inspect::parse_bytes` summaries on a blessed SWF.
+  `ash_inspect::parse_bytes` summaries on a blessed SWF.
 - Borrowed raw-tag container passthrough lives in the Apache
-  `flex-swf` crate (`flex_swf::raw`: checked decompress, borrowed
+  `flex-swf` crate (`ash_swf::raw`: checked decompress, borrowed
   tag reader/index with header forms and offsets, header-preserving
   assembly). This crate keeps only the DoABC2 payload rebuild
   (`src/doabc.rs`) on top of it; untouched tags are never re-emitted
@@ -157,10 +157,10 @@ owner/content order.
 
 ## Verifier note
 
-`src/verify.rs` stays separate from the Apache `abc_core::verify` on purpose.
+`src/verify.rs` stays separate from the Apache `ash_abc_core::verify` on purpose.
 The transplant needs a *tolerant* verifier: it walks unknown opcodes as
 bare bytes and compares failures against the input ABC, so damage that
-already existed is tolerated and only newly created damage fails. `abc_core::verify`
+already existed is tolerated and only newly created damage fails. `ash_abc_core::verify`
 is strict by design (AVM2 structural and stack checks, no input delta).
 Folding them would mean adding a delta mode to the Apache verifier for one
 LGPL caller; the split is intentional, not missing integration.

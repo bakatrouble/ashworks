@@ -74,7 +74,7 @@ impl PersistentCache {
     /// a fresh Arc per unit and simply rebuild, as before).
     pub(crate) fn sorted_external_for(
         &mut self,
-        arc: &std::sync::Arc<abc_emit::emitter::ExternalClasses>,
+        arc: &std::sync::Arc<ash_abc_emit::emitter::ExternalClasses>,
     ) -> &crate::cache_external::SortedExternal {
         let hit = matches!(
             &self.external_memo,
@@ -198,7 +198,7 @@ impl Driver<'_> {
         &self,
         units: &[CompilationUnit],
         symbols: &mut SymbolTable,
-        pick: fn(&UnitResolveState) -> &Vec<(MultiName, flex_ids::QName)>,
+        pick: fn(&UnitResolveState) -> &Vec<(MultiName, ash_ids::QName)>,
         committed: &dyn Fn(&CompilationUnit) -> bool,
     ) {
         if self.cache.is_none() {

@@ -54,7 +54,7 @@ pub mod swf;
 
 pub use options::Options;
 
-use flex_cli_kit::{ExitCode, Invocation};
+use ash_cli_kit::{ExitCode, Invocation};
 
 /// Filespec suffix dispatch (`Main.main`): `.as`/`.es`/`.js`
 /// by case-sensitive `endsWith`, else `""`.

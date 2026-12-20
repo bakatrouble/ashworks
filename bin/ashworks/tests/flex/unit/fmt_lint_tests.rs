@@ -150,7 +150,7 @@ fn translate_rejects_fmt_and_lint() {
     for sub in ["fmt", "lint"] {
         let owned = vec![sub.to_string(), "A.as".to_string()];
         assert!(
-            flex_cli::flex::translate(&owned).is_err(),
+            ashworks::flex::translate(&owned).is_err(),
             "{sub} must have no mxmlc argv"
         );
     }

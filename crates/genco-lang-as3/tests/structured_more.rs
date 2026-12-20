@@ -1,13 +1,13 @@
 use genco::quote;
-use genco_as3::{
+use genco_lang_as3::{
     ApplyTypeItem, CommaItem, EmptyItem, ExpressionStatementItem, FunctionItem, ReturnItem,
     SequenceItem, TypeOperatorItem,
 };
 
 fn parses(source: &str) {
-    asc_parser::parser::parse(source)
+    ash_asc_parser::parser::parse(source)
         .unwrap_or_else(|error| panic!("handwritten parser: {error:?}\n{source}"));
-    asc_parser::parser::parse(source)
+    ash_asc_parser::parser::parse(source)
         .unwrap_or_else(|error| panic!("default parser: {error:?}\n{source}"));
 }
 

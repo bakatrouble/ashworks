@@ -33,7 +33,7 @@ pub(super) fn fold_vector_specializations(out: &mut HashMap<String, StoredClass>
             for detail in &spec.member_details {
                 if !extra_details
                     .iter()
-                    .any(|known: &asc_semantics::typed::MemberDetail| {
+                    .any(|known: &ash_asc_semantics::typed::MemberDetail| {
                         known.name == detail.name && known.is_static == detail.is_static
                     })
                 {

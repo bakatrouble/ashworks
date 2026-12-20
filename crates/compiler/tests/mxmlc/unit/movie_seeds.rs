@@ -4,10 +4,10 @@
 //! tiebreak was incidental — seed membership and the traverse
 //! prereq-first visit are the functional requirements.
 
-use flex_compiler::mxmlc::movie::frame_claims::frame_seeds;
+use ash_compiler::mxmlc::movie::frame_claims::frame_seeds;
 
-fn root_unit(definitions: &[&str], extra_classes: &[&str]) -> flex_linker::LinkUnit {
-    let mut unit = flex_linker::LinkUnit::new("unit.as", definitions, Vec::new(), true);
+fn root_unit(definitions: &[&str], extra_classes: &[&str]) -> ash_linker::LinkUnit {
+    let mut unit = ash_linker::LinkUnit::new("unit.as", definitions, Vec::new(), true);
     unit.extra_classes = extra_classes
         .iter()
         .map(std::string::ToString::to_string)
@@ -15,7 +15,7 @@ fn root_unit(definitions: &[&str], extra_classes: &[&str]) -> flex_linker::LinkU
     unit
 }
 
-fn app_extras(unit: &flex_linker::LinkUnit) -> Vec<String> {
+fn app_extras(unit: &ash_linker::LinkUnit) -> Vec<String> {
     let (loader, app) = frame_seeds(std::slice::from_ref(unit), &[], None, &[], &[]);
     assert!(loader.is_empty());
     app[unit.definitions.len()..].to_vec()

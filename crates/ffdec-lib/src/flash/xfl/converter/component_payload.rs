@@ -7,7 +7,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use flex_xfl::{Frame, Layer, RawAttrs, SymbolItem, SymbolType, Timeline, TimelineElement};
+use ash_xfl::{Frame, Layer, RawAttrs, SymbolItem, SymbolType, Timeline, TimelineElement};
 
 use crate::flash::swf::Swf;
 
