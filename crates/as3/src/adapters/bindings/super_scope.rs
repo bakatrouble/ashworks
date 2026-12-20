@@ -297,6 +297,7 @@ fn inherited_names(
 /// `script_declared_names` reads (its input is parsed Script bodies).
 fn host_program(statements: &[Stmt]) -> ash_asc_parser::ast::Program {
     ash_asc_parser::ast::Program {
+        id: ash_asc_parser::ast::UNNUMBERED_NODE,
         packages: Vec::new(),
         statements: statements.to_vec(),
         span: ash_asc_parser::lexer::Span::default(),

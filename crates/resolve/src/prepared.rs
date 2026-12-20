@@ -44,6 +44,7 @@ impl PreparedGenerate {
     pub fn payload_only(payload: Option<std::sync::Arc<Vec<u8>>>) -> Self {
         PreparedGenerate {
             patched: ash_asc_parser::ast::Program {
+                id: ash_asc_parser::ast::UNNUMBERED_NODE,
                 packages: Vec::new(),
                 statements: Vec::new(),
                 span: ash_asc_parser::lexer::Span {

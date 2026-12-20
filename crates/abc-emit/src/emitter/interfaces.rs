@@ -160,6 +160,7 @@ impl super::Emitter<'_> {
                     sig,
                     is_getter,
                     is_setter,
+                    ..
                 } => {
                     let is_get = *is_getter;
                     let is_set = *is_setter;

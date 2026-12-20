@@ -262,6 +262,7 @@ fn parse_expr_inner(ctx: Ctx, lex: Vec<ParseError>) -> (Option<Expr>, Vec<ParseE
     let output = match output {
         Some(expr) => {
             let prog = crate::ast::Program {
+                id: crate::ast::UNNUMBERED_NODE,
                 packages: Vec::new(),
                 statements: vec![Stmt::new(StmtKind::Expr(expr))],
                 span: tokens::tok_at(&ctx, 0).span,
@@ -319,6 +320,7 @@ fn parse_program_inner(ctx: Ctx, lex: Vec<ParseError>) -> (Option<Vec<Stmt>>, Ve
     let output = match output {
         Some(stmts) => {
             let prog = crate::ast::Program {
+                id: crate::ast::UNNUMBERED_NODE,
                 packages: Vec::new(),
                 statements: stmts,
                 span: tokens::tok_at(&ctx, 0).span,

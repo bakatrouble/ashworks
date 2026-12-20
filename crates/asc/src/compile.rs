@@ -371,6 +371,7 @@ pub fn compile_file(
     }
     statements.extend(main_program.statements.clone());
     let merged = Program {
+        id: ash_asc_parser::ast::UNNUMBERED_NODE,
         packages: main_program.packages.clone(),
         statements,
         span: main_program.span,

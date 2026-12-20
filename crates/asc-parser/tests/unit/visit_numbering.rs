@@ -2,7 +2,10 @@
 //! the post-parse numbering pass.
 
 use ash_asc_parser::NodeId;
-use ash_asc_parser::ast::{ClassDef, Expr, FunctionDef, Param, Stmt, VarBinding, VarDef};
+use ash_asc_parser::ast::{
+    Case, Catch, ClassDef, Expr, FunctionDef, Import, InterfaceDef, InterfaceMember, Package,
+    Param, Program, Stmt, VarBinding, VarDef,
+};
 use ash_asc_parser::visit::Visit;
 use ash_asc_parser::{ast, parser};
 
@@ -29,6 +32,38 @@ struct IdCollector {
 }
 
 impl<'ast> Visit<'ast> for IdCollector {
+    fn visit_program(&mut self, node: &'ast Program) {
+        self.ids.push(node.id);
+        ash_asc_parser::visit::walk_program(self, node);
+    }
+
+    fn visit_package(&mut self, node: &'ast Package) {
+        self.ids.push(node.id);
+        ash_asc_parser::visit::walk_package(self, node);
+    }
+
+    fn visit_import(&mut self, node: &'ast Import) {
+        self.ids.push(node.id);
+        ash_asc_parser::visit::walk_import(self, node);
+    }
+
+    fn visit_case(&mut self, node: &'ast Case) {
+        self.ids.push(node.id);
+        ash_asc_parser::visit::walk_case(self, node);
+    }
+
+    fn visit_catch(&mut self, node: &'ast Catch) {
+        self.ids.push(node.id);
+        ash_asc_parser::visit::walk_catch(self, node);
+    }
+
+    fn visit_interface_member(&mut self, node: &'ast InterfaceMember) {
+        if let InterfaceMember::Method { id, .. } = node {
+            self.ids.push(*id);
+        }
+        ash_asc_parser::visit::walk_interface_member(self, node);
+    }
+
     fn visit_expr(&mut self, node: &'ast Expr) {
         self.ids.push(node.id);
         ash_asc_parser::visit::walk_expr(self, node);
@@ -42,6 +77,11 @@ impl<'ast> Visit<'ast> for IdCollector {
     fn visit_class_def(&mut self, node: &'ast ClassDef) {
         self.ids.push(node.id);
         ash_asc_parser::visit::walk_class_def(self, node);
+    }
+
+    fn visit_interface_def(&mut self, node: &'ast InterfaceDef) {
+        self.ids.push(node.id);
+        ash_asc_parser::visit::walk_interface_def(self, node);
     }
 
     fn visit_function_def(&mut self, node: &'ast FunctionDef) {
@@ -94,6 +134,32 @@ fn parsed_nodes_are_numbered_in_walk_order() {
 #[test]
 fn numbering_is_deterministic_across_parses() {
     assert_eq!(collect_ids(SAMPLE), collect_ids(SAMPLE));
+}
+
+#[test]
+fn roots_cases_catches_and_interface_methods_are_numbered() {
+    // Program/Package/Import take the first ids in pre-order; case,
+    // catch and interface-method ids interleave in walk order with
+    // no gaps across the whole numbered surface.
+    let src = "\
+package demo {
+    import flash.utils.ByteArray;
+    interface Worker { function run():void; }
+    function f(x:int):void {
+        switch (x) { case 1: break; default: break; }
+        try { f(x); } catch (e:Error) { trace(e); }
+    }
+}
+";
+    let program = parser::parse(src).expect("fixture parses");
+    assert_eq!(program.id, NodeId::new(1));
+    assert_eq!(program.packages[0].id, NodeId::new(2));
+    let mut collector = IdCollector::default();
+    collector.visit_program(&program);
+    let expected: Vec<NodeId> = (1..=u32::try_from(collector.ids.len()).expect("len fits"))
+        .map(NodeId::new)
+        .collect();
+    assert_eq!(collector.ids, expected, "every numbered kind contiguous");
 }
 
 #[test]

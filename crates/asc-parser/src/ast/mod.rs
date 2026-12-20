@@ -10,12 +10,14 @@
 //! diagnostics, not just declaration roots.
 
 pub mod attrs;
+pub mod construct;
 pub mod expr;
 pub mod member;
 pub mod meta;
 pub mod name_ref;
 pub mod program;
 pub mod stmt;
+pub mod stmt_span;
 pub mod ty;
 
 use ash_ids::NodeId;

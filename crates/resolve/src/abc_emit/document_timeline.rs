@@ -202,7 +202,9 @@ fn build_document_program(
         StmtKind::Class(class),
     ))));
     A::Program {
+        id: A::UNNUMBERED_NODE,
         packages: vec![A::Package {
+            id: A::UNNUMBERED_NODE,
             name: Some(ash_asc_parser::Symbol::intern(document_package)),
             items,
             span,

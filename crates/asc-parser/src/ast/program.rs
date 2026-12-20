@@ -2,23 +2,70 @@
 
 use super::stmt::Stmt;
 use crate::lexer::Span;
-use ash_ids::{PackageName, QName, Symbol};
+use ash_ids::{NodeId, PackageName, QName, Symbol};
 
-/// A whole compilation unit. Mirrors `ProgramNode`.
-#[derive(Clone, Debug, PartialEq)]
+/// A whole compilation unit. Mirrors `ProgramNode`. `id` is the
+/// per-file node id assigned by the post-parse numbering pass
+/// (equality and `Debug` ignore it, like [`super::Expr`]).
+#[derive(Clone)]
 pub struct Program {
+    pub id: NodeId,
     pub packages: Vec<Package>,
     /// Top-level statements for script-style units (no `package` wrapper).
     pub statements: Vec<Stmt>,
     pub span: Span,
 }
 
+impl PartialEq for Program {
+    fn eq(&self, other: &Self) -> bool {
+        self.packages == other.packages
+            && self.statements == other.statements
+            && self.span == other.span
+    }
+}
+
+#[expect(
+    clippy::missing_fields_in_debug,
+    reason = "id is node identity, not content (mirrors PartialEq)"
+)]
+impl std::fmt::Debug for Program {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Program")
+            .field("packages", &self.packages)
+            .field("statements", &self.statements)
+            .field("span", &self.span)
+            .finish()
+    }
+}
+
 /// `package [name] { … }`. Mirrors `PackageDefinitionNode` (+`PackageNameNode`).
-#[derive(Clone, Debug, PartialEq)]
+/// `id` mirrors [`Program::id`].
+#[derive(Clone)]
 pub struct Package {
+    pub id: NodeId,
     pub name: Option<Symbol>,
     pub items: Vec<PackageItem>,
     pub span: Span,
+}
+
+impl PartialEq for Package {
+    fn eq(&self, other: &Self) -> bool {
+        self.name == other.name && self.items == other.items && self.span == other.span
+    }
+}
+
+#[expect(
+    clippy::missing_fields_in_debug,
+    reason = "id is node identity, not content (mirrors PartialEq)"
+)]
+impl std::fmt::Debug for Package {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Package")
+            .field("name", &self.name)
+            .field("items", &self.items)
+            .field("span", &self.span)
+            .finish()
+    }
 }
 
 /// Anything that may appear directly inside a `package { … }` block.
@@ -141,8 +188,10 @@ impl std::fmt::Display for ImportPath {
 }
 
 /// `import a.b.C;`. Mirrors `ImportDirectiveNode` + `ImportNode`.
-#[derive(Clone, Debug, PartialEq)]
+/// `id` mirrors [`Program::id`].
+#[derive(Clone)]
 pub struct Import {
+    pub id: NodeId,
     pub path: ImportPath,
     pub span: Span,
     /// Span of the last `.` separator in `path` (`None` for undotted
@@ -150,4 +199,24 @@ pub struct Import {
     /// separator (with the caret under the dot); this span carries that
     /// column.
     pub last_dot: Option<Span>,
+}
+
+impl PartialEq for Import {
+    fn eq(&self, other: &Self) -> bool {
+        self.path == other.path && self.span == other.span && self.last_dot == other.last_dot
+    }
+}
+
+#[expect(
+    clippy::missing_fields_in_debug,
+    reason = "id is node identity, not content (mirrors PartialEq)"
+)]
+impl std::fmt::Debug for Import {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Import")
+            .field("path", &self.path)
+            .field("span", &self.span)
+            .field("last_dot", &self.last_dot)
+            .finish()
+    }
 }

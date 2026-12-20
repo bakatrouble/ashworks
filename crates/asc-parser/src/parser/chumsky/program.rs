@@ -64,6 +64,7 @@ pub(crate) fn package_parser<'a>(ctx: &Ctx, stmt_b: BP<'a, Stmt>) -> BP<'a, Pack
         .map(|parts| {
             let (((tok, name), stmts), _close) = parts;
             Package {
+                id: crate::ast::UNNUMBERED_NODE,
                 name,
                 items: stmts
                     .into_iter()
@@ -111,6 +112,7 @@ pub(crate) fn unit_parser<'a>(ctx: &Ctx, stmt_b: BP<'a, Stmt>) -> BP<'a, Program
                     }
                 }
                 Program {
+                    id: crate::ast::UNNUMBERED_NODE,
                     packages,
                     statements,
                     span: tok_at(super::tokens::state_ctx(extra.state()), start_idx).span,

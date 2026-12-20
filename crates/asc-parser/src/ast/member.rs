@@ -162,8 +162,10 @@ impl std::fmt::Debug for InterfaceDef {
     }
 }
 
-/// One interface-body member.
-#[derive(Clone, Debug, PartialEq)]
+/// One interface-body member. `Method::id` is the per-file node id
+/// (equality ignores it, like [`FunctionDef`]; `Debug` still prints
+/// it — identity is visible in dumps but not content).
+#[derive(Clone, Debug)]
 pub enum InterfaceMember {
     /// `function m(…): T;` (+ any attributes). Mirrors `FunctionSignatureNode`.
     ///
@@ -173,6 +175,7 @@ pub enum InterfaceMember {
     /// hand-built interface method cannot disagree with itself
     /// about whether it is a getter.
     Method {
+        id: NodeId,
         attrs: Attrs,
         /// `[...]` annotations in source order (mirrors `metaData`).
         metadata: Vec<MetaData>,

@@ -209,10 +209,31 @@ pub enum ForInBinding {
 }
 
 /// One `case v: …` / `default: …` arm. Mirrors `CaseLabelNode`.
-#[derive(Clone, Debug, PartialEq)]
+/// `id` mirrors [`Stmt::id`]; equality and `Debug` ignore it.
+#[derive(Clone)]
 pub struct Case {
+    pub id: NodeId,
     pub value: Option<Expr>,
     pub body: Vec<Stmt>,
+}
+
+impl PartialEq for Case {
+    fn eq(&self, other: &Self) -> bool {
+        self.value == other.value && self.body == other.body
+    }
+}
+
+#[expect(
+    clippy::missing_fields_in_debug,
+    reason = "id is node identity, not content (mirrors PartialEq)"
+)]
+impl std::fmt::Debug for Case {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Case")
+            .field("value", &self.value)
+            .field("body", &self.body)
+            .finish()
+    }
 }
 
 /// One `use`-pragma item (`precision 34`, `rounding UP`, `id [arg]`).
@@ -248,8 +269,29 @@ pub enum BinaryDef {
 }
 
 /// One `catch (name[: Type]) { … }` clause. Mirrors `CatchClauseNode`.
-#[derive(Clone, Debug, PartialEq)]
+/// `id` mirrors [`Stmt::id`]; equality and `Debug` ignore it.
+#[derive(Clone)]
 pub struct Catch {
+    pub id: NodeId,
     pub param: Param,
     pub body: Box<Stmt>,
+}
+
+impl PartialEq for Catch {
+    fn eq(&self, other: &Self) -> bool {
+        self.param == other.param && self.body == other.body
+    }
+}
+
+#[expect(
+    clippy::missing_fields_in_debug,
+    reason = "id is node identity, not content (mirrors PartialEq)"
+)]
+impl std::fmt::Debug for Catch {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Catch")
+            .field("param", &self.param)
+            .field("body", &self.body)
+            .finish()
+    }
 }

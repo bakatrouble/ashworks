@@ -142,6 +142,7 @@ pub(crate) fn import_stmt<'a>(ctx: &Ctx) -> BP<'a, Stmt> {
         .then_ignore(terminator(ctx))
         .map(|(segments, last_dot, start)| {
             Stmt::new(StmtKind::Import(Import {
+                id: crate::ast::UNNUMBERED_NODE,
                 path: crate::ast::ImportPath::from_segments(&segments),
                 span: start,
                 last_dot,

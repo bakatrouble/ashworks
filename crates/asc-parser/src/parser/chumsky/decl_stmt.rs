@@ -176,6 +176,7 @@ pub(crate) fn interface_stmt<'a>(
             let mut combined = attrs;
             combined.extend_words(quals);
             InterfaceMember::Method {
+                id: crate::ast::UNNUMBERED_NODE,
                 attrs: combined,
                 metadata,
                 name: head.name,

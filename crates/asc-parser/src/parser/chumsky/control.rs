@@ -101,13 +101,18 @@ pub(crate) fn switch_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt
         .then(expect_insert(ctx, TokenKind::Colon))
         .then(case_body.clone())
         .map(|((value, _colon), body)| Case {
+            id: crate::ast::UNNUMBERED_NODE,
             value: Some(value),
             body,
         });
     let default_alt = kind_is(&TokenKind::KwDefault)
         .ignore_then(expect_insert(ctx, TokenKind::Colon))
         .ignore_then(case_body)
-        .map(|body| Case { value: None, body });
+        .map(|body| Case {
+            id: crate::ast::UNNUMBERED_NODE,
+            value: None,
+            body,
+        });
     // Bad case head (mirrors `bad_case_head`, `Parser.java:3673-3678`):
     // neither `case` nor `default` is the CaseLabel diagnostic, then
     // skip to the switch close and `match(COLON)` cascades.
@@ -143,6 +148,7 @@ pub(crate) fn switch_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt
         ));
         let span = super::tokens::tok_at(super::tokens::state_ctx(inp.state()), idx).span;
         Ok(Case {
+            id: crate::ast::UNNUMBERED_NODE,
             value: Some(Expr::new(
                 crate::ast::ExprKind::Ident(ash_ids::Symbol::empty()),
                 span,
@@ -182,6 +188,7 @@ pub(crate) fn try_stmt<'a>(ctx: &Ctx, expr_b: BP<'a, Expr>, stmt_b: BP<'a, Stmt>
         .map(|parts| {
             let (((_lparen, name_tok), ty), (body, _close)) = parts;
             Catch {
+                id: crate::ast::UNNUMBERED_NODE,
                 param: Param {
                     id: crate::ast::UNNUMBERED_NODE,
                     name: ident_text(&name_tok),

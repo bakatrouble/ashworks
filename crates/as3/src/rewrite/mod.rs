@@ -183,6 +183,7 @@ fn ensure_package_imports(program: &mut A::Program, class_name: &str, paths: &[&
                 .any(|item| matches!(item, A::PackageItem::Import(i) if i.path == A::ImportPath::parse(path)));
             if !present {
                 pkg.items.push(A::PackageItem::Import(A::Import {
+                    id: A::UNNUMBERED_NODE,
                     path: A::ImportPath::parse(path),
                     span: pkg.span,
                     last_dot: None,

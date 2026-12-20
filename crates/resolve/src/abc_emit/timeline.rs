@@ -195,7 +195,9 @@ fn build_program(
         StmtKind::Class(class),
     ))));
     A::Program {
+        id: A::UNNUMBERED_NODE,
         packages: vec![A::Package {
+            id: A::UNNUMBERED_NODE,
             name: None,
             items,
             span,
