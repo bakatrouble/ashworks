@@ -32,7 +32,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 FLEX_HOME = pathlib.Path(os.environ.get(
-    "FLEX_HOME", "/home/user/Applications/apache-flex-sdk-4.16.1-bin"))
+    "FLEX_HOME", os.path.expanduser("~/Applications/apache-flex-sdk-4.16.1-bin")))
 JACOCO = pathlib.Path(os.environ.get(
     "JACOCO_HOME", pathlib.Path.home() / "tmp/coverage/jacoco-0.8.16"))
 JAVA = os.environ.get("JAVA_COV", "/usr/lib/jvm/java-8-openjdk/jre/bin/java")
@@ -133,9 +133,11 @@ def load_gap_files(path):
 
 
 def playerglobal_abc() -> str:
-    fixed = ("/home/user/.cargo/registry/src/"
-             "index.crates.io-1949cf8c6b5b557f/swfasm-0.2.0/vendor/asc/playerglobal.abc")
-    hits = sorted(pathlib.Path("/home/user/.cargo/registry/src").glob(
+    fixed = str(
+        pathlib.Path.home()
+        / ".cargo/registry/src/index.crates.io-1949cf8c6b5b557f/swfasm-0.2.0/vendor/asc/playerglobal.abc"
+    )
+    hits = sorted((pathlib.Path.home() / ".cargo/registry/src").glob(
         "*/swfasm-0.2.0/vendor/asc/playerglobal.abc"))
     for h in hits:
         return str(h)

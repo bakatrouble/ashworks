@@ -1,7 +1,7 @@
 {
   "id": "sweep-css-at-rules",
   "tool": "mxmlc",
-  "note": "standalone .css with @namespace, @page, @media and ordinary selectors; drives flash.css SAX document-handler and selector/declaration branches through the stock CSS compiler and records a Rust mxmlc-cli port gap",
+  "note": "standalone .css with @namespace, @page, @media and ordinary selectors; drives flash.css SAX document-handler and selector/declaration branches through the stock CSS compiler and records a Rust port gap",
   "main": "Sweep.css",
   "extra_args": ["-compiler.mxml.compatibility-version=3.0", "-theme=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/themes/Halo/halo.swc"]
 }

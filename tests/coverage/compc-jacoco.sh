@@ -9,7 +9,7 @@
 # No JAVA_TOOL_OPTIONS is used, so stdout/stderr stay clean.
 #
 # Env (all optional except JACOCO_AGENT when coverage is wanted):
-#   FLEX_HOME            default /home/user/Applications/apache-flex-sdk-4.16.1-bin
+#   FLEX_HOME            default $HOME/Applications/apache-flex-sdk-4.16.1-bin
 #   PLAYERGLOBAL_HOME    default $FLEX_HOME/frameworks/libs/player
 #   JAVA_COV             JVM binary (must run this SDK)
 #   JACOCO_AGENT         path to jacocoagent.jar; when unset, runs without coverage
@@ -17,7 +17,7 @@ set -u
 DEST="${1:?usage: compc-jacoco.sh <exec-destfile> [compc args...]}"
 shift
 
-FLEX_HOME="${FLEX_HOME:-/home/user/Applications/apache-flex-sdk-4.16.1-bin}"
+FLEX_HOME="${FLEX_HOME:-"$HOME/Applications/apache-flex-sdk-4.16.1-bin"}"
 export FLEX_HOME
 PLAYERGLOBAL_HOME="${PLAYERGLOBAL_HOME:-$FLEX_HOME/frameworks/libs/player}"
 export PLAYERGLOBAL_HOME

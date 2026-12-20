@@ -39,7 +39,7 @@ while [ $# -gt 0 ]; do
     *) echo "unknown flag: $1" >&2; exit 2;;
   esac
 done
-FLEX_HOME="${FLEX_HOME:-/home/user/Applications/apache-flex-sdk-4.16.1-bin}"
+FLEX_HOME="${FLEX_HOME:-"$HOME/Applications/apache-flex-sdk-4.16.1-bin"}"
 export FLEX_HOME
 export PLAYERGLOBAL_HOME="$FLEX_HOME/frameworks/libs/player"
 SDK_SRC="${FLEX_SDK_SRC:-$ROOT/apache-flex-sdk-4.16.1-src}"

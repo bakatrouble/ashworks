@@ -32,7 +32,7 @@ import zlib
 
 ROOT = pathlib.Path(__file__).resolve().parent
 ASSETS = ROOT / "cases/synth2/_assets"
-FLEX_HOME = pathlib.Path(os.environ.get("FLEX_HOME", "/home/user/Applications/apache-flex-sdk-4.16.1-bin"))
+FLEX_HOME = pathlib.Path(os.environ.get("FLEX_HOME", os.path.expanduser("~/Applications/apache-flex-sdk-4.16.1-bin")))
 
 # ---------------------------------------------------------------- SWF helpers
 

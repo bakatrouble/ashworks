@@ -36,9 +36,9 @@ DEFAULT_BASELINE_EXEC = pathlib.Path.home() / "tmp/reach/merged.exec"
 DEFAULT_BASELINE_XML = pathlib.Path.home() / "tmp/reach/merged.xml"
 DEFAULT_REACH_TSV = pathlib.Path.home() / "tmp/covtool/reach-work/reach.tsv"
 DEFAULT_PREVIOUS = pathlib.Path.home() / "tmp/covtool/reach/summary.json"
-DEFAULT_ABC = pathlib.Path(
-    "/home/user/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/"
-    "swfasm-0.2.0/vendor/asc/playerglobal.abc"
+DEFAULT_ABC = (
+    pathlib.Path.home()
+    / ".cargo/registry/src/index.crates.io-1949cf8c6b5b557f/swfasm-0.2.0/vendor/asc/playerglobal.abc"
 )
 TOOLKIT = common.ROOT / "tests/coverage/coverage_toolkit.py"
 

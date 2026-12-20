@@ -11,7 +11,7 @@
 # (no "Picked up ..." notice).
 #
 # Env (all optional except JACOCO_AGENT when coverage is wanted):
-#   FLEX_HOME            default /home/user/Applications/apache-flex-sdk-4.16.1-bin
+#   FLEX_HOME            default $HOME/Applications/apache-flex-sdk-4.16.1-bin
 #   PLAYERGLOBAL_HOME    default $FLEX_HOME/frameworks/libs/player
 #   JAVA_COV             JVM binary (must run this SDK; verified with -version)
 #                        default /usr/lib/jvm/java-8-openjdk/jre/bin/java
@@ -20,7 +20,7 @@ set -u
 DEST="${1:?usage: mxmlc-jacoco.sh <exec-destfile> [mxmlc args...]}"
 shift
 
-FLEX_HOME="${FLEX_HOME:-/home/user/Applications/apache-flex-sdk-4.16.1-bin}"
+FLEX_HOME="${FLEX_HOME:-"$HOME/Applications/apache-flex-sdk-4.16.1-bin"}"
 export FLEX_HOME
 PLAYERGLOBAL_HOME="${PLAYERGLOBAL_HOME:-$FLEX_HOME/frameworks/libs/player}"
 export PLAYERGLOBAL_HOME
