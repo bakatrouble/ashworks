@@ -43,8 +43,8 @@ fn throw_fingerprint(states: &[ThrowState]) -> Vec<usize> {
     for state in states {
         fingerprint.push(state.exception_id.cast_unsigned() as usize);
         fingerprint.push(state.state.cast_unsigned() as usize);
-        fingerprint.push(state.target_part.as_ref().map_or(0, |part| part_ptr(part)));
-        fingerprint.push(state.start_part.as_ref().map_or(0, |part| part_ptr(part)));
+        fingerprint.push(state.target_part.as_ref().map_or(0, part_ptr));
+        fingerprint.push(state.start_part.as_ref().map_or(0, part_ptr));
         fingerprint.push(state.throwing_parts.len());
         fingerprint.extend(state.throwing_parts.iter().map(part_ptr));
         fingerprint.push(state.catch_parts.len());
@@ -85,7 +85,7 @@ impl CommonPartKey {
             continue_keys,
             break_keys,
             throw_fingerprint: throw_fingerprint(throw_states),
-            local_data_addr: (local_data as *const dyn BaseLocalData).cast::<u8>() as usize,
+            local_data_addr: std::ptr::from_ref(local_data).cast::<u8>() as usize,
         }
     }
 }
