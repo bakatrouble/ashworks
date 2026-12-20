@@ -143,6 +143,7 @@ mod process_test;
 mod profiles_test;
 mod push_registers_cleaner_test;
 mod reachability_cache_test;
+mod reachable_bodies_test;
 mod rename_heuristic_test;
 mod rename_identifiers_test;
 mod resolve_pops_test;

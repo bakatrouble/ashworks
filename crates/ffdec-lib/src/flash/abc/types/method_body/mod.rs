@@ -34,6 +34,7 @@
 
 pub mod batch;
 pub mod heuristic_names;
+pub mod reachable;
 pub mod to_source;
 pub mod write;
 
@@ -56,6 +57,7 @@ pub use batch::{
     decompile_bodies_sequential, install_panic_message_hook, panic_message,
 };
 pub use heuristic_names::heuristic_local_names;
+pub use reachable::{decompile_abc_reachable_bodies_parallel, reachable_body_indices};
 pub use to_source::{
     convert_method_body_items, convert_method_body_items_with_names, method_body_tokens_full,
     method_body_tokens_full_with_names, write_method_body_items_full,

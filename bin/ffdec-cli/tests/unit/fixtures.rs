@@ -221,6 +221,35 @@ pub fn swf_with_sloppy_abc() -> Vec<u8> {
     swf_with_tags(&[file_attributes_as3(), doabc_tag(&abc)])
 }
 
+/// Fixture ABC plus one orphan body (method 3 is
+/// referenced by no script, trait, or initializer):
+/// `newobject` arg_count=9999 with max_stack=2, the
+/// same broken shape as the fixture's broken middle
+/// body. Java's exporter never converts orphan
+/// bodies, so `check` must ignore this one.
+pub fn swf_with_orphan_broken_abc() -> Vec<u8> {
+    let mut abc = fixture_abc(false);
+    abc.methods.push(Method {
+        return_type: 4,
+        params: vec![],
+        name: 3,
+        flags: 0,
+        optional: vec![],
+        param_names: vec![],
+    });
+    abc.bodies.push(MethodBody {
+        method: 3,
+        max_stack: 2,
+        max_locals: 2,
+        init_scope_depth: 0,
+        max_scope_depth: 0,
+        code: vec![0x55, 0x8F, 0x4E, 0x47],
+        exceptions: vec![],
+        traits: vec![],
+    });
+    swf_with_tags(&[file_attributes_as3(), doabc_tag(&abc)])
+}
+
 /// AS3 SWF without any DoABC block.
 pub fn swf_without_abc() -> Vec<u8> {
     swf_with_tags(&[file_attributes_as3()])

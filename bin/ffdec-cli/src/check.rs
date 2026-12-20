@@ -1,16 +1,19 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! `ffdec check`: decompile-only validation. The SWF is
 //! parsed with the `ffdec-lib` container, every `DoABC`
-//! block is collected, and all method bodies are
-//! decompiled through the parallel batch seam
-//! (`decompile_abc_bodies_parallel`). This is the
+//! block is collected, and the export-reachable method
+//! bodies are decompiled through the parallel batch
+//! seam (`decompile_abc_reachable_bodies_parallel`):
+//! Java's AS3 exporter converts only bodies reachable
+//! from a script root, so orphan bodies are never
+//! attempted here either. This is the
 //! corpus gap-hunt verb: one process per file, fast to
 //! start, and `--json` emits exactly one JSON object
 //! line per invocation (unreadable input files are the
 //! one exception: they report on stderr with exit 2 and
 //! emit no JSON).
 //!
-//! Statuses: `ok` (every body decompiled), `no-abc`
+//! Statuses: `ok` (every reachable body decompiled), `no-abc`
 //! (no DoABC blocks), `body-errors` (at least one body
 //! or ABC decode failed), `parse-error` (the SWF
 //! container rejected the bytes), `panic` (the whole
@@ -22,7 +25,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
 use std::process::ExitCode;
 
-use ffdec_lib::flash::abc::types::method_body::batch::decompile_abc_bodies_parallel;
+use ffdec_lib::flash::abc::types::method_body::reachable::decompile_abc_reachable_bodies_parallel;
 use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
 use serde::Serialize;
@@ -51,7 +54,7 @@ pub struct CheckReport {
     pub bytes: usize,
     /// `ok | no-abc | body-errors | parse-error | panic`.
     pub status: String,
-    /// Bodies attempted across all ABCs.
+    /// Export-reachable bodies attempted across all ABCs.
     pub bodies: usize,
     /// Sloppy-ABC warning count (additive; never
     /// affects status).
@@ -201,7 +204,7 @@ fn check_bytes(file: &str, data: &[u8], threads: usize) -> CheckReport {
     let mut bodies = 0_usize;
     let mut failures: Vec<CheckFailure> = Vec::new();
     for block in &blocks {
-        match decompile_abc_bodies_parallel(block, threads) {
+        match decompile_abc_reachable_bodies_parallel(block, threads) {
             Ok(outcomes) => {
                 bodies += outcomes.len();
                 for outcome in outcomes {

@@ -13,8 +13,8 @@ mod rename_identifiers_flag_test;
 use std::process::ExitCode;
 
 use fixtures::{
-    garbage_bytes, minimal_timeline_swf, swf_with_abc, swf_with_sloppy_abc, swf_without_abc,
-    temp_dir,
+    garbage_bytes, minimal_timeline_swf, swf_with_abc, swf_with_orphan_broken_abc,
+    swf_with_sloppy_abc, swf_without_abc, temp_dir,
 };
 
 fn run(args: &[&str]) -> (ExitCode, String, String) {
@@ -260,6 +260,27 @@ fn check_body_errors_exit_one() {
         failures[0]["error"].as_str().is_some_and(|e| !e.is_empty()),
         "{json:?}"
     );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn check_ignores_orphan_broken_body() {
+    // The orphan body's conversion would fail typed
+    // (arg count above max_stack, as in
+    // check_body_errors_exit_one), but Java's
+    // exporter never converts a body no script
+    // root reaches, so check reports the three
+    // reachable bodies clean.
+    let dir = temp_dir("check-orphan-broken");
+    let path = write_swf(&dir, "orphan.swf", &swf_with_orphan_broken_abc());
+    let path_str = path.display().to_string();
+
+    let (code, stdout, stderr) = run(&["check", &path_str, "--json", "--threads", "2"]);
+    assert_eq!(code, ExitCode::SUCCESS, "stderr: {stderr}");
+    let json = json_line(&stdout);
+    assert_eq!(json["status"], "ok", "{json:?}");
+    assert_eq!(json["bodies"], 3, "{json:?}");
+    assert_eq!(json["failures"], serde_json::json!([]), "{json:?}");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
