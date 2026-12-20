@@ -102,9 +102,9 @@ impl GraphTargetItem for IfFrameLoadedActionItem {
             crate::graph::graph::Graph::graph_to_tokens(&self.actions, local_data).into_as2();
         ItemTokens::As2(quote! {
             ifFrameLoaded($frame_toks) {
-                $(ref toks { toks.indent(); }) $['\r']
+                $(ref toks { toks.indent(); })
                 $actions_toks
-                $(ref toks { toks.unindent(); }) $['\r']
+                $(ref toks { toks.unindent(); })
             }
         })
     }

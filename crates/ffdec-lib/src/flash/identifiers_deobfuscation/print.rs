@@ -344,6 +344,7 @@ pub fn write_current_script_replacements(
         return;
     }
     {
+        // Line terminator in the sequential writer (no parent template rows).
         match out {
             crate::graph::item_tokens::ItemTokens::As3(tokens) => {
                 genco::quote_in!(*tokens => $['\r']);

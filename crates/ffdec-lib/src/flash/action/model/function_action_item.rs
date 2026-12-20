@@ -328,9 +328,9 @@ impl GraphTargetItem for FunctionActionItem {
         let body_toks = Graph::graph_to_tokens(&self.actions, &owned).into_as2();
         ItemTokens::As2(quote! {
             function$kind_toks$name_toks($(for p in &params join (, ) => $p)) {
-                $(ref toks { toks.indent(); }) $['\r']
+                $(ref toks { toks.indent(); })
                 $body_toks
-                $(ref toks { toks.unindent(); }) $['\r']
+                $(ref toks { toks.unindent(); })
             }
         })
     }

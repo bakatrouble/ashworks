@@ -173,6 +173,7 @@ pub fn append_nl_tokens(
     if !target.needs_new_line() {
         return tokens;
     }
+    // Trailing newline is dynamic (needs_new_line gate).
     match tokens {
         crate::graph::item_tokens::ItemTokens::As3(tokens) => {
             crate::graph::item_tokens::ItemTokens::As3(quote!($tokens $['\r']))

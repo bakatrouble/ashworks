@@ -62,6 +62,7 @@ impl CommentItem {
         } else if lines.is_empty() {
             quote!($(genco::tokens::static_literal("/*")))
         } else {
+            // Per-iteration break: loop iterations share one template row.
             quote! {
                 $(genco::tokens::static_literal("/*"))
                 $(for line in lines => $(line) $['\r'])

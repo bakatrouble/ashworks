@@ -52,6 +52,7 @@ impl DocCommentItem {
         _local_data: &LocalData,
     ) -> genco::Tokens<L> {
         let lines: Vec<&String> = self.comment_lines.iter().flatten().collect();
+        // Per-iteration break: loop iterations share one template row.
         quote! {
             $(genco::tokens::static_literal("/**"))
             $(for line in lines => * $(line) $['\r'])

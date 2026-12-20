@@ -61,6 +61,7 @@ pub fn class_trait_to_string(
     // convert_data.rs). Prints before trait metadata,
     // as upstream.
     if let Some(line) = convert_data.swf_metadata_lines.get(&raw_class_name) {
+        // Line terminator in the sequential writer (no parent template rows).
         quote_in!(*out => $line $['\r']);
     }
     super::super::write_meta_data(out, abc, &pool, trait_);
@@ -84,6 +85,7 @@ pub fn class_trait_to_string(
     // Unpaired in this fragment (the closing brace is in
     // the matching fragment at the end), so the brace is
     // a static literal.
+    // Line terminator in the sequential writer (no parent template rows).
     quote_in!(*out => $(genco::tokens::static_literal("{")) $(ref toks { toks.indent(); }) $['\r']);
 
     // Parallel method-body pre-render on the batch pool
@@ -190,7 +192,7 @@ pub fn class_trait_to_string(
     };
 
     let mut first = true;
-    quote_in!(*out => $['\r']);
+    quote_in!(*out => $['\r']); // Line terminator in the sequential writer (no parent template rows).
     // Static variables & constants.
     traits_to_string(
         out,
@@ -215,7 +217,7 @@ pub fn class_trait_to_string(
     {
         let items = &cached.body;
         if !first {
-            quote_in!(*out => $['\r']);
+            quote_in!(*out => $['\r']); // Line terminator in the sequential writer (no parent template rows).
         }
         first = false;
         crate::flash::abc::types::method_body::write_method_body_items_full_with_names(
@@ -356,9 +358,9 @@ pub fn class_trait_to_string(
     );
 
     if first {
-        quote_in!(*out => $['\r']);
+        quote_in!(*out => $['\r']); // Line terminator in the sequential writer (no parent template rows).
     }
-    quote_in!(*out => $(ref toks { toks.unindent(); }) $['\r'] $(genco::tokens::static_literal("}")) $['\r']);
+    quote_in!(*out => $(ref toks { toks.unindent(); }) $['\r'] $(genco::tokens::static_literal("}")) $['\r']); // Line terminator in the sequential writer (no parent template rows).
 }
 
 /// Ignored instance variable names (Java

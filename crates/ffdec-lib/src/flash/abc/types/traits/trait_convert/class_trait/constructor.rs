@@ -35,6 +35,7 @@ pub(super) fn write_constructor(
     deobfuscation_mode: i32,
 ) {
     if !*first {
+        // Line terminator in the sequential writer (no parent template rows).
         quote_in!(*out => $['\r']);
     }
     *first = false;
@@ -86,11 +87,10 @@ pub(super) fn write_constructor(
     }
     let whole: genco_lang_as3::Tokens = quote! {
         public function $ctor_name($params_toks) {
-            $(ref toks { toks.indent(); }) $['\r']
+            $(ref toks { toks.indent(); })
             $body_toks
-            $(ref toks { toks.unindent(); }) $['\r']
+            $(ref toks { toks.unindent(); })
         }
-        $['\r']
     };
     quote_in!(*out => $whole);
 }

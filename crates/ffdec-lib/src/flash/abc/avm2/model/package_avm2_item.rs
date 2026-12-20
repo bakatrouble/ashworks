@@ -109,11 +109,10 @@ impl GraphTargetItem for PackageAvm2Item {
             crate::graph::graph::Graph::graph_to_tokens(&self.items, local_data).into_as3();
         ItemTokens::As3(quote! {
             package$name_toks {
-                $(ref toks { toks.indent(); }) $['\r']
+                $(ref toks { toks.indent(); })
                 $items_toks
-                $(ref toks { toks.unindent(); }) $['\r']
+                $(ref toks { toks.unindent(); })
             }
-            $['\r']
         })
     }
 

@@ -104,10 +104,10 @@ impl GraphTargetItem for TellTargetActionItem {
                     .into_as2()
             })
             .collect();
+        // Per-iteration break: loop iterations share one template row.
         ItemTokens::As2(quote! {
-            tellTarget($target_toks) $['\r']
+            tellTarget($target_toks)
             {
-                $['\r']
                 $(ref toks { toks.indent(); })
                 $(for command in &commands_toks => $command $['\r'])
                 $(ref toks { toks.unindent(); })

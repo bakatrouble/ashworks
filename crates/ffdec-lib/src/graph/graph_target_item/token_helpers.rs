@@ -41,6 +41,7 @@ fn commands_tokens_in<L: LangTokens>(
         }
         let tokens = semicoloned_tokens(ti.as_ref(), local_data).into_lang::<L>();
         let comment = ti.base().comment.clone();
+        // Dynamic break from the line-state machine (no parent template rows).
         let line: genco::Tokens<L> = if lines.is_empty() {
             tokens
         } else if prev_comment.is_empty() {
@@ -61,10 +62,10 @@ fn commands_tokens_in<L: LangTokens>(
     if as_block {
         quote! {
             {
-                $(ref toks { toks.indent(); }) $['\r']
+                $(ref toks { toks.indent(); })
                 $(for line in &lines => $line)
                 $tail_toks
-                $(ref toks { toks.unindent(); }) $['\r']
+                $(ref toks { toks.unindent(); })
             }
         }
     } else {

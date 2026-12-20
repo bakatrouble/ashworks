@@ -292,13 +292,14 @@ pub fn method_trait_to_string(
         );
         let whole: genco_lang_as3::Tokens = quote! {
             {
-                $(ref toks { toks.indent(); }) $['\r']
+                $(ref toks { toks.indent(); })
                 $body_toks
-                $(ref toks { toks.unindent(); }) $['\r']
+                $(ref toks { toks.unindent(); })
             }
         };
         quote_in!(*out => $whole);
     }
+    // Line terminator in the sequential writer (no parent template rows).
     quote_in!(*out => $['\r']);
 }
 
@@ -351,10 +352,11 @@ pub fn function_trait_to_string(
     );
     let whole: genco_lang_as3::Tokens = quote! {
         {
-            $(ref toks { toks.indent(); }) $['\r']
+            $(ref toks { toks.indent(); })
             $body_toks
-            $(ref toks { toks.unindent(); }) $['\r']
+            $(ref toks { toks.unindent(); })
         }
     };
+    // Line terminator in the sequential writer (no parent template rows).
     quote_in!(*out => $whole $['\r']);
 }

@@ -197,7 +197,7 @@ impl GraphTargetItem for ForInAvm2Item {
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let label_toks: Option<genco_lang_as3::Tokens> = if self.label_used.get() {
-            Some(quote!($(self.loop_base.loop_id().to_string()): $['\r']))
+            Some(quote!($(self.loop_base.loop_id().to_string()):))
         } else {
             None
         };
@@ -209,7 +209,10 @@ impl GraphTargetItem for ForInAvm2Item {
         )
         .into_as3();
         let for_toks = quote!(for($(self.expression.tokens(local_data).into_as3())) $body_toks);
-        ItemTokens::As3(quote!($label_toks$for_toks))
+        ItemTokens::As3(quote! {
+            $label_toks
+            $for_toks
+        })
     }
 
     fn needs_semicolon(&self) -> bool {

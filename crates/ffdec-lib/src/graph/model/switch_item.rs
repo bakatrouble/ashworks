@@ -195,7 +195,7 @@ impl SwitchItem {
         local_data: &LocalData,
     ) -> genco::Tokens<L> {
         let label_toks: Option<genco::Tokens<L>> = if self.label_used.get() {
-            Some(quote!(loop$(self.loop_base.loop_id().to_string()):$['\r']))
+            Some(quote!(loop$(self.loop_base.loop_id().to_string()):))
         } else {
             None
         };
@@ -228,6 +228,7 @@ impl SwitchItem {
                     .into_lang::<L>()
                 })
                 .collect();
+            // Per-iteration break: loop iterations share one template row.
             cases.push(quote! {
                 $(for label in labels => $label $['\r'])
                     $(for cmd in body_cmds => $cmd $['\r'])

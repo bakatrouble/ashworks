@@ -224,7 +224,6 @@ pub(super) fn wrapped_actions_to_script(
             $body
             $(ref toks { toks.unindent(); })
         }
-        $['\r']
     };
     Some(as2_tokens_to_string(&out))
 }

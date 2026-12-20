@@ -129,6 +129,7 @@ pub fn write_meta_data(
         };
         let paren_toks: Option<genco_lang_as3::Tokens> =
             args_toks.map(|args_toks_inner| quote!(($args_toks_inner)));
+        // Line terminator in the sequential writer (no parent template rows).
         quote_in!(*out => [$printed_name$paren_toks] $['\r']);
     }
 }
@@ -394,5 +395,6 @@ pub fn slot_const_to_string(
     } else {
         None
     };
+    // Line terminator in the sequential writer (no parent template rows).
     quote_in!(*out => $keyword $plain_name$type_toks$value_toks; $['\r']);
 }

@@ -318,9 +318,9 @@ impl GraphTargetItem for NewFunctionAvm2Item {
         }
         ItemTokens::As3(quote! {
             function$name_toks($params_toks):$return_toks {
-                $(ref toks { toks.indent(); }) $['\r']
+                $(ref toks { toks.indent(); })
                 $body_toks
-                $(ref toks { toks.unindent(); }) $['\r']
+                $(ref toks { toks.unindent(); })
             }
         })
     }

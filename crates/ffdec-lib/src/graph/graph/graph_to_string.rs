@@ -27,6 +27,7 @@ impl Graph {
         )
     }
 
+    // Dynamic break from the line-state machine (no parent template rows).
     fn graph_to_tokens_in<L: LangTokens>(
         tree: &[Box<dyn GraphTargetItem>],
         local_data: &LocalData,

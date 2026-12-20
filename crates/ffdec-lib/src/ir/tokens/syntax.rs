@@ -200,6 +200,7 @@ pub trait Syntax: Lang<Config: Default, Item: Clone> + Sized {
     /// Statements separated by line pushes.
     #[must_use]
     fn sequence(items: &[Toks<Self>]) -> Toks<Self> {
+        // Per-iteration break: loop iterations share one template row.
         quote!($(for item in items join ($['\r']) => $item))
     }
 

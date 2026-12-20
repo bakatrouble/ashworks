@@ -109,7 +109,7 @@ impl GraphTargetItem for NewObjectAvm2Item {
         } else {
             ItemTokens::As3(quote! {
                 {
-                    $(for pair in pairs_toks join (, $['\r']) => $pair)
+                    $(for pair in pairs_toks join (, ) => $pair)
                 }
             })
         }

@@ -209,11 +209,11 @@ impl ClassActionItem {
                 let is_static = self.traits_static.get(index).copied().unwrap_or(false);
                 let member_toks_inner: genco_lang_as2::Tokens = if let Some(function_value) = value
                 {
-                    quote!($(function_value.tokens(local_data).into_as2()) $['\r'])
+                    quote!($(function_value.tokens(local_data).into_as2()))
                 } else {
                     let printed =
                         print_identifier(&to_string_no_quotes_text(key.as_ref(), local_data));
-                    quote!(var $printed; $['\r'])
+                    quote!(var $printed;)
                 };
                 let member_toks_inner: genco_lang_as2::Tokens = if is_static {
                     quote!(static $member_toks_inner)
@@ -224,13 +224,15 @@ impl ClassActionItem {
             }
         }
         for name in &self.uninitialized_vars {
-            member_toks.push(quote!(var $name; $['\r']));
+            member_toks.push(quote!(var $name;));
         }
         ItemTokens::As2(quote! {
             class $name_toks$extends_toks$implements_toks {
-                $(ref toks { toks.indent(); }) $['\r']
-                $(for member in &member_toks => $member)
-                $(ref toks { toks.unindent(); }) $['\r']
+                $(ref toks { toks.indent(); })
+                // Per-member breaks are the join separator:
+                // loop iterations share one template row.
+                $(for member in &member_toks join ($['\r']) => $member)
+                $(ref toks { toks.unindent(); })
             }
         })
     }

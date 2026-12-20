@@ -155,7 +155,7 @@ impl GraphTargetItem for ForInActionItem {
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let label_toks: Option<genco_lang_as2::Tokens> = if self.label_used.get() {
             let loop_id = self.loop_base.loop_ref.borrow().id;
-            Some(quote!($(i32::try_from(loop_id).unwrap_or(i32::MAX).to_string()): $['\r']))
+            Some(quote!($(i32::try_from(loop_id).unwrap_or(i32::MAX).to_string()):))
         } else {
             None
         };
@@ -194,8 +194,16 @@ impl GraphTargetItem for ForInActionItem {
                     .into_as2()
             })
             .collect();
-        let for_toks: genco_lang_as2::Tokens = quote!(for($var_toks in $enum_toks) { $(ref toks { toks.indent(); }) $['\r'] $(for command in &commands_toks => $command $['\r']) $(ref toks { toks.unindent(); }) $['\r'] });
-        ItemTokens::As2(quote!($label_toks$for_toks))
+        // Per-command breaks stay explicit: loop iterations
+        // share one template row.
+        ItemTokens::As2(quote! {
+            $label_toks
+            for($var_toks in $enum_toks) {
+                $(ref toks { toks.indent(); })
+                $(for command in &commands_toks => $command $['\r'])
+                $(ref toks { toks.unindent(); })
+            }
+        })
     }
 
     fn needs_semicolon(&self) -> bool {

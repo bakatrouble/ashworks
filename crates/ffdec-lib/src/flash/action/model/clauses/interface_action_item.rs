@@ -101,8 +101,8 @@ impl GraphTargetItem for InterfaceActionItem {
         };
         ItemTokens::As2(quote! {
             interface $name_toks$extends_toks {
-                $(ref toks { toks.indent(); }) $['\r']
-                $(ref toks { toks.unindent(); }) $['\r']
+                $(ref toks { toks.indent(); })
+                $(ref toks { toks.unindent(); })
             }
         })
     }

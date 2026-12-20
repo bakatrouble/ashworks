@@ -74,6 +74,7 @@ pub fn write_class_header(
     embed_lines: &[String],
 ) {
     for line in embed_lines {
+        // Line terminator in the sequential writer (no parent template rows).
         quote_in!(*out => $line $['\r']);
     }
     let name_index = i32::try_from(instance.name).unwrap_or(0);
@@ -201,6 +202,7 @@ pub fn traits_to_string(
             continue;
         }
         if !*first {
+            // Line terminator in the sequential writer (no parent template rows).
             quote_in!(*out => $['\r']);
         }
         *first = false;

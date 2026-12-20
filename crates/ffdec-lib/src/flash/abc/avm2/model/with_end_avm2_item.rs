@@ -85,9 +85,10 @@ impl GraphTargetItem for WithEndAvm2Item {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        ItemTokens::As3(
-            quote!($(ref toks { toks.unindent(); }) $['\r'] $(genco::tokens::static_literal("}"))),
-        )
+        ItemTokens::As3(quote! {
+            $(ref toks { toks.unindent(); })
+            $(genco::tokens::static_literal("}"))
+        })
     }
 
     fn has_return_value(&self) -> bool {

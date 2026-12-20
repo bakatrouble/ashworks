@@ -43,25 +43,31 @@ pub fn write_imports(
         fully_qualified_names,
         &mut generated,
     );
+    let mut lines: Vec<String> = Vec::new();
     for imp in &block.import_names {
-        quote_in!(*out => import $imp; $['\r']);
+        lines.push(format!("import {imp};"));
     }
     if !block.use_names.is_empty() {
         if block.has_import {
-            quote_in!(*out => $['\r']);
+            lines.push(String::new());
         }
         for name in &block.use_names {
-            quote_in!(*out => use namespace $name; $['\r']);
+            lines.push(format!("use namespace {name};"));
         }
     }
     if let Some(pragma) = &block.pragma {
         if block.use_names.is_empty() && block.has_import {
-            quote_in!(*out => $['\r']);
+            lines.push(String::new());
         }
-        quote_in!(*out => use $pragma; $['\r']);
+        lines.push(format!("use {pragma};"));
     }
     if block.has_import || block.has_use {
-        quote_in!(*out => $['\r']);
+        lines.push(String::new());
+    }
+    if !lines.is_empty() {
+        // Join breaks are dynamic (one fragment block for
+        // the whole imports section).
+        quote_in!(*out => $(for line in &lines join ($['\r']) => $line) $['\r']);
     }
     block.has_import || block.has_use
 }

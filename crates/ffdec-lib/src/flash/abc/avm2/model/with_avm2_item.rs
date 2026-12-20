@@ -129,9 +129,11 @@ impl GraphTargetItem for WithAvm2Item {
         // Java: formatting.spaceBeforeParenthesesWithParentheses
         // gates a space before "(" — shipped default
         // false (CodeFormatting), no plain-core hook.
-        ItemTokens::As3(
-            quote!(with($(self.scope.tokens(local_data).into_as3())) { $(ref toks { toks.indent(); }) $['\r'] }),
-        )
+        ItemTokens::As3(quote! {
+            with($(self.scope.tokens(local_data).into_as3())) {
+                $(ref toks { toks.indent(); })
+            }
+        })
     }
 
     fn needs_new_line(&self) -> bool {

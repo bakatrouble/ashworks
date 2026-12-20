@@ -46,6 +46,7 @@ impl Printer<'_, As3> {
         if lines.is_empty() {
             return decl;
         }
+        // Per-iteration break: loop iterations share one template row.
         quote! {
             $(for line in lines => $(&**line) $['\r'])
             $decl
@@ -145,10 +146,12 @@ impl Printer<'_, As3> {
             .collect();
         let mut body_tokens = Tokens::new();
         for use_name in use_names {
+            // Line terminator in the sequential writer (no parent template rows).
             quote_in!(body_tokens => $(UseNamespaceItem::new(use_name)) $['\r']);
         }
         if let Some(pragma) = pragma {
             let items: Tokens = quote!($pragma);
+            // Line terminator in the sequential writer (no parent template rows).
             quote_in!(body_tokens => $(UsePragmaItem::new(&items)) $['\r']);
         }
         quote_in!(body_tokens => $(self.commands(body)));

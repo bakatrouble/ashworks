@@ -108,11 +108,14 @@ impl GotoItem {
     ) -> genco::Tokens<L> {
         if let Some(commands) = &self.target_commands {
             let label_toks: Option<genco::Tokens<L>> =
-                self.label_name.as_ref().map(|label| quote!($label:$['\r']));
+                self.label_name.as_ref().map(|label| quote!($label:));
             let cmds =
                 crate::graph::graph_target_item::commands_tokens(local_data, commands, false)
                     .into_lang::<L>();
-            quote!($label_toks $cmds)
+            quote! {
+                $label_toks
+                $cmds
+            }
         } else {
             quote!($(genco::tokens::static_literal("§§goto("))$(self.label_name.as_deref().unwrap_or(""))$(genco::tokens::static_literal(")")))
         }

@@ -248,7 +248,7 @@ impl GraphTargetItem for TryAvm2Item {
                 let body_toks =
                     crate::graph::graph_target_item::block_tokens(local_data, commands, None)
                         .into_as3();
-                quote!($['\r'] catch($local_name:$(exception_type_name(exception, local_data))) $body_toks)
+                quote!(catch($local_name:$(exception_type_name(exception, local_data))) $body_toks)
             })
             .collect();
         let finally_empty: &[Box<dyn GraphTargetItem>] = &[];
@@ -259,11 +259,15 @@ impl GraphTargetItem for TryAvm2Item {
             let body_toks =
                 crate::graph::graph_target_item::block_tokens(local_data, finally_commands, None)
                     .into_as3();
-            Some(quote!($['\r'] finally $body_toks))
+            Some(quote!(finally $body_toks))
         } else {
             None
         };
-        ItemTokens::As3(quote!(try $try_toks $(for catch in catch_toks => $catch) $finally_toks))
+        ItemTokens::As3(quote! {
+            try $try_toks
+            $(for catch in &catch_toks => $catch)
+            $finally_toks
+        })
     }
 
     fn needs_semicolon(&self) -> bool {
