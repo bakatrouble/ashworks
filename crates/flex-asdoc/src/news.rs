@@ -3,7 +3,7 @@
 //! value references, member-access checks and function literals,
 //! in field-initializer, parameter-default and body contexts.
 //! Messages and stage placement probed against the reference
-//! binary (see `docs/workflow/asdoc.md` §7).
+//! binary.
 //!
 //! - Field initializers report each failure twice; bodies once.
 //! - Parameter defaults additionally report

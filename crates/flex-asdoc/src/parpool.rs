@@ -1,5 +1,5 @@
 //! Bounded rayon fan-out shared by the two parallel phases
-//! (FLEX-235): level-synchronous BFS parsing in `select` and
+//!: level-synchronous BFS parsing in `select` and
 //! pure SWC loads in `swcinput`.
 //!
 //! Callers map an input slice to an indexed `Vec` and merge the
@@ -15,7 +15,7 @@
 //! `RAYON_NUM_THREADS`). The CLI exposes no `--threads` option,
 //! so this is the only override. Every batch executes on the
 //! pool at every thread count, tiny batches included
-//! (FLEX-253: always pool, never inline; pool-build failure
+//! (always pool, never inline; pool-build failure
 //! panics immediately).
 
 use std::sync::OnceLock;
@@ -53,7 +53,7 @@ impl ParPool {
     /// Map `items` through `f` on the pool, preserving input
     /// order exactly. Always pool-executes at every thread
     /// count (`1` = pool of one worker, tiny/empty batches
-    /// included; FLEX-253: no serial fallback path).
+    /// included; no serial fallback path).
     pub fn map<T, R, F>(&self, items: &[T], f: F) -> Vec<R>
     where
         T: Sync,

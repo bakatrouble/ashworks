@@ -25,7 +25,7 @@
 //! - Attribute values are escaped (the reference appends raw).
 //!   Tag scaffolding renders through genco-xml items
 //!   (`xml_genco`, single-quoted attributes; enumerated
-//!   spacing/escaping deltas in `docs/workflow/asdoc-gencode.md`),
+//!   spacing/escaping deltas),
 //!   bodies stay raw.
 
 use std::collections::HashSet;

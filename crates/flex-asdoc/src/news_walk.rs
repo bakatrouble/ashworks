@@ -9,7 +9,7 @@ use crate::news::{ExprScope, cast_call_warning, classify_new_callee};
 use crate::rootref::root_ref;
 use crate::surface::{NewCtx, Surface};
 
-/// Expression walker state (FLEX-306 port onto
+/// Expression walker state (port onto
 /// `asc_frontend::visit::Visit`; the free functions above
 /// and below keep the caller-facing shape). Child dispatch
 /// goes through `visit_expr`; arms whose shape the generic

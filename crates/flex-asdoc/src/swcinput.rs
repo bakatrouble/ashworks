@@ -17,7 +17,7 @@
 //!
 //! Loading is split into a pure per-SWC harvest (zip + catalog +
 //! `library.swf` member tables, no shared state) and a serial
-//! merge in entry order (FLEX-235): targets resolve serially in
+//! merge in entry order: targets resolve serially in
 //! entry order, pure loads run concurrently indexed by target,
 //! and the merge replays them in that same order —
 //! `merge_member_tables` keeps the first entry per class/member,

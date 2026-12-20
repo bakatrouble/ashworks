@@ -120,7 +120,7 @@ pub(crate) fn walk_literal(
 }
 
 impl BodyWalker<'_> {
-    /// `try`/`catch`/`finally` body walking (FLEX-306: the
+    /// `try`/`catch`/`finally` body walking (the
     /// former free `walk_try_stmt`); each catch body walks
     /// with the catch parameter layered onto the scope,
     /// swapped in for exactly that subtree.

@@ -3,7 +3,7 @@
 //! MXML `<fx:Script>` programs (`analyze_script_surface`), split
 //! out of `surface` (which owns the shared ref/stage types).
 //!
-//! Ported onto `asc_frontend::visit::Visit` in FLEX-306: the
+//! Ported onto `asc_frontend::visit::Visit` in the
 //! hand `visit_stmt` recursion is the `SurfaceWalker` visitor
 //! below (class/interface member hooks in `classwalk`), with
 //! dispatch shaped by walker state — script mode (MXML

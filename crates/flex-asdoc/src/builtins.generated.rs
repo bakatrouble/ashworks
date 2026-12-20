@@ -4,7 +4,7 @@
 //! playerGlobal 27.0 `library.swf` ABC traits of
 //! `frameworks/libs/player/27.0/playerglobal.swc` (Flex SDK
 //! 4.16.1 binary distribution) with the throwaway generator
-//! sketched in `docs/workflow/asdoc.md` (flex-swc split
+//! sketched in  (flex-swc split
 //! instance/static harvest, public-namespace traits only:
 //! namespace kinds 0x08 (public) and 0x16 (package)).
 //! Trait kind codes: 0 method, 1 getter, 2 setter, 3 field.

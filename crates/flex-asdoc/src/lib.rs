@@ -1,10 +1,7 @@
 //! `flex-asdoc`: the `bin/asdoc` documentation generator
-//! library (extracted from `flex-sdk-cli`'s `asdoc` module
-//! in FLEX-305, cli C4' of
-//! `docs/workflow/arch-review-cli.md` sections 3.7/4).
+//! library (extracted from `flex-sdk-cli`'s `asdoc` module).
 //!
-//! Behavior map and Java citations live in
-//! `docs/workflow/asdoc.md`. The library owns the typed
+//! The library owns the typed
 //! configuration ([`args::AsdocArgs`]), config layering
 //! ([`config`]), validation ([`validate`]), SWC library
 //! loading (`swcinput`), source selection/dependency
@@ -24,8 +21,7 @@
 //! help/version text, and rendering each `Outcome` to the
 //! reference stderr shapes and exit codes.
 //!
-//! Documented gaps (see `docs/workflow/asdoc.md` "Remaining
-//! gaps"): no XSLT/template/CSS/JS rendering (plain
+//! Documented gaps: no XSLT/template/CSS/JS rendering (plain
 //! derived HTML instead), no metadata-specialized XML
 //! attributes, source-comment whitespace is normalized,
 //! `Vector.<T>` keeps source form, SWC catalog has no doc

@@ -2,7 +2,7 @@
 //! loops, `for-in`/`for each`, switch, try/catch, with, and
 //! labels (split out of `precollect` for file size).
 //!
-//! FLEX-306: the former free `walk_control` recursion is now
+//! the former free `walk_control` recursion is now
 //! inherent methods on `body::BodyWalker` (the `Visit`
 //! walker in `body`), dispatched from its `visit_stmt` arm.
 //! Visitation order is the hand walker's, per kind — note

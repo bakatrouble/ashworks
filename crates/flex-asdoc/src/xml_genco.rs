@@ -1,6 +1,5 @@
-//! Genco-xml rendering for migrated `toplevel.xml` surfaces
-//! (FLEX-32 follow-up 3): record open tags and CDATA tag
-//! wrappers. Bodies stay raw text (the CDATA breakout split
+//! Genco-xml rendering for migrated `toplevel.xml` surfaces:
+//! record open tags and CDATA tag wrappers. Bodies stay raw text (the CDATA breakout split
 //! and tag stream assembly are unchanged); only the tag
 //! scaffolding is item-rendered, with the pre-migration
 //! manual string as fallback when rendering returns `Err`.
@@ -13,7 +12,7 @@
 //!   escape) and tab/newline/CR become `&#x9;`/`&#xA;`/
 //!   `&#xD;` instead of raw control characters.
 //!
-//! See `docs/workflow/asdoc-gencode.md` for the inventory and
+//! See for the inventory and
 //! byte-sensitivity verdict (no fabricated/golden coverage of
 //! ASDoc output; expectations are in-repo snapshot tests).
 

@@ -2,7 +2,7 @@
 //! hoisted `var` bindings and nested function declarations
 //! (catch parameters are scoped to their catch block instead).
 //!
-//! Ported onto `asc_frontend::visit::Visit` in FLEX-306: the
+//! Ported onto `asc_frontend::visit::Visit` in the
 //! collector overrides only the nodes that contribute or
 //! stop names (var definitions collect, function
 //! definitions record their name without descending, class

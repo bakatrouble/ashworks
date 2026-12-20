@@ -23,7 +23,7 @@
 //! `kWarning_BadDateCast`, `LintEvaluator.java:317-326`) are
 //! pushed from the expression walk (`news::cast_call_warning`).
 //! Other enabled ASC lint categories (bad null/bool assignments,
-//! …) are not emitted here; see `docs/workflow/asdoc.md` §7.
+//! …) are not emitted here; see
 //!
 //! Semantics (probed): lint runs per unit only when that
 //! unit's own constant evaluation produced no errors, after

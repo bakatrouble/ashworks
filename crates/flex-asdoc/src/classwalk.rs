@@ -3,7 +3,7 @@
 //! blocks, and duplicate-definition frame tracking (see
 //! `conflict`), split out of `walk` for file size.
 //!
-//! FLEX-306: these are now inherent methods on
+//! these are now inherent methods on
 //! `walk::SurfaceWalker`, entered from its `Visit`
 //! overrides (`visit_class_def`, `visit_interface_def`,
 //! `visit_interface_member`, and the class-context arm of

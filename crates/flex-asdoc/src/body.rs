@@ -8,7 +8,7 @@
 //! references report after field references and are suppressed by
 //! header, named-signature and literal-signature errors.
 //!
-//! Ported onto `asc_frontend::visit::Visit` in FLEX-306: the
+//! Ported onto `asc_frontend::visit::Visit` in the
 //! hand recursion (`walk_stmt`/`walk_stmts`/`walk_var` in this
 //! file, `walk_control` in `controlwalk`, `walk_try_stmt` in
 //! `nested`) is now the `BodyWalker` visitor below plus

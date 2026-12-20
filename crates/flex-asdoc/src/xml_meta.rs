@@ -6,7 +6,7 @@
 //! (`TopLevelGenerator.emitMetadata`, `TopLevelGenerator.java:149-294`).
 //! Emits the generic argument sweep (`key='value'`); the reference's
 //! specialized metadata attributes and comment-capable blocks are a
-//! documented gap (see `docs/workflow/asdoc.md`).
+//! documented gap.
 
 use crate::model::DocComment;
 use crate::xml_genco::{append_tag, esc_attr};

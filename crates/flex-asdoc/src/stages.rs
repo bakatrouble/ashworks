@@ -7,7 +7,7 @@
 //! order. The first failing barrier stage aborts with no lint
 //! warnings; field/body errors still emit lint warnings for
 //! error-free units. See `select` module docs and
-//! `docs/workflow/asdoc.md` §7 for the probed rules.
+//!  for the probed rules.
 
 use std::collections::HashSet;
 use std::path::PathBuf;

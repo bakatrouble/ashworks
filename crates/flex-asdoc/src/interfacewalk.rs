@@ -3,7 +3,7 @@
 //! layout cap): interface method declarations and the
 //! `Init` statement lists, entered from
 //! `walk::SurfaceWalker`'s `visit_interface_member`.
-//! FLEX-306: inherent methods on the walker; the frame and
+//! inherent methods on the walker; the frame and
 //! owner come from the `class_stack` context the entry
 //! pushed (see `walk`).
 
