@@ -61,9 +61,7 @@ impl Driver<'_> {
             let mut tpos = 0;
             while tpos < targets.len() {
                 if self.failed() {
-                    return Err(CompileError::TooManyErrors {
-                        count: unit_setup::error_count(&self.errors),
-                    });
+                    return Err(unit_setup::too_many_errors(&self.errors));
                 }
                 let idx = target_idx[tpos];
                 let Some(next) = units[idx].workflow.next_pending() else {
@@ -163,7 +161,7 @@ impl Driver<'_> {
         }
         Self::mark_done(units);
         if self.errors.len() > errors_start {
-            return Err(self.errors[errors_start].clone());
+            return Err(unit_setup::settle_failure(&self.errors[errors_start..]));
         }
         Ok(())
     }

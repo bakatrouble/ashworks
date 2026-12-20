@@ -230,7 +230,10 @@ fn batch1_generate_error_first_in_source_order() {
         "first generate error must surface: {}",
         outcome.result
     );
-    assert!(!outcome.result.contains("Bad2.as"), "{}", outcome.result);
+    // Every recorded failure surfaces, first in source order.
+    let bad = outcome.result.find("Bad.as").expect("Bad.as in outcome");
+    let bad2 = outcome.result.find("Bad2.as").expect("Bad2.as in outcome");
+    assert!(bad < bad2, "failures in source order: {}", outcome.result);
 }
 
 /// Embed-bearing units (: record deltas replayed in

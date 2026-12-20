@@ -122,11 +122,10 @@ fn batch2_syntax_error_first_is_bad1() {
     let counts = Arc::new(Counters::default());
     let outcome = compile_b2(4, false, &specs, &counts);
     assert!(outcome.result.starts_with("Err("), "{}", outcome.result);
-    assert!(
-        outcome.result.contains("Bad1.as") && !outcome.result.contains("Bad2.as"),
-        "first broken unit in source order surfaces: {}",
-        outcome.result
-    );
+    // Every recorded failure surfaces, first in source order.
+    let bad1 = outcome.result.find("Bad1.as").expect("Bad1.as in outcome");
+    let bad2 = outcome.result.find("Bad2.as").expect("Bad2.as in outcome");
+    assert!(bad1 < bad2, "failures in source order: {}", outcome.result);
 }
 
 #[test]
@@ -154,9 +153,8 @@ fn batch2_analyze_error_first_is_bad() {
     let counts = Arc::new(Counters::default());
     let outcome = compile_b2(4, true, &specs, &counts);
     assert!(outcome.result.starts_with("Err("), "{}", outcome.result);
-    assert!(
-        outcome.result.contains("Bad.as") && !outcome.result.contains("Bad2.as"),
-        "first broken unit in source order surfaces: {}",
-        outcome.result
-    );
+    // Every recorded failure surfaces, first in source order.
+    let bad = outcome.result.find("Bad.as").expect("Bad.as in outcome");
+    let bad2 = outcome.result.find("Bad2.as").expect("Bad2.as in outcome");
+    assert!(bad < bad2, "failures in source order: {}", outcome.result);
 }

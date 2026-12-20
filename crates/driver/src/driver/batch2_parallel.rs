@@ -293,9 +293,7 @@ impl Driver<'_> {
     ) -> Result<(), CompileError> {
         for (pos, &(si, idx)) in run.iter().enumerate() {
             if self.failed() {
-                return Err(CompileError::TooManyErrors {
-                    count: unit_setup::error_count(&self.errors),
-                });
+                return Err(unit_setup::too_many_errors(&self.errors));
             }
             // Pre-applied positions already ran `run_stage` on
             // the pool (bit/mark/wrapped-record inside); only

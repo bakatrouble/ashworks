@@ -9,10 +9,35 @@ pub(super) fn error_count(errors: &[CompileError]) -> usize {
         .iter()
         .map(|error| match error {
             CompileError::ReportedDiagnostics { errors, .. } => *errors,
-            CompileError::TooManyErrors { count } => *count,
+            CompileError::TooManyErrors { count, .. }
+            | CompileError::MultipleFailures { count, .. } => *count,
             _ => 1,
         })
         .sum()
+}
+
+/// Cap-exceeded bail carrying every recorded failure, so callers
+/// surface each error individually (the reference logs every
+/// diagnostic as it is emitted before the cap stops the compile).
+pub(super) fn too_many_errors(errors: &[CompileError]) -> CompileError {
+    CompileError::TooManyErrors {
+        count: error_count(errors),
+        errors: errors.to_vec(),
+    }
+}
+
+/// Batch-settle failure: the single recorded failure verbatim, or
+/// every failure recorded since the batch started when there are
+/// several (never just the first).
+pub(super) fn settle_failure(errors_since: &[CompileError]) -> CompileError {
+    if errors_since.len() == 1 {
+        errors_since[0].clone()
+    } else {
+        CompileError::MultipleFailures {
+            count: error_count(errors_since),
+            errors: errors_since.to_vec(),
+        }
+    }
 }
 
 use std::collections::HashSet;

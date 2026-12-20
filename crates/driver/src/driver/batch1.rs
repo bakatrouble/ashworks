@@ -166,12 +166,10 @@ impl Driver<'_> {
             });
         }
         if self.errors.len() > errors_start {
-            return Err(self.errors[errors_start].clone());
+            return Err(unit_setup::settle_failure(&self.errors[errors_start..]));
         }
         if self.failed() {
-            return Err(CompileError::TooManyErrors {
-                count: unit_setup::error_count(&self.errors),
-            });
+            return Err(unit_setup::too_many_errors(&self.errors));
         }
         Ok(())
     }

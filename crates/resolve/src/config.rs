@@ -106,8 +106,21 @@ pub enum CompileError {
         message: String,
         kind: SubCompilerFailureKind,
     },
+    /// Error cap exceeded (`CompilerAPI.tooManyErrors`,
+    /// `CompilerAPI.java:4851-4853`): `count` is the cumulative
+    /// diagnostic count and `errors` every recorded failure in
+    /// record order, so callers can surface each one individually
+    /// instead of collapsing them into the count.
     TooManyErrors {
         count: usize,
+        errors: Vec<CompileError>,
+    },
+    /// Several recorded failures below the cap (batch settle):
+    /// `count` is the cumulative diagnostic count and `errors`
+    /// every recorded failure in record order.
+    MultipleFailures {
+        count: usize,
+        errors: Vec<CompileError>,
     },
     ForcedStop,
     PreLinkFailed(String),
@@ -139,7 +152,20 @@ impl std::fmt::Display for CompileError {
             } => {
                 write!(f, "{stage:?} failed for {source}: {message}")
             }
-            CompileError::TooManyErrors { count } => write!(f, "too many errors ({count})"),
+            CompileError::TooManyErrors { count, .. } => {
+                write!(f, "too many errors ({count})")
+            }
+            // A multi-failure settle displays every recorded failure
+            // (never a collapsed count).
+            CompileError::MultipleFailures { errors, .. } => {
+                for (index, entry) in errors.iter().enumerate() {
+                    if index > 0 {
+                        write!(f, "; ")?;
+                    }
+                    write!(f, "{entry}")?;
+                }
+                Ok(())
+            }
             CompileError::ForcedStop => write!(f, "compilation forced to stop"),
             CompileError::PreLinkFailed(m) => write!(f, "pre-link failed: {m}"),
             CompileError::ReportedDiagnostics { body, .. } => write!(f, "{body}"),
@@ -148,3 +174,17 @@ impl std::fmt::Display for CompileError {
 }
 
 impl std::error::Error for CompileError {}
+
+impl CompileError {
+    /// The recorded failures carried by an aggregate bail/settle
+    /// (`count` plus the failures in record order), or `None` for
+    /// a single-failure shape.
+    #[must_use]
+    pub fn recorded_failures(&self) -> Option<(usize, &[CompileError])> {
+        match self {
+            CompileError::TooManyErrors { count, errors }
+            | CompileError::MultipleFailures { count, errors } => Some((*count, errors)),
+            _ => None,
+        }
+    }
+}

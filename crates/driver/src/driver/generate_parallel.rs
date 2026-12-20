@@ -105,9 +105,7 @@ impl Driver<'_> {
         // only: all seam work already executed on pools above.
         for (pos, &(si, idx)) in pending.iter().enumerate() {
             if !phase_granular && self.failed() {
-                return Err(CompileError::TooManyErrors {
-                    count: unit_setup::error_count(&self.errors),
-                });
+                return Err(unit_setup::too_many_errors(&self.errors));
             }
             if state.hits[pos] {
                 units[idx].workflow.set(Stage::Generate);

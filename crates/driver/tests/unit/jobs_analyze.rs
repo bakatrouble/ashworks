@@ -188,11 +188,10 @@ fn batch1_analyze_error_first_in_source_order() {
         "first analyze error must surface: {}",
         outcome.result
     );
-    assert!(
-        !outcome.result.contains("Bad2.as"),
-        "later broken unit must not surface: {}",
-        outcome.result
-    );
+    // Every recorded failure surfaces, first in source order.
+    let bad = outcome.result.find("Bad.as").expect("Bad.as in outcome");
+    let bad2 = outcome.result.find("Bad2.as").expect("Bad2.as in outcome");
+    assert!(bad < bad2, "failures in source order: {}", outcome.result);
 }
 
 /// `batch2` stays serial by design: jobs must not change its

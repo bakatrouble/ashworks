@@ -123,9 +123,7 @@ impl Driver<'_> {
         pool.install(|| -> Result<(), CompileError> {
             for (pos, &(si, idx)) in block.iter().enumerate() {
                 if self.failed() {
-                    return Err(CompileError::TooManyErrors {
-                        count: unit_setup::error_count(&self.errors),
-                    });
+                    return Err(unit_setup::too_many_errors(&self.errors));
                 }
                 let failed = match results[pos].take() {
                     Some(Ok(payload)) => match self.compiler_for(&sources[si]) {

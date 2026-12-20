@@ -59,6 +59,7 @@ mod driver_api;
 mod driver_bundles;
 mod driver_iface;
 mod embed_source_twips;
+mod error_cap;
 mod error_kind;
 mod file_private_ranks;
 mod flex_init_debug;
