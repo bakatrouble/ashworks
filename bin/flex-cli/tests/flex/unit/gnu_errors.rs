@@ -1,4 +1,4 @@
-//! FLEX-160 equivalence matrix (error rows): every surface
+//!  equivalence matrix (error rows): every surface
 //! rejection probed against the pre-migration hand-written
 //! `CommonArgs` stays an exit-2 clap error on stderr after the
 //! migration (see `gnu_equivalence.rs` for the accept rows).
@@ -26,7 +26,7 @@ const ERROR_CASES: &[(&[&str], &str)] = &[
         &["build", "--load-config+=cfg.xml", "X.as"],
         "unexpected argument '--load-config+'",
     ),
-    // FLEX-2 paths extras: the dotted mxmlc spellings stay
+    //  paths extras: the dotted mxmlc spellings stay
     // unexposed (exit 2), as do Java single-dash and `+=` forms.
     (
         &["build", "--compiler.locale=en_US", "X.as"],
@@ -56,7 +56,7 @@ const ERROR_CASES: &[(&[&str], &str)] = &[
         &["build", "-locale=en_US", "X.as"],
         "unexpected argument '-l'",
     ),
-    // FLEX-2 SWC/RSL lists: the dotted compat spelling is the
+    //  SWC/RSL lists: the dotted compat spelling is the
     // translation target only (never an accepted flex flag);
     // single-dash and `+=` forms stay rejected.
     (
@@ -71,7 +71,7 @@ const ERROR_CASES: &[(&[&str], &str)] = &[
         &["build", "-externs=Foo", "X.as"],
         "unexpected argument '-e'",
     ),
-    // FLEX-2 defaults: single-dash and `+=` spellings stay
+    //  defaults: single-dash and `+=` spellings stay
     // rejected; duplicates of the single-set scalars reject.
     (
         &["build", "-swf-version=27", "X.as"],
@@ -89,7 +89,7 @@ const ERROR_CASES: &[(&[&str], &str)] = &[
         &["build", "--use-network=maybe", "X.as"],
         "invalid value 'maybe' for '--use-network[=<bool>]'",
     ),
-    // FLEX-2 SWC/RSL remainder: frames.frame stays unexposed
+    //  SWC/RSL remainder: frames.frame stays unexposed
     // (dotted-only), single-dash and `+=` spellings reject,
     // duplicates of the single-set toggles/scalar reject.
     (
@@ -122,7 +122,7 @@ const ERROR_CASES: &[(&[&str], &str)] = &[
         &["build", "--benchmark=", "X.as"],
         "a value is required for '--benchmark[=<bool>]' but none was supplied",
     ),
-    // FLEX-2 compiler flags: dotted spellings stay unexposed,
+    //  compiler flags: dotted spellings stay unexposed,
     // single-dash forms reject, duplicates/bad bools/missing
     // values reject at the flex layer.
     (

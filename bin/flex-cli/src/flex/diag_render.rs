@@ -1,4 +1,4 @@
-//! Modern diagnostics for the `flex` front end (FLEX-325):
+//! Modern diagnostics for the `flex` front end:
 //! resolution of `--diagnostics-format` into a rendering
 //! mode, conversion of pipeline records
 //! (`flex_compiler::Diagnostic`) into `flex-cli-kit`
@@ -14,7 +14,7 @@
 //! lines (help suffixes, excerpt blocks) are replaced by
 //! the snippet rendering in modern modes — the same
 //! trade structured-diagnostics mode makes
-//! (`docs/workflow/structured-diagnostics.md` gaps);
+//! (gaps);
 //! when no record parses at all the captured text is
 //! emitted verbatim instead of being dropped.
 

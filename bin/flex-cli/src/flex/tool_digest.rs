@@ -1,5 +1,5 @@
 //! `flex digest`: the modern front end for the legacy `digest`
-//! tool (FLEX-308).
+//! tool.
 //!
 //! The legacy variable table is `flex_digest::config::VARS`
 //! (`digest.rsl-file` is the default argument, `digest.swc-path`
@@ -62,7 +62,7 @@ pub struct DigestArgs {
     pub json: bool,
 
     /// Diagnostics render format (modern `flex` surface,
-    /// FLEX-325; consumed by this front end, never forwarded
+    /// ; consumed by this front end, never forwarded
     /// to the library argv).
     #[arg(long = "diagnostics-format", value_name = "format", value_parser = ["pretty", "short", "json", "text"])]
     pub diagnostics_format: Option<String>,

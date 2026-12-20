@@ -1,4 +1,4 @@
-//! `flex`-only setting definitions (FLEX-160): the remainder of
+//! `flex`-only setting definitions: the remainder of
 //! the modern surface that the shared `flex_config::defs` groups
 //! do not cover, defined once here on `#[derive(FlexConfig)]` and
 //! flattened into [`super::args::CommonArgs`] alongside the shared
@@ -54,7 +54,7 @@ pub struct Invocation {
 }
 
 /// Path lists (`--source-path`, `--library-path`, and the
-/// FLEX-2 paths extras `--external-library-path`, `--locale`,
+///  paths extras `--external-library-path`, `--locale`,
 /// `--theme`, `--namespace`): `mxmlc`'s `Paths` group keeps
 /// separate dotted/prefix-less fields and rejects
 /// `--library-path`/`--external-library-path` alone (pinned
@@ -128,12 +128,13 @@ pub struct Paths {
     pub namespace: Vec<String>,
 }
 
-/// SWC/RSL class-and-binding lists (FLEX-2 second widening):
+/// SWC/RSL class-and-binding lists (second widening):
 /// `--externs`, `--includes`, `--include-libraries`,
 /// `--include-resource-bundles`, `--runtime-shared-library-path`,
 /// `--runtime-shared-libraries` and `--rsl-domain` — the
 /// `Vec<String>` fields of `mxmlc`'s `SwcRsl` group
-/// (`mxmlc-cli/src/cli/config_args/swc_rsl.rs`) whose shapes are
+/// (`flex-compiler`'s `mxmlc::cli::config_args::swc_rsl`) whose
+/// shapes are
 /// homogeneous one-value repeatables. `mxmlc`'s `SwcRsl`
 /// remainder (the tri-state toggles, the scalar
 /// `resource-bundle-list`) is exposed by
@@ -192,12 +193,13 @@ pub struct SwcLists {
     pub rsl_domain: Vec<String>,
 }
 
-/// SWC/RSL remainder (FLEX-2 fourth widening): the tri-state
+/// SWC/RSL remainder (fourth widening): the tri-state
 /// toggles `static-link-runtime-shared-libraries`,
 /// `include-inheritance-dependencies-only` and `benchmark`
 /// plus the scalar `resource-bundle-list` — the remaining
 /// fields of `mxmlc`'s `SwcRsl` group
-/// (`mxmlc-cli/src/cli/config_args/swc_rsl.rs`) beside the
+/// (`flex-compiler`'s `mxmlc::cli::config_args::swc_rsl`)
+/// beside the
 /// lists in [`SwcLists`], mirrored with the same spellings
 /// and shapes (the `use-network` toggle pattern for the
 /// bools, the `link-report` String precedent for the
@@ -230,11 +232,12 @@ pub struct SwcRslRemainder {
     pub resource_bundle_list: Option<String>,
 }
 
-/// Movie defaults (FLEX-2 third widening): `--use-network`,
+/// Movie defaults (third widening): `--use-network`,
 /// `--default-size`, `--default-background-color`,
 /// `--default-script-limits` and `--default-frame-rate` — the
 /// complete `mxmlc` `MovieDefaults` group
-/// (`mxmlc-cli/src/cli/config_args/defaults.rs`), mirrored on
+/// (`flex-compiler`'s `mxmlc::cli::config_args::defaults`),
+/// mirrored on
 /// the derive with the same spellings and arities. The pair
 /// fields are `Option<Vec<String>>` (`num_args = "1..=2"`, so
 /// the space and comma forms parse identically as in `mxmlc`);
@@ -276,10 +279,11 @@ pub struct MovieDefaults {
     pub default_frame_rate: Option<String>,
 }
 
-/// Output scalars (FLEX-2 third widening): `--swf-version` and
+/// Output scalars (third widening): `--swf-version` and
 /// `--link-report`, the scalar fields of `mxmlc`'s
 /// `OutputExtras` group
-/// (`mxmlc-cli/src/cli/config_args/output.rs`) not already
+/// (`flex-compiler`'s `mxmlc::cli::config_args::output`) not
+/// already
 /// carried by the `flex` subcommands (`dump-config` is the
 /// dump-config subcommand's `-o`; `target` is `--target`).
 /// `link-report` is `Option<String>` here (not the pipeline's

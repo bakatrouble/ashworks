@@ -1,4 +1,4 @@
-//! `flex asc` parity (FLEX-308 slice 3): modern invocations
+//! `flex asc` parity: modern invocations
 //! against direct `flex_asc::compile::compile_file` runs with
 //! hand-built legacy `Options` snapshots on twin fixtures;
 //! exit codes, streams (paths/sizes masked) and produced

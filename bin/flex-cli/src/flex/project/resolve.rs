@@ -2,7 +2,7 @@
 //! `[compiler]` merged under each target, paths resolved against
 //! the project file's directory. The rules mirror the pipeline
 //! project's resolution (`crates/flex-compiler/src/mxmlc/cli/project/
-//! resolve.rs`, `docs/workflow/toml-project.md` "Path resolution"
+//! resolve.rs`, "Path resolution"
 //! and "Precedence") so a file means the same thing under `flex`
 //! and under `mxmlc --project`; only the flex-only keys
 //! (`link-report`, `diagnostics-output` among path values) resolve

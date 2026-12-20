@@ -1,6 +1,7 @@
-//! Compiler-flag group (FLEX-2 widening): the remaining
+//! Compiler-flag group (widening): the remaining
 //! prefix-less spellings of `mxmlc`'s `Compiler` group
-//! (`mxmlc-cli/src/cli/config_args/compiler.rs`) that the modern
+//! (`flex-compiler`'s `mxmlc::cli::config_args::compiler`) that
+//! the modern
 //! surface did not yet expose — the tri-state toggles
 //! `accessible`, `as3`, `es`, `warnings`,
 //! `keep-generated-actionscript`, the three `show-*-warnings`

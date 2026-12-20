@@ -1,5 +1,5 @@
 //! `flex deps`: the modern front end for the legacy
-//! `swcdepends` tool (FLEX-308).
+//! `swcdepends` tool.
 //!
 //! The legacy variable table is `flex_swc_deps::config::SCHEMA`
 //! (the full `CommandLineConfiguration` tree plus the
@@ -154,7 +154,7 @@ pub struct DepsArgs {
     pub json: bool,
 
     /// Diagnostics render format (modern `flex` surface,
-    /// FLEX-325; consumed by this front end, never forwarded
+    /// ; consumed by this front end, never forwarded
     /// to the library argv).
     #[arg(long = "diagnostics-format", value_name = "format", value_parser = ["pretty", "short", "json", "text"])]
     pub diagnostics_format: Option<String>,

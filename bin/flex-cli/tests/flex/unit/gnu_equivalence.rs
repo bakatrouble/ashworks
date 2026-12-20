@@ -1,4 +1,4 @@
-//! FLEX-160 equivalence matrix: the hand-written `CommonArgs`
+//!  equivalence matrix: the hand-written `CommonArgs`
 //! oracle probed before the migration (build/check/dump-config
 //! help, parse accept/reject behavior for every flag, exit-2
 //! error text, completions shape), pinned here against the
@@ -8,7 +8,7 @@
 //! hand-written surface produced; every rejected row must stay a
 //! clap exit-2 error on stderr. Help pins cover the accepted
 //! delta set: shared-def doc text replaces the flex paraphrases
-//! (see `docs/workflow/config-crate.md`, FLEX-160 slice).
+//! (slice).
 
 use super::{exit_n, run_flex_strs};
 
@@ -47,7 +47,7 @@ fn translate_single_flag_rows_match_handwritten_oracle() {
             &["build", "--library-path", "l1", "--library-path=l2"],
             &["--compiler.library-path=l1", "--compiler.library-path=l2"],
         ),
-        // FLEX-2 paths extras: external-library-path maps to the
+        //  paths extras: external-library-path maps to the
         // pipeline's canonical dotted spelling (the prefix-less
         // form alone rejects in `mxmlc`, probed); locale/theme/
         // namespace forward prefix-less, comma values verbatim.
@@ -271,7 +271,7 @@ fn translate_canonical_order_normalizes_interleaving() {
 #[test]
 fn help_pins_shared_def_text_and_remainder_text() {
     // Shared-def doc text now renders verbatim on every pipeline
-    // subcommand (the accepted FLEX-160 help delta).
+    // subcommand (the accepted help delta).
     let shared_present = [
         "Flex framework directory (`application.home/frameworks`, else `FLEX_HOME`, else `\".\"`). Env layer: `$FLEX_HOME` gains the `frameworks` segment (`env_suffix`); the launcher's `+flexlib=` token normalizes to this flag (see `normalize`).",
         "Config name (default `flex`) for the default config path.",
@@ -281,13 +281,13 @@ fn help_pins_shared_def_text_and_remainder_text() {
         "exactly like `mxmlc --load-config`",
         "Translated to the pipeline's `--compiler.library-path`",
         "Structured diagnostics file (default stdout; json/sarif only)",
-        // FLEX-2 paths extras (flex-local group).
+        //  paths extras (flex-local group).
         "Extern SWC library path (repeatable, type-check only). Translated to the pipeline's `--compiler.external-library-path`",
         "--external-library-path <path>",
         "--locale <locale>",
         "--theme <filename>",
         "--namespace <uri,manifest>",
-        // FLEX-2 SWC/RSL lists (flex-local group).
+        //  SWC/RSL lists (flex-local group).
         "Extern class list (repeatable, comma-separated)",
         "SWC to force-load at link (repeatable). Translated to the pipeline's `--compiler.include-libraries`",
         "--externs <classname>",
@@ -297,7 +297,7 @@ fn help_pins_shared_def_text_and_remainder_text() {
         "--runtime-shared-library-path <swc,rsl-url>",
         "--runtime-shared-libraries <rsl-url,...>",
         "--rsl-domain <swc,domain>",
-        // FLEX-2 defaults (flex-local groups).
+        //  defaults (flex-local groups).
         "--use-network[=<bool>]",
         "--default-size <width> [height]",
         "--default-script-limits <max-recursion-depth> [max-execution-time]",
@@ -305,7 +305,7 @@ fn help_pins_shared_def_text_and_remainder_text() {
         "--default-frame-rate <int>",
         "--swf-version <version>",
         "--link-report <filename>",
-        // FLEX-2 SWC/RSL remainder (flex-local group).
+        //  SWC/RSL remainder (flex-local group).
         "--static-link-runtime-shared-libraries[=<bool>]",
         "--include-inheritance-dependencies-only[=<bool>]",
         "--benchmark[=<bool>]",

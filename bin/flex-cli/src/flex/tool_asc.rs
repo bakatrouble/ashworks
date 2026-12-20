@@ -1,5 +1,5 @@
 //! `flex asc`: the modern front end for the legacy `asc`
-//! tool (FLEX-308).
+//! tool.
 //!
 //! The legacy switch table is `macromedia.asc.embedding.Main`
 //! as ported in `flex_sdk_cli::asc` (single-pass scan: each
@@ -190,7 +190,7 @@ pub struct AscArgs {
     pub json: bool,
 
     /// Diagnostics render format (modern `flex` surface,
-    /// FLEX-325; consumed by this front end, never forwarded
+    /// ; consumed by this front end, never forwarded
     /// to the library argv).
     #[arg(long = "diagnostics-format", value_name = "format", value_parser = ["pretty", "short", "json", "text"])]
     pub diagnostics_format: Option<String>,

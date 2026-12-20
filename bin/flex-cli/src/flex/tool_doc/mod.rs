@@ -1,5 +1,5 @@
 //! `flex doc`: the modern front end for the legacy `asdoc`
-//! tool (and `aasdoc`, the AIR launcher variant) (FLEX-308).
+//! tool (and `aasdoc`, the AIR launcher variant).
 //!
 //! The legacy variable table is `flex_asdoc::args::AsdocArgs`
 //! as surfaced by the legacy adapter's clap mirror
@@ -18,7 +18,7 @@
 //! the reference texts (`ASDoc_en.properties`,
 //! `compiler_en.properties`, as in the legacy adapter's help
 //! module) restated here because the dependency-direction
-//! rule (FLEX-306) forbids importing the legacy adapter.
+//! rule forbids importing the legacy adapter.
 //!
 //! `--air` is `aasdoc`: it sets `configname=air` unless an
 //! explicit `--configname` was given (the launcher's

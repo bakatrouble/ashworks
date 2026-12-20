@@ -1,4 +1,4 @@
-//! FLEX-2 compiler-flags equivalence: the remaining `Compiler`
+//!  compiler-flags equivalence: the remaining `Compiler`
 //! group spellings (`--accessible`, `--as3`, `--es`, `--warnings`,
 //! `--keep-generated-actionscript`, `--show-*-warnings`,
 //! `--omit-trace-statements`, `--allow-source-path-overlap`,

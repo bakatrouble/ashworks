@@ -1,4 +1,4 @@
-//! `flex library` setting definitions (FLEX-2): the modern
+//! `flex library` setting definitions: the modern
 //! compc front end's covered flag set, defined once here on
 //! `#[derive(FlexConfig)]` and flattened into
 //! [`super::args::LibraryArgs`] beside the shared

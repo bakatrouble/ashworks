@@ -1,4 +1,4 @@
-//! FLEX-2 SWC/RSL equivalence: `--externs`, `--includes`,
+//!  SWC/RSL equivalence: `--externs`, `--includes`,
 //! `--include-libraries`, `--include-resource-bundles`,
 //! `--runtime-shared-library-path(s)` and `--rsl-domain` on
 //! `flex build`/`check` delegate byte-identically (modulo the
@@ -114,7 +114,7 @@ fn flex_swc_args() -> Vec<String> {
 }
 
 /// The same six flags in the canonical `=` forms `flex` emits
-/// (the order `flex` emits them in).
+/// (the order `flex` emits them).
 fn mxmlc_swc_args() -> Vec<String> {
     to_owned(&[
         "--externs=Foo,Bar",

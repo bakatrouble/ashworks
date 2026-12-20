@@ -1,5 +1,5 @@
 //! `flex debug`: the modern front end for the legacy `fdb`
-//! debugger (FLEX-308).
+//! debugger.
 //!
 //! The legacy argv grammar is `processArgs` in the legacy
 //! adapter (`flex-sdk-cli` `fdb.rs`): `-unit`, `-fullname`/`-f`,
@@ -12,7 +12,7 @@
 //! cwd), connect port, `.fdbinit` queueing (`$HOME` first,
 //! then the cwd when different), synthetic run lines, then
 //! the keyboard prompt loop — restated here because the
-//! dependency-direction rule (FLEX-306) forbids importing
+//! dependency-direction rule forbids importing
 //! the legacy adapter. `-unit`/`-fullname`/`-ide`/`-lang`
 //! are recorded with no behavioural delta, exactly as the
 //! legacy adapter records them (only English help topics
@@ -26,9 +26,9 @@
 //! instead), and the legacy `-f` emacs layout spelling as a
 //! single-dash long (the `-f` short covers it).
 //!
-//! `--ws` (FLEX-312) switches the front end from the REPL to
+//! `--ws` switches the front end from the REPL to
 //! the loopback WebSocket server in `flex-fdb`
-//! (`ws_server`/`ws_handler`, see `docs/workflow/debug-ws.md`):
+//! (`ws_server`/`ws_handler`):
 //! any `--ws*` flag serves instead of prompting, `-p` and the
 //! first bare URI seed the defaults a parameterless `launch`
 //! request uses, and the server runs until the process is
@@ -76,7 +76,7 @@ pub struct DebugArgs {
     pub uris: Vec<String>,
 
     /// Serve the WebSocket debug API on loopback instead of
-    /// the keyboard prompt loop (FLEX-312).
+    /// the keyboard prompt loop.
     #[arg(long = "ws")]
     pub ws: bool,
 
@@ -115,7 +115,7 @@ pub(crate) fn run(
     state.connect_port = args.port;
 
     // Input order (DebugCLI.main stack discipline): $HOME/.fdbinit,
-    // then ./.fdbinit (only when cwd != $HOME), then synthetic
+    // then./.fdbinit (only when cwd != $HOME), then synthetic
     // `run <uri>` lines from argv, then the keyboard stream.
     let mut queued: Vec<String> = Vec::new();
     if let Some(home) = home_dir()
@@ -136,7 +136,7 @@ pub(crate) fn run(
     ExitCode::SUCCESS
 }
 
-/// `flex debug --ws`: serve the WebSocket API (FLEX-312)
+/// `flex debug --ws`: serve the WebSocket API
 /// until the process is terminated. Bind failure (the port
 /// is taken) is the one startup error path and exits 1.
 fn run_ws(

@@ -1,4 +1,4 @@
-//! FLEX-2 paths-extras equivalence: `--external-library-path`,
+//!  paths-extras equivalence: `--external-library-path`,
 //! `--locale`, `--theme` and `--namespace` on `flex build`/`check`
 //! delegate byte-identically (modulo the SWF byte-count mask) to
 //! the equivalent direct `mxmlc` invocation on the same hermetic

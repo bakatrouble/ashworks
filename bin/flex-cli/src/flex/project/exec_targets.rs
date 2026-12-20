@@ -1,6 +1,6 @@
 //! Per-target execution of project mode (split from `exec` for
 //! the layout cap): file-spec and selected-target runs compiled
-//! through the typed pipeline groups (FLEX-304), with the legacy
+//! through the typed pipeline groups, with the legacy
 //! argv delegation retained for empty-PathBuf rejections.
 
 use std::collections::HashSet;

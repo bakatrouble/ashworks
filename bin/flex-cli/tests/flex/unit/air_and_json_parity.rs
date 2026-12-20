@@ -1,5 +1,5 @@
 //! AIR (`--air`, the `amxmlc`/`acompc` launcher variants) and
-//! `--json` parity (FLEX-308 slice 6): modern invocations
+//! `--json` parity: modern invocations
 //! against the legacy AIR entries
 //! (`flex_compiler::mxmlc::cli::run_air` /
 //! `flex_compiler::compc::run_air`, which inject

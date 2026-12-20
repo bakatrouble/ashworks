@@ -1,5 +1,5 @@
 //! `flex locale`: the modern front end for the legacy
-//! `copylocale` tool (FLEX-308).
+//! `copylocale` tool.
 //!
 //! The legacy tool has no configuration buffer and no options:
 //! exactly two positional arguments (`src_locale`, `dst_locale`)
@@ -53,7 +53,7 @@ pub struct LocaleArgs {
     pub flexlib: Option<String>,
 
     /// Diagnostics render format (modern `flex` surface,
-    /// FLEX-325; consumed by this front end, never forwarded
+    /// ; consumed by this front end, never forwarded
     /// to the library argv).
     #[arg(long = "diagnostics-format", value_name = "format", value_parser = ["pretty", "short", "json", "text"])]
     pub diagnostics_format: Option<String>,

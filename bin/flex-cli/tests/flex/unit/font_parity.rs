@@ -1,4 +1,4 @@
-//! `flex font` parity (FLEX-308 slice 1): see
+//! `flex font` parity: see
 //! `digest_parity` for the digest half of the matrix.
 
 use std::path::Path;

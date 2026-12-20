@@ -1,4 +1,4 @@
-//! `flex digest` parity (FLEX-308 slice 1):
+//! `flex digest` parity:
 //! each modern invocation is run against the equivalent
 //! legacy library invocation (`flex_digest::run` /
 //! `flex_fontswf::run` over the legacy argv) on identical

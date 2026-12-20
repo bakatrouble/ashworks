@@ -278,7 +278,7 @@ fn sample_xfl_cli_build_equivalence() {
         eprintln!("SDT CLI equivalence skipped: sample not readable");
         return;
     };
-    // Phase timings (FLEX-311 profiling), visible with
+    // Phase timings (profiling), visible with
     // `--nocapture`: build vs parse+assert.
     let t_start = std::time::Instant::now();
     let dir = scratch("xfl-sdt-cli");

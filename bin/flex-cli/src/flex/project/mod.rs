@@ -3,7 +3,7 @@
 //! `flex build|check|dump-config` consume the project file here
 //! instead of forwarding `--project` to the pipeline: the modern
 //! schema is a superset of the pipeline project's
-//! (`docs/workflow/toml-project.md`) — its flex-only keys
+//!  — its flex-only keys
 //! (`include-resource-bundles`, `rsl-domain`,
 //! `include-inheritance-dependencies-only`, `benchmark`,
 //! `resource-bundle-list`, `link-report`,
@@ -48,7 +48,7 @@
 //! ## Converter
 //!
 //! `flex convert-config` delegates to the pipeline's
-//! `--convert-config` converter (`docs/workflow/toml-project.md`,
+//! `--convert-config` converter (
 //! "Converter"): layered `flex-config.xml` documents become one
 //! `flex.toml` in the pipeline schema, which this layer parses
 //! unchanged. Elements with no TOML key are warned about and

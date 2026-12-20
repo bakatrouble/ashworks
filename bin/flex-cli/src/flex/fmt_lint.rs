@@ -1,4 +1,4 @@
-//! `flex fmt` / `flex lint` delegation (FLEX-301): the
+//! `flex fmt` / `flex lint` delegation: the
 //! clap subcommands in [`super::args`] translate to the
 //! argv-free library runners (`flex_format::format_run` /
 //! `flex_lint::lint_run`) with the standalone
@@ -27,7 +27,7 @@ use super::kit_bridge::FmtWriter;
 /// surface verbatim (see `flex_fmt_cli::cli`), translated to
 /// `flex_format::format_run::FormatRunParams` by
 /// [`run_fmt`]. Compilation is never involved; the
-/// project layer never applies. (Defined here since FLEX-308
+/// project layer never applies. (Defined here since
 /// freed `args.rs`'s line budget for the tool subcommands;
 /// `args::FmtArgs` re-exports this type.)
 #[derive(Debug, ClapArgs)]
@@ -86,7 +86,7 @@ pub struct FmtArgs {
 /// surface verbatim (see `flex_fmt_cli::lint_cli`), translated
 /// to `flex_lint::lint_run::LintRunParams` by [`run_lint`].
 /// Compilation is never involved; the project layer never
-/// applies. (Defined here since FLEX-308; `args::LintArgs`
+/// applies. (Defined here since; `args::LintArgs`
 /// re-exports this type.)
 #[derive(Debug, ClapArgs)]
 pub struct LintArgs {

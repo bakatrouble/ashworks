@@ -1,4 +1,4 @@
-//! FLEX-2 library equivalence: `flex library` (the modern compc
+//!  library equivalence: `flex library` (the modern compc
 //! front end) translates to the `compc` pipeline argv and
 //! delegates through the facade (`TargetKind::Library`), so exit
 //! codes, streams and SWC contents match the equivalent direct

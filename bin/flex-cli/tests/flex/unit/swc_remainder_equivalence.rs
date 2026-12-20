@@ -1,4 +1,4 @@
-//! FLEX-2 SWC/RSL remainder equivalence: the tri-state toggles
+//!  SWC/RSL remainder equivalence: the tri-state toggles
 //! (`--static-link-runtime-shared-libraries`,
 //! `--include-inheritance-dependencies-only`, `--benchmark`)
 //! plus the scalar `--resource-bundle-list` on `flex
@@ -64,7 +64,7 @@ fn translate_swc_remainder_rows_match_mxmlc_canonical() {
         ),
         // Empty `=` on the scalar forwards verbatim (the
         // link-report String precedent; the pipeline then
-        // warns `Unable to resource bundle list to .`).
+        // warns `Unable to resource bundle list to.`).
         (
             &["build", "--resource-bundle-list="],
             &["--resource-bundle-list="],

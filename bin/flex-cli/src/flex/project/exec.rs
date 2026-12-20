@@ -5,7 +5,7 @@
 //! each target through the shared pipeline (via
 //! `crate::flex::run_facade`),
 //! sequentially, failing fast. The composition rules mirror
-//! the pipeline project's (`docs/workflow/toml-project.md`,
+//! the pipeline project's (
 //! "CLI file-spec interaction" / "Execution"), with the
 //! discovery deviation documented in `super`.
 

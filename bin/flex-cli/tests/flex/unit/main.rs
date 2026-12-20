@@ -51,7 +51,7 @@ pub(crate) fn scratch(name: &str) -> PathBuf {
 
 /// The hermetic minimal config, shared with the mxmlc suite in
 /// the `flex-compiler` crate (single fixture, no second copy to
-/// drift; moved with the orchestration in FLEX-289).
+/// drift; moved with the orchestration).
 pub(crate) fn fixture_config() -> PathBuf {
     manifest_dir().join("../../crates/flex-compiler/tests/mxmlc/fixtures/minimal-flex-config.xml")
 }
@@ -109,12 +109,12 @@ pub(crate) fn exit_n(code: ExitCode) -> u32 {
 /// `Nms`, and every digit run on a `Peak memory usage:` line
 /// masked to `N`. Identical invocations can differ by a byte in
 /// the emitted SWF length (the encoder's pre-existing
-/// nondeterminism — see `docs/workflow/toml-project.md`), by
+/// nondeterminism —), by
 /// wall-clock durations (real `-benchmark` timings since
-/// FLEX-74 §10), and by peak-memory readings: that line carries
+///  §10), and by peak-memory readings: that line carries
 /// the process peak RSS (VmHWM, integer MB), a monotonic
 /// high-water mark, so the second of two in-process runs can
-/// read a megabyte higher than the first under load (FLEX-301
+/// read a megabyte higher than the first under load (
 /// gate finding; same treatment as durations, and the line's
 /// presence/shape stays checked). Masked tag dumps remain the
 /// SWF oracle.

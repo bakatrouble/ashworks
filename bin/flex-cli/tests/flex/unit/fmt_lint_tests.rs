@@ -1,4 +1,4 @@
-//! `flex fmt` / `flex lint` delegation (FLEX-301): the
+//! `flex fmt` / `flex lint` delegation: the
 //! subcommands reach the `flex-format` / `flex-lint`
 //! library runners with the standalone `asformat`/`aslint`
 //! options, exit codes and output. Hand-written expected

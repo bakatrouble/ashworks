@@ -1,4 +1,4 @@
-//! `flex.toml` project layer (FLEX-3): schema parsing with span
+//! `flex.toml` project layer: schema parsing with span
 //! errors, discovery, CLI-over-project precedence, per-target
 //! output resolution, and the `convert-config` delegation.
 //! Parse/discovery rows use the public `flex_cli::flex::project` API;

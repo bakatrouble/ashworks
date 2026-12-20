@@ -1,4 +1,4 @@
-//! `flex debug` parity (FLEX-308 slice 5): modern
+//! `flex debug` parity: modern
 //! invocations against direct `flex_fdb::repl::Repl` runs
 //! wired the way the legacy adapter wires them (banner,
 //! synthetic run lines, keyboard lines) on identical input

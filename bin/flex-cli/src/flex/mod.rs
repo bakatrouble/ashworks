@@ -2,7 +2,7 @@
 //!
 //! `flex build` / `flex check` / `flex dump-config` parse with clap
 //! here and build pipeline config groups directly ([`groups`]),
-//! compiled through `flex_compiler::compile_typed` (FLEX-304);
+//! compiled through `flex_compiler::compile_typed`;
 //! `flex library` likewise. Compilation, diagnostics and exit
 //! codes are produced by the pipeline itself — single-file truth,
 //! no second implementation. [`translate`] remains as the
@@ -16,7 +16,7 @@
 //! delegate to the `flex-format` / `flex-lint` library
 //! runners (see [`fmt_lint`]) with the standalone
 //! `asformat`/`aslint` option surface. The remaining legacy
-//! tools are subcommands over their libraries since FLEX-308
+//! tools are subcommands over their libraries since
 //! (`asc`/`doc`/`deps`/`digest`/`font`/`locale`/`debug`, each
 //! in its `tool_*` module; `--air` covers the AIR launcher
 //! variants on the compiler surface). When a `flex.toml` project
@@ -24,8 +24,8 @@
 //! the [`project`] layer consumes it and compiles per target
 //! through the same pipeline (see that module for discovery,
 //! precedence and the schema). See
-//! `docs/workflow/modern-cli.md` for the flag mapping table, the
-//! slice-2 shape decisions and the remaining gaps.
+//!  for the flag mapping table, the
+//! shape decisions and the remaining gaps.
 
 pub mod args;
 pub mod compiler_flags;
@@ -64,12 +64,12 @@ fn parse(raw: &[String]) -> Result<Cli, clap::Error> {
 }
 
 /// Resolve the diagnostics mode for one parsed invocation
-/// (FLEX-325): pipeline subcommands re-render captured
+///: pipeline subcommands re-render captured
 /// records unless json/sarif/text was named; kit-tool
 /// subcommands carry their format on the `Invocation`;
 /// `doc`/`fmt`/`lint`/`debug` runners write their own
 /// diagnostic text and keep it (see
-/// `docs/workflow/pretty-diagnostics.md` gaps).
+///  gaps).
 fn command_diag(command: &Command, color: bool) -> diag_render::ModernDiag {
     use diag_render::ModernDiag;
     match command {
@@ -133,7 +133,7 @@ fn command_diag(command: &Command, color: bool) -> diag_render::ModernDiag {
 /// rejected with a clap `InvalidValue` error here; [`run`] handles
 /// it before translation. `fmt`/`lint` and the legacy-tool
 /// subcommands (`digest`/`font`/`deps`/`locale`/`asc`/`doc`/
-/// `debug`, FLEX-308) are likewise rejected here: they
+/// `debug`) are likewise rejected here: they
 /// delegate to their library runners in [`run`], never to
 /// the compile pipeline.
 pub fn translate(raw: &[String]) -> Result<Vec<String>, clap::Error> {
@@ -239,7 +239,7 @@ fn run_inner(
     if let Command::Lint(args) = &parsed.command {
         return fmt_lint::run_lint(args, stdout, stderr);
     }
-    // Legacy-tool subcommands (FLEX-308): delegate to their
+    // Legacy-tool subcommands: delegate to their
     // libraries directly (never the compile pipeline, never the
     // project layer).
     if let Command::Digest(args) = &parsed.command {
@@ -280,7 +280,7 @@ fn run_inner(
             return code;
         }
     }
-    // Direct typed path (FLEX-304): groups -> compile_typed, no
+    // Direct typed path: groups -> compile_typed, no
     // argv generation. The convert-config front-end mode and
     // empty-PathBuf rejections keep the legacy argv delegation.
     match &parsed.command {

@@ -1,5 +1,5 @@
-//! Group-form translation of a resolved project target
-//! (FLEX-304): the typed counterpart of [`super::argv::options_argv`]
+//! Group-form translation of a resolved project target:
+//! the typed counterpart of [`super::argv::options_argv`]
 //! (kept for the empty-path legacy fallback). Scalar CLI overrides are
 //! not dropped here — the layer merge in
 //! [`crate::flex::groups_merge`] replaces them, which is the

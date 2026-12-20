@@ -1,4 +1,4 @@
-//! `flex doc` parity (FLEX-308 slice 4): modern invocations
+//! `flex doc` parity: modern invocations
 //! against direct `flex_asdoc::generate` runs with hand-built
 //! typed configs on twin fixtures; exit codes, streams
 //! (paths masked) and output trees must match. Outcome

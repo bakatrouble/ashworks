@@ -1,4 +1,4 @@
-//! `flex deps` / `flex locale` parity (FLEX-308 slice 2):
+//! `flex deps` / `flex locale` parity:
 //! modern invocations against the equivalent legacy library
 //! invocations (`flex_swc_deps::run` / `flex_copylocale::run`
 //! with a recording stub compiler) on identical fixtures;
@@ -257,7 +257,7 @@ fn deps_schema_account() {
         );
     }
     // Spot-pin the unrepresented remainder (full enumeration
-    // in docs/workflow/modern-cli.md): vars accepted by the
+    //): vars accepted by the
     // legacy parser (and reachable via --load-config files)
     // but not exposed as modern flags.
     for name in [

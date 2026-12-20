@@ -1,8 +1,8 @@
-//! Layer-merge rules for project mode (FLEX-304): CLI segment
+//! Layer-merge rules for project mode: CLI segment
 //! groups layered over project-file groups — scalars replace
 //! when the CLI set them, lists concatenate project-first
 //! (the argv composition the project layer previously built
-//! as strings; `docs/workflow/toml-project.md` precedence).
+//! as strings; precedence).
 
 use flex_compiler::compc::args::CompcArgs;
 use flex_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;

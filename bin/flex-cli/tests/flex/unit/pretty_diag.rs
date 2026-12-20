@@ -1,4 +1,4 @@
-//! Modern `flex` diagnostics (FLEX-325): pretty is the
+//! Modern `flex` diagnostics: pretty is the
 //! default rendering (source snippets, no color off-tty),
 //! `short` is the one-line form, spanless diagnostics fall
 //! back to short, and explicit `text` keeps the legacy

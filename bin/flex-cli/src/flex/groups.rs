@@ -1,4 +1,4 @@
-//! Direct typed-config front end (FLEX-304): the parsed `flex`
+//! Direct typed-config front end: the parsed `flex`
 //! surface becomes pipeline config groups (`MxmlcArgs` /
 //! `CompcArgs`) for [`flex_compiler::compile_typed`], with no argv
 //! generation on the run path. The argv translator in

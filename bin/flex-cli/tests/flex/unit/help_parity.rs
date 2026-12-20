@@ -1,4 +1,4 @@
-//! Legacy `--help` option-list coverage (FLEX-308 slice 7):
+//! Legacy `--help` option-list coverage:
 //! every option on every legacy tool's help surface is either
 //! mapped to a modern spelling asserted present in the
 //! modern subcommand's `--help`, or listed in an explicit

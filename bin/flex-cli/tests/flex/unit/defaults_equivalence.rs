@@ -1,4 +1,4 @@
-//! FLEX-2 defaults equivalence: the movie-defaults group
+//!  defaults equivalence: the movie-defaults group
 //! (`--use-network`, `--default-size`, `--default-background-color`,
 //! `--default-script-limits`, `--default-frame-rate`) plus the
 //! output scalars (`--swf-version`, `--link-report`) on `flex

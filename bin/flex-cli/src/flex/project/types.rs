@@ -2,14 +2,14 @@
 //!
 //! The schema is the pipeline project's schema
 //! (`crates/flex-compiler/src/mxmlc/cli/project/types.rs`,
-//! `docs/workflow/toml-project.md`) extended with the keys only the
+//!) extended with the keys only the
 //! modern surface exposes — `include-resource-bundles`, `rsl-domain`,
 //! `include-inheritance-dependencies-only`, `benchmark`,
 //! `resource-bundle-list`, `link-report`, `diagnostics-format`,
 //! `diagnostics-output` and
 //! `[project] configname` — plus `defines`, which the pipeline
 //! schema already carries (`--compiler.define=`; the modern CLI
-//! `--define` spelling landed with the FLEX-2 compiler group).
+//! `--define` spelling landed with the compiler group).
 //! A pipeline-schema file therefore parses
 //! unchanged here; the flex-only keys cannot be forwarded to the
 //! pipeline's project parser (it rejects unknown keys), which is
@@ -19,7 +19,7 @@ use serde::Deserialize;
 
 /// One `[[target]]` kind. `application` is the default when `kind`
 /// is omitted; libraries route through `compc` (see
-/// `docs/workflow/toml-project.md`, "Execution"); `xfl` targets
+/// , "Execution"); `xfl` targets
 /// an XFL project package (`.xfl`/`.fla` archive, or a loose
 /// directory carrying `DOMDocument.xml`) compiled through the
 /// same `mxmlc` file-spec path, which detects XFL targets.
@@ -65,7 +65,7 @@ pub struct FrameDef {
 /// concatenate across layers (project defaults, then the target's
 /// own entries, then explicit CLI values), scalar fields are
 /// overridden by the next layer that sets them — the pipeline
-/// project's rule (`docs/workflow/toml-project.md`, "Precedence").
+/// project's rule ("Precedence").
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]
 pub struct CompilerOptions {

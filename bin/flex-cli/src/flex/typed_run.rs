@@ -8,7 +8,7 @@ use std::process::ExitCode;
 
 use super::diag_render::{ModernDiag, emit_stderr, write_simple_error};
 
-/// Materialize typed-compile artifacts to disk (FLEX-316 slice
+/// Materialize typed-compile artifacts to disk (slice
 /// 1 made `compile_typed` emission in-memory; this front end is
 /// a CLI, so its outputs land on disk like the legacy bins —
 /// parent directories created as the pipeline would). Check-only
