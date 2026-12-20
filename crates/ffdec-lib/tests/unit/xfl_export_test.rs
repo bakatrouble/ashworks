@@ -53,7 +53,7 @@ fn minimal_swf() -> Vec<u8> {
 #[test]
 fn swf_exports_to_parseable_xfl() {
     let swf = Swf::from_bytes(&minimal_swf()).expect("minimal SWF parses");
-    let dir = PathBuf::from("/tmp/opencode/xfl-probe-6e53");
+    let dir = std::env::temp_dir().join("xfl-probe");
     let _ = std::fs::remove_dir_all(&dir);
     export_package(&swf, &dir).expect("XFL export succeeds");
     let package = flex_xfl::XflPackage::open(&dir).expect("package opens");
