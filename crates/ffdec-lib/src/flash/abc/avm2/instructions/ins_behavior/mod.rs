@@ -112,18 +112,6 @@ pub struct InsTranslateCtx<'a> {
 }
 
 impl InsTranslateCtx<'_> {
-    /// Pops a required operand (Java `stack.pop()`
-    /// assumed non-empty with a path set).
-    #[expect(
-        clippy::expect_used,
-        reason = "Java stack.pop() assumes a non-empty operand stack"
-    )]
-    pub fn pop_required(&mut self) -> Box<dyn GraphTargetItem> {
-        self.stack
-            .pop()
-            .expect("operand stack underflow in instruction translate")
-    }
-
     /// The current instruction (Java `ins` field
     /// accesses in simple translates).
     #[must_use]

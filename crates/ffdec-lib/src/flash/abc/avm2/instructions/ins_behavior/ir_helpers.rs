@@ -153,6 +153,38 @@ impl InsTranslateCtx<'_> {
         self.push_binary_ir(op, left, right, coerce_left, coerce_right, old);
     }
 
+    /// Pops a required operand (Java `stack.pop()`
+    /// assumed non-empty with a path set).
+    #[expect(
+        clippy::expect_used,
+        reason = "Java stack.pop() assumes a non-empty operand stack"
+    )]
+    pub fn pop_required(&mut self) -> Box<dyn GraphTargetItem> {
+        // Java `pop()` recovery over the aliased output list:
+        // `finishBlock(output)` drains stack values into the
+        // instruction output list, and a later pop recovers
+        // them (`moveToStack`/`popFromOutput`) instead of
+        // underflowing. The flip keeps that list separate
+        // from the connected list `pop()` scans, so retry it
+        // here when the connected recovery underflowed (the
+        // fallback pop was minted: `empty_pop_count` moved).
+        if self.stack.is_empty() {
+            self.stack.move_to_stack(self.output);
+        }
+        let pops_before = self.stack.empty_pop_count;
+        let popped = self
+            .stack
+            .pop()
+            .expect("operand stack underflow in instruction translate");
+        if self.stack.empty_pop_count > pops_before
+            && let Some(recovered) = self.stack.pop_from_output_boxes(self.output)
+        {
+            self.stack.empty_pop_count = pops_before;
+            return recovered;
+        }
+        popped
+    }
+
     /// Pops an operand as (old item, IR) for flipped
     /// producers: recorded IR when present,
     /// else converts the popped old item on demand with
@@ -162,10 +194,26 @@ impl InsTranslateCtx<'_> {
         reason = "Java stack.pop() assumes a non-empty operand stack"
     )]
     pub fn pop_entry_required(&mut self) -> (Box<dyn GraphTargetItem>, ExprRef) {
-        let (old, ir) = self
+        // Java `pop()` recovery over the aliased output list
+        // (see `pop_required`): retry the instruction output
+        // list `finishBlock` drained into when the connected
+        // recovery underflowed to a fallback pop.
+        if self.stack.is_empty() {
+            self.stack.move_to_stack(self.output);
+        }
+        let pops_before = self.stack.empty_pop_count;
+        let (mut old, ir) = self
             .stack
             .pop_entry_impl()
             .expect("operand stack underflow in instruction translate");
+        let mut ir = ir;
+        if self.stack.empty_pop_count > pops_before
+            && let Some(recovered) = self.stack.pop_from_output_boxes(self.output)
+        {
+            self.stack.empty_pop_count = pops_before;
+            old = recovered;
+            ir = None;
+        }
         if let Some(ir) = ir {
             return (old, ir);
         }

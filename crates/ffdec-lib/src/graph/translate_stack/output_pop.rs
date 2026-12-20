@@ -114,6 +114,25 @@ impl TranslateStack {
         None
     }
 
+    /// Java `popFromOutput` over the instruction `output`
+    /// scratch list (flip seam: `finishBlock(output)` drains
+    /// into the scratch list while `pop()` recovery scans the
+    /// connected list; Java aliases the two lists, so a pop
+    /// that underflows the connected list retries the scratch
+    /// list the drain actually wrote).
+    pub(crate) fn pop_from_output_boxes(
+        &mut self,
+        output: &mut Vec<Box<dyn crate::graph::graph_target_item::GraphTargetItem>>,
+    ) -> Option<Box<dyn crate::graph::graph_target_item::GraphTargetItem>> {
+        let mut nodes: Vec<Node> = std::mem::take(output)
+            .into_iter()
+            .map(Node::from_legacy)
+            .collect();
+        let value = self.pop_from_output_inner(&mut nodes, 0, false);
+        output.extend(nodes.into_iter().map(Node::into_legacy));
+        value
+    }
+
     /// Java `moveToStack(List)` over IR storage nodes.
     pub(crate) fn move_nodes_to_stack(&mut self, output: &mut Vec<Node>) {
         if !self.items.is_empty() {
