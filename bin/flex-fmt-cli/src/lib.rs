@@ -1,6 +1,5 @@
 //! `flex-fmt-cli`: the modern `asformat`/`aslint` tool
-//! front ends (FLEX-301; see
-//! `docs/workflow/arch-review-cli.md` section 3.7).
+//! front ends.
 //!
 //! `asformat` and `aslint` are not Apache Flex SDK tools, so
 //! they do not live in the legacy-compat `flex-sdk-cli`
@@ -17,12 +16,12 @@
 pub mod cli;
 pub mod lint_cli;
 
-/// S0 measurement hook (design section 6): with
+/// Interner-stats hook: with
 /// `FLEX_IDS_STATS` set in the environment, print the
 /// process-wide `flex-ids` interner footprint to `err`.
 /// This mirrors the hook `flex-sdk-cli`'s dispatch applied
 /// to every tool (these binaries included) before the
-/// FLEX-301 extraction; unset (the norm), it prints
+///  extraction; unset (the norm), it prints
 /// nothing and compiled behavior is unchanged.
 pub(crate) fn report_ids_stats(err: &mut dyn std::io::Write) {
     if std::env::var_os("FLEX_IDS_STATS").is_some() {

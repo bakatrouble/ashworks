@@ -39,9 +39,9 @@ fn write(dir: &Path, name: &str, text: &str) -> String {
 
 const DIRTY: &str = "with (o) {}\nvar a = 0123;\n";
 
-/// A non-default syntactic rule (FLEX-21 follow-up) is off by
+/// A non-default syntactic rule is off by
 /// default through the CLI and on when a config file enables
-/// it — the slice-4 semantics apply unchanged to the new
+/// it — the semantics apply unchanged to the new
 /// rules.
 #[test]
 fn config_enables_nondefault_rule() {

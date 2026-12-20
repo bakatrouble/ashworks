@@ -1,5 +1,5 @@
-//! MXML Script delegation, later slices (FU11 filestem
-//! class name, FU12 malformed-block reporting): ctor
+//! MXML Script delegation, later slices (filestem
+//! class name, malformed-block reporting): ctor
 //! recognition via the synthesized wrapper name and
 //! per-block parse-error diagnostics at mapped positions.
 
@@ -50,7 +50,7 @@ fn malformed_block_reporting_forms() {
     assert_eq!(diags[0].rule_name(), "parse-error");
     assert_eq!((diags[0].line, diags[0].column), (2, 51));
     // Invalid filestem: synth fails in the wrapper header
-    // — reported once at the block's open-tag end (FU14).
+    // — reported once at the block's open-tag end.
     let src = script_doc("<fx:Script><![CDATA[\ntrace(\"x\");\n]]></fx:Script>");
     let opts = LintOptions::only(&[RuleId::NoTrace]);
     let diags = lint_mxml_source_named(&src, &opts, Some("123.mxml")).unwrap();
@@ -212,7 +212,7 @@ fn element_children_are_pure_gaps() {
     let diags = lint_mxml(&src, &[RuleId::NoTrace]);
     assert_eq!(diags.len(), 1, "{diags:?}");
     assert_eq!((diags[0].line, diags[0].column), (3, 1));
-    // FU12 reporting maps across a comment gap too.
+    // reporting maps across a comment gap too.
     let src = script_doc("<fx:Script>var x:int;<!--c-->function broken( {</fx:Script>");
     let diags = lint_mxml(&src, &[RuleId::NoTrace]);
     assert_eq!(diags.len(), 1, "{diags:?}");

@@ -1,5 +1,5 @@
-//! MXML linting (FU7 tag rules, FU9/10 Script delegation,
-//! FU11 filestem class name): raw-value semantics, exact
+//! MXML linting (tag rules, /10 Script delegation,
+//! filestem class name): raw-value semantics, exact
 //! positions, malformed refusal, CLI routing.
 
 use flex_fmt_cli::lint_cli::run_with_stdin_in_dir;
@@ -217,7 +217,7 @@ fn script_cdata_and_plain_text_exact_positions() {
     let src = script_doc("<fx:Script>trace(\"x\");</fx:Script>");
     let diag = the_only_as(&src, RuleId::NoTrace);
     assert_eq!((diag.line, diag.column), (2, 12));
-    // Entity-escaped text lints exactly (FU10).
+    // Entity-escaped text lints exactly.
     let src = script_doc("<fx:Script>trace(&quot;x&quot;);</fx:Script>");
     let diag = the_only_as(&src, RuleId::NoTrace);
     assert_eq!((diag.line, diag.column), (2, 12));
@@ -236,7 +236,7 @@ fn script_suppression_and_malformed_block_skip() {
     assert_eq!(diags.len(), 1, "{diags:?}");
     assert_eq!(diags[0].line, 6);
     // A parse-failing block reports one parse-error at the
-    // mapped position; the sibling block still lints (FU12).
+    // mapped position; the sibling block still lints.
     let src = script_doc(
         "<fx:Script><![CDATA[\nfunction broken( {\n]]></fx:Script>\n<fx:Script><![CDATA[\ntrace(\"x\");\n]]></fx:Script>",
     );

@@ -1,4 +1,4 @@
-//! Formatter config loading (FU15): `asformat-config.xml`
+//! Formatter config loading: `asformat-config.xml`
 //! discovery, explicit `--load-config`, precedence
 //! (defaults < explicit < local < CLI per Royale's
 //! formatter `Configurator`), skip-local, fatal problems,
@@ -97,7 +97,7 @@ fn explicit_load_config_and_mode_booleans() {
 #[test]
 fn inert_known_options_are_validated_but_accepted() {
     // Brace/indent options stay inert by design; `semicolons`
-    // now applies (FU16): remove strips the terminator.
+    // now applies: remove strips the terminator.
     let dir = scratch("inert");
     let cfg = write(
         &dir,
@@ -117,7 +117,7 @@ fn inert_known_options_are_validated_but_accepted() {
 
 #[test]
 fn fu18_spacing_options_apply_from_config() {
-    // FU18: the five landed spacing/mxml booleans apply
+    //: the five landed spacing/mxml booleans apply
     // from config (anonymous-function spacing on, comma
     // spacing off); the remaining ten stay inert-validated.
     let dir = scratch("spacing18");

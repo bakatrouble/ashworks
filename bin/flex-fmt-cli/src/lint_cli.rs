@@ -1,7 +1,7 @@
 //! `aslint` command-line adapter: the clap argv surface
 //! (spellings, help text, exit codes) for read-only linting
 //! of `.as`/`.mxml` files, delegating to the argv-free
-//! runner in `flex_lint::lint_run` (FLEX-301). All
+//! runner in `flex_lint::lint_run`. All
 //! behaviour — rule selection, layered config loading,
 //! per-file capture/replay, the 0/1/2 exit-code contract —
 //! lives in the library; this module only parses argv into
@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 /// Lint ActionScript 3/MXML source files (Royale's
-/// default-enabled ruleset; see `docs/workflow/formatter-linter.md`).
+/// default-enabled ruleset;).
 #[derive(Debug, Parser)]
 #[command(name = "aslint", version, about)]
 struct Cli {

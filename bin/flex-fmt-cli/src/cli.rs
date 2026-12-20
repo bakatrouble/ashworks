@@ -1,7 +1,7 @@
 //! `asformat` command-line adapter: the clap argv surface
 //! (spellings, help text, exit codes) for file/directory
 //! formatting, delegating to the argv-free runner in
-//! `flex_format::format_run` (FLEX-301). All behaviour —
+//! `flex_format::format_run`. All behaviour —
 //! config layering, per-file capture/replay, `--check` /
 //! `--list-files` / `--write-files` modes — lives in the
 //! library; this module only parses argv into
@@ -15,8 +15,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 /// Format ActionScript 3 source files (`.as` token-stream;
-/// `.mxml` via genco-xml lowering — see
-/// `docs/workflow/formatter-linter.md`).
+/// `.mxml` via genco-xml lowering).
 #[derive(Debug, Parser)]
 #[expect(
     clippy::struct_excessive_bools,

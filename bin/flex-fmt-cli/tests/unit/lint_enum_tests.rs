@@ -1,4 +1,4 @@
-//! `line-comment-position` (FLEX-21 follow-up 6): the
+//! `line-comment-position`: the
 //! string-enum rule over the trivia comment layer —
 //! `above` flags trailing comments, `beside` flags
 //! own-line comments (Royale token-visitor semantics,

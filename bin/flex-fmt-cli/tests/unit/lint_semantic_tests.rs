@@ -1,4 +1,4 @@
-//! Semantic-shape rules (FLEX-21 follow-up 5):
+//! Semantic-shape rules:
 //! `local-var-param-name`, `local-var-shadows-field`,
 //! `no-string-event`, `no-this-closure`,
 //! `no-constructor-dispatch`. Per rule: positive case with

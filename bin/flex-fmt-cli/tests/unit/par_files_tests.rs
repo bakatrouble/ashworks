@@ -1,10 +1,10 @@
-//! FLEX-236 at `--threads 4`: parallel per-file
+//!  at `--threads 4`: parallel per-file
 //! capture+replay pinned absolutely — stdout, stderr, exit
 //! code, and `--write-files` final bytes — including with a
 //! failing file in the mix. Duplicate path arguments take
 //! the serial fallback, so `--write-files` re-reads the
 //! rewritten content for the second occurrence.
-//! (threads=1-vs-4 equality asserts cut by FLEX-261.)
+//! (threads=1-vs-4 equality asserts are not repeated here.)
 
 use flex_fmt_cli::cli::run_with_stdin as run_format_cli;
 use flex_fmt_cli::lint_cli::run_with_stdin as run_lint_cli;
@@ -236,7 +236,7 @@ fn stdin_modes_accept_threads() {
 /// Direct guards on the parallel seam itself (the CLI
 /// equivalence tests above cannot distinguish "parallel
 /// ran correctly" from "silently fell back to serial").
-/// FLEX-253: sequential-shaped cases (threads=1, single
+/// sequential-shaped cases (threads=1, single
 /// file) capture on one spawned worker and return `Some`;
 /// duplicate paths alone decline (`None`) so the caller
 /// runs the interleaved loop (see `par_files`).

@@ -1,6 +1,6 @@
 //! Unit tests for the `asformat`/`aslint` CLI adapters
 //! (public API only; moved with the CLI code from
-//! `flex-sdk-cli` in FLEX-301).
+//! `flex-sdk-cli`).
 
 #![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 

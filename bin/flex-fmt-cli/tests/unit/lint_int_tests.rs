@@ -1,4 +1,4 @@
-//! Integer-config rules (FLEX-21 follow-up 4): `max-params`
+//! Integer-config rules: `max-params`
 //! and `max-block-depth` — boundary counts, rest-param
 //! counting, Royale's last-child depth resolution (incl.
 //! its single conditional unwrap and try/finally quirk),
