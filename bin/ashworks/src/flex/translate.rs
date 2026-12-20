@@ -182,6 +182,9 @@ fn tail_argv(common: &CommonArgs) -> Vec<String> {
     if let Some(path) = &common.remainder.diagnostics_output {
         argv.push(format!("--diagnostics-output={path}"));
     }
+    if let Some(value) = &common.remainder.max_errors {
+        argv.push(format!("--max-errors={value}"));
+    }
     argv
 }
 

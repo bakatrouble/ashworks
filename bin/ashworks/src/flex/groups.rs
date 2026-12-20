@@ -146,6 +146,9 @@ fn common_groups(common: &CommonArgs) -> MxmlcArgs {
         .diagnostics_output
         .as_ref()
         .map(PathBuf::from);
+    args.diagnostics_extras
+        .max_errors
+        .clone_from(&common.remainder.max_errors);
     let paths = &common.paths;
     args.paths.source_path.clone_from(&paths.source_path);
     args.paths

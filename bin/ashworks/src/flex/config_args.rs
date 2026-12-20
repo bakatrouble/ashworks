@@ -348,4 +348,10 @@ pub struct Remainder {
     /// `--diagnostics-format=json`; an explicit format wins)
     #[flex(compat = "json")]
     pub json: bool,
+
+    /// Error cap (`--max-errors=<n>`): absent keeps the reference
+    /// cap (compilation stops after 100 errors); `0` lifts it so
+    /// every error surfaces individually
+    #[flex(compat = "max-errors", value_name = "n")]
+    pub max_errors: Option<String>,
 }

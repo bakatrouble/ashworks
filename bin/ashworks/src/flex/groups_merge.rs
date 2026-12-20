@@ -65,6 +65,10 @@ pub(crate) fn merge_cli_over(base: &mut MxmlcArgs, upper: &MxmlcArgs) {
         &mut base.diagnostics_extras.diagnostics_output,
         upper.diagnostics_extras.diagnostics_output.as_ref(),
     );
+    replace(
+        &mut base.diagnostics_extras.max_errors,
+        upper.diagnostics_extras.max_errors.as_ref(),
+    );
     extend(&mut base.paths.source_path, &upper.paths.source_path);
     extend(&mut base.paths.locale, &upper.paths.locale);
     extend(&mut base.paths.theme, &upper.paths.theme);
