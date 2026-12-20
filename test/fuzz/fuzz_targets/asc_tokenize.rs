@@ -21,7 +21,7 @@ fuzz_target!(|data: &[u8]| {
                 TokenKind::Ident(s) => {
                     assert!(s.len() <= MAX_IDENT_LEN, "ident over cap");
                 }
-                // Span-carried payloads (FLEX-331): caps bound the
+                // Span-carried payloads: caps bound the
                 // resolved text lengths.
                 TokenKind::Number(span) => {
                     assert!(span.len <= MAX_IDENT_LEN, "number over cap");
