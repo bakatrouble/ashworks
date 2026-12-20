@@ -101,10 +101,9 @@ pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
         return;
     }
 
-    let computed_value = ctx.local_regs.get(&reg_id).map(|item| {
-        crate::ir::counters::add_cloned(1);
-        item.clone_box()
-    });
+    // Java aliases the stored register item
+    // (`LocalRegAVM2Item.java:73-84`); share the `Rc`.
+    let computed_value = ctx.local_regs.get(&reg_id).cloned();
     let computed_ir = ctx
         .local_regs
         .get(&reg_id)
@@ -117,7 +116,7 @@ pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
         } else {
             TypeItem::unbounded_boxed()
         };
-    let mut result = LocalRegAvm2Item::new(
+    let mut result = LocalRegAvm2Item::new_rc(
         Some(ins_rc.clone()),
         ctx.line_start_instruction.clone(),
         reg_id,
@@ -213,8 +212,13 @@ fn splice_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
         return false;
     };
     ctx.stack.move_to_stack(ctx.output);
-    if let Some(value) = tail.base().value.as_ref().map(|item| item.clone_box()) {
-        ctx.stack.push(value);
+    if let Some(value_rc) = tail.base().value.clone() {
+        // Java pushes the setlocal value reference;
+        // share the `Rc` instead of deep-cloning it.
+        ctx.stack
+            .push(Box::new(crate::graph::model::shared_item::SharedItem::new(
+                value_rc,
+            )));
     }
     true
 }

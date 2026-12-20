@@ -44,7 +44,7 @@ pub struct Avm2GraphSource {
     pub script_index: i32,
     /// Local registers, shared (Java `localRegs`).
     pub local_regs:
-        Rc<RefCell<crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>>>,
+        Rc<RefCell<crate::graph::fast_hasher::FastHashMap<i32, std::rc::Rc<dyn GraphTargetItem>>>>,
     /// ABC (Java `abc`).
     pub abc: Rc<Abc>,
     /// Method body (Java `body`).
@@ -82,7 +82,7 @@ impl Avm2GraphSource {
         script_index: i32,
         class_index: i32,
         local_regs: Rc<
-            RefCell<crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>>,
+            RefCell<crate::graph::fast_hasher::FastHashMap<i32, std::rc::Rc<dyn GraphTargetItem>>>,
         >,
         abc: Rc<Abc>,
         body: Option<Rc<MethodBody>>,

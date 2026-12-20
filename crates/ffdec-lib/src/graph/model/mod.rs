@@ -26,6 +26,7 @@ pub mod pop_item;
 pub mod push_item;
 pub mod script_end_item;
 pub mod set_temporary_item;
+pub mod shared_item;
 pub mod swap_item;
 pub mod switch_item;
 pub mod temporary_item;

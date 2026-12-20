@@ -79,7 +79,7 @@ pub mod set_super_ins {
             }
 
             handle_result(
-                value,
+                std::rc::Rc::from(value),
                 ctx.stack,
                 ctx.output,
                 ctx.local_reg_types,

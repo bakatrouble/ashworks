@@ -131,7 +131,7 @@ impl Avm2Graph {
         script_index: i32,
         class_index: i32,
         local_regs: Rc<
-            RefCell<crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>>,
+            RefCell<crate::graph::fast_hasher::FastHashMap<i32, std::rc::Rc<dyn GraphTargetItem>>>,
         >,
         _scope_stack: Rc<RefCell<ScopeStack>>,
         _local_scope_stack: Rc<RefCell<ScopeStack>>,
@@ -202,7 +202,9 @@ pub fn translate_via_graph(
     is_static: bool,
     script_index: i32,
     class_index: i32,
-    local_regs: Rc<RefCell<crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>>>,
+    local_regs: Rc<
+        RefCell<crate::graph::fast_hasher::FastHashMap<i32, std::rc::Rc<dyn GraphTargetItem>>>,
+    >,
     scope_stack: Rc<RefCell<ScopeStack>>,
     local_reg_names: HashMap<i32, String>,
     local_reg_types: Rc<

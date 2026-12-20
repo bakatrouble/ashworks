@@ -247,20 +247,20 @@ pub mod has_next2_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let object_reg = ctx.operand(0);
             let index_reg = ctx.operand(1);
-            let computed_index = ctx.local_regs.get(&index_reg).map(|item| item.clone_box());
-            let computed_object = ctx.local_regs.get(&object_reg).map(|item| item.clone_box());
+            let computed_index = ctx.local_regs.get(&index_reg).cloned();
+            let computed_object = ctx.local_regs.get(&object_reg).cloned();
             ctx.stack.push_auto(
                 Box::new(HasNextAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    Some(Box::new(LocalRegAvm2Item::new(
+                    Some(Box::new(LocalRegAvm2Item::new_rc(
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
                         index_reg,
                         computed_index,
                         Some(TypeItem::unbounded_boxed()),
                     ))),
-                    Some(Box::new(LocalRegAvm2Item::new(
+                    Some(Box::new(LocalRegAvm2Item::new_rc(
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
                         object_reg,

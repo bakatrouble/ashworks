@@ -52,21 +52,12 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
         false
     }
 
-    /// First graph part (Java `getFirstPart()`, default the base
-    /// `firstPart` field).
+    /// First graph part (Java `getFirstPart()`).
     fn get_first_part(&self) -> Option<crate::graph::graph_part::GraphPartRef> {
-        // Java: value == null ? firstPart: value.getFirstPart()
-        // (falling back to firstPart when that is null).
-        match &self.base().value {
-            Some(value) => value
-                .get_first_part()
-                .or_else(|| self.base().first_part.clone()),
-            None => self.base().first_part.clone(),
-        }
+        defaults::first_part(self)
     }
 
-    /// Java `equals` (default: identity, i.e. false for distinct
-    /// items; value items override).
+    /// Java `equals` (default: identity).
     fn item_equals(&self, _other: &dyn GraphTargetItem) -> bool {
         false
     }
@@ -74,6 +65,19 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     /// Java `valueEquals` (default delegates to `equals`).
     fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
         self.item_equals(other)
+    }
+
+    /// Whether this item is an `Rc`-shared carrier
+    /// (`SharedItem`; pushes skip the write-only
+    /// `outputPos` write for carriers).
+    fn is_shared_carrier(&self) -> bool {
+        false
+    }
+
+    /// Shared pointee `Rc` for carrier flattening
+    /// (`as_any` forwards to the pointee).
+    fn shared_inner_rc(&self) -> Option<Rc<dyn GraphTargetItem>> {
+        None
     }
 
     /// Shared base state (Java base-class fields).
@@ -212,13 +216,10 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
         &self,
         visitor: &mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
     ) {
-        if let Some(value) = &self.base().value {
-            visitor.visit(value.as_ref());
-        }
+        defaults::visit_children(self, visitor);
     }
 
-    /// Visits child items excluding blocks (Java `visitNoBlock`,
-    /// default: same as `visit_children`).
+    /// Visits child items excluding blocks (Java `visitNoBlock`).
     fn visit_children_no_block(
         &self,
         visitor: &mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,

@@ -24,7 +24,7 @@ impl TranslateStack {
         if !self.output_queue.is_empty() {
             self.finish_block_connected(false);
         }
-        if self.connected_output.is_some() {
+        if self.connected_output.is_some() && !item.is_shared_carrier() {
             let size = self.connected_output.as_ref().map_or(0, Vec::len);
             item.base_mut().output_pos =
                 i32::try_from(self.prev_output_size + size).unwrap_or(i32::MAX);
@@ -88,20 +88,32 @@ impl TranslateStack {
         }
         let mut start = output.len();
         while start > 0
-            && output[start - 1]
-                .as_any()
-                .downcast_ref::<PushItem>()
-                .is_some()
+            && (output[start - 1].is_shared_carrier()
+                || output[start - 1]
+                    .as_any()
+                    .downcast_ref::<PushItem>()
+                    .is_some())
         {
             start -= 1;
         }
-        while start < output.len() {
-            let push = output.remove(start);
-            if let Some(push_item) = push.as_any().downcast_ref::<PushItem>()
-                && let Some(value) = push_item.value()
+        // The segment is the output tail: drain it in one
+        // pass (per-element `remove(start)` shifts are
+        // quadratic on long straight-line parts).
+        let segment: Vec<Box<dyn GraphTargetItem>> = output.drain(start..).collect();
+        for push in segment {
+            if push.is_shared_carrier() {
+                // Already a bare value (finish_block put
+                // it back unwrapped); push it as-is.
+                self.push(push);
+            } else if let Some(push_item) = push.as_any().downcast_ref::<PushItem>()
+                && let Some(value_rc) = push_item.base().value.clone()
             {
-                let value = value.clone_box();
-                self.push(value);
+                // Java pushes the value reference itself
+                // (`TranslateStack.moveToStack`); share the
+                // `Rc` instead of deep-cloning the tree.
+                self.push(Box::new(crate::graph::model::shared_item::SharedItem::new(
+                    value_rc,
+                )));
             }
         }
     }

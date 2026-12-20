@@ -70,7 +70,7 @@ impl Avm2LocalData {
             RefCell<
                 crate::graph::fast_hasher::FastHashMap<
                     i32,
-                    Box<dyn crate::graph::graph_target_item::GraphTargetItem>,
+                    std::rc::Rc<dyn crate::graph::graph_target_item::GraphTargetItem>,
                 >,
             >,
         >,

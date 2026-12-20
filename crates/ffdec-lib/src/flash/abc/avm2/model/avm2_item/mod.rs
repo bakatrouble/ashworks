@@ -87,6 +87,18 @@ impl Avm2ItemBase {
         precedence: i32,
         value: Option<Box<dyn GraphTargetItem>>,
     ) -> Self {
+        Self::new_with_value_rc(instruction, line_start_ins, precedence, value.map(Rc::from))
+    }
+
+    /// Constructs with a shared wrapped value (Java
+    /// constructor assignment shares the reference).
+    #[must_use]
+    pub fn new_with_value_rc(
+        instruction: Option<Rc<Avm2Instruction>>,
+        line_start_ins: Option<Rc<Avm2Instruction>>,
+        precedence: i32,
+        value: Option<Rc<dyn GraphTargetItem>>,
+    ) -> Self {
         Self {
             base: TargetBase::new(
                 Some(Avm2GraphTargetDialect::instance()),
@@ -97,7 +109,7 @@ impl Avm2ItemBase {
                     .clone()
                     .map(|ins| ins as Rc<dyn GraphSourceItem>),
                 precedence,
-                value.map(Rc::from),
+                value,
             ),
             instruction,
             line_start_ins,

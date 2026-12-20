@@ -77,7 +77,8 @@ pub struct ToSourceParams<'a> {
     /// Class index (Java `classIndex`).
     pub class_index: i32,
     /// Local register items (Java `localRegs`).
-    pub local_regs: &'a mut crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>,
+    pub local_regs:
+        &'a mut crate::graph::fast_hasher::FastHashMap<i32, std::rc::Rc<dyn GraphTargetItem>>,
     /// Operand stack (Java `stack`).
     pub stack: &'a mut TranslateStack,
     /// Scope stack (Java `scopeStack`).
@@ -200,7 +201,6 @@ impl Avm2Code {
             }
             visited[ip] = true;
             crate::ir::counters::add_path_step();
-
             let ins = self.code[ip].clone();
             if params.stack.is_empty() {
                 *params.line_start_item = Some(Rc::new(ins.clone()));

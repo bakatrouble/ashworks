@@ -88,7 +88,7 @@ pub fn required_pops(ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
 pub struct ResettableLocalRegs {
     reserved: i32,
     count: i32,
-    map: crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>,
+    map: crate::graph::fast_hasher::FastHashMap<i32, std::rc::Rc<dyn GraphTargetItem>>,
     changed: HashSet<i32>,
 }
 
@@ -97,10 +97,10 @@ impl ResettableLocalRegs {
     #[must_use]
     pub fn new(reserved: i32, max_regs: i32) -> Self {
         let count = reserved.max(max_regs);
-        let mut map: crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>> =
+        let mut map: crate::graph::fast_hasher::FastHashMap<i32, std::rc::Rc<dyn GraphTargetItem>> =
             crate::graph::fast_hasher::fast_hash_map();
         for reg in 0..count {
-            map.insert(reg, Self::initial_value(reg, reserved));
+            map.insert(reg, std::rc::Rc::from(Self::initial_value(reg, reserved)));
         }
         Self {
             reserved,
@@ -123,7 +123,7 @@ impl ResettableLocalRegs {
     }
 
     /// Recorded put (Java `put` override).
-    pub fn put(&mut self, reg: i32, value: Box<dyn GraphTargetItem>) {
+    pub fn put(&mut self, reg: i32, value: std::rc::Rc<dyn GraphTargetItem>) {
         self.changed.insert(reg);
         self.map.insert(reg, value);
     }
@@ -134,8 +134,10 @@ impl ResettableLocalRegs {
         let changed: Vec<i32> = self.changed.drain().collect();
         for key in changed {
             if key >= 0 && key < self.count {
-                self.map
-                    .insert(key, Self::initial_value(key, self.reserved));
+                self.map.insert(
+                    key,
+                    std::rc::Rc::from(Self::initial_value(key, self.reserved)),
+                );
             } else {
                 self.map.remove(&key);
             }
@@ -145,7 +147,7 @@ impl ResettableLocalRegs {
     /// Register map (Java `localRegs` view).
     pub fn map_mut(
         &mut self,
-    ) -> &mut crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>> {
+    ) -> &mut crate::graph::fast_hasher::FastHashMap<i32, std::rc::Rc<dyn GraphTargetItem>> {
         &mut self.map
     }
 

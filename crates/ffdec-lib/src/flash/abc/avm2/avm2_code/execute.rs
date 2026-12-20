@@ -170,7 +170,7 @@ impl Avm2Code {
                 let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
                 let mut local_regs: crate::graph::fast_hasher::FastHashMap<
                     i32,
-                    Box<dyn GraphTargetItem>,
+                    std::rc::Rc<dyn GraphTargetItem>,
                 > = crate::graph::fast_hasher::fast_hash_map();
                 let mut local_reg_types: crate::graph::fast_hasher::FastHashMap<
                     i32,

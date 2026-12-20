@@ -232,18 +232,18 @@ pub mod inc_local_p_ins {
                     Some(decimal_type()),
                 )));
             }
-            if let Some(current) = ctx.local_regs.get(&reg_id).map(|item| item.clone_box()) {
+            if let Some(current) = ctx.local_regs.get(&reg_id).cloned() {
                 let updated = Box::new(AddAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    current,
+                    Box::new(crate::graph::model::shared_item::SharedItem::new(current)),
                     Box::new(IntegerValueAvm2Item::new(
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
                         1,
                     )),
                 )) as Box<dyn GraphTargetItem>;
-                ctx.local_regs.insert(reg_id, updated);
+                ctx.local_regs.insert(reg_id, std::rc::Rc::from(updated));
             }
             *ctx.local_reg_assignment_ips.entry(reg_id).or_insert(0) += 1;
         }

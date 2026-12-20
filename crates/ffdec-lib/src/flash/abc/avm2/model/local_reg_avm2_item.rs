@@ -84,12 +84,28 @@ impl LocalRegAvm2Item {
         computed_value: Option<Box<dyn GraphTargetItem>>,
         type_item: Option<Box<dyn GraphTargetItem>>,
     ) -> Self {
+        Self::new_rc(
+            instruction,
+            line_start_ins,
+            reg_index,
+            computed_value.map(Rc::from),
+            type_item,
+        )
+    }
+
+    /// Constructs with an already-shared computed value.
+    #[must_use]
+    pub fn new_rc(
+        instruction: Option<Rc<Avm2Instruction>>,
+        line_start_ins: Option<Rc<Avm2Instruction>>,
+        reg_index: i32,
+        computed_value: Option<Rc<dyn GraphTargetItem>>,
+        type_item: Option<Box<dyn GraphTargetItem>>,
+    ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
             reg_index,
-            // Java assigns the reference; wrap once so later
-            // clones share instead of deep-copying.
-            computed_value: computed_value.map(Rc::from),
+            computed_value,
             computed_ir: None,
             type_item,
         }
