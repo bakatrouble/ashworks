@@ -171,8 +171,8 @@ impl GraphTargetItem for UnaryOpItemBase {
         &mut self.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        self.append_unary_to(writer, local_data);
+    fn tokens(&self, local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens {
+        self.tokens_unary(local_data)
     }
 
     fn is_compile_time(&self) -> bool {

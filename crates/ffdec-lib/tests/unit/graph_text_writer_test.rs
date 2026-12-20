@@ -50,16 +50,14 @@ fn not_item_boolean_elision_and_filter_coerce() {
         "plain double negation: {plain:?}"
     );
 
-    let mut coerced = GraphTextWriter::new();
-    not.to_string_with(&mut coerced, &local_data, "Boolean", false);
+    let coerced = not
+        .tokens_try_with(&local_data, "Boolean", false)
+        .render_as3();
     assert!(
-        !coerced.as_str().starts_with('!'),
+        !coerced.starts_with('!'),
         "Boolean coerce elides nested NOT: {coerced:?}"
     );
-    assert!(
-        coerced.as_str().contains("42"),
-        "inner value printed: {coerced:?}"
-    );
+    assert!(coerced.contains("42"), "inner value printed: {coerced:?}");
 
     let filter = FilterAvm2Item::new(
         None,

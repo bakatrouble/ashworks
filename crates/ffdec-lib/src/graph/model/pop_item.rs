@@ -8,11 +8,11 @@ use std::rc::Rc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
 use crate::flash::EcmaValue;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -105,18 +105,23 @@ impl GraphTargetItem for PopItem {
         }
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
+            self.base().dialect.as_deref(),
+            local_data,
+        ));
         if let Some(resolved) = &self.resolved_value {
             if resolved.get_precedence() > PRECEDENCE_PRIMARY {
-                writer.append("(");
-                resolved.append_to(writer, local_data);
-                writer.append(")");
+                acc.push_literal("(");
+                acc = acc.concat(resolved.tokens(local_data));
+                acc.push_literal(")");
             } else {
-                resolved.append_to(writer, local_data);
+                acc = acc.concat(resolved.tokens(local_data));
             }
-            return;
+            return acc;
         }
-        writer.append("\u{00a7}\u{00a7}pop()");
+        acc.push_literal("\u{00a7}\u{00a7}pop()");
+        acc
     }
 
     fn has_return_value(&self) -> bool {

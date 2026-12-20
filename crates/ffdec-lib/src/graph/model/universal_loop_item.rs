@@ -6,13 +6,13 @@
 use std::any::Any;
 use std::rc::Rc;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::block::Block;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::loop_::LoopRef;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
@@ -144,8 +144,13 @@ impl GraphTargetItem for UniversalLoopItem {
         self.while_item.visit_children(visitor);
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        self.while_item.append_to(writer, local_data);
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
+            self.base().dialect.as_deref(),
+            local_data,
+        ));
+        acc = acc.concat(self.while_item.tokens(local_data));
+        acc
     }
 
     fn needs_semicolon(&self) -> bool {

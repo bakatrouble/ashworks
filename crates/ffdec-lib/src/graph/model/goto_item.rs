@@ -6,14 +6,12 @@
 use std::any::Any;
 use std::rc::Rc;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::block::{Block, collect_breaks, collect_continues};
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
-use crate::graph::graph_target_item::{
-    GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, append_commands,
-};
+use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::model::local_data::LocalData;
@@ -133,25 +131,26 @@ impl GraphTargetItem for GotoItem {
         // Java visitNoBlock: empty.
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
+            self.base().dialect.as_deref(),
+            local_data,
+        ));
         if let Some(commands) = &self.target_commands {
             if let Some(label) = &self.label_name {
-                writer.append(label);
-                writer.append(":");
-                writer.new_line();
+                acc.push_literal(label);
+                acc.push_literal(":");
+                acc.push();
             }
-            append_commands(
-                self.base.value.as_deref(),
-                writer,
-                local_data,
-                commands,
-                false,
-            );
+            acc = acc.concat(crate::graph::graph_target_item::commands_tokens(
+                local_data, commands, false,
+            ));
         } else {
-            writer.append("\u{00a7}\u{00a7}goto(");
-            writer.append(self.label_name.as_deref().unwrap_or(""));
-            writer.append(")");
+            acc.push_literal("\u{00a7}\u{00a7}goto(");
+            acc.push_literal(self.label_name.as_deref().unwrap_or(""));
+            acc.push_literal(")");
         }
+        acc
     }
 
     fn needs_semicolon(&self) -> bool {

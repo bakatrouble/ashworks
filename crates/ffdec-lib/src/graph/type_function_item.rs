@@ -5,8 +5,8 @@
 //! Java statics (`BOOLEAN`/`STRING`/`ARRAY`) become associated
 //! functions; `UNBOUNDED` aliases `TypeItem.UNBOUNDED`.
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -86,8 +86,13 @@ impl GraphTargetItem for TypeFunctionItem {
         &mut self.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
-        writer.append(&self.full_type_name);
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
+            self.base().dialect.as_deref(),
+            local_data,
+        ));
+        acc.push_literal(&self.full_type_name);
+        acc
     }
 
     fn has_return_value(&self) -> bool {

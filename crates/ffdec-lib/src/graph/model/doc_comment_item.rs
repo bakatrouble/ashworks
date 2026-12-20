@@ -3,8 +3,8 @@
 
 use std::any::Any;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -63,16 +63,21 @@ impl GraphTargetItem for DocCommentItem {
         &mut self.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
-        writer.append("/** ");
-        writer.new_line();
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
+            self.base().dialect.as_deref(),
+            local_data,
+        ));
+        acc.push_literal("/** ");
+        acc.push();
         for line in self.comment_lines.iter().flatten() {
-            writer.append(" * ");
-            writer.append(line);
-            writer.new_line();
+            acc.push_literal(" * ");
+            acc.push_literal(line);
+            acc.push();
         }
-        writer.append(" */");
-        writer.new_line();
+        acc.push_literal(" */");
+        acc.push();
+        acc
     }
 
     fn is_empty(&self) -> bool {

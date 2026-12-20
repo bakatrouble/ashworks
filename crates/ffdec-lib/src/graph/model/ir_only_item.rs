@@ -11,8 +11,8 @@
 
 use std::any::Any;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 
 /// Placeholder item carrying only recorded IR.
@@ -84,9 +84,14 @@ impl GraphTargetItem for IrOnlyItem {
         &mut self.base
     }
 
-    fn append_to(&self, _writer: &mut GraphTextWriter, _local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
+            self.base().dialect.as_deref(),
+            local_data,
+        ));
         // IR-only carrier: never rendered on the legacy
         // path (converted before printing).
+        acc
     }
 
     fn has_return_value(&self) -> bool {

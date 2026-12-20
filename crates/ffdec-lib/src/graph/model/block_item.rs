@@ -9,13 +9,11 @@
 use std::any::Any;
 use std::rc::Rc;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
-use crate::graph::graph_target_item::{
-    GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, append_commands,
-};
+use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -84,10 +82,23 @@ impl GraphTargetItem for BlockItem {
         visitor.visit_all(&self.commands);
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        writer.start_block();
-        append_commands(None, writer, local_data, &self.commands, false);
-        writer.end_block();
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
+            self.base().dialect.as_deref(),
+            local_data,
+        ));
+        acc.push_literal("{");
+        acc.indent();
+        acc.push();
+        acc = acc.concat(crate::graph::graph_target_item::commands_tokens(
+            local_data,
+            &self.commands,
+            false,
+        ));
+        acc.unindent();
+        acc.push();
+        acc.push_literal("}");
+        acc
     }
 
     fn has_return_value(&self) -> bool {

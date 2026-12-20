@@ -4,9 +4,9 @@
 
 use std::rc::Rc;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -84,11 +84,16 @@ impl GraphTargetItem for NotCompileTimeItem {
         &mut self.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
+            self.base().dialect.as_deref(),
+            local_data,
+        ));
         // Java: object.toString(writer, localData) (NPEs on null).
         if let Some(object) = &self.object {
-            object.append_to(writer, local_data);
+            acc = acc.concat(object.tokens(local_data));
         }
+        acc
     }
 
     fn is_compile_time(&self) -> bool {

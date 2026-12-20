@@ -4,12 +4,12 @@
 use std::any::Any;
 use std::rc::Rc;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::flash::source_generator_local_data::SourceGeneratorLocalData;
 use crate::graph::compilation_exception::CompilationException;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::source_generator::SourceGenerator;
@@ -75,17 +75,27 @@ impl GraphTargetItem for ParenthesisItem {
         &mut self.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        writer.append("(");
-        self.append_no_parenthesis(writer, local_data);
-        writer.append(")");
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
+            self.base().dialect.as_deref(),
+            local_data,
+        ));
+        acc.push_literal("(");
+        acc = acc.concat(self.tokens_no_parenthesis(local_data));
+        acc.push_literal(")");
+        acc
     }
 
-    fn append_no_parenthesis(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        // Java: value.toString(writer, localData).
+    fn tokens_no_parenthesis(&self, local_data: &LocalData) -> ItemTokens {
+        // Java: value.toString(localData).
+        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
+            self.base().dialect.as_deref(),
+            local_data,
+        ));
         if let Some(value) = &self.base.value {
-            value.append_try(writer, local_data);
+            acc = acc.concat(value.tokens_try_with(local_data, "", false));
         }
+        acc
     }
 
     fn to_source(

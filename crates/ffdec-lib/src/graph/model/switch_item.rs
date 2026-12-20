@@ -8,12 +8,12 @@ use std::any::Any;
 use std::cell::Cell;
 use std::rc::Rc;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::block::{Block, collect_breaks, collect_continues};
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
-use crate::graph::graph_target_item::{GraphTargetItem, TargetBase, to_string_semicoloned};
+use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::loop_::LoopRef;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
@@ -222,19 +222,25 @@ impl GraphTargetItem for SwitchItem {
         visitor.visit_all(&self.case_values);
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
+            self.base().dialect.as_deref(),
+            local_data,
+        ));
         let loop_id = self.loop_base.loop_id();
         if self.label_used.get() {
-            writer.append("loop");
-            writer.append_long(loop_id);
-            writer.append(":");
-            writer.new_line();
+            acc.push_literal("loop");
+            acc.push_literal(&(loop_id).to_string());
+            acc.push_literal(":");
+            acc.push();
         }
-        writer.append("switch");
-        writer.append("(");
-        self.switched_object.append_to(writer, local_data);
-        writer.append(")");
-        writer.start_block();
+        acc.push_literal("switch");
+        acc.push_literal("(");
+        acc = acc.concat(self.switched_object.tokens(local_data));
+        acc.push_literal(")");
+        acc.push_literal("{");
+        acc.indent();
+        acc.push();
         for (i, commands) in self.case_commands.iter().enumerate() {
             for (k, mapped) in self.values_mapping.iter().enumerate() {
                 if *mapped == i32::try_from(i).unwrap_or(-1) {
@@ -243,23 +249,29 @@ impl GraphTargetItem for SwitchItem {
                         .downcast_ref::<DefaultItem>()
                         .is_none()
                     {
-                        writer.append("case ");
+                        acc.push_literal("case ");
                     }
-                    self.case_values[k].append_to(writer, local_data);
-                    writer.append(":");
-                    writer.new_line();
+                    acc = acc.concat(self.case_values[k].tokens(local_data));
+                    acc.push_literal(":");
+                    acc.push();
                 }
             }
-            writer.indent();
+            acc.indent();
             for command in commands {
                 if !command.is_empty() {
-                    to_string_semicoloned(command.as_ref(), writer, local_data);
-                    writer.new_line();
+                    acc = acc.concat(crate::graph::graph_target_item::semicoloned_tokens(
+                        command.as_ref(),
+                        local_data,
+                    ));
+                    acc.push();
                 }
             }
-            writer.unindent();
+            acc.unindent();
         }
-        writer.end_block();
+        acc.unindent();
+        acc.push();
+        acc.push_literal("}");
+        acc
     }
 
     fn needs_semicolon(&self) -> bool {

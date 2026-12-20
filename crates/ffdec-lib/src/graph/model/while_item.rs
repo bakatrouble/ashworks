@@ -11,12 +11,12 @@ use std::any::Any;
 use std::cell::Cell;
 use std::rc::Rc;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::block::{Block, collect_breaks, collect_continues};
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
-use crate::graph::graph_target_item::{GraphTargetItem, TargetBase, append_block};
+use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::loop_::LoopRef;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
@@ -187,16 +187,20 @@ impl GraphTargetItem for WhileItem {
         }
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
+            self.base().dialect.as_deref(),
+            local_data,
+        ));
         let loop_id = self.loop_base.loop_id();
         if self.label_used.get() {
-            writer.append("loop");
-            writer.append_long(loop_id);
-            writer.append(":");
-            writer.new_line();
+            acc.push_literal("loop");
+            acc.push_literal(&(loop_id).to_string());
+            acc.push_literal(":");
+            acc.push();
         }
-        writer.append("while");
-        writer.append("(");
+        acc.push_literal("while");
+        acc.push_literal("(");
         let mut first = true;
         if let Some(expression) = &self.expression {
             let last = expression.len().saturating_sub(1);
@@ -205,18 +209,18 @@ impl GraphTargetItem for WhileItem {
                     continue;
                 }
                 if !first {
-                    writer.append(", ");
+                    acc.push_literal(", ");
                 }
                 first = false;
                 if i == last {
                     // Java WhileItem: last.toStringBoolean.
-                    item.to_string_boolean(writer, local_data);
+                    acc = acc.concat(item.tokens_bool(local_data));
                 } else {
-                    item.append_to(writer, local_data);
+                    acc = acc.concat(item.tokens(local_data));
                 }
             }
         }
-        writer.append(")");
+        acc.push_literal(")");
         // No cloning: Java shares item objects, and nul-pass label
         // state recorded on items must persist to the real pass.
         let commands: &[Box<dyn GraphTargetItem>] = self.commands.as_deref().unwrap_or(&[]);
@@ -225,7 +229,10 @@ impl GraphTargetItem for WhileItem {
             .as_ref()
             .and_then(|e| e.last())
             .map(std::convert::AsRef::as_ref);
-        append_block(last_expr, writer, local_data, commands);
+        acc = acc.concat(crate::graph::graph_target_item::block_tokens(
+            local_data, commands, last_expr,
+        ));
+        acc
     }
 
     fn needs_semicolon(&self) -> bool {

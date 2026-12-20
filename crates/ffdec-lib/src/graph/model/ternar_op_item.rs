@@ -11,13 +11,13 @@
 use std::any::Any;
 use std::rc::Rc;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{
     GraphTargetItem, NOPRECEDENCE, PRECEDENCE_CONDITIONAL, TargetBase,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -110,21 +110,28 @@ impl GraphTargetItem for TernarOpItem {
         visitor.visit(self.on_false.as_ref());
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
+            self.base().dialect.as_deref(),
+            local_data,
+        ));
         let precedence = self.base.precedence;
         if self.expression.get_precedence() >= precedence {
-            writer.append("(");
+            acc.push_literal("(");
         }
         // Java TernarOpItem: expression.toString(.., "Boolean", true).
-        self.expression
-            .append_try_coerce(writer, local_data, "Boolean", true);
+        acc = acc.concat(
+            self.expression
+                .tokens_try_coerce(local_data, "Boolean", true),
+        );
         if self.expression.get_precedence() >= precedence {
-            writer.append(")");
+            acc.push_literal(")");
         }
-        writer.append(" ? ");
-        self.append_branch(writer, local_data, self.on_true.as_ref());
-        writer.append(" : ");
-        self.append_branch(writer, local_data, self.on_false.as_ref());
+        acc.push_literal(" ? ");
+        acc = acc.concat(self.branch_tokens(local_data, self.on_true.as_ref()));
+        acc.push_literal(" : ");
+        acc = acc.concat(self.branch_tokens(local_data, self.on_false.as_ref()));
+        acc
     }
 
     fn has_return_value(&self) -> bool {
@@ -165,22 +172,25 @@ impl GraphTargetItem for TernarOpItem {
 }
 
 impl TernarOpItem {
-    fn append_branch(
+    fn branch_tokens(
         &self,
-        writer: &mut GraphTextWriter,
         local_data: &LocalData,
         branch: &dyn GraphTargetItem,
-    ) {
+    ) -> crate::graph::item_tokens::ItemTokens {
         let precedence = self.base.precedence;
         let branch_precedence = branch.get_precedence();
         let wrap = branch_precedence >= precedence && branch_precedence != NOPRECEDENCE;
+        let mut acc = crate::graph::item_tokens::ItemTokens::empty(
+            crate::graph::item_tokens::shared_is_as3(self.base().dialect.as_deref(), local_data),
+        );
         if wrap {
-            writer.append("(");
+            acc.push_literal("(");
         }
         // Java TernarOpItem: branch.toString(.., "", true).
-        branch.append_try_coerce(writer, local_data, "", true);
+        acc = acc.concat(branch.tokens_try_coerce(local_data, "", true));
         if wrap {
-            writer.append(")");
+            acc.push_literal(")");
         }
+        acc
     }
 }

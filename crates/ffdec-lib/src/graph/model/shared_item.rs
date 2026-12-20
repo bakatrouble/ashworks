@@ -18,7 +18,6 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -117,8 +116,8 @@ impl GraphTargetItem for SharedItem {
         self.effective_mut().base_mut()
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        self.effective().append_to(writer, local_data);
+    fn tokens(&self, local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens {
+        self.effective().tokens(local_data)
     }
 
     fn has_return_value(&self) -> bool {
@@ -278,53 +277,35 @@ impl GraphTargetItem for SharedItem {
         self.effective().get_through_duplicate()
     }
 
-    fn append_no_parenthesis(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        self.effective().append_no_parenthesis(writer, local_data);
-    }
-
-    fn append_try(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        self.effective().append_try(writer, local_data);
-    }
-
-    fn append_try_coerce(
+    fn tokens_no_parenthesis(
         &self,
-        writer: &mut GraphTextWriter,
+        local_data: &LocalData,
+    ) -> crate::graph::item_tokens::ItemTokens {
+        self.effective().tokens_no_parenthesis(local_data)
+    }
+
+    fn tokens_try_with(
+        &self,
         local_data: &LocalData,
         implicit_coerce: &str,
         no_parenthesis: bool,
-    ) {
+    ) -> crate::graph::item_tokens::ItemTokens {
         self.effective()
-            .append_try_coerce(writer, local_data, implicit_coerce, no_parenthesis);
+            .tokens_try_with(local_data, implicit_coerce, no_parenthesis)
     }
 
-    fn append_try_with(
+    fn tokens_try_coerce(
         &self,
-        writer: &mut GraphTextWriter,
         local_data: &LocalData,
         implicit_coerce: &str,
         no_parenthesis: bool,
-    ) {
+    ) -> crate::graph::item_tokens::ItemTokens {
         self.effective()
-            .append_try_with(writer, local_data, implicit_coerce, no_parenthesis);
+            .tokens_try_coerce(local_data, implicit_coerce, no_parenthesis)
     }
 
-    fn to_string_with(
-        &self,
-        writer: &mut GraphTextWriter,
-        local_data: &LocalData,
-        implicit_coerce: &str,
-        no_parenthesis: bool,
-    ) {
-        self.effective()
-            .to_string_with(writer, local_data, implicit_coerce, no_parenthesis);
-    }
-
-    fn to_string_entry(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        self.effective().to_string_entry(writer, local_data);
-    }
-
-    fn to_string_boolean(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        self.effective().to_string_boolean(writer, local_data);
+    fn tokens_bool(&self, local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens {
+        self.effective().tokens_bool(local_data)
     }
 
     fn to_source(

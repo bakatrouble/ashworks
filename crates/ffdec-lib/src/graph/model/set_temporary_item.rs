@@ -4,10 +4,10 @@
 use std::any::Any;
 use std::rc::Rc;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::has_temp_index::HasTempIndex;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -104,34 +104,38 @@ impl GraphTargetItem for SetTemporaryItem {
         &mut self.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
+            self.base().dialect.as_deref(),
+            local_data,
+        ));
         if let Some(value) = self.value() {
             let val =
                 crate::graph::model::has_temp_index::unwrap_temp_chain(value, self.temp_index);
             if self.declaration {
                 if let Some(dialect) = &self.base.dialect {
                     let suffix = if SHOW_SUFFIX { self.suffix() } else { "" };
-                    dialect.write_temporary_declaration(
-                        writer,
+                    acc = acc.concat(dialect.temporary_declaration_tokens(
                         local_data,
                         suffix,
                         self.temp_index,
                         val,
-                    );
+                    ));
                 }
-                return;
+                return acc;
             }
         }
-        writer.append("_temp");
+        acc.push_literal("_temp");
         if SHOW_SUFFIX {
-            writer.append(self.suffix());
+            acc.push_literal(self.suffix());
         }
-        writer.append("_");
-        writer.append_int(self.temp_index);
-        writer.append(" = ");
+        acc.push_literal("_");
+        acc.push_literal(&(self.temp_index).to_string());
+        acc.push_literal(" = ");
         if let Some(value) = self.value() {
-            value.append_try(writer, local_data);
+            acc = acc.concat(value.tokens_try_with(local_data, "", false));
         }
+        acc
     }
 
     fn is_compile_time(&self) -> bool {

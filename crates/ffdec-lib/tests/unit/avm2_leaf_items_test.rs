@@ -31,7 +31,6 @@ use ffdec_lib::flash::abc::avm2::model::store_new_activation_avm2_item::StoreNew
 use ffdec_lib::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::this_avm2_item::ThisAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::unparsed_avm2_item::UnparsedAvm2Item;
-use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
 use ffdec_lib::graph::dotted_chain::DottedChain;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::model::binary_op::BinaryOp;
@@ -211,12 +210,6 @@ fn escape_and_null_coalesce_items() {
     assert_eq!(render(coalesce.return_type().as_ref(), &local_data), "int");
 }
 
-fn render_with<F: Fn(&mut GraphTextWriter)>(f: F) -> String {
-    let mut writer = GraphTextWriter::new();
-    f(&mut writer);
-    writer.as_str().to_string()
-}
-
 #[test]
 fn append_try_coerce_family() {
     let abc_rc = Rc::new(make_abc());
@@ -230,9 +223,7 @@ fn append_try_coerce_family() {
         None,
         Box::new(NotItem::new(None, None, None, int_item(1))),
     );
-    let boolean_text = render_with(|writer| {
-        double_not.to_string_boolean(writer, &local_data);
-    });
+    let boolean_text = double_not.tokens_bool(&local_data).render_as3();
     assert_eq!(boolean_text, "1");
     assert_eq!(render(&double_not, &local_data), "!!1");
 
@@ -240,14 +231,14 @@ fn append_try_coerce_family() {
     // a String-typed value coerced to int wraps in Convert
     // when localData.abc is set; without an ABC it does not.
     let string_item = StringAvm2Item::new(None, None, "x");
-    let coerced = render_with(|writer| {
-        string_item.append_try_coerce(writer, &local_data, "int", false);
-    });
+    let coerced = string_item
+        .tokens_try_coerce(&local_data, "int", false)
+        .render_as3();
     assert_eq!(coerced, "int(\"x\")");
     let no_abc = LocalData::new();
-    let plain = render_with(|writer| {
-        string_item.append_try_coerce(writer, &no_abc, "int", false);
-    });
+    let plain = string_item
+        .tokens_try_coerce(&no_abc, "int", false)
+        .render_as3();
     assert_eq!(plain, "\"x\"");
 }
 

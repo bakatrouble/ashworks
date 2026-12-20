@@ -4,11 +4,11 @@
 use std::any::Any;
 use std::rc::Rc;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_COMMA, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -77,33 +77,43 @@ impl GraphTargetItem for CommaExpressionItem {
         visitor.visit_all(&self.commands);
     }
 
-    fn append_no_parenthesis(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens_no_parenthesis(&self, local_data: &LocalData) -> ItemTokens {
+        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
+            self.base().dialect.as_deref(),
+            local_data,
+        ));
         let mut first = true;
         for command in &self.commands {
             if command.is_empty() {
                 continue;
             }
             if !first {
-                writer.append(",");
+                acc.push_literal(",");
             }
-            command.append_to(writer, local_data);
+            acc = acc.concat(command.tokens(local_data));
             let comment = command.base().comment.clone();
             if !comment.is_empty() {
-                writer.append("/*");
-                writer.append(&comment);
-                writer.append("*/");
+                acc.push_literal("/*");
+                acc.push_literal(&comment);
+                acc.push_literal("*/");
             }
             first = false;
         }
+        acc
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
+            self.base().dialect.as_deref(),
+            local_data,
+        ));
         if self.commands.is_empty() {
-            return;
+            return acc;
         }
-        writer.append("(");
-        self.append_no_parenthesis(writer, local_data);
-        writer.append(")");
+        acc.push_literal("(");
+        acc = acc.concat(self.tokens_no_parenthesis(local_data));
+        acc.push_literal(")");
+        acc
     }
 
     fn has_return_value(&self) -> bool {

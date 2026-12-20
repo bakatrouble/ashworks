@@ -8,13 +8,13 @@
 use std::any::Any;
 use std::rc::Rc;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_LOGICALAND, PRECEDENCE_LOGICALOR, TargetBase,
 };
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::binary_op::BinaryOp;
 use crate::graph::model::binary_op_item::BinaryOpItemBase;
 use crate::graph::model::compoundable_binary_op::CompoundableBinaryOp;
@@ -106,9 +106,14 @@ macro_rules! logical_item {
                 self.binary_base().needed_sources(self)
             }
 
-            fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-                self.bin.append_binary_to(writer, local_data);
-            }
+            fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
+            self.base().dialect.as_deref(),
+            local_data,
+        ));
+                acc = acc.concat(self.bin.tokens_binary(local_data));
+            acc
+    }
 
             fn is_compile_time(&self) -> bool {
                 self.bin.is_compile_time()

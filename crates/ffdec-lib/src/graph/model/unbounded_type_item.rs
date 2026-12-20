@@ -6,8 +6,8 @@
 //! NOPRECEDENCE)`) lands with the flash AVM2 slice, so this port
 //! implements `GraphTargetItem` directly with the same state.
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 
@@ -67,8 +67,13 @@ impl GraphTargetItem for UnboundedTypeItem {
         &mut self.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
-        writer.append("*");
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
+            self.base().dialect.as_deref(),
+            local_data,
+        ));
+        acc.push_literal("*");
+        acc
     }
 
     fn has_return_value(&self) -> bool {

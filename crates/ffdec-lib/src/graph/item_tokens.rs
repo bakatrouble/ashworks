@@ -17,6 +17,21 @@ use genco::tokens::ItemStr;
 use genco_lang_as2::Tokens as As2Tokens;
 use genco_lang_as3::Tokens as As3Tokens;
 
+/// Dialect choice for a shared graph item: the item's own
+/// dialect (`"AVM2"` / `"Action"`) wins, then the print
+/// context (AS3 when an AVM2 constant pool is present).
+#[must_use]
+pub fn shared_is_as3(
+    dialect: Option<&(dyn crate::graph::graph_target_dialect::GraphTargetDialect + 'static)>,
+    local_data: &crate::graph::model::local_data::LocalData,
+) -> bool {
+    match dialect.map(crate::graph::graph_target_dialect::GraphTargetDialect::get_name) {
+        Some(name) if name == "AVM2" => true,
+        Some(name) if name == "Action" => false,
+        _ => local_data.is_as3(),
+    }
+}
+
 /// Token tree of one graph target item, in either dialect.
 #[derive(Debug, Clone)]
 pub enum ItemTokens {

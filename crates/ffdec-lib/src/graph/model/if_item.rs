@@ -8,15 +8,13 @@
 use std::any::Any;
 use std::rc::Rc;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::block::{Block, collect_breaks, collect_continues};
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
-use crate::graph::graph_target_item::{
-    GraphTargetItem, NOPRECEDENCE, TargetBase, append_block, to_string_semicoloned,
-};
+use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::model::local_data::LocalData;
@@ -153,7 +151,11 @@ impl GraphTargetItem for IfItem {
         clippy::type_complexity,
         reason = "branch-selection tuple mirrors Java expr/ifBranch/elseBranch locals"
     )]
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
+            self.base().dialect.as_deref(),
+            local_data,
+        ));
         // Java branch selection (ported as written).
         let inverted = if self.on_true.is_empty() && !self.on_false.is_empty() {
             Some(self.expression.invert(None))
@@ -180,24 +182,36 @@ impl GraphTargetItem for IfItem {
         } else {
             (self.expression.as_ref(), &self.on_true, &self.on_false)
         };
-        writer.append("if");
-        writer.append("(");
+        acc.push_literal("if");
+        acc.push_literal("(");
         // Java IfItem: expr.toStringBoolean.
-        expr_ref.to_string_boolean(writer, local_data);
-        writer.append(")");
-        append_block(Some(expr_ref), writer, local_data, if_branch);
+        acc = acc.concat(expr_ref.tokens_bool(local_data));
+        acc.push_literal(")");
+        acc = acc.concat(crate::graph::graph_target_item::block_tokens(
+            local_data,
+            if_branch,
+            Some(expr_ref),
+        ));
         if !else_branch.is_empty() {
             let else_if = else_branch.len() == 1
                 && else_branch[0].as_any().downcast_ref::<IfItem>().is_some();
-            writer.append(" ");
-            writer.append("else");
+            acc.push_literal(" ");
+            acc.push_literal("else");
             if else_if {
-                writer.append(" ");
-                to_string_semicoloned(else_branch[0].as_ref(), writer, local_data);
+                acc.push_literal(" ");
+                acc = acc.concat(crate::graph::graph_target_item::semicoloned_tokens(
+                    else_branch[0].as_ref(),
+                    local_data,
+                ));
             } else {
-                append_block(Some(expr_ref), writer, local_data, else_branch);
+                acc = acc.concat(crate::graph::graph_target_item::block_tokens(
+                    local_data,
+                    else_branch,
+                    Some(expr_ref),
+                ));
             }
         }
+        acc
     }
 
     fn needs_semicolon(&self) -> bool {

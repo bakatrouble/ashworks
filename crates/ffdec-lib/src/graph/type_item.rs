@@ -19,9 +19,9 @@
 use std::collections::HashSet;
 use std::hash::{Hash, Hasher};
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::dotted_chain::{DottedChain, java_string_hash};
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::unbounded_type_item::UnboundedTypeItem;
 use crate::graph::simple_value::SimpleValue;
@@ -177,7 +177,11 @@ impl GraphTargetItem for TypeItem {
         &mut self.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
+            self.base().dialect.as_deref(),
+            local_data,
+        ));
         // Java TypeItem.appendTo (TypeItem.java:168): fully
         // qualified -> printable chain, else printable last
         // identifier. `as3` is `constantsAvm2 != null` upstream.
@@ -200,7 +204,8 @@ impl GraphTargetItem for TypeItem {
                 &[],
             )
         };
-        writer.append(&text);
+        acc.push_literal(&text);
+        acc
     }
 
     fn has_return_value(&self) -> bool {

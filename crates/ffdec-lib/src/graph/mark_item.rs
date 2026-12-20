@@ -3,8 +3,8 @@
 //! printed as a `// decompiler mark:<mark>` comment.
 
 use crate::flash::app_resources;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -59,11 +59,16 @@ impl GraphTargetItem for MarkItem {
         &mut self.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
-        writer.append("// ");
-        writer.append(&app_resources::translate("decompilerMark"));
-        writer.append(":");
-        writer.append(&self.mark);
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
+            self.base().dialect.as_deref(),
+            local_data,
+        ));
+        acc.push_literal("// ");
+        acc.push_literal(&app_resources::translate("decompilerMark"));
+        acc.push_literal(":");
+        acc.push_literal(&self.mark);
+        acc
     }
 
     fn is_empty(&self) -> bool {

@@ -6,8 +6,8 @@
 
 use std::any::Any;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -69,20 +69,25 @@ impl GraphTargetItem for PushItem {
         &mut self.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
+            self.base().dialect.as_deref(),
+            local_data,
+        ));
         // Java: value.appendTry(writer, localData) in both branches.
         let value = self.value();
         if self.as_comment {
             if let Some(value) = value {
-                value.append_try(writer, local_data);
+                acc = acc.concat(value.tokens_try_with(local_data, "", false));
             }
-            return;
+            return acc;
         }
-        writer.append("\u{00a7}\u{00a7}push(");
+        acc.push_literal("\u{00a7}\u{00a7}push(");
         if let Some(value) = value {
-            value.append_try(writer, local_data);
+            acc = acc.concat(value.tokens_try_with(local_data, "", false));
         }
-        writer.append(")");
+        acc.push_literal(")");
+        acc
     }
 
     fn has_return_value(&self) -> bool {

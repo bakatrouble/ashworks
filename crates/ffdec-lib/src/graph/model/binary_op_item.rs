@@ -240,8 +240,8 @@ impl GraphTargetItem for BinaryOpItemBase {
         visitor.visit(self.right_side.as_ref());
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        self.append_binary_to(writer, local_data);
+    fn tokens(&self, local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens {
+        self.tokens_binary(local_data)
     }
 
     fn is_compile_time(&self) -> bool {

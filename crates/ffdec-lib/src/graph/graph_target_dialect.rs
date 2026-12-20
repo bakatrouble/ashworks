@@ -25,6 +25,21 @@ pub trait GraphTargetDialect {
     /// `doesAllowMultilevelBreaks()`).
     fn does_allow_multilevel_breaks(&self) -> bool;
 
+    /// Token-tree temporary declaration (Java
+    /// `writeTemporaryDeclaration`); transitional default
+    /// renders the writer form into one literal.
+    fn temporary_declaration_tokens(
+        &self,
+        local_data: &LocalData,
+        suffix: &str,
+        temp_index: i32,
+        value: &dyn GraphTargetItem,
+    ) -> crate::graph::item_tokens::ItemTokens {
+        let mut writer = GraphTextWriter::new();
+        self.write_temporary_declaration(&mut writer, local_data, suffix, temp_index, value);
+        crate::graph::item_tokens::ItemTokens::literal_as3(writer.as_str())
+    }
+
     /// Prints a temporary declaration (Java
     /// `writeTemporaryDeclaration`).
     fn write_temporary_declaration(

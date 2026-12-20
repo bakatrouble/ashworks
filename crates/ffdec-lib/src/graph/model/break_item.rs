@@ -10,10 +10,10 @@ use std::any::Any;
 use std::cell::Cell;
 use std::rc::Rc;
 
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -90,16 +90,21 @@ impl GraphTargetItem for BreakItem {
         &mut self.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
+    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let mut acc = ItemTokens::empty(crate::graph::item_tokens::shared_is_as3(
+            self.base().dialect.as_deref(),
+            local_data,
+        ));
         if self.label_required.get() && !self.dialect_allows_multilevel() && self.is_script_end {
-            writer.append("return");
-            return;
+            acc.push_literal("return");
+            return acc;
         }
-        writer.append("break");
+        acc.push_literal("break");
         if self.label_required.get() {
-            writer.append(" loop");
-            writer.append_long(self.loop_id);
+            acc.push_literal(" loop");
+            acc.push_literal(&(self.loop_id).to_string());
         }
+        acc
     }
 
     fn has_return_value(&self) -> bool {

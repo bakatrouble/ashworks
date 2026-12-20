@@ -19,7 +19,6 @@ use std::rc::Rc;
 
 use crate::flash::EcmaValue;
 use crate::flash::action::model::operations::inverted::Inverted;
-use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_UNARY, TargetBase};
@@ -152,8 +151,8 @@ impl GraphTargetItem for NotItem {
         self.unary.base_mut()
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        self.unary.append_unary_to(writer, local_data);
+    fn tokens(&self, local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens {
+        self.unary.tokens_unary(local_data)
     }
 
     fn is_compile_time(&self) -> bool {
@@ -162,56 +161,50 @@ impl GraphTargetItem for NotItem {
             .is_some_and(super::super::graph_target_item::GraphTargetItem::is_compile_time)
     }
 
-    ///  funnel entry (same Java `toString` override
-    /// as `append_try_coerce` below): Boolean-coerce nested
-    /// NOT elision, else the defaults span funnel.
-    fn append_try_with(
+    /// Token funnel entry (same Java `toString` override
+    /// as `tokens_try_coerce` below): Boolean-coerce nested
+    /// NOT elision, else the defaults funnel.
+    fn tokens_try_with(
         &self,
-        writer: &mut GraphTextWriter,
         local_data: &LocalData,
         implicit_coerce: &str,
         no_parenthesis: bool,
-    ) {
+    ) -> crate::graph::item_tokens::ItemTokens {
         if implicit_coerce == "Boolean"
             && let Some(value) = self.elided_value()
         {
-            value.to_string_boolean(writer, local_data);
-            return;
+            return value.tokens_bool(local_data);
         }
-        crate::graph::graph_target_item::defaults::append_try_with(
+        crate::graph::graph_target_item::defaults::try_with_tokens(
             self,
-            writer,
             local_data,
             implicit_coerce,
             no_parenthesis,
-        );
+        )
     }
 
-    fn append_try_coerce(
+    fn tokens_try_coerce(
         &self,
-        writer: &mut GraphTextWriter,
         local_data: &LocalData,
         implicit_coerce: &str,
         no_parenthesis: bool,
-    ) {
+    ) -> crate::graph::item_tokens::ItemTokens {
         // Java NotItem.toString: in a Boolean context a nested
         // NotItem elides (the explicit boolean conversion is
         // implicit) — print the inner value as Boolean.
         if implicit_coerce == "Boolean"
             && let Some(value) = self.elided_value()
         {
-            value.to_string_boolean(writer, local_data);
-            return;
+            return value.tokens_bool(local_data);
         }
         // Trait-default body (no trait-super call exists;
         // delegate to the free fn as other port helpers do).
-        crate::graph::graph_target_item::append_try::append_try_coerce(
+        crate::graph::graph_target_item::defaults::try_with_tokens(
             self,
-            writer,
             local_data,
             implicit_coerce,
             no_parenthesis,
-        );
+        )
     }
 
     fn get_result(&self) -> Option<EcmaValue> {
