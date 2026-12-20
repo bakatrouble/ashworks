@@ -261,7 +261,7 @@ fn recompress_gate_changes_bytes_but_preserves_tags() {
 
 #[test]
 fn corpus_collect_and_report_over_fixture_dir() {
-    let dir = std::env::temp_dir().join(format!("flex-swf-spike-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("flex-swf-test-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let tags = vec![

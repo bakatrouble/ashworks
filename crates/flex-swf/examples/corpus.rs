@@ -1,4 +1,4 @@
-//! Real-binary corpus spike runner: decompress → parse → re-encode every
+//! Real-binary corpus runner: decompress → parse → re-encode every
 //! standalone `*.swf` plus every `*.swf` entry embedded in `*.swc` files
 //! (`library.swf`, `Assets.swf`, …) under the given roots, and report the
 //! byte-identical rate.
