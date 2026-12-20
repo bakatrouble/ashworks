@@ -105,6 +105,59 @@ fn temp_index_of_expr(expr: &ExprRef, out: &mut HashSet<i32>, seen: &mut HashSet
     }
 }
 
+/// Side-effect freedom for a pushed value being moved
+/// to a pop site: as `query::has_side_effect`, except
+/// a temp READ whose temp is already set before the
+/// push is a plain variable read (its `value` is the
+/// definition already evaluated at the temp decl).
+/// Unset temp reads keep the Java delegation
+/// (`TemporaryItem.hasSideEffect` forwards to `value`).
+fn movable_se_free(
+    expr: &super::ExprRef,
+    temps_before: &HashSet<i32>,
+    seen: &mut HashSet<usize>,
+) -> bool {
+    let ptr = Rc::as_ptr(expr).cast::<()>() as usize;
+    if !seen.insert(ptr) {
+        return true;
+    }
+    match &expr.kind {
+        super::ExprKind::Temp {
+            index, set: false, ..
+        } if temps_before.contains(index) => true,
+        super::ExprKind::As2Store { .. }
+        | super::ExprKind::As2VarDecl { .. }
+        | super::ExprKind::As2Function { .. }
+        | super::ExprKind::As2Class { .. }
+        | super::ExprKind::As2Interface { .. }
+        | super::ExprKind::As2StrictMode { .. }
+        | super::ExprKind::Call { .. }
+        | super::ExprKind::CallMethod { .. }
+        | super::ExprKind::New { .. }
+        | super::ExprKind::SuperCall { .. }
+        | super::ExprKind::SuperConstruct { .. }
+        | super::ExprKind::Assign { .. }
+        | super::ExprKind::AssignLocal { .. }
+        | super::ExprKind::Delete { .. } => false,
+        super::ExprKind::Lit(_)
+        | super::ExprKind::Local { .. }
+        | super::ExprKind::Global
+        | super::ExprKind::GetLex { .. }
+        | super::ExprKind::This { .. }
+        | super::ExprKind::Slot { .. }
+        | super::ExprKind::FunctionRef { .. }
+        | super::ExprKind::Swap
+        | super::ExprKind::Pop(_, _)
+        | super::ExprKind::FindProperty { .. }
+        | super::ExprKind::Default
+        | super::ExprKind::Empty
+        | super::ExprKind::Opaque { .. } => true,
+        _ => super::query::children(expr)
+            .iter()
+            .all(|c| movable_se_free(c, temps_before, seen)),
+    }
+}
+
 /// Whether pushed values can move to the pops (Java
 /// `canMovePushedValues`).
 fn can_move_pushed_values(list: &[Stmt], push_indices: &[usize], command_index: usize) -> bool {
@@ -115,7 +168,14 @@ fn can_move_pushed_values(list: &[Stmt], push_indices: &[usize], command_index: 
         else {
             return false;
         };
-        if super::query::has_side_effect(value) {
+        let temps_before: HashSet<i32> = list[..push_index]
+            .iter()
+            .filter_map(|s| match s {
+                Stmt::TempAssign { index, .. } | Stmt::TempDecl { index, .. } => Some(*index),
+                _ => None,
+            })
+            .collect();
+        if !movable_se_free(value, &temps_before, &mut HashSet::new()) {
             return false;
         }
         let mut read_temps: HashSet<i32> = HashSet::new();
