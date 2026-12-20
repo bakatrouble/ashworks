@@ -18,7 +18,11 @@ use crate::check::collect_abc_blocks;
 /// All sloppy warnings of a parsed SWF.
 #[must_use]
 pub fn warnings_for_swf(swf: &Swf) -> Vec<SloppyWarning> {
-    scan_abc_blocks(&collect_abc_blocks(swf))
+    let blocks: Vec<Vec<u8>> = collect_abc_blocks(swf)
+        .into_iter()
+        .map(|block| block.bytes)
+        .collect();
+    scan_abc_blocks(&blocks)
 }
 
 /// Kind -> count over a warning slice (sorted

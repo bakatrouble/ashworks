@@ -43,6 +43,15 @@ pub struct CheckFailure {
     pub method: u32,
     /// Failure message.
     pub error: String,
+    /// ABC block index within the file: ordinal
+    /// among the file's DoABC/DoABC2 tags in file
+    /// order (empty blocks included in the count).
+    /// `None` for synthetic parse/panic entries,
+    /// which belong to no ABC block.
+    pub abc_index: Option<usize>,
+    /// ABC tag name (`DoABC` / `DoABC2`) owning
+    /// the block, where available.
+    pub abc_tag: Option<String>,
 }
 
 /// The `--json` object (field order is the emitted order).
@@ -89,6 +98,8 @@ impl CheckReport {
                 body: 0,
                 method: 0,
                 error,
+                abc_index: None,
+                abc_tag: None,
             }],
             obf_dupbinop: 0,
             obf_junkjump: 0,
@@ -163,13 +174,25 @@ pub fn run_check(
         );
         if let Some(first) = report.failures.first() {
             use std::fmt::Write as _;
-            let _ = write!(
-                summary,
-                " first-error=body {} method {}: {}",
-                first.body,
-                first.method,
-                one_line(&first.error)
-            );
+            if let (Some(abc_index), Some(abc_tag)) = (first.abc_index, first.abc_tag.as_deref()) {
+                let _ = write!(
+                    summary,
+                    " first-error=abc {} ({}) body {} method {}: {}",
+                    abc_index,
+                    abc_tag,
+                    first.body,
+                    first.method,
+                    one_line(&first.error)
+                );
+            } else {
+                let _ = write!(
+                    summary,
+                    " first-error=body {} method {}: {}",
+                    first.body,
+                    first.method,
+                    one_line(&first.error)
+                );
+            }
         }
         let _ = writeln!(stdout, "{summary}");
     }
@@ -204,7 +227,7 @@ fn check_bytes(file: &str, data: &[u8], threads: usize) -> CheckReport {
     let mut bodies = 0_usize;
     let mut failures: Vec<CheckFailure> = Vec::new();
     for block in &blocks {
-        match decompile_abc_reachable_bodies_parallel(block, threads) {
+        match decompile_abc_reachable_bodies_parallel(&block.bytes, threads) {
             Ok(outcomes) => {
                 bodies += outcomes.len();
                 for outcome in outcomes {
@@ -213,6 +236,8 @@ fn check_bytes(file: &str, data: &[u8], threads: usize) -> CheckReport {
                             body: outcome.body_index,
                             method: outcome.method,
                             error: error.to_string(),
+                            abc_index: Some(block.index),
+                            abc_tag: Some(block.tag.to_string()),
                         });
                     }
                 }
@@ -221,6 +246,8 @@ fn check_bytes(file: &str, data: &[u8], threads: usize) -> CheckReport {
                 body: 0,
                 method: 0,
                 error: error.to_string(),
+                abc_index: Some(block.index),
+                abc_tag: Some(block.tag.to_string()),
             }),
         }
     }
@@ -244,29 +271,67 @@ fn check_bytes(file: &str, data: &[u8], threads: usize) -> CheckReport {
     }
 }
 
+/// One collected ABC block: raw ABC bytes with
+/// their file identity, so body/decode failures
+/// can name the block they belong to.
+pub(crate) struct AbcBlock {
+    /// Ordinal among the file's DoABC/DoABC2 tags
+    /// in file order (empty blocks counted).
+    pub index: usize,
+    /// Tag name (`DoABC` for id 72, `DoABC2` for
+    /// id 82; also for `Error` stubs).
+    pub tag: &'static str,
+    /// Raw ABC bytes (DoABC2 flags/name stripped).
+    pub bytes: Vec<u8>,
+}
+
 /// Raw ABC byte blocks of every top-level DoABC tag.
 /// Tags whose ABC decode failed during resolution land
 /// in the `Error` fallback with the raw payload intact;
 /// those blocks are collected too so the decode failure
 /// surfaces as a body error instead of a false `no-abc`.
-pub(crate) fn collect_abc_blocks(swf: &Swf) -> Vec<Vec<u8>> {
+///
+/// Zero-length ABC blocks are skipped: they carry
+/// no ABC bytes at all, so there is nothing to
+/// decode (upstream resolves a length-0 tag to an
+/// `Error` TagStub, `SWFInputStream.java:1895-1899`,
+/// and script export only takes `ABCContainerTag`
+/// instances, `SWF.java:2802-2811` — empty decoy
+/// blocks are invisible there, and uncountable
+/// identical EOF failures here would be noise).
+/// Non-empty blocks that fail to decode are still
+/// surfaced above.
+pub(crate) fn collect_abc_blocks(swf: &Swf) -> Vec<AbcBlock> {
     let mut blocks = Vec::new();
+    let mut index = 0_usize;
     for tag in &swf.tags {
-        match tag {
-            ResolvedTag::DoAbc(tag) => blocks.push(tag.abc_data.get_range_data()),
-            ResolvedTag::DoAbc2(tag) => blocks.push(tag.abc_data.get_range_data()),
-            ResolvedTag::Error(stub) if stub.tag.id == 72 => {
-                if let Some(payload) = stub.payload_range() {
-                    blocks.push(payload.get_range_data());
-                }
-            }
-            ResolvedTag::Error(stub) if stub.tag.id == 82 => {
-                if let Some(payload) = stub.payload_range() {
-                    blocks.push(strip_doabc2_prefix(&payload.get_range_data()));
-                }
-            }
-            _ => {}
+        let (tag_name, payload): (&'static str, Option<Vec<u8>>) = match tag {
+            ResolvedTag::DoAbc(tag) => ("DoABC", Some(tag.abc_data.get_range_data())),
+            ResolvedTag::DoAbc2(tag) => ("DoABC2", Some(tag.abc_data.get_range_data())),
+            ResolvedTag::Error(stub) if stub.tag.id == 72 => (
+                "DoABC",
+                stub.payload_range().map(|payload| payload.get_range_data()),
+            ),
+            ResolvedTag::Error(stub) if stub.tag.id == 82 => (
+                "DoABC2",
+                stub.payload_range()
+                    .map(|payload| strip_doabc2_prefix(&payload.get_range_data())),
+            ),
+            _ => continue,
+        };
+        let block_index = index;
+        index += 1;
+        let Some(bytes) = payload else {
+            continue;
+        };
+        if bytes.is_empty() {
+            continue;
         }
+        blocks.push(AbcBlock {
+            index: block_index,
+            tag: tag_name,
+            bytes,
+        });
     }
     blocks
 }
@@ -291,8 +356,13 @@ fn strip_doabc2_prefix(payload: &[u8]) -> Vec<u8> {
 /// check outcome;).
 fn scan_obfuscation(data: &[u8], threads: usize) -> crate::obfuscation::ObfuscationCounts {
     match catch_unwind(AssertUnwindSafe(|| {
-        Swf::from_bytes_with_threads(data, threads)
-            .map(|swf| crate::obfuscation::scan_blocks(&collect_abc_blocks(&swf)))
+        Swf::from_bytes_with_threads(data, threads).map(|swf| {
+            let blocks: Vec<Vec<u8>> = collect_abc_blocks(&swf)
+                .into_iter()
+                .map(|block| block.bytes)
+                .collect();
+            crate::obfuscation::scan_blocks(&blocks)
+        })
     })) {
         Ok(Ok(counts)) => counts,
         _ => crate::obfuscation::ObfuscationCounts::default(),

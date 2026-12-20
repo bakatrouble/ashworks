@@ -169,6 +169,18 @@ pub fn doabc_tag(abc: &Abc) -> Vec<u8> {
     tag_bytes(72, &bytes)
 }
 
+/// DoABC2 tag (id 82) for a fixture ABC: UI32 flags
+/// + NUL-terminated name + raw ABC payload.
+#[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
+pub fn doabc2_tag(abc: &Abc, name: &str) -> Vec<u8> {
+    let mut payload: Vec<u8> = Vec::new();
+    payload.extend_from_slice(&0u32.to_le_bytes());
+    payload.extend_from_slice(name.as_bytes());
+    payload.push(0);
+    payload.extend_from_slice(&abc::structured::encode_abc(abc).unwrap());
+    tag_bytes(82, &payload)
+}
+
 /// AS3 SWF carrying the fixture ABC (one DoABC block,
 /// three bodies, pack::Foo + pack::Main functions).
 pub fn swf_with_abc(broken_body: bool) -> Vec<u8> {

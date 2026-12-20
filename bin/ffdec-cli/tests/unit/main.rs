@@ -4,6 +4,7 @@
 //! reader, AS3 export files, missing-file exit 2, and
 //! a help-text stability check.
 
+mod check_abc_index_test;
 mod deobfuscate_flag_test;
 mod fixtures;
 mod obfuscation_test;
@@ -238,6 +239,9 @@ fn check_parse_error_exit_one() {
         failures[0]["error"].as_str().is_some_and(|e| !e.is_empty()),
         "{json:?}"
     );
+    // Synthetic parse entries belong to no ABC block.
+    assert!(failures[0]["abc_index"].is_null(), "{json:?}");
+    assert!(failures[0]["abc_tag"].is_null(), "{json:?}");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -256,6 +260,8 @@ fn check_body_errors_exit_one() {
     assert_eq!(failures.len(), 1, "{json:?}");
     assert_eq!(failures[0]["body"], 1, "{json:?}");
     assert_eq!(failures[0]["method"], 1, "{json:?}");
+    assert_eq!(failures[0]["abc_index"], 0, "{json:?}");
+    assert_eq!(failures[0]["abc_tag"], "DoABC", "{json:?}");
     assert!(
         failures[0]["error"].as_str().is_some_and(|e| !e.is_empty()),
         "{json:?}"
