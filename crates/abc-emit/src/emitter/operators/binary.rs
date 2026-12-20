@@ -32,9 +32,9 @@ impl super::super::Emitter<'_> {
     /// `!`, `is`/`instanceof`, boolean literals and locals): the
     /// reference emits the post-`dup` test `convert_b` only for such
     /// left operands (or when the expected type is `Boolean`).
-    fn static_is_bool(fr: &Frame, e: &A::Expr) -> bool {
+    fn static_is_bool(&self, fr: &Frame, e: &A::Expr) -> bool {
         match &e.kind {
-            A::ExprKind::Paren(items) if items.len() == 1 => Self::static_is_bool(fr, &items[0]),
+            A::ExprKind::Paren(items) if items.len() == 1 => self.static_is_bool(fr, &items[0]),
             A::ExprKind::Binary { op, .. } => matches!(
                 op,
                 A::BinOp::EqEq
@@ -55,10 +55,14 @@ impl super::super::Emitter<'_> {
             | A::ExprKind::InstanceOf { .. }
             | A::ExprKind::Is { .. }
             | A::ExprKind::Bool(_) => true,
-            A::ExprKind::Ident(name) => fr
-                .local_types
-                .get(name)
-                .is_some_and(|t| t.head_is("Boolean")),
+            A::ExprKind::Ident(name) => match self.fact_local_type(e) {
+                Some(Some(ty)) => ty.head_is("Boolean"),
+                Some(None) => false,
+                None => fr
+                    .local_types
+                    .get(name)
+                    .is_some_and(|t| t.head_is("Boolean")),
+            },
             _ => false,
         }
     }
@@ -97,7 +101,7 @@ impl super::super::Emitter<'_> {
     }
 
     /// Whether the post-`dup` test `convert_b` is emitted.
-    fn dup_convert_needed(fr: &Frame, left: &A::Expr) -> bool {
+    fn dup_convert_needed(&self, fr: &Frame, left: &A::Expr) -> bool {
         if fr.expected_ty.is_none() {
             match fr.nested_logical {
                 // Inner operands were just `coerce_a`+converted for the
@@ -105,11 +109,11 @@ impl super::super::Emitter<'_> {
                 Some(LogicalTy::Object) => return true,
                 // `*`-typed inner logicals convert the dup copy only
                 // for statically-Boolean left operands.
-                Some(LogicalTy::Star) => return Self::static_is_bool(fr, left),
+                Some(LogicalTy::Star) => return self.static_is_bool(fr, left),
                 _ => {}
             }
         }
-        Self::static_is_bool(fr, left)
+        self.static_is_bool(fr, left)
             || match &fr.expected_ty {
                 Some(ty) => ty.head_is("Boolean"),
                 None => true,
@@ -199,7 +203,7 @@ impl super::super::Emitter<'_> {
                 ..
             } => self.logical_type_of(fr, e),
             A::ExprKind::Binary { .. } => {
-                if Self::static_is_bool(fr, e) {
+                if self.static_is_bool(fr, e) {
                     LogicalTy::Boolean
                 } else {
                     LogicalTy::Object
@@ -213,7 +217,9 @@ impl super::super::Emitter<'_> {
             | A::ExprKind::Bool(_)
             | A::ExprKind::Delete(_) => LogicalTy::Boolean,
             A::ExprKind::Ident(name) => {
-                if let Some(ty) = fr.local_types.get(name) {
+                if let Some(Some(ty)) = self.fact_local_type(e) {
+                    Self::ty3_of_type(&ty)
+                } else if let Some(ty) = fr.local_types.get(name) {
                     Self::ty3_of_type(ty)
                 } else if let Some(ty) = self.member_type(name) {
                     Self::ty3_of_type(&ty)
@@ -322,7 +328,7 @@ impl super::super::Emitter<'_> {
                 self.gen_nested_logical_operand(fr, left)?;
                 self.convert_logical_operand(fr, left);
                 fr.op0(OP_DUP, 1);
-                if Self::dup_convert_needed(fr, left) {
+                if self.dup_convert_needed(fr, left) {
                     fr.op0(OP_CONVERT_B, 0);
                 }
                 let l_end = fr.asm.label();
@@ -337,7 +343,7 @@ impl super::super::Emitter<'_> {
                 self.gen_nested_logical_operand(fr, left)?;
                 self.convert_logical_operand(fr, left);
                 fr.op0(OP_DUP, 1);
-                if Self::dup_convert_needed(fr, left) {
+                if self.dup_convert_needed(fr, left) {
                     fr.op0(OP_CONVERT_B, 0);
                 }
                 let l_end = fr.asm.label();
