@@ -121,7 +121,6 @@ impl GraphTargetItem for NewObjectActionItem {
             self.object_name.as_ref(),
             local_data,
         )));
-        writer.space_before_call_parenthesis(self.arguments.len());
         writer.append("(");
         for (index, arg) in self.arguments.iter().enumerate() {
             if index > 0 {

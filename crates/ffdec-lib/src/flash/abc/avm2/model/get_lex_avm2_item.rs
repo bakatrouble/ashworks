@@ -24,7 +24,6 @@ use std::rc::Rc;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
-use crate::flash::helpers::hilight::highlight_special_type::HighlightSpecialType;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::model::local_data::LocalData;
@@ -215,11 +214,7 @@ impl GraphTargetItem for GetLexAvm2Item {
                     &ns_name,
                     &[],
                 );
-                writer.hilight_special_with_value(
-                    &identifier,
-                    HighlightSpecialType::TypeName,
-                    &custom.to_raw_string(),
-                );
+                writer.append(&identifier);
                 writer.append("::");
             }
         }

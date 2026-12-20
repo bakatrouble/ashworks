@@ -1,78 +1,11 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! GraphTextWriter span recording tests
-//! offset frames record merged
-//! instruction spans per append chunk;
-//! no-hilight appends never record; nested
-//! frames resolve to the innermost frame.
+//! GraphTextWriter plain-text funnel tests
+//! (highlight span recording was dropped with the
+//! writer migration: no production reader).
 
-use std::cell::RefCell;
 use std::rc::Rc;
 
 use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
-use ffdec_lib::flash::helpers::hilight::highlight_data::HighlightData;
-
-fn data_with_index(index: i64) -> Rc<RefCell<Option<HighlightData>>> {
-    Rc::new(RefCell::new(Some(HighlightData {
-        index,
-        ..HighlightData::default()
-    })))
-}
-
-#[test]
-fn offset_spans_record_merged_data_per_chunk() {
-    let mut writer = GraphTextWriter::new();
-    writer.start_offset(data_with_index(7));
-    writer.append("hello");
-    writer.append_no_hilight("X");
-    let extra = HighlightData {
-        local_name: Some("loc".to_string()),
-        ..HighlightData::default()
-    };
-    writer.append_with_data("!", &extra);
-    writer.end_offset();
-    writer.append("tail");
-
-    assert_eq!(writer.as_str(), "helloX!tail");
-    let spans = writer.highlight_spans();
-    assert_eq!(spans.len(), 2, "only framed appends record: {spans:?}");
-    assert_eq!((spans[0].start, spans[0].len), (0, 5));
-    assert_eq!(spans[0].data.index, 7);
-    assert_eq!((spans[1].start, spans[1].len), (6, 1));
-    assert_eq!(spans[1].data.index, 7, "frame data merged into span");
-    assert_eq!(
-        spans[1].data.local_name.as_deref(),
-        Some("loc"),
-        "call data merged"
-    );
-}
-
-#[test]
-fn nested_frames_use_innermost_and_live_mutation() {
-    let mut writer = GraphTextWriter::new();
-    writer.start_offset(data_with_index(1));
-    writer.append("a");
-    let inner = data_with_index(2);
-    writer.start_offset(inner.clone());
-    // Java passes HighlightData by reference: a
-    // mutation after startOffset is visible to
-    // spans recorded later in the same frame.
-    inner.borrow_mut().as_mut().expect("inner data").local_name = Some("dyn".to_string());
-    writer.append("b");
-    writer.end_offset();
-    writer.append("c");
-    writer.end_offset();
-
-    let spans = writer.highlight_spans();
-    assert_eq!(spans.len(), 3, "{spans:?}");
-    assert_eq!(spans[0].data.index, 1);
-    assert_eq!(spans[1].data.index, 2, "innermost frame wins");
-    assert_eq!(
-        spans[1].data.local_name.as_deref(),
-        Some("dyn"),
-        "live mutation visible"
-    );
-    assert_eq!(spans[2].data.index, 1, "outer frame restored after pop");
-}
 
 #[test]
 fn not_item_boolean_elision_and_filter_coerce() {
@@ -179,25 +112,5 @@ fn local_reg_and_direct_value_record_src_data() {
     assert!(
         snapshot.local_name.is_some(),
         "register name recorded: {snapshot:?}"
-    );
-}
-
-#[test]
-fn funnel_records_item_span() {
-    use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
-    use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
-    use ffdec_lib::graph::graph_target_item::GraphTargetItem;
-    use ffdec_lib::graph::model::local_data::LocalData;
-
-    let item = IntegerValueAvm2Item::new(None, None, 42);
-    item.base().src_data_mut().index = 42;
-    let mut writer = GraphTextWriter::new();
-    let local_data = LocalData::new();
-    item.to_string_with(&mut writer, &local_data, "", false);
-    let spans = writer.highlight_spans();
-    assert!(!spans.is_empty(), "funnel records spans: {writer:?}");
-    assert!(
-        spans.iter().all(|span| span.data.index == 42),
-        "item src-data flows into spans: {spans:?}"
     );
 }

@@ -164,7 +164,6 @@ impl GraphTargetItem for NewMethodActionItem {
                 }
             }
         }
-        writer.space_before_call_parenthesis(self.arguments.len());
         writer.append("(");
         for (index, arg) in self.arguments.iter().enumerate() {
             if index > 0 {

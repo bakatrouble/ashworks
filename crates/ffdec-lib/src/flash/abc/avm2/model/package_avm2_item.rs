@@ -95,14 +95,14 @@ impl GraphTargetItem for PackageAvm2Item {
         // appendNoHilight("package") + appendNoHilight(" " +
         // printable name) (appendNoHilight landed 6e-101;
         // SWF None + cloned used set — see FindDef doc).
-        writer.append_no_hilight("package");
+        writer.append("package");
         if !self.package_name.is_empty() {
             let chain = crate::graph::dotted_chain::DottedChain::parse_with_suffix(Some(
                 &self.package_name,
             ));
             let mut used = local_data.used_deobfuscations.clone();
             let printed = format!(" {}", chain.to_printable_string(&mut used, None, true));
-            writer.append_no_hilight(&printed);
+            writer.append(&printed);
         }
         writer.start_block();
         crate::graph::graph::Graph::graph_to_string(&self.items, writer, local_data);

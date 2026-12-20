@@ -15,7 +15,6 @@ use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_strin
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::{ConvertData, TraitKey};
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
-use crate::flash::helpers::hilight::highlight_special_type::HighlightSpecialType;
 use crate::graph::dotted_chain::DottedChain;
 
 /// `GraphTextWriter.TRAIT_SCRIPT_INITIALIZER`.
@@ -339,9 +338,9 @@ pub fn slot_const_to_string(
     } else {
         "var"
     };
-    writer.hilight_special(&format!("{keyword} "), HighlightSpecialType::TraitType);
+    writer.append(&format!("{keyword} "));
     let plain_name = pool.multiname_get_name(name_index, &HashSet::new(), &[], false, true);
-    writer.hilight_special(&plain_name, HighlightSpecialType::TraitName);
+    writer.append(&plain_name);
     if !is_namespace_decl {
         let type_str = if trait_.type_or_target == 0 {
             String::from("*")
@@ -354,7 +353,7 @@ pub fn slot_const_to_string(
                 true,
             )
         };
-        writer.hilight_special(&format!(":{type_str}"), HighlightSpecialType::TraitTypeName);
+        writer.append(&format!(":{type_str}"));
     }
 
     // hasValueStr / getValueStr
@@ -376,7 +375,7 @@ pub fn slot_const_to_string(
             );
         } else {
             let rendered = value_kind_as_string(&pool, abc, trait_.value, trait_.value_kind);
-            writer.hilight_special(&rendered, HighlightSpecialType::TraitValue);
+            writer.append(&rendered);
         }
     }
     writer.append(";");

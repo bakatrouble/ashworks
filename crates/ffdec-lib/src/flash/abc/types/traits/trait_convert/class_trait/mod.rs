@@ -33,7 +33,6 @@ use crate::flash::abc::avm2::avm2_constant_pool::{Avm2ConstantPool, namespace_ki
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::{ConvertData, TraitKey};
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
-use crate::flash::helpers::hilight::highlight_special_type::HighlightSpecialType;
 use crate::graph::dotted_chain::DottedChain;
 
 /// Trait category filter (Java `Class[]`
@@ -100,7 +99,7 @@ pub fn write_class_header(
     }
     writer.append(if is_interface { "interface " } else { "class " });
     let class_name = pool.multiname_get_name(name_index, &HashSet::new(), &[], false, true);
-    writer.hilight_special(&class_name, HighlightSpecialType::ClassName);
+    writer.append(&class_name);
     // Non-nullable marker (Java InstanceInfo.java:324-326 +
     // isNullable at :396-398): printed only when
     // CLASS_NON_NULLABLE (16, :109) is SET.
@@ -118,7 +117,7 @@ pub fn write_class_header(
         );
         if parent_name != "Object" {
             writer.append(" extends ");
-            writer.hilight_special(&parent_name, HighlightSpecialType::TypeName);
+            writer.append(&parent_name);
         }
     }
     if !instance.interfaces.is_empty() {
@@ -138,7 +137,7 @@ pub fn write_class_header(
                 false,
                 true,
             );
-            writer.hilight_special(&name, HighlightSpecialType::TypeName);
+            writer.append(&name);
         }
     }
     let _ = abc;

@@ -121,7 +121,6 @@ impl GraphTargetItem for GotoFrame2ActionItem {
         } else {
             "gotoAndStop"
         });
-        writer.space_before_call_parenthesis(1);
         writer.append("(");
         if self.scene_bias_flag {
             writer.append_int(self.scene_bias);

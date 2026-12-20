@@ -117,7 +117,6 @@ macro_rules! two_operand {
 
             fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
                 writer.append($printed);
-                writer.space_before_call_parenthesis(2);
                 writer.append("(");
                 self.$first.append_to(writer, local_data);
                 writer.append(",");
@@ -298,7 +297,6 @@ impl GraphTargetItem for CloneSpriteActionItem {
     }
 
     fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        writer.space_before_call_parenthesis(3);
         writer.append("duplicateMovieClip");
         writer.append("(");
         self.target.append_to(writer, local_data);

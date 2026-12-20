@@ -239,16 +239,10 @@ impl GraphTargetItem for TryAvm2Item {
             // Java TryAVM2Item (:162-164): hilightSpecial
             // TRY_NAME (with HighlightData) + TRY_TYPE;
             // spans dropped port-wide, text kept (6e-103).
-            writer.hilight_special(
-                &local_name,
-                crate::flash::helpers::hilight::highlight_special_type::HighlightSpecialType::TryName,
-            );
+            writer.append(&local_name);
             writer.append(":");
             let type_name = exception_type_name(exception, local_data);
-            writer.hilight_special(
-                &type_name,
-                crate::flash::helpers::hilight::highlight_special_type::HighlightSpecialType::TryType,
-            );
+            writer.append(&type_name);
             writer.append(")");
             let empty: &[Box<dyn GraphTargetItem>] = &[];
             let commands = self.catch_commands.get(index).map_or(empty, Vec::as_slice);

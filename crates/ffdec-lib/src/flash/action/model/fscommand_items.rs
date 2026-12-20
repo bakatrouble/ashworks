@@ -118,7 +118,6 @@ impl GraphTargetItem for FSCommandActionItem {
     }
 
     fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        writer.space_before_call_parenthesis(1);
         writer.append("fscommand");
         writer.append("(");
         self.command.append_try(writer, local_data);
@@ -262,7 +261,6 @@ impl GraphTargetItem for FSCommand2ActionItem {
     }
 
     fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        writer.space_before_call_parenthesis(self.arguments.len());
         writer.append("fscommand2");
         writer.append("(");
         for (index, arg) in self.arguments.iter().enumerate() {

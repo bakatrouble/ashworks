@@ -69,7 +69,6 @@ impl GraphTargetItem for GetTimeActionItem {
 
     fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
         writer.append("getTimer");
-        writer.space_before_call_parenthesis(0);
         writer.append("()");
     }
 
@@ -164,7 +163,6 @@ impl GraphTargetItem for GetVersionActionItem {
 
     fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
         writer.append("getVersion");
-        writer.space_before_call_parenthesis(0);
         writer.append("()");
     }
 

@@ -3,23 +3,11 @@
 //!
 //! Java: an abstract writer (subclasses: highlighted/plain) with
 //! offset/highlight bookkeeping, indentation, block wrapping and
-//! generated-namespace tracking. This slice ports the plain-text
-//! core the graph model items print through (`append`, `indent`,
-//! `new_line`, `hilight_special`). Offset span recording landed
-//! (mirroring `HighlightedTextWriter` instruction
-//! spans in byte offsets; Java measures UTF-16 units — ASCII
-//! identical, non-ASCII positions are byte-based here);
-//! `CodeFormatting` integration and namespace generation land
-//! with the `GraphTargetItem.appendCommands/appendBlock` slice.
-
-use std::cell::RefCell;
-use std::collections::HashMap;
-use std::rc::Rc;
-
-use crate::flash::helpers::hilight::highlight_data::HighlightData;
-
-use crate::flash::helpers::hilight::highlight_special_type::HighlightSpecialType;
-use crate::graph::dotted_chain::DottedChain;
+//! generated-namespace tracking. This port keeps only the
+//! plain-text core the graph model items print through
+//! (`append`, `indent`, `new_line`): highlight span recording
+//! is dropped (no production reader), and generated
+//! namespaces live on `LocalData` as print context.
 
 mod hooks;
 
@@ -32,34 +20,11 @@ pub const TRAIT_SCRIPT_INITIALIZER: i32 = -3;
 /// Trait unknown (Java `TRAIT_UNKNOWN`).
 pub const TRAIT_UNKNOWN: i32 = -4;
 
-/// One recorded highlight span (Java
-/// `Highlighting` in `HighlightedTextWriter.instructionHilights`):
-/// byte range into the written text plus merged highlight data.
-#[derive(Debug, Clone, PartialEq)]
-pub struct HighlightedSpan {
-    /// Byte offset into the written text (Java `startPos`).
-    pub start: usize,
-    /// Span length in bytes (Java `len`).
-    pub len: usize,
-    /// Merged highlight data (Java merged offset + call data).
-    pub data: HighlightData,
-}
-
 /// Plain-text graph text writer (Java `GraphTextWriter` core).
 #[derive(Debug, Default)]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "writer mode flags mirror the Java writer state"
-)]
 pub struct GraphTextWriter {
     buf: String,
     indent_level: usize,
-    generated_namespaces: HashMap<String, DottedChain>,
-    // Java `generatedNamespaces == null` until
-    // `setGeneratedNamespaces` is called.
-    generated_namespaces_set: bool,
-    measure_suspended: bool,
-    suspended_length: usize,
     // NulWriter mode (Java NulWriter subclass): text is counted,
     // not stored; loop stack below is NulWriter.loopStack.
     nul_writer: bool,
@@ -67,11 +32,6 @@ pub struct GraphTextWriter {
     string_added: bool,
     string_added_stack: Vec<bool>,
     loop_stack: Vec<crate::flash::helpers::loop_with_type::LoopWithType>,
-    // Offset frames (Java HighlightedTextWriter.offsets stack):
-    // shared src-data cells pushed by start_offset.
-    offset_stack: Vec<Rc<RefCell<Option<HighlightData>>>>,
-    // Recorded instruction spans (Java instructionHilights).
-    spans: Vec<HighlightedSpan>,
 }
 
 impl GraphTextWriter {
@@ -80,30 +40,6 @@ impl GraphTextWriter {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
-    }
-
-    /// Appends highlighted text; highlighting is dropped in the
-    /// plain core (Java `hilightSpecial`).
-    pub fn hilight_special(&mut self, text: &str, _kind: HighlightSpecialType) -> &mut Self {
-        if self.nul_writer {
-            self.string_added = true;
-            self.nul_length += text.len();
-            return self;
-        }
-        self.buf.push_str(text);
-        self
-    }
-
-    /// Appends highlighted text carrying a string special value;
-    /// the value is dropped in the plain core (Java
-    /// `hilightSpecial(String, HighlightSpecialType, String)`).
-    pub fn hilight_special_with_value(
-        &mut self,
-        text: &str,
-        kind: HighlightSpecialType,
-        _special_value: &str,
-    ) -> &mut Self {
-        self.hilight_special(text, kind)
     }
 
     /// Increases indentation (Java `indent()`).
@@ -265,12 +201,6 @@ impl GraphTextWriter {
         self
     }
 
-    /// Appends a single space (Java `space()`).
-    pub fn space(&mut self) -> &mut Self {
-        self.buf.push(' ');
-        self
-    }
-
     /// Current output length (Java `getLength()`).
     #[must_use]
     pub fn get_length(&self) -> usize {
@@ -286,63 +216,6 @@ impl GraphTextWriter {
     #[must_use]
     pub fn get_indent(&self) -> usize {
         self.indent_level
-    }
-
-    /// Suspends length measurement (Java `suspendMeasure()`).
-    pub fn suspend_measure(&mut self) {
-        self.measure_suspended = true;
-        self.suspended_length = self.buf.len();
-    }
-
-    /// Continues length measurement (Java `continueMeasure()`).
-    pub fn continue_measure(&mut self) {
-        self.measure_suspended = false;
-        self.suspended_length = self.buf.len();
-    }
-
-    /// Whether measurement is suspended.
-    #[must_use]
-    pub fn is_measure_suspended(&self) -> bool {
-        self.measure_suspended
-    }
-
-    /// Length captured at suspend time (0 when not suspended).
-    #[must_use]
-    pub fn suspended_length(&self) -> usize {
-        self.suspended_length
-    }
-
-    /// Generated namespaces by uri (Java `getGeneratedNamespaces()`).
-    #[must_use]
-    pub fn generated_namespaces(&self) -> &HashMap<String, DottedChain> {
-        &self.generated_namespaces
-    }
-
-    /// Sets generated namespaces (Java `setGeneratedNamespaces`).
-    pub fn set_generated_namespaces(&mut self, namespaces: HashMap<String, DottedChain>) {
-        self.generated_namespaces = namespaces;
-        self.generated_namespaces_set = true;
-    }
-
-    /// Whether generated namespaces were set
-    /// (Java `getGeneratedNamespaces() != null`).
-    #[must_use]
-    pub fn generated_namespaces_enabled(&self) -> bool {
-        self.generated_namespaces_set
-    }
-
-    /// Mutable generated namespaces (Java live
-    /// map returned by `getGeneratedNamespaces()`).
-    pub fn generated_namespaces_mut(&mut self) -> &mut HashMap<String, DottedChain> {
-        self.generated_namespaces_set = true;
-        &mut self.generated_namespaces
-    }
-
-    /// Generated namespace for a uri (Java
-    /// `getGeneratedNamespace(String)`).
-    #[must_use]
-    pub fn generated_namespace(&self, uri: &str) -> Option<&DottedChain> {
-        self.generated_namespaces.get(uri)
     }
 
     /// The written text (Java `toString()`).

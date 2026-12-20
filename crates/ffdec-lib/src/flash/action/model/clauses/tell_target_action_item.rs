@@ -95,7 +95,6 @@ impl GraphTargetItem for TellTargetActionItem {
     }
 
     fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        writer.space_before_call_parenthesis(1);
         writer.append("tellTarget");
         writer.append("(");
         self.target.append_to(writer, local_data);

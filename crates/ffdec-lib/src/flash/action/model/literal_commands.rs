@@ -72,7 +72,6 @@ macro_rules! literal_command {
                 // Java spaceBeforeCallParenthesis(0); the shared macro also
                 // covers EnumerationAssignmentValue (no upstream site; inert
                 // at shipped formatting defaults).
-                writer.space_before_call_parenthesis(0);
                 writer.append("()");
             }
 

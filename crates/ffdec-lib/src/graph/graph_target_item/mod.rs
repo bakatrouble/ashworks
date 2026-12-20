@@ -291,8 +291,10 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
         defaults::append_try_with(self, writer, local_data, implicit_coerce, no_parenthesis);
     }
 
-    /// Printing funnel (Java `toString` 4-arg): offset
-    /// frame around the virtual `append_try_with`.
+    /// Printing funnel (Java `toString` 4-arg): delegates
+    /// to the virtual `append_try_with` (the Java offset
+    /// frame only recorded highlight spans, which the
+    /// writer no longer carries).
     fn to_string_with(
         &self,
         writer: &mut GraphTextWriter,
@@ -300,9 +302,7 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
         implicit_coerce: &str,
         no_parenthesis: bool,
     ) {
-        writer.start_offset(self.base().src_data.clone());
         self.append_try_with(writer, local_data, implicit_coerce, no_parenthesis);
-        writer.end_offset();
     }
 
     /// Printing entry without coerce (Java

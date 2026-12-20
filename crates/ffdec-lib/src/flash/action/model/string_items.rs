@@ -75,7 +75,6 @@ macro_rules! string_command {
                 writer.append($printed);
                 // Java spaceBeforeCallParenthesis(1); shared with SetTarget
                 // (no upstream site; inert at shipped defaults).
-                writer.space_before_call_parenthesis(1);
                 writer.append("(\"");
                 writer.append(&escape_action_script_string(&self.$field));
                 writer.append("\")");
@@ -190,7 +189,6 @@ impl GraphTargetItem for GotoFrameActionItem {
 
     fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
         writer.append("gotoAndStop");
-        writer.space_before_call_parenthesis(1);
         writer.append("(");
         writer.append_int(self.frame + 1);
         writer.append(")");
@@ -295,7 +293,6 @@ impl GraphTargetItem for GetURLActionItem {
 
     fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
         writer.append("getURL");
-        writer.space_before_call_parenthesis(2);
         writer.append("(\"");
         writer.append(&escape_action_script_string(&self.url_string));
         writer.append("\"");

@@ -15,7 +15,6 @@ use ash_abc_core::structured::{Abc, Method, MethodBody};
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::instructions::multiname_render::multiname_to_string;
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
-use crate::flash::helpers::hilight::highlight_special_type::HighlightSpecialType;
 use crate::graph::graph::print_state::format_address;
 use crate::graph::graph_source_item::GraphSourceItem;
 
@@ -206,7 +205,7 @@ impl Avm2Code {
         writer.append("end ; code");
         writer.new_line();
         if let Some(body) = body {
-            for (e, exception) in body.exceptions.iter().enumerate() {
+            for exception in &body.exceptions {
                 writer.append("try");
                 writer.append(" from ");
                 writer.append("ofs");
@@ -231,11 +230,7 @@ impl Avm2Code {
                         &[],
                     )
                 };
-                writer.hilight_special_with_value(
-                    &type_text,
-                    HighlightSpecialType::TryType,
-                    &e.to_string(),
-                );
+                writer.append(&type_text);
                 writer.append(" name ");
                 let name_text = if exception.variable_name == 0 {
                     "null".to_string()
@@ -246,11 +241,7 @@ impl Avm2Code {
                         &[],
                     )
                 };
-                writer.hilight_special_with_value(
-                    &name_text,
-                    HighlightSpecialType::TryName,
-                    &e.to_string(),
-                );
+                writer.append(&name_text);
                 writer.append(" end");
                 writer.new_line();
             }

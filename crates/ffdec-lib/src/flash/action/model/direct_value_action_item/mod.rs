@@ -289,8 +289,7 @@ impl GraphTargetItem for DirectValueActionItem {
                     src_data.local_name = Some(register.translate());
                     src_data.reg_index = register.number;
                 }
-                let data = self.base().src_data_snapshot().unwrap_or_default();
-                writer.append_with_data(&printed_register(register, local_data), &data);
+                writer.append(&printed_register(register, local_data));
             }
             other => {
                 writer.append(&push_value_to_ecma(other).to_string_value());

@@ -27,7 +27,6 @@ use crate::flash::abc::avm2::instructions::multiname_render::{
     multiname_to_string, namespace_to_string,
 };
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
-use crate::flash::helpers::hilight::highlight_special_type::HighlightSpecialType;
 
 use super::method_asm::value_kind_to_asm_string;
 
@@ -62,50 +61,35 @@ pub fn convert_trait_header(
             convert_common_header_flags("method", trait_, abc, constants, writer);
             writer.new_line();
             writer.append("dispid ");
-            writer.hilight_special(
-                &trait_.slot_or_disp.to_string(),
-                HighlightSpecialType::DispId,
-            );
+            writer.append(&trait_.slot_or_disp.to_string());
             writer.new_line();
         }
         TRAIT_GETTER => {
             convert_common_header_flags("getter", trait_, abc, constants, writer);
             writer.new_line();
             writer.append("dispid ");
-            writer.hilight_special(
-                &trait_.slot_or_disp.to_string(),
-                HighlightSpecialType::DispId,
-            );
+            writer.append(&trait_.slot_or_disp.to_string());
             writer.new_line();
         }
         TRAIT_SETTER => {
             convert_common_header_flags("setter", trait_, abc, constants, writer);
             writer.new_line();
             writer.append("dispid ");
-            writer.hilight_special(
-                &trait_.slot_or_disp.to_string(),
-                HighlightSpecialType::DispId,
-            );
+            writer.append(&trait_.slot_or_disp.to_string());
             writer.new_line();
         }
         TRAIT_FUNCTION => {
             convert_common_header_flags("function", trait_, abc, constants, writer);
             writer.new_line();
             writer.append("slotid ");
-            writer.hilight_special(
-                &trait_.slot_or_disp.to_string(),
-                HighlightSpecialType::SlotId,
-            );
+            writer.append(&trait_.slot_or_disp.to_string());
             writer.new_line();
         }
         TRAIT_CLASS => {
             convert_common_header_flags("class", trait_, abc, constants, writer);
             writer.new_line();
             writer.append("slotid ");
-            writer.hilight_special(
-                &trait_.slot_or_disp.to_string(),
-                HighlightSpecialType::SlotId,
-            );
+            writer.append(&trait_.slot_or_disp.to_string());
             writer.new_line();
             writer.append("class");
             writer.new_line();
@@ -124,27 +108,23 @@ pub fn convert_trait_header(
             convert_common_header_flags(kind_name, trait_, abc, constants, writer);
             writer.new_line();
             writer.append("slotid ");
-            writer.hilight_special(
-                &trait_.slot_or_disp.to_string(),
-                HighlightSpecialType::SlotId,
-            );
+            writer.append(&trait_.slot_or_disp.to_string());
             writer.new_line();
             writer.append("type ");
-            writer.hilight_special(
-                &multiname_to_string(
-                    constants,
-                    i32::try_from(trait_.type_or_target).unwrap_or(0),
-                    &[],
-                ),
-                HighlightSpecialType::TraitTypeName,
-            );
+            writer.append(&multiname_to_string(
+                constants,
+                i32::try_from(trait_.type_or_target).unwrap_or(0),
+                &[],
+            ));
             writer.new_line();
             if trait_.value_kind != 0 {
                 writer.append("value ");
-                writer.hilight_special(
-                    &value_kind_to_asm_string(constants, abc, trait_.value, trait_.value_kind),
-                    HighlightSpecialType::TraitValue,
-                );
+                writer.append(&value_kind_to_asm_string(
+                    constants,
+                    abc,
+                    trait_.value,
+                    trait_.value_kind,
+                ));
                 writer.new_line();
             }
         }
@@ -167,28 +147,27 @@ fn convert_class_instance_header(
         return;
     };
     writer.append("instance ");
-    writer.hilight_special(
-        &multiname_to_string(constants, i32::try_from(instance.name).unwrap_or(0), &[]),
-        HighlightSpecialType::InstanceName,
-    );
+    writer.append(&multiname_to_string(
+        constants,
+        i32::try_from(instance.name).unwrap_or(0),
+        &[],
+    ));
     writer.new_line();
     writer.indent();
     writer.append("extends ");
-    writer.hilight_special(
-        &multiname_to_string(
-            constants,
-            i32::try_from(instance.super_name).unwrap_or(0),
-            &[],
-        ),
-        HighlightSpecialType::Extends,
-    );
+    writer.append(&multiname_to_string(
+        constants,
+        i32::try_from(instance.super_name).unwrap_or(0),
+        &[],
+    ));
     writer.new_line();
     for iface in &instance.interfaces {
         writer.append("implements ");
-        writer.hilight_special(
-            &multiname_to_string(constants, i32::try_from(*iface).unwrap_or(0), &[]),
-            HighlightSpecialType::Implements,
-        );
+        writer.append(&multiname_to_string(
+            constants,
+            i32::try_from(*iface).unwrap_or(0),
+            &[],
+        ));
         writer.new_line();
     }
     let flags: [(u8, &str); 5] = [
@@ -207,10 +186,10 @@ fn convert_class_instance_header(
     }
     if instance.flags & CLASS_PROTECTEDNS == CLASS_PROTECTEDNS {
         writer.append("protectedns ");
-        writer.hilight_special(
-            &namespace_to_string(constants, i32::try_from(instance.protected_ns).unwrap_or(0)),
-            HighlightSpecialType::ProtectedNs,
-        );
+        writer.append(&namespace_to_string(
+            constants,
+            i32::try_from(instance.protected_ns).unwrap_or(0),
+        ));
         writer.new_line();
     }
     writer.unindent();
@@ -227,34 +206,35 @@ fn convert_common_header_flags(
     writer: &mut GraphTextWriter,
 ) {
     writer.append("trait ");
-    writer.hilight_special(trait_type, HighlightSpecialType::TraitType);
+    writer.append(trait_type);
     writer.append(" ");
-    writer.hilight_special(
-        &multiname_to_string(constants, i32::try_from(trait_.name).unwrap_or(0), &[]),
-        HighlightSpecialType::TraitName,
-    );
+    writer.append(&multiname_to_string(
+        constants,
+        i32::try_from(trait_.name).unwrap_or(0),
+        &[],
+    ));
     if INDENT_AS3_PCODE {
         writer.indent();
     }
     if trait_.is_final() {
         writer.new_line();
         writer.append("flag ");
-        writer.hilight_special("FINAL", HighlightSpecialType::AttrFinal);
+        writer.append("FINAL");
     }
     if trait_.is_override() {
         writer.new_line();
         writer.append("flag ");
-        writer.hilight_special("OVERRIDE", HighlightSpecialType::AttrOverride);
+        writer.append("OVERRIDE");
     }
     if trait_.has_metadata() {
         writer.new_line();
         writer.append("flag ");
-        writer.hilight_special("METADATA", HighlightSpecialType::AttrMetadata);
+        writer.append("METADATA");
     }
     if trait_.kind & 0x08 != 0 {
         writer.new_line();
         writer.append("flag ");
-        writer.hilight_special("0x8", HighlightSpecialType::Attr0x8);
+        writer.append("0x8");
     }
     if trait_.has_metadata() {
         let metadata_indexes: Vec<u32> = trait_.metadata.clone().unwrap_or_default();

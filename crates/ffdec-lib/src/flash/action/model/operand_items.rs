@@ -118,7 +118,6 @@ macro_rules! call_like {
 
             fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
                 writer.append($printed);
-                writer.space_before_call_parenthesis(1);
                 writer.append("(");
                 self.value().append_to(writer, local_data);
                 writer.append(")");

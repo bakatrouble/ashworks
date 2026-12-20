@@ -128,7 +128,6 @@ impl GraphTargetItem for GetPropertyActionItem {
             writer.append(name);
             return;
         }
-        writer.space_before_call_parenthesis(2);
         writer.append("getProperty");
         writer.append("(");
         self.target.append_to(writer, local_data);

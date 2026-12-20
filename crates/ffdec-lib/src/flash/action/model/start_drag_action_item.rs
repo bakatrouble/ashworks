@@ -209,7 +209,6 @@ impl GraphTargetItem for StartDragActionItem {
                 .constrain
                 .get_result()
                 .is_some_and(|result| to_number_as2(&result).to_bits() == 0.0f64.to_bits());
-        writer.space_before_call_parenthesis(2);
         writer.append("startDrag");
         writer.append("(");
         self.target.append_to(writer, local_data);

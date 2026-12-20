@@ -192,7 +192,6 @@ impl GraphTargetItem for SetVariableActionItem {
             writer.append(" = ");
             self.value().append_to(writer, local_data);
         } else {
-            writer.space_before_call_parenthesis(2);
             writer.append("set");
             writer.append("(");
             self.name.append_to(writer, local_data);

@@ -111,7 +111,6 @@ macro_rules! single_operand {
 
             fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
                 writer.append($printed);
-                writer.space_before_call_parenthesis(1);
                 writer.append("(");
                 self.$field.append_to(writer, local_data);
                 writer.append(")");

@@ -20,7 +20,6 @@ use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
-use crate::flash::helpers::hilight::highlight_special_type::HighlightSpecialType;
 use crate::graph::dotted_chain::DottedChain;
 
 /// Instance flag bit (Java `CLASS_INTERFACE`).
@@ -99,10 +98,7 @@ fn write_signature(
     if !native_first && is_native {
         writer.append("native ");
     }
-    writer.hilight_special(
-        &format!("function {add_kind}"),
-        HighlightSpecialType::TraitType,
-    );
+    writer.append(&format!("function {add_kind}"));
     let name = if trait_.tag() == 5 {
         pool.multiname_get_name(
             i32::try_from(trait_.name).unwrap_or(0),
@@ -114,7 +110,7 @@ fn write_signature(
     } else {
         plain_name(pool, trait_)
     };
-    writer.hilight_special(&name, HighlightSpecialType::TraitName);
+    writer.append(&name);
     writer.append("(");
     if let Some(method) = method {
         write_param_str(

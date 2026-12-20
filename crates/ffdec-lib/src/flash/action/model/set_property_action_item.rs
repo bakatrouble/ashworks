@@ -155,7 +155,6 @@ impl GraphTargetItem for SetPropertyActionItem {
             self.value().append_to(writer, local_data);
             return;
         }
-        writer.space_before_call_parenthesis(3);
         writer.append("setProperty");
         writer.append("(");
         self.target.append_to(writer, local_data);

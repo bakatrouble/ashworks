@@ -20,7 +20,6 @@ use std::collections::HashSet;
 use std::hash::{Hash, Hasher};
 
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
-use crate::flash::helpers::hilight::highlight_special_type::HighlightSpecialType;
 use crate::graph::dotted_chain::{DottedChain, java_string_hash};
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
 use crate::graph::model::local_data::LocalData;
@@ -201,11 +200,7 @@ impl GraphTargetItem for TypeItem {
                 &[],
             )
         };
-        writer.hilight_special_with_value(
-            &text,
-            HighlightSpecialType::TypeName,
-            &self.full_type_name.to_raw_string(),
-        );
+        writer.append(&text);
     }
 
     fn has_return_value(&self) -> bool {

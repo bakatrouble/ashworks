@@ -11,7 +11,6 @@ use crate::flash::abc::avm2::avm2_constant_pool::{
     Avm2ConstantPool, KIND_NAMESPACE, namespace_kind_to_prefix,
 };
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
-use crate::flash::helpers::hilight::highlight_special_type::HighlightSpecialType;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::local_data::LocalData;
@@ -185,11 +184,7 @@ impl FullMultinameAvm2Item {
                             &ns_name,
                             &[],
                         );
-                    writer.hilight_special_with_value(
-                        &identifier,
-                        HighlightSpecialType::TypeName,
-                        &custom.to_raw_string(),
-                    );
+                    writer.append(&identifier);
                     writer.append("::");
                 } else if is_ambiguous.is_some()
                     && let Some((kind, _)) =

@@ -157,7 +157,6 @@ macro_rules! string_extract_item {
 
             fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
                 writer.append($printed);
-                writer.space_before_call_parenthesis($space_arg);
                 writer.append("(");
                 self.value().append_to(writer, local_data);
                 writer.append(",");

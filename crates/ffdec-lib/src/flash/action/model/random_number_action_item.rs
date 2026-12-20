@@ -159,7 +159,6 @@ impl GraphTargetItem for RandomNumberActionItem {
     }
 
     fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        writer.space_before_call_parenthesis(1);
         writer.append("random");
         writer.append("(");
         self.value().append_to(writer, local_data);

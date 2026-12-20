@@ -306,7 +306,6 @@ impl GraphTargetItem for FunctionActionItem {
         if self.calculated_function_name.is_some() || !self.function_name.is_empty() {
             self.append_function_name(writer, local_data);
         }
-        writer.space_before_call_parenthesis(self.param_names.len());
         writer.append("(");
         for (index, pname) in self.param_names.iter().enumerate() {
             if index > 0 {

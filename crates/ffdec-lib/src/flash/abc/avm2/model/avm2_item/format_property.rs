@@ -32,7 +32,6 @@ use crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Ite
 use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
-use crate::flash::helpers::hilight::highlight_special_type::HighlightSpecialType;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY};
 use crate::graph::model::local_data::LocalData;
 use crate::graph::type_item::TypeItem;
@@ -351,10 +350,10 @@ pub fn format_property(
                 // x[name] needs no dot, but x.ns::[name]
                 // and x.@[name] do.
                 if full.namespace.is_some() || is_attribute {
-                    writer.hilight_special(operator, HighlightSpecialType::PropertyType);
+                    writer.append(operator);
                 }
             } else {
-                writer.hilight_special(operator, HighlightSpecialType::PropertyType);
+                writer.append(operator);
             }
         }
         full.append_to_full(

@@ -74,13 +74,10 @@ pub fn method_to_asm_source(
 ) {
     writer.append("name ");
     if method.name == 0 {
-        writer.hilight_special("null", HighlightSpecialType::MethodName);
+        writer.append("null");
     } else {
         let name = constants.get_string(i32::try_from(method.name).unwrap_or(0));
-        writer.hilight_special(
-            &format!("\"{}\"", escape_action_script_string(&name)),
-            HighlightSpecialType::MethodName,
-        );
+        writer.append(&format!("\"{}\"", escape_action_script_string(&name)));
     }
     writer.new_line();
     let flags: [(u8, &str, HighlightSpecialType); 8] = [
@@ -101,20 +98,20 @@ pub fn method_to_asm_source(
         (4, "NEED_REST", HighlightSpecialType::FlagNeedRest),
         (64, "SET_DXNS", HighlightSpecialType::FlagSetDxns),
     ];
-    for (bit, label, kind) in flags {
+    for (bit, label, _kind) in flags {
         if method.flags & bit == bit {
             writer.append("flag ");
-            writer.hilight_special(label, kind);
+            writer.append(label);
             writer.new_line();
         }
     }
-    for (p, param_type) in method.params.iter().enumerate() {
+    for param_type in &method.params {
         writer.append("param ");
-        writer.hilight_special_with_value(
-            &multiname_to_string(constants, i32::try_from(*param_type).unwrap_or(0), &[]),
-            HighlightSpecialType::Param,
-            &p.to_string(),
-        );
+        writer.append(&multiname_to_string(
+            constants,
+            i32::try_from(*param_type).unwrap_or(0),
+            &[],
+        ));
         writer.new_line();
     }
     if method.flags & 128 != 0 {
@@ -131,25 +128,23 @@ pub fn method_to_asm_source(
         }
     }
     if method.flags & 8 != 0 {
-        for (i, (value_index, kind)) in method.optional.iter().enumerate() {
+        for (value_index, kind) in &method.optional {
             writer.append("optional ");
-            writer.hilight_special_with_value(
-                &value_kind_to_asm_string(constants, abc, *value_index, *kind),
-                HighlightSpecialType::Optional,
-                &i.to_string(),
-            );
+            writer.append(&value_kind_to_asm_string(
+                constants,
+                abc,
+                *value_index,
+                *kind,
+            ));
             writer.new_line();
         }
     }
     writer.append("returns ");
-    writer.hilight_special(
-        &multiname_to_string(
-            constants,
-            i32::try_from(method.return_type).unwrap_or(0),
-            &[],
-        ),
-        HighlightSpecialType::Returns,
-    );
+    writer.append(&multiname_to_string(
+        constants,
+        i32::try_from(method.return_type).unwrap_or(0),
+        &[],
+    ));
     writer.new_line();
 }
 
@@ -209,7 +204,7 @@ pub fn write_return_type_str(
     fully_qualified_names: &[DottedChain],
 ) {
     let rname = return_type_raw(constants, method, fully_qualified_names);
-    writer.hilight_special(&rname, HighlightSpecialType::Returns);
+    writer.append(&rname);
 }
 
 /// One parameter signature fragment (name/type/default).
@@ -344,10 +339,10 @@ pub fn write_param_str(
         } else {
             format!("param{}", index + 1)
         });
-        writer.hilight_special(&param_name, HighlightSpecialType::ParamName);
+        writer.append(&param_name);
         writer.append(":");
         if *param_type == 0 {
-            writer.hilight_special("*", HighlightSpecialType::Param);
+            writer.append("*");
         } else {
             let type_name = constants.multiname_get_name(
                 i32::try_from(*param_type).unwrap_or(0),
@@ -356,7 +351,7 @@ pub fn write_param_str(
                 false,
                 true,
             );
-            writer.hilight_special(&type_name, HighlightSpecialType::Param);
+            writer.append(&type_name);
         }
         if method.flags & FLAG_HAS_OPTIONAL != 0 && !method.optional.is_empty() {
             let offset = method.params.len().saturating_sub(method.optional.len());
@@ -365,7 +360,7 @@ pub fn write_param_str(
             {
                 writer.append(" = ");
                 let rendered = value_kind_as_string(constants, abc, *value_index, *kind);
-                writer.hilight_special(&rendered, HighlightSpecialType::Optional);
+                writer.append(&rendered);
             }
         }
     }
@@ -379,9 +374,6 @@ pub fn write_param_str(
             .get(&rest_reg)
             .cloned()
             .unwrap_or_else(|| String::from("rest"));
-        writer.hilight_special(
-            &printable_param_name(&rest_name),
-            HighlightSpecialType::FlagNeedRest,
-        );
+        writer.append(&printable_param_name(&rest_name));
     }
 }
