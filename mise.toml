@@ -11,9 +11,11 @@
 # git-excluded mise.local.toml (see .git/info/exclude).
 
 [tools]
-# Workspace rust-version is 1.100 (Cargo.toml). Backend names verified
-# with `mise registry` / `mise ls-remote` (2026-12-20).
-rust = { version = "1.100", components = ["rustfmt", "clippy"] }
+# Rust itself is deliberately not pinned here: the toolchain comes from
+# rustup (workspace rust-version 1.100, see Cargo.toml). A mise-managed
+# rust would add cargo/rustc shims that shadow rustup's and mix
+# toolchains inside a shared target dir.
+# Backend names verified with `mise registry` / `mise ls-remote`.
 "aqua:nextest-rs/nextest/cargo-nextest" = "0.9.152"
 mdbook = "0.5.4"
 python = "3.14.10"
