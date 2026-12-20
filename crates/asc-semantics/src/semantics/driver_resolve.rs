@@ -44,9 +44,13 @@ impl Resolver {
         {
             return;
         }
-        // Fall back to the first segment as a plain name.
+        // Fall back to the first segment as a plain name (scope
+        // chain, then package tables incl. the default-package
+        // fallback in `resolve_in_package`).
         let first = use_.path.split('.').next().unwrap_or(&use_.path);
-        if self.resolve_name(use_.scope, first) {
+        if self.resolve_name(use_.scope, first)
+            || self.resolve_in_package(use_.scope, first, catalog)
+        {
             return;
         }
         self.unresolved(use_, &use_.path);
@@ -199,6 +203,20 @@ impl Resolver {
         } else {
             let qname = format!("{pkg}.{name}");
             if catalog.is_some_and(|c| c.has_definition(&qname)) {
+                return true;
+            }
+            // Default-package fallback: definitions in the empty
+            // package are visible from named packages without an
+            // import (packaged files use a default-package class
+            // such as `g` unqualified; the reference compiles).
+            if self
+                .packages
+                .get("")
+                .is_some_and(|symbols| package_has(symbols, name))
+            {
+                return true;
+            }
+            if catalog.is_some_and(|c| c.has_definition(name)) {
                 return true;
             }
         }

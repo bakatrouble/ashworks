@@ -283,6 +283,12 @@ impl Resolver {
             if self.candidate_known(&candidate, catalog) {
                 return Some(candidate);
             }
+            // Default-package fallback (see `resolve_in_package`):
+            // a bare name defined in the empty package resolves
+            // there from a named package.
+            if self.candidate_known(name, catalog) {
+                return Some(name.to_string());
+            }
         } else if self.candidate_known(name, catalog) {
             return Some(name.to_string());
         }
