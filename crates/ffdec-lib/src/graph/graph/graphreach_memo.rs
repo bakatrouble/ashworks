@@ -121,7 +121,15 @@ fn normalize(
             ),
             None => (false, false, Vec::new(), Vec::new(), Vec::new()),
         };
+    // Dedup via hash mirrors (FLEX-335): linear contains
+    // made normalize quadratic in loop/throw counts, and
+    // normalize runs per memo query. Order kept (walk
+    // reads it); sets only track already-emitted tuples.
     let mut loop_tuples: Vec<LoopTuple> = Vec::new();
+    let mut seen_loops: std::collections::HashSet<
+        LoopTuple,
+        crate::graph::fast_hasher::FastBuildHasher,
+    > = std::collections::HashSet::default();
     for loop_ref in loops {
         let borrowed = loop_ref.borrow();
         if borrowed.loop_continue.is_none()
@@ -136,11 +144,15 @@ fn normalize(
             opt_ptr(borrowed.loop_break.as_ref()),
             opt_ptr(borrowed.loop_pre_continue.as_ref()),
         );
-        if !loop_tuples.contains(&tuple) {
+        if seen_loops.insert(tuple) {
             loop_tuples.push(tuple);
         }
     }
     let mut throw_tuples: Vec<ThrowTuple> = Vec::new();
+    let mut seen_throws: std::collections::HashSet<
+        (usize, u64),
+        crate::graph::fast_hasher::FastBuildHasher,
+    > = std::collections::HashSet::default();
     for ts in throw_states {
         if ts.state == 1 || ts.throwing_parts.is_empty() {
             continue;
@@ -152,6 +164,16 @@ fn normalize(
         keys.sort_unstable();
         keys.dedup();
         let tuple = (part_ptr(target), keys);
+        // Hash prefilter: full tuple equality still decides
+        // (collisions fall through to the linear contains).
+        let fingerprint = tuple.1.iter().fold(0xcbf2_9ce4_8422_2325u64, |hash, key| {
+            (hash ^ u64::from(key.0.cast_unsigned())).wrapping_mul(0x0000_0100_0000_01b3)
+                ^ u64::from(key.1.cast_unsigned())
+        });
+        if seen_throws.contains(&(tuple.0, fingerprint)) && throw_tuples.contains(&tuple) {
+            continue;
+        }
+        seen_throws.insert((tuple.0, fingerprint));
         if !throw_tuples.contains(&tuple) {
             throw_tuples.push(tuple);
         }

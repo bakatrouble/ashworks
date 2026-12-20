@@ -14,6 +14,9 @@ pub mod abrupt;
 pub mod back_edges;
 pub mod find_breaks;
 pub mod parent_context;
+pub mod part_key_set;
+
+pub(crate) use part_key_set::PartKeySet;
 pub mod postdominator;
 pub mod reach;
 pub mod select_break;
