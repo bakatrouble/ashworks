@@ -1,4 +1,4 @@
-//! Compc case execution: run the port's `compc-cli`, then compare the
+//! Compc case execution: run the port's `compc` (ashworks-compat), then compare the
 //! reference SWC fingerprint (exit, normalized text, entry names/sizes,
 //! catalog digest). Sizes jitter when `swc_volatile` is set (names only).
 
@@ -25,7 +25,11 @@ pub fn run(case: &CaseInput, ctx: &Ctx) -> Outcome {
         link_divergence: String::new(),
     };
     let Some(binary) = &ctx.compc_binary else {
-        return fail("diverge", "unsupported-tool", "compc-cli not built".into());
+        return fail(
+            "diverge",
+            "unsupported-tool",
+            "ashworks-compat not built".into(),
+        );
     };
     let work = ctx.work_root.join(format!("{}-{}", case.area, case.id));
     if let Err(e) = stage(case, &work) {
@@ -33,8 +37,14 @@ pub fn run(case: &CaseInput, ctx: &Ctx) -> Outcome {
     }
     let argv = build_compc_argv(case, &work);
     let work_str = work.to_string_lossy().into_owned();
-    let (code, raw_out, raw_err, timed_out) =
-        run_with_timeout(binary, &argv, &work, &ctx.flex_home, ctx.timeout);
+    let (code, raw_out, raw_err, timed_out) = run_with_timeout(
+        binary,
+        Some("compc"),
+        &argv,
+        &work,
+        &ctx.flex_home,
+        ctx.timeout,
+    );
     if timed_out {
         return fail("timeout", "timeout", "no exit within timeout".into());
     }

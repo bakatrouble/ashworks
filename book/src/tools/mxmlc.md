@@ -1,6 +1,6 @@
 # mxmlc — application compiler
 
-Cargo binary: `mxmlc-cli`. Compiles one AS3 or MXML application to a
+Cargo binary: `ashworks-compat` (multicall; invoked as `mxmlc` via its link or the explicit `ashworks-compat mxmlc` form). Compiles one AS3 or MXML application to a
 SWF, using the same configuration surface as the Java `mxmlc`.
 
 ## Synopsis

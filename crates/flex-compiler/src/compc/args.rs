@@ -15,7 +15,7 @@
 //! definitions): single-dash Java spellings are rewritten first
 //! (the `compc` long-flag table below via
 //! `flex_config::normalize::normalize_with_flags`, as in
-//! `mxmlc-cli`), and clap failures are mapped back to the
+//! `mxmlc`), and clap failures are mapped back to the
 //! reference-shaped `ParseError` line. Boolean flags use
 //! `require_equals`, mirroring the reference rule that a boolean
 //! never consumes a space-separated value
@@ -70,7 +70,7 @@ const JAVA_LONG_FLAGS: &[&str] = &[
     "allow-source-path-overlap",
     "compiler.allow-source-path-overlap",
     "verbose-stacktraces",
-    // Port-only (same spelling as `mxmlc-cli`; not in the Java table,
+    // Port-only (same spelling as `mxmlc`; not in the Java table,
     // listed so the single-dash spelling normalizes explicitly).
     "incremental-cache-dir",
     "watch",
@@ -147,12 +147,12 @@ pub struct CompcArgs {
     /// Structured diagnostics destination file (default stdout).
     pub diagnostics_output: Option<String>,
     /// Port-only `--incremental-cache-dir` (same spelling/semantics
-    /// as `mxmlc-cli`); `None` disables the per-unit cache.
+    /// as `mxmlc`); `None` disables the per-unit cache.
     pub incremental_cache_dir: Option<String>,
-    /// Port-only `--watch` (same spelling/semantics as `mxmlc-cli`):
+    /// Port-only `--watch` (same spelling/semantics as `mxmlc`):
     /// rebuild the library on input change until interrupted.
     pub watch: Option<bool>,
-    /// Port-only `--check` (same spelling/semantics as `mxmlc-cli`):
+    /// Port-only `--check` (same spelling/semantics as `mxmlc`):
     /// full diagnostics, no SWC or report writes.
     pub check: Option<bool>,
     pub version: bool,
@@ -189,7 +189,7 @@ impl CompcArgs {
     pub fn parse(raw: &[String]) -> Result<Self, ParseError> {
         use clap::Parser as _;
 
-        let argv = std::iter::once("compc-cli".to_string()).chain(
+        let argv = std::iter::once("compc".to_string()).chain(
             flex_config::normalize::normalize_with_flags(raw, JAVA_LONG_FLAGS),
         );
         let scanned = flex_config::normalize::scan_locale_occurrences(raw);
@@ -301,7 +301,7 @@ fn extract_unknown_var(msg: &str) -> Option<String> {
             && let Some(spec) = quoted_after(line, "unexpected argument")
         {
             let name = bare_var(&spec);
-            if !name.is_empty() && name != "compc-cli" {
+            if !name.is_empty() && name != "compc" {
                 return Some(name);
             }
         }

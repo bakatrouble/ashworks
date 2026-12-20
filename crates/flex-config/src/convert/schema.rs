@@ -8,7 +8,7 @@
 //! [`FieldMeta`] slices the caller passes in. The table here names
 //! only what the definitions cannot know: the `flex.toml` section/
 //! key each canonical variable lands on and the value shape that
-//! key takes in the project schema (`mxmlc-cli`'s `COMPILER_KEYS`
+//! key takes in the project schema (`mxmlc`'s `COMPILER_KEYS`
 //! in `cli/project/schema.rs`, mirrored by `CompilerOptions` in
 //! `cli/project/types.rs`). The typed mismatches from
 //! `docs/workflow/config-crate.md`'s slice-3 map live here as
@@ -196,7 +196,7 @@ pub(super) fn row_for_key(key: &str) -> Option<&'static Row> {
 
 /// Preferred flat key for a covered canonical variable: among the
 /// caller's metadata for that variable, the spelling the project
-/// translation itself emits (`argv.rs` in `mxmlc-cli`): the key
+/// translation itself emits (`argv.rs` in `mxmlc`): the key
 /// equal to the project key first (`debug`, `source-path`, ...),
 /// then the `compiler.`-dotted spelling (`compiler.library-path`,
 /// `compiler.include-libraries`, ...), then the first registered

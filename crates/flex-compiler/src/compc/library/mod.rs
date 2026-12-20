@@ -304,7 +304,7 @@ fn build_inner(
             )
         })
         .collect();
-    // `--check` (port-only, mirroring `mxmlc-cli`): every
+    // `--check` (port-only, mirroring `mxmlc`): every
     // diagnostic-producing phase above has run (unit compile,
     // payloads, catalog assembly); the SWC/archive and report
     // writes are the only skipped tail.

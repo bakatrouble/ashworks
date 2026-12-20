@@ -20,7 +20,7 @@
 //!   (recorded gap in `docs/workflow/probe-adaptation.md`), so only
 //!   captured topic sets are asserted here.
 //!
-//! Rust equivalents are the `mxmlc-cli` driver (define arity check
+//! Rust equivalents are the `mxmlc` driver (define arity check
 //! before config load, `BadDefinition` shape check at commit) and
 //! the captured help topics in `cli/help.rs`.
 

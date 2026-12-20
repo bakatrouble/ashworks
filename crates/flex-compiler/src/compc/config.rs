@@ -45,7 +45,7 @@ pub struct Config {
     /// (Java field default 0, `:393`); level mapping in core.
     pub benchmark_compiler_details: i64,
     /// Raw config layer texts (uncovered sections are scanned by the
-    /// pipeline exactly like `mxmlc-cli`'s staging does).
+    /// pipeline exactly like `mxmlc`'s staging does).
     pub texts: Vec<String>,
 }
 

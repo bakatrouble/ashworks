@@ -317,10 +317,11 @@ fn system_font_resolution_flip_invalidates_through_the_cache() {
         }
         args.push(dir.join("Main.as").to_string_lossy().into_owned());
         let spawned = std::process::Command::new(crate::watch_harness::exe())
+            .arg("mxmlc")
             .args(&args)
             .env("FLEX_SYSTEM_FONT_DIRS", font_dirs)
             .output()
-            .expect("spawn mxmlc-cli");
+            .expect("spawn mxmlc (ashworks-compat)");
         let dump = if output.exists() {
             let bytes = std::fs::read(&output).expect("read SWF");
             std::fs::remove_file(&output).ok();

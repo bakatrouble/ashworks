@@ -4,7 +4,7 @@ Stages each case in tests/coverage/cases/astprint/, runs the reference tool
 under the JaCoCo agent (asc parse-tree dump, macromedia.abc.Printer, mxmlc
 data-binding, or swfdump listings), merges the case execs with a baseline
 exec, and reports the class-level line/coverage delta for the printer
-families. Optionally runs a port mxmlc-cli with identical arguments for the
+families. Optionally runs a port ashworks-compat (mxmlc) with identical arguments for the
 mxmlc cases and records exit/stdout/stderr gaps.
 
 No fingerprints, masks, divergence tables or corpus harness files are read
@@ -232,7 +232,7 @@ def main() -> int:
         if args.port_bin and tool == "mxmlc":
             port_argv = [f"-link-report={work / 'link-report.xml'}",
                          f"-output={work / 'output.swf'}", *argv_extra, main_src]
-            prc, pso, pse = run([str(args.port_bin), *port_argv], work,
+            prc, pso, pse = run([str(args.port_bin), *(["mxmlc"] if args.port_bin.stem == "ashworks-compat" else []), *port_argv], work,
                                 {"FLEX_HOME": str(FLEX_HOME)})
             _, pso_sha = normalize(pso, work)
             pse_raw, pse_sha = normalize(pse, work)

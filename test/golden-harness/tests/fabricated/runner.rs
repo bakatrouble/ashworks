@@ -2,7 +2,7 @@
 //!
 //! Each case stages its sources into a fresh workdir (like the reference
 //! `rebless.sh`: copy everything except the fingerprint files), runs our
-//! `mxmlc-cli` with the reference command line, and compares the compact
+//! `mxmlc` with the reference command line, and compares the compact
 //! fingerprint: exit code, normalized stdout/stderr, SWF tag-name sequence
 //! with per-tag sizes (DoABC tags by canonical ABC hash when the
 //! fingerprint carries `swf_abc_sha256`), and the link-report digest.
@@ -60,8 +60,14 @@ pub fn run_case(case: &CaseInput, ctx: &Ctx) -> Outcome {
     }
     let argv = build_argv(case, &work);
     let work_str = work.to_string_lossy().into_owned();
-    let (code, raw_out, raw_err, timed_out) =
-        run_with_timeout(&ctx.binary, &argv, &work, &ctx.flex_home, ctx.timeout);
+    let (code, raw_out, raw_err, timed_out) = run_with_timeout(
+        &ctx.binary,
+        Some("mxmlc"),
+        &argv,
+        &work,
+        &ctx.flex_home,
+        ctx.timeout,
+    );
     if timed_out {
         return fail(
             "timeout",

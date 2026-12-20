@@ -1,5 +1,5 @@
 //! Default-on SWC catalog disk cache (FLEX-314 follow-up): real
-//! `mxmlc-cli` subprocess compiles against the reference SDK with
+//! `mxmlc` subprocess compiles against the reference SDK with
 //! the cache env controlled per child. Covers default-on
 //! write/read under `XDG_CACHE_HOME`, `FLEX_CATALOG_CACHE=off`
 //! writing nothing, an unwritable cache dir never failing the
@@ -22,7 +22,7 @@ public class TinyMain extends Sprite
 ";
 
 fn exe() -> PathBuf {
-    golden_harness::corpus::bin_exe("CARGO_BIN_EXE_mxmlc-cli")
+    golden_harness::corpus::bin_exe("CARGO_BIN_EXE_ashworks-compat")
 }
 
 /// Reference SDK home, or a visible skip (FLEX-268 protocol).
@@ -46,6 +46,7 @@ fn scratch(name: &str) -> PathBuf {
 fn compile(dir: &Path, sdk: &Path, envs: &[(&str, &str)]) -> Vec<u8> {
     std::fs::write(dir.join("TinyMain.as"), TINY_AS).expect("write fixture");
     let mut command = Command::new(exe());
+    command.arg("mxmlc");
     command
         .current_dir(dir)
         .env("FLEX_HOME", sdk)
@@ -57,7 +58,7 @@ fn compile(dir: &Path, sdk: &Path, envs: &[(&str, &str)]) -> Vec<u8> {
     for (key, value) in envs {
         command.env(key, value);
     }
-    let output = command.output().expect("run mxmlc-cli");
+    let output = command.output().expect("run mxmlc");
     assert!(
         output.status.success(),
         "compile failed: {}",

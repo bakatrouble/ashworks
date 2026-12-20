@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 
 use flex_compiler::mxmlc::cli::run;
 
-/// Built binary path. Cargo sets `CARGO_BIN_EXE_mxmlc-cli` only
+/// Built binary path. Cargo sets `CARGO_BIN_EXE_ashworks-compat` only
 /// for tests in the package that owns the bin; since FLEX-289
 /// these tests live in `flex-compiler` (no bins), so the fallback
 /// walks up from the test binary to the profile dir (`debug/` /
@@ -21,13 +21,13 @@ use flex_compiler::mxmlc::cli::run;
 /// Build the bins first (`cargo build -p flex-sdk-cli`) when
 /// running this suite on its own.
 pub(crate) fn exe() -> PathBuf {
-    if let Ok(path) = std::env::var("CARGO_BIN_EXE_mxmlc-cli") {
+    if let Ok(path) = std::env::var("CARGO_BIN_EXE_ashworks-compat") {
         return PathBuf::from(path);
     }
     let exe = std::env::current_exe().expect("current exe");
     let mut dir = exe.parent().expect("test binary dir");
     for _ in 0..16 {
-        let candidate = dir.join("mxmlc-cli");
+        let candidate = dir.join("ashworks-compat");
         if candidate.is_file() {
             return candidate;
         }
@@ -37,7 +37,7 @@ pub(crate) fn exe() -> PathBuf {
         }
     }
     panic!(
-        "mxmlc-cli binary not found above {}; build flex-sdk-cli bins first \
+        "ashworks-compat binary not found above {}; build flex-sdk-cli bins first \
          (cargo build -p flex-sdk-cli)",
         exe.display()
     );
@@ -183,12 +183,13 @@ pub(crate) struct WatchChild {
 impl WatchChild {
     pub(crate) fn spawn(dir: &Path, args: &[String]) -> Self {
         let mut child = Command::new(exe())
+            .arg("mxmlc")
             .current_dir(dir)
             .args(args)
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
-            .expect("spawn mxmlc-cli");
+            .expect("spawn mxmlc (ashworks-compat)");
         let out_rx = pump(child.stdout.take().expect("stdout pipe"));
         let err_rx = pump(child.stderr.take().expect("stderr pipe"));
         WatchChild {

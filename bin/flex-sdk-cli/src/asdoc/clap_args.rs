@@ -1,6 +1,6 @@
 //! `clap` derive surface for `asdoc`: single-dash Java spellings are
 //! rewritten first (shared `flex_config::normalize`, as in
-//! `compc-cli`), then parsed into [`ClapArgs`]; the caller maps
+//! `compc`), then parsed into [`ClapArgs`]; the caller maps
 //! failures back to the reference-shaped error line.
 //!
 //! Covered variable set: the `ASDocConfiguration` own variables

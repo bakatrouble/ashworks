@@ -143,8 +143,8 @@ def main() -> int:
     ap.add_argument("--baseline-xml", type=pathlib.Path, default=DEFAULT_BASELINE_XML)
     ap.add_argument("--reach-tsv", type=pathlib.Path, default=DEFAULT_REACH_TSV)
     ap.add_argument("--previous-summary", type=pathlib.Path, default=DEFAULT_PREV_SUMMARY)
-    ap.add_argument("--port-bin", type=pathlib.Path, help="Rust mxmlc-cli for observed gaps")
-    ap.add_argument("--port-compc", type=pathlib.Path, help="Rust compc-cli for observed gaps")
+    ap.add_argument("--port-bin", type=pathlib.Path, help="Rust ashworks-compat (mxmlc) for observed gaps")
+    ap.add_argument("--port-compc", type=pathlib.Path, help="Rust ashworks-compat (compc) for observed gaps")
     ap.add_argument("--skip-toolkit", action="store_true")
     args = ap.parse_args()
 
@@ -214,7 +214,7 @@ def main() -> int:
             # Run in the same staged workdir with the same argument paths as
             # the reference so stdout/stderr normalize identically (the
             # mxmlgen/asceval lane pattern).
-            prc, pso, pse = run([str(port), *port_argv], work,
+            prc, pso, pse = run([str(port), *([tool] if port.stem == "ashworks-compat" else []), *port_argv], work,
                                 {"FLEX_HOME": str(FLEX_HOME), "LC_ALL": "C"})
             _, pso_sha = normalize(pso, work)
             pse_raw, pse_sha = normalize(pse, work)

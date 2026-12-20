@@ -1,8 +1,10 @@
 #!/bin/sh
 # Package the release binaries for one target into dist/.
 # Usage: scripts/package-release.sh <target-triple> <version>
-# Expects binaries in target/<triple>/release/. The classic compilers are
-# built as *-cli and renamed to their user-facing names in the archive.
+# Expects binaries in target/<triple>/release/. The eight legacy
+# tools ship as the one ashworks-compat multicall binary; the
+# archive carries a link named after each classic tool pointing
+# at it (symlinks in tar archives, copies in Windows zips).
 set -eu
 
 cd "$(dirname "$0")/.."
@@ -16,26 +18,20 @@ case "$target" in *windows*) ext=".exe" ;; esac
 rm -rf "dist/${name}"
 mkdir -p "dist/${name}"
 
-# Cargo binary name -> shipped name.
-while read -r from to; do
-  cp "${src}/${from}${ext}" "dist/${name}/${to}${ext}"
-done <<EOF
-mxmlc-cli mxmlc
-compc-cli compc
-amxmlc-cli amxmlc
-acompc-cli acompc
-asc asc
-asdoc asdoc
-copylocale copylocale
-fdb fdb
-flex flex
-ffdec ffdec
-swf-inspect swf-inspect
-swc-inspect swc-inspect
-abc-verify abc-verify
-abc-transplant abc-transplant
-flex-lsp flex-lsp
-EOF
+# Multicall binary + one classic-name link per legacy tool.
+cp "${src}/ashworks-compat${ext}" "dist/${name}/ashworks-compat${ext}"
+for tool in mxmlc compc amxmlc acompc asc asdoc copylocale fdb; do
+  if [ -n "$ext" ]; then
+    cp "${src}/ashworks-compat${ext}" "dist/${name}/${tool}${ext}"
+  else
+    ln -s "ashworks-compat" "dist/${name}/${tool}"
+  fi
+done
+
+# Modern tools ship under their own names.
+for tool in flex ffdec swf-inspect swc-inspect abc-verify abc-transplant flex-lsp; do
+  cp "${src}/${tool}${ext}" "dist/${name}/${tool}${ext}"
+done
 
 cp README.md LICENSE NOTICE "dist/${name}/"
 

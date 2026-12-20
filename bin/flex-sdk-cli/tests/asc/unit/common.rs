@@ -35,13 +35,16 @@ pub struct RunResult {
 
 /// Port binary run with `cwd` set to the fixture root.
 pub fn run_port(cwd: &Path, args: &[&str]) -> RunResult {
-    let output = std::process::Command::new(golden_harness::corpus::bin_exe("CARGO_BIN_EXE_asc"))
-        .args(args)
-        .env_remove("FLEX_HOME")
-        .env_remove("PLAYERGLOBAL_HOME")
-        .current_dir(cwd)
-        .output()
-        .expect("spawn asc binary");
+    let output = std::process::Command::new(golden_harness::corpus::bin_exe(
+        "CARGO_BIN_EXE_ashworks-compat",
+    ))
+    .arg("asc")
+    .args(args)
+    .env_remove("FLEX_HOME")
+    .env_remove("PLAYERGLOBAL_HOME")
+    .current_dir(cwd)
+    .output()
+    .expect("spawn asc (ashworks-compat)");
     RunResult {
         code: output.status.code().unwrap_or(-1),
         stdout: String::from_utf8_lossy(&output.stdout).into_owned(),

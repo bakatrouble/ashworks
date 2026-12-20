@@ -166,9 +166,9 @@ def main() -> int:
     ap.add_argument("--previous-summary", type=pathlib.Path,
                     default=DEFAULT_PREV_SUMMARY)
     ap.add_argument("--port-bin", type=pathlib.Path,
-                    help="Rust mxmlc-cli for observed gaps")
+                    help="Rust ashworks-compat (mxmlc) for observed gaps")
     ap.add_argument("--port-compc", type=pathlib.Path,
-                    help="Rust compc-cli for observed gaps")
+                    help="Rust ashworks-compat (compc) for observed gaps")
     ap.add_argument("--javac", default="javac")
     ap.add_argument("--only", nargs="*", help="case ids to run (default: all)")
     ap.add_argument("--skip-toolkit", action="store_true")
@@ -280,7 +280,7 @@ def main() -> int:
             else:
                 pargv = port_argv
             try:
-                prc, pso, pse = run([str(port), *pargv], port_work,
+                prc, pso, pse = run([str(port), *([tool] if port.stem == "ashworks-compat" else []), *pargv], port_work,
                                     {"FLEX_HOME": str(FLEX_HOME),
                                      "LC_ALL": "C"})
             except subprocess.TimeoutExpired:

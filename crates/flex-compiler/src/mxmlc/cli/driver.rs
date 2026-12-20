@@ -34,7 +34,7 @@ pub(crate) fn parse_cli_args(
         );
         return Err(ExitCode::from(1));
     }
-    match MxmlcArgs::try_parse_from(std::iter::once("mxmlc-cli".to_string()).chain(args)) {
+    match MxmlcArgs::try_parse_from(std::iter::once("mxmlc".to_string()).chain(args)) {
         Ok(mut parsed) => {
             parsed.invocation.load_config_append = append;
             // `-define` arity is a CLI-parse error in the reference

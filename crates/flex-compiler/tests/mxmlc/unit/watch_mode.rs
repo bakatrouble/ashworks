@@ -17,6 +17,7 @@ fn initial_compile_matches_non_watch_and_sigint_exits_zero() {
     write_fixture(&dir, "hello-v1");
 
     let plain = Command::new(exe())
+        .arg("mxmlc")
         .current_dir(&dir)
         .args(fixture_args(&dir, &[]))
         .output()

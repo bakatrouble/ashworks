@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! End-to-end validation with real compiler artifacts: compile a small
-//! AS3 app with this workspace's `mxmlc-cli`, change one class, recompile,
+//! AS3 app with this workspace's `ashworks-compat mxmlc`, change one class, recompile,
 //! transplant the fresh class SWF into the app, and assert with
 //! `swf-inspect` + the raw-tag reader that every tag except the modified
 //! `DoABC2` is byte-identical (payload and short/long header form), the
 //! merged ABC re-parses, and verifier-lite passes.
 //!
 //! Guarded on `FLEX_HOME`: skips with a notice when unset (or when no
-//! `mxmlc-cli` binary is built; the dev-loop script builds the release
-//! binaries first). Set `MXMLC_CLI_BIN` to override binary discovery.
+//! `ashworks-compat` binary is built; the dev-loop script builds the release
+//! binaries first). Set `ASH_CLASSIC_BIN` to override binary discovery.
 
 #![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
 
@@ -23,14 +23,14 @@ fn workspace_root() -> PathBuf {
     manifest_dir().join("../..")
 }
 
-fn locate_mxmlc_cli() -> Option<PathBuf> {
-    if let Ok(p) = std::env::var("MXMLC_CLI_BIN") {
+fn locate_multicall() -> Option<PathBuf> {
+    if let Ok(p) = std::env::var("ASH_CLASSIC_BIN") {
         return Some(PathBuf::from(p));
     }
     let root = workspace_root();
     [
-        root.join("target/release/mxmlc-cli"),
-        root.join("target/debug/mxmlc-cli"),
+        root.join("target/release/ashworks-compat"),
+        root.join("target/debug/ashworks-compat"),
     ]
     .into_iter()
     .find(|cand| cand.is_file())
@@ -45,6 +45,7 @@ fn transplant_bin() -> PathBuf {
 
 fn compile(mxmlc: &Path, flex_home: &str, src_dir: &Path, main_as: &Path, out: &Path) {
     let output = Command::new(mxmlc)
+        .arg("mxmlc")
         .env("FLEX_HOME", flex_home)
         .args(["-source-path"])
         .arg(src_dir)
@@ -52,10 +53,10 @@ fn compile(mxmlc: &Path, flex_home: &str, src_dir: &Path, main_as: &Path, out: &
         .arg(out)
         .arg(main_as)
         .output()
-        .expect("run mxmlc-cli");
+        .expect("run mxmlc (ashworks-compat)");
     assert!(
         output.status.success(),
-        "mxmlc-cli failed for {}: stdout={} stderr={}",
+        "mxmlc (ashworks-compat) failed for {}: stdout={} stderr={}",
         out.display(),
         String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr)
@@ -154,10 +155,10 @@ fn transplant_compiled_app_roundtrip() {
         eprintln!("SKIP e2e transplant test: FLEX_HOME unset");
         return;
     };
-    let Some(mxmlc) = locate_mxmlc_cli() else {
+    let Some(mxmlc) = locate_multicall() else {
         eprintln!(
-            "SKIP e2e transplant test: no mxmlc-cli binary found \
-             (build with `cargo build --release -p mxmlc-cli` or set MXMLC_CLI_BIN)"
+            "SKIP e2e transplant test: no ashworks-compat binary found \
+             (build with `cargo build --release -p flex-sdk-cli --bin ashworks-compat` or set ASH_CLASSIC_BIN)"
         );
         return;
     };

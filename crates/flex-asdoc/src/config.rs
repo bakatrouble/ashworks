@@ -1,6 +1,6 @@
 //! Configuration layering for `asdoc`: token context/expansion
 //! and `-load-config` resolution through `flex-config` (the
-//! shared mxmlc pipeline subset), following the `compc-cli`
+//! shared mxmlc pipeline subset), following the `compc`
 //! pattern. (`+token` argv extraction is the legacy adapter's;
 //! it hands the extracted definitions to [`crate::generate`].)
 //!
@@ -20,7 +20,7 @@ use crate::args::AsdocArgs;
 
 /// Resolve the token context: `-flexlib`/`+flexlib` >
 /// `$FLEX_HOME/frameworks` > `"."`; configname defaults to
-/// `"flex"` (`flex_config::compat`, as in `compc-cli`).
+/// `"flex"` (`flex_config::compat`, as in `compc`).
 #[must_use]
 pub fn token_context(args: &AsdocArgs, custom: &[(String, String)]) -> TokenContext {
     let home = std::env::var("FLEX_HOME").ok();

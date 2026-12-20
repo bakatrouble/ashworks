@@ -1,7 +1,7 @@
 """Coverage-only SWF tag/action case runner: reference JaCoCo exec + Rust port gaps.
 
 Runs each case in tests/coverage/cases/swftag/ through the binary reference
-compiler under the JaCoCo agent and (optionally) through a port mxmlc-cli
+compiler under the JaCoCo agent and (optionally) through a port ashworks-compat (mxmlc)
 with identical arguments. No fingerprints, masks, divergence tables or
 corpus harness files are read or written; cases are coverage inputs only.
 
@@ -146,7 +146,7 @@ def main() -> int:
                 "port_stderr_sha256": pse_sha, "port_stderr": pse_raw,
             })
         elif args.port_bin:
-            prc, pso, pse = run([str(args.port_bin), *argv], case_work, {"FLEX_HOME": str(FLEX_HOME)})
+            prc, pso, pse = run([str(args.port_bin), *(["mxmlc"] if args.port_bin.stem == "ashworks-compat" else []), *argv], case_work, {"FLEX_HOME": str(FLEX_HOME)})
             _, pso_sha = normalize(pso, case_work)
             pse_raw, pse_sha = normalize(pse, case_work)
             gap.update({

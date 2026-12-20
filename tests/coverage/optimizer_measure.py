@@ -3,7 +3,7 @@
 Stages each case in tests/coverage/cases/optimizer/, runs the reference mxmlc
 under the JaCoCo agent, merges the case execs with the reachability baseline
 exec, and reports line/branch deltas for the optimizer/PreLink/link-report
-target files.  Optionally runs a port mxmlc-cli with identical arguments and
+target files.  Optionally runs a port ashworks-compat (mxmlc) with identical arguments and
 records the divergence (port gaps are recorded, never fixed by this lane).
 
 No fingerprints, masks, divergence tables, area indexes or blessed corpus
@@ -238,7 +238,7 @@ def main() -> int:
             port_swf = port_work / "output.swf"
             port_argv = [f"-link-report={port_work / 'link-report.xml'}",
                          f"-output={port_swf}", *argv_extra, main_src]
-            prc, pso, pse = run([str(args.port_bin), *port_argv], port_work,
+            prc, pso, pse = run([str(args.port_bin), *(["mxmlc"] if args.port_bin.stem == "ashworks-compat" else []), *port_argv], port_work,
                                 {"FLEX_HOME": str(FLEX_HOME), "LC_ALL": "C"})
             _, pso_sha = normalize(pso, port_work)
             pse_raw, pse_sha = normalize(pse, port_work)

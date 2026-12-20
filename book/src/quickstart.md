@@ -2,7 +2,9 @@
 
 You need the tools built (see [Install and build](install.md)) and a
 Flex framework directory. In the examples below, `mxmlc` means the
-`mxmlc-cli` binary and `compc` means `compc-cli`; `FLEX_HOME` is the
+`ashworks-compat` multicall binary invoked as `mxmlc` (through its
+`mxmlc` link — see `ashworks-compat install-links` — or explicitly
+as `ashworks-compat mxmlc`), and `compc` likewise; `FLEX_HOME` is the
 root of a Flex SDK 4.16.1 installation, so the framework directory
 is `$FLEX_HOME/frameworks`.
 

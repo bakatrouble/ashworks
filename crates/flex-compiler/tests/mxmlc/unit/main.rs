@@ -1,4 +1,4 @@
-//! `mxmlc-cli` unit tests (public API only).
+//! `mxmlc` unit tests (public API only).
 //!
 //! CLI behavior is driven through the public entry point
 //! [`flex_compiler::mxmlc::cli::run`]; `movie`/`staging` helpers are exercised through

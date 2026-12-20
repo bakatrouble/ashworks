@@ -10,36 +10,8 @@ name = "flex_sdk_cli"
 path = "src/lib.rs"
 
 [[bin]]
-name = "asc"
-path = "src/bin/asc.rs"
-
-[[bin]]
-name = "asdoc"
-path = "src/bin/asdoc.rs"
-
-[[bin]]
-name = "acompc-cli"
-path = "src/bin/acompc-cli.rs"
-
-[[bin]]
-name = "amxmlc-cli"
-path = "src/bin/amxmlc-cli.rs"
-
-[[bin]]
-name = "compc-cli"
-path = "src/bin/compc-cli.rs"
-
-[[bin]]
-name = "copylocale"
-path = "src/bin/copylocale.rs"
-
-[[bin]]
-name = "fdb"
-path = "src/bin/fdb.rs"
-
-[[bin]]
-name = "mxmlc-cli"
-path = "src/bin/mxmlc-cli.rs"
+name = "ashworks-compat"
+path = "src/bin/ashworks-compat.rs"
 
 [[test]]
 name = "unit-asc"
@@ -76,6 +48,10 @@ path = "tests/fdb/unit/main.rs"
 [[test]]
 name = "parity308"
 path = "tests/parity308/main.rs"
+
+[[test]]
+name = "multicall"
+path = "tests/multicall/main.rs"
 
 [dependencies]
 abc = { workspace = true }

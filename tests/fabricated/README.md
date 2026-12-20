@@ -36,12 +36,12 @@ pre-coverage 497 list in `tests/fabricated/old-goldens.tsv`.
 
 Environment overrides: `FABRICATED_JOBS`, `FABRICATED_TIMEOUT_SECS`,
 `FABRICATED_STRICT`, `FABRICATED_FILTER`, `FABRICATED_REPORT`,
-`MXMLC_CLI` (port binary under test; default `target/release/mxmlc-cli`),
+`ASH_CLASSIC` (port multicall binary under test; default `target/release/ashworks-compat`),
 `FLEX_HOME` (reference SDK; default
 `/home/user/Applications/apache-flex-sdk-4.16.1-bin`).
 
 Parallelism is dynamic (workers pull cases from a shared queue). A larger
-future speedup — running cases in-process instead of one `mxmlc-cli`
+future speedup — running cases in-process instead of one `ashworks-compat`
 subprocess per case — is separate work, deliberately not done here.
 
 ```sh

@@ -181,8 +181,8 @@ def main() -> int:
     ap.add_argument("--baseline-xml", type=pathlib.Path, default=DEFAULT_BASELINE_XML)
     ap.add_argument("--reach-tsv", type=pathlib.Path, default=DEFAULT_REACH_TSV)
     ap.add_argument("--previous-summary", type=pathlib.Path, default=DEFAULT_PREV_SUMMARY)
-    ap.add_argument("--port-bin", type=pathlib.Path, help="Rust mxmlc-cli binary")
-    ap.add_argument("--port-compc", type=pathlib.Path, help="Rust compc-cli binary")
+    ap.add_argument("--port-bin", type=pathlib.Path, help="Rust ashworks-compat (mxmlc) binary")
+    ap.add_argument("--port-compc", type=pathlib.Path, help="Rust ashworks-compat (compc) binary")
     ap.add_argument("--skip-toolkit", action="store_true")
     ap.add_argument("--only", nargs="*", help="case ids to run (default: all)")
     args = ap.parse_args()
@@ -248,12 +248,12 @@ def main() -> int:
             port_work = work_root / f"{cid}-port"
             stage(case, port_work, assets)
             pargv = mxmlc_argv(port_work, meta)
-            prc, pso, pse = run([str(args.port_bin), *pargv], port_work,
+            prc, pso, pse = run([str(args.port_bin), *(["mxmlc"] if args.port_bin.stem == "ashworks-compat" else []), *pargv], port_work,
                                 {"FLEX_HOME": str(FLEX_HOME), "LC_ALL": "C"})
             _, pso_sha = normalize(pso, port_work)
             pse_raw, pse_sha = normalize(pse, port_work)
             ref = step_rows[0]
-            gap.update({"port_tool": "mxmlc-cli", "port_exit": prc,
+            gap.update({"port_tool": "mxmlc", "port_exit": prc,
                         "port_stdout_sha256": pso_sha, "port_stderr_sha256": pse_sha,
                         "port_stderr": pse_raw,
                         "port_gap": (prc != ref.get("exit") or pso_sha != ref.get("stdout_sha256")
@@ -261,12 +261,12 @@ def main() -> int:
         elif tool == "compc" and args.port_compc:
             port_work = work_root / f"{cid}-port"
             stage(case, port_work, assets)
-            prc, pso, pse = run([str(args.port_compc), *meta.get("args", [])], port_work,
+            prc, pso, pse = run([str(args.port_compc), *(["compc"] if args.port_compc.stem == "ashworks-compat" else []), *meta.get("args", [])], port_work,
                                 {"FLEX_HOME": str(FLEX_HOME), "LC_ALL": "C"})
             _, pso_sha = normalize(pso, port_work)
             pse_raw, pse_sha = normalize(pse, port_work)
             ref = step_rows[0]
-            gap.update({"port_tool": "compc-cli", "port_exit": prc,
+            gap.update({"port_tool": "compc", "port_exit": prc,
                         "port_stdout_sha256": pso_sha, "port_stderr_sha256": pse_sha,
                         "port_stderr": pse_raw,
                         "port_gap": (prc != ref.get("exit") or pso_sha != ref.get("stdout_sha256")

@@ -219,9 +219,9 @@ stage doc cargo test --workspace --doc
 if [ "$MODE" != "skip-fab" ] && [ -z "$SKIP_FAB" ]; then
     stage build cargo build --release -p flex-sdk-cli
     if [ -n "$EFFECTIVE_FILTER" ]; then
-        stage run env MXMLC_CLI="$2/release/mxmlc-cli" tests/fabricated/run.sh --jobs "$FAB_JOBS" --filter "$EFFECTIVE_FILTER" --report "$L/report.jsonl"
+        stage run env ASH_CLASSIC="$2/release/ashworks-compat" tests/fabricated/run.sh --jobs "$FAB_JOBS" --filter "$EFFECTIVE_FILTER" --report "$L/report.jsonl"
     else
-        stage run env MXMLC_CLI="$2/release/mxmlc-cli" tests/fabricated/run.sh --jobs "$FAB_JOBS" --report "$L/report.jsonl"
+        stage run env ASH_CLASSIC="$2/release/ashworks-compat" tests/fabricated/run.sh --jobs "$FAB_JOBS" --report "$L/report.jsonl"
     fi
 elif [ -n "$SKIP_FAB" ]; then
     echo "build=skipped-no-compiler-touch elapsed=0s" >> "$L/rc.txt"

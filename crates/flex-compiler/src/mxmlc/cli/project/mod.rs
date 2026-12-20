@@ -85,7 +85,7 @@ pub fn maybe_run_project(
 ) -> Option<ExitCode> {
     let normalized = normalize_java_flags(raw);
     let Ok(parsed) = MxmlcArgs::try_parse_from(
-        std::iter::once("mxmlc-cli".to_string()).chain(normalized.iter().cloned()),
+        std::iter::once("mxmlc".to_string()).chain(normalized.iter().cloned()),
     ) else {
         return None;
     };

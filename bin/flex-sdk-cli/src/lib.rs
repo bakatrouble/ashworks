@@ -4,11 +4,14 @@
 //! Each tool that used to be its own `bin/<tool>-cli` crate now
 //! lives here as one module (`asc`, `asdoc`, `copylocale`,
 //! `fdb`), preserving its public `run`
-//! entry point, argv semantics and exit codes. The historical
-//! binary names are preserved as thin `[[bin]]` mains
-//! delegating to [`dispatch::run_named`] by tool name, so
-//! `target/release/<tool>` keeps working for scripts and the
-//! golden harness. The modern `flex` front end is its own
+//! entry point, argv semantics and exit codes. Since
+//! FLEX-347 the eight legacy tools ship as one multicall
+//! `[[bin]]` (`ashworks-compat`): links named after each
+//! classic tool (created by `ashworks-compat install-links`,
+//! or shipped ready-made in release archives) — or the
+//! explicit `ashworks-compat <tool>` form — dispatch to the
+//! tool modules via [`dispatch::run_multicall`], so scripts
+//! and the golden harness keep invoking the classic names. The modern `flex` front end is its own
 //! crate, `flex-cli` (`bin/flex-cli`), which delegates here
 //! for compilation. `asformat`/`aslint` are not Apache SDK
 //! tools and do not live here: since FLEX-301 they are thin
@@ -25,7 +28,7 @@
 //! its single-pass argv grammar, help text and crash-trace
 //! exit paths. Since FLEX-289 the `mxmlc`/`compc` orchestration
 //! lives in the `flex-compiler` library; this crate keeps only
-//! the thin `[[bin]]` mains and [`dispatch`] forwarding to it.
+//! the thin multicall `[[bin]]` main and [`dispatch`] forwarding to it.
 //! Since FLEX-305 (cli C4') the `fdb` debugger logic
 //! (protocol/session/commands, REPL) lives in the
 //! `flex-fdb` library crate; this crate keeps the legacy

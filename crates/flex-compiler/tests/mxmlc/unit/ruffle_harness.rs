@@ -28,7 +28,7 @@
 //!   display (only `WAYLAND_DISPLAY` stripped, as before); traces
 //!   are scraped from `avm_trace: ` log lines on stdout+stderr.
 //!
-//! Duplicated in `mxmlc-cli`'s tests on purpose: the two test
+//! Duplicated in `mxmlc`'s tests on purpose: the two test
 //! binaries share no dev-dependency test-util crate (the one
 //! shared crate, `golden-harness`, is the compile-corpus
 //! comparator, not a process runner, and `abc` does not

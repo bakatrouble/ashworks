@@ -193,7 +193,7 @@ fn relative_source(from_dir: &Path, target: &Path) -> String {
 }
 
 /// A bare source name has an empty parent (`EmbedMain.as` → `""`, as
-/// `mxmlc-cli`'s `unit_embeds` passes), so an empty base must resolve
+/// `mxmlc`'s `unit_embeds` passes), so an empty base must resolve
 /// a relative source against the current directory instead of
 /// skipping the owner resolver. The source names the temp PNG by a
 /// path relative to the test CWD, so the test needs no CWD mutation.

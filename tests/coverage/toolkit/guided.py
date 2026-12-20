@@ -158,7 +158,7 @@ def run_guided(candidates_dir: pathlib.Path, out_dir: pathlib.Path,
             row["error"] = "no jacoco exec produced"
         if port_bin:
             try:
-                prc, pso, pse = common.run_cmd([str(port_bin), *argv], cwd=work,
+                prc, pso, pse = common.run_cmd([str(port_bin), *(["mxmlc"] if port_bin.stem == "ashworks-compat" else []), *argv], cwd=work,
                                                extra_env={"FLEX_HOME": str(common.FLEX_HOME)},
                                                timeout=timeout)
                 _raw, so_sha = common.normalize(so, work)

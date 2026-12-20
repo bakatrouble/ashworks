@@ -1,4 +1,4 @@
-//! Java argv normalization, originally in `mxmlc-cli` (`cli/args.rs`),
+//! Java argv normalization, originally in `mxmlc` (`cli/args.rs`),
 //! via slice 1's `flex-config-cli`, now here with behavior identical
 //! to the original: single-dash long spellings (`-output=x`,
 //! `-compiler.debug`) are rewritten to the two-dash forms clap
@@ -8,7 +8,7 @@
 //! errors, exactly as before. This generic runtime lives in
 //! `flex-config`, not the `flex-config-derive` proc-macro crate: a
 //! proc-macro crate cannot export runtime items for downstream
-//! code to call (see `group.rs`); `mxmlc-cli` (and later `compc-cli`
+//! code to call (see `group.rs`); `mxmlc` (and later `compc`
 //! via [`normalize_with_flags`]) consume it from here.
 
 /// Long flags the Java launcher spells with one dash (`mxmlc` table,
@@ -203,7 +203,7 @@ pub const LIST_VARS: &[(&str, &str)] = &[
 
 /// Detect the `AmbiguousParse` case: list-valued option without `=`
 /// followed by >1 token and no terminating option. Runs on the
-/// normalized argv (two-dash spellings), as in `mxmlc-cli`.
+/// normalized argv (two-dash spellings), as in `mxmlc`.
 #[must_use]
 pub fn ambiguous_list_var(args: &[String]) -> Option<&'static str> {
     for (idx, arg) in args.iter().enumerate() {

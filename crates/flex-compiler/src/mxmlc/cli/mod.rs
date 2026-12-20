@@ -1,4 +1,4 @@
-//! `mxmlc-cli`: `bin/mxmlc` equivalent — arg parsing, `flexlib`
+//! `mxmlc`: `bin/mxmlc` equivalent — arg parsing, `flexlib`
 //! resolution, config layering, single-file compile pipeline, exit codes.
 //!
 //! Resolution order (mirrors `Mxmlc.processConfiguration`):
@@ -255,7 +255,7 @@ pub(crate) fn extract_unknown_var(msg: &str) -> Option<String> {
                     if let Some(eq) = name.find('=') {
                         name.truncate(eq);
                     }
-                    if !name.is_empty() && name != "mxmlc-cli" {
+                    if !name.is_empty() && name != "mxmlc" {
                         return Some(name);
                     }
                 }

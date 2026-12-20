@@ -6,7 +6,7 @@
 //! compatibility drivers accept them and keep legacy text
 //! (their contract), while the modern front end intercepts
 //! the captured text and re-renders it. The port-only mxmlc `--check` flag is
-//! not part of this group (it stays in `mxmlc-cli`: `compc`
+//! not part of this group (it stays in `mxmlc`: `compc`
 //! rejects `--check` as unknown), and `--diagnostics-output`
 //! stays per-consumer for the same type reason as link-report:
 //! `mxmlc`'s `Option<PathBuf>` rejects an empty value while

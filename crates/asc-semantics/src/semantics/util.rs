@@ -43,7 +43,7 @@ pub(crate) fn classes_and_interfaces<'a>(
 
 /// Position trailer on strict-method error messages: driver adapters join
 /// diagnostics with `"; "` and drop spans, so the source position rides in
-/// the message text. `mxmlc-cli` strips the trailer and renders the
+/// the message text. `mxmlc` strips the trailer and renders the
 /// reference `file(line): col: N` block with the source excerpt + caret.
 /// The trailer contains no `"; "`, so adapter joining never corrupts it.
 pub(crate) fn position_trailer(span: &Span) -> String {

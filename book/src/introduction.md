@@ -48,10 +48,13 @@ an MXML application, and a library end to end.
 ## Conventions in this book
 
 - Commands are shown in their user spelling (`mxmlc`, `compc`, …).
-  The Cargo binary names for the classic compilers carry a `-cli`
-  suffix (`mxmlc-cli`, `compc-cli`, `acompc-cli`, `amxmlc-cli`);
-  the other binaries keep their plain names. Rename or symlink the
-  `-cli` binaries to the classic names if your scripts expect them.
+  The eight legacy SDK tools ship as one multicall Cargo binary,
+  `ashworks-compat`, reached through links named after each classic
+  tool (`mxmlc`, `compc`, `amxmlc`, `acompc`, `asc`, `asdoc`,
+  `copylocale`, `fdb`) or the explicit form
+  (`ashworks-compat mxmlc ...`). Create the links with
+  `ashworks-compat install-links`; release archives contain them
+  ready-made. The modern tools keep their plain names.
 - Every example command in this book was executed once against the
   binaries built from this source tree, and its output checked.
   Byte counts and absolute paths in sample output are from the

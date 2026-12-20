@@ -1,4 +1,4 @@
-//! `mxmlc-cli` library surface: the single-file compile pipeline split into
+//! `mxmlc` library surface: the single-file compile pipeline split into
 //! pipeline phases so the `#[cfg(test)]`-free `src/` tree stays under the
 //! 400-line layout cap.
 //!

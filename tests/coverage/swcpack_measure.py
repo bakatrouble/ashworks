@@ -4,7 +4,7 @@ Stages each case in tests/coverage/cases/swcpack/, runs the reference Java
 compc (SWC library compiler) or a javac probe over the SWC zip/SwfxParser API
 under the JaCoCo agent, merges the case execs with the reachability baseline
 exec, and reports class-level line deltas for the SWC packaging families.
-Optionally records the Rust compc-cli / swf-inspect view of each case purely as
+Optionally records the Rust ashworks-compat (compc) / swf-inspect view of each case purely as
 an observed port gap -- nothing in the Rust tree is read or changed.
 
 No fingerprints, masks, divergence tables or corpus harness files are read or
@@ -167,7 +167,7 @@ def main() -> int:
     ap.add_argument("--out", type=pathlib.Path, required=True)
     ap.add_argument("--baseline-exec", type=pathlib.Path, default=DEFAULT_BASELINE_EXEC)
     ap.add_argument("--port-compc", type=pathlib.Path,
-                    help="Rust compc-cli binary; observed port view only")
+                    help="Rust ashworks-compat (compc) binary; observed port view only")
     ap.add_argument("--port-swf-inspect", type=pathlib.Path,
                     help="Rust swf-inspect binary (swc dump); observed port view only")
     ap.add_argument("--javac", default="javac")
@@ -267,11 +267,11 @@ def main() -> int:
             port_work = work_root / f"{cid}-port"
             stage(case, port_work, assets, input_swc)
             pargs = meta["args"] if tool == "compc" else meta["steps"][-1]["args"]
-            prc, pso, pse = run([str(args.port_compc), *pargs], port_work,
+            prc, pso, pse = run([str(args.port_compc), *(["compc"] if args.port_compc.stem == "ashworks-compat" else []), *pargs], port_work,
                                 {"FLEX_HOME": str(FLEX_HOME), "LC_ALL": "C"})
             _, pso_sha = normalize(pso, port_work)
             pse_raw, pse_sha = normalize(pse, port_work)
-            gap.update({"port_tool": "compc-cli", "port_exit": prc,
+            gap.update({"port_tool": "compc", "port_exit": prc,
                         "port_stdout_sha256": pso_sha, "port_stderr_sha256": pse_sha,
                         "port_stderr": pse_raw})
             if args.port_swf_inspect:

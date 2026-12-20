@@ -254,7 +254,7 @@ def main() -> int:
                          f"-output={work / 'output.swf'}", *meta.get("extra_args", []),
                          meta["main"]]
             try:
-                prc, pso, pse = run([str(args.port_bin), *port_argv], work,
+                prc, pso, pse = run([str(args.port_bin), *(["mxmlc"] if args.port_bin.stem == "ashworks-compat" else []), *port_argv], work,
                                     {"FLEX_HOME": str(FLEX_HOME)}, timeout=60)
             except subprocess.TimeoutExpired:
                 gap.update({"port_exit": -1, "port_error": "timeout after 60s", "port_gap": True})

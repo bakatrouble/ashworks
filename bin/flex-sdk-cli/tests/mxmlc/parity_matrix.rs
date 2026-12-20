@@ -3,7 +3,7 @@
 //! `tests/blessed/cases/<case>/output.swf` (the former
 //! `swf_parity_matrix`), and its `-link-report` diffed against
 //! `tests/blessed/cases/<case>/link-report.xml` (the former
-//! `link_report_parity_matrix`) — from ONE `mxmlc-cli` compile per
+//! `link_report_parity_matrix`) — from ONE `mxmlc` compile per
 //! case (`golden_harness::parity_compile`), instead of two
 //! subprocess compiles of the same 277 cases. Pins, floors, rows
 //! and allow-lists below are the two matrices' own, unchanged.
@@ -264,7 +264,7 @@ fn swf_and_link_report_parity_matrix() {
     cases.sort();
     assert!(!cases.is_empty(), "no compiling blessed cases found");
 
-    let exe = golden_harness::corpus::bin_exe("CARGO_BIN_EXE_mxmlc-cli");
+    let exe = golden_harness::corpus::bin_exe("CARGO_BIN_EXE_ashworks-compat");
     let corpus = golden_harness::corpus::corpus();
     let corpus_by_name: HashMap<&str, &golden_harness::corpus::Case> =
         corpus.iter().map(|c| (c.name, c)).collect();

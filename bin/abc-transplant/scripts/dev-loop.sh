@@ -2,7 +2,7 @@
 # Dev-loop validation for abc-transplant (see docs/workflow/abc-transplant.md).
 #
 # Two-step flow, end to end with real artifacts:
-#   1. Compile a small AS3 app with this workspace's release mxmlc-cli.
+#   1. Compile a small AS3 app with this workspace's release ashworks-compat (`mxmlc` tool).
 #   2. Change one class (Greeter), recompile, and transplant the fresh
 #      class SWF into the app with the release abc-transplant binary.
 # Then check with swf-inspect diff (expect: first divergence at the
@@ -21,9 +21,9 @@ if [ -z "${FLEX_HOME:-}" ]; then
 fi
 
 cd "$ROOT"
-cargo build --release -p mxmlc-cli -p abc-transplant-cli -p swf-inspect-cli
+cargo build --release -p flex-sdk-cli --bin ashworks-compat -p abc-transplant-cli -p swf-inspect-cli
 
-MXMLC="$ROOT/target/release/mxmlc-cli"
+MXMLC="$ROOT/target/release/ashworks-compat"
 TRANSPLANT="$ROOT/target/release/abc-transplant"
 INSPECT="$ROOT/target/release/swf-inspect"
 
@@ -48,12 +48,12 @@ printf '%s\n' \
     '}' \
     > "$WORK/src/Main.as"
 
-echo "== compile app v1 with release mxmlc-cli"
-env FLEX_HOME="$FLEX_HOME" "$MXMLC" -source-path "$WORK/src" -output "$WORK/app.swf" "$WORK/src/Main.as"
+echo "== compile app v1 with release ashworks-compat (mxmlc)"
+env FLEX_HOME="$FLEX_HOME" "$MXMLC" mxmlc -source-path "$WORK/src" -output "$WORK/app.swf" "$WORK/src/Main.as"
 
 sed -i 's/hello v1/hello v2 gloriously longer/' "$WORK/src/Main.as"
 echo "== compile fresh v2 (Greeter changed)"
-env FLEX_HOME="$FLEX_HOME" "$MXMLC" -source-path "$WORK/src" -output "$WORK/fresh.swf" "$WORK/src/Main.as"
+env FLEX_HOME="$FLEX_HOME" "$MXMLC" mxmlc -source-path "$WORK/src" -output "$WORK/fresh.swf" "$WORK/src/Main.as"
 
 echo "== transplant Greeter into app (main tag frame1)"
 "$TRANSPLANT" --app "$WORK/app.swf" --main frame1 --replace "$WORK/fresh.swf:Greeter" -o "$WORK/patched.swf"

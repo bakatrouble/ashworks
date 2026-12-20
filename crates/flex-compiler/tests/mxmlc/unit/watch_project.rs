@@ -51,10 +51,11 @@ fn project_args(dir: &Path, extra: &[String]) -> Vec<String> {
 
 fn run_binary(dir: &Path, args: &[String]) -> std::process::Output {
     Command::new(exe())
+        .arg("mxmlc")
         .current_dir(dir)
         .args(args)
         .output()
-        .expect("run mxmlc-cli binary")
+        .expect("run mxmlc (ashworks-compat)")
 }
 
 fn frame_rate(dir: &Path, swf: &str) -> f32 {

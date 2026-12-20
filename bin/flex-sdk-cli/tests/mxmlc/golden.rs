@@ -1,4 +1,4 @@
-//! `mxmlc-cli` golden tests: `--version` / `--help` parity plus
+//! `mxmlc` golden tests: `--version` / `--help` parity plus
 //! config-resolution goldens (defaults < file < CLI, `flexlib` expansion,
 //! `--dump-config`). Compilation itself is still unimplemented, so every
 //! golden here ends at resolution: exit codes, stderr markers, and the
@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use std::process::Command;
 
 fn exe() -> PathBuf {
-    golden_harness::corpus::bin_exe("CARGO_BIN_EXE_mxmlc-cli")
+    golden_harness::corpus::bin_exe("CARGO_BIN_EXE_ashworks-compat")
 }
 
 fn fixture() -> PathBuf {
@@ -23,9 +23,10 @@ fn fixture() -> PathBuf {
 
 fn run(args: &[&str]) -> std::process::Output {
     Command::new(exe())
+        .arg("mxmlc")
         .args(args)
         .output()
-        .expect("run mxmlc-cli")
+        .expect("run mxmlc")
 }
 
 #[test]

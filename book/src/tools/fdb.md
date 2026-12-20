@@ -1,6 +1,6 @@
 # fdb — Flash Player debugger command line
 
-Cargo binary: `fdb`. An interactive command-line debugger front-end
+Cargo binary: `ashworks-compat` (multicall; invoked as `fdb` via its link or the explicit `ashworks-compat fdb` form). An interactive command-line debugger front-end
 for a debug Flash Player. It is **not** a clap tool: there is no
 `--help` flag.
 

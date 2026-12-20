@@ -1,4 +1,4 @@
-//! `--watch` composition tests for `compc-cli` (slice 2): the
+//! `--watch` composition tests for `compc` (slice 2): the
 //! watch-specific rejections (structured diagnostics, `--check`),
 //! the flags compc does not define (unknown-variable parse errors,
 //! exactly as non-watch), flag spellings, bare-token behavior, and
@@ -14,7 +14,7 @@ use super::watch_harness::{
 
 #[test]
 fn flag_spellings_match_mxmlc() {
-    // Same port-only spelling as `mxmlc-cli`: bare double-dash,
+    // Same port-only spelling as `mxmlc`: bare double-dash,
     // single-dash Java form, and `=<bool>` forms land on one field.
     for (raw, expected) in [
         (&["--watch"][..], Some(true)),
@@ -48,7 +48,7 @@ fn composition_rejections_exit_before_compiling() {
             "--watch may not be used with structured diagnostics",
             true,
         ),
-        // compc defines --check (port-only, as in `mxmlc-cli`) and
+        // compc defines --check (port-only, as in `mxmlc`) and
         // rejects the watch combination; --project/-dump-config stay
         // unknown-variable parse errors, identical to non-watch.
         (
@@ -106,6 +106,7 @@ fn watch_false_is_a_normal_compile() {
     let dir = scratch("false");
     write_helper(&dir, &helper_as("hello-v1"));
     let out = Command::new(exe())
+        .arg("compc")
         .current_dir(&dir)
         .args(fixture_args(&dir, &["--watch=false".to_string()]))
         .output()

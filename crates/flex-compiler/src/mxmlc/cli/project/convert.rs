@@ -111,7 +111,7 @@ fn parse_convert_argv(
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<MxmlcArgs, ExitCode> {
     match MxmlcArgs::try_parse_from(
-        std::iter::once("mxmlc-cli".to_string()).chain(normalized.iter().cloned()),
+        std::iter::once("mxmlc".to_string()).chain(normalized.iter().cloned()),
     ) {
         Ok(parsed) => Ok(parsed),
         Err(e) => {

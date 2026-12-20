@@ -82,7 +82,7 @@
 //! ## Stage 5b SWF reachability roots (movie plumbing)
 //!
 //! `docs/workflow/optimizer-stage5b.md` documents the
-//! `mxmlc-cli` movie layer supplying SWF roots through
+//! `mxmlc` movie layer supplying SWF roots through
 //! [`OptimizeConfig::optimize_reported_with_roots`] — only for
 //! provably closed single-unit movies; otherwise the bounded
 //! `NotClosed` reason is reported, bytes unchanged.
@@ -280,7 +280,7 @@ impl OptimizeConfig {
     /// [`Self::optimize_reported`] plus the stage 5/5b tree-shaking
     /// root supply: `TreeShakeRoots::Closed(..)` is the caller's
     /// closed-world assertion for this ABC (for the CLI/movie path:
-    /// the SWF roots extracted in `mxmlc-cli`'s
+    /// the SWF roots extracted in `mxmlc`'s
     /// `movie::optroots`), `Unknown` keeps the stage 5 no-roots
     /// skip, and `NotClosed(reason)` records the bounded
     /// not-a-closed-world reason. The report's

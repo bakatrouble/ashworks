@@ -1,6 +1,6 @@
 # acompc — AIR component (library) compiler
 
-Cargo binary: `acompc-cli`. This is `compc` with the AIR
+Cargo binary: `ashworks-compat` (multicall; invoked as `acompc` via its link or the explicit `ashworks-compat acompc` form). This is `compc` with the AIR
 configuration preset: it injects `+configname=air`, so the compiler
 loads `${flexlib}/air-config.xml` instead of `flex-config.xml`. A
 user-supplied configname wins, mirroring the Java launcher

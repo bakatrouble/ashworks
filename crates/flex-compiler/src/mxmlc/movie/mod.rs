@@ -1,4 +1,4 @@
-//! Two-frame FlexMovie path for `mxmlc-cli` (blockers 3 + 10, CLI side).
+//! Two-frame FlexMovie path for `mxmlc` (blockers 3 + 10, CLI side).
 //!
 //! Java counterparts:
 //!

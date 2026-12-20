@@ -8,7 +8,7 @@
 //!
 //! These groups stay `flex`-local because the corresponding
 //! `mxmlc` groups (`Invocation`, `Paths`, `Compiler`,
-//! `DiagnosticsExtras`, `OutputExtras` in `mxmlc-cli`) carry
+//! `DiagnosticsExtras`, `OutputExtras` in `mxmlc`) carry
 //! spellings and shapes the modern surface deliberately does not
 //! expose (dotted `compiler.*` spellings, alias pairs, extra
 //! flags); flattening them would silently widen the `flex`

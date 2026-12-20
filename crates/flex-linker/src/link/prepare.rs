@@ -20,7 +20,7 @@ pub fn asset_tag_hint(mime: &str) -> Option<&'static str> {
 /// (the caller's `assets` slice plus this vector, neither mutated
 /// during emission).
 ///
-/// `pub` so the CLI movie path (`mxmlc-cli`, which owns real merged ABCs
+/// `pub` so the CLI movie path (`mxmlc`, which owns real merged ABCs
 /// and cannot go through [`link_flex_movie`]'s stub-ABC frames) can run
 /// the same pipeline: [`prepare_assets`] → [`emit_asset_tags`] →
 /// [`finalize_asset_tags`].

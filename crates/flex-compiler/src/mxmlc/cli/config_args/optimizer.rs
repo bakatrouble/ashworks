@@ -1,6 +1,6 @@
 //! Stage-4 ABC-optimizer opt-in flags (`-optimizer.*`), defined once
 //! via `#[derive(FlexConfig)]`. Deliberately separate from the
-//! historic `-optimize` flag (see `mxmlc-cli` `optimizer_flags`).
+//! historic `-optimize` flag (see `mxmlc` `optimizer_flags`).
 
 use flex_config_derive::FlexConfig;
 

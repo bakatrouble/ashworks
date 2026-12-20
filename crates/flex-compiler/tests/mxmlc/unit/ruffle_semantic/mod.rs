@@ -1,7 +1,7 @@
 //! Semantic differential tests (FLEX-22): every case under
 //! `tests/fixtures/ruffle-semantic/cases/<stem>/` (`Main.as` plus any
 //! sibling sources and an `expected.txt` trace file) is compiled with
-//! both the reference binary SDK `mxmlc` and this port's `mxmlc-cli`
+//! both the reference binary SDK `mxmlc` and this port's `mxmlc`
 //! entry point, both SWFs are executed headlessly in Ruffle, and the
 //! observable `trace()` output (`avm_trace` log lines) must match
 //! between the two compilers and against `expected.txt`. SWF bytes
@@ -102,7 +102,7 @@ fn common_flags(src_dir: &Path, out_swf: &Path) -> Vec<String> {
 }
 
 fn compile_ours(flex: &Path, src_dir: &Path, out_swf: &Path) -> Result<(), String> {
-    // `cli::run` is the exact entry the `mxmlc-cli` binary forwards
+    // `cli::run` is the exact entry the `mxmlc` binary forwards
     // to (`src/main.rs`), with this harness's flexlib added because
     // the reference launcher script supplies it implicitly.
     let mut args: Vec<String> = vec![
@@ -113,10 +113,10 @@ fn compile_ours(flex: &Path, src_dir: &Path, out_swf: &Path) -> Result<(), Strin
     let refs: Vec<&str> = args.iter().map(String::as_str).collect();
     let (code, _out, err) = run_to_string(&refs);
     if code != 0 {
-        return Err(format!("port mxmlc-cli exit {code}: {err}"));
+        return Err(format!("port mxmlc exit {code}: {err}"));
     }
     if !out_swf.is_file() {
-        return Err("port mxmlc-cli produced no SWF".to_string());
+        return Err("port mxmlc produced no SWF".to_string());
     }
     Ok(())
 }

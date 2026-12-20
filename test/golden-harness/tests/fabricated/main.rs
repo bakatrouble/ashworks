@@ -2,7 +2,7 @@
 //!
 //! For each case in every area index (`tests/fabricated/<area>/cases.tsv`,
 //! with cli-config and mxml keeping theirs at `cases/cases.tsv`), this test
-//! stages the case sources, runs our `mxmlc-cli` with the reference command
+//! stages the case sources, runs our `mxmlc` with the reference command
 //! line, and compares the compact fingerprint (exit code, normalized
 //! stdout/stderr, SWF tag-name sequence with per-tag sizes, normalized
 //! link-report digest) against the reference `fingerprint.json` /
@@ -21,8 +21,8 @@
 //!
 //! Knobs: `FABRICATED_JOBS` (default 8), `FABRICATED_TIMEOUT_SECS`
 //! (default 120), `FABRICATED_FILTER` (comma-separated area names or id
-//! substrings), `FABRICATED_REPORT` (report path override), `MXMLC_CLI`
-//! (binary path override), `FLEX_HOME` (reference SDK root).
+//! substrings), `FABRICATED_REPORT` (report path override), `ASH_CLASSIC`
+//! (multicall binary path override), `FLEX_HOME` (reference SDK root).
 //! `FABRICATED_REF_DIFF=1` additionally records the first differing
 //! canonical link-report line (against a reference run) in the additive
 //! `link_divergence` report field; verdicts are unchanged.
@@ -60,7 +60,7 @@ use runner::{Ctx, run_case};
 
 const DEFAULT_REPORT: &str = "/tmp/opencode/fabricated-report.jsonl";
 
-/// Resolve the port binary: `MXMLC_CLI`, else the workspace release build,
+/// Resolve the port multicall binary: `ASH_CLASSIC`, else the workspace release build,
 /// else the debug build.
 /// Candidate target dirs, `CARGO_TARGET_DIR` first (candidate worktrees
 /// share the main checkout's target dir), then the workspace-local one.
@@ -74,36 +74,36 @@ fn target_dirs(root: &std::path::Path) -> Vec<PathBuf> {
 }
 
 fn find_binary(root: &std::path::Path) -> PathBuf {
-    if let Ok(path) = std::env::var("MXMLC_CLI") {
+    if let Ok(path) = std::env::var("ASH_CLASSIC") {
         let cand = PathBuf::from(&path);
-        assert!(cand.is_file(), "MXMLC_CLI={path} is not a file");
+        assert!(cand.is_file(), "ASH_CLASSIC={path} is not a file");
         return cand;
     }
     for dir in target_dirs(root) {
         for profile in ["release", "debug"] {
-            let cand = dir.join(profile).join("mxmlc-cli");
+            let cand = dir.join(profile).join("ashworks-compat");
             if cand.is_file() {
                 return cand;
             }
         }
     }
     panic!(
-        "mxmlc-cli binary not found (run tests/fabricated/run.sh to build it, \
-         or set MXMLC_CLI)"
+        "ashworks-compat binary not found (run tests/fabricated/run.sh to build it, \
+         or set ASH_CLASSIC)"
     );
 }
 
-/// Resolve the compc port binary: `COMPC_CLI`, else `compc-cli` next to
-/// the mxmlc binary. Absent is allowed until the compc mode exists.
+/// Resolve the compc port binary: `ASH_CLASSIC`, else `ashworks-compat`
+/// next to the mxmlc binary. Absent is allowed until the compc mode exists.
 fn find_compc_binary(root: &std::path::Path) -> Option<PathBuf> {
-    if let Ok(path) = std::env::var("COMPC_CLI") {
+    if let Ok(path) = std::env::var("ASH_CLASSIC") {
         let cand = PathBuf::from(&path);
-        assert!(cand.is_file(), "COMPC_CLI={path} is not a file");
+        assert!(cand.is_file(), "ASH_CLASSIC={path} is not a file");
         return Some(cand);
     }
     for dir in target_dirs(root) {
         for profile in ["release", "debug"] {
-            let cand = dir.join(profile).join("compc-cli");
+            let cand = dir.join(profile).join("ashworks-compat");
             if cand.is_file() {
                 return Some(cand);
             }

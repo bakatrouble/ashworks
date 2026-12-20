@@ -4,7 +4,7 @@ Runs each case in tests/coverage/cases/asceval/ through the binary reference
 compiler under the JaCoCo agent (mxmlc, or the asc shell for es4_numerics
 directives that mxmlc cannot parse), merges the case execs with the
 reachability baseline and reports the class-level line delta for the
-parser/evaluator families. Optionally runs a port mxmlc-cli with identical
+parser/evaluator families. Optionally runs a port ashworks-compat (mxmlc) with identical
 arguments for the mxmlc cases and records exit/stdout/stderr gaps.
 
 No Rust behavior, fingerprints, masks, divergence tables or corpus harness
@@ -168,7 +168,7 @@ def main() -> int:
             port_argv = [f"-link-report={work / 'link-report.xml'}",
                          f"-output={work / 'output.swf'}", *argv_extra, main_src]
             try:
-                prc, pso, pse = run([str(args.port_bin), *port_argv], work,
+                prc, pso, pse = run([str(args.port_bin), *(["mxmlc"] if args.port_bin.stem == "ashworks-compat" else []), *port_argv], work,
                                     {"FLEX_HOME": str(FLEX_HOME)}, timeout=60)
             except subprocess.TimeoutExpired:
                 gap.update({"port_exit": -1, "port_error": "timeout after 60s",

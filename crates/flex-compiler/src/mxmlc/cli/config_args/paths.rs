@@ -1,5 +1,5 @@
 //! Path/list group (defined once via `#[derive(FlexConfig)]` in
-//! `mxmlc-cli`). Each list variable is ONE field (`compat` =
+//! `mxmlc`). Each list variable is ONE field (`compat` =
 //! canonical dotted spelling, `gnu` = Java leaf alias); dual
 //! spellings append in argv order, as in Java
 //! (`ConfigurationBuffer.java:291-315`, allow-multiple infos).

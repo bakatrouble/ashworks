@@ -1,4 +1,4 @@
-//! `mxmlc-cli` probe/diagnostic tests: package rule, custom-namespace
+//! `mxmlc` probe/diagnostic tests: package rule, custom-namespace
 //! probe, base-class fold and ASC diagnostics — driven through the public
 //! [`flex_compiler::mxmlc::cli::run`] on temp snippets with the same assertions on the
 //! same stderr text.
@@ -10,8 +10,7 @@ use super::cli_basic::run_to_string;
 fn scratch(name: &str) -> PathBuf {
     static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-    let dir =
-        std::env::temp_dir().join(format!("mxmlc-cli-unit-{name}-{}-{n}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("mxmlc-unit-{name}-{}-{n}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("create scratch dir");
     dir
 }

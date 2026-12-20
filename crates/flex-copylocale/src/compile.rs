@@ -40,7 +40,7 @@ pub fn compile_swc(
 
     let _ = std::fs::create_dir_all(&output_dir);
     // The Java flexlib token derives from application.home
-    // (`{sdkDir}/frameworks`); compc-cli models it with its
+    // (`{sdkDir}/frameworks`); compc models it with its
     // `-flexlib` flag. Empty sdkDir mirrors the Java
     // `appHome + separator + "frameworks"` concatenation.
     let flexlib = if sdk_dir.is_empty() {

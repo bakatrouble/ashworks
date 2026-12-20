@@ -8,7 +8,7 @@
 //! The probe's remaining arms — `optimize` stream rewriting, the
 //! transcoder factory list, `checkSupportedTargetMimeType` and the
 //! `compile` entry point — live in `flex-linker`/`flex-media`/
-//! `mxmlc-cli` (asserted in their probe tests) or have no Rust
+//! `mxmlc` (asserted in their probe tests) or have no Rust
 //! equivalent (recorded in `docs/workflow/probe-adaptation.md`,
 //! util slice).
 

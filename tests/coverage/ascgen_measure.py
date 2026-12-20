@@ -4,7 +4,7 @@ Stages each case in tests/coverage/cases/ascgen/ through the binary reference
 compiler (mxmlc) under the JaCoCo agent, merges the per-case exec files with
 the reachability baseline (~/tmp/reach/merged.exec) and reports the
 class-level line delta for the ASC semantics / AVM+ emission families.
-Optionally runs a port mxmlc-cli with identical arguments for every case and
+Optionally runs a port ashworks-compat (mxmlc) with identical arguments for every case and
 records exit/stdout/stderr gaps.
 
 No Rust behavior, fingerprints, masks, divergence tables or corpus harness
@@ -160,7 +160,7 @@ def main() -> int:
                      "reference_exit": rc, "reference_stderr_sha256": se_sha}
         if args.port_bin:
             try:
-                prc, pso, pse = run([str(args.port_bin), *argv], work,
+                prc, pso, pse = run([str(args.port_bin), *(["mxmlc"] if args.port_bin.stem == "ashworks-compat" else []), *argv], work,
                                     {"FLEX_HOME": str(FLEX_HOME)}, timeout=args.port_timeout)
                 _, pso_sha = normalize(pso, work)
                 pse_raw, pse_sha = normalize(pse, work)

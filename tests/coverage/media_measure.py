@@ -1,7 +1,7 @@
 """Coverage-only embedded-media transcoding case runner.
 
 Stages each case in tests/coverage/cases/media/, runs the reference mxmlc
-under the JaCoCo agent, optionally runs a port mxmlc-cli with identical
+under the JaCoCo agent, optionally runs a port ashworks-compat (mxmlc) with identical
 arguments, merges the case execs with the reachability baseline exec and
 reports the line/branch delta for the flex2.compiler.media.* family
 (ImageTranscoder, MovieTranscoder, FontTranscoder, LosslessImageTranscoder,
@@ -227,7 +227,7 @@ def main() -> int:
             stage(case, port_work, assets)
             port_argv = [f"-link-report={port_work / 'link-report.xml'}",
                          f"-output={port_work / 'output.swf'}", *argv_extra, main_src]
-            prc, pso, pse = run([str(args.port_bin), *port_argv], port_work,
+            prc, pso, pse = run([str(args.port_bin), *(["mxmlc"] if args.port_bin.stem == "ashworks-compat" else []), *port_argv], port_work,
                                 {"FLEX_HOME": str(FLEX_HOME), "LC_ALL": "C"})
             _, pso_sha = normalize(pso, port_work)
             pse_raw, pse_sha = normalize(pse, port_work)
@@ -235,7 +235,7 @@ def main() -> int:
                         "port_stderr_sha256": pse_sha, "port_stderr": pse_raw,
                         "port_gap": (prc != rc or pso_sha != so_sha or pse_sha != se_sha)})
         else:
-            gap["port_note"] = "port-bin not supplied; use --port-bin for a mxmlc-cli comparison"
+            gap["port_note"] = "port-bin not supplied; use --port-bin for an ashworks-compat (mxmlc) comparison"
         gaps.append(gap)
         print(f"{cid:26} exit={rc} exec={exec_dest.is_file()}", flush=True)
 

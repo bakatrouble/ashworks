@@ -1,6 +1,6 @@
 # asc — ActionScript 3 compiler for AVM+
 
-Cargo binary: `asc`. This is the low-level AVM+ ActionScript
+Cargo binary: `ashworks-compat` (multicall; invoked as `asc` via its link or the explicit `ashworks-compat asc` form). This is the low-level AVM+ ActionScript
 compiler (the `macromedia.asc` surface), not the Flex application
 compiler — prefer [mxmlc](mxmlc.md) for building applications.
 

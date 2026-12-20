@@ -1,5 +1,5 @@
 //! One-compile staging for the blessed-case parity matrices
-//! (FLEX-311): stage a case per its corpus plan and run `mxmlc-cli`
+//! (FLEX-311): stage a case per its corpus plan and run `mxmlc`
 //! once with both `-output` and `-link-report`, returning both
 //! artifacts so the SWF comparison and the link-report comparison
 //! share a single subprocess compile per case.
@@ -39,7 +39,7 @@ pub enum CompileOutcome {
         /// rewrite in [`tally_link_report`].
         staged_rels: Vec<String>,
     },
-    /// The `mxmlc-cli` subprocess exited non-zero.
+    /// The `mxmlc` subprocess exited non-zero.
     Failed { exit: Option<i32>, stderr: String },
     /// The case never reached compilation; row suffix shared by
     /// both matrices (`NO-SPEC-SRC`, `MISSING-SRC …`,
@@ -132,11 +132,12 @@ pub fn compile_blessed_case(
     }
     pargs.push(staged_rel);
     let out = Command::new(exe)
+        .arg("mxmlc")
         .current_dir(&dir)
         .env("FLEX_HOME", flex_home)
         .args(pargs)
         .output()
-        .expect("run mxmlc-cli");
+        .expect("run mxmlc");
     if !out.status.success() {
         let failed = CompileOutcome::Failed {
             exit: out.status.code(),

@@ -11,7 +11,7 @@
 //! module owns the reference wording, the member-table check, the
 //! position-trailer encoding (which survives the `flex-compiler-core`
 //! adapter's `"; "`-joined, span-dropping error channel), and the
-//! `file(line): col:` stderr block renderer consumed by `mxmlc-cli`.
+//! `file(line): col:` stderr block renderer consumed by `mxmlc`.
 
 use std::collections::HashSet;
 

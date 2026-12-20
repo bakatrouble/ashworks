@@ -8,7 +8,7 @@
 #     [--filter areas-or-ids] [--report PATH] [--old-goldens]
 #
 # Env overrides: FABRICATED_JOBS, FABRICATED_TIMEOUT_SECS, FABRICATED_STRICT,
-# FABRICATED_FILTER, FABRICATED_REPORT, FABRICATED_OLD_GOLDENS, MXMLC_CLI,
+# FABRICATED_FILTER, FABRICATED_REPORT, FABRICATED_OLD_GOLDENS, ASH_CLASSIC,
 # FLEX_HOME.
 # The Chumsky parser is the default; set ASC_PARSER=handwritten to run the
 # corpus against the handwritten oracle instead (forwarded to case children).
@@ -66,7 +66,7 @@ else
   unset FABRICATED_OLD_GOLDENS
 fi
 
-echo "building flex-sdk-cli (mxmlc-cli + compc-cli binaries, release)..." >&2
+echo "building flex-sdk-cli (ashworks-compat multicall binary, release)..." >&2
 cargo build --release -p flex-sdk-cli || exit 1
 
 echo "running fabricated parity (jobs=$JOBS timeout=${TIMEOUT}s)..." >&2

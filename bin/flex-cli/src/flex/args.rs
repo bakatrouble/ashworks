@@ -1,5 +1,5 @@
 //! Modern (`flex`) command-line surface: clap subcommands over the
-//! shared `mxmlc-cli` pipeline. This module only declares flags; the
+//! shared `mxmlc` pipeline. This module only declares flags; the
 //! translation to the `mxmlc` argv lives in [`super::translate`].
 //!
 //! Flag definitions are single-homed (FLEX-160): the fields the
@@ -36,7 +36,7 @@ use super::tool_locale::LocaleArgs;
     name = "flex",
     version,
     about = "Apache Flex modern CLI (build/check/dump-config over the mxmlc pipeline)",
-    long_about = "Modern Apache Flex command line. Compilation itself is delegated to the mxmlc pipeline (mxmlc-cli), so diagnostics, exit codes and SWF output match an equivalent mxmlc invocation. `flex completions <shell>` prints shell completions generated from this command line definition.",
+    long_about = "Modern Apache Flex command line. Compilation itself is delegated to the mxmlc pipeline (ashworks-compat), so diagnostics, exit codes and SWF output match an equivalent mxmlc invocation. `flex completions <shell>` prints shell completions generated from this command line definition.",
     subcommand_required = true,
     arg_required_else_help = true
 )]

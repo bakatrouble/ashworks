@@ -6,7 +6,7 @@
 use std::process::ExitCode;
 
 /// Adapter letting [`ffdec_cli::run`] write to real stdio
-/// while staying testable (same shape as `compc-cli`).
+/// while staying testable (same shape as `compc`).
 struct StringWriter<T>(T);
 
 impl std::fmt::Write for StringWriter<std::io::Stdout> {

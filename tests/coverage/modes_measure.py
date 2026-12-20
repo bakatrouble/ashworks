@@ -5,7 +5,7 @@ compc under the JaCoCo agent, merges the case exec files with the reachability
 baseline exec, and reports line/branch deltas for the application-build-mode
 target classes (module/preloader codegen, multi-source/library path handling,
 resource bundles/locale and the compiler driver).  Optionally runs the stock
-Rust mxmlc-cli/compc-cli with identical arguments and records the divergence
+Rust ashworks-compat (mxmlc/compc) with identical arguments and records the divergence
 (port gaps are recorded, never fixed by this lane).
 
 No fingerprints, masks, divergence tables, area indexes or blessed corpus
@@ -252,7 +252,7 @@ def main() -> int:
             port_env = {"FLEX_HOME": str(FLEX_HOME), "LC_ALL": "C"}
             port_env.update({k: str(v).replace("$WORKDIR", str(port_work))
                              for k, v in meta.get("env", {}).items()})
-            prc, pso, pse = run([str(port_bin), *port_argv], port_work, port_env)
+            prc, pso, pse = run([str(port_bin), *([tool] if port_bin.stem == "ashworks-compat" else []), *port_argv], port_work, port_env)
             _, pso_sha = normalize(pso, port_work)
             pse_raw, pse_sha = normalize(pse, port_work)
             ref_bytes = out_swf.stat().st_size if out_swf.is_file() else None

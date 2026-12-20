@@ -1,4 +1,4 @@
-//! `mxmlc-cli` CLI surface tests: exit codes and stderr markers through
+//! `mxmlc` CLI surface tests: exit codes and stderr markers through
 //! the public [`flex_compiler::mxmlc::cli::run`], plus single-dash Java-spelling
 //! acceptance.
 

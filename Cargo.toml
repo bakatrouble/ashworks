@@ -85,7 +85,7 @@ roxmltree = "0.21"
 serde = "1.0.230"
 serde_json = "1"
 sha2 = "0.11"
-# Watch-mode signal flags only (mxmlc-cli `--watch`): std has no signal
+# Watch-mode signal flags only (mxmlc `--watch`): std has no signal
 # API and the workspace forbids unsafe_code, so hand-rolled FFI handlers
 # are unavailable; this is the minimal safe registration surface.
 signal-hook = "0.4"

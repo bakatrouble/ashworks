@@ -4,7 +4,7 @@
 //! form is the derive-generated serde keys of the consumer groups
 //! (`toml` names mirroring the CLI flags, dotted spellings quoted:
 //! `"compiler.library-path"`); the project form is the grouped
-//! schema of `mxmlc-cli`'s `cli/project/types.rs` (`[project]`,
+//! schema of `mxmlc`'s `cli/project/types.rs` (`[project]`,
 //! `[compiler]`, `[[target]]`). See `docs/workflow/config-crate.md`,
 //! "Slice 3b" for the field map.
 //!
@@ -16,7 +16,7 @@
 //! [`schema`]. No variable is keyed to a fixture or case.
 //!
 //! Conventions mirror the XML -> `flex.toml` converter
-//! (`mxmlc-cli`'s `cli/project/convert_xml`):
+//! (`mxmlc`'s `cli/project/convert_xml`):
 //!
 //! - Unsupported/unrepresentable variables are warned and omitted,
 //!   never silently dropped: warning lines read `Warning:

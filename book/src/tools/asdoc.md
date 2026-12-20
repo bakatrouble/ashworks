@@ -1,6 +1,6 @@
 # asdoc — ASDoc documentation generator
 
-Cargo binary: `asdoc`. Generates HTML API documentation from AS3
+Cargo binary: `ashworks-compat` (multicall; invoked as `asdoc` via its link or the explicit `ashworks-compat asdoc` form). Generates HTML API documentation from AS3
 sources, using the Java configuration interface (`-doc-sources=…`,
 exiting via `-help`/`-version` before config loading).
 

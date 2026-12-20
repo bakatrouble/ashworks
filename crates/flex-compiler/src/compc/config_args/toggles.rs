@@ -82,7 +82,7 @@ pub struct Toggles {
 
     /// Persistent per-unit cache directory (port-only
     /// `--incremental-cache-dir`; same spelling/semantics as
-    /// `mxmlc-cli`, see `docs/workflow/incremental.md`). Absent
+    /// `mxmlc`, see `docs/workflow/incremental.md`). Absent
     /// disables the per-unit cache entirely (the separate SWC
     /// catalog cache stays default-on — see `FLEX_CATALOG_CACHE`
     /// in `book/src/configuration.md`; given here, catalogs live
@@ -91,7 +91,7 @@ pub struct Toggles {
     pub incremental_cache_dir: Option<String>,
 
     /// Watch mode (port-only `--watch`; same spelling/semantics as
-    /// `mxmlc-cli`, see `docs/workflow/incremental.md` "Watch
+    /// `mxmlc`, see `docs/workflow/incremental.md` "Watch
     /// mode"). Absent/`false` is a normal one-shot compile.
     #[flex(compat = "watch", value_name = "bool")]
     pub watch: Option<bool>,

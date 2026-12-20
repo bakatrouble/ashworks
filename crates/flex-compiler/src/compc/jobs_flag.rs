@@ -4,7 +4,7 @@
 //! — the launcher table in `crate::compc::args::JAVA_LONG_FLAGS`
 //! (transcribed from the reference `compc` spellings) lists none —
 //! so this follows the `mxmlc` port-only precedent exactly: like
-//! `mxmlc-cli`'s `-jobs`, it is absent from the reference help texts
+//! `mxmlc`'s `-jobs`, it is absent from the reference help texts
 //! by design.
 //!
 //! The setting definition itself lives on the derive group

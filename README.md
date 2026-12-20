@@ -57,9 +57,11 @@ cargo build --release -p flex-sdk-cli -p flex-cli -p ffdec-cli \
 ```
 
 The binaries land in `target/release/`. The classic compilers are
-built under `-cli` names (`mxmlc-cli`, `compc-cli`, `amxmlc-cli`,
-`acompc-cli`); rename or symlink them if your scripts expect the
-classic names. See [Install and build](book/src/install.md).
+shipped as links to the one `ashworks-compat` multicall binary
+(`mxmlc`, `compc`, `amxmlc`, `acompc`, `asc`, `asdoc`, `copylocale`,
+`fdb`); run `ashworks-compat install-links` next to the binary to
+create the links, or invoke a tool explicitly as
+`ashworks-compat mxmlc ...`. See [Install and build](book/src/install.md).
 
 ## Quick start
 
@@ -75,7 +77,7 @@ package {
 }
 EOF
 
-mxmlc-cli --flexlib "$FLEX_HOME/frameworks" -output Hello.swf Hello.as
+ashworks-compat mxmlc --flexlib "$FLEX_HOME/frameworks" -output Hello.swf Hello.as
 ```
 
 Or with the modern CLI:

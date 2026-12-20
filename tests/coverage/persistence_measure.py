@@ -2,7 +2,7 @@
 
 Runs each case in tests/coverage/cases/persistence/ through the binary
 reference compiler under the JaCoCo agent and, optionally, through a port
-mxmlc-cli with identical arguments.  A case is a directory with a
+ashworks-compat (mxmlc) with identical arguments.  A case is a directory with a
 ``case.json`` and one or more source files; ``passes`` describes one or more
 compiler invocations against the same staged workdir, so incremental-cache
 write (pass 1) and reuse (pass 2) can both be measured.
@@ -150,7 +150,7 @@ def main() -> int:
             if args.port_bin:
                 pargv = pass_argv(meta, spec, port_work, port=True)
                 prc, pso, pse = common.run_cmd(
-                    [str(args.port_bin), *pargv], cwd=port_work,
+                    [str(args.port_bin), *(["mxmlc"] if args.port_bin.stem == "ashworks-compat" else []), *pargv], cwd=port_work,
                     extra_env={"FLEX_HOME": str(common.FLEX_HOME), "LC_ALL": "C"},
                 )
                 _praw, pso_sha = common.normalize(pso, port_work)

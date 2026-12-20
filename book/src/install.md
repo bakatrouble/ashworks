@@ -16,11 +16,8 @@ produces, under `target/debug/`:
 
 | Binary (user name) | Cargo binary name |
 |---|---|
-| `mxmlc` | `mxmlc-cli` |
-| `compc` | `compc-cli` |
-| `amxmlc` | `amxmlc-cli` |
-| `acompc` | `acompc-cli` |
-| `asc`, `asdoc`, `asformat`, `aslint`, `copylocale`, `digest`, `fdb`, `fontswf`, `swcdepends` | same name |
+| `mxmlc`, `compc`, `amxmlc`, `acompc`, `asc`, `asdoc`, `copylocale`, `fdb` | `ashworks-compat` (multicall; see below) |
+| `asformat`, `aslint`, `digest`, `fontswf`, `swcdepends` | same name |
 | `flex` | `flex` |
 | `ffdec` | `ffdec` |
 | `swf-inspect`, `swc-inspect` | same name |
@@ -28,6 +25,15 @@ produces, under `target/debug/`:
 
 Add `--release` for optimized binaries. The debug and release
 binaries behave the same; only speed and size differ.
+
+The eight legacy tools are links to the one `ashworks-compat`
+multicall binary: invoking the binary through a link named
+`mxmlc` (or `ashworks-compat mxmlc ...` explicitly) runs that
+tool. After a cargo build, create the links next to the binary
+with `target/release/ashworks-compat install-links` (add
+`--dir <dir>` to place them elsewhere, `--copy` for copies
+instead of symlinks); release archives already contain the
+links, named by their classic names.
 
 Licence note: the workspace is Apache-2.0, except the decompiler
 stack (`ffdec-lib`, the `ffdec` CLI, and `abc-transplant`), which is
@@ -59,7 +65,7 @@ Example — set `FLEX_HOME` to the root of a Flex SDK 4.16.1 install:
 
 ```sh
 export FLEX_HOME=/path/to/apache-flex-sdk-4.16.1-bin
-mxmlc-cli --flexlib "$FLEX_HOME/frameworks" -output Hello.swf Hello.as
+ashworks-compat mxmlc --flexlib "$FLEX_HOME/frameworks" -output Hello.swf Hello.as
 ```
 
 ## Build this book

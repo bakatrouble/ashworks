@@ -1,5 +1,5 @@
 //! Shared polling engine for the CLIs' port-only `--watch` modes
-//! (`mxmlc-cli` slice 1, `compc-cli` slice 2; contract in
+//! (`mxmlc` slice 1, `compc` slice 2; contract in
 //! `docs/workflow/incremental.md`, "Watch mode").
 //!
 //! The engine is deliberately CLI-agnostic: each consumer supplies

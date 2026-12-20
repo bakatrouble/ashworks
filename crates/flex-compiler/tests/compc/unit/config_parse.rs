@@ -158,7 +158,7 @@ const ACCEPT_CASES: &[&[&str]] = &[
     &["--incremental-cache-dir=/tmp/cache"],
     &["-incremental-cache-dir=/tmp/cache"],
     &["--incremental-cache-dir", "/tmp/cache"],
-    // Port-only `--check` (same spelling/semantics as `mxmlc-cli`;
+    // Port-only `--check` (same spelling/semantics as `mxmlc`;
     // composed with TOML project library targets).
     &["--check"],
     &["-check"],
@@ -168,7 +168,7 @@ const ACCEPT_CASES: &[&[&str]] = &[
 
 #[test]
 fn check_flag_spellings_match_mxmlc() {
-    // Same port-only spelling as `mxmlc-cli`: bare, single-dash Java
+    // Same port-only spelling as `mxmlc`: bare, single-dash Java
     // form, and `=<bool>` forms land on one field.
     for (raw, expected) in [
         (&["--check"][..], Some(true)),

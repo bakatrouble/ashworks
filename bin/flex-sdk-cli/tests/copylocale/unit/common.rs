@@ -120,9 +120,11 @@ pub fn run_port_env(
     extra_env: &[(&str, Option<&str>)],
     args: &[&str],
 ) -> RunResult {
-    let mut cmd =
-        std::process::Command::new(golden_harness::corpus::bin_exe("CARGO_BIN_EXE_copylocale"));
-    cmd.args(args)
+    let mut cmd = std::process::Command::new(golden_harness::corpus::bin_exe(
+        "CARGO_BIN_EXE_ashworks-compat",
+    ));
+    cmd.arg("copylocale")
+        .args(args)
         .env_remove("FLEX_HOME")
         .env_remove("JAVA_TOOL_OPTIONS")
         .env_remove("JDK_JAVA_OPTIONS")
@@ -140,7 +142,7 @@ pub fn run_port_env(
             }
         }
     }
-    let output = cmd.output().expect("spawn copylocale binary");
+    let output = cmd.output().expect("spawn copylocale (ashworks-compat)");
     RunResult {
         code: output.status.code().unwrap_or(-1),
         stdout: String::from_utf8_lossy(&output.stdout).into_owned(),

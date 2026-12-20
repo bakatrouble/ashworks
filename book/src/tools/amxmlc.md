@@ -1,6 +1,6 @@
 # amxmlc — AIR application compiler
 
-Cargo binary: `amxmlc-cli`. This is `mxmlc` with the AIR
+Cargo binary: `ashworks-compat` (multicall; invoked as `amxmlc` via its link or the explicit `ashworks-compat amxmlc` form). This is `mxmlc` with the AIR
 configuration preset: it injects `+configname=air`, so the compiler
 loads `${flexlib}/air-config.xml` instead of `flex-config.xml`. A
 user-supplied configname later in the command line wins.

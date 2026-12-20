@@ -316,7 +316,7 @@ def main() -> int:
             pargs = (meta.get("args", []) + ([meta["main"]] if meta.get("main") else [])
                      if tool == "mxmlc" else
                      meta.get("args", []))
-            prc, pso, pse = run([str(port_bin), *pargs], port_work,
+            prc, pso, pse = run([str(port_bin), *([tool] if port_bin.stem == "ashworks-compat" else []), *pargs], port_work,
                                 {"FLEX_HOME": str(FLEX_HOME), "LC_ALL": "C"})
             _, pso_sha = normalize(pso, port_work)
             pse_raw, pse_sha = normalize(pse, port_work)

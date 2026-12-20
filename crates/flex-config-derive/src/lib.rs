@@ -15,7 +15,7 @@
 //! runtime support (argv normalization, `FieldMeta`/`FlexConfigGroup`,
 //! `split_multi`) therefore lives in the pre-existing `flex-config`
 //! crate; the setting definitions live in their consumer
-//! (`mxmlc-cli`). There is no separate runtime crate.
+//! (`mxmlc`). There is no separate runtime crate.
 
 mod clap_gen;
 mod glue_gen;

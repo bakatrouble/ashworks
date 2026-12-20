@@ -1,5 +1,5 @@
 //! The typed compile request: [`Project`] fields translate to the
-//! exact argv forms the `mxmlc-cli` project layer already proved
+//! exact argv forms the `mxmlc` project layer already proved
 //! (`--source-path=<v>`, `--compiler.define=<v>`, `--flexlib=<v>`, …;
 //! see `crates/flex-compiler/src/mxmlc/cli/project/argv.rs`), then the ordinary
 //! CLI pipeline (`flex_compiler::mxmlc::cli::run` / `flex_compiler::compc::run`) does the
@@ -167,7 +167,7 @@ impl Project {
     }
 
     /// Translate to pipeline argv (crate-internal; the argv shapes
-    /// mirror `mxmlc-cli`'s project layer, proven against both CLIs).
+    /// mirror `mxmlc`'s project layer, proven against both CLIs).
     #[must_use]
     pub(crate) fn argv(&self) -> Vec<String> {
         let mut argv: Vec<String> = Vec::new();

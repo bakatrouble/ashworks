@@ -1,5 +1,5 @@
 //! `--incremental-cache-dir` equivalence tests (slice 2, Gap 6):
-//! the port-only flag shares `mxmlc-cli`'s spelling/semantics and
+//! the port-only flag shares `mxmlc`'s spelling/semantics and
 //! the shared core hook. A one-class library built clean,
 //! cold-cached, and warm must carry identical ABC payloads and
 //! catalogs (volatile `mod`/digest stamps masked, the same masking
@@ -123,7 +123,7 @@ fn build_with(dir: &Path, out_name: &str, cache: Option<&Path>, extra: &[&str]) 
 
 #[test]
 fn flag_spelling_matches_mxmlc() {
-    // Same port-only spelling as `mxmlc-cli`: double-dash, the
+    // Same port-only spelling as `mxmlc`: double-dash, the
     // single-dash Java form, and the space-separated form all land
     // on the one field; absent stays `None` (cache disabled).
     for raw in [

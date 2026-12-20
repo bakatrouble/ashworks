@@ -11,7 +11,7 @@
 //! (`command line: Error: unknown configuration variable`).
 //! Parsing itself is `clap` derive (see [`super::clap_args`]):
 //! single-dash Java spellings are rewritten first via the
-//! shared `flex_config::normalize` (as in `compc-cli`), and
+//! shared `flex_config::normalize` (as in `compc`), and
 //! boolean flags use `require_equals` (a boolean never
 //! consumes a space-separated value,
 //! `CommandLineConfigurator.java:219-223`).
@@ -74,7 +74,7 @@ pub(crate) fn push_path_list(target: &mut Vec<String>, value: &str) {
 }
 
 /// Map a clap failure to the reference-shaped [`ParseError`] line
-/// (same shapes as `compc-cli`).
+/// (same shapes as `compc`).
 fn parse_error(error: &clap::Error) -> ParseError {
     let msg = error.render().to_string();
     if msg.contains("cannot be used multiple times")

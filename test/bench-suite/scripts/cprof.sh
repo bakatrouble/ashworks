@@ -43,8 +43,8 @@ done
 FLEX_HOME=${FLEX_HOME:-/home/user/Applications/apache-flex-sdk-4.16.1-bin}
 REPO_SRC=${REPO_SRC:-$REPO/apache-flex-sdk-4.16.1-src}
 SDT_XFL=${SDT_XFL:-/home/user/tmp/sdt-roundtrip/SDT.xfl}
-MXMLC="$BIN_DIR/mxmlc-cli"
-COMPC="$BIN_DIR/compc-cli"
+MXMLC="$BIN_DIR/ashworks-compat"
+COMPC="$BIN_DIR/ashworks-compat"
 FLEX="$BIN_DIR/flex"
 for b in "$MXMLC" "$COMPC" "$FLEX"; do
   [ -x "$b" ] || { echo "missing binary: $b" >&2; exit 2; }
@@ -96,30 +96,30 @@ BENCH="-benchmark -benchmark-compiler-details=5"
 # hello-world (blessed SDK basicTests)
 _d="$OUT/work/hello-world"; mkdir -p "$_d"
 cp "$REPO_SRC/frameworks/tests/basicTests/spark/views/HelloWorld.mxml" "$_d/" 2>/dev/null
-run_case hello-world "$_d" output.swf env FLEX_HOME="$FLEX_HOME" "$MXMLC" --flexlib "$FLEX_HOME/frameworks" $BENCH -link-report=link-report.xml -output=output.swf HelloWorld.mxml
+run_case hello-world "$_d" output.swf env FLEX_HOME="$FLEX_HOME" "$MXMLC" mxmlc --flexlib "$FLEX_HOME/frameworks" $BENCH -link-report=link-report.xml -output=output.swf HelloWorld.mxml
 
 # mxml-button
 _d="$OUT/work/mxml-button"; mkdir -p "$_d"
 cp "$REPO_SRC/frameworks/tests/basicTests/spark/views/ButtonTests.mxml" "$_d/" 2>/dev/null
-run_case mxml-button "$_d" output.swf env FLEX_HOME="$FLEX_HOME" "$MXMLC" --flexlib "$FLEX_HOME/frameworks" $BENCH -link-report=link-report.xml -output=output.swf ButtonTests.mxml
+run_case mxml-button "$_d" output.swf env FLEX_HOME="$FLEX_HOME" "$MXMLC" mxmlc --flexlib "$FLEX_HOME/frameworks" $BENCH -link-report=link-report.xml -output=output.swf ButtonTests.mxml
 
 # as3-closures (fabricated dir)
 _d="$OUT/work/as3-closures"; rm -rf "$_d"; mkdir -p "$_d"
 cp -R "$REPO/tests/fabricated/as3/cases/as3-v-closures-00/." "$_d/" 2>/dev/null
 rm -f "$_d/fingerprint.json" "$_d/case.json" "$_d/expect.json"
-run_case as3-closures "$_d" output.swf env FLEX_HOME="$FLEX_HOME" "$MXMLC" --flexlib "$FLEX_HOME/frameworks" $BENCH -link-report=link-report.xml -output=output.swf As3vclosures00.as
+run_case as3-closures "$_d" output.swf env FLEX_HOME="$FLEX_HOME" "$MXMLC" mxmlc --flexlib "$FLEX_HOME/frameworks" $BENCH -link-report=link-report.xml -output=output.swf As3vclosures00.as
 
 # fxg-app (fabricated dir)
 _d="$OUT/work/fxg-app"; rm -rf "$_d"; mkdir -p "$_d"
 cp -R "$REPO/tests/fabricated/css-media/cases/cm-v-fxg-00/." "$_d/" 2>/dev/null
 rm -f "$_d/fingerprint.json" "$_d/case.json" "$_d/expect.json"
-run_case fxg-app "$_d" output.swf env FLEX_HOME="$FLEX_HOME" "$MXMLC" --flexlib "$FLEX_HOME/frameworks" $BENCH -link-report=link-report.xml -output=output.swf Main.mxml
+run_case fxg-app "$_d" output.swf env FLEX_HOME="$FLEX_HOME" "$MXMLC" mxmlc --flexlib "$FLEX_HOME/frameworks" $BENCH -link-report=link-report.xml -output=output.swf Main.mxml
 
 # compc-lib: small AS3 library SWC (exercises compc + swc writer)
 _d="$OUT/work/compc-lib"; rm -rf "$_d"; mkdir -p "$_d/src"
 printf 'package { public class LibA { public function LibA() {} public function f():int { return 1; } } }\n' > "$_d/src/LibA.as"
 printf 'package { public class LibB { public function LibB() {} public function g():String { var a:LibA = new LibA(); return "" + a.f(); } } }\n' > "$_d/src/LibB.as"
-run_case compc-lib "$_d" lib.swc env FLEX_HOME="$FLEX_HOME" "$COMPC" --flexlib "$FLEX_HOME/frameworks" $BENCH -source-path+=src -include-sources src -output=lib.swc
+run_case compc-lib "$_d" lib.swc env FLEX_HOME="$FLEX_HOME" "$COMPC" compc --flexlib "$FLEX_HOME/frameworks" $BENCH -source-path+=src -include-sources src -output=lib.swc
 
 # sdt-xfl (modern flex build, FLEX-259 path; loose dir or .xfl archive)
 if [ -e "$SDT_XFL" ]; then

@@ -1,7 +1,10 @@
-//! `mxmlc-cli` binary: forwards real stdio to
-//! [`flex_sdk_cli::dispatch::run_named`] (thin main; the
-//! pipeline lives in the `mxmlc-cli` module of `flex_sdk_cli`).
+//! `ashworks-compat` multicall binary: forwards real stdio
+//! to [`flex_sdk_cli::dispatch::run_multicall`], which picks
+//! the legacy tool by invoked program name (or explicit
+//! first argument) and forwards argv (thin main; the
+//! pipelines live in the tool modules and `flex-compiler`).
 
+use std::ffi::OsString;
 use std::process::ExitCode;
 
 /// Adapter letting the library write to real stdio while
@@ -23,10 +26,14 @@ impl std::fmt::Write for StringWriter<std::io::Stderr> {
 }
 
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    flex_sdk_cli::dispatch::run_named(
-        "mxmlc-cli",
-        &args,
+    let mut args = std::env::args_os();
+    let argv0 = args.next().unwrap_or_default();
+    let rest: Vec<OsString> = args.collect();
+    let exe = std::env::current_exe().unwrap_or_else(|_| std::path::PathBuf::from(&argv0));
+    flex_sdk_cli::dispatch::run_multicall(
+        &argv0,
+        &rest,
+        &exe,
         &mut StringWriter(std::io::stdout()),
         &mut StringWriter(std::io::stderr()),
     )

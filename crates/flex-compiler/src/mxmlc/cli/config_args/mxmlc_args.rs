@@ -1,5 +1,5 @@
 //! Top-level unified `mxmlc` argument struct (defined in
-//! `mxmlc-cli`, its consumer): the config groups flattened
+//! `mxmlc`, its consumer): the config groups flattened
 //! into one clap `Parser` (plus the file-spec positional);
 //! slice 3a splits the shared groups (tokens/output-core/
 //! diagnostics) into `flex_config::defs`, consumed here. It
@@ -14,14 +14,14 @@ use clap::{CommandFactory, Parser};
 use serde::{Deserialize, Serialize};
 
 /// `mxmlc` command-line surface (unified definition, FLEX-152).
-/// Help names, usage and disabled built-ins mirror `mxmlc-cli`'s `Args`;
+/// Help names, usage and disabled built-ins mirror `mxmlc`'s `Args`;
 /// single-dash Java spellings are accepted via
 /// [`flex_config::normalize::normalize_java_flags`] in [`parse_compat`].
 #[derive(Debug, Default, Clone, PartialEq, Eq, Parser, Serialize, Deserialize)]
 #[command(
-    name = "mxmlc-cli",
+    name = "mxmlc",
     about = "Apache Flex mxmlc port (Rust: config resolution + single-file compile pipeline)",
-    override_usage = "mxmlc-cli [OPTIONS] [--] <file-spec>",
+    override_usage = "mxmlc [OPTIONS] [--] <file-spec>",
     disable_version_flag = true,
     disable_help_flag = true,
     arg_required_else_help = false
@@ -110,14 +110,14 @@ impl MxmlcArgs {
 
     /// Parse raw Java-style argv (without the program name): normalize
     /// single-dash longs, then clap-parse into the unified struct.
-    /// `-load-config+=` append detection mirrors the `mxmlc-cli`
+    /// `-load-config+=` append detection mirrors the `mxmlc`
     /// driver probe. The `AmbiguousParse` list-var check is the
-    /// caller's pre-parse step, as in `mxmlc-cli` (see
+    /// caller's pre-parse step, as in `mxmlc` (see
     /// [`flex_config::normalize::ambiguous_list_var`]).
     pub fn parse_compat(raw: &[String]) -> Result<Self, clap::Error> {
         let append = raw.iter().any(|a| a.contains("load-config+="));
         let normalized = flex_config::normalize::normalize_java_flags(raw);
-        Self::try_parse_from(std::iter::once("mxmlc-cli".to_string()).chain(normalized)).map(
+        Self::try_parse_from(std::iter::once("mxmlc".to_string()).chain(normalized)).map(
             |mut parsed| {
                 parsed.invocation.load_config_append = append;
                 parsed

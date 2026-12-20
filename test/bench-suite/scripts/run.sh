@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # bench-suite/scripts/run.sh — end-to-end wall-time + peak-RSS harness:
 # compiles a fixed small input set with (a) this repo's release
-# `mxmlc-cli` and (b) the reference `$FLEX_HOME/bin/mxmlc`, N times
+# `ashworks-compat mxmlc` and (b) the reference `$FLEX_HOME/bin/mxmlc`, N times
 # each after a warmup, and writes machine-readable results.
 #
 # Usage:
@@ -9,7 +9,7 @@
 #                                     [--out DIR] [--only CASE]
 #
 # Env overrides: FLEX_HOME (default /home/user/Applications/apache-flex-sdk-4.16.1-bin),
-#   PORT_BIN (default <repo>/target/release/mxmlc-cli), SKIP_BUILD=1
+#   PORT_BIN (default <repo>/target/release/ashworks-compat), SKIP_BUILD=1
 #   (reuse PORT_BIN as-is), BENCH_TIMEOUT_SECS (default 180 per run).
 #
 # Outputs (under --out, default /tmp/opencode/bench):
@@ -47,7 +47,7 @@ while [ $# -gt 0 ]; do
 done
 
 FLEX_HOME=${FLEX_HOME:-/home/user/Applications/apache-flex-sdk-4.16.1-bin}
-PORT_BIN=${PORT_BIN:-$REPO/target/release/mxmlc-cli}
+PORT_BIN=${PORT_BIN:-$REPO/target/release/ashworks-compat}
 REF_BIN="$FLEX_HOME/bin/mxmlc"
 PLAYERGLOBAL_HOME=${PLAYERGLOBAL_HOME:-$FLEX_HOME/frameworks/libs/player}
 
@@ -56,7 +56,7 @@ if [ ! -x "$REF_BIN" ]; then
   exit 2
 fi
 if [ -z "${SKIP_BUILD:-}" ]; then
-  echo "building flex-sdk-cli (mxmlc-cli binary, release)..." >&2
+  echo "building flex-sdk-cli (ashworks-compat binary, release)..." >&2
   (CDPATH= cd -- "$REPO" && cargo build --release -p flex-sdk-cli) || exit 1
 fi
 if [ ! -x "$PORT_BIN" ]; then
@@ -86,7 +86,7 @@ run_one() {
   if [ "$_ro_tool" = "port" ]; then
     (CDPATH= cd -- "$_ro_dir" && timeout "$TIMEOUT_SECS" /usr/bin/time -v -o "$_ro_time" \
       env FLEX_HOME="$FLEX_HOME" PLAYERGLOBAL_HOME="$PLAYERGLOBAL_HOME" \
-      "$PORT_BIN" --flexlib "$FLEX_HOME/frameworks" \
+      "$PORT_BIN" mxmlc --flexlib "$FLEX_HOME/frameworks" \
       -link-report=link-report.xml -output=output.swf "$_ro_entry" > "$_ro_log" 2>&1)
     _ro_rc=$?
   else

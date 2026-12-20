@@ -1,4 +1,4 @@
-//! End-to-end pipeline tests: `mxmlc-cli` drives config → core driver
+//! End-to-end pipeline tests: `mxmlc` drives config → core driver
 //! (real adapters) → linker → SWF + link-report for single-file inputs,
 //! with honest rejections for the kinds the reference rejects.
 //!
@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 fn exe() -> PathBuf {
-    golden_harness::corpus::bin_exe("CARGO_BIN_EXE_mxmlc-cli")
+    golden_harness::corpus::bin_exe("CARGO_BIN_EXE_ashworks-compat")
 }
 
 fn fixture() -> PathBuf {
@@ -44,10 +44,11 @@ fn compile(dir: &Path, file: &str, extra: &[&str]) -> std::process::Output {
     args.extend(extra.iter().map(std::string::ToString::to_string));
     args.push(file.to_string());
     Command::new(exe())
+        .arg("mxmlc")
         .current_dir(dir)
         .args(&args)
         .output()
-        .expect("run mxmlc-cli")
+        .expect("run mxmlc")
 }
 
 fn swf_tags(swf_bytes: &[u8]) -> Vec<String> {

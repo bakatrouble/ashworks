@@ -28,7 +28,7 @@ use crate::compc::args::{CompcArgs, push_list};
     reason = "strict/verbose-stacktraces/file_specs are accepted-and-ignored covered-set inputs"
 )]
 #[command(
-    name = "compc-cli",
+    name = "compc",
     disable_version_flag = true,
     disable_help_flag = true,
     arg_required_else_help = false

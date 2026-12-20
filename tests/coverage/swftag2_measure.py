@@ -270,7 +270,7 @@ def main() -> int:
                 "port_files": files,
             })
         elif args.port_bin:
-            prc, pso, pse = run([str(args.port_bin), *argv], case_work, {"FLEX_HOME": str(FLEX_HOME)})
+            prc, pso, pse = run([str(args.port_bin), *(["mxmlc"] if args.port_bin.stem == "ashworks-compat" else []), *argv], case_work, {"FLEX_HOME": str(FLEX_HOME)})
             _, pso_sha = normalize(pso, case_work)
             pse_raw, pse_sha = normalize(pse, case_work)
             gap.update({

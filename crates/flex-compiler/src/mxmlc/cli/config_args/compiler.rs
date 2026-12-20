@@ -1,5 +1,5 @@
 //! Compiler-options group (defined once via `#[derive(FlexConfig)]`
-//! in `mxmlc-cli`, its consumer). Each Java variable is ONE field
+//! in `mxmlc`, its consumer). Each Java variable is ONE field
 //! whose `compat` is the canonical dotted spelling and whose `gnu`
 //! (plus `aliases` where a third spelling exists) carries the
 //! prefix-less Java leaf alias (`CommandLineConfigurator.java:

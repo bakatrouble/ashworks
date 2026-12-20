@@ -15,7 +15,7 @@
 //! and never enter the loop.
 //!
 //! The polling/snapshot/debounce/signals engine lives in
-//! `flex_driver::watch` (shared with `compc-cli` since
+//! `flex_driver::watch` (shared with `compc` since
 //! watch slice 2); this module owns the mxmlc-side watched set
 //! (target plus resolved source-path directories), exclusions,
 //! and composition rules. With `--incremental-cache-dir` every

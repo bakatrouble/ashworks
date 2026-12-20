@@ -1,4 +1,4 @@
-//! `mxmlc-cli` flag tests: single-dash rewriting, locale layering,
+//! `mxmlc` flag tests: single-dash rewriting, locale layering,
 //! multi-value splitting, movie overrides and RSL staging — driven through
 //! the public [`flex_compiler::mxmlc::cli::run`] with the same assertions on the same
 //! values.
@@ -10,8 +10,7 @@ use super::cli_basic::run_to_string;
 fn scratch(name: &str) -> PathBuf {
     static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-    let dir =
-        std::env::temp_dir().join(format!("mxmlc-cli-unit-{name}-{}-{n}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("mxmlc-unit-{name}-{}-{n}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("create scratch dir");
     dir
 }

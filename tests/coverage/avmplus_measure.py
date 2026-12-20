@@ -1,7 +1,7 @@
 """Coverage-only AVMPlus/ASC case runner: reference JaCoCo exec + Rust port gaps.
 
 Runs each case in tests/coverage/cases/avmplus/ through the binary reference
-compiler under the JaCoCo agent and (optionally) through a port mxmlc-cli with
+compiler under the JaCoCo agent and (optionally) through a port ashworks-compat (mxmlc) with
 identical arguments. No Rust behavior, fingerprints, masks, divergence tables
 or corpus harness files are read or written; cases are coverage inputs only.
 
@@ -164,7 +164,7 @@ def main() -> int:
         gap = {"id": meta["id"], "args": meta["extra_args"], "reference_exit": rc,
                "reference_stderr_sha256": se_sha}
         if args.port_bin:
-            prc, pso, pse = run([str(args.port_bin), *argv], case_work,
+            prc, pso, pse = run([str(args.port_bin), *(["mxmlc"] if args.port_bin.stem == "ashworks-compat" else []), *argv], case_work,
                                 {"FLEX_HOME": str(FLEX_HOME)})
             _, pso_sha = normalize(pso, case_work)
             pse_raw, pse_sha = normalize(pse, case_work)

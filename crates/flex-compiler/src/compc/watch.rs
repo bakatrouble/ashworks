@@ -1,6 +1,6 @@
 //! Port-only `--watch` mode for library builds (FLEX-4 watch
 //! slice 2; contract in `docs/workflow/incremental.md`, "Watch
-//! mode"). Same contract family as `mxmlc-cli` watch, over the
+//! mode"). Same contract family as `mxmlc` watch, over the
 //! shared `flex_driver::watch` polling engine: iteration 1
 //! is a normal run, rebuilds print only what one compile prints
 //! (the `Loading configuration file` lines print once, before
@@ -17,8 +17,8 @@
 //! `run_parsed`; composition rejections likewise fire pre-compile.
 //! `compc` has no `--project` or `-dump-config` variable (they
 //! stay unknown-variable parse errors, as today); `--check` is
-//! defined (port-only, as in `mxmlc-cli`) and rejected in
-//! combination with `--watch`, mirroring `mxmlc-cli`,
+//! defined (port-only, as in `mxmlc`) and rejected in
+//! combination with `--watch`, mirroring `mxmlc`,
 //! and no multi-target mode (bare tokens keep today's ignored
 //! behavior); structured diagnostics are rejected because the
 //! one-shot capture renders a single document at process end.
@@ -65,7 +65,7 @@ pub(crate) fn reject(
 /// does not define (`--project`, `-dump-config`) never reach here
 /// — they are unknown-variable parse errors upstream, exactly as
 /// in a non-watch run. `--check` is defined and rejected here,
-/// mirroring `mxmlc-cli`'s watch composition.
+/// mirroring `mxmlc`'s watch composition.
 pub(crate) fn validate_watch_composition(
     args: &CompcArgs,
     stdout: &mut dyn std::fmt::Write,

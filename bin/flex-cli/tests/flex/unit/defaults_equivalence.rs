@@ -9,7 +9,7 @@
 //! and requires exactly two, so the comma-join translation
 //! replicates the space form, duplicate append, and the greedy
 //! space-form token eating exactly (probed against the
-//! `mxmlc-cli` binary; the greedy row below pins it). Surface
+//! `mxmlc` binary; the greedy row below pins it). Surface
 //! rejections live in `gnu_errors.rs`; help pins in
 //! `gnu_equivalence.rs`.
 

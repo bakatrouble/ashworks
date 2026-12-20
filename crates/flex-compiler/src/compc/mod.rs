@@ -1,4 +1,4 @@
-//! `compc-cli`: `bin/compc` equivalent — argument parsing, `flexlib`
+//! `compc`: `bin/compc` equivalent — argument parsing, `flexlib`
 //! resolution, `flex-config.xml` layering, root/namespace resolution and the
 //! reference export diagnostics.
 //!
@@ -25,7 +25,7 @@ use std::process::ExitCode;
 /// `compc +configname=air "$@"`, so AIR library compiles load
 /// `${flexlib}/air-config.xml`. A user-supplied configname wins
 /// (Java token buffer, last set wins), mirroring `amxmlc`'s
-/// injection rule in `mxmlc-cli`.
+/// injection rule in `mxmlc`.
 pub fn run_air(
     raw: &[String],
     stdout: &mut dyn std::fmt::Write,
@@ -171,7 +171,7 @@ fn run_parsed(
         return error.emit(stdout, stderr);
     }
     // Write-failure probes are check-mode exceptions (no writes are
-    // attempted, mirroring `mxmlc-cli` check mode): skipped entirely
+    // attempted, mirroring `mxmlc` check mode): skipped entirely
     // when checking, and under the typed in-memory sink (the
     // primary output never touches disk, so writability is moot).
     let output_raw = args.output.as_deref().unwrap_or_default();

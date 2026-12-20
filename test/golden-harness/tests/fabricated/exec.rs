@@ -8,6 +8,8 @@ use std::time::{Duration, Instant};
 /// Run the binary with a wall-clock timeout. Returns
 /// `(exit_code, stdout, stderr, timed_out)`; `exit_code == None` marks a
 /// crash (killed by signal) or a spawn failure handled by the caller.
+/// `tool` is `Some` for the port multicall binary (explicit
+/// first-argument form) and `None` for a plain reference binary.
 ///
 /// The child gets the reference compile environment (`FLEX_HOME`,
 /// `PLAYERGLOBAL_HOME`, headless) rather than inheriting whatever the test
@@ -15,6 +17,7 @@ use std::time::{Duration, Instant};
 /// config from `FLEX_HOME` exactly like `bin/mxmlc` does.
 pub fn run_with_timeout(
     binary: &Path,
+    tool: Option<&str>,
     argv: &[String],
     work: &Path,
     flex_home: &str,
@@ -22,6 +25,9 @@ pub fn run_with_timeout(
 ) -> (Option<i32>, Vec<u8>, Vec<u8>, bool) {
     let player_global = format!("{flex_home}/frameworks/libs/player");
     let mut command = Command::new(binary);
+    if let Some(tool) = tool {
+        command.arg(tool);
+    }
     command
         .current_dir(work)
         .args(argv)

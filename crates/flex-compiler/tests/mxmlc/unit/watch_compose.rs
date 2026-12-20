@@ -101,6 +101,7 @@ fn watch_false_is_a_normal_compile() {
     let dir = scratch("false");
     write_fixture(&dir, "hello-v1");
     let out = Command::new(exe())
+        .arg("mxmlc")
         .current_dir(&dir)
         .args(fixture_args(&dir, &["--watch=false".to_string()]))
         .output()

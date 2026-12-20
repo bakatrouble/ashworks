@@ -350,9 +350,9 @@ def main() -> int:
         port_bin = None
         port_name = None
         if tool in ("compc", "compc-seq") and args.port_compc:
-            port_bin, port_name = args.port_compc, "compc-cli"
+            port_bin, port_name = args.port_compc, "compc"
         elif tool in ("mxmlc", "mxmlc-seq") and args.port_mxmlc:
-            port_bin, port_name = args.port_mxmlc, "mxmlc-cli"
+            port_bin, port_name = args.port_mxmlc, "mxmlc"
         if port_bin:
             port_work = work_root / f"{cid}-port"
             stage(case, port_work, assets, meta)
@@ -362,7 +362,7 @@ def main() -> int:
                      if tool == "mxmlc" else
                      ([*meta["steps"][-1]["args"], meta["steps"][-1].get("main")]
                       if meta["steps"][-1].get("main") else meta["steps"][-1]["args"]))
-            prc, pso, pse = run([str(port_bin), *pargs], port_work,
+            prc, pso, pse = run([str(port_bin), *([port_name] if port_bin.stem == "ashworks-compat" else []), *pargs], port_work,
                                 {"FLEX_HOME": str(FLEX_HOME), "LC_ALL": "C"})
             _, pso_sha = normalize(pso, port_work)
             pse_raw, pse_sha = normalize(pse, port_work)

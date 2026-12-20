@@ -95,7 +95,7 @@ fn reference_canon(case: &CaseInput, ctx: &Ctx, mode: SizeMode) -> Option<String
     stage(case, &refwork).ok()?;
     let argv = build_argv(case, &refwork);
     let (code, _out, _err, timed_out) =
-        run_with_timeout(&binary, &argv, &refwork, &ctx.flex_home, ctx.timeout);
+        run_with_timeout(&binary, None, &argv, &refwork, &ctx.flex_home, ctx.timeout);
     if timed_out || code.is_none() {
         return None;
     }

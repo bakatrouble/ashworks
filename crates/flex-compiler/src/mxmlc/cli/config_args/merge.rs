@@ -6,7 +6,7 @@
 //! sits between TOML and CLI (today only `FLEX_HOME` for `flexlib`).
 //! Per-group merge/env methods are derive-generated; this module
 //! composes them over the concrete `MxmlcArgs` groups (which is why
-//! it lives beside the definitions in `mxmlc-cli`, not in the
+//! it lives beside the definitions in `mxmlc`, not in the
 //! generic runtime).
 
 use flex_config::group::FlexConfigGroup;
@@ -59,7 +59,7 @@ pub fn resolved_flexlib(cli: Option<&str>, toml: Option<&str>, env_home: Option<
 /// field to `$FLEX_HOME/frameworks` (derive-generated
 /// `apply_env` with the field's `env_suffix`), replacing any TOML
 /// value. No other field reads the environment today (the only
-/// env read in `mxmlc-cli` is `FLEX_HOME`; see
+/// env read in `mxmlc` is `FLEX_HOME`; see
 /// [`super::all_metadata`]).
 pub fn apply_env(args: &mut MxmlcArgs, env_home: Option<&str>) {
     if let Some(home) = env_home {

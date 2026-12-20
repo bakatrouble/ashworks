@@ -138,7 +138,7 @@ impl SwcGroup {
     ///
     /// Yields `(def id, owner)` for every winning definition in sorted-def
     /// order (deterministic; the underlying map has no order). Lets callers
-    /// such as `mxmlc-cli` link seeding walk the winners without re-walking
+    /// such as `mxmlc` link seeding walk the winners without re-walking
     /// `CachedSwc.catalog.libraries` — the same fields [`SwcGroup::from_cache`]
     /// already merged.
     pub fn iter_defs(&self) -> impl Iterator<Item = (&String, &DefOwner)> {

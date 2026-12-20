@@ -1,6 +1,6 @@
 //! `compc` diagnostics remainder (defined once via
 //! `#[derive(FlexConfig)]`): the port-only `--check` flag (same
-//! spelling/semantics as `mxmlc-cli`; see
+//! spelling/semantics as `mxmlc`; see
 //! `docs/workflow/check-mode.md`) and `--diagnostics-output` as
 //! `Option<String>`. The shared `--diagnostics-format` field
 //! lives in `flex_config::defs::Diagnostics`; `-output` stays

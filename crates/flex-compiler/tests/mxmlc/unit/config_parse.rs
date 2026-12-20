@@ -1,5 +1,5 @@
 //! `MxmlcArgs` parse tests (FLEX-152 slices 2/3a): definitions live in
-//! `mxmlc-cli`/`flex-config` and are the *only* definition, so the
+//! `mxmlc`/`flex-config` and are the *only* definition, so the
 //! slice-1 argv-matrix equivalence expectations are pinned directly
 //! against `MxmlcArgs::parse_compat`. Driver-level byte behavior
 //! (exit codes, stderr) is covered by the `cli_*` suites.

@@ -1,4 +1,4 @@
-//! `--watch` lifecycle tests for `compc-cli` (slice 2): initial
+//! `--watch` lifecycle tests for `compc` (slice 2): initial
 //! parity with a non-watch run, rebuild on source edits, idle
 //! stability, broken-edit recovery, interrupt exit codes, and
 //! `-directory` mode. Contract: `docs/workflow/incremental.md`,
@@ -25,6 +25,7 @@ fn initial_matches_non_watch_and_sigint_exits_zero() {
     write_helper(&dir, &helper_as("hello-v1"));
 
     let plain = Command::new(exe())
+        .arg("compc")
         .current_dir(&dir)
         .args(fixture_args(&dir, &[]))
         .output()

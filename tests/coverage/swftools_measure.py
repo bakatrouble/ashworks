@@ -4,7 +4,7 @@ Stages each case in tests/coverage/cases/swftools/, runs the reference Java
 tool or a javac probe over the SWF utility API under the JaCoCo agent, merges
 the case execs with the reachability baseline exec, and reports class- and
 source-file-level line deltas for the SWF tooling / reporting families.
-Optionally records the Rust mxmlc-cli view of each mxmlc case purely as an
+Optionally records the Rust ashworks-compat (mxmlc) view of each mxmlc case purely as an
 observed port gap -- nothing in the Rust tree is read or changed.
 
 No fingerprints, masks, divergence tables, corpus indexes or blessed corpus
@@ -112,7 +112,7 @@ def main() -> int:
     ap.add_argument("--import-abc", type=pathlib.Path, default=DEFAULT_ABC,
                     help="playerglobal.abc imported by asc -doc/-f cases")
     ap.add_argument("--port-bin", type=pathlib.Path,
-                    help="Rust mxmlc-cli binary; observed port view only")
+                    help="Rust ashworks-compat (mxmlc) binary; observed port view only")
     ap.add_argument("--javac", default="javac")
     ap.add_argument("--gaps-out", type=pathlib.Path,
                     help="recompute reachability gaps here via coverage_toolkit.py gaps")
@@ -197,11 +197,11 @@ def main() -> int:
         if args.port_bin and tool == "mxmlc":
             port_work = out / "work" / f"{cid}-port"
             stage(case, port_work)
-            pargs = [str(args.port_bin), *row["args"]]
+            pargs = [str(args.port_bin), *(["mxmlc"] if args.port_bin.stem == "ashworks-compat" else []), *row["args"]]
             prc, pso, pse = common.run_cmd(pargs, port_work, env)
             _, pso_sha = common.normalize(pso, port_work)
             pse_raw, pse_sha = common.normalize(pse, port_work)
-            gap.update({"port_tool": "mxmlc-cli", "port_exit": prc,
+            gap.update({"port_tool": "mxmlc", "port_exit": prc,
                         "port_stdout_sha256": pso_sha, "port_stderr_sha256": pse_sha,
                         "port_stderr": pse_raw[:800],
                         "port_gap": prc != rc or pso_sha != so_sha or pse_sha != se_sha})

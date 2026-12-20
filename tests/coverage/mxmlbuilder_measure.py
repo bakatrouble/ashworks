@@ -1,7 +1,7 @@
 """Coverage-only MXML DOM-to-representation builder/analyzer/parser runner.
 
 Stages each case in tests/coverage/cases/mxmlbuilder/, runs the reference
-mxmlc under the JaCoCo agent, optionally runs a port mxmlc-cli with identical
+mxmlc under the JaCoCo agent, optionally runs a port ashworks-compat (mxmlc) with identical
 arguments, merges the case execs with the baseline exec and reports the
 line/branch coverage delta for the MXML builder / analyzer / parser area.
 
@@ -203,7 +203,7 @@ def main() -> int:
         if args.port_bin:
             port_argv = [f"-link-report={work / 'link-report.xml'}",
                          f"-output={work / 'output.swf'}", *argv_extra, main_src]
-            prc, pso, pse = run([str(args.port_bin), *port_argv], work,
+            prc, pso, pse = run([str(args.port_bin), *(["mxmlc"] if args.port_bin.stem == "ashworks-compat" else []), *port_argv], work,
                                 {"FLEX_HOME": str(FLEX_HOME)})
             _, pso_sha = normalize(pso, work)
             pse_raw, pse_sha = normalize(pse, work)
@@ -212,7 +212,7 @@ def main() -> int:
                         "port_gap": prc != rc or pso_sha != so_sha or pse_sha != se_sha})
         else:
             gap["port_available"] = False
-            gap["port_note"] = "port-bin not supplied; use --port-bin for a mxmlc-cli comparison"
+            gap["port_note"] = "port-bin not supplied; use --port-bin for an ashworks-compat (mxmlc) comparison"
         gaps.append(gap)
         print(f"{cid:26} exit={rc} exec={exec_dest.is_file()}", flush=True)
 

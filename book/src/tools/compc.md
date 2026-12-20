@@ -1,6 +1,6 @@
 # compc — component (library) compiler
 
-Cargo binary: `compc-cli`. Compiles classes, sources, namespaces, and
+Cargo binary: `ashworks-compat` (multicall; invoked as `compc` via its link or the explicit `ashworks-compat compc` form). Compiles classes, sources, namespaces, and
 resource bundles into a SWC library, using the same configuration
 surface family as [mxmlc](mxmlc.md).
 

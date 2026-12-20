@@ -1,7 +1,7 @@
 //! Persistent-cache wiring for the payload compile (slice 2):
 //! the opt-in `--incremental-cache-dir` plus the adapter-options
 //! fingerprint hashed into every cache key. Same spelling and
-//! semantics as `mxmlc-cli` (see `docs/workflow/incremental.md`),
+//! semantics as `mxmlc` (see `docs/workflow/incremental.md`),
 //! including the check-mode exclusion: check mode never reads or
 //! writes the cache (diagnostics-only contract).
 

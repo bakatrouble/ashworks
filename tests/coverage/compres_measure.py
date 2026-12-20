@@ -6,7 +6,7 @@ reachability baseline exec and reports line/branch deltas for the residual
 target files (AS3 genext, i18n, SWC, MXML analyzer/lang/rep/dom/generator and
 flex2.tools configuration).
 
-Optionally runs the Rust mxmlc-cli/compc-cli with identical arguments and
+Optionally runs the Rust ashworks-compat (mxmlc/compc) with identical arguments and
 records the divergence as an observed port gap. No Rust source, fingerprint,
 mask, divergence table, area index or corpus file is read or changed.
 
@@ -181,8 +181,8 @@ def main() -> int:
     ap.add_argument("--baseline-xml", type=pathlib.Path, default=DEFAULT_BASELINE_XML)
     ap.add_argument("--reach-tsv", type=pathlib.Path, default=DEFAULT_REACH_TSV)
     ap.add_argument("--previous-summary", type=pathlib.Path, default=DEFAULT_PREV_SUMMARY)
-    ap.add_argument("--port-bin", type=pathlib.Path, help="Rust mxmlc-cli (port view only)")
-    ap.add_argument("--port-compc", type=pathlib.Path, help="Rust compc-cli (port view only)")
+    ap.add_argument("--port-bin", type=pathlib.Path, help="Rust ashworks-compat (mxmlc) (port view only)")
+    ap.add_argument("--port-compc", type=pathlib.Path, help="Rust ashworks-compat (compc) (port view only)")
     ap.add_argument("--javac", default="javac")
     ap.add_argument("--skip-toolkit", action="store_true")
     ap.add_argument("--timeout", type=int, default=300)
@@ -281,7 +281,7 @@ def main() -> int:
             port_argv += argv_extra
             if main_src:
                 port_argv.append(main_src)
-            prc, pso, pse = run([str(port_bin), *port_argv], port_work,
+            prc, pso, pse = run([str(port_bin), *([tool] if port_bin.stem == "ashworks-compat" else []), *port_argv], port_work,
                                 {"FLEX_HOME": str(FLEX_HOME), "LC_ALL": "C"},
                                 timeout=args.timeout)
             _, pso_sha = normalize(pso, port_work)

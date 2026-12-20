@@ -5,7 +5,7 @@
 //! `{application.home}/frameworks/projects/<project>/bundles/`
 //! to a destination locale and compiles each project's
 //! resource-bundle SWC in-process via `Compc.compc` (the
-//! workspace `compc-cli`). The tool has no configuration
+//! workspace `compc`). The tool has no configuration
 //! buffer: exactly two positional arguments, no help or
 //! version handling, and exit 0 on every handled path —
 //! only the reference's uncaught NPEs exit 1 (their JVM

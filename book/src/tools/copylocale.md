@@ -1,6 +1,6 @@
 # copylocale — copy a locale's resource bundles
 
-Cargo binary: `copylocale`. Copies one locale's `.properties`
+Cargo binary: `ashworks-compat` (multicall; invoked as `copylocale` via its link or the explicit `ashworks-compat copylocale` form). Copies one locale's `.properties`
 resource-bundle trees to a destination locale across the Flex SDK
 projects, then compiles each project's resource-bundle SWC.
 

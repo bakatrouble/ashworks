@@ -2,11 +2,11 @@
 //!
 //! Equivalence is proven against the public `mxmlc` entry point
 //! (`flex_compiler::mxmlc::cli::run`) on the same hermetic fixtures the
-//! `mxmlc-cli` suite uses: same scratch directory, same absolute
+//! `mxmlc` suite uses: same scratch directory, same absolute
 //! paths, sequential runs, outputs cleaned between runs. SWF
 //! equality is judged on the masked tag dump (ProductInfo
 //! `compilation_date` + DebugId masked), the same oracle
-//! `mxmlc-cli`'s multi-target tests use, because raw SWF bytes are
+//! `mxmlc`'s multi-target tests use, because raw SWF bytes are
 //! never run-to-run stable.
 
 #![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
@@ -186,7 +186,7 @@ pub(crate) fn write_file(dir: &Path, rel: &str, text: &str) -> PathBuf {
 
 /// Tag debug dump with volatile fields masked (ProductInfo
 /// compilation_date millis, DebugId bytes) — copied from the
-/// `mxmlc-cli` multi-target oracle.
+/// `mxmlc` multi-target oracle.
 pub(crate) fn masked_tag_dump(swf_bytes: &[u8]) -> Vec<String> {
     let movie = swf::decompress_swf(swf_bytes).expect("decompress output.swf");
     let movie = swf::parse_swf(&movie).expect("parse output.swf (Ruffle reader)");
