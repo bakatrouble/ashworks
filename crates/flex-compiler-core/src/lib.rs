@@ -1,5 +1,5 @@
 //! `flex-compiler-core`: compatibility facade over the split
-//! crates (FLEX-289 part 2).
+//! crates.
 //!
 //! The implementation now lives in `flex-driver` (driver,
 //! adapters, cache, watch), `flex-resolve` (resolve, unit model,
