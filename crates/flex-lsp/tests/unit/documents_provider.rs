@@ -1,4 +1,4 @@
-//! Store-provider tests (FLEX-332): the open-document store
+//! Store-provider tests: the open-document store
 //! serves the shared `SourceProvider` seam by compiler path, so
 //! the navigation resolver (`nav::build`) runs purely over
 //! in-memory buffers — never the disk copies.

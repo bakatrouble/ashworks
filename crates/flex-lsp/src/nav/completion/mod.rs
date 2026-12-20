@@ -99,7 +99,7 @@ pub(super) enum Receiver {
 /// `textDocument/completion` result; `None` (answered `null`)
 /// outside a member or bare-name context — see module docs.
 /// A present non-`"."` `trigger` answers `null` at member
-/// positions (the slice-6 rule); bare-name positions complete
+/// positions (the rule); bare-name positions complete
 /// under any trigger (or none: manual invocation).
 pub(crate) fn completion(
     doc: &Document,

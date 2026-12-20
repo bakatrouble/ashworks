@@ -1,4 +1,4 @@
-//! Save-time project check (FLEX-304): with
+//! Save-time project check: with
 //! `initializationOptions.projectCheck` + `flexlib`, `didSave`
 //! publishes full-compile diagnostics; without the opt-in the
 //! save stays a parse-only no-op for client-opened documents.

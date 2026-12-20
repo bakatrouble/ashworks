@@ -1,5 +1,5 @@
 //! AS2 document diagnostics via the `flex-as2` frontend
-//! (FLEX-324 phase 4): documents carrying AS2-only markers are
+//! (phase 4): documents carrying AS2-only markers are
 //! routed here from `diagnostics::as_records` and diagnosed at
 //! syntax level (whole-program resolve needs the on-disk source
 //! set, which the LSP document store does not provide).
@@ -10,7 +10,7 @@ use flex_driver::structdiag::{DiagnosticRecord, Severity};
 
 /// AS2-only surface markers: documents containing these are
 /// diagnosed through the `flex-as2` frontend instead of the AS3
-/// parser (FLEX-324 phase 4). The set is deliberately narrow —
+/// parser (phase 4). The set is deliberately narrow —
 /// constructs that cannot appear in valid AS3 programs — so
 /// AS3 documents are never rerouted here. `tellTarget(` as a
 /// user-defined AS3 function name is the known false-positive

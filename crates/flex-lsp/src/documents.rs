@@ -23,7 +23,7 @@ pub enum DocumentKind {
     ActionScript,
     /// `.mxml` — `flex-mxml` parse.
     Mxml,
-    /// Anything else: stored, never diagnosed in slice 1.
+    /// Anything else: stored, never diagnosed in.
     Other,
 }
 
@@ -68,7 +68,7 @@ impl Document {
 pub type DocumentStore = BTreeMap<String, Document>;
 
 /// [`flex_source::SourceProvider`] view over a [`DocumentStore`]
-/// (FLEX-332): the open-document store *is* the in-memory source
+///: the open-document store *is* the in-memory source
 /// set for the navigation resolver, keyed by each document's
 /// compiler path ([`Document::path`]). `load` clones the open
 /// text (unsaved-buffer truth, never the disk copy).

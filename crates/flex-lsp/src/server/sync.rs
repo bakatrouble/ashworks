@@ -62,7 +62,7 @@ impl Server {
         }
         self.project.mark_dirty();
         self.publish_affected(writer, &uri)?;
-        // Opt-in project check sees the unsaved buffer (slice 3):
+        // Opt-in project check sees the unsaved buffer:
         // run it on change too, not only on save.
         self.run_project_check(writer, &uri)
     }
@@ -110,8 +110,8 @@ impl Server {
         self.run_project_check(writer, &uri)
     }
 
-    /// Opt-in full compile (FLEX-304; unsaved-buffer overlays
-    /// FLEX-316 slice 3): when `initializationOptions.projectCheck`
+    /// Opt-in full compile (unsaved-buffer overlays
+    ///): when `initializationOptions.projectCheck`
     /// and `flexlib` are set, run the typed check-only compile for
     /// the changed/saved document with every open buffer as a
     /// source overlay, and publish its diagnostics (the

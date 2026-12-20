@@ -2,7 +2,7 @@
 //! ([`crate::framing`]).
 //!
 //! Lifecycle follows the LSP base protocol (see
-//! `docs/workflow/lsp.md` for the full table): `initialize`
+//!  for the full table): `initialize`
 //! first (else `-32002`/dropped), `shutdown` answers `null`
 //! and arms exit `0`, `exit`/EOF ends the loop (`0` iff
 //! shutdown was received), requests after `shutdown` get
@@ -307,7 +307,7 @@ impl Server {
             // `initialized` lands here too: accepted as the
             // lifecycle no-op it is — after `initialize` the
             // server already processes requests and notifications
-            // (lenient ordering, see lsp.md).
+            // (lenient ordering).
             _ => Ok(()),
         }
     }

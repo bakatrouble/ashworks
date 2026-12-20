@@ -9,7 +9,7 @@ use crate::framing;
 
 use super::SERVER_NAME;
 
-/// The `initialize` result (see `docs/workflow/lsp.md`).
+/// The `initialize` result.
 pub(super) fn initialize_result(encoding: crate::positions::PositionEncoding) -> Value {
     json!({
         "capabilities": {

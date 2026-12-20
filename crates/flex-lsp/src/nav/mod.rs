@@ -43,7 +43,7 @@ struct Parsed<'a> {
 }
 
 /// Load every open `.as` document through the store provider
-/// (FLEX-332) and build the resolver over them (URI order).
+/// and build the resolver over them (URI order).
 /// Documents that fail to parse are skipped; a request against
 /// one therefore resolves to `null`.
 fn build(docs: &DocumentStore) -> (Resolver, Vec<Parsed<'_>>) {

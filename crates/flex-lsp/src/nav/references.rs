@@ -25,7 +25,7 @@
 //! hit's name and whose keyword resolves to the hit therefore
 //! contributes its last-segment token as a use location.
 //!
-//! Boundaries are the resolver's (see `docs/workflow/lsp.md`):
+//! Boundaries are the resolver's:
 //! a member read counts only when the receiver's type is known
 //! to the resolver (`this.`, a typed local/parameter, `new`,
 //! a cast, a class name); dynamic/untyped receivers record a

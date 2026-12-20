@@ -5,7 +5,7 @@
 //! rename, formatting — whole-document and range — plus
 //! SWC-backed symbols and on-disk project context).
 //!
-//! Library crate (FLEX-303): the `flex-lsp` binary is a thin main
+//! Library crate: the `flex-lsp` binary is a thin main
 //! in `bin/flex-lsp` (`flex-lsp-cli` package) wiring real stdio
 //! into [`server::run`].
 //!
@@ -19,10 +19,9 @@
 //! definition, and references resolve through the `asc-frontend`
 //! resolver ([`nav`]); requests with no honest answer
 //! (unresolvable positions, unsupported features) answer
-//! spec-shaped `null`, never fabricated data. See
-//! `docs/workflow/lsp.md` for the protocol surface and
-//! `docs/workflow/lsp-server.md` for the inventory, gap plan,
-//! and the incremental-caching interface expectation.
+//! spec-shaped `null`, never fabricated data. The
+//! incremental-caching interface expectation is covered in
+//! the server module.
 
 pub mod documents;
 pub mod framing;

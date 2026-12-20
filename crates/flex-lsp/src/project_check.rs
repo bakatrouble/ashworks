@@ -1,5 +1,5 @@
-//! Opt-in full-compile project check (FLEX-304, overlays
-//! FLEX-316 slice 3).
+//! Opt-in full-compile project check (overlays
+//!).
 //!
 //! The parse-only path stays authoritative as-you-type unless
 //! the client opts in via `initializationOptions`
@@ -85,8 +85,7 @@ fn checkable(doc: &Document) -> bool {
 /// Run the typed check-only compile for `doc` and convert its
 /// diagnostics to `publishDiagnostics` JSON values (empty when
 /// the document kind is not compilable). `overlays` are the open
-/// buffers' `(path, text)` pairs (unsaved-buffer overlay seam,
-/// FLEX-316 slice 3).
+/// buffers' `(path, text)` pairs (unsaved-buffer overlay seam).
 #[must_use]
 pub fn check_document(
     doc: &Document,

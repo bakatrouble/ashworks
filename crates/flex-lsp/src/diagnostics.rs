@@ -2,7 +2,7 @@
 //!
 //! Every source diagnostic is first normalized to a
 //! `flex-compiler-core` [`DiagnosticRecord`] (the shared
-//! structured-diagnostics type, `docs/workflow/structured-diagnostics.md`),
+//! structured-diagnostics type),
 //! then mapped to an LSP range through the document text:
 //!
 //! * ActionScript parse errors carry a byte `offset`, so their
@@ -17,7 +17,7 @@
 //! Documents carrying AS2-only markers (`onClipEvent(`,
 //! `tellTarget(`, `ifFrameLoaded(`, `#include`, `intrinsic
 //! class/function`) are diagnosed through the `flex-as2`
-//! frontend instead (syntax level; FLEX-324).
+//! frontend instead (syntax level;).
 //!
 //! ActionScript semantic checks run through
 //! `asc-frontend::semantics::validate::check_sources_both` over
@@ -31,8 +31,7 @@
 //! — no semantic check runs on them, because without the
 //! generated component class (its members, id bindings, imports)
 //! a fragment scope would fabricate undefined-name diagnostics.
-//! MXML generation validation remains a follow-up (see
-//! `docs/workflow/lsp.md`).
+//! MXML generation validation remains future work.
 //!
 //! Output order is deterministic: by range start, severity,
 //! message, and code; exact duplicates collapse.
