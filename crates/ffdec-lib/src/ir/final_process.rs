@@ -19,6 +19,7 @@ pub fn base_final_process_all(stmts: &mut Vec<Stmt>, _dialect: Dialect) {
 
 fn walk(list: &mut Vec<Stmt>, level: i32) {
     base_final_process(list);
+    super::final_process_avm2_invert::simplify_negated_comparisons(list);
     let mut block_indices: Vec<usize> = Vec::new();
     for (i, item) in list.iter().enumerate() {
         if is_block_stmt(item) {
