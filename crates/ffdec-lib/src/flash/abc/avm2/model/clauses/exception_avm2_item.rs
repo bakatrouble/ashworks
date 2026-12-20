@@ -7,7 +7,6 @@
 //! pool indices become `type_name`/`variable_name`).
 //! `toSource` has no Java counterpart here.
 
-use genco::quote;
 use std::any::Any;
 
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
@@ -113,7 +112,7 @@ impl GraphTargetItem for ExceptionAvm2Item {
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let name = exception_var_name(&self.exception, local_data);
-        ItemTokens::As3(quote!($name))
+        ItemTokens::literal_as3(&name)
     }
 
     fn has_return_value(&self) -> bool {

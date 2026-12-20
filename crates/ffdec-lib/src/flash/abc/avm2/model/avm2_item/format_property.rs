@@ -348,7 +348,7 @@ pub fn format_property_tokens(
         // x.@[name] do.
         let operator_toks: Option<genco_lang_as3::Tokens> =
             if is_valid_name && (full.name.is_none() || full.namespace.is_some() || is_attribute) {
-                Some(quote!($operator))
+                Some(ItemTokens::literal_as3(operator).into_as3())
             } else {
                 None
             };

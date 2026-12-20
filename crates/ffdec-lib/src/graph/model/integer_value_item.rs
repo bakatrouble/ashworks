@@ -64,6 +64,8 @@ impl IntegerValueItem {
         local_data: &LocalData,
     ) -> genco::Tokens<L> {
         let _ = local_data;
+        // Single interpolation is the StaticLiteral ->
+        // Tokens<L> conversion (no generic literal ctor).
         quote!($(self.int_value.to_string()))
     }
 }

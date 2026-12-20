@@ -4,7 +4,6 @@
 //! (`toSource` deferred with `AVM2SourceGenerator`;
 //! compile-time results use the primitive-domain ECMA
 //! helpers in `flash::ecma`).
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -106,7 +105,7 @@ impl GraphTargetItem for StrictEqAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::As3(quote!($(self.bin.tokens_binary(local_data).into_as3())))
+        self.bin.tokens_binary(local_data)
     }
 
     fn is_compile_time(&self) -> bool {

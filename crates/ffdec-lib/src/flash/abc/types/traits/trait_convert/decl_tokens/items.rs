@@ -2,11 +2,11 @@
 //! Legacy AVM2 declaration-item token bridges (slotconst/class
 //! items used inside converted initializer bodies).
 
+use crate::graph::item_tokens::ItemTokens;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use ash_abc_core::structured::{Abc, Trait};
-use genco::quote;
 use genco_lang_as3::Tokens;
 use genco_lang_as3::{Binding, NamespaceItem, VariablesItem};
 
@@ -281,7 +281,7 @@ pub fn slot_const_tokens(
             ))
         } else {
             let text = value_kind_as_string(&pool, abc, trait_.value, trait_.value_kind);
-            Some(quote!($text))
+            Some(ItemTokens::literal_as3(&text).into_as3())
         }
     } else {
         None

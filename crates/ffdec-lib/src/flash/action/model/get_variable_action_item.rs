@@ -192,7 +192,7 @@ impl GraphTargetItem for GetVariableActionItem {
         if direct.is_some() && self.print_obfuscated_name {
             let text = direct.map_or_default(|item| item.to_string_no_quotes(local_data));
             let printed = print_identifier(&text);
-            return ItemTokens::As2(quote!($printed));
+            return ItemTokens::literal_as2(&printed);
         }
         let valid_string_name = direct.is_some_and(|item| {
             item.is_string()
@@ -200,9 +200,7 @@ impl GraphTargetItem for GetVariableActionItem {
                     || is_valid_name(&item.to_string_no_quotes(local_data), &["this", "super"]))
         });
         if valid_string_name {
-            ItemTokens::As2(
-                quote!($(strip_quotes_tokens(self.name.as_ref(), local_data).into_as2())),
-            )
+            strip_quotes_tokens(self.name.as_ref(), local_data)
         } else {
             let name_toks = self.name.tokens_try_with(local_data, "", false).into_as2();
             ItemTokens::As2(quote!(eval($name_toks)))

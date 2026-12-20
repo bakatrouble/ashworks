@@ -2,7 +2,6 @@
 //! Port of `com.jpexs.decompiler.graph.NotCompileTimeItem`: wraps
 //! an item that cannot be statically computed.
 
-use genco::quote;
 use std::rc::Rc;
 
 use crate::graph::graph_source_item::GraphSourceItem;
@@ -78,7 +77,7 @@ impl NotCompileTimeItem {
             .object
             .as_ref()
             .map(|object| object.tokens(local_data).into_lang::<L>());
-        quote!($inner)
+        inner.unwrap_or_default()
     }
 }
 

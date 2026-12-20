@@ -154,9 +154,7 @@ impl GraphTargetItem for LocalRegAvm2Item {
         if let Some(computed) = &self.computed_value
             && computed.as_any().downcast_ref::<FilterAvm2Item>().is_some()
         {
-            return ItemTokens::As3(
-                quote!($(computed.tokens_try_with(local_data, "", false).into_as3())),
-            );
+            return computed.tokens_try_with(local_data, "", false);
         }
         let name = local_reg_name(
             &local_data.local_reg_names,

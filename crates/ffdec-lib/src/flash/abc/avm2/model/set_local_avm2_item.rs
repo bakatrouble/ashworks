@@ -226,7 +226,7 @@ impl GraphTargetItem for SetLocalAvm2Item {
             &local_data.used_deobfuscations,
         );
         if self.hide_value {
-            return ItemTokens::As3(quote!($name));
+            return ItemTokens::literal_as3(&name);
         }
         // Java SetTypeIns.handleSetCoerce(value, type).toString
         // (2-arg funnel) for the plain value.

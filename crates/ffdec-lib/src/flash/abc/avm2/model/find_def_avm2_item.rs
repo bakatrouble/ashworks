@@ -3,7 +3,6 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.FindDefAVM2Item`
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -101,7 +100,8 @@ impl GraphTargetItem for FindDefAvm2Item {
         } else {
             None
         };
-        ItemTokens::As3(quote!($text))
+        text.as_deref()
+            .map_or_else(|| ItemTokens::empty(true), ItemTokens::literal_as3)
     }
 
     fn has_return_value(&self) -> bool {

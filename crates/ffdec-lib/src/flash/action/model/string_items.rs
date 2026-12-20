@@ -302,7 +302,7 @@ impl GraphTargetItem for GetURLActionItem {
             None
         } else {
             let text = format!(", \"{}\"", escape_action_script_string(&self.target_string));
-            Some(quote!($text))
+            Some(ItemTokens::literal_as2(&text).into_as2())
         };
         ItemTokens::As2(quote!(getURL($url_text$target_toks)))
     }

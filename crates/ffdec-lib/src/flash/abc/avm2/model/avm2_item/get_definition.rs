@@ -63,7 +63,7 @@ pub(crate) fn get_definition_by_name_tokens(
                         &nname,
                     );
                 let text = format!("\"{escaped}\".\"+");
-                Some(quote!($text))
+                Some(ItemTokens::literal_as3(&text).into_as3())
             }
         });
     let name_toks: Option<genco_lang_as3::Tokens> = fm

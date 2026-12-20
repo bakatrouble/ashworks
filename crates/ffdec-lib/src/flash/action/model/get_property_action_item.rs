@@ -126,7 +126,7 @@ impl GraphTargetItem for GetPropertyActionItem {
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let name = property_name(self.property_index);
         if is_empty_string(self.target.as_ref()) {
-            return ItemTokens::As2(quote!($name));
+            return ItemTokens::literal_as2(name);
         }
         let target_toks = self.target.tokens(local_data).into_as2();
         ItemTokens::As2(quote!(getProperty($target_toks, $name)))

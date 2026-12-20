@@ -143,10 +143,10 @@ impl GraphTargetItem for TryActionItem {
                 let name_text = to_string_no_quotes_text(name_item.as_ref(), local_data);
                 let name_toks: genco_lang_as2::Tokens = if name_text.is_empty() {
                     let text = Self::DEFAULT_EXCEPTION_NAME;
-                    quote!($text)
+                    ItemTokens::literal_as2(text).into_as2()
                 } else if !is_valid_name(&name_text, &[]) {
                     let text = print_identifier(&name_text);
-                    quote!($text)
+                    ItemTokens::literal_as2(&text).into_as2()
                 } else {
                     strip_quotes_tokens(name_item.as_ref(), local_data).into_as2()
                 };

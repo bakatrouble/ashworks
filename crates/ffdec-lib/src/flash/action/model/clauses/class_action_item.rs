@@ -293,7 +293,7 @@ impl GraphTargetItem for ClassActionItem {
             self.class_name.as_ref(),
             static_members,
         ));
-        ItemTokens::As2(quote!($(self.class_tokens(&owned).into_as2())))
+        self.class_tokens(&owned)
     }
 
     fn needs_semicolon(&self) -> bool {

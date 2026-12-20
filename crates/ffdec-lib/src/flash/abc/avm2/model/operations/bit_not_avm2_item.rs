@@ -103,7 +103,7 @@ impl GraphTargetItem for BitNotAvm2Item {
                     });
             if let Some(hex) = hex {
                 let text = format!("0x{hex}");
-                quote!($text)
+                ItemTokens::literal_as3(&text).into_as3()
             } else {
                 value.tokens(local_data).into_as3()
             }

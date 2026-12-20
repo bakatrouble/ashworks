@@ -161,13 +161,13 @@ impl GraphTargetItem for StoreRegisterActionItem {
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         if self.temporary {
             let value_toks = self.value().tokens(local_data).into_as2();
-            return ItemTokens::As2(quote!($value_toks));
+            return ItemTokens::As2(value_toks);
         }
         let printed = print_identifier(&self.register.translate());
         let head: genco_lang_as2::Tokens = if self.define {
             quote!(var $printed)
         } else {
-            quote!($printed)
+            ItemTokens::literal_as2(&printed).into_as2()
         };
         let tail: genco_lang_as2::Tokens = if let Some(operator) = &self.compound_operator {
             let value_toks: Option<genco_lang_as2::Tokens> = self

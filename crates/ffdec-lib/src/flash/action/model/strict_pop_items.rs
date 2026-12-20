@@ -71,7 +71,7 @@ impl GraphTargetItem for StrictModeActionItem {
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
         if self.mode == 1 {
             let text = "#strict";
-            ItemTokens::As2(quote!($text))
+            ItemTokens::literal_as2(text)
         } else {
             let mode = self.mode.to_string();
             ItemTokens::As2(quote!($(genco::tokens::static_literal("§§strict"))($mode)))

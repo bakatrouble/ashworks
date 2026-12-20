@@ -197,7 +197,7 @@ impl FullMultinameAvm2Item {
                 && AS3_QNAME_OBFUSCATED_PROPS_IN_SQUARE_BRACKETS
             {
                 if is_valid_as3_name(&local_name) {
-                    quote!($local_name)
+                    ItemTokens::literal_as3(&local_name).into_as3()
                 } else if is_unsigned_decimal(&local_name) {
                     quote!([$local_name])
                 } else {
@@ -205,7 +205,7 @@ impl FullMultinameAvm2Item {
                     quote!([$text])
                 }
             } else {
-                quote!($local_name)
+                ItemTokens::literal_as3(&local_name).into_as3()
             };
             ItemTokens::As3(quote!($at_toks$ns_toks$prefix_toks$name_toks))
         } else {

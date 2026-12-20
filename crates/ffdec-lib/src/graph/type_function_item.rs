@@ -71,6 +71,8 @@ impl TypeFunctionItem {
         &self,
         _local_data: &LocalData,
     ) -> genco::Tokens<L> {
+        // Single interpolation is the StaticLiteral ->
+        // Tokens<L> conversion (no generic literal ctor).
         quote!($(&self.full_type_name))
     }
 }

@@ -5,7 +5,6 @@
 //! `getResult` returns the `Decimal128` object — landed
 //!  with the decoder subset.)
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -85,7 +84,7 @@ impl GraphTargetItem for DecimalValueAvm2Item {
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
         // Java: value.toActionScriptString().
-        ItemTokens::As3(quote!($(self.value.to_action_script_string())))
+        ItemTokens::literal_as3(&self.value.to_action_script_string())
     }
 
     fn get_result(&self) -> Option<crate::flash::EcmaValue> {

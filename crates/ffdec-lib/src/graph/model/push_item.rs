@@ -61,7 +61,7 @@ impl PushItem {
                 .into_lang::<L>()
         });
         if self.as_comment {
-            quote!($value_toks)
+            value_toks.unwrap_or_default()
         } else {
             quote!($(genco::tokens::static_literal("§§push("))$value_toks$(genco::tokens::static_literal(")")))
         }

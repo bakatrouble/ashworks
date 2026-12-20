@@ -107,6 +107,8 @@ impl GraphTargetItem for AddAvm2Item {
                     };
                 quote!($left_toks $operator ($right_toks))
             } else {
+                // into_as3 extracts the dialect tokens: the body
+                // is assembled as dialect Tokens in this branch.
                 bin.tokens_binary(local_data).into_as3()
             };
         ItemTokens::As3(body)

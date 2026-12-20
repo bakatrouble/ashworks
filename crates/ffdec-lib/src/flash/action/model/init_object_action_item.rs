@@ -126,7 +126,7 @@ impl GraphTargetItem for InitObjectActionItem {
                 let name_toks: genco_lang_as2::Tokens = if simple_direct {
                     let printed =
                         print_identifier(&to_string_no_quotes_text(name.as_ref(), local_data));
-                    quote!($printed)
+                    ItemTokens::literal_as2(&printed).into_as2()
                 } else {
                     let name_toks = name.tokens(local_data).into_as2();
                     quote!(($name_toks))

@@ -5,7 +5,6 @@
 //! `getResultAsBoolean() == true` override landed
 //! with the trait hook in 6e-104.)
 
-use genco::quote;
 use std::any::Any;
 
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
@@ -107,7 +106,7 @@ impl GraphTargetItem for ClassAvm2Item {
                     &[],
                 )
             };
-            return ItemTokens::As3(quote!($printed));
+            return ItemTokens::literal_as3(&printed);
         }
         let name_toks: Option<genco_lang_as3::Tokens> = if let Some(index) = self.class_name_index
             && let Some(constants) = local_data.constants_avm2.as_deref()
@@ -119,11 +118,11 @@ impl GraphTargetItem for ClassAvm2Item {
                 false,
                 true,
             );
-            Some(quote!($name))
+            Some(ItemTokens::literal_as3(&name).into_as3())
         } else {
             None
         };
-        ItemTokens::As3(quote!($name_toks))
+        ItemTokens::As3(name_toks.unwrap_or_default())
     }
 
     fn get_result_as_boolean(&self) -> bool {

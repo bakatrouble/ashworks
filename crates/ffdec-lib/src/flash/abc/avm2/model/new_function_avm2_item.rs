@@ -238,7 +238,7 @@ impl GraphTargetItem for NewFunctionAvm2Item {
                 "undefined /* recursive function reference (id={}) */",
                 self.method_index
             );
-            return ItemTokens::As3(quote!($text));
+            return ItemTokens::literal_as3(&text);
         }
         // Java NewFunctionAVM2Item.appendTo (:114-144):
         // header via MethodInfo.getParamStr /

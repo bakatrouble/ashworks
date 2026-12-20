@@ -3,7 +3,6 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.NullCoalesceAVM2Item`
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -109,7 +108,7 @@ impl GraphTargetItem for NullCoalesceAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::As3(quote!($(self.binary_base().tokens_binary(local_data).into_as3())))
+        self.binary_base().tokens_binary(local_data)
     }
 
     fn has_return_value(&self) -> bool {

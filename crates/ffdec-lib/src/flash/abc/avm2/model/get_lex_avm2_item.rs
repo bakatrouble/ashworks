@@ -136,11 +136,11 @@ impl GraphTargetItem for GetLexAvm2Item {
             // Java GetLexAVM2Item.appendTo (:99):
             // getSrcData().localName = packageProperty.
             self.base().src_data_mut().local_name = Some(package_property.clone());
-            return ItemTokens::As3(quote!($package_property));
+            return ItemTokens::literal_as3(&package_property);
         }
         let Some(constants) = &local_data.constants_avm2 else {
             let raw = self.full_property_name.to_raw_string();
-            return ItemTokens::As3(quote!($raw));
+            return ItemTokens::literal_as3(&raw);
         };
         let (local_name, mut custom_ns) = constants.multiname_get_name_and_custom_namespace(
             self.multiname_index,

@@ -89,9 +89,11 @@ impl PopItem {
             if resolved.get_precedence() > PRECEDENCE_PRIMARY {
                 quote!(($inner))
             } else {
-                quote!($inner)
+                inner
             }
         } else {
+            // Single interpolation is the StaticLiteral ->
+            // Tokens<L> conversion (no generic literal ctor).
             quote!($(genco::tokens::static_literal("§§pop()")))
         }
     }

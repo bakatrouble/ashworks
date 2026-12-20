@@ -4,6 +4,7 @@
 //! synthesis deferred, identity identifier printing, highlight
 //! calls dropped (emitted text unchanged).
 
+use crate::graph::item_tokens::ItemTokens;
 use genco::{quote, quote_in};
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -114,7 +115,7 @@ pub fn write_meta_data(
                     let value_text =
                         format!("\"{}\"", escape_action_script_string(value));
                     if key.is_empty() {
-                        quote!($value_text)
+                        ItemTokens::literal_as3(&value_text).into_as3()
                     } else {
                         let printed_key =
                             crate::flash::identifiers_deobfuscation::print::print_identifier_detached(
@@ -211,7 +212,7 @@ pub fn write_modifiers(
                 escape_action_script_string(&simple.to_raw_string())
             });
         let text = format!("§§namespace(\"{escaped}\") ");
-        Some(quote!($text))
+        Some(ItemTokens::literal_as3(&text).into_as3())
     } else if let Some(nsname) = &dc_name {
         if nsname.is_empty() {
             None

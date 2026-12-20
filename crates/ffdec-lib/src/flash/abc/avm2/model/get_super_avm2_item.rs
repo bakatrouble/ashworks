@@ -129,7 +129,7 @@ impl GraphTargetItem for GetSuperAvm2Item {
         } else {
             quote!(super.$property_toks)
         };
-        ItemTokens::As3(quote!($head))
+        ItemTokens::As3(head)
     }
 
     fn has_return_value(&self) -> bool {

@@ -25,7 +25,6 @@
 //!   string first, as Java's conversion of the pooled
 //!   string would. Register values convert to 0.
 
-use genco::quote;
 use std::any::Any;
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
@@ -269,14 +268,14 @@ impl GraphTargetItem for DirectValueActionItem {
         let body: genco_lang_as2::Tokens = match &self.value {
             PushValue::Str(text) => {
                 let text = format!("\"{}\"", escape_action_script_string(text));
-                quote!($text)
+                ItemTokens::literal_as2(&text).into_as2()
             }
             PushValue::Constant(index) => {
                 let text = format!(
                     "\"{}\"",
                     escape_action_script_string(&self.resolve_constant(index.index))
                 );
-                quote!($text)
+                ItemTokens::literal_as2(&text).into_as2()
             }
             PushValue::Register(register) => {
                 // Java records src-data (localName/regIndex)
@@ -290,11 +289,11 @@ impl GraphTargetItem for DirectValueActionItem {
                     src_data.reg_index = register.number;
                 }
                 let text = printed_register(register, local_data);
-                quote!($text)
+                ItemTokens::literal_as2(&text).into_as2()
             }
             other => {
                 let text = push_value_to_ecma(other).to_string_value();
-                quote!($text)
+                ItemTokens::literal_as2(&text).into_as2()
             }
         };
         ItemTokens::As2(body)

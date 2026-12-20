@@ -6,7 +6,6 @@
 //! `toSource` via `AssignableAVM2Item` deferred with
 //! the parser/script slice.
 
-use genco::quote;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -107,7 +106,7 @@ impl GraphTargetItem for PreDecrementAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::As3(quote!($(self.unary.tokens_unary(local_data).into_as3())))
+        self.unary.tokens_unary(local_data)
     }
 
     fn has_side_effect(&self) -> bool {

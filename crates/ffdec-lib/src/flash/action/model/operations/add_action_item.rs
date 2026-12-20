@@ -137,6 +137,8 @@ impl GraphTargetItem for AddActionItem {
             let operator = &self.bin.operator;
             quote!($left_toks $operator ($right_toks))
         } else {
+            // into_as2 extracts the dialect tokens: the body
+            // is assembled as dialect Tokens in this branch.
             self.bin.tokens_binary(local_data).into_as2()
         };
         ItemTokens::As2(body)

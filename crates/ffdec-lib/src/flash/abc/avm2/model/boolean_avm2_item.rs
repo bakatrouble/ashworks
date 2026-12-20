@@ -3,7 +3,6 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.BooleanAVM2Item`
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
-use genco::quote;
 use std::any::Any;
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
@@ -69,7 +68,7 @@ impl GraphTargetItem for BooleanAvm2Item {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        ItemTokens::As3(quote!($(if self.value { true } else { false })))
+        ItemTokens::literal_as3(if self.value { "true" } else { "false" })
     }
 
     fn is_compile_time(&self) -> bool {

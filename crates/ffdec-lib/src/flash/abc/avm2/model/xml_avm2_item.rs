@@ -146,7 +146,7 @@ impl GraphTargetItem for XmlAvm2Item {
             // (parser slice pending) and falls back to
             // `new XML("...")` when invalid; the port
             // takes the valid path.
-            return ItemTokens::As3(quote!($handled));
+            return ItemTokens::literal_as3(&handled);
         }
         let mut parts_toks: Vec<genco_lang_as3::Tokens> = Vec::new();
         for index in 0..self.parts.len() {
@@ -172,7 +172,7 @@ impl GraphTargetItem for XmlAvm2Item {
                     text.remove(0);
                 }
                 let handled = handle_single_xml(&text, &mut in_attribute, &mut in_opening_tag);
-                parts_toks.push(quote!($handled));
+                parts_toks.push(ItemTokens::literal_as3(&handled).into_as3());
             } else if part
                 .as_any()
                 .downcast_ref::<EscapeXElemAvm2Item>()

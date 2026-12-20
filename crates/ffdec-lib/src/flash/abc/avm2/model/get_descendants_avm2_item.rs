@@ -137,7 +137,10 @@ impl GraphTargetItem for GetDescendantsAvm2Item {
             };
         let suffix: Option<genco_lang_as3::Tokens> = match &self.multiname {
             Some(multiname) => Some(multiname.tokens(local_data).into_as3()),
-            None => self.name_str.as_ref().map(|name_str| quote!($name_str)),
+            None => self
+                .name_str
+                .as_ref()
+                .map(|name_str| ItemTokens::literal_as3(name_str).into_as3()),
         };
         ItemTokens::As3(quote!($object_toks..$suffix))
     }

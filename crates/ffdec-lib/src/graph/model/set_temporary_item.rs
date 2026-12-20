@@ -103,6 +103,8 @@ impl SetTemporaryItem {
             }
         }
         let suffix_toks: Option<genco::Tokens<L>> = if SHOW_SUFFIX {
+            // Single interpolation is the StaticLiteral ->
+            // Tokens<L> conversion (no generic literal ctor).
             Some(quote!($(self.suffix())))
         } else {
             None

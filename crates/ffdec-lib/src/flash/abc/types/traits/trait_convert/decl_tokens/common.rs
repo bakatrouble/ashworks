@@ -2,6 +2,7 @@
 //! Shared declaration-token helpers (metadata, modifiers,
 //! assigned values, new-function expressions).
 
+use crate::graph::item_tokens::ItemTokens;
 use std::rc::Rc;
 
 use ash_abc_core::structured::{Abc, Trait};
@@ -43,13 +44,13 @@ pub fn wrap_metadata(abc: &Abc, pool: &Avm2ConstantPool, trait_: &Trait, decl: T
                 // then `="escaped"`.
                 let escaped = escape_action_script_string(value);
                 if key.is_empty() {
-                    quote!($(format!("\"{escaped}\"")))
+                    ItemTokens::literal_as3(&format!("\"{escaped}\"")).into_as3()
                 } else {
                     let printed_key =
                         crate::flash::identifiers_deobfuscation::print::print_identifier_detached(
                             true, key,
                         );
-                    quote!($(format!("{printed_key}=\"{escaped}\"")))
+                    ItemTokens::literal_as3(&format!("{printed_key}=\"{escaped}\"")).into_as3()
                 }
             })
             .collect();
@@ -359,7 +360,9 @@ pub fn new_function_tokens(
         FunctionItem::new("", &item.function_name, &[], return_type.as_deref(), &body);
     function.parameters = parameters;
     function.kind = FunctionKind::Function;
-    quote!($function)
+    let mut result = Tokens::new();
+    result.append(function);
+    result
 }
 
 /// Value-kind literal token text (Java `valueKindAsString`).

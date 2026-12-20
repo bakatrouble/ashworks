@@ -129,7 +129,7 @@ impl GraphTargetItem for GetMemberActionItem {
             local_data,
         ) {
             let name_toks = strip_quotes_tokens(self.member_name.as_ref(), local_data).into_as2();
-            return ItemTokens::As2(quote!($name_toks));
+            return ItemTokens::As2(name_toks);
         }
         let object_toks = self.object.tokens(local_data).into_as2();
         let direct = self

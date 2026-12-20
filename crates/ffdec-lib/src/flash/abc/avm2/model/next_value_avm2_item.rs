@@ -109,7 +109,7 @@ impl GraphTargetItem for NextValueAvm2Item {
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         if let Some(local_reg) = &self.local_reg {
             let local_reg_toks = local_reg.tokens(local_data).into_as3();
-            return ItemTokens::As3(quote!($local_reg_toks));
+            return ItemTokens::As3(local_reg_toks);
         }
         let index_toks = self.index.tokens(local_data).into_as3();
         let obj_toks = self.obj.tokens(local_data).into_as3();

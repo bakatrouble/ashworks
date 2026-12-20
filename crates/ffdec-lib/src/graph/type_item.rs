@@ -184,6 +184,8 @@ impl TypeItem {
                 &[],
             )
         };
+        // Single interpolation is the StaticLiteral ->
+        // Tokens<L> conversion (no generic literal ctor).
         quote!($(text))
     }
 }

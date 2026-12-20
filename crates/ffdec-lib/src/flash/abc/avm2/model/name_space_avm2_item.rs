@@ -89,7 +89,7 @@ impl GraphTargetItem for NameSpaceAvm2Item {
             // Java dereferences the pool unconditionally
             // (NPE); the port renders an empty namespace.
             let text = "new Namespace(\"\")";
-            return ItemTokens::As3(quote!($text));
+            return ItemTokens::literal_as3(text);
         };
         let raw_name = constants.namespace_raw_name(self.namespace_index);
         let mut chain =
@@ -116,7 +116,7 @@ impl GraphTargetItem for NameSpaceAvm2Item {
                     &[],
                 );
                 if !identifier.is_empty() {
-                    return ItemTokens::As3(quote!($identifier));
+                    return ItemTokens::literal_as3(&identifier);
                 }
             }
         }
