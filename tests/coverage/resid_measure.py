@@ -3,7 +3,7 @@
 Stages each case in tests/coverage/cases/resid/, runs the reference Java
 compc/mxmlc or a javac probe under the JaCoCo agent, merges the case execs
 with the reachability baseline exec, and reports class-level and source-file
-line deltas for the residual files named in docs/workflow/resid-coverage.md.
+line deltas for the residual files.
 Optionally records a Rust port view purely as an observed port gap -- nothing
 in the Rust tree is read or changed.
 

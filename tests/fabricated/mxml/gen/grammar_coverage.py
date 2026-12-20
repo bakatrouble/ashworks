@@ -2,7 +2,7 @@
 # /// script
 # requires-python = ">=3.11"
 # ///
-"""JaCoCo delta for the Grammar.jj error-parity cases (FLEX-30).
+"""JaCoCo delta for the Grammar.jj error-parity cases.
 
 Methodology mirrors `tests/coverage/measure.sh` (blessed corpus staging)
 and `tests/fabricated/mxml/gen/greedy.py` (per-case agent runs + XML

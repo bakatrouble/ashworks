@@ -47,7 +47,7 @@ while [ $# -gt 0 ]; do
 done
 
 export FLEX_HOME="${FLEX_HOME:-"$HOME/Applications/apache-flex-sdk-4.16.1-bin"}"
-# Warm cross-process SWC catalog cache (FLEX-314): one fresh cache dir
+# Warm cross-process SWC catalog cache: one fresh cache dir
 # per run, shared by every case subprocess through env inheritance
 # (children inherit the harness env; the compiler keys entries by SWC
 # content hash). A caller-set FLEX_CATALOG_CACHE_DIR wins; the disk

@@ -3,7 +3,7 @@
 
 Reads the full per-class CSV (jacococli report --csv) and the XML report
 (--xml, for per-method line counters), rolls classes up into the in-scope
-package groups used by docs/workflow/coverage-baseline.md, and writes:
+package groups used for the coverage baseline, and writes:
 
 - baseline.csv: one row per package group plus TOTAL (small, checked in).
 - tables printed on stdout as Markdown: per-package table, top 40

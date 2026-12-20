@@ -4,7 +4,7 @@ Stages each case in tests/coverage/cases/synth3/, runs the reference
 tool under the JaCoCo agent, optionally runs the Rust port CLI with
 identical arguments (mxmlc/compc cases only, in a fresh port workdir),
 merges the case execs with the cumulative baseline exec (synth1-final +
-synth2-run6 merged, see docs/workflow/synth3-coverage.md), and reports
+synth2-run6 merged), and reports
 the JaCoCo class/file delta plus the toolkit reachable-line delta.
 
 Tools: javac-probe (compile helper with `javac --release 8`, run its

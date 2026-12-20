@@ -35,8 +35,7 @@ plus the AS3 samples, using the JaCoCo agent and CLI.
 - `coverage_toolkit.py` + `toolkit/` — reachability-guided coverage
   toolkit: shared keep/reject runner, branch/cost-ranked gap reports,
   deterministic mutations, bytecode trigger inventories, pairwise option
-  matrices, and closure refresh with evidenced exclusions. See
-  `docs/workflow/coverage-toolkit.md`.
+  matrices, and closure refresh with evidenced exclusions.
 
 ## Usage
 
@@ -77,5 +76,5 @@ Env overrides: `FLEX_HOME`, `FLEX_SDK_SRC`, `FLEX_SAMPLES_DIR`,
    (`<out>/html`, stays in scratch, never in the repo).
 5. Rolls up to `tests/coverage/baseline.csv` and prints its path.
 
-Full results and interpretation live in
-`docs/workflow/coverage-baseline.md`.
+Full results and interpretation are summarized in the tables
+this tool prints.

@@ -18,7 +18,7 @@
 #   Mirrors: golden_harness::corpus_stage (Rust live-reference runs),
 #   tests/collect_blessed.sh, tests/coverage/measure.sh.
 # Consumed by tests/golden.rs (include_str!) and tests/collect_blessed.sh.
-# Tiers/kinds follow docs/workflow/inventory-corpus.md §8.
+# Tiers/kinds follow the corpus inventory.
 # kind: mxml | as | css | fxg | xml | ant-xml | mxml-config
 ant-test-app	0	mxml	modules/antTasks/tests/Test.mxml	
 ant-mxmlc-build	0	ant-xml	modules/antTasks/tests/mxmlc-build.xml	

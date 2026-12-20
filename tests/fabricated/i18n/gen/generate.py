@@ -77,7 +77,7 @@ def valid():
     # the link report stays identical whether or not the bundle's
     # ClassReference dep is harvested (a not-otherwise-linked class
     # such as mx.controls.Button exposed a port linker over-inclusion
-    # of skin/accessibility scripts; see docs/workflow/fabricated-i18n.md).
+    # of skin/accessibility scripts).
     add("classref", mxml('greeting=ClassReference("spark.components.Label")\n'
                          'nullref=ClassReference(null)\nplain=x\n'))
     add("classref2", mxml('greeting=ClassReference("spark.components.Application")\n'
