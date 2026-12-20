@@ -4,11 +4,11 @@
 
 use std::collections::HashSet;
 
-use asc_frontend::ast::{
+use asc_parser::ast::{
     ClassDef, InterfaceDef, InterfaceMember, PackageItem, Stmt, StmtKind, TypeRef, VarBinding,
     VarDef,
 };
-use asc_frontend::lexer::Span;
+use asc_parser::lexer::Span;
 
 use crate::documents::Document;
 
@@ -216,7 +216,7 @@ fn detail_text<'a>(cand: &TypeCand<'a>, cursor_doc: &Document, modified: &'a str
     }
 }
 
-fn has_attr(attrs: &asc_frontend::ast::Attrs, attr: &str) -> bool {
+fn has_attr(attrs: &asc_parser::ast::Attrs, attr: &str) -> bool {
     attrs.has_word(attr)
 }
 

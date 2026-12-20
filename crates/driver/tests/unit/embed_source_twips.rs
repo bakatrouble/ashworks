@@ -11,5 +11,5 @@ fn top_level_loader_keeps_twips_division_in_source() {
     assert!(code.contains("initialHeight=1500/20;"), "{code}");
     assert!(!code.contains("initialWidth=100;"), "{code}");
     assert!(!code.contains("initialHeight=75;"), "{code}");
-    assert!(asc_frontend::parser::parse(&code).is_ok(), "{code}");
+    assert!(asc_parser::parser::parse(&code).is_ok(), "{code}");
 }

@@ -13,7 +13,7 @@ path = "src/lib.rs"
 genco = { workspace = true }
 genco-lang-xml = { workspace = true }
 rayon = { workspace = true }
-ash-abc = { workspace = true }
+ash-abc-core = { workspace = true }
 swf = { workspace = true }
 quick-xml = { workspace = true }
 ash-swf = { workspace = true }
@@ -25,8 +25,9 @@ zip = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]
+ash-abc-emit = { workspace = true }
 golden-harness = { workspace = true }
-ash-asc-frontend = { workspace = true }
+ash-asc-parser = { workspace = true }
 
 [[test]]
 name = "unit"

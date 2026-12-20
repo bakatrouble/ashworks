@@ -15,10 +15,9 @@
 
 use std::path::{Path, PathBuf};
 
-use flex_driver::{
-    AscAdapter, CompileConfig, CssAdapter, Driver, LinkInput, MxmlAdapter, NoPreLink,
-    NullBenchmark, SubCompiler, SwcAdapter, SymbolTable,
-};
+use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use flex_driver::{Driver, LinkInput, NullBenchmark, SwcAdapter};
+use flex_resolve::{CompileConfig, NoPreLink, SubCompiler, SymbolTable};
 
 // Runtime lookup via the shared harness helpers: the
 // in-tree source checkout and blessed cases at any worktree depth.
@@ -58,11 +57,11 @@ fn ruffle_counts(bytes: &[u8]) -> (usize, usize, usize) {
 
 fn assert_real_abc(bytes: &[u8]) -> (usize, usize, usize) {
     assert_eq!(&bytes[..4], &[16, 0, 46, 0], "ABC header, not UTF-8 text");
-    abc::UnifiedAbc::round_trip(bytes).expect("UnifiedAbc must round-trip emitted ABC");
+    abc_core::UnifiedAbc::round_trip(bytes).expect("UnifiedAbc must round-trip emitted ABC");
     ruffle_counts(bytes)
 }
 
-fn compile_source(source: flex_driver::Source) -> LinkInput {
+fn compile_source(source: flex_resolve::Source) -> LinkInput {
     let asc = AscAdapter::new();
     let mxml = MxmlAdapter::new();
     let css = CssAdapter::new();
@@ -81,7 +80,7 @@ fn compile_source(source: flex_driver::Source) -> LinkInput {
 }
 
 fn compile_one(target: &Path, mime: &str) -> LinkInput {
-    compile_source(flex_driver::Source::file(target, mime))
+    compile_source(flex_resolve::Source::file(target, mime))
 }
 
 fn stage_sdk_case(rel: &str) -> PathBuf {
@@ -155,33 +154,33 @@ fn samples_emit_ruffle_clean_abc_through_adapters() {
             .and_then(|name| name.to_str())
             .unwrap_or("sample.as");
         let is_mxml = path.extension().and_then(|ext| ext.to_str()) == Some("mxml");
-        let source = flex_driver::Source::inline(
+        let source = flex_resolve::Source::inline(
             name,
             if is_mxml {
-                flex_driver::mime::MXML
+                flex_resolve::mime::MXML
             } else {
-                flex_driver::mime::AS
+                flex_resolve::mime::AS
             },
             text.clone(),
         );
         let adapter: &dyn SubCompiler = if is_mxml { &mxml } else { &asc };
-        let mut unit = flex_driver::CompilationUnit {
+        let mut unit = flex_resolve::CompilationUnit {
             source_name: name.to_string(),
             unit_id: None,
-            resolve_state: flex_driver::UnitResolveState::default(),
-            workflow: flex_driver::Workflow::default(),
-            context: flex_driver::CompilerContext::default(),
+            resolve_state: flex_resolve::UnitResolveState::default(),
+            workflow: flex_resolve::Workflow::default(),
+            context: flex_resolve::CompilerContext::default(),
             class_census: Vec::new(),
             external_classes: std::sync::Arc::default(),
-            assets: flex_driver::Assets::default(),
-            defs: flex_driver::Defs::default(),
-            deps: flex_driver::Deps::default(),
-            diags: flex_driver::Diags::default(),
+            assets: flex_resolve::Assets::default(),
+            defs: flex_resolve::Defs::default(),
+            deps: flex_resolve::Deps::default(),
+            diags: flex_resolve::Diags::default(),
             mxml_components: Vec::new(),
             parse_probes: Vec::new(),
             file_private_rank: None,
             file_includes: Vec::new(),
-            generated: flex_driver::GeneratedArtifact::new(flex_driver::GeneratedKind::None),
+            generated: flex_resolve::GeneratedArtifact::new(flex_resolve::GeneratedKind::None),
         };
         // The 4 `.mxml` samples use custom component tags (`<UnitTester>`)
         // that `flex-mxml` codegen cannot resolve yet (sibling gap: no
@@ -193,7 +192,7 @@ fn samples_emit_ruffle_clean_abc_through_adapters() {
             let script = extract_mxml_script(&text).unwrap_or_else(|| {
                 panic!("{} has no Script block to fall back to", path.display())
             });
-            let script_source = flex_driver::Source::inline(name, flex_driver::mime::AS, script);
+            let script_source = flex_resolve::Source::inline(name, flex_resolve::mime::AS, script);
             asc.generate(&script_source, &mut unit, &mut symbols)
                 .unwrap_or_else(|err| panic!("script fallback {}: {err}", path.display()));
             script_fallbacks.push(name.to_string());
@@ -220,32 +219,32 @@ fn blessed_cases_emit_ruffle_clean_abc_with_diff_report() {
         (
             "basic-loader",
             "frameworks/tests/basicTests/basicLoader.as",
-            flex_driver::mime::AS,
+            flex_resolve::mime::AS,
         ),
         (
             "basictests-preloader",
             "frameworks/tests/basicTests/BasicTestsPreloader.as",
-            flex_driver::mime::AS,
+            flex_resolve::mime::AS,
         ),
         (
             "basictests-css",
             "frameworks/tests/basicTests/BasicTests.css",
-            flex_driver::mime::CSS,
+            flex_resolve::mime::CSS,
         ),
         (
             "spark-hello-world",
             "frameworks/tests/basicTests/spark/views/HelloWorld.mxml",
-            flex_driver::mime::MXML,
+            flex_resolve::mime::MXML,
         ),
         (
             "halo-button",
             "frameworks/tests/basicTests/halo/views/ButtonTests.mxml",
-            flex_driver::mime::MXML,
+            flex_resolve::mime::MXML,
         ),
         (
             "gfx-rect-basic3",
             "frameworks/tests/basicTests/graphics/views/comps/RectBasic3.mxml",
-            flex_driver::mime::MXML,
+            flex_resolve::mime::MXML,
         ),
     ];
     let mut rows = vec!["case\tours_methods\tours_classes\tours_traits\tblessed_doabc\tblessed_methods\tblessed_classes\tblessed_traits".to_string()];
@@ -274,9 +273,9 @@ fn blessed_cases_emit_ruffle_clean_abc_with_diff_report() {
 #[test]
 fn basic_loader_pool_strings_subset_of_blessed() {
     let staged = stage_sdk_case("frameworks/tests/basicTests/basicLoader.as");
-    let input = compile_one(&staged, flex_driver::mime::AS);
+    let input = compile_one(&staged, flex_resolve::mime::AS);
     let ours = input.units[0].generated.bytes().expect("ABC bytes");
-    let our_file = abc::UnifiedAbc::decode(ours).expect("decode ours");
+    let our_file = abc_core::UnifiedAbc::decode(ours).expect("decode ours");
     let mut our_strings: Vec<String> = our_file
         .pool
         .strings
@@ -292,7 +291,7 @@ fn basic_loader_pool_strings_subset_of_blessed() {
     let mut blessed_strings = Vec::new();
     for tag in &parsed.tags {
         if let swf::Tag::DoAbc2(payload) = tag {
-            let blessed = abc::UnifiedAbc::decode(payload.data).expect("decode blessed");
+            let blessed = abc_core::UnifiedAbc::decode(payload.data).expect("decode blessed");
             for bytes in blessed.pool.strings.iter().skip(1) {
                 blessed_strings.push(String::from_utf8_lossy(bytes).into_owned());
             }
@@ -304,7 +303,7 @@ fn basic_loader_pool_strings_subset_of_blessed() {
     // (anything outside the `DefaultAS3Metadata` keep set, e.g.
     // `[SWF(...)]`) legitimately appear in our unit but not in the
     // blessed final SWF — the reference unit carries them too.
-    let structured = abc::structured::decode_abc(ours).expect("structured decode");
+    let structured = abc_core::structured::decode_abc(ours).expect("structured decode");
     let pool_text = |idx: u32| -> String {
         structured
             .pool
@@ -314,7 +313,7 @@ fn basic_loader_pool_strings_subset_of_blessed() {
     };
     let mut stripped_meta_strings: Vec<String> = Vec::new();
     for entry in &structured.metadata {
-        if !abc::DEFAULT_KEEP_METADATA.contains(&pool_text(entry.name).as_str()) {
+        if !abc_core::DEFAULT_KEEP_METADATA.contains(&pool_text(entry.name).as_str()) {
             stripped_meta_strings.push(pool_text(entry.name));
             stripped_meta_strings.extend(entry.keys.iter().map(|&k| pool_text(k)));
             stripped_meta_strings.extend(entry.values.iter().map(|&v| pool_text(v)));

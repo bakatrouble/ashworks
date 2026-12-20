@@ -18,7 +18,7 @@
 //! their original nodes byte-for-byte, so classes no pass fires on
 //! emit exactly what the parser saw.
 
-use asc_frontend::ast as A;
+use asc_parser::ast as A;
 
 use crate::ast::{Member, Program};
 
@@ -354,7 +354,7 @@ fn parse_member_decls(decls: &[String]) -> Result<Vec<A::Stmt>, RewriteError> {
     let body = decls.join("\n");
     let src = format!("package __Rewrite {{ class __C {{ {body} }} }}");
     let parsed =
-        asc_frontend::parser::parse(&src).map_err(|e| RewriteError(format!("bad decls: {e}")))?;
+        asc_parser::parser::parse(&src).map_err(|e| RewriteError(format!("bad decls: {e}")))?;
     let Some(pkg) = parsed.packages.into_iter().next() else {
         return Err(RewriteError("empty decls".into()));
     };
@@ -381,7 +381,7 @@ fn parse_member_decls(decls: &[String]) -> Result<Vec<A::Stmt>, RewriteError> {
 /// Merge a full class source (asset / watcher-setup-util) into the
 /// program: same-named packages extend, others append.
 fn merge_program(program: &mut A::Program, source: &str) -> Result<(), RewriteError> {
-    let parsed = asc_frontend::parser::parse(source)
+    let parsed = asc_parser::parser::parse(source)
         .map_err(|e| RewriteError(format!("bad class source: {e}")))?;
     for pkg in parsed.packages {
         match program.packages.iter_mut().find(|p| p.name == pkg.name) {

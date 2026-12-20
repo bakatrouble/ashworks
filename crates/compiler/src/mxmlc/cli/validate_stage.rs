@@ -6,9 +6,9 @@
 //! after the config commit, so failures print bare `Error:` lines with
 //! exit 1.
 
-use asc_frontend::semantics::validate::{CheckDiagnostic, DiagKind};
+use asc_semantics::semantics::validate::{CheckDiagnostic, DiagKind};
 use flex_config::FlexConfig;
-use flex_driver::codegen::DEFAULT_COMPATIBILITY_VERSION;
+use flex_prelink::codegen::DEFAULT_COMPATIBILITY_VERSION;
 
 use super::all_warnings::sibling_sources;
 
@@ -28,7 +28,7 @@ use super::all_warnings::sibling_sources;
 pub(crate) fn missing_base_class_diagnostic(
     target: &str,
     text: &str,
-    symbols: &flex_driver::SymbolTable,
+    symbols: &flex_resolve::SymbolTable,
 ) -> Option<String> {
     if symbols.lookup_str("Object").is_some() {
         return None;
@@ -49,9 +49,9 @@ pub(crate) fn missing_base_class_diagnostic(
 pub(crate) fn as3_semantic_probe(target: &str, text: &str, strict: bool) -> Vec<String> {
     let refs = sibling_sources(target, text);
     let refs: Vec<(&str, &str)> = refs.iter().map(|(p, t)| (p.as_str(), t.as_str())).collect();
-    asc_frontend::semantics::validate::check_sources(&refs, strict)
+    asc_semantics::semantics::validate::check_sources(&refs, strict)
         .iter()
-        .map(asc_frontend::semantics::validate::CheckDiagnostic::to_reference_line)
+        .map(asc_semantics::semantics::validate::CheckDiagnostic::to_reference_line)
         .collect()
 }
 
@@ -237,7 +237,7 @@ pub(crate) fn benchmark_finish_stage(
 pub(crate) fn managed_definition_errors(
     target: &str,
     text: &str,
-    symbols: &flex_driver::SymbolTable,
+    symbols: &flex_resolve::SymbolTable,
 ) -> Option<(String, u8)> {
     if !text.contains("[Managed]") && !text.contains("[Managed(") {
         return None;
@@ -259,7 +259,7 @@ pub(crate) fn managed_definition_errors(
     let mut blocks = Vec::new();
     for _ in 0..2 {
         for name in &missing {
-            blocks.push(flex_driver::adapters::report::asc_block(
+            blocks.push(flex_prelink::report::asc_block(
                 &path,
                 1,
                 1,
@@ -269,7 +269,7 @@ pub(crate) fn managed_definition_errors(
         }
     }
     let count = u8::try_from(blocks.len()).unwrap_or(u8::MAX);
-    Some((flex_driver::adapters::report::join_blocks(&blocks), count))
+    Some((flex_prelink::report::join_blocks(&blocks), count))
 }
 
 /// SWCs whose catalog `minimumSupportedVersion` exceeds the
@@ -277,7 +277,7 @@ pub(crate) fn managed_definition_errors(
 /// SWC locations paired with that minimum.
 #[must_use]
 pub(crate) fn swc_version_check(
-    symbols: &flex_driver::SymbolTable,
+    symbols: &flex_resolve::SymbolTable,
     args: &super::config_args::mxmlc_args::MxmlcArgs,
 ) -> (String, Vec<(String, String)>) {
     let compat = args
@@ -289,7 +289,7 @@ pub(crate) fn swc_version_check(
 }
 
 fn swc_version_offenders(
-    symbols: &flex_driver::SymbolTable,
+    symbols: &flex_resolve::SymbolTable,
     compat: &str,
 ) -> Vec<(String, String)> {
     let mut locations: Vec<&flex_ids::Symbol> = symbols

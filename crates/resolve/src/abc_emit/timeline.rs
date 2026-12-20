@@ -11,11 +11,11 @@
 //! flex-media's Lowerer is a separate slice (the writer API lands
 //! there); nothing here depends on the sprite conversion path.
 
-use asc_frontend::ast as A;
-use asc_frontend::lexer::Span;
+use asc_parser::ast as A;
+use asc_parser::lexer::Span;
 
 use super::EmitOptions;
-use asc_frontend::ast::StmtKind;
+use asc_parser::ast::StmtKind;
 
 /// Per-frame statement bodies (imports/function declarations removed).
 pub(super) type FrameBodies = Vec<(u32, Vec<A::Stmt>)>;
@@ -114,7 +114,7 @@ fn collect_functions_and_bodies(
 }
 
 pub(super) fn parse_frame(frame: &FrameScript<'_>) -> Result<A::Program, String> {
-    asc_frontend::parser::parse(frame.source)
+    asc_parser::parser::parse(frame.source)
         .map_err(|err| format!("frame {} script parse failed: {err}", frame.frame_index + 1))
 }
 
@@ -155,10 +155,10 @@ fn build_program(
     );
     for (index, body) in frame_bodies {
         members.push(A::Stmt::new(StmtKind::Function(A::FunctionDef {
-            id: asc_frontend::ast::UNNUMBERED_NODE,
+            id: asc_parser::ast::UNNUMBERED_NODE,
             attrs: A::Attrs::default(),
             metadata: Vec::new(),
-            name: Some(asc_frontend::Symbol::intern(&format!("frame{}", index + 1))),
+            name: Some(asc_parser::Symbol::intern(&format!("frame{}", index + 1))),
             name_span: None,
             sig: A::FunctionSig {
                 params: Vec::new(),
@@ -173,10 +173,10 @@ fn build_program(
         })));
     }
     let class = A::ClassDef {
-        id: asc_frontend::ast::UNNUMBERED_NODE,
+        id: asc_parser::ast::UNNUMBERED_NODE,
         attrs: A::Attrs::from_strs(&["public"]),
         metadata: Vec::new(),
-        name: asc_frontend::Symbol::intern(class_name),
+        name: asc_parser::Symbol::intern(class_name),
         name_span: None,
         base: Some(A::TypeRef::simple("flash.display.MovieClip", span)),
         interfaces: Vec::new(),
@@ -216,14 +216,14 @@ pub(super) fn constructor(
         for (index, _) in frame_bodies {
             args.push(A::Expr::new(A::ExprKind::Number(index.to_string()), span));
             args.push(A::Expr::new(
-                A::ExprKind::Ident(asc_frontend::Symbol::intern(&format!("frame{}", index + 1))),
+                A::ExprKind::Ident(asc_parser::Symbol::intern(&format!("frame{}", index + 1))),
                 span,
             ));
         }
         Some(vec![A::Stmt::new(A::StmtKind::Expr(A::Expr::new(
             A::ExprKind::Call {
                 callee: Box::new(A::Expr::new(
-                    A::ExprKind::Ident(asc_frontend::Symbol::intern("addFrameScript")),
+                    A::ExprKind::Ident(asc_parser::Symbol::intern("addFrameScript")),
                     span,
                 )),
                 args,
@@ -232,10 +232,10 @@ pub(super) fn constructor(
         )))])
     };
     A::FunctionDef {
-        id: asc_frontend::ast::UNNUMBERED_NODE,
+        id: asc_parser::ast::UNNUMBERED_NODE,
         attrs: A::Attrs::from_strs(&["public"]),
         metadata: Vec::new(),
-        name: Some(asc_frontend::Symbol::intern(class_name)),
+        name: Some(asc_parser::Symbol::intern(class_name)),
         name_span: None,
         sig: A::FunctionSig {
             params: Vec::new(),

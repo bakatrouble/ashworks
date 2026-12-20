@@ -12,9 +12,7 @@
 use std::collections::BTreeMap;
 
 use genco::quote;
-use genco_as3::helpers::{
-    ArrayItem, FunctionItem, IfItem, NewItem, ObjectItem, ReturnItem, VariableItem,
-};
+use genco_as3::{ArrayItem, FunctionItem, IfItem, NewItem, ObjectItem, ReturnItem, VariableItem};
 
 use super::super::genco_render::{Tokens, blank_line, braced, quoted, raw, seq};
 use super::LoaderData;

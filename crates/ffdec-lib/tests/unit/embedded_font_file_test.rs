@@ -6,8 +6,8 @@
 
 use std::rc::Rc;
 
-use abc::constant_pool::{ConstantPool, Multiname};
-use abc::structured::{Abc, Class, Instance, Method, MethodBody};
+use abc_core::constant_pool::{ConstantPool, Multiname};
+use abc_core::structured::{Abc, Class, Instance, Method, MethodBody};
 
 use ffdec_lib::flash::abc::types::traits::trait_convert::{ScriptPack, embed_lines_by_class};
 use ffdec_lib::flash::exporters::font_exporter::{FontTagRef, font_export_file_name};
@@ -229,7 +229,7 @@ fn font_abc() -> Abc {
 
 #[test]
 fn embedded_font_export_and_embed_line_agree() {
-    let abc_bytes = abc::structured::encode_abc(&font_abc()).unwrap();
+    let abc_bytes = abc_core::structured::encode_abc(&font_abc()).unwrap();
     let swf = swf_with_tags(&[
         file_attributes_as3(),
         symbol_class_tag(&[(7, "pack.Ft")]),

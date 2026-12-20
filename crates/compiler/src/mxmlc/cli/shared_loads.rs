@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use flex_driver::{NamespaceManifests, SwcLibpath, SymbolTable};
+use flex_resolve::{NamespaceManifests, SwcLibpath, SymbolTable};
 
 use super::framework::FrameworkInputs;
 use crate::mxmlc::staging::ExtraConfig;

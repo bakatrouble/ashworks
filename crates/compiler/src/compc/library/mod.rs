@@ -226,7 +226,7 @@ fn build_inner(
         .flat_map(|unit| unit.font_faces.iter().cloned())
         .collect();
     let root_text = root_source(&root_class, &font_faces);
-    let root_program = asc_frontend::parser::parse(&root_text)
+    let root_program = asc_parser::parser::parse(&root_text)
         .map_err(|e| format!("generated root class parse: {e}"))?;
     // The root checksum varies per case: `root_text` embeds
     // `root_class`, which is derived from the compiled unit

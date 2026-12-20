@@ -83,10 +83,10 @@ fn not_item_boolean_elision_and_filter_coerce() {
     use ffdec_lib::graph::model::not_item::NotItem;
 
     let mut local_data = LocalData::new();
-    local_data.abc = Some(Rc::new(abc::structured::Abc {
+    local_data.abc = Some(Rc::new(abc_core::structured::Abc {
         minor: 16,
         major: 46,
-        pool: abc::constant_pool::ConstantPool {
+        pool: abc_core::constant_pool::ConstantPool {
             ints: vec![0],
             uints: vec![0],
             doubles: vec![0],

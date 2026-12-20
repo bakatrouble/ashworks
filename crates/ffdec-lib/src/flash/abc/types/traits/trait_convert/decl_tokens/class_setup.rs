@@ -6,7 +6,7 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use abc::structured::Abc;
+use abc_core::structured::Abc;
 
 use crate::flash::abc::avm2::avm2_constant_pool::{Avm2ConstantPool, namespace_kind_to_prefix};
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
@@ -21,10 +21,10 @@ use crate::ir::{As3MethodBody, As3MethodKind, Stmt};
 use super::common::{adjusted_fqn, as3_params, owned_parameters};
 
 type InitializerCaches = (
-    Option<Rc<abc::structured::MethodBody>>,
+    Option<Rc<abc_core::structured::MethodBody>>,
     Option<CachedMethodRef>,
     bool,
-    Option<Rc<abc::structured::MethodBody>>,
+    Option<Rc<abc_core::structured::MethodBody>>,
     Option<CachedMethodRef>,
 );
 
@@ -37,8 +37,8 @@ type InitializerCaches = (
 pub(super) fn cached_initializers(
     abc: &Rc<Abc>,
     abc_index: &AbcIndexing,
-    class: &abc::structured::Class,
-    instance: &abc::structured::Instance,
+    class: &abc_core::structured::Class,
+    instance: &abc_core::structured::Instance,
     is_interface: bool,
     script_index: i32,
     class_index: i32,
@@ -149,7 +149,7 @@ pub(super) fn cached_initializers(
 /// As3MethodBody from a cached initializer conversion.
 pub(super) fn initializer_body(
     abc: &Rc<Abc>,
-    body_rc: &Rc<abc::structured::MethodBody>,
+    body_rc: &Rc<abc_core::structured::MethodBody>,
     cached: &CachedMethodRef,
     fully_qualified_names: &[DottedChain],
 ) -> As3MethodBody {
@@ -176,8 +176,8 @@ pub(super) fn initializer_body(
 pub(super) fn constructor_stmt(
     abc: &Rc<Abc>,
     pool: &Avm2ConstantPool,
-    instance: &abc::structured::Instance,
-    iinit: Option<&Rc<abc::structured::MethodBody>>,
+    instance: &abc_core::structured::Instance,
+    iinit: Option<&Rc<abc_core::structured::MethodBody>>,
     cached: Option<&CachedMethodRef>,
     fully_qualified_names: &[DottedChain],
 ) -> Stmt {
@@ -221,7 +221,7 @@ pub(super) fn constructor_stmt(
 pub(super) fn ignored_instance_variable_names(
     convert_data: &ConvertData,
     pool: &Avm2ConstantPool,
-    traits: &[abc::structured::Trait],
+    traits: &[abc_core::structured::Trait],
 ) -> Vec<String> {
     use crate::flash::abc::types::convert_data::TraitKey;
     let mut names: Vec<String> = Vec::new();
@@ -256,7 +256,7 @@ pub(super) fn ignored_instance_variable_names(
 /// extends, interfaces) resolved from the instance.
 pub(super) fn class_header_parts(
     pool: &Avm2ConstantPool,
-    instance: &abc::structured::Instance,
+    instance: &abc_core::structured::Instance,
     is_interface: bool,
     fully_qualified_names: &[DottedChain],
 ) -> (String, String, Option<String>, Vec<String>) {

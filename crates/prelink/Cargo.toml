@@ -10,7 +10,7 @@ name = "flex_prelink"
 path = "src/lib.rs"
 
 [dependencies]
-ash-asc-frontend = { workspace = true }
+ash-asc-parser = { workspace = true }
 ash-css = { workspace = true }
 ash-ids = { workspace = true }
 ash-media = { workspace = true }

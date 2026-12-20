@@ -13,10 +13,11 @@
 //! host with the host-typed `outerDocument` var, so both the inline
 //! class and its host document class publish through slot `0`.
 
-use flex_driver::{
-    AscAdapter, CompileConfig, CssAdapter, DependencyPreLink, Driver, LinkInput, MxmlAdapter,
-    NullBenchmark, PreLinkConfig, Source, SourcePath, SubCompiler, SwcAdapter, SymbolTable, mime,
-};
+use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use flex_driver::{Driver, LinkInput, NullBenchmark, SwcAdapter};
+use flex_prelink::codegen::PreLinkConfig;
+use flex_prelink::prelink::DependencyPreLink;
+use flex_resolve::{CompileConfig, Source, SourcePath, SubCompiler, SymbolTable, mime};
 
 fn scratch_dir(name: &str) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!("flex_core_{}_{}", std::process::id(), name));
@@ -109,11 +110,11 @@ fn compile_main_keep(
 
 /// Namespace kinds of every QName multiname named `mx_internal` in `bytes`.
 fn mx_internal_ns_kinds(bytes: &[u8]) -> Vec<u8> {
-    let abc = abc::structured::decode_abc(bytes).expect("decode ABC");
+    let abc = abc_core::structured::decode_abc(bytes).expect("decode ABC");
     let pool = &abc.pool;
     let mut kinds = Vec::new();
     for mn in &pool.multinames {
-        let abc::constant_pool::Multiname::QName { ns, name } = mn else {
+        let abc_core::constant_pool::Multiname::QName { ns, name } = mn else {
             continue;
         };
         let name = pool
@@ -133,7 +134,7 @@ fn mx_internal_ns_kinds(bytes: &[u8]) -> Vec<u8> {
 
 /// Script-trait slot id of the class trait naming `class_name` in `bytes`.
 fn script_class_slot(bytes: &[u8], class_name: &str) -> u32 {
-    let abc = abc::structured::decode_abc(bytes).expect("decode ABC");
+    let abc = abc_core::structured::decode_abc(bytes).expect("decode ABC");
     let pool = &abc.pool;
     let name_of = |idx: u32| {
         pool.strings
@@ -145,7 +146,7 @@ fn script_class_slot(bytes: &[u8], class_name: &str) -> u32 {
             if tr.kind & 0x0f != 4 {
                 continue;
             }
-            let abc::constant_pool::Multiname::QName { name, .. } = pool
+            let abc_core::constant_pool::Multiname::QName { name, .. } = pool
                 .multinames
                 .get(tr.name as usize)
                 .expect("trait multiname")
@@ -179,11 +180,11 @@ fn named_renderer_unit_uses_mxml_document_ns_kind() {
     );
     let kinds = mx_internal_ns_kinds(rend.generated.bytes().expect("Rend ABC"));
     assert!(
-        kinds.contains(&abc::constant_pool::C_NAMESPACE),
+        kinds.contains(&abc_core::constant_pool::C_NAMESPACE),
         "mx_internal loads must use the Namespace kind, got ns kinds {kinds:?}"
     );
     assert!(
-        !kinds.contains(&abc::constant_pool::C_PACKAGE_NS),
+        !kinds.contains(&abc_core::constant_pool::C_PACKAGE_NS),
         "no Package-kind mx_internal load may remain, got {kinds:?}"
     );
 }
@@ -329,11 +330,11 @@ fn keep_generated_document_uses_package_ns_kind() {
         .expect("Main unit");
     let kinds = mx_internal_ns_kinds(main.generated.bytes().expect("Main ABC"));
     assert!(
-        kinds.contains(&abc::constant_pool::C_PACKAGE_NS),
+        kinds.contains(&abc_core::constant_pool::C_PACKAGE_NS),
         "kept-generated document must use the Package kind, got {kinds:?}"
     );
     assert!(
-        !kinds.contains(&abc::constant_pool::C_NAMESPACE),
+        !kinds.contains(&abc_core::constant_pool::C_NAMESPACE),
         "no Namespace-kind mx_internal load may remain, got {kinds:?}"
     );
     let rend = link
@@ -343,11 +344,11 @@ fn keep_generated_document_uses_package_ns_kind() {
         .expect("synthetic Rend unit");
     let kinds = mx_internal_ns_kinds(rend.generated.bytes().expect("Rend ABC"));
     assert!(
-        kinds.contains(&abc::constant_pool::C_PACKAGE_NS),
+        kinds.contains(&abc_core::constant_pool::C_PACKAGE_NS),
         "kept-generated renderer must use the Package kind, got {kinds:?}"
     );
     assert!(
-        !kinds.contains(&abc::constant_pool::C_NAMESPACE),
+        !kinds.contains(&abc_core::constant_pool::C_NAMESPACE),
         "no Namespace-kind mx_internal load may remain, got {kinds:?}"
     );
 }

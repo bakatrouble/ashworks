@@ -7,8 +7,8 @@
 /// "trace")` selector — becomes an empty statement). Only statement
 /// position is rewritten; a `trace(...)` nested inside another expression
 /// keeps its call.
-pub(crate) fn strip_trace_statements(program: &mut asc_frontend::ast::Program) {
-    use asc_frontend::ast::{Expr, ExprKind, PackageItem, Stmt, StmtKind};
+pub(crate) fn strip_trace_statements(program: &mut asc_parser::ast::Program) {
+    use asc_parser::ast::{Expr, ExprKind, PackageItem, Stmt, StmtKind};
     fn is_bare_trace(expr: &Expr) -> bool {
         matches!(
             &expr.kind,

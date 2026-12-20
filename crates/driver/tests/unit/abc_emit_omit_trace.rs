@@ -3,19 +3,19 @@
 //! `debug` (`omitTrace = !debug && omitTraceStatements`,
 //! `SymbolTable.java:230`).
 
-use flex_driver::AscAdapter;
+use flex_as3::adapters::AscAdapter;
 
 use super::abc_emit_metadata::{compile_with_adapter, pool_strings};
 
 #[test]
 fn omit_trace_statements_gate_trace_emission() {
     let src = "package { public class C { public function C() { trace(\"zqxhello\"); } } }";
-    let program = asc_frontend::parser::parse(src).expect("fixture must parse");
+    let program = asc_parser::parser::parse(src).expect("fixture must parse");
     let emit = |debug: bool, omit_trace_statements: bool| {
-        let bytes = flex_driver::abc_emit::emit_program_abc_with_opts(
+        let bytes = flex_resolve::abc_emit::emit_program_abc_with_opts(
             &program,
             None,
-            &flex_driver::abc_emit::EmitOptions {
+            &flex_resolve::abc_emit::EmitOptions {
                 debug,
                 omit_trace_statements,
                 ..Default::default()

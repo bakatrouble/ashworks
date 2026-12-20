@@ -8,12 +8,13 @@
 
 use super::tokens::{Ctx, expecting_message, format_expected_found};
 use crate::diag::AscCode;
-use crate::lexer::{LitSpan, Symbol, Token, TokenKind};
+use crate::lexer::{LitSpan, Token, TokenKind};
 use crate::parser::ParseError;
 use chumsky::DefaultExpected;
 use chumsky::error::{Error, LabelError};
 use chumsky::prelude::SimpleSpan;
 use chumsky::util::{Maybe, MaybeRef};
+use flex_ids::Symbol;
 use std::fmt;
 
 /// Lazily formatted diagnostic text.

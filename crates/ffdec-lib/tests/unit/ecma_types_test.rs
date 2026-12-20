@@ -282,7 +282,7 @@ fn new_object_new_array_execute_empty() {
 
 #[test]
 fn get_property_execute_empty_sentinels() {
-    use abc::constant_pool::Multiname;
+    use abc_core::constant_pool::Multiname;
     use ffdec_lib::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
     use ffdec_lib::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
     use ffdec_lib::flash::abc::avm2::instructions::avm2_instructions as op;

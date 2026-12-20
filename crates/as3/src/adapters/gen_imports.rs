@@ -1,6 +1,6 @@
 //! Generated-unit import shaping for the shared ASC→ABC tail.
 
-use asc_frontend::ast::{PackageItem, Program};
+use asc_parser::ast::{PackageItem, Program};
 
 use flex_resolve::{GeneratedKind, Source};
 

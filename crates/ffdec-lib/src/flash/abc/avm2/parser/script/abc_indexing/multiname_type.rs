@@ -6,7 +6,7 @@
 
 use std::collections::HashSet;
 
-use abc::structured::{Abc, Trait};
+use abc_core::structured::{Abc, Trait};
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 
@@ -24,7 +24,7 @@ use super::types::{KIND_PRIVATE, TypeRef};
 #[must_use]
 pub fn is_cyclic_type_name(pool: &Avm2ConstantPool, name_index: i32) -> bool {
     fn check_sub(pool: &Avm2ConstantPool, name_index: i32, visited: &mut HashSet<i32>) -> bool {
-        use abc::constant_pool::Multiname;
+        use abc_core::constant_pool::Multiname;
 
         if name_index >= pool.get_multiname_count() {
             return false;
@@ -71,7 +71,7 @@ pub fn multiname_to_type(
     used_deobfuscations: &HashSet<String>,
     m_index: i32,
 ) -> Option<TypeRef> {
-    use abc::constant_pool::Multiname;
+    use abc_core::constant_pool::Multiname;
 
     let _ = used_deobfuscations;
     if m_index == 0 {

@@ -14,7 +14,8 @@
 //! `Digest` unsupported-algorithm arm have no Rust surface —
 //! recorded in.
 
-use flex_driver::{CompilationUnit, Source, mime_extension};
+use flex_resolve::resolve::mime_extension;
+use flex_resolve::{CompilationUnit, Source};
 
 #[test]
 fn compilation_unit_dependencies_dedup_and_accumulate_kinds() {

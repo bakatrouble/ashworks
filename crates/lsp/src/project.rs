@@ -142,7 +142,7 @@ fn candidate_files(docs: &DocumentStore, source_paths: &[PathBuf]) -> BTreeSet<P
         if doc.kind() != DocumentKind::ActionScript {
             continue;
         }
-        let Ok(program) = asc_frontend::parser::parse_all(&doc.text) else {
+        let Ok(program) = asc_parser::parser::parse_all(&doc.text) else {
             continue;
         };
         for package in &program.packages {
@@ -151,14 +151,14 @@ fn candidate_files(docs: &DocumentStore, source_paths: &[PathBuf]) -> BTreeSet<P
                 add_dir_files(&pkg.replace('.', "/"), sp, &mut out);
             }
             for item in &package.items {
-                let asc_frontend::ast::PackageItem::Import(import) = item else {
+                let asc_parser::ast::PackageItem::Import(import) = item else {
                     continue;
                 };
                 add_import(import.path, source_paths, &mut out);
             }
         }
         for stmt in &program.statements {
-            if let asc_frontend::ast::StmtKind::Import(import) = &stmt.kind {
+            if let asc_parser::ast::StmtKind::Import(import) = &stmt.kind {
                 add_import(import.path, source_paths, &mut out);
             }
         }
@@ -173,7 +173,7 @@ fn candidate_files(docs: &DocumentStore, source_paths: &[PathBuf]) -> BTreeSet<P
 
 /// The import target(s) of one written import path.
 fn add_import(
-    path: asc_frontend::ast::ImportPath,
+    path: asc_parser::ast::ImportPath,
     source_paths: &[PathBuf],
     out: &mut BTreeSet<PathBuf>,
 ) {

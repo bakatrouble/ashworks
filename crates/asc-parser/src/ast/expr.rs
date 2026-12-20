@@ -3,20 +3,20 @@
 use super::member::{FunctionDef, Iterator, Qualified, Selector};
 use super::ty::TypeRef;
 use crate::lexer::Span;
-use flex_ids::Symbol;
+use flex_ids::{NodeId, Symbol};
 
 /// An expression with its source span. Mirrors `Node.pos`: every Java node
 /// carries a position, and the semantic passes need them on expressions
 /// (not just declaration roots) for diagnostics.
 ///
-/// `id` is the per-file [`super::NodeId`] assigned by the post-parse
+/// `id` is the per-file [NodeId] assigned by the post-parse
 /// numbering pass (`crate::number_nodes`); hand-built nodes carry
 /// [`super::UNNUMBERED_NODE`]. Equality and `Debug` ignore `id`
 /// (identity is not content: numbering must not change tree
 /// comparison or shape dumps).
 #[derive(Clone)]
 pub struct Expr {
-    pub id: super::NodeId,
+    pub id: NodeId,
     pub kind: ExprKind,
     pub span: Span,
 }

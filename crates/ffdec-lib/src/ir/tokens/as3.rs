@@ -8,11 +8,9 @@ use std::rc::Rc;
 
 use genco::quote;
 use genco_as3::{
-    As3, Tokens,
-    helpers::{
-        ClassItem, FunctionItem, FunctionKind, ImportDirectiveItem, IncludeItem, InterfaceItem,
-        MetadataItem, OwnedParameter, PackageItem, SignatureItem, UseNamespaceItem, UsePragmaItem,
-    },
+    As3, ClassItem, FunctionItem, FunctionKind, ImportDirectiveItem, IncludeItem, InterfaceItem,
+    MetadataItem, OwnedParameter, PackageItem, SignatureItem, Tokens, UseNamespaceItem,
+    UsePragmaItem,
 };
 
 use super::super::{As3Metadata, As3MethodBody, As3MethodKind, ExprRef, Stmt};
@@ -190,7 +188,7 @@ impl Printer<'_, As3> {
     )]
     fn trait_slot_const(
         &self,
-        trait_: &abc::structured::Trait,
+        trait_: &abc_core::structured::Trait,
         value: Option<&ExprRef>,
         is_static: bool,
         script_index: i32,

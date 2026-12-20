@@ -36,8 +36,8 @@ fn codes(code: &Avm2Code) -> Vec<i32> {
     code.code.iter().map(|ins| ins.definition.code).collect()
 }
 
-fn empty_body() -> abc::structured::MethodBody {
-    abc::structured::MethodBody {
+fn empty_body() -> abc_core::structured::MethodBody {
+    abc_core::structured::MethodBody {
         method: 0,
         max_stack: 0,
         max_locals: 0,
@@ -123,7 +123,7 @@ fn replace_instruction_shifts_and_updates_exceptions() {
         ins(0, avm2_instructions::Nop, Vec::new()),
     ]);
     let mut body = empty_body();
-    body.exceptions.push(abc::structured::Exception {
+    body.exceptions.push(abc_core::structured::Exception {
         from_offset: 5,
         to_offset: 5,
         target_offset: 5,
@@ -157,7 +157,7 @@ fn remove_ignored_batch_updates_offsets_and_exceptions() {
     assert_eq!(addrs(&code), vec![0, 1, 2, 6]);
     code.code[1].set_ignored(true, 0);
     let mut body = empty_body();
-    body.exceptions.push(abc::structured::Exception {
+    body.exceptions.push(abc_core::structured::Exception {
         from_offset: 0,
         to_offset: 6,
         target_offset: 6,

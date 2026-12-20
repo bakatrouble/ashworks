@@ -20,8 +20,8 @@ not be used for the fuzz build.
 
 | target | entry point | properties asserted |
 |---|---|---|
-| `asc_tokenize` | `asc_frontend::lexer::{tokenize,tokenize_all}` | success ⇒ token/ident/literal caps hold |
-| `asc_parse` | `asc_frontend::parser::{parse,parse_all}` | completes; depth/chain caps turn attacks into typed errors |
+| `asc_tokenize` | `asc_parser::lexer::{tokenize,tokenize_all}` | success ⇒ token/ident/literal caps hold |
+| `asc_parse` | `asc_parser::parser::{parse,parse_all}` | completes; depth/chain caps turn attacks into typed errors |
 | `asc_xml` | lexer+parser on `<a>{bytes}</a>` wrapper | XML nesting/embedding caps |
 | `swf_decompress` | `flex_swf::limits::decompress_swf_checked` + `roundtrip_bytes` | accepted body ≤ `MAX_FILE_LENGTH` |
 | `swc_archive` | `flex_swc::SwcArchive::from_reader` + `parse_catalog` | entry count / per-entry / total caps |

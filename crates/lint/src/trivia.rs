@@ -6,7 +6,7 @@
 //! the first token and the trailing gap after the last one).
 //! Rebuilding `gap + token text + gap + …` reproduces the input byte
 //! for byte; see the audit tests in
-//! `crates/asc-frontend/tests/unit/trivia_audit.rs`.
+//! `crates/asc-parser/tests/unit/trivia_audit.rs`.
 //!
 //! This module classifies each gap into segments so the formatter can
 //! preserve comments verbatim while normalizing the whitespace around

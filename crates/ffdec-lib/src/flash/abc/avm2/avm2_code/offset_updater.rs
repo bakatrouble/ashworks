@@ -32,7 +32,7 @@
 //!   Java's `body.setModified()` (no port
 //!   equivalent); unobservable in the port.
 
-use abc::structured::MethodBody;
+use abc_core::structured::MethodBody;
 
 use crate::flash::abc::avm2::convert_exception::ConvertException;
 use crate::flash::abc::avm2::instructions::avm2_instructions;

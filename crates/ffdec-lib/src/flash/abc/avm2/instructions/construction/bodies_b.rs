@@ -154,7 +154,7 @@ pub mod construct_prop_ins {
         fn stack_pop_count(
             &self,
             ins: &Avm2Instruction,
-            abc: Option<&abc::structured::Abc>,
+            abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             let multiname_index = ins.operands.first().copied().unwrap_or(0);
             ins.operands.get(1).copied().unwrap_or(0) + 1 + multiname_extra(abc, multiname_index)
@@ -163,13 +163,13 @@ pub mod construct_prop_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             1
         }
     }
 
-    fn multiname_extra(abc: Option<&abc::structured::Abc>, multiname_index: i32) -> i32 {
+    fn multiname_extra(abc: Option<&abc_core::structured::Abc>, multiname_index: i32) -> i32 {
         match abc {
             Some(abc) => multiname_required_stack_size_abc(abc, multiname_index),
             None => 0,
@@ -256,7 +256,7 @@ pub mod construct_super_ins {
         fn stack_pop_count(
             &self,
             ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             ins.operands.first().copied().unwrap_or(0) + 1
         }
@@ -303,7 +303,7 @@ pub mod new_activation_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             1
         }

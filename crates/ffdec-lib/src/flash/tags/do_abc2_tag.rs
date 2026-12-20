@@ -8,7 +8,7 @@
 
 use std::collections::HashMap;
 
-use abc::structured::Abc;
+use abc_core::structured::Abc;
 
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
 use crate::flash::swf_input_stream::SwfInputStream;
@@ -68,7 +68,7 @@ impl DoAbc2Tag {
         let available = sis.available();
         let abc_data = remaining_payload_range(&data, consumed, available);
         sis.skip_bytes(available);
-        let abc = abc::structured::decode_abc(&abc_data.get_range_data())
+        let abc = abc_core::structured::decode_abc(&abc_data.get_range_data())
             .map_err(|err| SwfOpenException::new(&err.to_string()))?;
         Ok(Self {
             tag: Tag::new(Self::ID, Self::NAME, Some(data)),

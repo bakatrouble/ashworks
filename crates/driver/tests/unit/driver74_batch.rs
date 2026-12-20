@@ -7,10 +7,10 @@ use std::collections::HashSet;
 use std::sync::Arc;
 use std::sync::Mutex;
 
-use flex_driver::{
-    CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver, GeneratedKind, NoPreLink,
-    NullBenchmark, Source, Stage, SubCompiler, SubCompilerFailureKind, SymbolTable, UnitEmbedClass,
-    mime,
+use flex_driver::{Driver, NullBenchmark};
+use flex_resolve::{
+    CompilationUnit, CompileConfig, CompileError, CompilerSlot, GeneratedKind, NoPreLink, Source,
+    Stage, SubCompiler, SubCompilerFailureKind, SymbolTable, UnitEmbedClass, mime,
 };
 
 /// Fake compiler recording every phase call and failing the

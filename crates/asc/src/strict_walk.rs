@@ -5,7 +5,7 @@
 
 use std::collections::BTreeSet;
 
-use asc_frontend::ast::{Expr, ExprKind, FunctionDef, Stmt, StmtKind, XmlPart};
+use asc_parser::ast::{Expr, ExprKind, FunctionDef, Stmt, StmtKind, XmlPart};
 
 use crate::compile::source_line;
 use crate::report::DiagRow;
@@ -45,7 +45,7 @@ fn walk_function(
 }
 
 pub(crate) fn walk_var_inits(
-    def: &asc_frontend::ast::VarDef,
+    def: &asc_parser::ast::VarDef,
     scopes: &mut Vec<BTreeSet<String>>,
     file: &str,
     text: &str,
@@ -59,7 +59,7 @@ pub(crate) fn walk_var_inits(
     }
 }
 
-pub(crate) fn declare_var(def: &asc_frontend::ast::VarDef, scopes: &mut [BTreeSet<String>]) {
+pub(crate) fn declare_var(def: &asc_parser::ast::VarDef, scopes: &mut [BTreeSet<String>]) {
     if let Some(scope) = scopes.last_mut() {
         for binding in &def.bindings {
             scope.insert(binding.name.to_string());

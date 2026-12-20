@@ -137,7 +137,7 @@ fn base_dir_of(source: &Source) -> PathBuf {
 /// file to resolve against, so validation is limited to on-disk sources.
 pub fn validate_embeds(
     source: &Source,
-    program: &asc_frontend::ast::Program,
+    program: &asc_parser::ast::Program,
     text: &str,
     symbols: &flex_resolve::SymbolTable,
     source_path: Option<&flex_resolve::SourcePath>,
@@ -286,7 +286,7 @@ fn script_embed_metas(text: &str, defines: &[(String, String)]) -> Vec<EmbedMeta
             None => 1,
         };
         let Ok(program) =
-            asc_frontend::parser::define_parse::parse_script_body_with_defines(body, defines)
+            asc_parser::parser::define_parse::parse_script_body_with_defines(body, defines)
         else {
             continue;
         };

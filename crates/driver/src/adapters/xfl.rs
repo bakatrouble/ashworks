@@ -25,7 +25,7 @@ use flex_xfl_compile::{
 
 use crate::abc_emit::{EmitOptions, InstanceSlot};
 
-pub use flex_xfl::{DomDocument, SymbolItem, XflError, XflPackage};
+use flex_xfl::{DomDocument, SymbolItem, XflError, XflPackage};
 
 /// The payload timeline generator for flex-media's seam (spec
 /// §4 step 2): symbol identities reduce to their simple class

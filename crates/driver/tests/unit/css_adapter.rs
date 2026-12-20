@@ -1,9 +1,10 @@
 //! `CssAdapter` style-module naming and qualified type-selector
 //! resolution (public API only).
 
-use flex_driver::{
-    CompileConfig, CssAdapter, Driver, NamespaceManifests, NoPreLink, NullBenchmark, Source,
-    SubCompiler, SymbolTable, mime,
+use flex_as3::adapters::CssAdapter;
+use flex_driver::{Driver, NullBenchmark};
+use flex_resolve::{
+    CompileConfig, NamespaceManifests, NoPreLink, Source, SubCompiler, SymbolTable, mime,
 };
 
 /// `generateStyleName` + `convertTypeSelector`: the style-module class
@@ -75,7 +76,7 @@ fn css_adapter_names_module_by_stem_and_qualifies_selectors() {
         );
     }
     let bytes = unit.generated.bytes().expect("ABC bytes");
-    abc::UnifiedAbc::round_trip(bytes).expect("ABC round-trips");
+    abc_core::UnifiedAbc::round_trip(bytes).expect("ABC round-trips");
     std::fs::remove_dir_all(&dir).ok();
 }
 

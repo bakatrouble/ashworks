@@ -1,13 +1,12 @@
 //! Statement nodes.
 
-use super::NodeId;
 use super::UNNUMBERED_NODE;
 use super::attrs::Attrs;
 use super::expr::Expr;
 use super::member::{ClassDef, FunctionDef, InterfaceDef, Param, VarDef};
 use super::program::Import;
 use crate::lexer::Span;
-use flex_ids::Symbol;
+use flex_ids::{NodeId, Symbol};
 
 /// A statement with its per-file [`NodeId`] (assigned by the post-parse
 /// numbering pass, `crate::number_nodes`; hand-built statements carry

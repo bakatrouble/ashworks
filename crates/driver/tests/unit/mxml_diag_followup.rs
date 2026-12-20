@@ -4,10 +4,9 @@
 //! seeding. The framework chain is stubbed as `.as` sources; a
 //! dummy `.swc` seed flips the catalog out of thin mode.
 
-use flex_driver::{
-    AscAdapter, CompileConfig, CssAdapter, Driver, LinkInput, MxmlAdapter, NoPreLink,
-    NullBenchmark, Source, SubCompiler, SwcAdapter, SymbolTable, mime,
-};
+use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use flex_driver::{Driver, LinkInput, NullBenchmark, SwcAdapter};
+use flex_resolve::{CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime};
 use std::path::PathBuf;
 
 fn scratch(name: &str) -> PathBuf {
@@ -151,7 +150,7 @@ fn source_path_import_class_seeds_chain_typing() {
     )
     .expect("write Plain.as");
     let source_path =
-        flex_driver::SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
+        flex_resolve::SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
     let text = app(
         "<fx:Script><![CDATA[ import bw.Plain; public var plain:Plain = new Plain(); ]]></fx:Script>\
          <s:Label text=\"{plain.value}\"/>",

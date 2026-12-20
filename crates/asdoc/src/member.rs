@@ -6,7 +6,7 @@
 //! or walks inner expressions when a descendant/filter/
 //! qualified/apply-type selector breaks the chain.
 
-use asc_frontend::ast::{Expr, ExprKind, SelectorKind, TypeRef};
+use asc_parser::ast::{Expr, ExprKind, SelectorKind, TypeRef};
 
 use crate::callroot::call_result_root;
 use crate::chain::{Sel, chain_root, name_offset};
@@ -115,7 +115,7 @@ fn legacy_chain(
     scope: &ExprScope<'_>,
     surface: &mut Surface,
 ) {
-    let mut selectors: Vec<&asc_frontend::ast::Selector> = Vec::new();
+    let mut selectors: Vec<&asc_parser::ast::Selector> = Vec::new();
     let mut root: &Expr = expr;
     while let ExprKind::Member { base, selector } = &root.kind {
         selectors.push(selector);
@@ -141,7 +141,7 @@ fn walk_selector(
     src: &str,
     pkg: &str,
     imports: &[String],
-    selector: &asc_frontend::ast::Selector,
+    selector: &asc_parser::ast::Selector,
     ctx: NewCtx,
     anchor: usize,
     scope: &ExprScope<'_>,
@@ -155,7 +155,7 @@ fn walk_selector(
             }
         }
         SelectorKind::Descendants(inner) => {
-            let inner_selector = asc_frontend::ast::Selector {
+            let inner_selector = asc_parser::ast::Selector {
                 kind: (**inner).clone(),
                 span: selector.span,
             };

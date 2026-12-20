@@ -8,8 +8,8 @@
 
 use std::collections::HashMap;
 
-use asc_frontend::diag::AscCode;
-use asc_frontend::semantics::Severity;
+use asc_parser::diag::AscCode;
+use asc_semantics::semantics::Severity;
 
 use crate::options::Options;
 use crate::report::{DiagRow, asc_code_number, is_lint_warning, message_code};
@@ -66,7 +66,7 @@ fn name_arg(code: AscCode, message: &str) -> String {
 }
 
 fn convert_error(
-    diag: &asc_frontend::semantics::Diagnostic,
+    diag: &asc_semantics::semantics::Diagnostic,
     texts: &HashMap<String, String>,
 ) -> DiagRow {
     let code = asc_code_number(diag.code).or_else(|| message_code(&diag.message));
@@ -91,7 +91,7 @@ fn convert_error(
     reason = "callers pass the resolver text map built with the default hasher"
 )]
 pub fn classify(
-    diagnostics: &[asc_frontend::semantics::Diagnostic],
+    diagnostics: &[asc_semantics::semantics::Diagnostic],
     flags: &Options,
     texts: &HashMap<String, String>,
 ) -> Classified {

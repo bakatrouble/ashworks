@@ -12,7 +12,7 @@
 //! the harvest was deleted in  (see
 //!).
 
-use flex_driver::prelink::flexinit_harvest::{accessibility_order, inheriting_style_order};
+use flex_prelink::prelink::flexinit_harvest::{accessibility_order, inheriting_style_order};
 
 const RAW_V1: &[&[(&str, bool)]] = &[
     &[

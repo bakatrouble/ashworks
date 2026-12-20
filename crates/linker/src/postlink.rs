@@ -14,7 +14,7 @@
 //!   (mirrors `skipFrame` → `continue`).
 //! - `PostLink.merge`: flag rule (`abcSize == 1` → keep the tag's flag,
 //!   else lazy), `removeMetadata` + keep list, `disableDebugging` when
-//!   `!debug`, peephole only when `optimize` (a gap — see `abc::merge`).
+//!   `!debug`, peephole only when `optimize` (a gap — see `abc_core::merge`).
 //!
 //! The hook implements the existing byte-level [`PostLink`] trait (runs
 //! on the finished SWF bytes): parse, merge per frame, re-emit with the
@@ -48,7 +48,7 @@ impl Default for AbcMergePostLink {
         Self {
             debug: false,
             optimize: true,
-            keep_metadata: abc::default_keep_metadata(),
+            keep_metadata: abc_core::default_keep_metadata(),
         }
     }
 }
@@ -63,8 +63,8 @@ impl AbcMergePostLink {
         }
     }
 
-    fn merge_options(&self) -> abc::MergeOptions {
-        abc::MergeOptions {
+    fn merge_options(&self) -> abc_core::MergeOptions {
+        abc_core::MergeOptions {
             debug: self.debug,
             keep_metadata: self.keep_metadata.clone(),
             // `PostLink.merge` runs the peephole only when `optimize` is on.
@@ -86,13 +86,13 @@ impl AbcMergePostLink {
         let options = self.merge_options();
         if self.optimize {
             let refs: Vec<&[u8]> = abcs.iter().map(Vec::as_slice).collect();
-            match abc::merge_abcs(&refs, &options) {
+            match abc_core::merge_abcs(&refs, &options) {
                 Ok(merged) => vec![merged],
                 Err(_) => abcs,
             }
         } else {
             abcs.into_iter()
-                .map(|abc| abc::merge_abcs(&[abc.as_slice()], &options).unwrap_or(abc))
+                .map(|abc| abc_core::merge_abcs(&[abc.as_slice()], &options).unwrap_or(abc))
                 .collect()
         }
     }
@@ -150,14 +150,14 @@ fn merge_frame(
     tags: &[swf::Tag<'_>],
     frame_idx: usize,
     cfg: &AbcMergePostLink,
-    options: &abc::MergeOptions,
+    options: &abc_core::MergeOptions,
 ) -> Option<OwnedMerge> {
     if doabc.is_empty() {
         return None;
     }
     if cfg.optimize {
         let refs: Vec<&[u8]> = doabc.iter().map(|(_, data)| *data).collect();
-        let merged_data = abc::merge_abcs(&refs, options).ok()?;
+        let merged_data = abc_core::merge_abcs(&refs, options).ok()?;
         let flags = if doabc.len() == 1 {
             // `abcSize == 1` → keep the tag's flag.
             match &tags[doabc[0].0] {
@@ -205,7 +205,7 @@ fn try_merge(swf_bytes: &[u8], cfg: &AbcMergePostLink) -> Option<Vec<u8>> {
             // One-by-one re-encode under the original names (still
             // strips metadata/debugging like the reference).
             for (pos, data) in doabc {
-                let merged_data = abc::merge_abcs(&[data], &options).ok()?;
+                let merged_data = abc_core::merge_abcs(&[data], &options).ok()?;
                 let (flags, name) = match &movie.tags[pos] {
                     swf::Tag::DoAbc2(d) => (d.flags, d.name.to_string_lossy(swf::UTF_8)),
                     _ => (swf::DoAbc2Flag::empty(), String::new()),

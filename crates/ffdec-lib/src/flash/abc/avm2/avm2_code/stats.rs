@@ -11,7 +11,7 @@
 
 use std::collections::VecDeque;
 
-use abc::structured::{Abc, MethodBody};
+use abc_core::structured::{Abc, MethodBody};
 
 use crate::flash::abc::avm2::code_stats::CodeStats;
 use crate::flash::abc::avm2::graph::avm2_graph::finally_switch_helpers::{

@@ -8,10 +8,9 @@
 //! two job counts should be byte-identical when no stage's
 //! encounter order leaks into emission.
 
-use flex_driver::{
-    AscAdapter, CompileConfig, CssAdapter, Driver, MxmlAdapter, NoPreLink, NullBenchmark, Source,
-    SubCompiler, SwcAdapter, SymbolTable, mime,
-};
+use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use flex_driver::{Driver, NullBenchmark, SwcAdapter};
+use flex_resolve::{CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime};
 
 struct Outcome {
     result: String,

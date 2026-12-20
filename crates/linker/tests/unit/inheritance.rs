@@ -4,9 +4,9 @@ use flex_linker::inheritance::{abc_reference_names, unit_inheritance};
 /// Fixture ABC from the real pipeline: parse AS3 with `asc-frontend`,
 /// emit with the `abc` emitter — the same shapes local units carry.
 fn emit_class_abc(src: &str) -> Vec<u8> {
-    let program = asc_frontend::parser::parse(src).expect("fixture parses");
-    let (bytes, _stats) = abc::emitter::emit_program(&program).expect("fixture emits");
-    abc::UnifiedAbc::decode(&bytes).expect("fixture ABC decodes");
+    let program = asc_parser::parser::parse(src).expect("fixture parses");
+    let (bytes, _stats) = abc_emit::emitter::emit_program(&program).expect("fixture emits");
+    abc_core::UnifiedAbc::decode(&bytes).expect("fixture ABC decodes");
     bytes
 }
 

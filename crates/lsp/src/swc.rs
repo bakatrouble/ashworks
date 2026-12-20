@@ -281,7 +281,7 @@ fn visibility_prefix(member: &LibraryMember) -> String {
 /// (top-level types such as `String`). Callers pick the first
 /// candidate [`SwcIndex::has_type`] knows.
 #[must_use]
-pub fn type_candidates(declared: &str, program: &asc_frontend::ast::Program) -> Vec<String> {
+pub fn type_candidates(declared: &str, program: &asc_parser::ast::Program) -> Vec<String> {
     let declared = declared.trim_end_matches('?');
     let short = declared.rsplit(['.', ':']).next().unwrap_or(declared);
     let mut out: Vec<String> = Vec::new();
@@ -296,7 +296,7 @@ pub fn type_candidates(declared: &str, program: &asc_frontend::ast::Program) -> 
     let mut wildcards: Vec<String> = Vec::new();
     for package in &program.packages {
         for item in &package.items {
-            let asc_frontend::ast::PackageItem::Import(import) = item else {
+            let asc_parser::ast::PackageItem::Import(import) = item else {
                 continue;
             };
             if let Some(pkg) = import.path.wildcard_package() {

@@ -6,9 +6,11 @@
 //! framework-prefixed package (`spark.views.styleTest.ADVStyleTestEvent`)
 //! resolves and is pulled as its own compilation unit.
 
-use flex_driver::{
-    AscAdapter, CompilationUnit, CompileConfig, DependencyPreLink, Driver, LinkInput, MxmlAdapter,
-    NullBenchmark, Source, SourcePath, SubCompiler, SymbolTable, mime,
+use flex_as3::adapters::{AscAdapter, MxmlAdapter};
+use flex_driver::{Driver, LinkInput, NullBenchmark};
+use flex_prelink::prelink::DependencyPreLink;
+use flex_resolve::{
+    CompilationUnit, CompileConfig, Source, SourcePath, SubCompiler, SymbolTable, mime,
 };
 
 fn scratch(tag: &str) -> std::path::PathBuf {

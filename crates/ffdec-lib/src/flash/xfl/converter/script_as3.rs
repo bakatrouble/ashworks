@@ -32,7 +32,7 @@ use super::context::Converter;
 /// the port indexing takes the ABCs directly).
 #[must_use]
 pub fn abc_indexing(swf: &Swf) -> AbcIndexing {
-    let abcs: Vec<Rc<abc::structured::Abc>> = swf
+    let abcs: Vec<Rc<abc_core::structured::Abc>> = swf
         .tags
         .iter()
         .filter_map(|tag| match tag {
@@ -285,7 +285,7 @@ pub fn frame_scripts_from_pack(
     // 0 = pool default sizing, 1 = pool of one;
     // user direction 2026-12-18) — no sequential
     // path for any size.
-    let index_abcs: Vec<Rc<abc::structured::Abc>> = indexing.abcs().to_vec();
+    let index_abcs: Vec<Rc<abc_core::structured::Abc>> = indexing.abcs().to_vec();
     let rendered = super::script_as3_par::render_frame_bodies_parallel(
         &jobs,
         &index_abcs,

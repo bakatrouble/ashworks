@@ -2,7 +2,7 @@
 //! hoisted `var` bindings and nested function declarations
 //! (catch parameters are scoped to their catch block instead).
 //!
-//! Ported onto `asc_frontend::visit::Visit` in the
+//! Ported onto `asc_parser::visit::Visit` in the
 //! collector overrides only the nodes that contribute or
 //! stop names (var definitions collect, function
 //! definitions record their name without descending, class
@@ -13,7 +13,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use asc_frontend::ast::{FunctionDef, Stmt, VarDef};
+use asc_parser::ast::{FunctionDef, Stmt, VarDef};
 
 use crate::news::ExprScope;
 use crate::surface::{ClassInfo, RefStage, Surface, SurfaceRef};
@@ -32,7 +32,7 @@ pub(crate) fn precollect(
         local_types,
     };
     for stmt in stmts {
-        asc_frontend::visit::Visit::visit_stmt(&mut collector, stmt);
+        asc_parser::visit::Visit::visit_stmt(&mut collector, stmt);
     }
 }
 
@@ -60,16 +60,16 @@ impl Precollector<'_> {
     }
 }
 
-impl<'ast> asc_frontend::visit::Visit<'ast> for Precollector<'_> {
+impl<'ast> asc_parser::visit::Visit<'ast> for Precollector<'_> {
     fn visit_stmt(&mut self, stmt: &'ast Stmt) {
         match &stmt.kind {
             // Nested declarations: record the name, never
             // descend (their bodies are a different scope).
-            asc_frontend::ast::StmtKind::Function(fun) => {
+            asc_parser::ast::StmtKind::Function(fun) => {
                 self.collect_function_name(fun);
             }
-            asc_frontend::ast::StmtKind::Class(_) | asc_frontend::ast::StmtKind::Interface(_) => {}
-            _ => asc_frontend::visit::walk_stmt(self, stmt),
+            asc_parser::ast::StmtKind::Class(_) | asc_parser::ast::StmtKind::Interface(_) => {}
+            _ => asc_parser::visit::walk_stmt(self, stmt),
         }
     }
 

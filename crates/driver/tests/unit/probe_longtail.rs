@@ -25,7 +25,7 @@
 
 use std::path::PathBuf;
 
-use flex_driver::{Source, mime};
+use flex_resolve::{Source, mime};
 
 fn scratch(name: &str) -> PathBuf {
     let dir =

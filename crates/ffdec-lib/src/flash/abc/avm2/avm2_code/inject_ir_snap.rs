@@ -8,7 +8,7 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use abc::structured::Trait;
+use abc_core::structured::Trait;
 
 use crate::ir::query;
 use crate::ir::{ExprKind, ExprRef, Stmt, UnOp};

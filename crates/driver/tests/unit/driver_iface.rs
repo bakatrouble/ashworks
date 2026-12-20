@@ -2,10 +2,9 @@
 //! the first interface-defining unit that gains an inheritance/
 //! signature edge from an earlier-generated unit is marked.
 
-use flex_driver::{
-    AscAdapter, CompileConfig, Driver, NoPreLink, NullBenchmark, Source, SubCompiler, SymbolTable,
-    mime,
-};
+use flex_as3::adapters::AscAdapter;
+use flex_driver::{Driver, NullBenchmark};
+use flex_resolve::{CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime};
 
 #[test]
 fn interface_first_dep_marks_first_depended_interface_only() {

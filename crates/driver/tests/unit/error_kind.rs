@@ -1,7 +1,7 @@
 //! `SubCompilerFailed` carries the structural reason so the CLI's recovery
 //! path need not match the rendered message text.
 
-use flex_driver::{CompileError, Stage, SubCompilerFailureKind};
+use flex_resolve::{CompileError, Stage, SubCompilerFailureKind};
 
 #[test]
 fn sub_compiler_failure_carries_prolog_kind_independently_of_message() {

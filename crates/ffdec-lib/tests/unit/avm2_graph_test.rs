@@ -23,14 +23,14 @@ fn ins(code: i32, operands: Vec<i32>) -> Avm2Instruction {
 #[test]
 fn exception_entries_from_body() {
     // One method body with one exception range.
-    let body = abc::structured::MethodBody {
+    let body = abc_core::structured::MethodBody {
         method: 0,
         max_stack: 1,
         max_locals: 1,
         init_scope_depth: 0,
         max_scope_depth: 0,
         code: Vec::new(),
-        exceptions: vec![abc::structured::Exception {
+        exceptions: vec![abc_core::structured::Exception {
             from_offset: 0,
             to_offset: 2,
             target_offset: 2,
@@ -99,7 +99,7 @@ fn before_get_loops_calculates_local_usages() {
     let hooks = Rc::new(Avm2Graph {
         code: Rc::new(RefCell::new(code)),
         abc: Rc::new(make_abc()),
-        body: Some(Rc::new(abc::structured::MethodBody {
+        body: Some(Rc::new(abc_core::structured::MethodBody {
             method: 0,
             max_stack: 1,
             max_locals: 2,
@@ -157,7 +157,7 @@ fn get_stats_unknown_opcode_stack_neutral() {
         .push(ins(avm2_instructions::ReturnVoid, Vec::new()));
     code.mark_offsets();
     let abc = make_abc();
-    let body = abc::structured::MethodBody {
+    let body = abc_core::structured::MethodBody {
         method: 0,
         max_stack: 1,
         max_locals: 1,
@@ -191,14 +191,14 @@ fn get_stats_and_throw_states_smoke() {
     code.mark_offsets();
     let abc = make_abc();
     // Non-finally catch: type_name != 0.
-    let body = abc::structured::MethodBody {
+    let body = abc_core::structured::MethodBody {
         method: 0,
         max_stack: 2,
         max_locals: 2,
         init_scope_depth: 0,
         max_scope_depth: 0,
         code: Vec::new(),
-        exceptions: vec![abc::structured::Exception {
+        exceptions: vec![abc_core::structured::Exception {
             from_offset: 0,
             to_offset: 5,
             target_offset: 2,
@@ -339,7 +339,7 @@ fn translate_via_graph_straight_line() {
             "test",
             Rc::new(RefCell::new(code.clone())),
             abc.clone(),
-            Some(Rc::new(abc::structured::MethodBody {
+            Some(Rc::new(abc_core::structured::MethodBody {
                 method: 0,
                 max_stack: 1,
                 max_locals: 2,

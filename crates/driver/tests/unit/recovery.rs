@@ -6,9 +6,10 @@
 //! errors, binding/embed/include validations abort with pre-rendered
 //! blocks, and every abort carries the `Error:` count for the exit code.
 
-use flex_driver::{
-    AscAdapter, CompileConfig, CompileError, Driver, MxmlAdapter, NoPreLink, NullBenchmark, Source,
-    SubCompiler, SymbolTable, mime,
+use flex_as3::adapters::{AscAdapter, MxmlAdapter};
+use flex_driver::{Driver, NullBenchmark};
+use flex_resolve::{
+    CompileConfig, CompileError, NoPreLink, Source, SubCompiler, SymbolTable, mime,
 };
 
 /// Drive one inline root through a single adapter, returning the abort.

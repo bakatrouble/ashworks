@@ -16,7 +16,7 @@
 
 use std::collections::HashMap;
 
-use asc_frontend::ast::{PackageItem, Stmt, StmtKind};
+use asc_parser::ast::{PackageItem, Stmt, StmtKind};
 
 /// One declared Script variable: resolved type spelling, `[Bindable]`
 /// presence, and const-ness (the `DataBindingFirstPassEvaluator`
@@ -47,7 +47,7 @@ pub(crate) struct Chain {
 /// Collect Script variables and import paths from the parsed Script
 /// bodies (class-body fragments: declarations sit at top level).
 pub(crate) fn script_vars(
-    programs: &[asc_frontend::ast::Program],
+    programs: &[asc_parser::ast::Program],
 ) -> (HashMap<String, ScriptVar>, Vec<String>) {
     let mut vars: HashMap<String, ScriptVar> = HashMap::new();
     let mut imports: Vec<String> = Vec::new();
@@ -59,7 +59,7 @@ pub(crate) fn script_vars(
                 let bindable = var.metadata.iter().any(|m| m.id == "Bindable");
                 for binding in &var.bindings {
                     vars.entry(binding.name.to_string()).or_insert(ScriptVar {
-                        ty: binding.ty.as_ref().map(asc_frontend::ast::TypeRef::head),
+                        ty: binding.ty.as_ref().map(asc_parser::ast::TypeRef::head),
                         bindable,
                         is_const: var.is_const,
                     });
@@ -293,7 +293,7 @@ pub(crate) fn display_type(qname: &str) -> String {
 /// types type the next segment); only a *missing* segment on a
 /// dynamic owner stays silent.
 fn owner_is_dynamic(owner: &str, tables: &flex_resolve::resolve::AbcMemberTables<'_>) -> bool {
-    use asc_frontend::typed::ClassCatalog;
+    use asc_semantics::typed::ClassCatalog;
     tables.class_view(owner).is_some_and(|view| view.is_dynamic)
 }
 

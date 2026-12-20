@@ -48,7 +48,7 @@ pub(super) struct EmitFacts {
     pub(super) namespaces: Option<Vec<NamespaceFact>>,
     /// Per-point ident facts keyed by node id (unnumbered nodes
     /// excluded: their shared id 0 would collide).
-    pub(super) ident_uses: Option<HashMap<asc_parser::ast::NodeId, IdentUse>>,
+    pub(super) ident_uses: Option<HashMap<asc_parser::NodeId, IdentUse>>,
 }
 
 impl super::Emitter<'_> {

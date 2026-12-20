@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::hash::BuildHasher;
 
-use asc_frontend::ast::{PackageItem, Program, StmtKind};
+use asc_parser::ast::{PackageItem, Program, StmtKind};
 
 /// Canonical QNames of the three triggers, from the Java `StandardDefs`:
 /// `CLASS_APPLICATION` (StandardDefs.java:287), `CLASS_SPARK_APPLICATION`
@@ -227,7 +227,7 @@ pub(crate) fn compiled_component_warnings(
         let Ok(text) = std::fs::read_to_string(&path) else {
             continue;
         };
-        if let Ok(program) = asc_frontend::parser::parse(&text) {
+        if let Ok(program) = asc_parser::parser::parse(&text) {
             programs.push(program);
         }
     }

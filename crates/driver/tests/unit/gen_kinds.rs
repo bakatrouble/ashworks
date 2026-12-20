@@ -4,28 +4,31 @@
 //! below invert name and kind both ways — the pre-kind name rules
 //! would have decided them the other way.
 
-use flex_driver::{
-    AscAdapter, CompilationUnit, CompileConfig, CompilerContext, DependencyPreLink, Driver,
-    GeneratedKind, NullBenchmark, PreLink, PreLinkConfig, Source, SourcePath, SubCompiler,
-    SymbolTable, UnitEmbedClass, Workflow, mime,
+use flex_as3::adapters::AscAdapter;
+use flex_driver::{Driver, NullBenchmark};
+use flex_prelink::codegen::PreLinkConfig;
+use flex_prelink::prelink::DependencyPreLink;
+use flex_resolve::{
+    CompilationUnit, CompileConfig, CompilerContext, GeneratedKind, PreLink, Source, SourcePath,
+    SubCompiler, SymbolTable, UnitEmbedClass, Workflow, mime,
 };
 
 fn blank_unit(name: &str) -> CompilationUnit {
     let mut unit = CompilationUnit {
         source_name: name.into(),
         unit_id: None,
-        resolve_state: flex_driver::UnitResolveState::default(),
+        resolve_state: flex_resolve::UnitResolveState::default(),
         workflow: Workflow::default(),
         context: CompilerContext::default(),
-        assets: flex_driver::Assets::default(),
-        defs: flex_driver::Defs::default(),
-        deps: flex_driver::Deps::default(),
+        assets: flex_resolve::Assets::default(),
+        defs: flex_resolve::Defs::default(),
+        deps: flex_resolve::Deps::default(),
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
-        diags: flex_driver::Diags::default(),
+        diags: flex_resolve::Diags::default(),
         mxml_components: Vec::new(),
         parse_probes: Vec::new(),
-        generated: flex_driver::GeneratedArtifact::new(GeneratedKind::None),
+        generated: flex_resolve::GeneratedArtifact::new(GeneratedKind::None),
         file_private_rank: None,
         file_includes: Vec::new(),
     };
@@ -203,7 +206,7 @@ fn unit_kind_propagates_from_source_through_driver() {
         &mut bench,
     );
     let mut symbols = SymbolTable::default();
-    let mut pre = flex_driver::NoPreLink;
+    let mut pre = flex_resolve::NoPreLink;
     let source = Source::generated_with_kind(
         "whatever.as",
         "package { public class Whatever {} }",

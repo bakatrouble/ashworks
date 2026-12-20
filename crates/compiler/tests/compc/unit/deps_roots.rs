@@ -7,7 +7,7 @@
 use flex_as3::dependencies::DependencyKind;
 
 fn deps(source: &str) -> Vec<(String, DependencyKind)> {
-    let program = asc_frontend::parser::parse(source).expect("parse");
+    let program = asc_parser::parser::parse(source).expect("parse");
     flex_compiler::compc::deps::unit_dependencies(&program)
         .into_iter()
         .map(|d| (d.qname, d.kind))

@@ -42,7 +42,7 @@ pub(crate) fn locale_library_path_error(
         if !entry.contains("{locale}") {
             continue;
         }
-        for expanded in flex_driver::expand_path_element(entry, flexlib, locales) {
+        for expanded in flex_resolve::resolve::expand_path_element(entry, flexlib, locales) {
             let anchored = Path::new(flexlib).join(&expanded);
             if Path::new(&expanded).exists() || anchored.exists() {
                 continue;

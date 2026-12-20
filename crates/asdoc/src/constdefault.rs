@@ -5,7 +5,7 @@
 
 use std::collections::HashMap;
 
-use asc_frontend::ast::{BinOp, Expr, ExprKind, TypeRef, UnOp};
+use asc_parser::ast::{BinOp, Expr, ExprKind, TypeRef, UnOp};
 
 use crate::coercion::operand_ty;
 

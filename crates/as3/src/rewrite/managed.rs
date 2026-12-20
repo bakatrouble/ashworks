@@ -4,7 +4,7 @@ use super::tree::{self, MemberKey};
 use super::{
     MANAGED_IMPORTS, RewriteError, ensure_package_imports, find_class_mut, parse_member_decls,
 };
-use asc_frontend::ast as A;
+use asc_parser::ast as A;
 
 /// Managed wraps onto the real tree (template path): class-level
 /// `[Managed]` metadata stays on the class trait; backing vars

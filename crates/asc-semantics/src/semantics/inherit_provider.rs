@@ -5,7 +5,7 @@
 use super::core::Resolver;
 use super::member_details::normalize_ns_with;
 use crate::typed::{ClassCatalog, ClassView, MemberDetail, NamespaceView, NsKind};
-use asc_parser::ast::NodeId;
+use asc_parser::NodeId;
 use asc_parser::lexer::Span;
 use flex_ids::QName;
 use std::collections::HashMap;

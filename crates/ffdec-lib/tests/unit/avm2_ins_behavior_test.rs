@@ -174,7 +174,7 @@ fn multiname_stack_extra_matches_kinds_without_clone() {
     // multiname kind directly. Counts must match Java
     // `getMultinameRequiredStackSize` (name/ns runtime
     // operands) for every kind and out-of-range index.
-    use abc::constant_pool::{ConstantPool, Multiname};
+    use abc_core::constant_pool::{ConstantPool, Multiname};
     use ffdec_lib::flash::abc::avm2::instructions::ins_behavior::executing_helpers::multiname_stack_extra;
 
     let pool = ConstantPool {
@@ -202,7 +202,7 @@ fn multiname_stack_extra_matches_kinds_without_clone() {
             },
         ],
     };
-    let abc = abc::structured::Abc {
+    let abc = abc_core::structured::Abc {
         minor: 16,
         major: 46,
         pool,

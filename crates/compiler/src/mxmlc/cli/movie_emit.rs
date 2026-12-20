@@ -31,7 +31,7 @@ pub(crate) fn link_units(
     // closure over the SWC context, prereq-ordered like the
     // `SimpleMovie`/`FlexMovie` frame export), merged per frame like
     // `PostLink` (see the `movie` module).
-    let root_name = flex_driver::Source::file(target, mime).name;
+    let root_name = flex_resolve::Source::file(target, mime).name;
     let units = &driven.link_input.units;
     let pool =
         crate::mxmlc::movie::frame_abcs::cached_pool(crate::resolve_threads(jobs, units.len()));
@@ -52,7 +52,7 @@ pub(crate) fn link_units(
 /// One driven unit as a [`flex_linker::LinkUnit`] (pure per unit:
 /// field clones plus that unit's embed file reads).
 fn build_link_unit(
-    unit: &flex_driver::CompilationUnit,
+    unit: &flex_resolve::CompilationUnit,
     root_name: &str,
     source_path_dirs: &[std::path::PathBuf],
 ) -> Result<flex_linker::LinkUnit, String> {
@@ -233,7 +233,7 @@ pub(crate) fn validate_movie(
         );
         return Err(ExitCode::from(1));
     }
-    let root_background = if mime == flex_driver::mime::MXML {
+    let root_background = if mime == flex_resolve::mime::MXML {
         movie::meta::probe_mxml_root(text).and_then(|(_, background)| background)
     } else {
         None

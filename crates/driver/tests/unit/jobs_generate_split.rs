@@ -7,10 +7,12 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use flex_driver::{
-    AscAdapter, CacheStats, CompilationUnit, CompileConfig, CssAdapter, DependencyPreLink, Driver,
-    MxmlAdapter, NoPreLink, RecordingBenchmark, Source, SourcePath, SubCompiler, SwcAdapter,
-    SwcLibpath, SymbolTable, mime,
+use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use flex_driver::{CacheStats, Driver, RecordingBenchmark, SwcAdapter};
+use flex_prelink::prelink::DependencyPreLink;
+use flex_resolve::{
+    CompilationUnit, CompileConfig, NoPreLink, Source, SourcePath, SubCompiler, SwcLibpath,
+    SymbolTable, mime,
 };
 
 use super::jobs_counting::{Counters, Counting};
@@ -21,7 +23,7 @@ fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
     let mut attrs: Vec<(&String, &String)> = unit.context.attributes.iter().collect();
     attrs.sort();
     let rs = &unit.resolve_state;
-    let hist = |history: &Vec<(flex_driver::MultiName, flex_ids::QName)>| {
+    let hist = |history: &Vec<(flex_resolve::MultiName, flex_ids::QName)>| {
         history
             .iter()
             .map(|(m, q)| (m.clone(), q.dotted().to_string()))
@@ -89,7 +91,7 @@ struct Outcome {
 }
 
 fn finish(
-    compiled: Result<flex_driver::LinkInput, flex_driver::CompileError>,
+    compiled: Result<flex_driver::LinkInput, flex_resolve::CompileError>,
     errors: Vec<String>,
     stats: Option<CacheStats>,
     _symbols: &SymbolTable,

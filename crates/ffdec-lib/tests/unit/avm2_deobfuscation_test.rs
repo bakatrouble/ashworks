@@ -6,8 +6,8 @@
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use abc::constant_pool::ConstantPool;
-use abc::structured::Abc;
+use abc_core::constant_pool::ConstantPool;
+use abc_core::structured::Abc;
 use ffdec_lib::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use ffdec_lib::flash::abc::avm2::avm2_deobfuscation::Avm2Deobfuscation;
 use ffdec_lib::flash::abc::rename_type::RenameType;

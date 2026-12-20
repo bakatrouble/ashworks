@@ -9,7 +9,8 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use flex_driver::{ResourceBundlePath, SourcePath, is_subdirectory_of_index, mime, mime_extension};
+use flex_resolve::resolve::{ResourceBundlePath, is_subdirectory_of_index, mime_extension};
+use flex_resolve::{SourcePath, mime};
 
 fn scratch_dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("flex_core_spres_{}_{}", std::process::id(), name));

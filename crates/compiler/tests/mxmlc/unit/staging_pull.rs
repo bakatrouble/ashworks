@@ -6,7 +6,7 @@
 //! fixpoint so `Analyze1` sees staged siblings instead of failing.
 
 use flex_compiler::mxmlc::staging::pull::stage_sibling_sources;
-use flex_driver::{Source, SourcePath};
+use flex_resolve::{Source, SourcePath};
 
 fn scratch_dir(name: &str) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!("mxmlc_pull_{}_{}", std::process::id(), name));
@@ -19,7 +19,7 @@ fn source_path(dir: &std::path::Path) -> SourcePath {
 }
 
 fn root(dir: &std::path::Path, name: &str) -> Source {
-    Source::file(dir.join(name), flex_driver::mime::AS)
+    Source::file(dir.join(name), flex_resolve::mime::AS)
 }
 
 fn pulled_names(pulled: &[Source]) -> Vec<String> {

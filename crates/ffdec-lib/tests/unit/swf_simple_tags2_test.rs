@@ -191,7 +191,7 @@ fn file_attributes_bit_fields() {
 #[test]
 fn do_abc_and_do_abc2_decode_payload() {
     let abc_bytes = minimal_abc_bytes();
-    let decoded_check = abc::structured::decode_abc(&abc_bytes);
+    let decoded_check = abc_core::structured::decode_abc(&abc_bytes);
     assert!(decoded_check.is_ok(), "{:?}", decoded_check.err());
 
     match resolve_tag(&stub_for(72, &abc_bytes)) {

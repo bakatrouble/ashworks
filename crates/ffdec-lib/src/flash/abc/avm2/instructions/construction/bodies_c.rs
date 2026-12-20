@@ -88,7 +88,7 @@ pub mod new_array_ins {
         fn stack_pop_count(
             &self,
             ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             ins.operands.first().copied().unwrap_or(0)
         }
@@ -96,7 +96,7 @@ pub mod new_array_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             1
         }
@@ -152,7 +152,7 @@ pub mod new_catch_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             1
         }
@@ -249,7 +249,7 @@ pub mod new_class_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             1
         }
@@ -257,7 +257,7 @@ pub mod new_class_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             1
         }
@@ -335,7 +335,7 @@ pub mod new_function_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             1
         }

@@ -6,7 +6,7 @@
 use std::collections::HashSet;
 use std::hash::BuildHasher;
 
-use abc::structured::Abc;
+use abc_core::structured::Abc;
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::instructions::generated::definition_table::DAT_METHOD_INDEX;

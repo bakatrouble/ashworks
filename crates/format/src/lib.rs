@@ -30,4 +30,3 @@ pub mod format_run;
 
 pub use crate::format::{FormatOptions, Semicolons, format_source, is_formatted};
 pub use crate::format_mxml::format_mxml;
-pub use flex_lint::error::FormatError;

@@ -4,12 +4,13 @@
 
 #![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
-use flex_driver::{
-    CompileConfig, CompileError, Driver, MxmlAdapter, NoPreLink, NullBenchmark, Source,
-    SubCompiler, SymbolTable, mime,
+use flex_as3::adapters::MxmlAdapter;
+use flex_driver::{Driver, NullBenchmark};
+use flex_resolve::{
+    CompileConfig, CompileError, NoPreLink, Source, SubCompiler, SymbolTable, mime,
 };
 
-const HEAD: &str = "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
+pub(super) const HEAD: &str = "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
     xmlns:s=\"library://ns.adobe.com/flex/spark\" xmlns:mx=\"library://ns.adobe.com/flex/mx\">";
 
 /// Compile one inline MXML document through the MXML adapter only and
@@ -146,7 +147,8 @@ fn reparent_across_basedon_states_allowed() {
     // Regression (v26-array-reparent): `basedOn` does not form a state
     // group (only explicit `stateGroups=` does), so a target in state
     // 'a' may reparent into 'b' even though 'b' is basedOn 'a'.
-    use flex_driver::{AscAdapter, CssAdapter, SwcAdapter};
+    use flex_as3::adapters::{AscAdapter, CssAdapter};
+    use flex_driver::SwcAdapter;
     let (asc, mxml, css, swc) = (
         AscAdapter::new(),
         MxmlAdapter::new(),
@@ -197,7 +199,8 @@ fn state_group_expands_for_reparent() {
 fn square_bracket_binding_warns_and_xml_binding_exempt() {
     // v08/v06 shape: `[...]` in a binding warns once per access,
     // except inside an XML-typed chain (`UnableToDetectSquareBracketChanges`).
-    use flex_driver::{AscAdapter, CssAdapter, SwcAdapter};
+    use flex_as3::adapters::{AscAdapter, CssAdapter};
+    use flex_driver::SwcAdapter;
     let compile = |body: &str| -> String {
         let (asc, mxml, css, swc) = (
             AscAdapter::new(),
@@ -265,7 +268,8 @@ fn declarations_id_binding_resolves() {
     // Regression (spark-currencyformatter blessed case): an id declared
     // in <fx:Declarations> must resolve in bindings even when the only
     // Script is import-only (the id scope fragment parses standalone).
-    use flex_driver::{AscAdapter, CssAdapter, SwcAdapter};
+    use flex_as3::adapters::{AscAdapter, CssAdapter};
+    use flex_driver::SwcAdapter;
     let (asc, mxml, css, swc) = (
         AscAdapter::new(),
         MxmlAdapter::new(),
@@ -348,49 +352,4 @@ fn unresolved_root_suppresses_child_resolve_errors() {
         "{text}"
     );
     assert!(!text.contains("Could not resolve <TestCase>"), "{text}");
-}
-
-#[test]
-fn event_handler_braces_are_not_bindings() {
-    // `processEventText` skips binding detection: handler bodies are
-    // ActionScript snippets and curly braces are part of the language
-    // (`AbstractBuilder.java:616-621`), so an anonymous function in a
-    // `click` handler must compile — the reference accepts it and the
-    // generated handler carries the body verbatim. Spark child
-    // (factory path), halo child (descriptor path), and an
-    // `mx:Application` root handler (`creationComplete`) each exercise
-    // a different dispatch site.
-    use flex_driver::{AscAdapter, CssAdapter, SwcAdapter};
-    let compile_ok = |source: &str| {
-        let (asc, mxml, css, swc) = (
-            AscAdapter::new(),
-            MxmlAdapter::new(),
-            CssAdapter::new(),
-            SwcAdapter::new(),
-        );
-        let mut bench = NullBenchmark;
-        let mut driver = Driver::new(
-            CompileConfig::default(),
-            vec![&asc as &dyn SubCompiler, &mxml, &swc, &css],
-            &mut bench,
-        );
-        let mut symbols = SymbolTable::default();
-        let mut pre = NoPreLink;
-        let roots = vec![Source::inline("Main.mxml", mime::MXML, source.to_string())];
-        driver
-            .compile(roots, &mut symbols, &mut pre)
-            .expect("event handler with braces must compile");
-    };
-    let handler = "var f:Function = function():Boolean { return true; }; var ok:Boolean = f();";
-    compile_ok(&format!(
-        "{HEAD}<s:Button id=\"b\" label=\"x\" click=\"{handler}\"/></s:Application>"
-    ));
-    compile_ok(&format!(
-        "<mx:VBox xmlns:fx=\"http://ns.adobe.com/mxml/2009\" xmlns:mx=\"library://ns.adobe.com/flex/mx\">\
-         <mx:Button id=\"b\" label=\"x\" click=\"{handler}\"/></mx:VBox>"
-    ));
-    compile_ok(&format!(
-        "<mx:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" xmlns:mx=\"library://ns.adobe.com/flex/mx\" \
-         creationComplete=\"{handler}\"><mx:Label text=\"hi\"/></mx:Application>"
-    ));
 }

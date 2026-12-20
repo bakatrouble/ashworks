@@ -5,9 +5,10 @@
 //! dependencies that re-land the CSS cursor-block closure, and `.fxg`
 //! source-path discovery.
 
-use flex_driver::{
-    CompileConfig, CompileError, CompilerSlot, CssAdapter, Driver, FxgAdapter, NoPreLink,
-    NullBenchmark, Source, SubCompiler, SymbolTable, mime,
+use flex_as3::adapters::CssAdapter;
+use flex_driver::{Driver, FxgAdapter, NullBenchmark};
+use flex_resolve::{
+    CompileConfig, CompileError, CompilerSlot, NoPreLink, Source, SubCompiler, SymbolTable, mime,
 };
 
 const BAD_ATTR: &str = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><Rect bogusAttr=\"1\"/></Graphic>";
@@ -161,7 +162,7 @@ fn fxg_adapter_emits_text_wrapper_units() {
     // harvest (PreLink.java:848-857): `spark.components.RichText` reaches
     // `spark.utils.TextUtil`, whose metadata carries the bundle name. Only
     // assert the derived roots here — the name itself comes from the SWC.
-    let roots = flex_driver::codegen::scrape_as3_imports(source);
+    let roots = flex_prelink::codegen::scrape_as3_imports(source);
     assert!(
         roots.iter().any(|name| name == "spark.components.RichText"),
         "wrapper imports must seed the metadata harvest: {roots:?}"
@@ -174,7 +175,7 @@ fn fxg_adapter_emits_text_wrapper_units() {
             .assets
             .embed_classes
             .iter()
-            .flat_map(|c| flex_driver::codegen::scrape_as3_imports(&c.code))
+            .flat_map(|c| flex_prelink::codegen::scrape_as3_imports(&c.code))
             .next()
             .is_none()
     );
@@ -186,7 +187,7 @@ fn fxg_adapter_emits_text_wrapper_units() {
 fn fxg_wrapper_import_roots_skip_wildcards() {
     let source = "import flash.events.Event;\nimport flashx.textLayout.elements.*;\nimport mx.core.mx_internal;\nimport spark.components.RichText;\n";
     assert_eq!(
-        flex_driver::codegen::scrape_as3_imports(source),
+        flex_prelink::codegen::scrape_as3_imports(source),
         vec![
             "flash.events.Event".to_string(),
             "mx.core.mx_internal".to_string(),
@@ -246,7 +247,7 @@ fn source_path_discovers_fxg_views() {
     std::fs::create_dir_all(dir.join("fxg/views")).expect("temp dir");
     std::fs::write(dir.join("fxg/views/x0.fxg"), GOOD_X0).expect("temp fxg");
     let path =
-        flex_driver::SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
+        flex_resolve::SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
     let found = path.find_file("fxg.views.x0").expect("no duplicate");
     assert_eq!(found, Some(dir.join("fxg/views/x0.fxg")));
     let source = path.resolve_source("fxg.views.x0").expect("resolves");

@@ -53,14 +53,14 @@ pub(super) fn loads_li8_execute(
 
 pub(super) fn loads_li8_stack_pop_count(
     _ins: &Avm2Instruction,
-    _abc: Option<&abc::structured::Abc>,
+    _abc: Option<&abc_core::structured::Abc>,
 ) -> i32 {
     1
 }
 
 pub(super) fn loads_li8_stack_push_count(
     _ins: &Avm2Instruction,
-    _abc: Option<&abc::structured::Abc>,
+    _abc: Option<&abc_core::structured::Abc>,
 ) -> i32 {
     1
 }
@@ -119,14 +119,14 @@ pub(super) fn loads_li16_execute(
 
 pub(super) fn loads_li16_stack_pop_count(
     _ins: &Avm2Instruction,
-    _abc: Option<&abc::structured::Abc>,
+    _abc: Option<&abc_core::structured::Abc>,
 ) -> i32 {
     1
 }
 
 pub(super) fn loads_li16_stack_push_count(
     _ins: &Avm2Instruction,
-    _abc: Option<&abc::structured::Abc>,
+    _abc: Option<&abc_core::structured::Abc>,
 ) -> i32 {
     1
 }
@@ -185,14 +185,14 @@ pub(super) fn loads_li32_execute(
 
 pub(super) fn loads_li32_stack_pop_count(
     _ins: &Avm2Instruction,
-    _abc: Option<&abc::structured::Abc>,
+    _abc: Option<&abc_core::structured::Abc>,
 ) -> i32 {
     1
 }
 
 pub(super) fn loads_li32_stack_push_count(
     _ins: &Avm2Instruction,
-    _abc: Option<&abc::structured::Abc>,
+    _abc: Option<&abc_core::structured::Abc>,
 ) -> i32 {
     1
 }
@@ -251,14 +251,14 @@ pub(super) fn loads_lf32_execute(
 
 pub(super) fn loads_lf32_stack_pop_count(
     _ins: &Avm2Instruction,
-    _abc: Option<&abc::structured::Abc>,
+    _abc: Option<&abc_core::structured::Abc>,
 ) -> i32 {
     1
 }
 
 pub(super) fn loads_lf32_stack_push_count(
     _ins: &Avm2Instruction,
-    _abc: Option<&abc::structured::Abc>,
+    _abc: Option<&abc_core::structured::Abc>,
 ) -> i32 {
     1
 }
@@ -317,14 +317,14 @@ pub(super) fn loads_lf64_execute(
 
 pub(super) fn loads_lf64_stack_pop_count(
     _ins: &Avm2Instruction,
-    _abc: Option<&abc::structured::Abc>,
+    _abc: Option<&abc_core::structured::Abc>,
 ) -> i32 {
     1
 }
 
 pub(super) fn loads_lf64_stack_push_count(
     _ins: &Avm2Instruction,
-    _abc: Option<&abc::structured::Abc>,
+    _abc: Option<&abc_core::structured::Abc>,
 ) -> i32 {
     1
 }

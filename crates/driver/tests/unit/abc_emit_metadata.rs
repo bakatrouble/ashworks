@@ -2,13 +2,12 @@
 //! stripped at attach, other annotations kept; Bindable pass
 //! metadata shaping through the whole driver.
 
-use flex_driver::{
-    AscAdapter, CompileConfig, CssAdapter, Driver, MxmlAdapter, NoPreLink, NullBenchmark, Source,
-    SubCompiler, SwcAdapter, SymbolTable, mime,
-};
+use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use flex_driver::{Driver, NullBenchmark, SwcAdapter};
+use flex_resolve::{CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime};
 
 pub(super) fn pool_strings(bytes: &[u8]) -> Vec<String> {
-    let file = abc::UnifiedAbc::decode(bytes).expect("decode");
+    let file = abc_core::UnifiedAbc::decode(bytes).expect("decode");
     file.pool
         .strings
         .iter()
@@ -18,7 +17,7 @@ pub(super) fn pool_strings(bytes: &[u8]) -> Vec<String> {
 }
 
 pub(super) fn meta_table(bytes: &[u8]) -> Vec<(String, Vec<String>, Vec<String>)> {
-    let abc = abc::structured::decode_abc(bytes).expect("structured decode");
+    let abc = abc_core::structured::decode_abc(bytes).expect("structured decode");
     let text = |idx: u32| {
         abc.pool
             .strings
@@ -39,7 +38,7 @@ pub(super) fn meta_table(bytes: &[u8]) -> Vec<(String, Vec<String>, Vec<String>)
 
 #[test]
 fn abc_emit_strips_embed_but_keeps_swf() {
-    let embedded = flex_driver::abc_emit::emit_source_abc(
+    let embedded = flex_resolve::abc_emit::emit_source_abc(
         r#"package { public class C { [Embed(source="zzembed")] public var pic:Class; } }"#,
     )
     .expect("emit");
@@ -52,7 +51,7 @@ fn abc_emit_strips_embed_but_keeps_swf() {
         );
     }
 
-    let swf = flex_driver::abc_emit::emit_source_abc(
+    let swf = flex_resolve::abc_emit::emit_source_abc(
         r#"package { [SWF(width="100")] public class C { public function C() {} } }"#,
     )
     .expect("emit");
@@ -85,7 +84,7 @@ fn compile_bytes(source: &str) -> Vec<u8> {
 }
 
 fn meta_names_for(bytes: &[u8], trait_name: &str) -> Vec<String> {
-    let abc = abc::structured::decode_abc(bytes).expect("structured decode");
+    let abc = abc_core::structured::decode_abc(bytes).expect("structured decode");
     let text = |idx: u32| {
         abc.pool
             .strings
@@ -93,9 +92,9 @@ fn meta_names_for(bytes: &[u8], trait_name: &str) -> Vec<String> {
             .map_or_else(String::new, |b| String::from_utf8_lossy(b).into_owned())
     };
     let name_of = |mn: u32| match abc.pool.multinames.get(mn as usize) {
-        Some(abc::Multiname::QName { name, .. } | abc::Multiname::QNameA { name, .. }) => {
-            text(*name)
-        }
+        Some(
+            abc_core::Multiname::QName { name, .. } | abc_core::Multiname::QNameA { name, .. },
+        ) => text(*name),
         _ => String::new(),
     };
     let mut found = Vec::new();
@@ -154,21 +153,21 @@ fn class_level_bindable_is_consumed_by_the_pass() {
 /// Namespace kind byte for the first trait named `trait_name` with
 /// the given tag (0 slot, 2 getter, 3 setter) in instance 0.
 fn trait_ns_kind(bytes: &[u8], trait_name: &str, tag: u8) -> Option<u8> {
-    let abc = abc::structured::decode_abc(bytes).expect("structured decode");
+    let abc = abc_core::structured::decode_abc(bytes).expect("structured decode");
     let name_of = |mn: u32| match abc.pool.multinames.get(mn as usize) {
-        Some(abc::Multiname::QName { name, .. } | abc::Multiname::QNameA { name, .. }) => {
-            String::from_utf8_lossy(
-                abc.pool
-                    .strings
-                    .get(*name as usize)
-                    .map_or(&[][..], Vec::as_slice),
-            )
-            .into_owned()
-        }
+        Some(
+            abc_core::Multiname::QName { name, .. } | abc_core::Multiname::QNameA { name, .. },
+        ) => String::from_utf8_lossy(
+            abc.pool
+                .strings
+                .get(*name as usize)
+                .map_or(&[][..], Vec::as_slice),
+        )
+        .into_owned(),
         _ => String::new(),
     };
     let kind_of = |mn: u32| match abc.pool.multinames.get(mn as usize) {
-        Some(abc::Multiname::QName { ns, .. } | abc::Multiname::QNameA { ns, .. }) => {
+        Some(abc_core::Multiname::QName { ns, .. } | abc_core::Multiname::QNameA { ns, .. }) => {
             abc.pool.namespaces.get(*ns as usize).map_or(0, |(k, _)| *k)
         }
         _ => 0,
@@ -191,26 +190,26 @@ fn bindable_nonpublic_vars_keep_visibility_in_traits() {
     );
     assert_eq!(
         trait_ns_kind(&prot, "title", 2),
-        Some(abc::constant_pool::C_PROTECTED_NS)
+        Some(abc_core::constant_pool::C_PROTECTED_NS)
     );
     assert_eq!(
         trait_ns_kind(&prot, "title", 3),
-        Some(abc::constant_pool::C_PROTECTED_NS)
+        Some(abc_core::constant_pool::C_PROTECTED_NS)
     );
     assert_eq!(
         trait_ns_kind(&prot, "_2556802313title", 0),
-        Some(abc::constant_pool::C_PROTECTED_NS)
+        Some(abc_core::constant_pool::C_PROTECTED_NS)
     );
     let prv = compile_bytes(
         "package { public class T { [Bindable] private var title:String; public function T() {} } }",
     );
     assert_eq!(
         trait_ns_kind(&prv, "title", 2),
-        Some(abc::constant_pool::C_PRIVATE_NS)
+        Some(abc_core::constant_pool::C_PRIVATE_NS)
     );
     assert_eq!(
         trait_ns_kind(&prv, "title", 3),
-        Some(abc::constant_pool::C_PRIVATE_NS)
+        Some(abc_core::constant_pool::C_PRIVATE_NS)
     );
 }
 
@@ -225,12 +224,12 @@ fn class_level_bindable_skips_nonpublic_vars() {
     assert_eq!(trait_ns_kind(&bytes, "title", 3), None);
     assert_eq!(
         trait_ns_kind(&bytes, "title", 0),
-        Some(abc::constant_pool::C_PROTECTED_NS)
+        Some(abc_core::constant_pool::C_PROTECTED_NS)
     );
     // Public var in the same class still wraps (public ns).
     assert_eq!(
         trait_ns_kind(&bytes, "name", 2),
-        Some(abc::constant_pool::C_PACKAGE_NS)
+        Some(abc_core::constant_pool::C_PACKAGE_NS)
     );
 }
 
@@ -272,11 +271,11 @@ pub(super) fn compile_with_adapter(asc: &AscAdapter, source: &str) -> Vec<u8> {
 #[test]
 fn emit_opts_debug_fires_go_to_and_keep_embed_keeps_entry() {
     let src = "package { public class C { [Embed(source=\"zz\")] public var pic:Class; public var x:int; public function C() {} } }";
-    let program = asc_frontend::parser::parse(src).expect("fixture must parse");
-    let debug_bytes = flex_driver::abc_emit::emit_program_abc_with_opts(
+    let program = asc_parser::parser::parse(src).expect("fixture must parse");
+    let debug_bytes = flex_resolve::abc_emit::emit_program_abc_with_opts(
         &program,
         None,
-        &flex_driver::abc_emit::EmitOptions {
+        &flex_resolve::abc_emit::EmitOptions {
             debug: true,
             keep_embed_metadata: false,
             ..Default::default()
@@ -295,10 +294,10 @@ fn emit_opts_debug_fires_go_to_and_keep_embed_keeps_entry() {
         "Embed still stripped in debug mode: {table:?}"
     );
 
-    let kept = flex_driver::abc_emit::emit_program_abc_with_opts(
+    let kept = flex_resolve::abc_emit::emit_program_abc_with_opts(
         &program,
         None,
-        &flex_driver::abc_emit::EmitOptions {
+        &flex_resolve::abc_emit::EmitOptions {
             debug: false,
             keep_embed_metadata: true,
             ..Default::default()
@@ -319,7 +318,7 @@ fn emit_opts_debug_fires_go_to_and_keep_embed_keeps_entry() {
 
     // The placeholders path (production generate tail) strips Embed
     // by default too.
-    let placed = flex_driver::abc_emit::emit_program_abc_with_placeholders(
+    let placed = flex_resolve::abc_emit::emit_program_abc_with_placeholders(
         &program,
         std::collections::HashSet::new(),
     )

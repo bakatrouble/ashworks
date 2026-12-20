@@ -45,7 +45,7 @@ pub mod variable_item {
     //! `VariableItem` language item.
 
     use crate::items::ItemFormat;
-    use crate::items::declarations::bindings_item::Binding;
+    use crate::items::declarations::Binding;
     use crate::{FormatOptions, Tokens};
     use genco::fmt;
 

@@ -1,5 +1,5 @@
-use abc::verify::{MethodBody, MethodInfo};
-use abc::{ConstantPool, VerifyError, verify_body};
+use abc_core::verify::{MethodBody, MethodInfo};
+use abc_core::{ConstantPool, VerifyError, verify_body};
 use abc_verify::{Check, verify_abc_bytes, verify_swf_bytes};
 
 fn pool() -> ConstantPool {

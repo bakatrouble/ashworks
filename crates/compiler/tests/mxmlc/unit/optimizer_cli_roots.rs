@@ -13,16 +13,16 @@ use super::optimizer_cli::{assert_all_verify, dead_inputs, doabcs};
 /// Class local names defined in one ABC payload (test helper,
 /// mirrors the abc-crate tree-shaking tests).
 fn class_locals(bytes: &[u8]) -> Vec<String> {
-    let abc = abc::structured::decode_abc(bytes).expect("structured");
+    let abc = abc_core::structured::decode_abc(bytes).expect("structured");
     abc.instances
         .iter()
         .map(|i| {
             let mn = &abc.pool.multinames[i.name as usize];
             let name_idx = match mn {
-                abc::constant_pool::Multiname::QName { name, .. }
-                | abc::constant_pool::Multiname::QNameA { name, .. }
-                | abc::constant_pool::Multiname::Multiname { name, .. }
-                | abc::constant_pool::Multiname::MultinameA { name, .. } => *name,
+                abc_core::constant_pool::Multiname::QName { name, .. }
+                | abc_core::constant_pool::Multiname::QNameA { name, .. }
+                | abc_core::constant_pool::Multiname::Multiname { name, .. }
+                | abc_core::constant_pool::Multiname::MultinameA { name, .. } => *name,
                 other => panic!("unexpected class multiname {other:?}"),
             };
             String::from_utf8_lossy(&abc.pool.strings[name_idx as usize]).into_owned()
@@ -51,8 +51,8 @@ public function hello():String { return \"hi\"; }\n\
 }\n";
 
 pub(crate) fn emit_abc(src: &str) -> Vec<u8> {
-    let prog = asc_frontend::parser::parse(src).expect("fixture must parse");
-    let mut em = abc::Emitter::new();
+    let prog = asc_parser::parser::parse(src).expect("fixture must parse");
+    let mut em = abc_emit::Emitter::new();
     em.set_omit_trace(false);
     em.emit_program(&prog).expect("fixture must emit");
     em.finish()
@@ -72,8 +72,8 @@ public function ShakeUnused() { trace(\"UNUSED-RAN\"); }\n\
 }\n\
 }\n";
 
-pub(crate) fn shake_config() -> abc::OptimizeConfig {
-    abc::OptimizeConfig::only(abc::OptimizePass::TreeShaking)
+pub(crate) fn shake_config() -> abc_core::OptimizeConfig {
+    abc_core::OptimizeConfig::only(abc_core::OptimizePass::TreeShaking)
 }
 
 /// Stage 5b link-level positive: single-frame movie, one unit
@@ -106,7 +106,7 @@ fn link_tree_shaking_removes_under_swf_roots() {
     );
     assert!(
         reports.iter().any(|r| {
-            r.tree_shaking_roots == abc::TreeShakeRoots::Closed(vec!["ShakeDoc".to_string()])
+            r.tree_shaking_roots == abc_core::TreeShakeRoots::Closed(vec!["ShakeDoc".to_string()])
         }),
         "expected Closed([ShakeDoc]) supply: {reports:?}"
     );
@@ -209,7 +209,7 @@ public function HazUnused() {}\n\
     );
     assert!(
         reports.iter().any(|r| {
-            r.tree_shaking_roots == abc::TreeShakeRoots::Closed(vec!["HazDoc".to_string()])
+            r.tree_shaking_roots == abc_core::TreeShakeRoots::Closed(vec!["HazDoc".to_string()])
         }),
         "roots were passed: {reports:?}"
     );
@@ -259,7 +259,9 @@ fn link_tree_shaking_loader_shape_blocks() {
         !reports.is_empty()
             && reports.iter().all(|r| {
                 r.tree_shaking_roots
-                    == abc::TreeShakeRoots::NotClosed(abc::optimizer::reach::SKIP_NOT_CLOSED_LOADER)
+                    == abc_core::TreeShakeRoots::NotClosed(
+                        abc_core::optimizer::reach::SKIP_NOT_CLOSED_LOADER,
+                    )
             }),
         "expected NotClosed(loader) on every unit: {reports:?}"
     );
@@ -311,7 +313,9 @@ public function ShakeUnused() { trace(\"UNUSED-RAN\"); }\n\
     assert!(
         reports.iter().all(|r| {
             r.tree_shaking_roots
-                == abc::TreeShakeRoots::NotClosed(abc::optimizer::reach::SKIP_NOT_CLOSED_MULTI_UNIT)
+                == abc_core::TreeShakeRoots::NotClosed(
+                    abc_core::optimizer::reach::SKIP_NOT_CLOSED_MULTI_UNIT,
+                )
         }),
         "expected NotClosed(multi-unit) everywhere: {reports:?}"
     );

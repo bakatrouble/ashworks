@@ -19,7 +19,7 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use abc::structured::Abc;
+use abc_core::structured::Abc;
 
 use super::AbcIndexing;
 use super::types::{PropertyDef, PropertyNsDef, TraitIndexRec};

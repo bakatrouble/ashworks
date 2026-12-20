@@ -5,7 +5,7 @@
 //! from 1 to 2 bytes: after `apply_delta`, every branch/case target must
 //! still resolve to the same instruction, and the fixup must survive a
 //! decode/encode round trip.
-use abc::operands::PoolDomain;
+use abc_core::operands::PoolDomain;
 use abc_transplant::cast;
 use abc_transplant::codec::{CodeModel, apply_delta, decode, encode_model, insn_width};
 

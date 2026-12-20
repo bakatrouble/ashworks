@@ -7,7 +7,7 @@
 //! Unauthored compiles keep today's name-based emitter
 //! omission byte-identical.
 
-use flex_driver::abc_emit::{
+use flex_resolve::abc_emit::{
     EmitOptions, FrameScript, InstanceSlot, emit_document_timeline_class, emit_timeline_class,
 };
 
@@ -19,7 +19,7 @@ fn authored() -> EmitOptions {
 }
 
 fn pool_has(bytes: &[u8], marker: &str) -> bool {
-    let abc = abc::structured::decode_abc(bytes).expect("structured decode");
+    let abc = abc_core::structured::decode_abc(bytes).expect("structured decode");
     abc.pool
         .strings
         .iter()

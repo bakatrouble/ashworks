@@ -15,9 +15,9 @@ pub(crate) fn mime_for_target(target: &str) -> Option<&'static str> {
         .map(str::to_ascii_lowercase)
         .as_deref()
     {
-        Some("as") => Some(flex_driver::mime::AS),
-        Some("mxml") => Some(flex_driver::mime::MXML),
-        Some("css") => Some(flex_driver::mime::CSS),
+        Some("as") => Some(flex_resolve::mime::AS),
+        Some("mxml") => Some(flex_resolve::mime::MXML),
+        Some("css") => Some(flex_resolve::mime::CSS),
         _ => None,
     }
 }

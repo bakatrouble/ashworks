@@ -1,9 +1,8 @@
 //! `[Embed(skinClass)]` link dependency (Java `EmbedSkinClassEvaluator`).
 
-use flex_driver::{
-    AscAdapter, CompileConfig, CssAdapter, Driver, MxmlAdapter, NoPreLink, NullBenchmark, Source,
-    SubCompiler, SwcAdapter, SymbolTable, mime,
-};
+use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use flex_driver::{Driver, NullBenchmark, SwcAdapter};
+use flex_resolve::{CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime};
 
 const SKIN_CLASS_EMBED_AS3: &str = r#"package {
   import flash.display.Sprite;

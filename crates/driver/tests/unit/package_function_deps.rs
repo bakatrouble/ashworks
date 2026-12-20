@@ -9,10 +9,10 @@
 
 use std::io::Read;
 
-use flex_driver::{
-    AbcCache, AscAdapter, CompileConfig, CssAdapter, Driver, MxmlAdapter, NoPreLink, NullBenchmark,
-    Source, SubCompiler, SwcAdapter, SymbolTable, mime,
-};
+use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use flex_driver::{Driver, NullBenchmark, SwcAdapter};
+use flex_resolve::resolve::AbcCache;
+use flex_resolve::{CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime};
 
 fn playerglobal() -> Option<String> {
     let flex = std::env::var("FLEX_HOME").unwrap_or_default();

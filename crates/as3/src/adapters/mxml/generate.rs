@@ -16,7 +16,7 @@ use flex_resolve::prepared::PreparedGenerate;
 use flex_resolve::{CompilationUnit, CompileError, Source, Stage, SymbolTable};
 
 /// Prologue output: generated program, its text, debug remap.
-type PrologueOutput = (asc_frontend::ast::Program, String, Option<Vec<Option<u32>>>);
+type PrologueOutput = (asc_parser::ast::Program, String, Option<Vec<Option<u32>>>);
 
 impl MxmlAdapter {
     /// GenOptions + resolved-package-class sink setup.

@@ -4,7 +4,7 @@
 
 use std::rc::Rc;
 
-use abc::structured::Abc;
+use abc_core::structured::Abc;
 
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::graph::dotted_chain::DottedChain;
@@ -18,8 +18,8 @@ use crate::graph::dotted_chain::DottedChain;
 pub(crate) fn prefetch_class_methods(
     abc: &Rc<Abc>,
     convert_data: &mut ConvertData,
-    class: &abc::structured::Class,
-    instance: &abc::structured::Instance,
+    class: &abc_core::structured::Class,
+    instance: &abc_core::structured::Instance,
     is_interface: bool,
     script_index: i32,
     class_index: i32,
@@ -29,7 +29,7 @@ pub(crate) fn prefetch_class_methods(
     if !convert_data.prepass || is_interface {
         return;
     }
-    let mut method_traits: Vec<(abc::structured::Trait, bool)> = Vec::new();
+    let mut method_traits: Vec<(abc_core::structured::Trait, bool)> = Vec::new();
     for trait_ in &class.traits {
         if matches!(trait_.tag(), 1..=3 | 5) {
             method_traits.push((trait_.clone(), true));

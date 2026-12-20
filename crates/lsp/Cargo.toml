@@ -14,7 +14,8 @@ name = "unit"
 path = "tests/unit/main.rs"
 
 [dependencies]
-ash-asc-frontend = { workspace = true }
+ash-asc-parser = { workspace = true }
+ash-asc-semantics = { workspace = true }
 ash-source = { workspace = true }
 ash-as2 = { workspace = true }
 ash-compiler = { workspace = true }

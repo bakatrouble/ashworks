@@ -3,7 +3,7 @@
 //!
 //! LGPL-3.0-or-later crate (FFDec-derived port; see the crate `LICENSE`
 //! and the workspace `NOTICE`). It depends on this workspace's Apache-2.0
-//! crates — `abc` for opcode/pool-kind constants, `swf-inspect`
+//! crates — `abc-core` for opcode/pool-kind constants, `swf-inspect`
 //! for the symbolic dump (see `dump`), and `flex-swf` for the
 //! borrowed raw-tag container passthrough (`flex_swf::raw`) —
 //! never the other way around. The genuinely new FFDec-derived
@@ -17,7 +17,6 @@
 //! Apache-2.0 crate depends on this crate.
 pub mod axis;
 pub mod cast;
-pub use swf_inspect::render_symbolic_abc;
 
 pub mod codec;
 pub mod delete;

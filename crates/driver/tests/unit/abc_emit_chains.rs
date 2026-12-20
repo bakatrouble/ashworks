@@ -7,8 +7,8 @@
 /// chains (harvested member-return tables).
 #[test]
 fn library_member_return_walks_classes_and_interfaces() {
-    use abc::emitter::ClassChainSource;
-    use flex_driver::abc_emit::PlayerglobalChains;
+    use abc_emit::emitter::ClassChainSource;
+    use flex_resolve::abc_emit::PlayerglobalChains;
     use std::collections::HashMap;
 
     let iface =

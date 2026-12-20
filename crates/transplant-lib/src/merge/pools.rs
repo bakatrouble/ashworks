@@ -110,7 +110,7 @@ pub(crate) fn merge_namespaces(
             u32::from(map_get_string(&maps.strings, StringIx::from(fresh_name))?)
         };
         let kind = ns_kind_tag(*ns);
-        let id = if kind == abc::constant_pool::C_PRIVATE_NS {
+        let id = if kind == abc_core::constant_pool::C_PRIVATE_NS {
             app.constant_pool
                 .namespaces
                 .push(ns_with_name(*ns, app_name));

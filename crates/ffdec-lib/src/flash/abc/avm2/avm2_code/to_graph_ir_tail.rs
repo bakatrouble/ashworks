@@ -4,7 +4,7 @@
 //! package grouping segment, trailing ReturnVoid/
 //! ReturnValue trims, and `moveSuperOutOfEarlyReturn`.
 
-use abc::structured::Trait;
+use abc_core::structured::Trait;
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::is_slot_const_trait;

@@ -39,10 +39,10 @@ pub(crate) fn is_logical_op_item(
 ) -> bool {
     use std::any::TypeId;
 
-    use crate::graph::model::and_item::AndItem;
+    use crate::graph::model::and_or_items::AndItem;
+    use crate::graph::model::and_or_items::OrItem;
     use crate::graph::model::false_item::FalseItem;
     use crate::graph::model::not_item::NotItem;
-    use crate::graph::model::or_item::OrItem;
     use crate::graph::model::true_item::TrueItem;
 
     let type_id = item.as_any().type_id();

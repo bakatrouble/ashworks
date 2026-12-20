@@ -11,8 +11,8 @@
 
 use std::path::Path;
 
-use asc_frontend::ast::{Program, StmtKind};
-use asc_frontend::parser::parse_script_body_all;
+use asc_parser::ast::{Program, StmtKind};
+use asc_parser::parser::parse_script_body_all;
 use flex_mxml::dom::{Attribute, Node, Tag};
 
 use crate::extract_as;

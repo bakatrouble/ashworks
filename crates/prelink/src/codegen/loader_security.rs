@@ -3,7 +3,7 @@
 //! genco-as3 tokens.
 
 use genco::quote;
-use genco_as3::helpers::{
+use genco_as3::{
     CommentItem, ForInItem, FunctionItem, IfItem, IfStatementItem, Parameter, ReturnItem,
     VariableItem,
 };

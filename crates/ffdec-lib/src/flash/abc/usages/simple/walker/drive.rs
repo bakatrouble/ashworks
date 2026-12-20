@@ -5,7 +5,7 @@
 
 use std::collections::HashSet;
 
-use abc::structured::Abc;
+use abc_core::structured::Abc;
 
 use super::optional::{
     optional_handle_class, optional_handle_method_body, optional_handle_method_info,

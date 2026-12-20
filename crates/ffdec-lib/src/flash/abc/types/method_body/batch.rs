@@ -36,7 +36,7 @@ use std::collections::HashSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::Rc;
 
-use abc::structured::{Abc, MethodBody};
+use abc_core::structured::{Abc, MethodBody};
 use rayon::prelude::*;
 
 use crate::flash::abc::types::convert_data::ConvertData;
@@ -362,10 +362,11 @@ pub fn decompile_abc_bodies_sequential(
     abc_bytes: &[u8],
 ) -> Result<Vec<BatchBodyOutcome>, BatchDecompileError> {
     install_panic_message_hook();
-    let abc =
-        abc::structured::decode_abc(abc_bytes).map_err(|e| BatchDecompileError::DecodeAbc {
+    let abc = abc_core::structured::decode_abc(abc_bytes).map_err(|e| {
+        BatchDecompileError::DecodeAbc {
             message: e.to_string(),
-        })?;
+        }
+    })?;
     Ok(decompile_bodies_sequential(&abc, &all_body_indices(&abc)))
 }
 
@@ -376,10 +377,11 @@ pub fn decompile_abc_bodies_parallel(
     threads: usize,
 ) -> Result<Vec<BatchBodyOutcome>, BatchDecompileError> {
     install_panic_message_hook();
-    let abc =
-        abc::structured::decode_abc(abc_bytes).map_err(|e| BatchDecompileError::DecodeAbc {
+    let abc = abc_core::structured::decode_abc(abc_bytes).map_err(|e| {
+        BatchDecompileError::DecodeAbc {
             message: e.to_string(),
-        })?;
+        }
+    })?;
     Ok(decompile_bodies_parallel(
         &abc,
         &all_body_indices(&abc),

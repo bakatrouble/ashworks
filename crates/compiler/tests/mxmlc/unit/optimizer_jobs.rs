@@ -25,7 +25,7 @@ fn link_optimizer_at_jobs8_transforms() {
     )];
     let reachable: HashSet<String> = units.iter().map(|u| u.name.clone()).collect();
     let bootstrap = flex_linker::FlexBootstrap::single_frame("OptDoc");
-    let config = Some(abc::OptimizeConfig::new(true));
+    let config = Some(abc_core::OptimizeConfig::new(true));
     let mut parallel_inputs = dead_inputs(&units, &bootstrap, &reachable, config);
     parallel_inputs.jobs = 8;
     let (parallel, parallel_reports) = link_movie_reported(parallel_inputs).expect("link jobs=8");
@@ -56,9 +56,9 @@ fn link_optimizer_pool_cleanup_at_jobs8_removes_entries() {
     )];
     let reachable: HashSet<String> = units.iter().map(|u| u.name.clone()).collect();
     let bootstrap = flex_linker::FlexBootstrap::single_frame("OptDoc");
-    let sel =
-        abc::PassSelection::only(abc::OptimizePass::DeadCode).with(abc::OptimizePass::PoolCleanup);
-    let config = Some(abc::OptimizeConfig::with_passes(sel));
+    let sel = abc_core::PassSelection::only(abc_core::OptimizePass::DeadCode)
+        .with(abc_core::OptimizePass::PoolCleanup);
+    let config = Some(abc_core::OptimizeConfig::with_passes(sel));
     let mut parallel_inputs = dead_inputs(&units, &bootstrap, &reachable, config);
     parallel_inputs.jobs = 8;
     let (parallel, parallel_reports) = link_movie_reported(parallel_inputs).expect("link jobs=8");
@@ -87,8 +87,8 @@ fn dead_unit_abc(name: &str) -> Vec<u8> {
          }}\n\
          }}\n"
     );
-    let prog = asc_frontend::parser::parse(&src).expect("fixture must parse");
-    let mut em = abc::Emitter::new();
+    let prog = asc_parser::parser::parse(&src).expect("fixture must parse");
+    let mut em = abc_emit::Emitter::new();
     em.set_omit_trace(false);
     em.emit_program(&prog).expect("fixture must emit");
     em.finish()
@@ -98,7 +98,7 @@ fn unmerged_inputs<'a>(
     units: &'a [flex_linker::LinkUnit],
     bootstrap: &'a flex_linker::FlexBootstrap,
     reachable: &'a HashSet<String>,
-    config: Option<abc::OptimizeConfig>,
+    config: Option<abc_core::OptimizeConfig>,
     jobs: usize,
 ) -> flex_compiler::mxmlc::movie::link::MovieLinkInputs<'a> {
     let mut inputs = dead_inputs(units, bootstrap, reachable, config);
@@ -125,11 +125,11 @@ fn link_optimizer_unmerged_at_jobs8() {
     let reachable: HashSet<String> = units.iter().map(|u| u.name.clone()).collect();
     let bootstrap = flex_linker::FlexBootstrap::single_frame("Dead0");
     for (label, config) in [
-        ("ALL", Some(abc::OptimizeConfig::new(true))),
+        ("ALL", Some(abc_core::OptimizeConfig::new(true))),
         (
             "ALL+pool",
-            Some(abc::OptimizeConfig::with_passes(
-                abc::PassSelection::ALL.with(abc::OptimizePass::PoolCleanup),
+            Some(abc_core::OptimizeConfig::with_passes(
+                abc_core::PassSelection::ALL.with(abc_core::OptimizePass::PoolCleanup),
             )),
         ),
     ] {
@@ -167,7 +167,7 @@ fn link_optimizer_unmerged_garbage_unit_keeps_bytes_at_jobs8() {
     ];
     let reachable: HashSet<String> = units.iter().map(|u| u.name.clone()).collect();
     let bootstrap = flex_linker::FlexBootstrap::single_frame("Dead0");
-    let config = Some(abc::OptimizeConfig::new(true));
+    let config = Some(abc_core::OptimizeConfig::new(true));
     let (parallel, parallel_reports) =
         link_movie_reported(unmerged_inputs(&units, &bootstrap, &reachable, config, 8))
             .expect("link jobs=8");

@@ -66,8 +66,8 @@
 
 use std::collections::HashSet;
 
-use asc_frontend::lexer::Token;
-use asc_frontend::semantics::Resolver;
+use asc_parser::lexer::Token;
+use asc_semantics::semantics::Resolver;
 use serde_json::{Value, json};
 
 use crate::documents::{Document, DocumentKind, DocumentStore};
@@ -140,7 +140,7 @@ fn member_completion(
     let modified = splice_dummy(&doc.text, cursor);
     let (resolver, parsed) = build_completion(docs, doc, &modified);
     let cursor_parsed = parsed.iter().find(|p| p.doc.uri == doc.uri)?;
-    let tokens = asc_frontend::lexer::tokenize_all(&modified).0;
+    let tokens = asc_parser::lexer::tokenize_all(&modified).0;
     let types = collect_types(&parsed);
     let enclosing = enclosing_type(&types, &doc.uri, &tokens, cursor);
     let (target, mode) = resolve_receiver(
@@ -196,7 +196,7 @@ fn build_completion<'a>(
         } else {
             &doc.text
         };
-        if let Ok(program) = asc_frontend::parser::parse_all(text) {
+        if let Ok(program) = asc_parser::parser::parse_all(text) {
             resolver.add_source(&doc.path, &program);
             parsed.push(Parsed { doc, program });
         }

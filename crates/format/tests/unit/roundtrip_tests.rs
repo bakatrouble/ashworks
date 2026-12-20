@@ -8,7 +8,8 @@
 
 use asc_parser::lexer::tokenize;
 use asc_parser::parser::{parse, parse_all};
-use flex_format::{FormatError, FormatOptions, format_source};
+use flex_format::{FormatOptions, format_source};
+use flex_lint::FormatError;
 use std::path::{Path, PathBuf};
 
 /// Erase `Span { offset: …, len: …, line: …, column: … }` payloads so

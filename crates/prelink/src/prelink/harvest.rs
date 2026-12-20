@@ -218,7 +218,7 @@ pub(super) fn parse_watcher_chains(text: &str) -> Option<Vec<(usize, Vec<String>
 /// Reference QNames of a generated `_Styles` body, as extra harvest roots. Java's inventory at `processResourceBundleNames` time already includes the compiled `_Styles` unit (`StylesContainer` generates it during analyze, before `PreLink` runs), so its references pull the SWC units whose `[ResourceBundle]` histories land in the loader list (HaloFocusRect → … → UIComponent → skins/core + EffectManager). The port generates the styles body in the same batch as the loader, so its references seed the harvest directly. Unparseable bodies (the hermetic stub always parses) yield no roots.
 pub(super) fn styles_dep_roots(code: &str) -> Vec<String> {
     let mut roots: Vec<String> = Vec::new();
-    if let Ok(program) = asc_frontend::parser::parse(code) {
+    if let Ok(program) = asc_parser::parser::parse(code) {
         roots = flex_resolve::resolve::asc_dependency_qnames(&program, "_Styles", None, true)
             .into_iter()
             .map(|dep| dep.qname)

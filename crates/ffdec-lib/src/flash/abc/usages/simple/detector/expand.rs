@@ -3,8 +3,8 @@
 //! (Java private walker methods in `detect()`,
 //! ABCSimpleUsageDetector.java:189-317,402-433).
 
-use abc::constant_pool::Multiname;
-use abc::structured::Abc;
+use abc_core::constant_pool::Multiname;
+use abc_core::structured::Abc;
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::instructions::generated::definition_table::{

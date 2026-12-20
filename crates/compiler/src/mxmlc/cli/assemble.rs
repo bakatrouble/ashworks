@@ -90,8 +90,8 @@ fn resolve_with_bundles(
 /// generated `StyleModule`/factory against the loading SWF's classes, so
 /// the standard set is external there (never linked into the module).
 fn css_forced_externs(mime: &str) -> HashSet<String> {
-    if mime == flex_driver::mime::CSS {
-        flex_driver::STANDARD_EXTERNS
+    if mime == flex_resolve::mime::CSS {
+        flex_as3::adapters::STANDARD_EXTERNS
             .iter()
             .map(|def| (*def).to_string())
             .collect()

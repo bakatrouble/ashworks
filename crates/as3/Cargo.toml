@@ -10,8 +10,9 @@ name = "flex_as3"
 path = "src/lib.rs"
 
 [dependencies]
-ash-abc = { workspace = true }
-ash-asc-frontend = { workspace = true }
+ash-abc-emit = { workspace = true }
+ash-asc-parser = { workspace = true }
+ash-asc-semantics = { workspace = true }
 ash-css = { workspace = true }
 ash-ids = { workspace = true }
 ash-resolve = { workspace = true }

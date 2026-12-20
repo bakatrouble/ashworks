@@ -63,7 +63,7 @@ pub mod check_filter_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             1
         }
@@ -71,7 +71,7 @@ pub mod check_filter_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             1
         }
@@ -207,7 +207,7 @@ pub mod dxns_late_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             1
         }
@@ -279,7 +279,7 @@ pub mod esc_x_attr_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             1
         }
@@ -287,7 +287,7 @@ pub mod esc_x_attr_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             1
         }
@@ -359,7 +359,7 @@ pub mod esc_x_elem_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             1
         }
@@ -367,7 +367,7 @@ pub mod esc_x_elem_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             1
         }

@@ -5,9 +5,9 @@
 //! `.properties` values: observable string values must round-trip
 //! (the exact escaped literal form is not pinned).
 
-use asc_frontend::ast::expr::{Expr, ExprKind};
-use asc_frontend::ast::program::PackageItem;
-use asc_frontend::ast::stmt::{Stmt, StmtKind};
+use asc_parser::ast::expr::{Expr, ExprKind};
+use asc_parser::ast::program::PackageItem;
+use asc_parser::ast::stmt::{Stmt, StmtKind};
 use flex_driver::adapters::{PropEntry, PropValue, emit_bundle_source_typed};
 
 fn expr_strings(expr: &Expr, out: &mut Vec<String>) {
@@ -72,7 +72,7 @@ fn generated_values(values: &[&str]) -> Vec<String> {
         .collect();
     let code =
         emit_bundle_source_typed("", "core", &[("en_US".to_string(), entries)], false, false);
-    let program = asc_frontend::parser::parse(&code).expect("generated source must parse");
+    let program = asc_parser::parser::parse(&code).expect("generated source must parse");
     let mut all = Vec::new();
     for pkg in &program.packages {
         for item in &pkg.items {

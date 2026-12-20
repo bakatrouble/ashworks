@@ -33,7 +33,7 @@ const SRC: &str = r#"package probe {
 }"#;
 
 fn lowered() -> Program {
-    let program = asc_frontend::parser::parse(SRC).expect("fixture parses");
+    let program = asc_parser::parser::parse(SRC).expect("fixture parses");
     lower_typed(&program, SRC)
 }
 

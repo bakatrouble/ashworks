@@ -11,8 +11,8 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use abc::constant_pool::{ConstantPool, Multiname};
-use abc::structured::{Abc, Metadata, Method, Script, Trait};
+use abc_core::constant_pool::{ConstantPool, Multiname};
+use abc_core::structured::{Abc, Metadata, Method, Script, Trait};
 use ffdec_lib::flash::abc::avm2::avm2_code::method_asm::method_param_specs;
 use ffdec_lib::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;

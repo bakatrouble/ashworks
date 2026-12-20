@@ -2,7 +2,7 @@
 //! under a source-path entry are staged; everything else is not.
 
 use flex_compiler::mxmlc::staging::env;
-use flex_driver::SourcePath;
+use flex_resolve::SourcePath;
 
 #[test]
 fn source_path_properties_direct_children_only() {

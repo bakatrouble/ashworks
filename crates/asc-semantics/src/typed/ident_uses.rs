@@ -52,12 +52,12 @@ pub struct IdentUse {
     /// Source path passed to `add_source`.
     pub file: String,
     /// The `Ident` expression's node id (per file).
-    pub id: A::NodeId,
+    pub id: asc_parser::NodeId,
     /// The identifier name.
     pub name: String,
     /// Declaring node (binding, parameter, catch parameter or
     /// member declaration) when resolved.
-    pub binding: Option<A::NodeId>,
+    pub binding: Option<asc_parser::NodeId>,
     /// Declared type in effect; `None` = `*`/unannotated or no
     /// binding (declared-only: assignments never narrow).
     pub declared: Option<A::TypeRef>,

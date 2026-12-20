@@ -20,7 +20,7 @@
 //! frontend instead (syntax level;).
 //!
 //! ActionScript semantic checks run through
-//! `asc-frontend::semantics::validate::check_sources_both` over
+//! `asc_semantics::semantics::validate::check_sources_both` over
 //! every open `.as` document (URI order), filtered to the document
 //! being published — the same sibling-source entry the driver
 //! uses, without a full project compile. When the document does
@@ -36,7 +36,7 @@
 //! Output order is deterministic: by range start, severity,
 //! message, and code; exact duplicates collapse.
 
-use asc_frontend::AscCode;
+use asc_parser::AscCode;
 use flex_driver::structdiag::{DiagnosticRecord, Severity};
 use serde_json::{Value, json};
 
@@ -145,7 +145,7 @@ fn as_records(doc: &Document, docs: &DocumentStore) -> Vec<Anchored> {
     if crate::as2_diag::looks_like_as2(&doc.text) {
         return crate::as2_diag::as2_records(doc);
     }
-    match asc_frontend::parser::parse_all(&doc.text) {
+    match asc_parser::parser::parse_all(&doc.text) {
         Ok(_) => check_records(doc, docs),
         Err(errors) => errors
             .into_iter()
@@ -172,7 +172,8 @@ fn check_records(doc: &Document, docs: &DocumentStore) -> Vec<Anchored> {
         .filter(|other| other.kind() == DocumentKind::ActionScript)
         .map(|other| (other.path.as_str(), other.text.as_str()))
         .collect();
-    let (errors, warnings) = asc_frontend::semantics::validate::check_sources_both(&siblings, true);
+    let (errors, warnings) =
+        asc_semantics::semantics::validate::check_sources_both(&siblings, true);
     errors
         .iter()
         .chain(warnings.iter())
@@ -258,7 +259,7 @@ fn some_positive(value: u32) -> Option<u32> {
 fn script_records(doc: &Document) -> Vec<Anchored> {
     let mut out = Vec::new();
     for (start, fragment) in script_bodies(&doc.text) {
-        let Err(errors) = asc_frontend::parser::parse_script_body_all(fragment) else {
+        let Err(errors) = asc_parser::parser::parse_script_body_all(fragment) else {
             continue;
         };
         for error in errors {

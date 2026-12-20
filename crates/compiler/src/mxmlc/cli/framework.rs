@@ -1,7 +1,8 @@
 use std::path::{Path, PathBuf};
 
 use flex_config::TokenContext;
-use flex_driver::{SwcLibpath, SymbolTable, is_external_qname};
+use flex_resolve::resolve::is_external_qname;
+use flex_resolve::{SwcLibpath, SymbolTable};
 
 use super::config_args::mxmlc_args::MxmlcArgs;
 use crate::mxmlc::movie::{self, meta};
@@ -15,7 +16,7 @@ pub(crate) fn dep_satisfied(
     dep: &str,
     unit_imports: &[&str],
     symbols: &SymbolTable,
-    units: &[flex_driver::CompilationUnit],
+    units: &[flex_resolve::CompilationUnit],
 ) -> bool {
     if is_external_qname(dep) || symbols.lookup_str(dep).is_some() {
         return true;

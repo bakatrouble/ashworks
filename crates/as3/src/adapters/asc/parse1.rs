@@ -41,7 +41,7 @@ impl AscAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-    ) -> Result<asc_frontend::ast::Program, flex_resolve::CompileError> {
+    ) -> Result<asc_parser::ast::Program, flex_resolve::CompileError> {
         let program =
             crate::adapters::parse_asc_with(source, Stage::Parse1, &self.defines, self.memo())?;
         check_class_filename(source, &program)?;
@@ -62,7 +62,7 @@ impl AscAdapter {
         for pkg in &program.packages {
             let package = pkg.name.unwrap_or_default();
             for item in &pkg.items {
-                if let asc_frontend::ast::PackageItem::Stmt(stmt) = item {
+                if let asc_parser::ast::PackageItem::Stmt(stmt) = item {
                     collect_stmt_def(pkg_name_opt(&package), stmt, unit);
                 }
             }
@@ -86,19 +86,19 @@ impl AscAdapter {
         // `resolveInheritance` phase (parse1 transfer,
         // `As3Compiler.java:418-424`; promotion in the driver).
         {
-            use asc_frontend::semantics::DepKind;
-            let mut harvest = asc_frontend::semantics::Resolver::new();
+            use asc_semantics::semantics::DepKind;
+            let mut harvest = asc_semantics::semantics::Resolver::new();
             harvest.add_source(&source.name, &program);
             // Name censuses from the same collection (
             // class census; defined/referenced facts;
             // packaged definitions only).
             let lowering = harvest.lowering(None, None);
             unit.defs
-                .replace_defined_classes(abc::emitter::defined_classes_from_facts(
+                .replace_defined_classes(abc_emit::emitter::defined_classes_from_facts(
                     &lowering.classes,
                 ));
             unit.deps.referenced = lowering.referenced.iter().copied().collect();
-            unit.class_census = abc::emitter::class_census_from_facts(&lowering.classes);
+            unit.class_census = abc_emit::emitter::class_census_from_facts(&lowering.classes);
             harvest_multi_names(&harvest, unit, &[DepKind::Inheritance]);
         }
         // `[ResourceBundle("…")]` / `[Mixin]` metadata feed the PreLink
@@ -132,7 +132,7 @@ impl AscAdapter {
         source: &Source,
         unit: &mut CompilationUnit,
         symbols: &flex_resolve::SymbolTable,
-        dep_program: &asc_frontend::ast::Program,
+        dep_program: &asc_parser::ast::Program,
     ) {
         let catalog = flex_resolve::resolve::SymbolCatalog::with_source_path(
             symbols,
@@ -162,7 +162,7 @@ impl AscAdapter {
         // that resolve without a catalog definition; a dangling
         // metadata type never becomes a link error.
         if let Ok(text) = source.load_text() {
-            use asc_frontend::semantics::DefinitionCatalog as _;
+            use asc_semantics::semantics::DefinitionCatalog as _;
             for name in flex_prelink::codegen::scrape_metadata_type_deps(&text) {
                 if flex_resolve::resolve::is_external_qname(&name)
                     || flex_resolve::resolve::is_primitive_type_name(&name)

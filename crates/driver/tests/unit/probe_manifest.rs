@@ -22,7 +22,7 @@
 
 use std::path::PathBuf;
 
-use flex_driver::NamespaceManifests;
+use flex_resolve::NamespaceManifests;
 
 const NS: &str = "http://ns.adobe.com/mxml/2009";
 

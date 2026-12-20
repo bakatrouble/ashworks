@@ -7,7 +7,7 @@
 //! cache, `findSourceByQName` folds).
 
 use flex_driver::adapters::{PropValue, parse_properties_detailed};
-use flex_driver::{MultiName, SymbolTable};
+use flex_resolve::{MultiName, SymbolTable};
 
 /// The probe's legacy input: quotes and escaped-looking sequences
 /// in plain values, a `ClassReference` and an `Embed` directive.

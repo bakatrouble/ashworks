@@ -151,7 +151,7 @@ fn skin_part_keys_are_string_literals() {
         "{\"control-bar.group\": true, \"iconDisplay\": false}"
     );
     assert!(
-        asc_frontend::parser::parse(&format!(
+        asc_parser::parser::parse(&format!(
             "package {{ public class C {{ private static var p:Object = {initializer}; }} }}"
         ))
         .is_ok(),

@@ -2,10 +2,10 @@
 
 use crate::common::{body, idx_class, idx_method, idx_mn, idx_ns, idx_string, method};
 use abc_transplant::merge::transplant_replace_batch;
-use abc_transplant::render_symbolic_abc;
 use swf::avm2::types::{
     AbcFile, Class, ConstantPool, Instance, Multiname, Namespace, Script, Trait, TraitKind,
 };
+use swf_inspect::render_symbolic_abc;
 
 fn tclass(name: u32, ci: u32) -> Trait {
     Trait {

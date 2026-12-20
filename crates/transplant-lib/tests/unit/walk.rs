@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-use abc::operands::PoolDomain;
+use abc_core::operands::PoolDomain;
 use abc_transplant::walk::scan_operands;
 
 const NEWCLASS: u8 = 0x58;

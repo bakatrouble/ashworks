@@ -4,9 +4,9 @@
 //!
 //! Adapter mapping (recorded per user direction — reuse in-tree
 //! ABC types, never duplicate): Java `ABCException` ->
-//! `abc::structured::Exception`, Java `MethodBody` ->
-//! `abc::structured::MethodBody`, Java `ScriptInfo` ->
-//! `abc::structured::Script` (the decompiler-side ScriptInfo
+//! `abc_core::structured::Exception`, Java `MethodBody` ->
+//! `abc_core::structured::MethodBody`, Java `ScriptInfo` ->
+//! `abc_core::structured::Script` (the decompiler-side ScriptInfo
 //! superset — modified/deleted flags, script packs — lands with
 //! the `AVM2Code` port slice; until then only the wire shape is
 //! carried). Java `traitUsages` is a `HashMap<MethodBody, ...>`
@@ -15,7 +15,7 @@
 
 use std::collections::HashMap;
 
-use abc::structured::{Exception, MethodBody, Script};
+use abc_core::structured::{Exception, MethodBody, Script};
 
 use crate::flash::abc::avm2::parser::script::namespace_item::NamespaceItem;
 use crate::graph::dotted_chain::DottedChain;

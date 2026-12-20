@@ -2,7 +2,7 @@
 //! types for `fn(args).chain` and `new C(args).chain`
 //! (see `chain` for the other roots).
 
-use asc_frontend::ast::{Expr, ExprKind, SelectorKind};
+use asc_parser::ast::{Expr, ExprKind, SelectorKind};
 
 use crate::chain::{Sel, plain_call_diag, push_member_check, push_typed, typed_candidates};
 use crate::news::{ExprScope, walk_expr};

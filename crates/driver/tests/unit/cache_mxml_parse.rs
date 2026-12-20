@@ -1,17 +1,20 @@
 //! MXML parsed-entry regressions: warm==cold==clean with seeding
 //! replay; sibling/SWC/census-origin mutations miss; corrupt heals.
 
-use std::collections::HashMap;
-use std::io::Write as _;
-use std::path::{Path, PathBuf};
+use std::{
+    collections::HashMap,
+    io::Write as _,
+    path::{Path, PathBuf},
+};
 
-use flex_driver::{
-    AscAdapter, CompilationUnit, CompileConfig, CssAdapter, Driver, MxmlAdapter, NoPreLink,
-    NullBenchmark, Source, SourcePath, SubCompiler, SwcAdapter, SymbolTable, mime,
+use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use flex_driver::{Driver, NullBenchmark, SwcAdapter};
+use flex_resolve::{
+    CompilationUnit, CompileConfig, NoPreLink, Source, SourcePath, SubCompiler, SymbolTable, mime,
 };
 
 #[derive(Debug, PartialEq)]
-struct Projection {
+pub(super) struct Projection {
     bytes: Vec<u8>,
     definitions: Vec<String>,
     dependencies: Vec<String>,
@@ -56,16 +59,16 @@ fn project(unit: &CompilationUnit) -> Projection {
 }
 
 #[derive(Debug)]
-struct Outcome {
-    units: Vec<Projection>,
-    parse_hits: u64,
-    parse_stores: u64,
+pub(super) struct Outcome {
+    pub(super) units: Vec<Projection>,
+    pub(super) parse_hits: u64,
+    pub(super) parse_stores: u64,
     definitions: HashMap<flex_ids::QName, flex_ids::Symbol>,
 }
 
 /// One Driver compile with fresh adapters (CLI shape): MXML
 /// adapter + cache probe share the same source directories.
-fn run(
+pub(super) fn run(
     cache: Option<&Path>,
     dirs: &[PathBuf],
     seed: &[(String, String)],
@@ -105,17 +108,17 @@ fn run(
         Err(err) => Err(format!("{err}")),
     }
 }
-fn scratch(tag: &str) -> PathBuf {
+pub(super) fn scratch(tag: &str) -> PathBuf {
     static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     let dir = std::env::temp_dir().join(format!("flex-mxml-{tag}-{}-{n}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("scratch");
     dir
 }
-const APP_HEAD: &str = "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
+pub(super) const APP_HEAD: &str = "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
 xmlns:s=\"library://ns.adobe.com/flex/spark\"";
 
-fn write(path: &Path, text: &str) {
+pub(super) fn write(path: &Path, text: &str) {
     std::fs::write(path, text).expect("write fixture");
 }
 #[test]
@@ -360,41 +363,4 @@ public class Application {\n}\n}\n",
         .expect("cached edited compiles");
     assert_eq!(cached.parse_hits, 0, "census-origin edit misses");
     assert_eq!(cached.units, clean.units, "cached edited == clean edited");
-}
-#[test]
-fn corrupt_parsed_entry_heals_and_timing_note() {
-    let dir = scratch("heal");
-    let src = dir.join("src");
-    std::fs::create_dir_all(&src).expect("src");
-    let mut roots = Vec::new();
-    for index in 0..8 {
-        let app = src.join(format!("App{index}.mxml"));
-        write(&app, &format!("{APP_HEAD}></s:Application>"));
-        roots.push(Source::file(app, mime::MXML));
-    }
-    let cache = dir.join("cache");
-    let cold =
-        run(Some(&cache), std::slice::from_ref(&src), &[], roots.clone()).expect("cold compiles");
-    let started = std::time::Instant::now();
-    let warm =
-        run(Some(&cache), std::slice::from_ref(&src), &[], roots.clone()).expect("warm compiles");
-    let warm_elapsed = started.elapsed();
-    assert_eq!(warm.parse_hits, 8, "all parse entries hit warm");
-    assert_eq!(warm.units, cold.units, "warm == cold at scale");
-    eprintln!("mxml parse timing (printed, not asserted): warm 8 units = {warm_elapsed:?}");
-
-    // Corrupt every parsed entry: decode-fail must fall back to a
-    // live parse and re-store (heal), outputs unchanged.
-    let parsed_dir = cache.join("parsed");
-    for entry in std::fs::read_dir(&parsed_dir)
-        .expect("parsed dir")
-        .flatten()
-    {
-        std::fs::write(entry.path(), b"garbage").expect("corrupt entry");
-    }
-    let healed =
-        run(Some(&cache), std::slice::from_ref(&src), &[], roots).expect("healed compiles");
-    assert_eq!(healed.parse_hits, 0, "corrupt entries miss");
-    assert_eq!(healed.parse_stores, 8, "corrupt entries re-store");
-    assert_eq!(healed.units, cold.units, "healed == cold");
 }

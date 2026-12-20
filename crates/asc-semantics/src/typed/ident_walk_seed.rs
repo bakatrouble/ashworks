@@ -7,13 +7,13 @@ use std::collections::HashSet;
 
 /// One frame-entry seed candidate: name, declaring node, written
 /// type, and whether it came from a parameter.
-pub(crate) type SeedEntry = (String, A::NodeId, Option<A::TypeRef>, bool);
+pub(crate) type SeedEntry = (String, asc_parser::NodeId, Option<A::TypeRef>, bool);
 
 fn push_seed(
     out: &mut Vec<SeedEntry>,
     seen: &mut HashSet<String>,
     name: &str,
-    node: A::NodeId,
+    node: asc_parser::NodeId,
     ty: Option<&A::TypeRef>,
     is_param: bool,
 ) {

@@ -5,7 +5,7 @@
 //! including the check-mode exclusion: check mode never reads or
 //! writes the cache (diagnostics-only contract).
 
-use flex_driver::CompileConfig;
+use flex_resolve::CompileConfig;
 
 use crate::compc::args::CompcArgs;
 use crate::compc::config::Config;

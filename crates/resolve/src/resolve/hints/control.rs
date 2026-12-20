@@ -1,7 +1,7 @@
 //! Branching/looping statement walk for source-path pull hints (split out
 //! so the statement walker stays under the complexity cap).
 
-use asc_frontend::ast::{ForInBinding, ForInit, Stmt, StmtKind};
+use asc_parser::ast::{ForInBinding, ForInit, Stmt, StmtKind};
 
 use super::SourceHints;
 use super::scan::{scan_binding, scan_block, scan_catch, scan_expr, scan_stmt};

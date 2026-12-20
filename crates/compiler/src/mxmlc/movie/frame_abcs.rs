@@ -21,9 +21,9 @@ use flex_linker::FrameworkScript;
 /// selected passes still run on them).
 pub(crate) fn optimize_frame_abcs(
     frame: &mut FrameAbcs,
-    config: abc::OptimizeConfig,
-    roots: &abc::TreeShakeRoots,
-    reports: &mut Vec<abc::OptimizeReport>,
+    config: abc_core::OptimizeConfig,
+    roots: &abc_core::TreeShakeRoots,
+    reports: &mut Vec<abc_core::OptimizeReport>,
 ) {
     let (bytes, report) = optimize_blob(&frame.data, config, roots, true);
     frame.data = bytes;
@@ -31,7 +31,7 @@ pub(crate) fn optimize_frame_abcs(
         reports.push(report);
     }
     let multi_unit =
-        abc::TreeShakeRoots::NotClosed(abc::optimizer::reach::SKIP_NOT_CLOSED_MULTI_UNIT);
+        abc_core::TreeShakeRoots::NotClosed(abc_core::optimizer::reach::SKIP_NOT_CLOSED_MULTI_UNIT);
     for (_, bytes) in &mut frame.extra {
         let (optimized, report) = optimize_blob(bytes, config, &multi_unit, false);
         *bytes = optimized;
@@ -50,19 +50,19 @@ pub(crate) fn optimize_frame_abcs(
 /// `Unavailable` form on rejection).
 fn optimize_blob(
     bytes: &[u8],
-    config: abc::OptimizeConfig,
-    roots: &abc::TreeShakeRoots,
+    config: abc_core::OptimizeConfig,
+    roots: &abc_core::TreeShakeRoots,
     is_main: bool,
-) -> (Vec<u8>, Option<abc::OptimizeReport>) {
+) -> (Vec<u8>, Option<abc_core::OptimizeReport>) {
     match config.optimize_reported_with_roots(bytes, roots) {
         Ok(pair) => (pair.0, Some(pair.1)),
         Err(error) => {
-            let report = abc::OptimizeReport {
+            let report = abc_core::OptimizeReport {
                 requested: true,
-                outcome: abc::OptimizeOutcome::Unavailable,
+                outcome: abc_core::OptimizeOutcome::Unavailable,
                 selected_passes: config.passes.names(),
                 executed_passes: Vec::new(),
-                skipped: vec![abc::OptimizeSkip::UnsupportedInput {
+                skipped: vec![abc_core::OptimizeSkip::UnsupportedInput {
                     reason: error.to_string(),
                 }],
                 applied_transforms: false,
@@ -80,13 +80,13 @@ fn optimize_blob(
                 methods_removed: 0,
                 pool_entries_removed: 0,
                 tree_shaking_blocked: Vec::new(),
-                tree_shaking_roots: if config.passes.contains(abc::OptimizePass::TreeShaking) {
+                tree_shaking_roots: if config.passes.contains(abc_core::OptimizePass::TreeShaking) {
                     match roots {
-                        abc::TreeShakeRoots::NotSelected => abc::TreeShakeRoots::Unknown,
+                        abc_core::TreeShakeRoots::NotSelected => abc_core::TreeShakeRoots::Unknown,
                         other => other.clone(),
                     }
                 } else {
-                    abc::TreeShakeRoots::NotSelected
+                    abc_core::TreeShakeRoots::NotSelected
                 },
                 bytes_in: bytes.len(),
                 bytes_out: bytes.len(),
@@ -111,10 +111,10 @@ pub(crate) fn optimize_frames_jobs(
     loader: &mut Option<FrameAbcs>,
     merged: &mut FrameAbcs,
     extras: &mut [Option<FrameAbcs>],
-    config: abc::OptimizeConfig,
+    config: abc_core::OptimizeConfig,
     jobs: usize,
-    shake_roots: &abc::TreeShakeRoots,
-    reports: &mut Vec<abc::OptimizeReport>,
+    shake_roots: &abc_core::TreeShakeRoots,
+    reports: &mut Vec<abc_core::OptimizeReport>,
 ) {
     let mut config = config;
     config.jobs = jobs;
@@ -122,9 +122,10 @@ pub(crate) fn optimize_frames_jobs(
         || !merged.extra.is_empty()
         || extras.iter().flatten().any(|f| !f.extra.is_empty());
     if unmerged {
-        let multi_unit =
-            abc::TreeShakeRoots::NotClosed(abc::optimizer::reach::SKIP_NOT_CLOSED_MULTI_UNIT);
-        let mut tasks: Vec<(&[u8], &abc::TreeShakeRoots, bool)> = Vec::new();
+        let multi_unit = abc_core::TreeShakeRoots::NotClosed(
+            abc_core::optimizer::reach::SKIP_NOT_CLOSED_MULTI_UNIT,
+        );
+        let mut tasks: Vec<(&[u8], &abc_core::TreeShakeRoots, bool)> = Vec::new();
         if let Some(frame) = loader.as_ref() {
             collect_tasks(frame, shake_roots, &multi_unit, &mut tasks);
         }
@@ -136,7 +137,7 @@ pub(crate) fn optimize_frames_jobs(
             let pool = cached_pool(crate::resolve_threads(jobs, tasks.len()));
             let mut task_config = config;
             task_config.jobs = 1;
-            let outcomes: Vec<(Vec<u8>, Option<abc::OptimizeReport>)> = pool.install(|| {
+            let outcomes: Vec<(Vec<u8>, Option<abc_core::OptimizeReport>)> = pool.install(|| {
                 use rayon::prelude::*;
                 tasks
                     .par_iter()
@@ -172,9 +173,9 @@ pub(crate) fn optimize_frames_jobs(
 
 fn collect_tasks<'a>(
     frame: &'a FrameAbcs,
-    shake_roots: &'a abc::TreeShakeRoots,
-    multi_unit: &'a abc::TreeShakeRoots,
-    tasks: &mut Vec<(&'a [u8], &'a abc::TreeShakeRoots, bool)>,
+    shake_roots: &'a abc_core::TreeShakeRoots,
+    multi_unit: &'a abc_core::TreeShakeRoots,
+    tasks: &mut Vec<(&'a [u8], &'a abc_core::TreeShakeRoots, bool)>,
 ) {
     tasks.push((&frame.data, shake_roots, true));
     for (_, bytes) in &frame.extra {
@@ -184,8 +185,8 @@ fn collect_tasks<'a>(
 
 fn apply_outcomes(
     frame: &mut FrameAbcs,
-    outcomes: &mut std::vec::IntoIter<(Vec<u8>, Option<abc::OptimizeReport>)>,
-    reports: &mut Vec<abc::OptimizeReport>,
+    outcomes: &mut std::vec::IntoIter<(Vec<u8>, Option<abc_core::OptimizeReport>)>,
+    reports: &mut Vec<abc_core::OptimizeReport>,
 ) {
     if let Some((bytes, report)) = outcomes.next() {
         frame.data = bytes;
@@ -249,13 +250,13 @@ fn merge_refs(
     if abc_refs.is_empty() {
         return flex_linker::minimal_abc_bytes();
     }
-    let options = abc::MergeOptions {
+    let options = abc_core::MergeOptions {
         debug,
         keep_metadata: keep_metadata.clone(),
         peephole: optimize,
         jobs,
     };
-    abc::merge_abcs(abc_refs, &options).unwrap_or_else(|_| flex_linker::minimal_abc_bytes())
+    abc_core::merge_abcs(abc_refs, &options).unwrap_or_else(|_| flex_linker::minimal_abc_bytes())
 }
 
 /// One frame's exported ABCs: the main `DoABC2` plus, for debug compiles

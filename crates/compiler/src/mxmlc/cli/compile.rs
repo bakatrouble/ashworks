@@ -76,7 +76,7 @@ pub(crate) fn compile_target(
         text
     } else {
         match std::fs::read(request.target) {
-            Ok(bytes) => flex_driver::decode_source_text(&bytes),
+            Ok(bytes) => flex_resolve::decode_source_text(&bytes),
             Err(e) => {
                 // Reference `Error: unable to open '…'` exits 1 (one `Error:`
                 // line → exit 1 under the exit-==count rule; measured against

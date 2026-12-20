@@ -1,6 +1,7 @@
 //! Generated-batch injection (split from `prelink`).
 
-use flex_driver::{DependencyPreLink, PreLink, Source, SourcePath, mime};
+use flex_prelink::prelink::DependencyPreLink;
+use flex_resolve::{PreLink, Source, SourcePath, mime};
 
 use super::prelink::unit_for;
 
@@ -12,7 +13,7 @@ fn run_module_base(kind: &str, class_text: &str) -> (bool, Vec<Source>) {
     let mut unit = unit_for("MyModule.as", "as", "", false);
     unit.defs
         .add_top_level(flex_ids::QName::parse_any("MyModule"));
-    unit.deps.list = vec![flex_driver::Dependency::new(
+    unit.deps.list = vec![flex_resolve::Dependency::new(
         flex_ids::QName::parse_any("mx.modules.ModuleBase"),
         flex_ids::DepKinds::from_codes(kind),
     )];

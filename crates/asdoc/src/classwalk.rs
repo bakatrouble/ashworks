@@ -13,8 +13,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use asc_frontend::ast::{ClassDef, FunctionDef, InterfaceDef, Stmt, StmtKind, VarDef};
-use asc_frontend::visit::Visit;
+use asc_parser::ast::{ClassDef, FunctionDef, InterfaceDef, Stmt, StmtKind, VarDef};
+use asc_parser::visit::Visit;
 
 use crate::memberdecl::{DeclKind, MemberDecl};
 use crate::sigrefs::{push_definition, sig_refs, type_refs};
@@ -173,9 +173,7 @@ impl SurfaceWalker<'_> {
                         crate::conflict::MemberFnKind::Setter => DeclKind::Setter,
                     },
                     is_static: crate::conflict::is_static(&fun.attrs),
-                    is_override: fun
-                        .attrs
-                        .has_modifier(asc_frontend::ast::Modifiers::OVERRIDE),
+                    is_override: fun.attrs.has_modifier(asc_parser::ast::Modifiers::OVERRIDE),
                     offset: fun.name_span.map_or(fun.span.offset, |s| s.offset),
                     attrs_offset: fun.span.offset,
                     access: crate::conflict::decl_access(&fun.attrs),

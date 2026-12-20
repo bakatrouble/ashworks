@@ -10,7 +10,7 @@ use std::collections::HashSet;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use abc::structured::{Abc, Trait};
+use abc_core::structured::{Abc, Trait};
 use rayon::prelude::*;
 
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;

@@ -6,7 +6,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use abc::structured::MethodBody;
+use abc_core::structured::MethodBody;
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::avm2_code::offset_updater::OffsetUpdater;

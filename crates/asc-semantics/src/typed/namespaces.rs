@@ -13,7 +13,8 @@
 //! did (`namespace_values` per name; class-body defs per class and
 //! per dotted name).
 
-use asc_parser::ast::{Attrs, Expr, ExprKind, Modifiers, NodeId, PackageItem, Stmt, StmtKind};
+use asc_parser::NodeId;
+use asc_parser::ast::{Attrs, Expr, ExprKind, Modifiers, PackageItem, Stmt, StmtKind};
 use asc_parser::lexer::Span;
 use serde::Serialize;
 use std::collections::HashMap;

@@ -12,7 +12,7 @@
 //! equivalent (recorded in ,
 //! util slice).
 
-use flex_driver::{CompilerSlot, SourcePath, mime};
+use flex_resolve::{CompilerSlot, SourcePath, mime};
 
 #[test]
 fn compiler_slots_follow_webtier_get_compilers_order() {

@@ -5,9 +5,11 @@
 
 use std::path::{Path, PathBuf};
 
-use flex_driver::{
-    ClasspathOverlap, CompileConfig, CompileError, CompilerSlot, DependencyPreLink, Driver,
-    NoPreLink, NullBenchmark, Source, SourcePath, SubCompiler, SymbolTable, mime,
+use flex_driver::{Driver, NullBenchmark};
+use flex_prelink::prelink::DependencyPreLink;
+use flex_resolve::{
+    ClasspathOverlap, CompileConfig, CompileError, CompilerSlot, NoPreLink, Source, SourcePath,
+    SubCompiler, SymbolTable, mime,
 };
 
 fn scratch(name: &str) -> PathBuf {
@@ -209,7 +211,7 @@ macro_rules! ok_stages {
         fn parse1(
             &self,
             _source: &Source,
-            _unit: &mut flex_driver::CompilationUnit,
+            _unit: &mut flex_resolve::CompilationUnit,
             _symbols: &mut SymbolTable,
         ) -> Result<(), CompileError> {
             Ok(())
@@ -217,7 +219,7 @@ macro_rules! ok_stages {
         fn parse2(
             &self,
             _source: &Source,
-            _unit: &mut flex_driver::CompilationUnit,
+            _unit: &mut flex_resolve::CompilationUnit,
         ) -> Result<(), CompileError> {
             Ok(())
         }
@@ -225,7 +227,7 @@ macro_rules! ok_stages {
             &self,
             _source: &Source,
             _pass: u8,
-            _unit: &mut flex_driver::CompilationUnit,
+            _unit: &mut flex_resolve::CompilationUnit,
             _symbols: &mut SymbolTable,
         ) -> Result<(), CompileError> {
             Ok(())
@@ -233,7 +235,7 @@ macro_rules! ok_stages {
         fn postprocess(
             &self,
             _source: &Source,
-            _unit: &mut flex_driver::CompilationUnit,
+            _unit: &mut flex_resolve::CompilationUnit,
         ) -> Result<(), CompileError> {
             Ok(())
         }
@@ -256,7 +258,7 @@ impl SubCompiler for OkFake {
     fn generate(
         &self,
         _source: &Source,
-        unit: &mut flex_driver::CompilationUnit,
+        unit: &mut flex_resolve::CompilationUnit,
         _symbols: &mut SymbolTable,
     ) -> Result<(), CompileError> {
         unit.generated.set_bytes(vec![0xAB]);
@@ -282,7 +284,7 @@ impl SubCompiler for FailFake {
     fn parse1(
         &self,
         _source: &Source,
-        _unit: &mut flex_driver::CompilationUnit,
+        _unit: &mut flex_resolve::CompilationUnit,
         _symbols: &mut SymbolTable,
     ) -> Result<(), CompileError> {
         Ok(())
@@ -290,7 +292,7 @@ impl SubCompiler for FailFake {
     fn parse2(
         &self,
         _source: &Source,
-        _unit: &mut flex_driver::CompilationUnit,
+        _unit: &mut flex_resolve::CompilationUnit,
     ) -> Result<(), CompileError> {
         Ok(())
     }
@@ -298,7 +300,7 @@ impl SubCompiler for FailFake {
         &self,
         _source: &Source,
         _pass: u8,
-        _unit: &mut flex_driver::CompilationUnit,
+        _unit: &mut flex_resolve::CompilationUnit,
         _symbols: &mut SymbolTable,
     ) -> Result<(), CompileError> {
         Ok(())
@@ -306,7 +308,7 @@ impl SubCompiler for FailFake {
     fn generate(
         &self,
         _source: &Source,
-        _unit: &mut flex_driver::CompilationUnit,
+        _unit: &mut flex_resolve::CompilationUnit,
         _symbols: &mut SymbolTable,
     ) -> Result<(), CompileError> {
         Ok(())
@@ -314,7 +316,7 @@ impl SubCompiler for FailFake {
     fn postprocess(
         &self,
         _source: &Source,
-        _unit: &mut flex_driver::CompilationUnit,
+        _unit: &mut flex_resolve::CompilationUnit,
     ) -> Result<(), CompileError> {
         Ok(())
     }

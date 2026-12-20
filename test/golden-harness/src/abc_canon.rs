@@ -36,7 +36,7 @@ pub use crate::abc_canon_hash::{
 };
 
 /// Little-endian cursor over ABC bytes (Java `BytecodeBuffer` semantics,
-/// including the wrapping fifth `u30` byte — see `abc::reader`).
+/// including the wrapping fifth `u30` byte — see `abc_core::reader`).
 pub(crate) struct Reader<'a> {
     d: &'a [u8],
     p: usize,

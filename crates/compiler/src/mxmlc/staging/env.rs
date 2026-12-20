@@ -24,7 +24,7 @@ pub fn default_theme_for_flexlib(flexlib: &str) -> String {
 // .properties resource bundles: thin staging boundary for flex-compiler-core.
 // ---------------------------------------------------------------------------
 //
-use flex_driver::SourcePath;
+use flex_resolve::SourcePath;
 
 // NOTE FOR THE OWNER OF `flex-compiler-core`: the driver `I18n`
 // (`CompilerSlot::I18n`) slot is yours. Implement

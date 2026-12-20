@@ -14,9 +14,10 @@
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
-use flex_driver::{
-    AscAdapter, CompilationUnit, CompileConfig, CssAdapter, Driver, MxmlAdapter, NoPreLink,
-    NullBenchmark, Source, SourcePath, SubCompiler, SwcAdapter, SymbolTable, mime,
+use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use flex_driver::{Driver, NullBenchmark, SwcAdapter};
+use flex_resolve::{
+    CompilationUnit, CompileConfig, NoPreLink, Source, SourcePath, SubCompiler, SymbolTable, mime,
 };
 
 #[derive(Debug, PartialEq)]

@@ -4,10 +4,12 @@
 //! generated-unit batches — private role detection is driven through the
 //! public `PreLink::run` entry point and asserted on injected sources.
 
-use flex_driver::{
-    CompilationUnit, CompileConfig, CompileError, CompilerContext, CompilerSlot, DependencyPreLink,
-    Driver, NullBenchmark, PreLink, PreLinkConfig, Source, SourcePath, SubCompiler, SymbolTable,
-    Workflow, codegen::FrameInfo, mime,
+use flex_driver::{Driver, NullBenchmark};
+use flex_prelink::codegen::{FrameInfo, PreLinkConfig};
+use flex_prelink::prelink::DependencyPreLink;
+use flex_resolve::{
+    CompilationUnit, CompileConfig, CompileError, CompilerContext, CompilerSlot, PreLink, Source,
+    SourcePath, SubCompiler, SymbolTable, Workflow, mime,
 };
 
 fn scratch_dir(name: &str) -> std::path::PathBuf {
@@ -129,8 +131,8 @@ fn post_run_stamps_exactly_once() {
     // never placeholder text; the version class is in the pool.
     let bytes = units[0].generated.bytes().expect("stamp ABC");
     assert_eq!(&bytes[..4], &[16, 0, 46, 0], "ABC header");
-    abc::UnifiedAbc::round_trip(bytes).expect("stamp ABC round-trips");
-    let decoded = abc::structured::decode_abc(bytes).expect("structured decode");
+    abc_core::UnifiedAbc::round_trip(bytes).expect("stamp ABC round-trips");
+    let decoded = abc_core::structured::decode_abc(bytes).expect("structured decode");
     assert!(
         decoded
             .pool
@@ -151,33 +153,33 @@ fn run_is_quiet_without_source_path_hits() {
     let mut units = vec![CompilationUnit {
         source_name: "Main.as".into(),
         unit_id: None,
-        resolve_state: flex_driver::UnitResolveState::default(),
+        resolve_state: flex_resolve::UnitResolveState::default(),
         workflow: Workflow::default(),
         context: CompilerContext::default(),
-        assets: flex_driver::Assets::default(),
-        defs: flex_driver::Defs {
-            list: vec![flex_driver::Definition::new(
+        assets: flex_resolve::Assets::default(),
+        defs: flex_resolve::Defs {
+            list: vec![flex_resolve::Definition::new(
                 flex_ids::QName::parse_any("Main"),
-                flex_driver::DefKind::TopLevel,
+                flex_resolve::DefKind::TopLevel,
                 None,
             )],
-            ..flex_driver::Defs::default()
+            ..flex_resolve::Defs::default()
         },
-        deps: flex_driver::Deps {
-            list: vec![flex_driver::Dependency::new(
+        deps: flex_resolve::Deps {
+            list: vec![flex_resolve::Dependency::new(
                 flex_ids::QName::parse_any("flash.display.Sprite"),
                 flex_ids::DepKinds::NONE,
             )],
-            ..flex_driver::Deps::default()
+            ..flex_resolve::Deps::default()
         },
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
-        diags: flex_driver::Diags::default(),
+        diags: flex_resolve::Diags::default(),
         mxml_components: Vec::new(),
         parse_probes: Vec::new(),
         file_private_rank: None,
         file_includes: Vec::new(),
-        generated: flex_driver::GeneratedArtifact::new(flex_driver::GeneratedKind::None),
+        generated: flex_resolve::GeneratedArtifact::new(flex_resolve::GeneratedKind::None),
     }];
     let mut pre = DependencyPreLink::new(SourcePath::default());
     assert!(!pre.run(&mut sources, &mut units));
@@ -204,20 +206,20 @@ pub(super) fn unit_for(name: &str, role: &str, class: &str, bindings: bool) -> C
     CompilationUnit {
         source_name: name.into(),
         unit_id: None,
-        resolve_state: flex_driver::UnitResolveState::default(),
+        resolve_state: flex_resolve::UnitResolveState::default(),
         workflow: Workflow::default(),
         context,
-        assets: flex_driver::Assets::default(),
-        defs: flex_driver::Defs::default(),
-        deps: flex_driver::Deps::default(),
+        assets: flex_resolve::Assets::default(),
+        defs: flex_resolve::Defs::default(),
+        deps: flex_resolve::Deps::default(),
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
-        diags: flex_driver::Diags::default(),
+        diags: flex_resolve::Diags::default(),
         mxml_components: Vec::new(),
         parse_probes: Vec::new(),
         file_private_rank: None,
         file_includes: Vec::new(),
-        generated: flex_driver::GeneratedArtifact::new(flex_driver::GeneratedKind::None),
+        generated: flex_resolve::GeneratedArtifact::new(flex_resolve::GeneratedKind::None),
     }
 }
 
@@ -306,7 +308,7 @@ fn generated_batch_names_match_reference_shapes() {
     // integration tests over the real adapters).
     for source in &sources[1..] {
         let code = source.load_text().expect("generated text");
-        assert!(asc_frontend::parser::parse(&code).is_ok(), "{code}");
+        assert!(asc_parser::parser::parse(&code).is_ok(), "{code}");
     }
 }
 

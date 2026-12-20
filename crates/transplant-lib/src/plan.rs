@@ -3,8 +3,9 @@
 //! Lazy per-tag ABC parsing with a cache, routing, parallel rebuilds,
 //! untouched-tag identity check, and output validation.
 use crate::delete::{Valve, fresh_classes, script_trait_keys};
-use crate::doabc::{FreshFile, TAG_DO_ABC2, join_doabc2, parse_abc, split_doabc2};
+use crate::doabc::{FreshFile, join_doabc2, parse_abc, split_doabc2};
 use crate::merge::{MergeReport, transplant_replace_batch};
+use flex_swf::raw::TAG_DO_ABC2;
 use flex_swf::raw::{RawSwf, TagOut, assemble_zlib};
 use rayon::prelude::*;
 use std::borrow::Cow;

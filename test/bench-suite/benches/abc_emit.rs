@@ -12,14 +12,14 @@ use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
 
 fn bench_abc_emit(c: &mut Criterion) {
     let mut group = c.benchmark_group("abc_emit");
-    let medium = asc_frontend::parser::parse(bench_suite::AS3_MEDIUM).expect("fixture must parse");
-    let small = asc_frontend::parser::parse(bench_suite::AS3_SECOND).expect("fixture must parse");
+    let medium = asc_parser::parser::parse(bench_suite::AS3_MEDIUM).expect("fixture must parse");
+    let small = asc_parser::parser::parse(bench_suite::AS3_SECOND).expect("fixture must parse");
 
     group.bench_function(BenchmarkId::new("emit_program", "small"), |b| {
-        b.iter(|| black_box(abc::emit_program(black_box(&small))));
+        b.iter(|| black_box(abc_emit::emit_program(black_box(&small))));
     });
     group.bench_function(BenchmarkId::new("emit_program", "medium"), |b| {
-        b.iter(|| black_box(abc::emit_program(black_box(&medium))));
+        b.iter(|| black_box(abc_emit::emit_program(black_box(&medium))));
     });
     // The driver-facing wrapper with no external base chains (the
     // playerglobal-chain path loads its SWC map once per process and is

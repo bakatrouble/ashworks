@@ -4,7 +4,7 @@ use super::Valve;
 use super::keys::{check_method_idx, trait_method};
 use crate::cast;
 use crate::walk;
-use abc::operands::PoolDomain;
+use abc_core::operands::PoolDomain;
 use rayon::prelude::*;
 use std::collections::{HashMap, HashSet, VecDeque};
 use swf::avm2::types::{AbcFile, TraitKind};
@@ -147,7 +147,7 @@ fn doom_closures(app: &AbcFile, nm: usize, doomed: &mut HashSet<u32>) -> Result<
         .map(|body| {
             let mut targets = Vec::new();
             for r in walk::scan_operands(&body.code, minor) {
-                if r.pool == PoolDomain::Method && r.op == abc::op::OP_NEWFUNCTION {
+                if r.pool == PoolDomain::Method && r.op == abc_core::op::OP_NEWFUNCTION {
                     // FFDec: `operands[0] < size` guard; negatives would
                     // crash it on lookup, so fall back for those.
                     if cast::wrap_i32(r.value) < 0 {

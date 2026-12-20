@@ -15,8 +15,6 @@ use flex_cli_kit::help::{HelpEntry, HelpTable};
 use crate::config::{VarInfo, leaf_alias, resolve_alias, var_info, var_infos};
 use crate::javahash::java_string_cmp;
 
-pub use flex_cli_kit::help::format_text;
-
 pub const VERSION_LINE: &str = "Version 4.16.1 build 20171115\n";
 /// `Mxmlc.StartMessage(program=swcdepends)`.
 pub const START_MESSAGE: &str = "Apache Flex Compiler (swcdepends)\nVersion 4.16.1 build 20171115\nCopyright 2017 The Apache Software Foundation.\n";

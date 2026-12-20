@@ -64,7 +64,7 @@ pub mod push_float_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             0
         }
@@ -72,7 +72,7 @@ pub mod push_float_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             1
         }
@@ -170,7 +170,7 @@ pub mod un_plus_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             1
         }
@@ -178,7 +178,7 @@ pub mod un_plus_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             1
         }

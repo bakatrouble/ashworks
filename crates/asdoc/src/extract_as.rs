@@ -3,7 +3,7 @@
 //! access defaults to `internal` with no modifier (the reference warns
 //! "scoped to the default namespace: …: internal" for those).
 
-use asc_frontend::ast::{
+use asc_parser::ast::{
     ClassDef, FunctionDef, Import, InterfaceDef, InterfaceMember, MetaData, PackageItem, Param,
     Program, StmtKind, TypeRef, VarDef,
 };
@@ -129,7 +129,7 @@ pub fn extract_source(src: &str, source_file: &str, program: &Program) -> Docume
 }
 
 /// Import paths in a package (`a.b.C`, `a.b.*`) in source order.
-pub(crate) fn collect_imports(package: &asc_frontend::ast::Package) -> Vec<String> {
+pub(crate) fn collect_imports(package: &asc_parser::ast::Package) -> Vec<String> {
     package
         .items
         .iter()
@@ -326,7 +326,7 @@ fn type_name(ty: &TypeRef) -> String {
     ty.qualified()
 }
 
-fn has_attr(attrs: &asc_frontend::ast::Attrs, attr: &str) -> bool {
+fn has_attr(attrs: &asc_parser::ast::Attrs, attr: &str) -> bool {
     attrs.has_word(attr)
 }
 
@@ -334,7 +334,7 @@ fn has_attr(attrs: &asc_frontend::ast::Attrs, attr: &str) -> bool {
 /// otherwise a non-modifier attribute is a user-namespace qualifier;
 /// otherwise `internal` (the AS3 default for classes and members).
 #[must_use]
-pub fn access_from_attrs(attrs: &asc_frontend::ast::Attrs) -> Access {
+pub fn access_from_attrs(attrs: &asc_parser::ast::Attrs) -> Access {
     for attr in attrs.words() {
         match attr.as_str() {
             "public" => return Access::Public,

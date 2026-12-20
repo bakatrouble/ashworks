@@ -6,8 +6,8 @@
 
 use std::collections::HashMap;
 
-use abc::constant_pool::{ConstantPool, Multiname};
-use abc::structured::{Abc, Class, Instance, Method, MethodBody, Trait};
+use abc_core::constant_pool::{ConstantPool, Multiname};
+use abc_core::structured::{Abc, Class, Instance, Method, MethodBody, Trait};
 use ffdec_lib::flash::abc::sloppy_warnings::{SloppyWarningKind, scan_abc};
 
 /// Strings: 1=pack 2=Widget 3=Object 4=void

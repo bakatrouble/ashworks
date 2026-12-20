@@ -3,15 +3,15 @@
 //! `AVM2Deobfuscation.deobfuscateName` :302-326 +
 //! `deobfuscatePackageName` :217-246 +
 //! `fooString` :161-188) operating directly on
-//! the in-tree `abc::structured::Abc` so every
+//! the in-tree `abc_core::structured::Abc` so every
 //! reference index sees the change; generated
 //! names use the shared [`super::swf_rename`]
 //! state (one map per SWF).
 
 use std::collections::{HashMap, HashSet};
 
-use abc::constant_pool::Multiname;
-use abc::structured::Abc;
+use abc_core::constant_pool::Multiname;
+use abc_core::structured::Abc;
 
 use crate::flash::abc::rename_type::RenameType;
 use crate::flash::helpers::get_next_id;

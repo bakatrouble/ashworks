@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use asc_frontend::ast::{BinOp, Expr, ExprKind, SelectorKind, TypeRef, UnOp, XmlPart};
+use asc_parser::ast::{BinOp, Expr, ExprKind, SelectorKind, TypeRef, UnOp, XmlPart};
 
 use crate::constdefault::{LitTy, const_value};
 

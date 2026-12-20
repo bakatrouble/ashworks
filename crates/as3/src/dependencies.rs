@@ -104,7 +104,7 @@ pub fn is_wildcard_spec(qname: &str) -> bool {
 /// consults) so the two crates cannot drift into subsets again.
 #[must_use]
 pub fn is_builtin(name: &str) -> bool {
-    asc_frontend::type_lattice::is_builtin(name)
+    asc_semantics::type_lattice::is_builtin(name)
 }
 
 /// Dotted normal form (`:` → `.`).

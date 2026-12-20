@@ -5,7 +5,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use flex_driver::{
+use flex_resolve::{
     CompilationUnit, CompileError as CE, CompilerSlot, Source, SubCompiler, SymbolTable,
 };
 

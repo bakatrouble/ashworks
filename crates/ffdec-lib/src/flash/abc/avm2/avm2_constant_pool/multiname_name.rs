@@ -9,7 +9,7 @@
 
 use std::collections::HashSet;
 
-use abc::constant_pool::Multiname;
+use abc_core::constant_pool::Multiname;
 
 use crate::graph::dotted_chain::DottedChain;
 

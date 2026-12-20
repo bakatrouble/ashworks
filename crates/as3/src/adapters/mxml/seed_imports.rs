@@ -18,7 +18,7 @@
 
 use std::collections::{HashSet, VecDeque};
 
-use asc_frontend::ast::PackageItem;
+use asc_parser::ast::PackageItem;
 
 /// Seed source-path import classes into the definition census
 /// (the reference resolves them through `SourcePath.findFile`,
@@ -166,7 +166,7 @@ fn sibling_imports(location: &str) -> Option<Vec<String>> {
     let lower = extension.to_ascii_lowercase();
     let text = std::fs::read_to_string(location).ok()?;
     if lower == "as" {
-        let program = asc_frontend::parser::parse(&text).ok()?;
+        let program = asc_parser::parser::parse(&text).ok()?;
         let mut imports = Vec::new();
         for package in &program.packages {
             for item in &package.items {

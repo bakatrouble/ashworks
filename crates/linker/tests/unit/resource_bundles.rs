@@ -54,7 +54,7 @@ fn abc_with_resource_bundle() -> Vec<u8> {
 #[test]
 fn decodes_resource_bundle_values() {
     // Sanity: the hand-built fixture must be a well-formed ABC first.
-    abc::UnifiedAbc::decode(&abc_with_resource_bundle()).expect("fixture ABC decodes");
+    abc_core::UnifiedAbc::decode(&abc_with_resource_bundle()).expect("fixture ABC decodes");
     assert_eq!(
         resource_bundle_names(&abc_with_resource_bundle()),
         vec!["core"]
@@ -65,7 +65,7 @@ fn decodes_resource_bundle_values() {
 fn ignores_other_metadata_and_garbage() {
     // A non-RB metadata name yields nothing, even with values present.
     let buf = abc_with_metadata("Bindable", &[("", "xChanged")], &["Bindable", "xChanged"]);
-    abc::UnifiedAbc::decode(&buf).expect("variant fixture decodes");
+    abc_core::UnifiedAbc::decode(&buf).expect("variant fixture decodes");
     assert!(resource_bundle_names(&buf).is_empty());
     // Truncated / garbage input never panics, just yields nothing.
     assert!(resource_bundle_names(&[]).is_empty());

@@ -27,7 +27,7 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use abc::structured::{Abc, Instance, Trait};
+use abc_core::structured::{Abc, Instance, Trait};
 
 use crate::flash::abc::avm2::avm2_constant_pool::{Avm2ConstantPool, namespace_kind_to_prefix};
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
@@ -250,7 +250,7 @@ pub fn traits_to_string(
 fn find_body_rc(
     abc: &Rc<Abc>,
     method_index: u32,
-) -> Option<(usize, Rc<abc::structured::MethodBody>)> {
+) -> Option<(usize, Rc<abc_core::structured::MethodBody>)> {
     abc.bodies
         .iter()
         .position(|body| body.method == method_index)

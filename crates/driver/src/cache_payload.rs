@@ -46,7 +46,7 @@ pub(crate) struct UnitPayload {
     /// keys read earlier units' censuses through the external-
     /// class fill — a hit must replay that overwrite or every
     /// later key moves.
-    pub(crate) census: Vec<abc::emitter::ClassCensus>,
+    pub(crate) census: Vec<abc_emit::emitter::ClassCensus>,
 }
 
 impl UnitPayload {
@@ -165,7 +165,7 @@ pub(crate) struct ParsedPayload {
     pub(crate) resource_bundles: Vec<QName>,
     pub(crate) embeds: Vec<UnitEmbed>,
     pub(crate) assets: Vec<UnitAsset>,
-    pub(crate) census: Vec<abc::emitter::ClassCensus>,
+    pub(crate) census: Vec<abc_emit::emitter::ClassCensus>,
     pub(crate) resolve_state: UnitResolveState,
     /// MXML component-model harvest (`mxml_components`):
     /// merged views `parse1` collected into the unit. Empty for

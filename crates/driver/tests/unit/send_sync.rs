@@ -6,9 +6,9 @@
 //! only ever run on the serial path (they implement no batch
 //! hook), so their `Rc<RefCell<…>>` logs never block a pool.
 
-use flex_driver::{
-    AscAdapter, CssAdapter, FxgAdapter, I18nAdapter, MxmlAdapter, SwcAdapter, SwcLibpath,
-};
+use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use flex_driver::{FxgAdapter, I18nAdapter, SwcAdapter};
+use flex_resolve::SwcLibpath;
 
 fn assert_send_sync<T: Send + Sync>() {}
 
@@ -21,5 +21,5 @@ fn production_adapters_are_send_sync() {
     assert_send_sync::<I18nAdapter>();
     assert_send_sync::<SwcAdapter>();
     assert_send_sync::<SwcLibpath>();
-    assert_send_sync::<flex_driver::AbcCache>();
+    assert_send_sync::<flex_resolve::resolve::AbcCache>();
 }

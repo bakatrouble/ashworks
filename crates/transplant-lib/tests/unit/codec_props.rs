@@ -8,11 +8,12 @@
 //! Branch target comparison by instruction index treats garbage as
 //! `None` on both sides.
 
-use abc::operands::{Width, operands_for};
+use abc_core::operands::{Width, operands_for};
 use abc_transplant::cast;
 use abc_transplant::codec::{CodeModel, apply_delta, decode, encode_model, insn_width, remap_ops};
-use abc_transplant::doabc::{TAG_DO_ABC2, parse_abc, split_doabc2};
+use abc_transplant::doabc::{parse_abc, split_doabc2};
 use flex_swf::raw::RawSwf;
+use flex_swf::raw::TAG_DO_ABC2;
 use proptest::prelude::*;
 use swf::avm2::types::Exception;
 
@@ -118,7 +119,7 @@ fn target_indices(model: &CodeModel) -> Vec<Option<usize>> {
     let addrs: Vec<i64> = model.insns.iter().map(|i| i.addr).collect();
     let mut out = Vec::new();
     for ins in &model.insns {
-        if abc::operands::is_branch(ins.op) {
+        if abc_core::operands::is_branch(ins.op) {
             let w = insn_width(ins);
             out.push(index_of(
                 &addrs,
@@ -174,7 +175,7 @@ fn grow_candidates(model: &CodeModel) -> Vec<(usize, usize)> {
 
 /// Minimal value needing one more byte than `v` (`None` at max width).
 fn grown_value(v: u32) -> Option<u32> {
-    match abc::Reader::u30_len(v) {
+    match abc_core::Reader::u30_len(v) {
         1 => Some(0x80),
         2 => Some(0x40_00),
         3 => Some(0x20_00_00),

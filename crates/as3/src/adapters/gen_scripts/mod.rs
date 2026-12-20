@@ -24,7 +24,7 @@ pub(crate) struct GeneratedScriptInput<'a> {
     pub(crate) source: &'a Source,
     pub(crate) text: &'a str,
     pub(crate) generated: &'a flex_mxml::r#gen::Generated,
-    pub(crate) program: &'a asc_frontend::ast::Program,
+    pub(crate) program: &'a asc_parser::ast::Program,
     /// Compile source path fused into the resolution catalog,
     /// mirroring the ASC adapter (`adapters/asc/mod.rs`): a
     /// same-package sibling type used with no import resolves
@@ -231,21 +231,21 @@ fn render_script_diagnostics(
     let mut warning_blocks: Vec<String> = Vec::new();
     let mut last_by_line: std::collections::HashMap<u32, String> = std::collections::HashMap::new();
     for diag in &resolution.diagnostics {
-        let is_error = diag.severity == asc_frontend::semantics::Severity::Error;
+        let is_error = diag.severity == asc_semantics::semantics::Severity::Error;
         let is_lint_warning =
-            diag.severity == asc_frontend::semantics::Severity::Warning && diag.code.is_lint();
+            diag.severity == asc_semantics::semantics::Severity::Warning && diag.code.is_lint();
         if !is_error && !is_lint_warning {
             continue;
         }
         if thin
             && matches!(
                 diag.code,
-                asc_frontend::diag::AscCode::UnfoundProperty
-                    | asc_frontend::diag::AscCode::UndefinedMethod
-                    | asc_frontend::diag::AscCode::StrictUndefinedProperty
-                    | asc_frontend::diag::AscCode::UnknownType
+                asc_parser::diag::AscCode::UnfoundProperty
+                    | asc_parser::diag::AscCode::UndefinedMethod
+                    | asc_parser::diag::AscCode::StrictUndefinedProperty
+                    | asc_parser::diag::AscCode::UnknownType
                     // Absence-based: stubs cannot prove no override slot.
-                    | asc_frontend::diag::AscCode::OverrideNotFound
+                    | asc_parser::diag::AscCode::OverrideNotFound
             )
         {
             continue;
@@ -261,7 +261,7 @@ fn render_script_diagnostics(
         // `{file}(-1): Error: Definition {pkg} could not be found.`
         // blocks. Script-segment imports keep the driver-resolved
         // path below; thin catalogs cannot prove absence.
-        if diag.code == asc_frontend::diag::AscCode::UnresolvedImport {
+        if diag.code == asc_parser::diag::AscCode::UnresolvedImport {
             if thin || segment.is_some() {
                 continue;
             }
@@ -291,8 +291,8 @@ fn render_script_diagnostics(
         }
         if matches!(
             diag.code,
-            asc_frontend::diag::AscCode::DuplicateClassDefinition
-                | asc_frontend::diag::AscCode::DuplicateInterfaceDefinition
+            asc_parser::diag::AscCode::DuplicateClassDefinition
+                | asc_parser::diag::AscCode::DuplicateInterfaceDefinition
         ) {
             continue;
         }
@@ -300,14 +300,14 @@ fn render_script_diagnostics(
             segment.mxml_start + u32::try_from(gen_line - segment.gen_start).unwrap_or(u32::MAX)
         } else if matches!(
             diag.code,
-            asc_frontend::diag::AscCode::PropertyIsReadOnly
-                | asc_frontend::diag::AscCode::InaccessiblePropertyReference
-                | asc_frontend::diag::AscCode::AssignmentToConstVar
-                | asc_frontend::diag::AscCode::AssignmentToDefinedFunction
-                | asc_frontend::diag::AscCode::AssignmentToDefinedClass
-                | asc_frontend::diag::AscCode::StrictUndefinedProperty
-                | asc_frontend::diag::AscCode::UndefinedMethod
-                | asc_frontend::diag::AscCode::InaccessibleMethodReference
+            asc_parser::diag::AscCode::PropertyIsReadOnly
+                | asc_parser::diag::AscCode::InaccessiblePropertyReference
+                | asc_parser::diag::AscCode::AssignmentToConstVar
+                | asc_parser::diag::AscCode::AssignmentToDefinedFunction
+                | asc_parser::diag::AscCode::AssignmentToDefinedClass
+                | asc_parser::diag::AscCode::StrictUndefinedProperty
+                | asc_parser::diag::AscCode::UndefinedMethod
+                | asc_parser::diag::AscCode::InaccessibleMethodReference
         ) {
             // Generated-only stores/loads: owning element line via the
             // compile-only line map (`AbstractSyntaxTreeLogAdapter.java:88-119`).

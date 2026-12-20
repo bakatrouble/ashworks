@@ -9,7 +9,7 @@
 
 use std::collections::HashMap;
 
-use asc_frontend::ast as A;
+use asc_parser::ast as A;
 use flex_ids::{QName, Symbol};
 
 use crate::CompilationUnit;

@@ -13,7 +13,7 @@ const ROOT: &str = "_cafef00d_mx_core_FlexModuleFactory";
 #[test]
 fn empty_font_list_keeps_the_rsl_sprite_root() {
     let code = root_source(ROOT, &[]);
-    assert!(asc_frontend::parser::parse(&code).is_ok(), "{code}");
+    assert!(asc_parser::parser::parse(&code).is_ok(), "{code}");
     assert!(
         code.contains("    extends flash.display.Sprite\n"),
         "{code}"
@@ -43,7 +43,7 @@ fn factory_with_fonts() -> String {
 #[test]
 fn font_list_ports_the_library_factory_shape() {
     let code = factory_with_fonts();
-    assert!(asc_frontend::parser::parse(&code).is_ok(), "{code}");
+    assert!(asc_parser::parser::parse(&code).is_ok(), "{code}");
     // Class shape: PreLink.java:1863-1867.
     assert!(code.contains("[ExcludeClass]\n"), "{code}");
     //  genco emit: class declaration on one line (was wrapped
@@ -134,11 +134,11 @@ fn font_list_ports_the_library_factory_body() {
 #[test]
 fn factory_import_rules_follow_configuration() {
     let font = [("MyFace".to_string(), false, false)];
-    let bare = flex_driver::codegen::emit_library_root_factory(ROOT, &font, None, None, true);
+    let bare = flex_prelink::codegen::emit_library_root_factory(ROOT, &font, None, None, true);
     assert!(!bare.contains("FlexVersion"), "{bare}");
     assert!(!bare.contains("mx.styles.StyleManager"), "{bare}");
 
-    let configured = flex_driver::codegen::emit_library_root_factory(
+    let configured = flex_prelink::codegen::emit_library_root_factory(
         ROOT,
         &font,
         Some("mx.preloaders.SparkDownloadProgressBar"),

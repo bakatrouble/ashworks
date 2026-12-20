@@ -3,7 +3,8 @@
 //! rejection, and Ruffle-headless behavior for the gap
 //! fixes (`do…while`, timeline handlers).
 
-use flex_as2::{FileSystemSourceProvider, ProgramBuilder};
+use flex_as2::ProgramBuilder;
+use flex_source::FileSystemSourceProvider;
 use std::path::{Path, PathBuf};
 
 fn fixtures() -> PathBuf {

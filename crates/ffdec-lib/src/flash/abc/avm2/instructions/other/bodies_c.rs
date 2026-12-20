@@ -109,7 +109,7 @@ pub mod get_property_ins {
             // not-executed. The Java fallthrough returns
             // true having popped both operands and pushed
             // nothing (preserved as written).
-            use abc::constant_pool::Multiname;
+            use abc_core::constant_pool::Multiname;
 
             use crate::flash::ecma::array_type::ArrayType;
             use crate::flash::ecma::object_type::ObjectType;
@@ -317,7 +317,7 @@ pub mod get_property_ins {
         fn stack_pop_count(
             &self,
             ins: &Avm2Instruction,
-            abc: Option<&abc::structured::Abc>,
+            abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             let multiname_index = ins.operands.first().copied().unwrap_or(0);
             1 + multiname_stack_extra(abc, multiname_index)
@@ -326,7 +326,7 @@ pub mod get_property_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             1
         }

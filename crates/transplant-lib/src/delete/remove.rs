@@ -8,7 +8,7 @@ use crate::axis::{ClassIx, MethodIx, Remap};
 use crate::cast;
 use crate::codec::{decode, encode_model, remap_ops};
 use crate::walk;
-use abc::operands::PoolDomain;
+use abc_core::operands::PoolDomain;
 use rayon::prelude::*;
 use std::collections::HashSet;
 use swf::avm2::types::{AbcFile, Index, Method, Trait};

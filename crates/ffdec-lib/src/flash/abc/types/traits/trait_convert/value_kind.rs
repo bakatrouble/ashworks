@@ -3,7 +3,7 @@
 //! classification (split of `trait_convert` for
 //! the layout limit).
 
-use abc::structured::Abc;
+use abc_core::structured::Abc;
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;

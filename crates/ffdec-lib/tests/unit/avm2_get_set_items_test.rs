@@ -239,8 +239,8 @@ fn get_slot_records_src_data_local_name() {
 
 #[test]
 fn get_lex_lexical_branch_records_src_data_local_name() {
-    use abc::constant_pool::{ConstantPool, Multiname};
-    use abc::structured::{Abc, Script, Trait};
+    use abc_core::constant_pool::{ConstantPool, Multiname};
+    use abc_core::structured::{Abc, Script, Trait};
     use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
     use ffdec_lib::graph::model::local_data::LocalData;
 

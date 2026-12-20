@@ -18,6 +18,6 @@ pub mod lexer;
 pub mod parser;
 pub mod visit;
 
-pub use ast::{NodeId, Symbol};
 pub use diag::AscCode;
+pub use flex_ids::{NodeId, Symbol};
 pub use visit::number_nodes;

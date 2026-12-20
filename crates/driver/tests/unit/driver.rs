@@ -2,12 +2,13 @@
 //!
 //! Covers dispatch order, `batch1`/`batch2` stage order, PreLink injection, failure propagation, the incremental cache, and benchmark marks — all through `Driver::compile`.
 
-use std::sync::Arc;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use flex_driver::{
-    Benchmark, CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver, Freshness,
-    IncrementalCache, NoPreLink, NullBenchmark, PreLink, RecordingBenchmark, Source, Stage,
+    Benchmark, Driver, Freshness, IncrementalCache, NullBenchmark, RecordingBenchmark,
+};
+use flex_resolve::{
+    CompilationUnit, CompileConfig, CompileError, CompilerSlot, NoPreLink, PreLink, Source, Stage,
     SubCompiler, SymbolTable, mime,
 };
 
@@ -52,7 +53,7 @@ impl FakeCompiler {
                 stage,
                 source: name.to_string(),
                 message: "injected failure".into(),
-                kind: flex_driver::SubCompilerFailureKind::Other,
+                kind: flex_resolve::SubCompilerFailureKind::Other,
             });
         }
         Ok(())

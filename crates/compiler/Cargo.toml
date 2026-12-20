@@ -22,19 +22,25 @@ name = "unit-compc"
 path = "tests/compc/unit/main.rs"
 
 [dependencies]
-ash-abc = { workspace = true }
-ash-asc-frontend = { workspace = true }
+ash-abc-core = { workspace = true }
+ash-abc-emit = { workspace = true }
+ash-asc-parser = { workspace = true }
+ash-asc-semantics = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
 ash-as2 = { workspace = true }
 ash-as3 = { workspace = true }
 ash-cli-kit = { workspace = true }
 ash-driver = { workspace = true }
+ash-prelink = { workspace = true }
+ash-resolve = { workspace = true }
+ash-source = { workspace = true }
 ash-config = { workspace = true }
 ash-config-derive = { workspace = true }
 ash-ids = { workspace = true }
 ash-linker = { workspace = true }
 ash-media = { workspace = true }
 ash-swc = { workspace = true }
+ash-xfl = { workspace = true }
 ash-xfl-compile = { workspace = true }
 rayon = { workspace = true }
 roxmltree = { workspace = true }

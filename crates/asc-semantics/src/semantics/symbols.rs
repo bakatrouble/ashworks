@@ -1,6 +1,6 @@
 //! Semantics: Symbol tables and diagnostics.
 
-use asc_parser::ast::NodeId;
+use asc_parser::NodeId;
 use asc_parser::diag::AscCode;
 use asc_parser::lexer::Span;
 use std::collections::HashMap;

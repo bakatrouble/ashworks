@@ -4,8 +4,8 @@
 
 use std::rc::Rc;
 
-use abc::constant_pool::{ConstantPool, Multiname};
-use abc::structured::{Abc, Class, Instance, Method, MethodBody, Script, Trait};
+use abc_core::constant_pool::{ConstantPool, Multiname};
+use abc_core::structured::{Abc, Class, Instance, Method, MethodBody, Script, Trait};
 use ffdec_lib::flash::abc::usages::simple::walker::{AbcWalker, WalkType, walk_abc};
 use ffdec_lib::flash::abc::usages::simple::{AbcCleaner, AbcSimpleUsageDetector, ItemKind};
 

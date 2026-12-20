@@ -7,10 +7,10 @@
 //! recursion error (`Parser.java:4839-4845`). Every test drives the real
 //! `Driver`, like the fabricated valid inputs do.
 
-use flex_driver::{
-    AscAdapter, CompileConfig, DependencyPreLink, Driver, LinkInput, NullBenchmark, Source,
-    SourcePath, SubCompiler,
-};
+use flex_as3::adapters::AscAdapter;
+use flex_driver::{Driver, LinkInput, NullBenchmark};
+use flex_prelink::prelink::DependencyPreLink;
+use flex_resolve::{CompileConfig, Source, SourcePath, SubCompiler};
 
 fn scratch_dir(name: &str) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!("flex_inc_{}_{}", std::process::id(), name));
@@ -31,10 +31,10 @@ fn write_main(dir: &std::path::Path, body: &str) {
 /// Compile one on-disk target through the real driver (all ASC stages).
 fn compile_main(dir: &std::path::Path) -> Result<LinkInput, String> {
     let asc = AscAdapter::new();
-    let source = Source::file(dir.join("Main.as"), flex_driver::mime::AS);
+    let source = Source::file(dir.join("Main.as"), flex_resolve::mime::AS);
     let mut benchmark = NullBenchmark;
-    let mut symbols = flex_driver::SymbolTable::default();
-    let mut prelink = flex_driver::NoPreLink;
+    let mut symbols = flex_resolve::SymbolTable::default();
+    let mut prelink = flex_resolve::NoPreLink;
     let mut driver = Driver::new(
         CompileConfig::default(),
         vec![&asc as &dyn SubCompiler],
@@ -213,9 +213,9 @@ fn diamond_include_reports_duplicate_at_included_origin() {
 fn compile_main_staged(dir: &std::path::Path) -> Result<LinkInput, String> {
     let source_path = SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
     let asc = AscAdapter::new().with_source_path(source_path.clone());
-    let source = Source::file(dir.join("Main.as"), flex_driver::mime::AS);
+    let source = Source::file(dir.join("Main.as"), flex_resolve::mime::AS);
     let mut benchmark = NullBenchmark;
-    let mut symbols = flex_driver::SymbolTable::default();
+    let mut symbols = flex_resolve::SymbolTable::default();
     let mut prelink = DependencyPreLink::new(source_path);
     let mut driver = Driver::new(
         CompileConfig::default(),

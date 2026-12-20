@@ -10,7 +10,7 @@ name = "abc_verify"
 path = "src/lib.rs"
 
 [dependencies]
-ash-abc = { workspace = true }
+ash-abc-core = { workspace = true }
 ash-inspect = { workspace = true }
 
 [[test]]

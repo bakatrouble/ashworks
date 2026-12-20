@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
-use flex_driver::{SwcLibpath, SymbolTable};
+use flex_resolve::{SwcLibpath, SymbolTable};
 
 fn catalog(def: &str) -> String {
     format!(

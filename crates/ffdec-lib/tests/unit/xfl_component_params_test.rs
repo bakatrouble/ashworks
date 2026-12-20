@@ -6,8 +6,8 @@
 //! (`convertInstances` parameters). Fixture builders
 //! mirror `initializer_analysis_e2e_test`.
 
-use abc::constant_pool::{ConstantPool, Multiname};
-use abc::structured::{Abc, Exception, Instance, Method, MethodBody, Script, Trait};
+use abc_core::constant_pool::{ConstantPool, Multiname};
+use abc_core::structured::{Abc, Exception, Instance, Method, MethodBody, Script, Trait};
 use ffdec_lib::flash::swf::Swf;
 
 #[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
@@ -176,7 +176,7 @@ fn fixture_abc() -> Abc {
                 trait_record(5, 1, 0, 1), // method __setProp_comp_0 (method_info field)
             ],
         }],
-        classes: vec![abc::structured::Class {
+        classes: vec![abc_core::structured::Class {
             init_method: 0,
             traits: vec![],
         }],
@@ -212,7 +212,7 @@ fn fixture_abc() -> Abc {
 #[test]
 fn converter_applies_initializer_parameter_values() {
     let abc = fixture_abc();
-    let abc_bytes = abc::structured::encode_abc(&abc).expect("fixture encodes");
+    let abc_bytes = abc_core::structured::encode_abc(&abc).expect("fixture encodes");
     let mut abc_payload: Vec<u8> = Vec::new();
     abc_payload.extend_from_slice(&1u32.to_le_bytes());
     abc_payload.push(0);

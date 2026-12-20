@@ -9,10 +9,9 @@
 //! error, and every unwatchable segment warns
 //! (`DataBindingFirstPassEvaluator.java:903-1045`).
 
-use flex_driver::{
-    AscAdapter, CompileConfig, CssAdapter, Driver, LinkInput, MxmlAdapter, NoPreLink,
-    NullBenchmark, Source, SubCompiler, SwcAdapter, SymbolTable, mime,
-};
+use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use flex_driver::{Driver, LinkInput, NullBenchmark, SwcAdapter};
+use flex_resolve::{CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime};
 
 fn flexlib() -> Option<String> {
     let flex = std::env::var("FLEX_HOME").unwrap_or_default();

@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use asc_frontend::diag::AscCode;
+use asc_parser::diag::AscCode;
 
 use super::chain;
 use super::report;
@@ -18,7 +18,7 @@ pub(crate) fn attribute_binding_blocks(
     lines: &[&str],
     bindings: &[Binding],
     syntax: &[Vec<(u32, String)>],
-    resolution: &asc_frontend::semantics::Resolution,
+    resolution: &asc_semantics::semantics::Resolution,
     wrapper_for: &[Option<usize>],
     typing_error: &dyn Fn(&str) -> Option<String>,
 ) -> Vec<String> {

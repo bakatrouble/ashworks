@@ -12,7 +12,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use abc::structured::Abc;
+use abc_core::structured::Abc;
 
 use crate::flash::abc::types::convert_data::ConvertData;
 

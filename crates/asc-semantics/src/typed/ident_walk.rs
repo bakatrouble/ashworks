@@ -2,6 +2,7 @@
 //! (fact shape in `ident_uses`, statement/expression
 //! walks in `ident_walk_stmt`/`ident_walk_expr`).
 
+use asc_parser::NodeId;
 use asc_parser::ast as A;
 use asc_parser::visit::Visit;
 use std::collections::{HashMap, HashSet};
@@ -9,7 +10,7 @@ use std::collections::{HashMap, HashSet};
 use crate::typed::ident_uses::{IdentSite, IdentUse};
 
 pub(crate) struct BindingInfo {
-    pub(crate) node: Option<A::NodeId>,
+    pub(crate) node: Option<NodeId>,
     pub(crate) declared: Option<A::TypeRef>,
     pub(crate) site: IdentSite,
 }
@@ -31,7 +32,7 @@ pub(crate) struct Frame {
 
 #[derive(Clone)]
 pub(crate) struct MemberInfo {
-    pub(crate) node: Option<A::NodeId>,
+    pub(crate) node: Option<NodeId>,
     pub(crate) value_ty: Option<A::TypeRef>,
 }
 
@@ -239,7 +240,7 @@ impl Walker {
     pub(crate) fn insert(
         &mut self,
         name: &str,
-        node: Option<A::NodeId>,
+        node: Option<NodeId>,
         declared: Option<A::TypeRef>,
         site: IdentSite,
     ) {
@@ -364,7 +365,7 @@ impl Walker {
         });
     }
 
-    pub(crate) fn resolve(&self, name: &str) -> (Option<A::NodeId>, Option<A::TypeRef>, IdentSite) {
+    pub(crate) fn resolve(&self, name: &str) -> (Option<NodeId>, Option<A::TypeRef>, IdentSite) {
         if let Some(b) = self.frames.last().and_then(|f| f.map.get(name)) {
             return (b.node, b.declared.clone(), b.site);
         }

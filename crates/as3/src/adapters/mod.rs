@@ -11,10 +11,10 @@
 
 use std::sync::Arc;
 
+use flex_prelink::report;
 use flex_resolve::cache_hash::Hash64;
 use flex_resolve::{CompileError, Source, Stage};
 
-pub use flex_prelink::report;
 pub(crate) use flex_resolve::adapter_support::{
     ParseMemo, dotted, fail, fail_kind, file_stem, memo_text_key,
 };
@@ -53,7 +53,7 @@ pub use asc::{AscAdapter, included_file_paths, seed_factory_stubs};
 pub use css::{CssAdapter, STANDARD_EXTERNS};
 pub use embed_source::top_level_swf_loader_source;
 pub use mxml::MxmlAdapter;
-pub use mxml_model::{derive_mxml_class, derive_mxml_class_in, mxml_root_local, script_imports};
+pub use mxml_model::{mxml_root_local, script_imports};
 
 /// Parse ActionScript text or map the failure onto `stage`.
 ///
@@ -80,15 +80,15 @@ fn parse_asc_with(
     source: &Source,
     stage: Stage,
     defines: &[(String, String)],
-    memo: Option<&ParseMemo<asc_frontend::ast::Program>>,
-) -> Result<Arc<asc_frontend::ast::Program>, CompileError> {
+    memo: Option<&ParseMemo<asc_parser::ast::Program>>,
+) -> Result<Arc<asc_parser::ast::Program>, CompileError> {
     parse_asc_with_expanded(source, stage, defines, memo).map(|(program, _, _)| program)
 }
 
 /// [`parse_asc_with`] plus the include-expanded text it parsed (the
 /// `generate` stage renders frame metadata and ABC over that text).
 type ExpandedParse = (
-    Arc<asc_frontend::ast::Program>,
+    Arc<asc_parser::ast::Program>,
     String,
     Vec<asc::IncludeSegment>,
 );
@@ -97,7 +97,7 @@ fn parse_asc_with_expanded(
     source: &Source,
     stage: Stage,
     defines: &[(String, String)],
-    memo: Option<&ParseMemo<asc_frontend::ast::Program>>,
+    memo: Option<&ParseMemo<asc_parser::ast::Program>>,
 ) -> Result<ExpandedParse, CompileError> {
     let text =
         source_text::load_asc_text(source).map_err(|message| fail(source, stage, message))?;
@@ -124,7 +124,7 @@ fn parse_asc_with_expanded(
     // Include-trail re-entry (`Parser.java:4839-4845`) at the quote's
     // expanded offset, so segment mapping renders the true origin.
     errors.extend(asc::cycle_diagnostics(&expanded, &cycles));
-    let mut program: Option<Arc<asc_frontend::ast::Program>> = None;
+    let mut program: Option<Arc<asc_parser::ast::Program>> = None;
     if errors.is_empty() {
         // In-compile memo: identical expanded text +
         // defines ⇒ identical tree; errors are never memoized
@@ -135,7 +135,7 @@ fn parse_asc_with_expanded(
         {
             return Ok((hit, expanded, segments));
         }
-        match asc_frontend::parser::parse_all_with_defines(&expanded, defines) {
+        match asc_parser::parser::parse_all_with_defines(&expanded, defines) {
             Ok(parsed) => {
                 let rc = Arc::new(parsed);
                 if let (Some(memo), Some(key)) = (memo, key) {

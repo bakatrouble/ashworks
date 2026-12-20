@@ -12,7 +12,7 @@ use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
 
 fn bench_as3_lowering(c: &mut Criterion) {
     let mut group = c.benchmark_group("as3_lowering");
-    let parsed = asc_frontend::parser::parse(bench_suite::AS3_MEDIUM).expect("fixture must parse");
+    let parsed = asc_parser::parser::parse(bench_suite::AS3_MEDIUM).expect("fixture must parse");
     let lowered = flex_as3::lowering::lower_typed(&parsed, bench_suite::AS3_MEDIUM);
     let types = flex_as3::lowering::build_class_infos(&lowered);
 

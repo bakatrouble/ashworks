@@ -3,7 +3,7 @@
 //! (`ABCWalker`), the simple usage detector
 //! (`ABCSimpleUsageDetector`) and the unused-item
 //! cleaner (`ABCCleaner`), over in-tree
-//! `abc::structured::Abc` records.
+//! `abc_core::structured::Abc` records.
 
 pub mod cleaner;
 pub mod detector;

@@ -25,8 +25,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use abc::constant_pool::Multiname;
-use abc::structured::Abc;
+use abc_core::constant_pool::Multiname;
+use abc_core::structured::Abc;
 
 use crate::flash::helpers::utf8_helper::utf8_decode;
 use crate::flash::swf::Swf;

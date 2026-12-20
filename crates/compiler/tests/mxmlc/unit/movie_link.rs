@@ -11,7 +11,7 @@ use flex_compiler::mxmlc::staging::FrameEntry;
 fn bootstrap_names_match_reference_loader_shapes() {
     // CSS style-module factory frame.
     let css = infer_bootstrap(
-        flex_driver::mime::CSS,
+        flex_resolve::mime::CSS,
         "",
         "spark_cobalt",
         "spark_cobalt.css",
@@ -24,7 +24,7 @@ fn bootstrap_names_match_reference_loader_shapes() {
     );
     // MXML Application frame.
     let mxml = infer_bootstrap(
-        flex_driver::mime::MXML,
+        flex_resolve::mime::MXML,
         "<s:Application xmlns:s=\"x\"></s:Application>",
         "HelloWorld",
         "HelloWorld.mxml",
@@ -37,7 +37,7 @@ fn bootstrap_names_match_reference_loader_shapes() {
     );
     // MXML component: single frame.
     let component = infer_bootstrap(
-        flex_driver::mime::MXML,
+        flex_resolve::mime::MXML,
         "<mx:Canvas xmlns:mx=\"x\"></mx:Canvas>",
         "RectBasic3",
         "RectBasic3.mxml",
@@ -46,7 +46,7 @@ fn bootstrap_names_match_reference_loader_shapes() {
     assert!(component.loader_class.is_none());
     // AS3: single frame.
     let plain = infer_bootstrap(
-        flex_driver::mime::AS,
+        flex_resolve::mime::AS,
         "package {}",
         "TinyMain",
         "TinyMain.as",
@@ -56,7 +56,7 @@ fn bootstrap_names_match_reference_loader_shapes() {
     assert_eq!(plain.app_class, "TinyMain");
     // AS root extending ModuleBase (resource-module shape): factory frame.
     let module = infer_bootstrap(
-        flex_driver::mime::AS,
+        flex_resolve::mime::AS,
         "package { import mx.modules.ModuleBase; public class GeneratedResourceModule1 extends ModuleBase {} }",
         "GeneratedResourceModule1",
         "GeneratedResourceModule1.as",
@@ -69,7 +69,7 @@ fn bootstrap_names_match_reference_loader_shapes() {
     );
     // Qualified extends without import also takes the factory branch.
     let qualified = infer_bootstrap(
-        flex_driver::mime::AS,
+        flex_resolve::mime::AS,
         "package { public class M extends mx.modules.ModuleBase {} }",
         "M",
         "M.as",
@@ -92,7 +92,7 @@ fn mxml_root_loader_class_gets_loader_frame() {
     // `Module.as:28`); the generated name form arrives via
     // `frame.loader_class` on the root unit.
     let module = infer_bootstrap(
-        flex_driver::mime::MXML,
+        flex_resolve::mime::MXML,
         "<mx:Module xmlns:mx=\"x\"></mx:Module>",
         "Mod",
         "Mod.mxml",
@@ -107,7 +107,7 @@ fn mxml_root_loader_class_gets_loader_frame() {
     // generated name is derived exactly as `DocumentBuilder`
     // derives it (`_` + class + `_` + base, sanitized).
     let base = infer_bootstrap(
-        flex_driver::mime::MXML,
+        flex_resolve::mime::MXML,
         "<s:Module xmlns:s=\"x\"></s:Module>",
         "Mod",
         "Mod.mxml",
@@ -120,7 +120,7 @@ fn mxml_root_loader_class_gets_loader_frame() {
     // The rule keys on the recorded loader class, not the root tag:
     // any MXML root whose unit carries one gets the loader frame.
     let custom = infer_bootstrap(
-        flex_driver::mime::MXML,
+        flex_resolve::mime::MXML,
         "<mx:Canvas xmlns:mx=\"x\"></mx:Canvas>",
         "Thing",
         "Thing.mxml",
@@ -132,7 +132,7 @@ fn mxml_root_loader_class_gets_loader_frame() {
     );
     // An empty recorded value never frames (no census, no metadata).
     let no_loader = infer_bootstrap(
-        flex_driver::mime::MXML,
+        flex_resolve::mime::MXML,
         "<mx:Canvas xmlns:mx=\"x\"></mx:Canvas>",
         "Thing",
         "Thing.mxml",
@@ -287,7 +287,7 @@ fn merged_metadata_names(
     framework: &[flex_linker::FrameworkScript],
     user_keep: Vec<String>,
 ) -> Vec<String> {
-    let abc = flex_driver::abc_emit::emit_source_abc(
+    let abc = flex_resolve::abc_emit::emit_source_abc(
         "package { public class T { [Bindable] public var x:int; public function T() {} } }",
     )
     .expect("unit emits");
@@ -305,7 +305,7 @@ fn merged_metadata_names(
     let mut names = Vec::new();
     for tag in &movie.tags {
         if let swf::Tag::DoAbc2(d) = tag {
-            let abc = abc::structured::decode_abc(d.data).expect("merged decode");
+            let abc = abc_core::structured::decode_abc(d.data).expect("merged decode");
             for entry in &abc.metadata {
                 names.push(
                     abc.pool

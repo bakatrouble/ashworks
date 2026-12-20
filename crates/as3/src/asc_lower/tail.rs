@@ -12,7 +12,7 @@ use flex_resolve::{CompilationUnit, CompileError, Source, Stage};
 pub fn prepare_finish(
     source: &Source,
     unit: &CompilationUnit,
-    program: &asc_frontend::ast::Program,
+    program: &asc_parser::ast::Program,
     program_text: &str,
     source_eof_line: Option<u32>,
 ) -> Result<PreparedGenerate, CompileError> {
@@ -149,7 +149,7 @@ pub fn emit_prepared(
 pub fn finish_generate_with(
     source: &Source,
     unit: &mut CompilationUnit,
-    program: &asc_frontend::ast::Program,
+    program: &asc_parser::ast::Program,
     program_text: &str,
     opts: flex_resolve::abc_emit::EmitOptions,
 ) -> Result<(), CompileError> {

@@ -1,6 +1,6 @@
 //! `flex_as3::lowering` real-tree lowering (public API only).
 
-use asc_frontend::typed::ClassCatalog;
+use asc_semantics::typed::ClassCatalog;
 use flex_as3::ast::{Member, Program};
 use flex_as3::lowering::{MiniCatalog, build_class_infos, lower_typed, part_type_ok};
 
@@ -21,7 +21,7 @@ public function run(count:int = 3):void { trace(count); }
 }"#;
 
 fn lowered() -> Program {
-    let program = asc_frontend::parser::parse(SRC).expect("fixture parses");
+    let program = asc_parser::parser::parse(SRC).expect("fixture parses");
     lower_typed(&program, SRC)
 }
 
@@ -90,7 +90,7 @@ fn lowers_member_types_modifiers_and_metadata() {
 #[test]
 fn class_infos_include_inherited_members() {
     let src = "package { public class A { public var x:int; } public class B extends A { public var y:int; } }";
-    let program = asc_frontend::parser::parse(src).expect("parses");
+    let program = asc_parser::parser::parse(src).expect("parses");
     let mini = lower_typed(&program, src);
     let infos = build_class_infos(&mini);
     let b = infos.get("B").expect("B info");

@@ -11,17 +11,17 @@
 //! [`crate::rewrite`].
 //!
 //! Typed API (`asc-frontend` `typed` module): [`MiniCatalog`]
-//! implements [`ClassCatalog`](asc_frontend::typed::ClassCatalog) over
+//! implements [`ClassCatalog`](asc_semantics::typed::ClassCatalog) over
 //! the lowered program, giving SkinPart (inherited parts),
 //! HostComponent (`WrongSkinPartType` via
-//! [`is_subclass_of`](asc_frontend::type_lattice::is_subclass_of)) and
+//! [`is_subclass_of`](asc_semantics::type_lattice::is_subclass_of)) and
 //! Embed (asset-base compat) a real hierarchy without touching SWC or
 //! driver tables.
 
 use std::collections::HashMap;
 
-use asc_frontend::ast as A;
-use asc_frontend::typed::{ClassCatalog, ClassView};
+use asc_parser::ast as A;
+use asc_semantics::typed::{ClassCatalog, ClassView};
 
 use crate::ast::{ClassDef, GetterDef, Member, MethodDef, Program, SetterDef, VarDef};
 use crate::passes::ClassInfo;
@@ -88,14 +88,11 @@ fn lower_stmt(
                 .words()
                 .map(|w| w.as_str().to_string())
                 .collect();
-            def.super_class = class
-                .base
-                .as_ref()
-                .map(asc_frontend::ast::TypeRef::qualified);
+            def.super_class = class.base.as_ref().map(asc_parser::ast::TypeRef::qualified);
             def.interfaces = class
                 .interfaces
                 .iter()
-                .map(asc_frontend::ast::TypeRef::qualified)
+                .map(asc_parser::ast::TypeRef::qualified)
                 .collect();
             def.imports = imports.to_vec();
             def.metadata = crate::metadata::attach_with_source(scraped, source, class.span.offset);
@@ -115,7 +112,7 @@ fn lower_stmt(
             def.interfaces = iface
                 .bases
                 .iter()
-                .map(asc_frontend::ast::TypeRef::qualified)
+                .map(asc_parser::ast::TypeRef::qualified)
                 .collect();
             def.imports = imports.to_vec();
             def.metadata = crate::metadata::attach_with_source(scraped, source, iface.span.offset);
@@ -149,7 +146,7 @@ fn lower_member(
                     ty: binding
                         .ty
                         .as_ref()
-                        .map_or_else(|| "*".into(), asc_frontend::ast::TypeRef::qualified),
+                        .map_or_else(|| "*".into(), asc_parser::ast::TypeRef::qualified),
                     is_static: is_static(&var.attrs),
                     vis: visibility(&var.attrs),
                     is_const: var.is_const,
@@ -171,7 +168,7 @@ fn lower_member(
                 .sig
                 .return_type
                 .as_ref()
-                .map_or_else(|| "*".into(), asc_frontend::ast::TypeRef::qualified);
+                .map_or_else(|| "*".into(), asc_parser::ast::TypeRef::qualified);
             let vis = visibility(&func.attrs);
             let statik = is_static(&func.attrs);
             if func.is_getter {
@@ -191,7 +188,7 @@ fn lower_member(
                     .params
                     .first()
                     .and_then(|p| p.ty.as_ref())
-                    .map_or_else(|| "*".into(), asc_frontend::ast::TypeRef::qualified);
+                    .map_or_else(|| "*".into(), asc_parser::ast::TypeRef::qualified);
                 def.members.push(Member::Setter(SetterDef {
                     name: name.to_string(),
                     ty,
@@ -366,7 +363,7 @@ pub fn part_type_ok(part_ty: &str, host_ty: &str, catalog: &dyn ClassCatalog) ->
     struct Adapter<'b> {
         catalog: &'b dyn ClassCatalog,
     }
-    impl asc_frontend::type_lattice::ClassHierarchy for Adapter<'_> {
+    impl asc_semantics::type_lattice::ClassHierarchy for Adapter<'_> {
         fn base_of(&self, qname: &str) -> Option<String> {
             self.catalog.class_view(qname).and_then(|v| v.base)
         }
@@ -381,5 +378,5 @@ pub fn part_type_ok(part_ty: &str, host_ty: &str, catalog: &dyn ClassCatalog) ->
         }
     }
     let adapter = Adapter { catalog };
-    asc_frontend::type_lattice::is_subclass_of(part_ty, host_ty, &adapter)
+    asc_semantics::type_lattice::is_subclass_of(part_ty, host_ty, &adapter)
 }

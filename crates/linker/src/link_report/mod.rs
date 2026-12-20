@@ -18,7 +18,7 @@
 //!   real unit ABC length (`CompilationUnit.bytes` is ABC since the
 //!   `abc_emit` switch; the old codegen-text sizing is gone).
 //! - `macromedia.abc.Optimizer.optimize(bytes).size()` → `optimizedsize`:
-//!   computed by the CLI report path (`abc::merge_abcs`, debug stripped,
+//!   computed by the CLI report path (`abc_core::merge_abcs`, debug stripped,
 //!   peephole on). The optimizer port is partial, so the value can differ
 //!   from the reference; [`REPORT_ALLOW_LIST`] names it as the one tolerated
 //!   attribute and [`ReportFidelity::Structural`] ignores exactly it.

@@ -23,7 +23,7 @@
 
 use std::collections::HashSet;
 
-use asc_frontend::ast::Stmt;
+use asc_parser::ast::Stmt;
 use flex_mxml::dom::Node;
 
 use super::scrape::Binding;
@@ -213,7 +213,7 @@ fn decl_statements(names: &[String]) -> Vec<Stmt> {
         .map(|name| format!("var {name}:*;"))
         .collect::<Vec<_>>()
         .join("\n");
-    asc_frontend::parser::parse(&decls).map_or_else(|_| Vec::new(), |program| program.statements)
+    asc_parser::parser::parse(&decls).map_or_else(|_| Vec::new(), |program| program.statements)
 }
 
 /// Chain walk shared by the host-document and inline-region scopes:
@@ -226,7 +226,7 @@ fn inherited_names(
     source_path: Option<&flex_resolve::SourcePath>,
     tables: &flex_resolve::resolve::AbcMemberTables<'_>,
 ) -> Vec<String> {
-    use asc_frontend::typed::ClassCatalog as _;
+    use asc_semantics::typed::ClassCatalog as _;
     if wanted.is_empty() {
         return Vec::new();
     }
@@ -295,10 +295,10 @@ fn inherited_names(
 
 /// Wrap host scope statements in the program shape
 /// `script_declared_names` reads (its input is parsed Script bodies).
-fn host_program(statements: &[Stmt]) -> asc_frontend::ast::Program {
-    asc_frontend::ast::Program {
+fn host_program(statements: &[Stmt]) -> asc_parser::ast::Program {
+    asc_parser::ast::Program {
         packages: Vec::new(),
         statements: statements.to_vec(),
-        span: asc_frontend::lexer::Span::default(),
+        span: asc_parser::lexer::Span::default(),
     }
 }

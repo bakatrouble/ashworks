@@ -33,7 +33,7 @@ pub struct PrintCtx {
     /// position print the declaration form for these).
     pub temp_declarations: HashSet<i32>,
     /// Wrapped ABC (trait-declaration statement printing).
-    pub abc: Option<std::rc::Rc<abc::structured::Abc>>,
+    pub abc: Option<std::rc::Rc<abc_core::structured::Abc>>,
     /// ABC indexing (trait-declaration statement printing).
     pub abc_index:
         Option<std::rc::Rc<crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing>>,

@@ -18,12 +18,12 @@ use crate::ast;
 use crate::global_types::GLOBAL_TYPES;
 use crate::hir;
 use crate::hir::scope::Scope;
-use crate::provider::SourceProvider;
 use crate::resolver::class::{resolve_class, resolve_interface, resolve_intrinsic_class};
 use crate::resolver::error::ParsingError;
 use crate::resolver::stmt::resolve_statement;
 use crate::sources::SourceSet;
 use crate::span::{Span, Spanned};
+use flex_source::SourceProvider;
 use indexmap::IndexSet;
 use std::collections::HashMap;
 

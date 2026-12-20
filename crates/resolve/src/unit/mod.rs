@@ -36,9 +36,9 @@ pub struct CompilationUnit {
     /// implements ordinal; see [`Deps`]).
     pub deps: Deps,
     /// Parse-time class census for the cross-unit class table.
-    pub class_census: Vec<abc::emitter::ClassCensus>,
+    pub class_census: Vec<abc_emit::emitter::ClassCensus>,
     /// Same-compilation classes from other units, filled pre-`generate`.
-    pub external_classes: std::sync::Arc<abc::emitter::ExternalClasses>,
+    pub external_classes: std::sync::Arc<abc_emit::emitter::ExternalClasses>,
     /// Unresolved MultiName sets + histories the driver's resolve phases
     /// own (see `resolve_state.rs`; Java's `inheritance`/`namespaces`/
     /// `types` sets and `*History` maps, `CompilationUnit.java:176-195`).

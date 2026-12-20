@@ -155,14 +155,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d"
 
 [[package]]
-name = "ash-abc"
-version = "0.1.0"
-dependencies = [
- "ash-abc-core",
- "ash-abc-emit",
-]
-
-[[package]]
 name = "ash-abc-core"
 version = "0.1.0"
 dependencies = [
@@ -205,8 +197,9 @@ dependencies = [
 name = "ash-as3"
 version = "0.1.0"
 dependencies = [
- "ash-abc",
- "ash-asc-frontend",
+ "ash-abc-emit",
+ "ash-asc-parser",
+ "ash-asc-semantics",
  "ash-css",
  "ash-ids",
  "ash-media",
@@ -223,19 +216,13 @@ dependencies = [
 name = "ash-asc"
 version = "0.1.0"
 dependencies = [
- "ash-abc",
- "ash-asc-frontend",
- "ash-cli-kit",
- "ash-driver",
- "genco-lang-xml",
-]
-
-[[package]]
-name = "ash-asc-frontend"
-version = "0.1.0"
-dependencies = [
+ "ash-abc-core",
+ "ash-abc-emit",
  "ash-asc-parser",
  "ash-asc-semantics",
+ "ash-cli-kit",
+ "ash-resolve",
+ "genco-lang-xml",
 ]
 
 [[package]]
@@ -263,7 +250,7 @@ dependencies = [
 name = "ash-asdoc"
 version = "0.1.0"
 dependencies = [
- "ash-asc-frontend",
+ "ash-asc-parser",
  "ash-cli-kit",
  "ash-config",
  "ash-ids",
@@ -287,10 +274,12 @@ dependencies = [
 name = "ash-compiler"
 version = "0.1.0"
 dependencies = [
- "ash-abc",
+ "ash-abc-core",
+ "ash-abc-emit",
  "ash-as2",
  "ash-as3",
- "ash-asc-frontend",
+ "ash-asc-parser",
+ "ash-asc-semantics",
  "ash-cli-kit",
  "ash-config",
  "ash-config-derive",
@@ -298,7 +287,11 @@ dependencies = [
  "ash-ids",
  "ash-linker",
  "ash-media",
+ "ash-prelink",
+ "ash-resolve",
+ "ash-source",
  "ash-swc",
+ "ash-xfl",
  "ash-xfl-compile",
  "clap",
  "golden-harness",
@@ -308,14 +301,6 @@ dependencies = [
  "swf",
  "toml",
  "zip",
-]
-
-[[package]]
-name = "ash-compiler-core"
-version = "0.1.0"
-dependencies = [
- "ash-driver",
- "ash-resolve",
 ]
 
 [[package]]
@@ -368,7 +353,7 @@ dependencies = [
 name = "ash-decompiler"
 version = "0.1.0"
 dependencies = [
- "ash-abc",
+ "ash-abc-core",
  "ash-xfl",
  "clap",
  "ffdec-lib",
@@ -390,9 +375,11 @@ dependencies = [
 name = "ash-driver"
 version = "0.1.0"
 dependencies = [
- "ash-abc",
+ "ash-abc-core",
+ "ash-abc-emit",
  "ash-as3",
- "ash-asc-frontend",
+ "ash-asc-parser",
+ "ash-asc-semantics",
  "ash-ids",
  "ash-media",
  "ash-mxml",
@@ -458,7 +445,7 @@ dependencies = [
 name = "ash-inspect"
 version = "0.1.0"
 dependencies = [
- "ash-abc",
+ "ash-abc-core",
  "ash-linker",
  "ash-swc",
  "ash-swf",
@@ -473,8 +460,9 @@ dependencies = [
 name = "ash-linker"
 version = "0.1.0"
 dependencies = [
- "ash-abc",
- "ash-asc-frontend",
+ "ash-abc-core",
+ "ash-abc-emit",
+ "ash-asc-parser",
  "ash-ids",
  "ash-media",
  "ash-swc",
@@ -514,7 +502,8 @@ name = "ash-lsp"
 version = "0.1.0"
 dependencies = [
  "ash-as2",
- "ash-asc-frontend",
+ "ash-asc-parser",
+ "ash-asc-semantics",
  "ash-compiler",
  "ash-driver",
  "ash-format",
@@ -566,7 +555,7 @@ dependencies = [
 name = "ash-prelink"
 version = "0.1.0"
 dependencies = [
- "ash-asc-frontend",
+ "ash-asc-parser",
  "ash-css",
  "ash-ids",
  "ash-media",
@@ -583,8 +572,10 @@ dependencies = [
 name = "ash-resolve"
 version = "0.1.0"
 dependencies = [
- "ash-abc",
- "ash-asc-frontend",
+ "ash-abc-core",
+ "ash-abc-emit",
+ "ash-asc-parser",
+ "ash-asc-semantics",
  "ash-ids",
  "ash-mxml",
  "ash-swc",
@@ -653,7 +644,7 @@ dependencies = [
 name = "ash-transplant-lib"
 version = "0.1.0"
 dependencies = [
- "ash-abc",
+ "ash-abc-core",
  "ash-inspect",
  "ash-swf",
  "bitter",
@@ -667,7 +658,7 @@ dependencies = [
 name = "ash-verify"
 version = "0.1.0"
 dependencies = [
- "ash-abc",
+ "ash-abc-core",
  "ash-inspect",
 ]
 
@@ -700,7 +691,7 @@ dependencies = [
 name = "ashworks"
 version = "0.1.0"
 dependencies = [
- "ash-abc",
+ "ash-abc-core",
  "ash-asc",
  "ash-asdoc",
  "ash-cli-kit",
@@ -733,9 +724,10 @@ dependencies = [
 name = "ashworks-compat"
 version = "0.1.0"
 dependencies = [
- "ash-abc",
+ "ash-abc-core",
+ "ash-abc-emit",
  "ash-asc",
- "ash-asc-frontend",
+ "ash-asc-parser",
  "ash-asdoc",
  "ash-cli-kit",
  "ash-compiler",
@@ -778,9 +770,11 @@ checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 name = "bench-suite"
 version = "0.1.0"
 dependencies = [
- "ash-abc",
+ "ash-abc-core",
+ "ash-abc-emit",
  "ash-as3",
- "ash-asc-frontend",
+ "ash-asc-parser",
+ "ash-asc-semantics",
  "ash-ids",
  "ash-linker",
  "ash-mxml",
@@ -1434,9 +1428,10 @@ dependencies = [
 name = "ffdec-lib"
 version = "0.1.0"
 dependencies = [
- "ash-abc",
- "ash-compiler-core",
+ "ash-abc-core",
+ "ash-driver",
  "ash-media",
+ "ash-resolve",
  "ash-xfl",
  "flate2",
  "font-types",
@@ -1576,7 +1571,7 @@ dependencies = [
 name = "genco-lang-as2"
 version = "0.1.0"
 dependencies = [
- "ash-asc-frontend",
+ "ash-asc-parser",
  "genco",
 ]
 
@@ -1584,7 +1579,7 @@ dependencies = [
 name = "genco-lang-as3"
 version = "0.1.0"
 dependencies = [
- "ash-asc-frontend",
+ "ash-asc-parser",
  "genco",
  "genco-lang-xml",
 ]
@@ -1636,7 +1631,7 @@ dependencies = [
 name = "golden-harness"
 version = "0.1.0"
 dependencies = [
- "ash-abc",
+ "ash-abc-core",
  "ash-asc-parser",
  "ash-asc-semantics",
  "ash-inspect",

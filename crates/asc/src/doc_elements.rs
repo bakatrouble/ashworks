@@ -4,7 +4,7 @@
 
 use std::fmt::Write as _;
 
-use asc_frontend::ast::{
+use asc_parser::ast::{
     Attrs, ClassDef, Expr, ExprKind, FunctionDef, InterfaceDef, MetaData, TypeRef,
 };
 
@@ -80,7 +80,7 @@ pub(crate) fn method_element_sig(
     name: &str,
     fullname: &str,
     attrs: &Attrs,
-    sig: &asc_frontend::ast::FunctionSig,
+    sig: &asc_parser::ast::FunctionSig,
     body: &str,
 ) -> String {
     let mut owned: Vec<(String, String)> = vec![

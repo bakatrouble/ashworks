@@ -6,8 +6,8 @@
 
 use std::process::ExitCode;
 
-use abc::constant_pool::{ConstantPool, Multiname};
-use abc::structured::{Abc, Class, Instance, Script, Trait};
+use abc_core::constant_pool::{ConstantPool, Multiname};
+use abc_core::structured::{Abc, Class, Instance, Script, Trait};
 
 use super::write_swf;
 use crate::fixtures::{swf_with_tags, tag_bytes, temp_dir};
@@ -40,7 +40,7 @@ fn obfuscated_swf() -> Vec<u8> {
                 Multiname::Multiname { name: 4, ns_set: 1 },
             ],
         },
-        methods: vec![abc::structured::Method {
+        methods: vec![abc_core::structured::Method {
             return_type: 3,
             params: vec![],
             name: 3,
@@ -77,7 +77,7 @@ fn obfuscated_swf() -> Vec<u8> {
         }],
         bodies: vec![],
     };
-    let abc_bytes = abc::structured::encode_abc(&abc).unwrap();
+    let abc_bytes = abc_core::structured::encode_abc(&abc).unwrap();
     swf_with_tags(&[tag_bytes(69, &[0x08, 0, 0, 0]), tag_bytes(72, &abc_bytes)])
 }
 

@@ -6,8 +6,8 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::process::ExitCode;
 
-use flex_driver::abc_emit::EmitOptions;
 use flex_driver::adapters::xfl;
+use flex_resolve::abc_emit::EmitOptions;
 
 use super::compile::{CompileRequest, derived_output};
 
@@ -49,8 +49,8 @@ fn stage_background(hex: &str) -> Option<(u8, u8, u8)> {
     reason = "document stage px/rate round before casting; canvas-bounded values"
 )]
 fn publish_movie_config(
-    package: &xfl::XflPackage,
-    document: &xfl::DomDocument,
+    package: &flex_xfl::XflPackage,
+    document: &flex_xfl::DomDocument,
     target: &str,
     stderr: &mut dyn std::fmt::Write,
 ) -> Option<flex_linker::FlexMovieConfig> {
@@ -122,7 +122,7 @@ fn remap_sprite_ids(tags: &mut Vec<swf::Tag<'_>>) -> HashMap<u16, u16> {
     reason = "outer None = reported gate; inner None = unauthored"
 )]
 fn publish_strict_override(
-    package: &xfl::XflPackage,
+    package: &flex_xfl::XflPackage,
     target: &str,
     stderr: &mut dyn std::fmt::Write,
 ) -> Option<Option<bool>> {
@@ -154,7 +154,7 @@ fn publish_strict_override(
     reason = "outer None = reported gate; inner None = unauthored"
 )]
 fn publish_omit_trace_override(
-    package: &xfl::XflPackage,
+    package: &flex_xfl::XflPackage,
     target: &str,
     stderr: &mut dyn std::fmt::Write,
 ) -> Option<Option<bool>> {

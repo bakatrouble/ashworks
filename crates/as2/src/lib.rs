@@ -26,7 +26,6 @@ pub mod lexer;
 pub mod parser;
 pub mod pcode;
 pub mod program;
-pub mod provider;
 pub(crate) mod resolver;
 pub(crate) mod sources;
 pub mod span;
@@ -40,6 +39,5 @@ pub use parser::{parse_document, parse_tokens};
 pub use program::{
     CompileOptions, CompiledProgram, OptimizationOptions, Program, ProgramBuilder, SwfOptions,
 };
-pub use provider::{FileSystemSourceProvider, InMemorySourceProvider, SourceProvider};
 pub use span::{FileId, Span, Spanned};
 pub use tokens::{Keyword, Operator, QuoteKind, Token, TokenKind};

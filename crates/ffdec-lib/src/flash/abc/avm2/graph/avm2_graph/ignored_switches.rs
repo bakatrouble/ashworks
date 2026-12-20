@@ -347,6 +347,6 @@ impl Avm2Graph {
         }
     }
 }
-pub(super) fn is_finally_exception(exception: &abc::structured::Exception) -> bool {
+pub(super) fn is_finally_exception(exception: &abc_core::structured::Exception) -> bool {
     exception.variable_name == 0 && exception.type_name == 0
 }

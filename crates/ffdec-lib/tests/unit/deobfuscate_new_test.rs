@@ -4,7 +4,7 @@
 //! `deobfuscate_test` to keep the file under the layout
 //! limit.
 
-use abc::structured::MethodBody;
+use abc_core::structured::MethodBody;
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::abc::avm2::deobfuscation::group_parts;
 use ffdec_lib::flash::abc::avm2::deobfuscation::registers;
@@ -80,10 +80,10 @@ fn simple_folds_constant_false_branch() {
     ]);
     let mut code = Avm2Code::from_code_bytes(&method_body.code, Some(&method_body));
     assert_eq!(code.code.len(), 8);
-    let abc = std::rc::Rc::new(abc::structured::Abc {
+    let abc = std::rc::Rc::new(abc_core::structured::Abc {
         minor: 16,
         major: 46,
-        pool: abc::constant_pool::ConstantPool {
+        pool: abc_core::constant_pool::ConstantPool {
             ints: vec![0],
             uints: vec![0],
             doubles: vec![0],
@@ -91,9 +91,9 @@ fn simple_folds_constant_false_branch() {
             strings: vec![Vec::new()],
             namespaces: vec![(0, 0)],
             ns_sets: vec![vec![0]],
-            multinames: vec![abc::constant_pool::Multiname::QName { ns: 0, name: 0 }],
+            multinames: vec![abc_core::constant_pool::Multiname::QName { ns: 0, name: 0 }],
         },
-        methods: vec![abc::structured::Method {
+        methods: vec![abc_core::structured::Method {
             return_type: 0,
             params: vec![],
             name: 0,
@@ -139,10 +139,10 @@ fn registers_inlines_single_assignment_branch() {
     ]);
     let mut code = Avm2Code::from_code_bytes(&method_body.code, Some(&method_body));
     assert_eq!(code.code.len(), 10);
-    let abc = std::rc::Rc::new(abc::structured::Abc {
+    let abc = std::rc::Rc::new(abc_core::structured::Abc {
         minor: 16,
         major: 46,
-        pool: abc::constant_pool::ConstantPool {
+        pool: abc_core::constant_pool::ConstantPool {
             ints: vec![0],
             uints: vec![0],
             doubles: vec![0],
@@ -150,9 +150,9 @@ fn registers_inlines_single_assignment_branch() {
             strings: vec![Vec::new()],
             namespaces: vec![(0, 0)],
             ns_sets: vec![vec![0]],
-            multinames: vec![abc::constant_pool::Multiname::QName { ns: 0, name: 0 }],
+            multinames: vec![abc_core::constant_pool::Multiname::QName { ns: 0, name: 0 }],
         },
-        methods: vec![abc::structured::Method {
+        methods: vec![abc_core::structured::Method {
             return_type: 0,
             params: vec![],
             name: 0,

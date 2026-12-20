@@ -2,10 +2,9 @@
 //! user-managed members and class-level): retained verbatim in the
 //! unit ABC; PostLink strips in the optimized SWF.
 
-use flex_driver::{
-    AscAdapter, CompileConfig, Driver, NoPreLink, NullBenchmark, Source, SubCompiler, SymbolTable,
-    mime,
-};
+use flex_as3::adapters::AscAdapter;
+use flex_driver::{Driver, NullBenchmark};
+use flex_resolve::{CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime};
 
 fn compile_bytes(source: &str) -> Vec<u8> {
     let asc = AscAdapter::new();
@@ -25,7 +24,7 @@ fn compile_bytes(source: &str) -> Vec<u8> {
 }
 
 fn meta_table(bytes: &[u8]) -> Vec<(String, Vec<String>, Vec<String>)> {
-    let abc = abc::structured::decode_abc(bytes).expect("structured decode");
+    let abc = abc_core::structured::decode_abc(bytes).expect("structured decode");
     let text = |idx: u32| {
         abc.pool
             .strings
@@ -45,7 +44,7 @@ fn meta_table(bytes: &[u8]) -> Vec<(String, Vec<String>, Vec<String>)> {
 }
 
 fn meta_names_for(bytes: &[u8], trait_name: &str) -> Vec<String> {
-    let abc = abc::structured::decode_abc(bytes).expect("structured decode");
+    let abc = abc_core::structured::decode_abc(bytes).expect("structured decode");
     let text = |idx: u32| {
         abc.pool
             .strings
@@ -53,9 +52,9 @@ fn meta_names_for(bytes: &[u8], trait_name: &str) -> Vec<String> {
             .map_or_else(String::new, |b| String::from_utf8_lossy(b).into_owned())
     };
     let name_of = |mn: u32| match abc.pool.multinames.get(mn as usize) {
-        Some(abc::Multiname::QName { name, .. } | abc::Multiname::QNameA { name, .. }) => {
-            text(*name)
-        }
+        Some(
+            abc_core::Multiname::QName { name, .. } | abc_core::Multiname::QNameA { name, .. },
+        ) => text(*name),
         _ => String::new(),
     };
     let mut found = Vec::new();
@@ -76,7 +75,7 @@ fn meta_names_for(bytes: &[u8], trait_name: &str) -> Vec<String> {
 }
 
 fn trait_names_for_class(bytes: &[u8], class_name: &str) -> Vec<String> {
-    let abc = abc::structured::decode_abc(bytes).expect("structured decode");
+    let abc = abc_core::structured::decode_abc(bytes).expect("structured decode");
     let text = |idx: u32| {
         abc.pool
             .strings
@@ -84,9 +83,9 @@ fn trait_names_for_class(bytes: &[u8], class_name: &str) -> Vec<String> {
             .map_or_else(String::new, |b| String::from_utf8_lossy(b).into_owned())
     };
     let name_of = |mn: u32| match abc.pool.multinames.get(mn as usize) {
-        Some(abc::Multiname::QName { name, .. } | abc::Multiname::QNameA { name, .. }) => {
-            text(*name)
-        }
+        Some(
+            abc_core::Multiname::QName { name, .. } | abc_core::Multiname::QNameA { name, .. },
+        ) => text(*name),
         _ => String::new(),
     };
     for inst in &abc.instances {
@@ -213,7 +212,7 @@ fn wrapped_var_metadata_moves_to_generated_getter() {
     );
     // No other trait (in particular not the backing slot) carries
     // Inspectable.
-    let abc = abc::structured::decode_abc(&bytes).expect("structured decode");
+    let abc = abc_core::structured::decode_abc(&bytes).expect("structured decode");
     let text = |idx: u32| {
         abc.pool
             .strings
@@ -221,9 +220,9 @@ fn wrapped_var_metadata_moves_to_generated_getter() {
             .map_or_else(String::new, |b| String::from_utf8_lossy(b).into_owned())
     };
     let name_of = |mn: u32| match abc.pool.multinames.get(mn as usize) {
-        Some(abc::Multiname::QName { name, .. } | abc::Multiname::QNameA { name, .. }) => {
-            text(*name)
-        }
+        Some(
+            abc_core::Multiname::QName { name, .. } | abc_core::Multiname::QNameA { name, .. },
+        ) => text(*name),
         _ => String::new(),
     };
     for traits in [&abc.instances[0].traits, &abc.classes[0].traits] {
@@ -258,24 +257,24 @@ fn class_level_bindable_event_is_retained_on_script_trait() {
     assert_eq!(meta_names_for(&bytes, "T"), vec!["Bindable".to_string()]);
     assert!(meta_names_for(&bytes, "title").is_empty());
     // No generated accessors: the var stays a plain slot trait.
-    let abc = abc::structured::decode_abc(&bytes).expect("structured decode");
+    let abc = abc_core::structured::decode_abc(&bytes).expect("structured decode");
     let name_of = |mn: u32| match abc.pool.multinames.get(mn as usize) {
-        Some(abc::Multiname::QName { name, .. } | abc::Multiname::QNameA { name, .. }) => {
-            String::from_utf8_lossy(
-                abc.pool
-                    .strings
-                    .get(*name as usize)
-                    .map_or(&[][..], Vec::as_slice),
-            )
-            .into_owned()
-        }
+        Some(
+            abc_core::Multiname::QName { name, .. } | abc_core::Multiname::QNameA { name, .. },
+        ) => String::from_utf8_lossy(
+            abc.pool
+                .strings
+                .get(*name as usize)
+                .map_or(&[][..], Vec::as_slice),
+        )
+        .into_owned(),
         _ => String::new(),
     };
     let tags: Vec<u8> = abc.instances[0]
         .traits
         .iter()
         .filter(|t| name_of(t.name) == "title")
-        .map(abc::structured::Trait::tag)
+        .map(abc_core::structured::Trait::tag)
         .collect();
     assert_eq!(tags, vec![0], "plain var slot only: {tags:?}");
 }

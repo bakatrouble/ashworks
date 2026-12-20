@@ -29,7 +29,7 @@
 use std::collections::HashSet;
 
 use DependencyKind::{Expression, Inheritance, Signature};
-use asc_frontend::ast as A;
+use asc_parser::ast as A;
 use flex_as3::dependencies::{Dependency, DependencyKind};
 
 /// Never a dependency in any phase: `*` is the no-type name

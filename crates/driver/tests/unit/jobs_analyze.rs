@@ -5,9 +5,10 @@
 //! batch contracts, and `jobs=0` compile. (jobs=1-vs-jobs=4
 //! equality asserts are not repeated here.)
 
-use flex_driver::{
-    AscAdapter, CompilationUnit, CompileConfig, CssAdapter, Driver, MxmlAdapter, NoPreLink,
-    RecordingBenchmark, Source, SubCompiler, SwcAdapter, SymbolTable, mime,
+use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use flex_driver::{Driver, RecordingBenchmark, SwcAdapter};
+use flex_resolve::{
+    CompilationUnit, CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime,
 };
 
 fn real_compilers(strict: bool) -> (AscAdapter, MxmlAdapter, CssAdapter, SwcAdapter) {

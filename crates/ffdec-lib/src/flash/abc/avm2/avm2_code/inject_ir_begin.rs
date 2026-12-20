@@ -21,7 +21,7 @@ pub(super) fn begin_declarations_ir(
     state: &mut InjectState<'_>,
     param_names: &[String],
     items: &mut Vec<Stmt>,
-    trait_entries: &[(String, abc::structured::Trait)],
+    trait_entries: &[(String, abc_core::structured::Trait)],
     trait_names: &[String],
 ) {
     let mut begin_declared: Vec<String> = Vec::new();

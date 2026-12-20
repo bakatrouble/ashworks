@@ -9,9 +9,10 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::Mutex;
 
-use flex_driver::{
-    CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver, NoPreLink, NullBenchmark,
-    Source, SubCompiler, SymbolTable, mime,
+use flex_driver::{Driver, NullBenchmark};
+use flex_resolve::{
+    CompilationUnit, CompileConfig, CompileError, CompilerSlot, NoPreLink, Source, SubCompiler,
+    SymbolTable, mime,
 };
 
 #[derive(Debug, Default)]
@@ -59,10 +60,10 @@ impl SubCompiler for Fake {
         source
             .load_text()
             .map_err(|_| CompileError::SubCompilerFailed {
-                stage: flex_driver::Stage::Preprocess,
+                stage: flex_resolve::Stage::Preprocess,
                 source: source.name.clone(),
                 message: "unreadable".to_string(),
-                kind: flex_driver::SubCompilerFailureKind::Other,
+                kind: flex_resolve::SubCompilerFailureKind::Other,
             })?;
         Ok(())
     }

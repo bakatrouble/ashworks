@@ -6,8 +6,8 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use abc::constant_pool::{ConstantPool, Multiname};
-use abc::structured::{Abc, Exception, Method, MethodBody};
+use abc_core::constant_pool::{ConstantPool, Multiname};
+use abc_core::structured::{Abc, Exception, Method, MethodBody};
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::abc::types::method_body::heuristic_local_names;
 use ffdec_lib::flash::abc::types::method_body::heuristic_names::counter_name;

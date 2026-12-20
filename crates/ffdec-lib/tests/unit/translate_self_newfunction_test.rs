@@ -35,7 +35,7 @@ fn translate_via_graph_self_newfunction_terminates() {
     // Body 0 carries the same bytecode (`newfunction 0;
     // coerce_a; pop; returnvoid`) so the nested-function
     // render re-translates the very body being translated.
-    abc_struct.bodies.push(abc::structured::MethodBody {
+    abc_struct.bodies.push(abc_core::structured::MethodBody {
         method: 0,
         max_stack: 1,
         max_locals: 1,
@@ -64,7 +64,7 @@ fn translate_via_graph_self_newfunction_terminates() {
             "test",
             Rc::new(RefCell::new(code.clone())),
             abc.clone(),
-            Some(Rc::new(abc::structured::MethodBody {
+            Some(Rc::new(abc_core::structured::MethodBody {
                 method: 0,
                 max_stack: 1,
                 max_locals: 1,

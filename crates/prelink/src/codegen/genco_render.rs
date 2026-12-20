@@ -19,7 +19,7 @@
 
 use genco::quote;
 use genco::tokens::quoted as quoted_lit;
-use genco_as3::helpers::SequenceItem;
+use genco_as3::SequenceItem;
 
 /// Token stream type for generated AS3 in this module tree.
 pub type Tokens = genco_as3::Tokens;

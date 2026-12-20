@@ -1,8 +1,9 @@
 //! `checkResourceBundles` driver resolution tests (public API only).
 
-use flex_driver::{
-    CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver, NoPreLink, NullBenchmark,
-    Source, SubCompiler, SymbolTable, mime,
+use flex_driver::{Driver, NullBenchmark};
+use flex_resolve::{
+    CompilationUnit, CompileConfig, CompileError, CompilerSlot, NoPreLink, Source, SubCompiler,
+    SymbolTable, mime,
 };
 
 /// Sub-compiler that records bundle history/definitions at parse1 the

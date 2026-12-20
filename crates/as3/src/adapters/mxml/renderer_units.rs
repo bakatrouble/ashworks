@@ -178,7 +178,7 @@ pub(crate) fn harvest_post_validation_views(
     views: &mut HashMap<String, ComponentInfo>,
 ) {
     let dirs: Vec<String> = source_path.map_or_else(Vec::new, |path| path.directories.clone());
-    let (pkg, class) = super::super::mxml_model::derive_mxml_class_in(source_name, &dirs);
+    let (pkg, class) = flex_prelink::mxml_class::derive_mxml_class_in(source_name, &dirs);
     let host_qname = if pkg.is_empty() {
         class
     } else {

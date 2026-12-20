@@ -18,8 +18,9 @@ pub mod program;
 pub mod stmt;
 pub mod ty;
 
+use flex_ids::NodeId;
+
 pub use expr::{AssignOp, BinOp, Expr, ExprKind, ObjectKey, UnOp, XmlPart};
-pub use flex_ids::{NodeId, Symbol};
 
 /// Node id of a node no parser numbering pass has reached (hand-built
 /// or lowered trees; parsed programs are numbered from 1 by

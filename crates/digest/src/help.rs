@@ -17,8 +17,6 @@ use flex_cli_kit::help::{HelpEntry, HelpTable};
 
 use crate::config::{DEFAULT_VAR, HELP, VARS, VarInfo, leaf_alias, unalias};
 
-pub use flex_cli_kit::help::format_text;
-
 pub const VERSION_LINE: &str = "Version 4.16.1 build 20171115\n";
 
 /// `DigestTool.StartMessage` + `println` (config-error banner).

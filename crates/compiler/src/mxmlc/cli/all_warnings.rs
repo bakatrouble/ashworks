@@ -16,9 +16,9 @@ pub(crate) fn as3_all_warnings(
         // signatures (constructors, inherited methods) must resolve
         // for the argument/null Lint warnings, exactly like the
         // driver pass. Per-file resolution stays silent there.
-        let mut resolver = asc_frontend::semantics::Resolver::new();
+        let mut resolver = asc_semantics::semantics::Resolver::new();
         for (path, body) in &files {
-            if let Ok(program) = asc_frontend::parser::parse(body) {
+            if let Ok(program) = asc_parser::parser::parse(body) {
                 resolver.add_source(path, &program);
             }
         }
@@ -42,7 +42,7 @@ pub(crate) fn as3_all_warnings(
                 diag.path.clone(),
                 diag.span.line,
                 diag.span.column,
-                flex_driver::adapters::report::warn_col(
+                flex_prelink::report::warn_col(
                     &diag.path,
                     diag.span.line,
                     diag.span.column,
@@ -58,7 +58,7 @@ pub(crate) fn as3_all_warnings(
             .iter()
             .map(|(p, t)| (p.as_str(), t.as_str()))
             .collect();
-        for diag in asc_frontend::semantics::validate::check_sources_both(&refs, true).1 {
+        for diag in asc_semantics::semantics::validate::check_sources_both(&refs, true).1 {
             let mut rendered = diag.to_reference_line();
             if !rendered.ends_with('\n') {
                 rendered.push('\n');

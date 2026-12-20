@@ -10,8 +10,8 @@
 //! flex-lint walker), matching the probed reference order
 //! for body-stage references.
 
-use asc_frontend::ast::{ExprKind, ForInBinding, ForInit, SelectorKind, Stmt, StmtKind};
-use asc_frontend::visit::Visit;
+use asc_parser::ast::{ExprKind, ForInBinding, ForInit, SelectorKind, Stmt, StmtKind};
+use asc_parser::visit::Visit;
 
 use crate::body::BodyWalker;
 use crate::surface::{NewCtx, RefStage, Surface, SurfaceRef};
@@ -75,8 +75,8 @@ impl BodyWalker<'_> {
     fn for_loop(
         &mut self,
         init: Option<&ForInit>,
-        cond: Option<&asc_frontend::ast::Expr>,
-        step: Option<&asc_frontend::ast::Expr>,
+        cond: Option<&asc_parser::ast::Expr>,
+        step: Option<&asc_parser::ast::Expr>,
         body: &Stmt,
     ) {
         match init {

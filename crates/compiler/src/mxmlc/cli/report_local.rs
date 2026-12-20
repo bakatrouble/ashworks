@@ -179,19 +179,19 @@ pub(crate) fn resolve_framework_script(
 /// generated subclass' scope pushes intern library base names that are
 /// not per-use link edges (the reference records only the `pre`).
 pub(crate) fn chain_ancestors(chain_bases: &[String]) -> HashSet<String> {
-    use abc::emitter::ClassChainSource;
+    use abc_emit::emitter::ClassChainSource;
     let mut out = HashSet::new();
     for base in chain_bases {
         out.insert(base.clone());
         out.insert(base.replace(':', "."));
         let mut dotted = base.replace(':', ".");
         if !dotted.contains('.')
-            && let Some(c) = flex_driver::abc_emit::playerglobal_chains()
+            && let Some(c) = flex_resolve::abc_emit::playerglobal_chains()
                 .and_then(|chains| chains.library_type_candidates(&dotted).into_iter().next())
         {
             dotted = c;
         }
-        out.extend(flex_driver::abc_emit::playerglobal_ancestors(&dotted));
+        out.extend(flex_resolve::abc_emit::playerglobal_ancestors(&dotted));
     }
     out
 }

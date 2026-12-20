@@ -33,7 +33,7 @@ impl AscAdapter {
     fn parse_for_generate(
         &self,
         source: &Source,
-    ) -> Result<(asc_frontend::ast::Program, String, String), CompileError> {
+    ) -> Result<(asc_parser::ast::Program, String, String), CompileError> {
         // Generate sees the same include-expanded text as every other phase
         // (included declarations must reach ABC, not just resolution), and
         // the same multi-error recovery: a direct `generate` call on a

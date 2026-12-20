@@ -39,8 +39,8 @@ pub fn as3_phase(stage: Stage) -> Option<crate::passes::Phase> {
 /// stay opaque — [`lower_full`] is the real lowering (members, types,
 /// metadata, initializers) the `generate` tail runs on.
 #[must_use]
-pub fn lower_asc_program(program: &asc_frontend::ast::Program) -> crate::ast::Program {
-    use asc_frontend::ast::PackageItem;
+pub fn lower_asc_program(program: &asc_parser::ast::Program) -> crate::ast::Program {
+    use asc_parser::ast::PackageItem;
     let mut out = crate::ast::Program {
         classes: Vec::new(),
     };
@@ -68,24 +68,21 @@ pub fn lower_asc_program(program: &asc_frontend::ast::Program) -> crate::ast::Pr
 }
 
 fn lower_stmt(
-    stmt: &asc_frontend::ast::Stmt,
+    stmt: &asc_parser::ast::Stmt,
     package: &str,
     imports: &[String],
     out: &mut crate::ast::Program,
 ) {
-    use asc_frontend::ast::StmtKind;
+    use asc_parser::ast::StmtKind;
     match &stmt.kind {
         StmtKind::Class(class) => {
             let mut def = crate::ast::ClassDef::new(&class.name);
             def.package = package.to_string();
-            def.super_class = class
-                .base
-                .as_ref()
-                .map(asc_frontend::ast::TypeRef::qualified);
+            def.super_class = class.base.as_ref().map(asc_parser::ast::TypeRef::qualified);
             def.interfaces = class
                 .interfaces
                 .iter()
-                .map(asc_frontend::ast::TypeRef::qualified)
+                .map(asc_parser::ast::TypeRef::qualified)
                 .collect();
             def.imports = imports.to_vec();
             def.metadata = class
@@ -101,7 +98,7 @@ fn lower_stmt(
             def.interfaces = iface
                 .bases
                 .iter()
-                .map(asc_frontend::ast::TypeRef::qualified)
+                .map(asc_parser::ast::TypeRef::qualified)
                 .collect();
             def.imports = imports.to_vec();
             out.classes.push(def);
@@ -115,7 +112,7 @@ fn lower_stmt(
 /// `[...]` blocks, so the source text goes along for the rescrape).
 /// See `flex-as3::lowering::lower_typed`.
 #[must_use]
-pub fn lower_full(program: &asc_frontend::ast::Program, source_text: &str) -> crate::ast::Program {
+pub fn lower_full(program: &asc_parser::ast::Program, source_text: &str) -> crate::ast::Program {
     crate::lowering::lower_typed(program, source_text)
 }
 
@@ -124,7 +121,7 @@ pub fn lower_full(program: &asc_frontend::ast::Program, source_text: &str) -> cr
 /// `mini` the post-pass lowered program, `plans` the finished extension
 /// state. Pure tree surgery: untouched members keep their exact nodes.
 pub fn rewrite_program(
-    program: &mut asc_frontend::ast::Program,
+    program: &mut asc_parser::ast::Program,
     mini: &crate::ast::Program,
     plans: &crate::rewrite::Plans<'_>,
 ) -> Result<(), String> {

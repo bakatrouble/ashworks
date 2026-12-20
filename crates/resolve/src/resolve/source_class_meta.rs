@@ -10,7 +10,7 @@
 //! wins per name (subclass entries, folded first by the chain walk,
 //! keep precedence), matching `merge_stored`.
 
-use asc_frontend::ast::MetaData;
+use asc_parser::ast::MetaData;
 use flex_mxml::r#gen::{ComponentInfo, DeprecatedInfo};
 
 use super::source_class::{has_meta, meta_events};

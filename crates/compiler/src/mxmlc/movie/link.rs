@@ -22,7 +22,7 @@ pub struct MovieLinkInputs<'a> {
     ///). `None` (the default
     /// everywhere, including a resolved `compiler.optimize=true`)
     /// keeps merge output byte-identical.
-    pub optimizer: Option<abc::OptimizeConfig>,
+    pub optimizer: Option<abc_core::OptimizeConfig>,
     /// Units reachable from the link roots (reference
     /// `DependencyWalker.traverse`): only these export ABCs onto frames.
     pub reachable: &'a std::collections::HashSet<String>,
@@ -41,7 +41,7 @@ pub struct MovieLinkInputs<'a> {
     /// XFL §3 timeline registration records (from lowering).
     /// Empty for every non-XFL compile — the emitter behavior is
     /// unchanged then. The payload adapter supplies the records.
-    pub registration_records: &'a [flex_linker::RegistrationRecord],
+    pub registration_records: &'a [flex_xfl_compile::RegistrationRecord],
     /// Pre-staged XFL `defs()` tags (character definitions, e.g.
     /// `DefineSprite`) for the app frame. Empty on non-XFL paths;
     /// ids must already carry the same remap as `registration_records`.
@@ -76,7 +76,7 @@ pub fn link_movie(inputs: MovieLinkInputs<'_>) -> Result<Vec<u8>, flex_linker::L
 /// optimizer was requested.
 pub fn link_movie_reported(
     inputs: MovieLinkInputs<'_>,
-) -> Result<(Vec<u8>, Vec<abc::OptimizeReport>), flex_linker::LinkError> {
+) -> Result<(Vec<u8>, Vec<abc_core::OptimizeReport>), flex_linker::LinkError> {
     let MovieLinkInputs {
         units,
         framework,
@@ -169,7 +169,7 @@ pub fn link_movie_reported(
             || !merged.extra.is_empty()
             || extra_abcs.iter().any(Option::is_some),
     );
-    let mut optimize_reports: Vec<abc::OptimizeReport> = Vec::new();
+    let mut optimize_reports: Vec<abc_core::OptimizeReport> = Vec::new();
     if let Some(config) = optimizer {
         optimize_frames(
             &mut loader_merged,
@@ -254,7 +254,7 @@ fn movie_shake_roots(
     rsl_present: bool,
     loader_present: bool,
     multiple_units: bool,
-) -> abc::TreeShakeRoots {
+) -> abc_core::TreeShakeRoots {
     let asset_symbols = assets.all_symbols();
     let asset_exports = assets.all_exports();
     let swf_roots = super::optroots::SwfReachabilityRoots::from_movie(
@@ -289,10 +289,10 @@ fn optimize_frames(
     loader: &mut Option<super::frame_abcs::FrameAbcs>,
     merged: &mut super::frame_abcs::FrameAbcs,
     extras: &mut [Option<super::frame_abcs::FrameAbcs>],
-    config: abc::OptimizeConfig,
+    config: abc_core::OptimizeConfig,
     jobs: usize,
-    shake_roots: &abc::TreeShakeRoots,
-    reports: &mut Vec<abc::OptimizeReport>,
+    shake_roots: &abc_core::TreeShakeRoots,
+    reports: &mut Vec<abc_core::OptimizeReport>,
 ) {
     super::frame_abcs::optimize_frames_jobs(
         loader,

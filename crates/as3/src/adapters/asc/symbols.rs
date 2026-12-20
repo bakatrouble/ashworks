@@ -27,10 +27,10 @@ pub(super) fn pkg_name_opt(package: &str) -> Option<&str> {
 /// top-level definitions of the unit.
 pub(super) fn collect_stmt_def(
     package: Option<&str>,
-    stmt: &asc_frontend::ast::Stmt,
+    stmt: &asc_parser::ast::Stmt,
     unit: &mut CompilationUnit,
 ) {
-    use asc_frontend::ast::StmtKind;
+    use asc_parser::ast::StmtKind;
     let mut names: Vec<String> = Vec::new();
     match &stmt.kind {
         StmtKind::Class(class) => names.push(class.name.to_string()),
@@ -64,11 +64,11 @@ pub(super) fn collect_stmt_def(
 /// The driver's resolve phases promote them; history-skip/dedup live
 /// in [`flex_resolve::UnitResolveState`].
 pub(super) fn harvest_multi_names(
-    resolver: &asc_frontend::semantics::Resolver,
+    resolver: &asc_semantics::semantics::Resolver,
     unit: &mut CompilationUnit,
-    kinds: &[asc_frontend::semantics::DepKind],
+    kinds: &[asc_semantics::semantics::DepKind],
 ) {
-    use asc_frontend::semantics::DepKind;
+    use asc_semantics::semantics::DepKind;
     for use_ in resolver.multi_name_uses() {
         if !kinds.contains(&use_.kind) {
             continue;

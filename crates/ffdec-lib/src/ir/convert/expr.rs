@@ -5,7 +5,7 @@
 
 use std::rc::Rc;
 
-use abc::constant_pool::Multiname;
+use abc_core::constant_pool::Multiname;
 
 use crate::flash::abc::avm2::model::boolean_avm2_item::BooleanAvm2Item;
 use crate::flash::abc::avm2::model::class_avm2_item::ClassAvm2Item;

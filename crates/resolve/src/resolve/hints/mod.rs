@@ -59,7 +59,7 @@ impl SourceHints {
 /// driver reports the real syntax error on its own pass).
 #[must_use]
 pub fn as_source_hints(text: &str) -> SourceHints {
-    let Ok(program) = asc_frontend::parser::parse(text) else {
+    let Ok(program) = asc_parser::parser::parse(text) else {
         return SourceHints::default();
     };
     let mut hints = SourceHints::default();
@@ -68,7 +68,7 @@ pub fn as_source_hints(text: &str) -> SourceHints {
     // same-file declarations bind, so only genuinely external names probe
     // as files (a bound `H1` never names a sibling; an unbound one may).
     // `""` labels the hints-only pass (no diagnostics are read off it).
-    let mut resolver = asc_frontend::semantics::Resolver::new();
+    let mut resolver = asc_semantics::semantics::Resolver::new();
     resolver.add_source("", &program);
     for name in resolver.unbound_bare_names() {
         hints.push_bare(&name);

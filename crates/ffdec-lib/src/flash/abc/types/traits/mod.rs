@@ -2,7 +2,7 @@
 //! Port (core) of
 //! `com.jpexs.decompiler.flash.abc.types.traits`
 //! (`Traits` list + `TraitType` classification
-//! over in-tree `abc::structured::Trait`; the
+//! over in-tree `abc_core::structured::Trait`; the
 //! in-tree `Abc`/`Instance`/`Class`/`Script`
 //! records hold `Vec<Trait>` directly).
 //!
@@ -21,7 +21,7 @@ pub mod trait_type;
 
 use core::fmt;
 
-use abc::structured::Trait;
+use abc_core::structured::Trait;
 
 pub use trait_type::TraitType;
 

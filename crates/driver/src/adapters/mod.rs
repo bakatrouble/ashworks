@@ -7,7 +7,7 @@
 //! [`flex_resolve::api::SubCompiler`] in the matching
 //! [`flex_resolve::CompilerSlot`].
 
-pub use flex_prelink::report;
+use flex_prelink::report;
 pub(crate) use flex_resolve::adapter_support::{ParseMemo, fail, file_stem, memo_text_key};
 pub(crate) use flex_resolve::sanitize_ident;
 
@@ -19,7 +19,6 @@ mod parse1_twophase;
 mod swc;
 pub mod xfl;
 
-pub use flex_as3::asc_lower::{lower_asc_program, lower_full, rewrite_program};
 pub use fxg::FxgAdapter;
 pub use i18n::{
     I18nAdapter, PropEntry, PropValue, bundle_class_name, bundle_package, bundle_short_name,

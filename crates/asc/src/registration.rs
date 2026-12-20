@@ -12,12 +12,12 @@
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
-use asc_frontend::ast::{PackageItem, Program, Stmt};
-use asc_frontend::lexer::Span;
+use asc_parser::ast::{PackageItem, Program, Stmt};
+use asc_parser::lexer::Span;
 
 use crate::compile::source_line;
 use crate::report::DiagRow;
-use asc_frontend::ast::StmtKind;
+use asc_parser::ast::StmtKind;
 
 /// Whether a written base reference is a class base (`extends` on
 /// a class) or an interface reference (class `implements`,
@@ -143,7 +143,7 @@ fn collect_sites(stmts: &[Stmt], package: &str, out: &mut Vec<DefSite>) {
                 } else {
                     def.bases
                         .iter()
-                        .map(asc_frontend::ast::TypeRef::head)
+                        .map(asc_parser::ast::TypeRef::head)
                         .collect()
                 };
                 out.push(DefSite {

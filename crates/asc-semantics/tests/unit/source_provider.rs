@@ -6,7 +6,7 @@
 
 use asc_parser::parser::{parse, parse_all};
 use asc_semantics::semantics::{Resolution, Resolver};
-use asc_semantics::{InMemorySourceProvider, SourceProvider};
+use flex_source::{InMemorySourceProvider, SourceProvider};
 use std::collections::BTreeSet;
 use std::io::ErrorKind;
 

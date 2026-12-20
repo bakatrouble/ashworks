@@ -1,14 +1,14 @@
 //! Genco-based ActionScript 3 source construction.
 //!
 //! [`Tokens`] and the standard Genco quoting macros can express AS3 constructs
-//! beyond the dedicated item helpers in `items`/`helpers`. Names and raw token
+//! beyond the dedicated item helpers in `items`. Names and raw token
 //! fragments are caller-provided source, not validated or escaped identifiers.
 //!
 //! ```
-//! use genco_as3::{ClassItem, FunctionItem, PackageItem, helpers};
+//! use genco_as3::{ClassItem, FunctionItem, PackageItem, ReturnItem};
 //! use genco::quote;
 //!
-//! let body = helpers::ReturnItem::tokens(Some(&quote!(42)));
+//! let body = ReturnItem::tokens(Some(&quote!(42)));
 //! let method = FunctionItem::tokens("public", "answer", &[], Some("int"), &body);
 //! let class = ClassItem::tokens("public", "Example", None, &[], &method);
 //! let source = PackageItem::tokens("demo", &[], &class).to_file_string()?;
@@ -19,7 +19,6 @@
 use core::fmt::Write as _;
 use genco::fmt;
 
-pub mod helpers;
 mod items;
 use items::ItemFormat;
 mod options;

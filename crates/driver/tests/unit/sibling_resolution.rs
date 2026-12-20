@@ -13,10 +13,10 @@
 
 #![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
-use flex_driver::{
-    AscAdapter, CompileConfig, CssAdapter, DependencyPreLink, Driver, MxmlAdapter, NullBenchmark,
-    Source, SourcePath, SubCompiler, SwcAdapter, SymbolTable, mime,
-};
+use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use flex_driver::{Driver, NullBenchmark, SwcAdapter};
+use flex_prelink::prelink::DependencyPreLink;
+use flex_resolve::{CompileConfig, Source, SourcePath, SubCompiler, SymbolTable, mime};
 
 /// Minimal framework stubs (same set as `generated_units`): real
 /// `.as` files for the member-table reader plus presence-only
@@ -49,7 +49,7 @@ fn scratch_dir(name: &str) -> std::path::PathBuf {
 fn compile_main(
     dir: &std::path::Path,
     extra_roots: &[&str],
-) -> Result<flex_driver::LinkInput, flex_driver::CompileError> {
+) -> Result<flex_driver::LinkInput, flex_resolve::CompileError> {
     let source_path = SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
     let asc = AscAdapter::new().with_source_path(source_path.clone());
     let mxml = MxmlAdapter::with_source_path(source_path.clone());
@@ -111,13 +111,13 @@ const SUPERCLASS_MAIN_MXML: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 /// bare in the script body and in a binding. Both resolved against
 /// the reference (exit 0); the port used to fail the binding at
 /// parse1 and the script with `BaseClassNotFound` at generate.
-fn defines(unit: &flex_driver::CompilationUnit, name: &str) -> bool {
+fn defines(unit: &flex_resolve::CompilationUnit, name: &str) -> bool {
     unit.defs
         .definitions()
         .any(|q| q == flex_ids::QName::parse_any(name))
 }
 
-fn dbg_units(units: &[flex_driver::CompilationUnit]) -> Vec<(&String, Vec<String>)> {
+fn dbg_units(units: &[flex_resolve::CompilationUnit]) -> Vec<(&String, Vec<String>)> {
     units
         .iter()
         .map(|u| {

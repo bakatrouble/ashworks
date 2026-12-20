@@ -13,10 +13,11 @@
     reason = "integration test: fail loudly on bugs"
 )]
 
-use flex_driver::{
-    AscAdapter, CompileConfig, CompilerSlot, CssAdapter, DependencyPreLink, Driver, MxmlAdapter,
-    NullBenchmark, PreLinkConfig, Source, SourcePath, SubCompiler, SwcAdapter, SymbolTable,
-};
+use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use flex_driver::{Driver, NullBenchmark, SwcAdapter};
+use flex_prelink::codegen::PreLinkConfig;
+use flex_prelink::prelink::DependencyPreLink;
+use flex_resolve::{CompileConfig, CompilerSlot, Source, SourcePath, SubCompiler, SymbolTable};
 
 fn compile(roots: Vec<Source>, pre_link: &mut DependencyPreLink) -> flex_driver::LinkInput {
     compile_with_mxml(roots, pre_link, MxmlAdapter::new())
@@ -91,7 +92,7 @@ fn abc_ok(input: &flex_driver::LinkInput, name: &str) {
         .bytes()
         .expect("generated unit has ABC bytes");
     assert_eq!(&bytes[..4], &[16, 0, 46, 0], "ABC header for {name}");
-    abc::UnifiedAbc::round_trip(bytes).expect("generated ABC round-trips");
+    abc_core::UnifiedAbc::round_trip(bytes).expect("generated ABC round-trips");
 }
 
 const APP_MXML: &str = r#"<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark">
@@ -109,13 +110,13 @@ const BINDING_MXML: &str = r#"<s:SkinnableContainer xmlns:fx="http://ns.adobe.co
   <s:Label text="{name}"/>
 </s:SkinnableContainer>"#;
 
-fn defines(unit: &flex_driver::CompilationUnit, name: &str) -> bool {
+fn defines(unit: &flex_resolve::CompilationUnit, name: &str) -> bool {
     unit.defs
         .definitions()
         .any(|q| q == flex_ids::QName::parse_any(name))
 }
 
-fn def_names(unit: &flex_driver::CompilationUnit) -> Vec<String> {
+fn def_names(unit: &flex_resolve::CompilationUnit) -> Vec<String> {
     unit.defs.definitions().map(|q| q.to_string()).collect()
 }
 
@@ -125,7 +126,7 @@ fn app_root_gains_flexinit_styles_and_system_manager() {
     let input = compile(
         vec![Source::inline(
             "HelloWorld.mxml",
-            flex_driver::mime::MXML,
+            flex_resolve::mime::MXML,
             APP_MXML,
         )],
         &mut pre,
@@ -142,7 +143,7 @@ fn app_root_gains_flexinit_styles_and_system_manager() {
         "{names:?}"
     );
     assert!(
-        !names.contains(&flex_driver::codegen::BUNDLE_INFO_SOURCE),
+        !names.contains(&flex_prelink::codegen::BUNDLE_INFO_SOURCE),
         "loader roots fold bundles into the loader info: {names:?}"
     );
     for name in [
@@ -177,17 +178,17 @@ fn component_root_gains_bundle_info_and_watcher_with_bindings() {
     let input = compile(
         vec![Source::inline(
             "ButtonTests.mxml",
-            flex_driver::mime::MXML,
+            flex_resolve::mime::MXML,
             COMPONENT_MXML,
         )],
         &mut pre,
     );
     let names = script_names(&input);
     assert!(
-        names.contains(&flex_driver::codegen::BUNDLE_INFO_SOURCE),
+        names.contains(&flex_prelink::codegen::BUNDLE_INFO_SOURCE),
         "{names:?}"
     );
-    abc_ok(&input, flex_driver::codegen::BUNDLE_INFO_SOURCE);
+    abc_ok(&input, flex_prelink::codegen::BUNDLE_INFO_SOURCE);
     assert!(
         !names.iter().any(|n| n.contains("WatcherSetupUtil")),
         "no bindings, no watcher: {names:?}"
@@ -197,7 +198,7 @@ fn component_root_gains_bundle_info_and_watcher_with_bindings() {
     let input = compile(
         vec![Source::inline(
             "ComboBoxTests.mxml",
-            flex_driver::mime::MXML,
+            flex_resolve::mime::MXML,
             BINDING_MXML,
         )],
         &mut pre,
@@ -216,7 +217,7 @@ fn css_root_gains_factory_and_styles() {
     let input = compile(
         vec![Source::inline(
             "BasicTests.css",
-            flex_driver::mime::CSS,
+            flex_resolve::mime::CSS,
             "@namespace mx \"library://ns.adobe.com/flex/mx\";\nmx|Button { color: #ffffff; }",
         )],
         &mut pre,
@@ -244,7 +245,7 @@ fn as_root_gains_no_generated_units() {
     let input = compile(
         vec![Source::inline(
             "Main.as",
-            flex_driver::mime::AS,
+            flex_resolve::mime::AS,
             "package { public class Main {} }",
         )],
         &mut pre,
@@ -264,7 +265,7 @@ fn frame_loader_flag_gates_loader_only() {
     let input = compile(
         vec![Source::inline(
             "HelloWorld.mxml",
-            flex_driver::mime::MXML,
+            flex_resolve::mime::MXML,
             APP_MXML,
         )],
         &mut pre,
@@ -284,7 +285,7 @@ fn frame_loader_flag_gates_loader_only() {
 #[test]
 fn frames_config_surfaces_in_loader_info() {
     let mut pre = DependencyPreLink::new(SourcePath::default()).with_config(PreLinkConfig {
-        frames: vec![flex_driver::codegen::FrameInfo::new(
+        frames: vec![flex_prelink::codegen::FrameInfo::new(
             "Second",
             vec!["Other".to_string()],
         )],
@@ -293,7 +294,7 @@ fn frames_config_surfaces_in_loader_info() {
     let input = compile(
         vec![Source::inline(
             "HelloWorld.mxml",
-            flex_driver::mime::MXML,
+            flex_resolve::mime::MXML,
             APP_MXML,
         )],
         &mut pre,
@@ -323,7 +324,7 @@ fn keep_generated_writes_save_generated_names() {
     compile_with_mxml(
         vec![Source::inline(
             "HelloWorld.mxml",
-            flex_driver::mime::MXML,
+            flex_resolve::mime::MXML,
             APP_MXML,
         )],
         &mut pre,
@@ -356,7 +357,7 @@ fn keep_generated_off_writes_nothing() {
     compile_with_mxml(
         vec![Source::inline(
             "HelloWorld.mxml",
-            flex_driver::mime::MXML,
+            flex_resolve::mime::MXML,
             APP_MXML,
         )],
         &mut pre,
@@ -383,7 +384,7 @@ fn resource_module_config_emits_module_unit() {
     let input = compile(
         vec![Source::inline(
             "ButtonTests.mxml",
-            flex_driver::mime::MXML,
+            flex_resolve::mime::MXML,
             COMPONENT_MXML,
         )],
         &mut pre,

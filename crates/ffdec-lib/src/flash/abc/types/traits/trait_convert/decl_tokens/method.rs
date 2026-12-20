@@ -5,7 +5,7 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use abc::structured::{Abc, MethodBody, Trait};
+use abc_core::structured::{Abc, MethodBody, Trait};
 
 use crate::flash::abc::avm2::avm2_code::method_asm::return_type_raw;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
@@ -155,7 +155,7 @@ fn signature_parts(
 ) -> (
     String,
     String,
-    Vec<genco_as3::helpers::OwnedParameter>,
+    Vec<genco_as3::OwnedParameter>,
     Option<String>,
     bool,
 ) {

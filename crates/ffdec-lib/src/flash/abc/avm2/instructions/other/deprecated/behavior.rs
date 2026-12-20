@@ -9,7 +9,7 @@ use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTransl
 use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
 use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 use crate::graph::graph_target_item::GraphTargetItem;
-use abc::structured::Abc;
+use abc_core::structured::Abc;
 
 /// `other/deprecated` opcode behavior (Java `*Ins` classes, one variant each).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

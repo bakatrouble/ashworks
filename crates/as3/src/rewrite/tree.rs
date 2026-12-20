@@ -8,7 +8,7 @@
 
 use super::RewriteError;
 use crate::ast::MethodDef;
-use asc_frontend::ast as A;
+use asc_parser::ast as A;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum MemberKey {
@@ -272,7 +272,7 @@ pub(crate) fn set_initializer(
     init_src: &str,
 ) -> Result<(), RewriteError> {
     let wrapper = format!("package __Rewrite {{ class __C {{ var __t:* = {init_src}; }} }}");
-    let parsed = asc_frontend::parser::parse(&wrapper)
+    let parsed = asc_parser::parser::parse(&wrapper)
         .map_err(|e| RewriteError(format!("bad initializer {init_src}: {e}")))?;
     let init = parsed
         .packages

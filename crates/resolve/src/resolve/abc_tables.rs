@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::{Arc, OnceLock, RwLock};
 
-use asc_frontend::typed::{ClassCatalog, ClassView, SharedTables};
+use asc_semantics::typed::{ClassCatalog, ClassView, SharedTables};
 
 use super::catalog_map::{StoredClass, catalog_into, package_functions_from_catalog};
 use super::vector_fold::fold_vector_specializations;

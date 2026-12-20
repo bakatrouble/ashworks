@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 use crate::common::{body, idx_class, idx_method, idx_mn, idx_ns, idx_string, method};
-use abc::operands::PoolDomain;
+use abc_core::operands::PoolDomain;
 use abc_transplant::delete::{Valve, shift};
 use abc_transplant::merge::transplant_replace_batch;
 use abc_transplant::walk;

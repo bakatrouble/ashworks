@@ -5,19 +5,19 @@ use std::collections::HashSet;
 
 #[test]
 fn asc_parse_and_lower_medium() {
-    let parsed = asc_frontend::parser::parse(bench_suite::AS3_MEDIUM).expect("fixture parses");
+    let parsed = asc_parser::parser::parse(bench_suite::AS3_MEDIUM).expect("fixture parses");
     assert_eq!(parsed.packages.len(), 1);
     let lowered = flex_as3::lowering::lower_typed(&parsed, bench_suite::AS3_MEDIUM);
     let names: Vec<&str> = lowered.classes.iter().map(|c| c.name.as_str()).collect();
     assert!(names.contains(&"Card"), "lowered classes: {names:?}");
-    let tokens = asc_frontend::lexer::tokenize(bench_suite::AS3_MEDIUM).expect("lexes");
+    let tokens = asc_parser::lexer::tokenize(bench_suite::AS3_MEDIUM).expect("lexes");
     assert!(tokens.len() > 100, "token count: {}", tokens.len());
 }
 
 #[test]
 fn semantics_resolve_medium_without_errors() {
-    let parsed = asc_frontend::parser::parse(bench_suite::AS3_MEDIUM).expect("fixture parses");
-    let mut resolver = asc_frontend::semantics::Resolver::new();
+    let parsed = asc_parser::parser::parse(bench_suite::AS3_MEDIUM).expect("fixture parses");
+    let mut resolver = asc_semantics::semantics::Resolver::new();
     resolver.add_source("Bench.as", &parsed);
     let resolution = resolver.finish();
     assert!(!resolution.packages.is_empty(), "package tables missing");
@@ -41,7 +41,7 @@ fn semantics_resolve_medium_without_errors() {
         resolution
             .diagnostics
             .iter()
-            .all(|d| d.severity == asc_frontend::semantics::Severity::Warning),
+            .all(|d| d.severity == asc_semantics::semantics::Severity::Warning),
         "{:?}",
         resolution.diagnostics
     );
@@ -51,15 +51,16 @@ fn semantics_resolve_medium_without_errors() {
 fn abc_emit_and_merge_roundtrip() {
     let mut images = Vec::new();
     for src in [bench_suite::AS3_MEDIUM, bench_suite::AS3_SECOND] {
-        let prog = asc_frontend::parser::parse(src).expect("fixture parses");
-        let (bytes, _stats) = abc::emit_program(&prog).expect("fixture emits");
-        abc::UnifiedAbc::round_trip(&bytes).expect("emitted ABC must round-trip");
+        let prog = asc_parser::parser::parse(src).expect("fixture parses");
+        let (bytes, _stats) = abc_emit::emit_program(&prog).expect("fixture emits");
+        abc_core::UnifiedAbc::round_trip(&bytes).expect("emitted ABC must round-trip");
         images.push(bytes);
     }
     let refs: Vec<&[u8]> = images.iter().map(Vec::as_slice).collect();
-    let merged = abc::merge_abcs(&refs, &abc::MergeOptions::default()).expect("merge works");
-    abc::UnifiedAbc::round_trip(&merged).expect("merged ABC must round-trip");
-    let single = abc::merge_abcs(&[&images[0][..]], &abc::MergeOptions::default())
+    let merged =
+        abc_core::merge_abcs(&refs, &abc_core::MergeOptions::default()).expect("merge works");
+    abc_core::UnifiedAbc::round_trip(&merged).expect("merged ABC must round-trip");
+    let single = abc_core::merge_abcs(&[&images[0][..]], &abc_core::MergeOptions::default())
         .expect("single merge works");
     assert!(!single.is_empty());
 }
@@ -83,8 +84,8 @@ fn mxml_parse_and_generate_medium() {
 fn linker_link_small_units_produces_swf() {
     fn emit(class: &str) -> Vec<u8> {
         let src = format!("package pkg {{ public class {class} {{ }} }}");
-        let prog = asc_frontend::parser::parse(&src).expect("link fixture parses");
-        abc::emit_program(&prog).expect("link fixture emits").0
+        let prog = asc_parser::parser::parse(&src).expect("link fixture parses");
+        abc_emit::emit_program(&prog).expect("link fixture emits").0
     }
     let base = flex_linker::LinkUnit::new("Base", &["pkg.Base"], emit("Base"), false);
     let main = flex_linker::LinkUnit::new("Main", &["pkg.Main"], emit("Main"), true);

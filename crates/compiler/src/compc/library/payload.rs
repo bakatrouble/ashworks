@@ -9,7 +9,7 @@ use crate::compc::roots::Roots;
 
 use super::Unit;
 
-fn norm_defs(unit: &flex_driver::CompilationUnit) -> Vec<String> {
+fn norm_defs(unit: &flex_resolve::CompilationUnit) -> Vec<String> {
     unit.defs.definitions().map(|q| q.to_string()).collect()
 }
 
@@ -33,10 +33,11 @@ pub(super) fn compile_payloads(
     stderr: &mut dyn std::fmt::Write,
     bench: &mut dyn flex_driver::Benchmark,
 ) {
-    use flex_driver::{
-        AscAdapter, DependencyPreLink, Driver, PreLinkConfig, Source, SourcePath, SubCompiler,
-        SwcLibpath, SymbolTable,
-    };
+    use flex_as3::adapters::AscAdapter;
+    use flex_driver::Driver;
+    use flex_prelink::codegen::PreLinkConfig;
+    use flex_prelink::prelink::DependencyPreLink;
+    use flex_resolve::{Source, SourcePath, SubCompiler, SwcLibpath, SymbolTable};
     let libs = Path::new(&config.flexlib).join("libs");
     let player_dir = libs.join("player").join(&config.target_player);
     let mut dirs = vec![libs];
@@ -87,7 +88,7 @@ pub(super) fn compile_payloads(
         .sources
         .iter()
         .map(|root| {
-            let mut source = Source::file(root.path.clone(), flex_driver::mime::AS);
+            let mut source = Source::file(root.path.clone(), flex_resolve::mime::AS);
             source.relative_path = Some(crate::compc::roots::relative_dir(&root.source_name));
             source
         })
@@ -96,7 +97,7 @@ pub(super) fn compile_payloads(
     // (`CompcPreLink.java:396-401`): no Debug* ops, names/metadata stay.
     let mut root_source = Source::inline(
         format!("{root_class}.as"),
-        flex_driver::mime::AS,
+        flex_resolve::mime::AS,
         root_text.to_string(),
     );
     root_source.is_debuggable = false;

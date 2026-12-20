@@ -12,7 +12,7 @@
 
 use std::rc::Rc;
 
-use abc::structured::{Abc, MethodBody, Trait};
+use abc_core::structured::{Abc, MethodBody, Trait};
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::types::method_body::method_body_remove_traps;

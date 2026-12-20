@@ -3,12 +3,12 @@
 //! of `convert/expr2.rs`).
 
 use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::model::and_item::AndItem;
+use crate::graph::model::and_or_items::AndItem;
+use crate::graph::model::and_or_items::OrItem;
 use crate::graph::model::binary_op::BinaryOp;
 use crate::graph::model::comma_expression_item::CommaExpressionItem;
 use crate::graph::model::duplicate_item::DuplicateItem;
 use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
-use crate::graph::model::or_item::OrItem;
 use crate::graph::model::set_temporary_item::SetTemporaryItem;
 use crate::graph::model::temporary_item::TemporaryItem;
 use crate::graph::model::ternar_op_item::TernarOpItem;

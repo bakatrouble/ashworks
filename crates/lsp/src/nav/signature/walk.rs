@@ -2,7 +2,7 @@
 //! and nested expressions for `Call`/`New` sites enclosing a
 //! cursor (see `super`).
 
-use asc_frontend::ast::{
+use asc_parser::ast::{
     Expr, ExprKind, ForInBinding, ForInit, Program, SelectorKind, Stmt, StmtKind,
 };
 
@@ -14,7 +14,7 @@ use super::CallSite;
 pub(super) fn collect_calls<'a>(program: &'a Program, cursor: usize, out: &mut Vec<CallSite<'a>>) {
     for package in &program.packages {
         for item in &package.items {
-            if let asc_frontend::ast::PackageItem::Stmt(stmt) = item {
+            if let asc_parser::ast::PackageItem::Stmt(stmt) = item {
                 walk_stmt(stmt, cursor, out);
             }
         }
@@ -37,7 +37,7 @@ fn walk_stmt<'a>(stmt: &'a Stmt, cursor: usize, out: &mut Vec<CallSite<'a>>) {
 /// lists are walked separately via `child_stmts`).
 fn stmt_exprs<'a>(stmt: &'a Stmt) -> Vec<&'a Expr> {
     let mut out = Vec::new();
-    let mut push_var = |v: &'a asc_frontend::ast::VarDef| {
+    let mut push_var = |v: &'a asc_parser::ast::VarDef| {
         out.extend(v.bindings.iter().filter_map(|b| b.init.as_ref()));
     };
     match &stmt.kind {
@@ -170,7 +170,7 @@ fn walk_children<'a>(expr: &'a Expr, cursor: usize, out: &mut Vec<CallSite<'a>>)
         }
         ExprKind::Xml { parts, .. } => {
             for part in parts {
-                if let asc_frontend::ast::XmlPart::Expr(e) = part {
+                if let asc_parser::ast::XmlPart::Expr(e) = part {
                     walk_expr(e, cursor, out);
                 }
             }

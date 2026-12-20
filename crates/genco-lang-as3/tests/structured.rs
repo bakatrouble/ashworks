@@ -1,18 +1,26 @@
 use genco::quote;
 use genco_as3::Tokens;
-use genco_as3::{FunctionItem, PackageItem, helpers as h};
+use genco_as3::{
+    ArrayItem, AttributeItem, BinaryItem, BreakItem, Case, Catch, ClassItem, ComputedAttributeItem,
+    ConditionalItem, ContinueItem, DefaultXmlNamespaceItem, DescendantsItem, DoWhileItem,
+    ExpressionStatementItem, FilterItem, ForInItem, ForItem, FunctionItem, IfItem, IfStatementItem,
+    ImportDirectiveItem, IncludeItem, IndexItem, InterfaceItem, LabeledItem, MemberItem,
+    MetadataItem, NamespaceItem, NewItem, ObjectItem, PackageItem, Parameter, PostfixItem,
+    PrefixItem, QualifiedItem, ReturnItem, SequenceItem, SignatureItem, SwitchItem, ThrowItem,
+    TryItem, UseNamespaceItem, VectorItem, WhileItem, WithItem, XmlItem, XmlPart,
+};
 
 fn parses(source: &str) {
-    asc_frontend::parser::parse(source)
+    asc_parser::parser::parse(source)
         .unwrap_or_else(|error| panic!("handwritten parser: {error:?}\n{source}"));
-    asc_frontend::parser::parse(source)
+    asc_parser::parser::parse(source)
         .unwrap_or_else(|error| panic!("default parser: {error:?}\n{source}"));
 }
 
 #[test]
 fn classes_interfaces_and_function_signatures() {
-    let signature = h::SignatureItem::tokens("", "read", &[], Some("String"));
-    let interface = h::InterfaceItem::tokens("public", "Readable", &["Base", "Other"], &signature);
+    let signature = SignatureItem::tokens("", "read", &[], Some("String"));
+    let interface = InterfaceItem::tokens("public", "Readable", &["Base", "Other"], &signature);
     let source = PackageItem::tokens("demo", &[], &interface)
         .to_file_string()
         .unwrap();
@@ -25,9 +33,9 @@ fn classes_interfaces_and_function_signatures() {
         "read",
         &[],
         Some("String"),
-        &h::ReturnItem::tokens(Some(&quote!("ok"))),
+        &ReturnItem::tokens(Some(&quote!("ok"))),
     );
-    let class = h::ClassItem::tokens(
+    let class = ClassItem::tokens(
         "public",
         "Example",
         Some("Base"),
@@ -43,13 +51,13 @@ fn classes_interfaces_and_function_signatures() {
 
 #[test]
 fn expressions_preserve_operand_grouping() {
-    let addition = h::BinaryItem::tokens(&quote!(a), "+", &quote!(b));
-    let product = h::BinaryItem::tokens(&addition, "*", &quote!(c));
+    let addition = BinaryItem::tokens(&quote!(a), "+", &quote!(b));
+    let product = BinaryItem::tokens(&addition, "*", &quote!(c));
     assert_eq!(product.to_string().unwrap(), "((a) + (b)) * (c)");
-    let access = h::IndexItem::tokens(&h::MemberItem::tokens(&quote!(object), "items"), &quote!(0));
-    let value = h::ConditionalItem::tokens(&quote!(flag), &product, &access);
-    let array = h::ArrayItem::tokens(&[value, h::PrefixItem::tokens("typeof", &quote!(object))]);
-    let statement = h::ReturnItem::tokens(Some(&array));
+    let access = IndexItem::tokens(&MemberItem::tokens(&quote!(object), "items"), &quote!(0));
+    let value = ConditionalItem::tokens(&quote!(flag), &product, &access);
+    let array = ArrayItem::tokens(&[value, PrefixItem::tokens("typeof", &quote!(object))]);
+    let statement = ReturnItem::tokens(Some(&array));
     let source = FunctionItem::tokens("", "run", &[], None, &statement)
         .to_file_string()
         .unwrap();
@@ -58,20 +66,18 @@ fn expressions_preserve_operand_grouping() {
 
 #[test]
 fn nested_control_flow_and_empty_branches() {
-    let loop_body = h::SequenceItem::tokens(&[
-        h::IfItem::tokens(
-            &h::BinaryItem::tokens(&quote!(i), "==", &quote!(2)),
-            &h::ThrowItem::tokens(&quote!(i)),
+    let loop_body = SequenceItem::tokens(&[
+        IfItem::tokens(
+            &BinaryItem::tokens(&quote!(i), "==", &quote!(2)),
+            &ThrowItem::tokens(&quote!(i)),
             Some(&Tokens::new()),
         ),
-        h::ExpressionStatementItem::tokens(&quote!(i++)),
+        ExpressionStatementItem::tokens(&quote!(i++)),
     ]);
-    let while_loop = h::WhileItem::tokens(
-        &h::BinaryItem::tokens(&quote!(i), "<", &quote!(5)),
-        &loop_body,
-    );
-    let for_loop = h::ForItem::tokens(&quote!(i = 0), &quote!(i < 2), &quote!(i++), &Tokens::new());
-    let body = h::SequenceItem::tokens(&[while_loop, for_loop, h::ReturnItem::tokens(None)]);
+    let while_loop =
+        WhileItem::tokens(&BinaryItem::tokens(&quote!(i), "<", &quote!(5)), &loop_body);
+    let for_loop = ForItem::tokens(&quote!(i = 0), &quote!(i < 2), &quote!(i++), &Tokens::new());
+    let body = SequenceItem::tokens(&[while_loop, for_loop, ReturnItem::tokens(None)]);
     let source = FunctionItem::tokens("", "run", &[], None, &body)
         .to_file_string()
         .unwrap();
@@ -82,16 +88,16 @@ fn nested_control_flow_and_empty_branches() {
 
 #[test]
 fn object_literal_and_exception_handling() {
-    let object = h::ObjectItem::tokens(&[
+    let object = ObjectItem::tokens(&[
         (quote!(name), quote!("hello")),
         (quote!("count"), quote!(1)),
     ]);
-    let body = h::ReturnItem::tokens(Some(&object));
-    let catch_body = h::ThrowItem::tokens(&quote!(error));
-    let finally_body = h::ExpressionStatementItem::tokens(&quote!(cleanup()));
-    let statement = h::TryItem::tokens(
+    let body = ReturnItem::tokens(Some(&object));
+    let catch_body = ThrowItem::tokens(&quote!(error));
+    let finally_body = ExpressionStatementItem::tokens(&quote!(cleanup()));
+    let statement = TryItem::tokens(
         &body,
-        &[h::Catch {
+        &[Catch {
             name: "error",
             ty: "Error",
             body: &catch_body,
@@ -110,32 +116,32 @@ fn switch_fallthrough_and_loop_variants() {
     let one: Tokens = quote!(1);
     let two: Tokens = quote!(2);
     let empty = Tokens::new();
-    let break_statement = h::BreakItem::tokens(None);
-    let continue_statement = h::ContinueItem::tokens(None);
-    let switch = h::SwitchItem::tokens(
+    let break_statement = BreakItem::tokens(None);
+    let continue_statement = ContinueItem::tokens(None);
+    let switch = SwitchItem::tokens(
         &quote!(item),
         &[
-            h::Case {
+            Case {
                 value: Some(&one),
                 body: &empty,
             },
-            h::Case {
+            Case {
                 value: Some(&two),
                 body: &break_statement,
             },
-            h::Case {
+            Case {
                 value: None,
                 body: &continue_statement,
             },
         ],
     );
-    let for_each = h::ForInItem::tokens(&quote!(var item:Object), &quote!(items), true, &switch);
-    let for_in = h::ForInItem::tokens(&quote!(var key:String), &quote!(items), false, &empty);
-    let do_while = h::DoWhileItem::tokens(
-        &h::ExpressionStatementItem::tokens(&h::PostfixItem::tokens(&quote!(i), "++")),
+    let for_each = ForInItem::tokens(&quote!(var item:Object), &quote!(items), true, &switch);
+    let for_in = ForInItem::tokens(&quote!(var key:String), &quote!(items), false, &empty);
+    let do_while = DoWhileItem::tokens(
+        &ExpressionStatementItem::tokens(&PostfixItem::tokens(&quote!(i), "++")),
         &quote!(i < 3),
     );
-    let body = h::SequenceItem::tokens(&[for_each, for_in, do_while]);
+    let body = SequenceItem::tokens(&[for_each, for_in, do_while]);
     let source = FunctionItem::tokens("", "run", &[], None, &body)
         .to_file_string()
         .unwrap();
@@ -148,7 +154,7 @@ fn switch_fallthrough_and_loop_variants() {
 
 #[test]
 fn metadata_and_constructor_expressions() {
-    let construction = h::NewItem::tokens("Widget", &[quote!("hello"), quote!(42)]);
+    let construction = NewItem::tokens("Widget", &[quote!("hello"), quote!(42)]);
     assert_eq!(
         construction.to_string().unwrap(),
         "new Widget(\"hello\", 42)"
@@ -160,8 +166,8 @@ fn metadata_and_constructor_expressions() {
         Some("Widget"),
         Some(&construction),
     );
-    let annotated = h::MetadataItem::tokens("Bindable", &[], &value);
-    let class = h::ClassItem::tokens("public", "Example", None, &[], &annotated);
+    let annotated = MetadataItem::tokens("Bindable", &[], &value);
+    let class = ClassItem::tokens("public", "Example", None, &[], &annotated);
     let source = PackageItem::tokens("demo", &[], &class)
         .to_file_string()
         .unwrap();
@@ -172,55 +178,55 @@ fn metadata_and_constructor_expressions() {
 #[test]
 fn metadata_arguments_and_finally_without_catch() {
     let value = genco_as3::VariableItem::tokens("public", false, "item", Some("String"), None);
-    let annotated = h::MetadataItem::tokens("Event", &[quote!(name = "change")], &value);
-    let class = h::ClassItem::tokens("public", "Example", None, &[], &annotated);
+    let annotated = MetadataItem::tokens("Event", &[quote!(name = "change")], &value);
+    let class = ClassItem::tokens("public", "Example", None, &[], &annotated);
     let source = PackageItem::tokens("demo", &[], &class)
         .to_file_string()
         .unwrap();
     assert!(source.contains("[Event(name = \"change\")]"));
     parses(&source);
 
-    let body = h::TryItem::tokens(
+    let body = TryItem::tokens(
         &Tokens::new(),
         &[],
-        Some(&h::ExpressionStatementItem::tokens(&quote!(cleanup()))),
+        Some(&ExpressionStatementItem::tokens(&quote!(cleanup()))),
     );
     let source = FunctionItem::tokens("", "run", &[], None, &body)
         .to_file_string()
         .unwrap();
     parses(&source);
     assert_eq!(
-        h::BreakItem::tokens(Some("outer")).to_string().unwrap(),
+        BreakItem::tokens(Some("outer")).to_string().unwrap(),
         "break outer;"
     );
     assert_eq!(
-        h::ContinueItem::tokens(Some("outer")).to_string().unwrap(),
+        ContinueItem::tokens(Some("outer")).to_string().unwrap(),
         "continue outer;"
     );
 }
 
 #[test]
 fn namespaces_vectors_and_e4x_access() {
-    let ns = h::NamespaceItem::tokens("public", "custom", Some(&quote!("urn:custom")));
-    let use_ns = h::UseNamespaceItem::tokens("custom");
-    let vector = h::VectorItem::tokens("String", &[quote!("a"), quote!("b")]);
+    let ns = NamespaceItem::tokens("public", "custom", Some(&quote!("urn:custom")));
+    let use_ns = UseNamespaceItem::tokens("custom");
+    let vector = VectorItem::tokens("String", &[quote!("a"), quote!("b")]);
     let value =
         genco_as3::VariableItem::tokens("", false, "items", Some("Vector.<String>"), Some(&vector));
-    let descendants = h::DescendantsItem::tokens(&quote!(xml), "@id");
-    let filter = h::FilterItem::tokens(&quote!(xml), &quote!(price > 1));
-    let qualified = h::QualifiedItem::tokens("custom", "item");
-    let body = h::SequenceItem::tokens(&[
+    let descendants = DescendantsItem::tokens(&quote!(xml), "@id");
+    let filter = FilterItem::tokens(&quote!(xml), &quote!(price > 1));
+    let qualified = QualifiedItem::tokens("custom", "item");
+    let body = SequenceItem::tokens(&[
         value,
-        h::ExpressionStatementItem::tokens(&descendants),
-        h::ExpressionStatementItem::tokens(&filter),
-        h::ExpressionStatementItem::tokens(&qualified),
+        ExpressionStatementItem::tokens(&descendants),
+        ExpressionStatementItem::tokens(&filter),
+        ExpressionStatementItem::tokens(&qualified),
     ]);
-    let members = h::SequenceItem::tokens(&[
+    let members = SequenceItem::tokens(&[
         ns,
         use_ns,
         FunctionItem::tokens("public", "run", &[], None, &body),
     ]);
-    let class = h::ClassItem::tokens("public", "Example", None, &[], &members);
+    let class = ClassItem::tokens("public", "Example", None, &[], &members);
     let source = PackageItem::tokens("demo", &[], &class)
         .to_file_string()
         .unwrap();
@@ -230,15 +236,15 @@ fn namespaces_vectors_and_e4x_access() {
 
 #[test]
 fn labeled_loop_and_xml_namespace() {
-    let body = h::SequenceItem::tokens(&[
-        h::DefaultXmlNamespaceItem::tokens(&quote!("urn:test")),
-        h::LabeledItem::tokens(
+    let body = SequenceItem::tokens(&[
+        DefaultXmlNamespaceItem::tokens(&quote!("urn:test")),
+        LabeledItem::tokens(
             "outer",
-            &h::WhileItem::tokens(&quote!(true), &h::BreakItem::tokens(Some("outer"))),
+            &WhileItem::tokens(&quote!(true), &BreakItem::tokens(Some("outer"))),
         ),
-        h::WithItem::tokens(
+        WithItem::tokens(
             &quote!(object),
-            &h::ExpressionStatementItem::tokens(&quote!(trace(value))),
+            &ExpressionStatementItem::tokens(&quote!(trace(value))),
         ),
     ]);
     let source = FunctionItem::tokens("", "run", &[], None, &body)
@@ -250,17 +256,17 @@ fn labeled_loop_and_xml_namespace() {
 #[test]
 fn e4x_literals_embedded_expressions_and_selectors() {
     let value: Tokens = quote!(name);
-    let xml = h::XmlItem::tokens(&[
-        h::XmlPart::Markup("<item id=\"1\">"),
-        h::XmlPart::Expression(&value),
-        h::XmlPart::Markup("</item>"),
+    let xml = XmlItem::tokens(&[
+        XmlPart::Markup("<item id=\"1\">"),
+        XmlPart::Expression(&value),
+        XmlPart::Markup("</item>"),
     ]);
-    let attr = h::AttributeItem::tokens("id");
-    let computed = h::ComputedAttributeItem::tokens(&quote!(key));
-    let body = h::SequenceItem::tokens(&[
+    let attr = AttributeItem::tokens("id");
+    let computed = ComputedAttributeItem::tokens(&quote!(key));
+    let body = SequenceItem::tokens(&[
         genco_as3::VariableItem::tokens("", false, "item", Some("XML"), Some(&xml)),
-        h::ExpressionStatementItem::tokens(&attr),
-        h::ExpressionStatementItem::tokens(&computed),
+        ExpressionStatementItem::tokens(&attr),
+        ExpressionStatementItem::tokens(&computed),
     ]);
     let source = FunctionItem::tokens("", "run", &[], None, &body)
         .to_file_string()
@@ -271,7 +277,7 @@ fn e4x_literals_embedded_expressions_and_selectors() {
 
 #[test]
 fn include_quotes_paths() {
-    let source = h::IncludeItem::tokens("some\"file.as")
+    let source = IncludeItem::tokens("some\"file.as")
         .to_file_string()
         .unwrap();
     assert!(source.contains(r#"include "some\"file.as";"#));
@@ -286,29 +292,29 @@ fn getter_and_setter_accessors_render_without_function_keyword() {
         insert_space_after_type_colon: false,
         ..genco_as3::FormatOptions::default()
     };
-    let getter = h::FunctionItem::getter_tokens(
+    let getter = FunctionItem::getter_tokens(
         "public",
         "preloadedRSLs",
         Some("Dictionary"),
-        &h::ReturnItem::tokens(Some(&quote!(null))),
+        &ReturnItem::tokens(Some(&quote!(null))),
     );
-    let setter = h::FunctionItem::setter_tokens(
+    let setter = FunctionItem::setter_tokens(
         "public",
         "preloadedRSLs",
-        &h::Parameter {
+        &Parameter {
             name: "value",
             ty: Some("Dictionary"),
             default: None,
         },
         Some("void"),
-        &h::ReturnItem::tokens(None),
+        &ReturnItem::tokens(None),
     );
-    let class = h::ClassItem::tokens(
+    let class = ClassItem::tokens(
         "public",
         "Example",
         None,
         &[],
-        &h::SequenceItem::tokens(&[getter, setter]),
+        &SequenceItem::tokens(&[getter, setter]),
     );
     let source = opts
         .format(&PackageItem::tokens("", &[], &class))
@@ -333,11 +339,11 @@ fn unterminated_imports_render_without_semicolon() {
         ..genco_as3::FormatOptions::default()
     };
     let directives = [
-        h::ImportDirectiveItem::new_unterminated("flash.events.Event"),
-        h::ImportDirectiveItem::new("flash.display.LoaderInfo"),
-        h::ImportDirectiveItem::new_unterminated("flash.system.Security"),
+        ImportDirectiveItem::new_unterminated("flash.events.Event"),
+        ImportDirectiveItem::new("flash.display.LoaderInfo"),
+        ImportDirectiveItem::new_unterminated("flash.system.Security"),
     ];
-    let class = h::ClassItem::tokens("public", "Example", None, &[], &Tokens::new());
+    let class = ClassItem::tokens("public", "Example", None, &[], &Tokens::new());
     let source = opts
         .format(&PackageItem::tokens_with_directives(
             "",
@@ -364,12 +370,12 @@ fn braceless_if_statement_preserves_guard_shape() {
         insert_space_after_type_colon: false,
         ..genco_as3::FormatOptions::default()
     };
-    let guard = h::IfStatementItem::tokens(
+    let guard = IfStatementItem::tokens(
         &quote!(!mainClass),
-        &h::ReturnItem::tokens(Some(&quote!(null))),
-        Some(&h::ReturnItem::tokens(Some(&quote!(mainClass)))),
+        &ReturnItem::tokens(Some(&quote!(null))),
+        Some(&ReturnItem::tokens(Some(&quote!(mainClass)))),
     );
-    let body = h::IfItem::tokens(&quote!(ready), &guard, None);
+    let body = IfItem::tokens(&quote!(ready), &guard, None);
     let source = opts
         .format(&FunctionItem::tokens("", "run", &[], None, &body))
         .expect("format");
@@ -381,20 +387,4 @@ fn braceless_if_statement_preserves_guard_shape() {
             .to_file_string()
             .unwrap(),
     );
-}
-
-#[test]
-fn type_operators_type_application_and_comma_expressions() {
-    let applied = h::ApplyTypeItem::tokens(&quote!(Vector), &["String"]);
-    let cast = h::TypeOperatorItem::tokens(&quote!(value), "as", "String");
-    let combined = h::CommaItem::tokens(&[cast, quote!(value)]);
-    let body = h::SequenceItem::tokens(&[
-        h::ExpressionStatementItem::tokens(&applied),
-        h::ReturnItem::tokens(Some(&combined)),
-        h::EmptyItem::tokens(),
-    ]);
-    let source = FunctionItem::tokens("", "run", &[], None, &body)
-        .to_file_string()
-        .unwrap();
-    parses(&source);
 }

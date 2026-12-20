@@ -147,13 +147,13 @@ fn closed_world_single_unit_passes_combined_roots() {
     let decision = closed_world_roots(&roots(), &ClosedWorldShape::default());
     assert_eq!(
         decision,
-        abc::TreeShakeRoots::Closed(vec!["pkg.Doc".to_string()])
+        abc_core::TreeShakeRoots::Closed(vec!["pkg.Doc".to_string()])
     );
 }
 
 #[test]
 fn closed_world_blocks_each_open_shape() {
-    use abc::optimizer::reach::*;
+    use abc_core::optimizer::reach::*;
     let cases: [(ClosedWorldShape, &str); 5] = [
         (
             ClosedWorldShape {
@@ -194,7 +194,7 @@ fn closed_world_blocks_each_open_shape() {
     for (shape, reason) in cases {
         assert_eq!(
             closed_world_roots(&roots(), &shape),
-            abc::TreeShakeRoots::NotClosed(reason),
+            abc_core::TreeShakeRoots::NotClosed(reason),
             "shape {shape:?}"
         );
     }
@@ -202,7 +202,7 @@ fn closed_world_blocks_each_open_shape() {
 
 #[test]
 fn closed_world_precedence_and_no_document() {
-    use abc::optimizer::reach::*;
+    use abc_core::optimizer::reach::*;
     // RSL outranks loader/multi-unit; loader outranks multiple.
     let shape = ClosedWorldShape {
         rsl_present: true,
@@ -212,7 +212,7 @@ fn closed_world_precedence_and_no_document() {
     };
     assert_eq!(
         closed_world_roots(&roots(), &shape),
-        abc::TreeShakeRoots::NotClosed(SKIP_NOT_CLOSED_RSL)
+        abc_core::TreeShakeRoots::NotClosed(SKIP_NOT_CLOSED_RSL)
     );
     let shape = ClosedWorldShape {
         loader_present: true,
@@ -221,7 +221,7 @@ fn closed_world_precedence_and_no_document() {
     };
     assert_eq!(
         closed_world_roots(&roots(), &shape),
-        abc::TreeShakeRoots::NotClosed(SKIP_NOT_CLOSED_LOADER)
+        abc_core::TreeShakeRoots::NotClosed(SKIP_NOT_CLOSED_LOADER)
     );
     // No document class (empty app name): never Closed.
     let no_doc = SwfReachabilityRoots::from_movie(
@@ -234,6 +234,6 @@ fn closed_world_precedence_and_no_document() {
     assert_eq!(no_doc.document_class, None);
     assert_eq!(
         closed_world_roots(&no_doc, &ClosedWorldShape::default()),
-        abc::TreeShakeRoots::NotClosed(SKIP_NOT_CLOSED_NO_DOCUMENT)
+        abc_core::TreeShakeRoots::NotClosed(SKIP_NOT_CLOSED_NO_DOCUMENT)
     );
 }

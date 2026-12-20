@@ -83,14 +83,14 @@ fn important_offsets_include_exceptions_and_jumps() {
     code.code
         .push(ins(0, avm2_instructions::ReturnVoid, Vec::new()));
     code.mark_offsets();
-    let body = abc::structured::MethodBody {
+    let body = abc_core::structured::MethodBody {
         method: 0,
         max_stack: 0,
         max_locals: 0,
         init_scope_depth: 0,
         max_scope_depth: 0,
         code: Vec::new(),
-        exceptions: vec![abc::structured::Exception {
+        exceptions: vec![abc_core::structured::Exception {
             from_offset: 0,
             to_offset: 5,
             target_offset: 5,

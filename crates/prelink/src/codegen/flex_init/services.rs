@@ -3,7 +3,7 @@
 //! `<services>` document is genco-xml tokens.
 
 use genco::quote;
-use genco_as3::helpers::{ImportDirectiveItem, VariableItem, XmlItem, XmlPart};
+use genco_as3::{ImportDirectiveItem, VariableItem, XmlItem, XmlPart};
 
 use super::super::genco_render::{Tokens, line};
 
@@ -60,7 +60,7 @@ pub(super) fn services_refs(services: Option<&ServicesConfig>) -> Tokens {
     if let Some(services) = services {
         line(
             &mut tokens,
-            genco_as3::helpers::CommentItem::tokens("static references for configured channels"),
+            genco_as3::CommentItem::tokens("static references for configured channels"),
         );
         for channel in &services.channels {
             let short = channel.rsplit('.').next().unwrap_or(channel);

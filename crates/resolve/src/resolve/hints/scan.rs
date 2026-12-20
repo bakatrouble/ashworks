@@ -1,8 +1,8 @@
 //! AST walk behind [`super::SourceHints`] (see the parent module docs).
 
 use super::SourceHints;
-use asc_frontend::ast::StmtKind;
-use asc_frontend::ast::{
+use asc_parser::ast::StmtKind;
+use asc_parser::ast::{
     Catch, Expr, ExprKind, FunctionDef, InterfaceMember, PackageItem, Param, Program, Qualified,
     Selector, SelectorKind, Stmt, TypeRef, VarBinding,
 };
@@ -25,7 +25,7 @@ pub(super) fn scan_program(program: &Program, hints: &mut SourceHints) {
     }
 }
 
-fn scan_import(path: asc_frontend::ast::ImportPath, hints: &mut SourceHints) {
+fn scan_import(path: asc_parser::ast::ImportPath, hints: &mut SourceHints) {
     match path.wildcard_package() {
         Some(pkg) => hints.push_package(pkg.as_str().to_string()),
         None if path.is_bare() => {
@@ -158,7 +158,7 @@ fn scan_function(function: &FunctionDef, hints: &mut SourceHints) {
     }
 }
 
-fn scan_sig(sig: &asc_frontend::ast::FunctionSig, hints: &mut SourceHints) {
+fn scan_sig(sig: &asc_parser::ast::FunctionSig, hints: &mut SourceHints) {
     for param in &sig.params {
         scan_param(param, hints);
     }
@@ -278,7 +278,7 @@ pub(super) fn scan_expr(expr: &Expr, hints: &mut SourceHints) {
         }
         ExprKind::Xml { parts, .. } => {
             for part in parts {
-                if let asc_frontend::ast::XmlPart::Expr(inner) = part {
+                if let asc_parser::ast::XmlPart::Expr(inner) = part {
                     scan_expr(inner, hints);
                 }
             }

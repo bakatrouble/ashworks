@@ -46,7 +46,7 @@ pub struct AscAdapter {
     /// . Adapter-lived; both CLIs build a fresh adapter
     /// per compile and keys are content hashes, so reuse across
     /// compiles can only hit identical trees.
-    pub(super) parse_memo: super::super::ParseMemo<asc_frontend::ast::Program>,
+    pub(super) parse_memo: super::super::ParseMemo<asc_parser::ast::Program>,
     /// Player/framework ABC member tables (lazily parsed per defining
     /// SWC, cached per compile): inherited player members (`message`,
     /// `dispatchEvent`) resolve instead of erroring, while genuinely
@@ -79,7 +79,7 @@ impl Default for AscAdapter {
 }
 
 impl AscAdapter {
-    pub(super) fn memo(&self) -> Option<&super::super::ParseMemo<asc_frontend::ast::Program>> {
+    pub(super) fn memo(&self) -> Option<&super::super::ParseMemo<asc_parser::ast::Program>> {
         self.parse_memo_enabled.then_some(&self.parse_memo)
     }
 

@@ -4,7 +4,8 @@
 //! itself reads sibling registrations made between
 //! parse1s (blocker for deferred promotion).
 
-use flex_driver::{AscAdapter, CompilationUnit, Source, SubCompiler, SymbolTable, mime};
+use flex_as3::adapters::AscAdapter;
+use flex_resolve::{CompilationUnit, Source, SubCompiler, SymbolTable, mime};
 
 /// Mirror of `driver/resolve.rs::resolve_inheritance` promotion
 /// (definitions registration + MultiName promotion), for the

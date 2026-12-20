@@ -74,7 +74,7 @@ impl PersistentCache {
     /// a fresh Arc per unit and simply rebuild, as before).
     pub(crate) fn sorted_external_for(
         &mut self,
-        arc: &std::sync::Arc<abc::emitter::ExternalClasses>,
+        arc: &std::sync::Arc<abc_emit::emitter::ExternalClasses>,
     ) -> &crate::cache_external::SortedExternal {
         let hit = matches!(
             &self.external_memo,

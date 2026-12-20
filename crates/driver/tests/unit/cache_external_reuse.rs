@@ -7,9 +7,11 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-use flex_driver::{
-    AscAdapter, CacheStats, CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver,
-    NoPreLink, NullBenchmark, Source, SourcePath, SubCompiler, SymbolTable, mime,
+use flex_as3::adapters::AscAdapter;
+use flex_driver::{CacheStats, Driver, NullBenchmark};
+use flex_resolve::{
+    CompilationUnit, CompileConfig, CompileError, CompilerSlot, NoPreLink, Source, SourcePath,
+    SubCompiler, SymbolTable, mime,
 };
 
 /// Fake adapter: `class <qname> members <m>` builds a census row;
@@ -47,7 +49,7 @@ impl SubCompiler for Fake {
             match fields.as_slice() {
                 ["class", qname, "members", members] => {
                     unit.defs.add_top_level(flex_ids::QName::parse_any(qname));
-                    unit.class_census.push(abc::emitter::ClassCensus {
+                    unit.class_census.push(abc_emit::emitter::ClassCensus {
                         dotted: (*qname).to_string(),
                         dynamic: false,
                         base: Some("Object".to_string()),
@@ -90,7 +92,7 @@ impl SubCompiler for Fake {
     ) -> Result<(), CompileError> {
         let text = source.inline_text.clone().unwrap_or_default();
         if text.lines().any(|line| line.trim() == "grow") {
-            unit.class_census.push(abc::emitter::ClassCensus {
+            unit.class_census.push(abc_emit::emitter::ClassCensus {
                 dotted: "a.Extra".to_string(),
                 dynamic: false,
                 base: Some("Object".to_string()),
@@ -126,10 +128,10 @@ impl SubCompiler for Fake {
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
         if unit.generated.bytes().is_none() {
             return Err(CompileError::SubCompilerFailed {
-                stage: flex_driver::Stage::Postprocess,
+                stage: flex_resolve::Stage::Postprocess,
                 source: source.name.clone(),
                 message: "no bytes".to_string(),
-                kind: flex_driver::SubCompilerFailureKind::Other,
+                kind: flex_resolve::SubCompilerFailureKind::Other,
             });
         }
         Ok(())

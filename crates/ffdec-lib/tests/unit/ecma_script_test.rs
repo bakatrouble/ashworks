@@ -11,7 +11,7 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use abc::constant_pool::Multiname;
+use abc_core::constant_pool::Multiname;
 
 use ffdec_lib::flash::EcmaValue;
 use ffdec_lib::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
@@ -188,7 +188,7 @@ fn uri_family_upstream_quirks() {
     assert_eq!(unescape(&text("%40%2F")), "%40%2F");
 }
 
-fn bundled_abc_with(name: &str) -> Rc<abc::structured::Abc> {
+fn bundled_abc_with(name: &str) -> Rc<abc_core::structured::Abc> {
     let mut abc = make_abc();
     abc.pool.strings.push(name.as_bytes().to_vec());
     let name_index = u32::try_from(abc.pool.strings.len() - 1).unwrap_or(u32::MAX);

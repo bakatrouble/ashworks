@@ -2,8 +2,8 @@
 //! simulation vectors, Java split/parse semantics through
 //! the library entry point, and `formatText` wrapping.
 
+use flex_cli_kit::help::format_text;
 use flex_swc_deps::config::Buffer;
-use flex_swc_deps::help::format_text;
 use flex_swc_deps::javahash::{JavaHashMap, java_string_hash};
 
 fn run_lib(args: &[String]) -> (i32, String, String) {

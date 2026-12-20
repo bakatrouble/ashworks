@@ -4,7 +4,7 @@ use super::OtherBehavior;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
 use crate::flash::abc::avm2::instructions::ins_behavior::InsTranslateCtx;
-use abc::structured::Abc;
+use abc_core::structured::Abc;
 pub(super) fn stack_pop_count(s: OtherBehavior, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
     match s {
         OtherBehavior::BkptIns

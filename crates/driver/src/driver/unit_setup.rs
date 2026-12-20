@@ -135,10 +135,10 @@ pub(super) fn fill_placeholders(units: &mut [CompilationUnit], idx: usize) {
 /// every unit instead of rebuilding a fresh table + sort per unit.
 #[derive(Debug, Default)]
 pub(super) struct ExternalClassCache {
-    table: Option<(usize, std::sync::Arc<abc::emitter::ExternalClasses>)>,
+    table: Option<(usize, std::sync::Arc<abc_emit::emitter::ExternalClasses>)>,
     /// `(unit_idx, census at the unit's generate entry)` for the
     /// last serial `generate` fill; validated before the next reuse.
-    last: Option<(usize, Vec<abc::emitter::ClassCensus>)>,
+    last: Option<(usize, Vec<abc_emit::emitter::ClassCensus>)>,
 }
 
 impl ExternalClassCache {
@@ -182,12 +182,14 @@ impl ExternalClassCache {
 /// replay caches one computation per sweep and clones it
 /// per unit, invalidating only when a record application
 /// or cache restore actually changes a unit's census).
-pub(super) fn merged_external_classes(units: &[CompilationUnit]) -> abc::emitter::ExternalClasses {
+pub(super) fn merged_external_classes(
+    units: &[CompilationUnit],
+) -> abc_emit::emitter::ExternalClasses {
     let rows: Vec<_> = units
         .iter()
         .flat_map(|u| u.class_census.iter().cloned())
         .collect();
-    abc::emitter::ExternalClasses::from_censuses(rows)
+    abc_emit::emitter::ExternalClasses::from_censuses(rows)
 }
 
 impl Driver<'_> {

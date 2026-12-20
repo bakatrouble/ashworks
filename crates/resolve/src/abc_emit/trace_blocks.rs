@@ -4,17 +4,17 @@
 //! `trace(...)` call resolve to something other than the
 //! global builtin.
 
-use asc_frontend::ast as A;
+use asc_parser::ast as A;
 
 pub(crate) fn is_trace_ident(expr: &A::Expr) -> bool {
     matches!(&expr.kind, A::ExprKind::Ident(name) if name == "trace")
 }
 
 /// `import a.trace` binds the bare name; `import a.*` may.
-pub(crate) fn import_blocks(path: asc_frontend::ast::ImportPath) -> bool {
+pub(crate) fn import_blocks(path: asc_parser::ast::ImportPath) -> bool {
     path.is_wildcard()
         || matches!(
-            path.name().map(asc_frontend::Symbol::as_str),
+            path.name().map(asc_parser::Symbol::as_str),
             Some("trace" | "*")
         )
 }

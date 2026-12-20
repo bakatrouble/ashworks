@@ -3,14 +3,14 @@
 //! bundles, and version-suffixed style defaults. Java citations in
 //! each test refer to `flex2/tools/PreLink.java` unless noted.
 
-use flex_driver::codegen::{
+use flex_prelink::codegen::{
     FlexInitData, LoaderData, LoaderKind, emit_flex_init, emit_loader, get_preloader_class,
     select_defaults_css,
 };
-use flex_driver::prelink::external_resource_bundles;
+use flex_prelink::prelink::external_resource_bundles;
 
 fn parses(code: &str) -> bool {
-    asc_frontend::parser::parse(code).is_ok()
+    asc_parser::parser::parse(code).is_ok()
 }
 
 fn loader_data(kind: LoaderKind, fonts: Vec<flex_mxml::r#gen::FontFaceInfo>) -> LoaderData {
@@ -35,7 +35,7 @@ fn loader_data(kind: LoaderKind, fonts: Vec<flex_mxml::r#gen::FontFaceInfo>) -> 
         cd_rsls: Vec::new(),
         placeholder_rsls: Vec::new(),
         rsls: Vec::new(),
-        defaults: flex_driver::codegen::LoaderDefaults::default(),
+        defaults: flex_prelink::codegen::LoaderDefaults::default(),
     }
 }
 
@@ -215,40 +215,40 @@ fn select_defaults_css_prefers_versioned_entry() {
     assert_eq!(select_defaults_css(&versioned_only, Some("3.0.0")), None);
 }
 
-fn bundle_unit(definitions: &[&str], history: &[&str]) -> flex_driver::CompilationUnit {
-    flex_driver::CompilationUnit {
+fn bundle_unit(definitions: &[&str], history: &[&str]) -> flex_resolve::CompilationUnit {
+    flex_resolve::CompilationUnit {
         source_name: "Synthetic.as".into(),
         unit_id: None,
-        resolve_state: flex_driver::UnitResolveState::default(),
-        workflow: flex_driver::Workflow::default(),
-        context: flex_driver::CompilerContext::default(),
-        assets: flex_driver::Assets {
+        resolve_state: flex_resolve::UnitResolveState::default(),
+        workflow: flex_resolve::Workflow::default(),
+        context: flex_resolve::CompilerContext::default(),
+        assets: flex_resolve::Assets {
             resource_bundle_history: history
                 .iter()
                 .map(|h| flex_ids::QName::from_parts("", h))
                 .collect(),
-            ..flex_driver::Assets::default()
+            ..flex_resolve::Assets::default()
         },
-        defs: flex_driver::Defs {
+        defs: flex_resolve::Defs {
             list: definitions
                 .iter()
                 .map(|d| {
-                    flex_driver::Definition::new(
+                    flex_resolve::Definition::new(
                         flex_ids::QName::parse_any(d),
-                        flex_driver::DefKind::TopLevel,
+                        flex_resolve::DefKind::TopLevel,
                         None,
                     )
                 })
                 .collect(),
-            ..flex_driver::Defs::default()
+            ..flex_resolve::Defs::default()
         },
-        deps: flex_driver::Deps::default(),
+        deps: flex_resolve::Deps::default(),
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
-        diags: flex_driver::Diags::default(),
+        diags: flex_resolve::Diags::default(),
         mxml_components: Vec::new(),
         parse_probes: Vec::new(),
-        generated: flex_driver::GeneratedArtifact::new(flex_driver::GeneratedKind::None),
+        generated: flex_resolve::GeneratedArtifact::new(flex_resolve::GeneratedKind::None),
         file_private_rank: None,
         file_includes: Vec::new(),
     }

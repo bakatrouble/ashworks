@@ -15,7 +15,7 @@
 //! verified against Java FFDec output). Skipping only loses the
 //! optimization; semantics preserved.
 
-use abc::structured::MethodBody;
+use abc_core::structured::MethodBody;
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::instructions::avm2_instructions as op;

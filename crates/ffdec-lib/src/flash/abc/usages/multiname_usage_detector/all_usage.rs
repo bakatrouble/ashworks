@@ -3,8 +3,8 @@
 //! (split of `multiname_usage_detector` for the
 //! layout limit).
 
-use abc::constant_pool::Multiname;
-use abc::structured::{Abc, Trait};
+use abc_core::constant_pool::Multiname;
+use abc_core::structured::{Abc, Trait};
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::instructions::generated::definition_table::DAT_MULTINAME_INDEX;

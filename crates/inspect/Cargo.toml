@@ -10,7 +10,7 @@ name = "swf_inspect"
 path = "src/lib.rs"
 
 [dependencies]
-ash-abc = { workspace = true }
+ash-abc-core = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
 ash-linker = { workspace = true }
 ash-swc = { workspace = true }

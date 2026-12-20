@@ -13,9 +13,11 @@
 
 #![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
-use flex_driver::{
-    AscAdapter, CompileConfig, CssAdapter, DependencyPreLink, Driver, GeneratedKind, MxmlAdapter,
-    NullBenchmark, Source, SourcePath, SubCompiler, SwcAdapter, SymbolTable, mime,
+use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use flex_driver::{Driver, NullBenchmark, SwcAdapter};
+use flex_prelink::prelink::DependencyPreLink;
+use flex_resolve::{
+    CompileConfig, GeneratedKind, Source, SourcePath, SubCompiler, SymbolTable, mime,
 };
 
 fn stub_symbols() -> SymbolTable {
@@ -52,7 +54,7 @@ fn write(dir: &std::path::Path, rel: &str, text: &str) {
 fn compile(
     dir: &std::path::Path,
     staged: &[&str],
-) -> Result<flex_driver::LinkInput, flex_driver::CompileError> {
+) -> Result<flex_driver::LinkInput, flex_resolve::CompileError> {
     let source_path = SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
     let asc = AscAdapter::new().with_source_path(source_path.clone());
     let mxml = MxmlAdapter::with_source_path(source_path.clone());
@@ -91,7 +93,7 @@ fn comp_doc(prop: &str, value: &str) -> String {
     )
 }
 
-fn watcher_units(input: &flex_driver::LinkInput) -> Vec<&flex_driver::CompilationUnit> {
+fn watcher_units(input: &flex_driver::LinkInput) -> Vec<&flex_resolve::CompilationUnit> {
     input
         .units
         .iter()

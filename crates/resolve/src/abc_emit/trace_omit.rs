@@ -19,11 +19,11 @@
 //! preserved call (member, shadowed, value-position)
 //! survives byte-for-byte.
 
-use asc_frontend::ast as A;
+use asc_parser::ast as A;
 
 use super::EmitOptions;
 use super::trace_blocks::{class_level_blocks, function_blocks};
-use asc_frontend::ast::StmtKind;
+use asc_parser::ast::StmtKind;
 
 pub(crate) fn prepare_timeline_program(
     program: &mut A::Program,
@@ -39,7 +39,7 @@ pub(crate) fn prepare_timeline_program(
 }
 
 /// Mirror of the emitter's bare-trace shape
-/// (`abc::emitter::statements::is_bare_trace_call`, crate
+/// (`abc_emit::emitter::statements::is_bare_trace_call`, crate
 /// private there): call whose callee is the plain `trace`
 /// identifier.
 fn is_bare_trace(e: &A::Expr) -> bool {

@@ -12,7 +12,7 @@
 //! `checkValidOffsets` calls at the end of the Java
 //! methods are not invoked upstream either.
 
-use abc::structured::MethodBody;
+use abc_core::structured::MethodBody;
 
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::graph::graph_source_item::GraphSourceItem;

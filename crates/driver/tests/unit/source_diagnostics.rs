@@ -4,9 +4,10 @@
 //! and ignore-inline warnings, plus the generated `include`
 //! rewrite for `<fx:Script source="…">`.
 
-use flex_driver::{
-    AscAdapter, CompileConfig, CompileError, Driver, MxmlAdapter, NoPreLink, NullBenchmark, Source,
-    SubCompiler, SymbolTable, mime,
+use flex_as3::adapters::{AscAdapter, MxmlAdapter};
+use flex_driver::{Driver, NullBenchmark};
+use flex_resolve::{
+    CompileConfig, CompileError, NoPreLink, Source, SubCompiler, SymbolTable, mime,
 };
 
 /// Drive one inline root through a single adapter, returning the abort.
@@ -30,7 +31,7 @@ fn drive_file_full(main: &std::path::Path) -> Result<flex_driver::LinkInput, Com
     let (asc, mxml, css, swc) = (
         AscAdapter::new(),
         MxmlAdapter::new(),
-        flex_driver::CssAdapter::new(),
+        flex_as3::adapters::CssAdapter::new(),
         flex_driver::SwcAdapter::new(),
     );
     let mut bench = NullBenchmark;

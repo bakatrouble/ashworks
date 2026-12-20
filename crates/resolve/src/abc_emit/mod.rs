@@ -18,7 +18,7 @@
 //! `PLAYERGLOBAL_HOME` / `FLEX_HOME`, cached per process); without them
 //! emission falls back to the same-file walk exactly as before.
 
-use asc_frontend::ast::Program;
+use asc_parser::ast::Program;
 
 /// Bytecode-emission knobs mirroring the Flex `As3Configuration`
 /// slice `BytecodeEmitter` reads (`debug` for `Debug*` info and the
@@ -33,7 +33,7 @@ pub struct EmitOptions {
     /// `-compiler.strict` (reference default on): with strict off,
     /// member references stay unresolved and take scope-set
     /// `Multiname` operands in the emitter (see
-    /// `abc::Emitter::set_strict`); manual `Default` keeps `true`.
+    /// `abc_emit::Emitter::set_strict`); manual `Default` keeps `true`.
     pub strict: bool,
     /// `-compiler.debug`: keep method/parameter debug names and
     /// synthesize `__go_to_definition_help` metadata entries.
@@ -128,8 +128,8 @@ pub struct EmitOptions {
 /// catalog, so no cross-unit lookups (the emitter's tables are
 /// syntactic); the file label is unused by the single-program
 /// consumer.
-fn lowering_facts_for(program: &Program) -> asc_frontend::typed::Lowering {
-    let mut resolver = asc_frontend::semantics::Resolver::new();
+fn lowering_facts_for(program: &Program) -> asc_semantics::typed::Lowering {
+    let mut resolver = asc_semantics::semantics::Resolver::new();
     resolver.add_source("", program);
     resolver.lowering(None, None)
 }
@@ -143,19 +143,19 @@ fn lowering_facts_for(program: &Program) -> asc_frontend::typed::Lowering {
 pub struct ProgramCensuses {
     pub defined_classes: Vec<flex_ids::QName>,
     pub referenced_names: std::collections::HashSet<flex_ids::QName>,
-    pub class_census: Vec<abc::emitter::ClassCensus>,
+    pub class_census: Vec<abc_emit::emitter::ClassCensus>,
 }
 
 /// [`ProgramCensuses`] for a program from its semantics facts.
 #[must_use]
 pub fn program_censuses_from_program(program: &Program, source_name: &str) -> ProgramCensuses {
-    let mut resolver = asc_frontend::semantics::Resolver::new();
+    let mut resolver = asc_semantics::semantics::Resolver::new();
     resolver.add_source(source_name, program);
     let lowering = resolver.lowering(None, None);
     ProgramCensuses {
-        defined_classes: abc::emitter::defined_classes_from_facts(&lowering.classes),
+        defined_classes: abc_emit::emitter::defined_classes_from_facts(&lowering.classes),
         referenced_names: lowering.referenced.iter().copied().collect(),
-        class_census: abc::emitter::class_census_from_facts(&lowering.classes),
+        class_census: abc_emit::emitter::class_census_from_facts(&lowering.classes),
     }
 }
 
@@ -189,7 +189,7 @@ pub fn emit_program_abc(program: &Program) -> Result<Vec<u8>, String> {
     let chains = playerglobal_chains();
     emit_program_abc_with(
         program,
-        chains.map(|c| c as &dyn abc::emitter::ClassChainSource),
+        chains.map(|c| c as &dyn abc_emit::emitter::ClassChainSource),
     )
 }
 
@@ -197,7 +197,7 @@ pub fn emit_program_abc(program: &Program) -> Result<Vec<u8>, String> {
 /// same-file fallback) and default [`EmitOptions`].
 pub fn emit_program_abc_with(
     program: &Program,
-    chains: Option<&dyn abc::emitter::ClassChainSource>,
+    chains: Option<&dyn abc_emit::emitter::ClassChainSource>,
 ) -> Result<Vec<u8>, String> {
     emit_program_abc_with_opts(program, chains, &EmitOptions::default())
 }
@@ -211,7 +211,7 @@ pub fn emit_program_abc_with(
 /// the merge.
 pub fn emit_program_abc_with_opts(
     program: &Program,
-    chains: Option<&dyn abc::emitter::ClassChainSource>,
+    chains: Option<&dyn abc_emit::emitter::ClassChainSource>,
     opts: &EmitOptions,
 ) -> Result<Vec<u8>, String> {
     // Number nodes at the emit boundary: ident facts
@@ -219,9 +219,9 @@ pub fn emit_program_abc_with_opts(
     // the semantics collection assigned its clone. Idempotent on
     // parsed trees; emission otherwise ignores ids.
     let mut numbered = program.clone();
-    asc_frontend::visit::number_nodes(&mut numbered);
+    asc_parser::visit::number_nodes(&mut numbered);
     let program = &numbered;
-    let mut emitter = abc::Emitter::new();
+    let mut emitter = abc_emit::Emitter::new();
     emitter.set_strict(opts.strict);
     emitter.set_strip_embed_metadata(!opts.keep_embed_metadata);
     emitter.set_debug(opts.debug);
@@ -251,7 +251,7 @@ pub fn emit_program_abc_with_opts(
 }
 
 /// Emit with the forward-reference placeholder set (see
-/// [`abc::Emitter::set_placeholders`]): dotted `pkg.Class` keys whose
+/// [`abc_emit::Emitter::set_placeholders`]): dotted `pkg.Class` keys whose
 /// package slots the reference joint compile left as placeholders.
 pub fn emit_program_abc_with_placeholders<S: std::hash::BuildHasher>(
     program: &Program,
@@ -274,15 +274,15 @@ pub fn emit_program_abc_with_placeholders_opts<S: std::hash::BuildHasher>(
     placeholders: std::collections::HashSet<String, S>,
     opts: &EmitOptions,
     source_name: Option<&str>,
-    external_classes: &std::sync::Arc<abc::emitter::ExternalClasses>,
+    external_classes: &std::sync::Arc<abc_emit::emitter::ExternalClasses>,
 ) -> Result<Vec<u8>, String> {
     // Number nodes at the emit boundary (see
     // `emit_program_abc_with_opts`).
     let mut numbered = program.clone();
-    asc_frontend::visit::number_nodes(&mut numbered);
+    asc_parser::visit::number_nodes(&mut numbered);
     let program = &numbered;
     let chains = playerglobal_chains();
-    let mut emitter = abc::Emitter::new();
+    let mut emitter = abc_emit::Emitter::new();
     emitter.set_strict(opts.strict);
     emitter.set_strip_embed_metadata(!opts.keep_embed_metadata);
     emitter.set_debug(opts.debug);
@@ -311,7 +311,7 @@ pub fn emit_program_abc_with_placeholders_opts<S: std::hash::BuildHasher>(
     emitter
         .emit_program_with(
             program,
-            chains.map(|c| c as &dyn abc::emitter::ClassChainSource),
+            chains.map(|c| c as &dyn abc_emit::emitter::ClassChainSource),
         )
         .map_err(|e| e.to_string())?;
     Ok(emitter.finish())
@@ -319,7 +319,7 @@ pub fn emit_program_abc_with_placeholders_opts<S: std::hash::BuildHasher>(
 
 /// Parse AS3 text (adapter-generated code) and emit one ABC image.
 pub fn emit_source_abc(text: &str) -> Result<Vec<u8>, String> {
-    let program = asc_frontend::parser::parse(text).map_err(|e| e.to_string())?;
+    let program = asc_parser::parser::parse(text).map_err(|e| e.to_string())?;
     emit_program_abc(&program)
 }
 

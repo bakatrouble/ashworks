@@ -143,7 +143,7 @@ pub mod delete_property_ins {
         fn stack_pop_count(
             &self,
             ins: &Avm2Instruction,
-            abc: Option<&abc::structured::Abc>,
+            abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             let multiname_index = ins.operands.first().copied().unwrap_or(0);
             1 + multiname_stack_extra(abc, multiname_index)
@@ -152,7 +152,7 @@ pub mod delete_property_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             1
         }
@@ -205,7 +205,7 @@ pub mod find_def_ins {
         fn scope_stack_delta(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             // Multiname may not be runtime (upstream).
             1
@@ -286,7 +286,7 @@ pub mod find_property_ins {
         fn stack_pop_count(
             &self,
             ins: &Avm2Instruction,
-            abc: Option<&abc::structured::Abc>,
+            abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             let multiname_index = ins.operands.first().copied().unwrap_or(0);
             multiname_stack_extra(abc, multiname_index)
@@ -295,7 +295,7 @@ pub mod find_property_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             1
         }
@@ -375,7 +375,7 @@ pub mod find_property_strict_ins {
         fn stack_pop_count(
             &self,
             ins: &Avm2Instruction,
-            abc: Option<&abc::structured::Abc>,
+            abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             let multiname_index = ins.operands.first().copied().unwrap_or(0);
             multiname_stack_extra(abc, multiname_index)
@@ -384,7 +384,7 @@ pub mod find_property_strict_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             1
         }

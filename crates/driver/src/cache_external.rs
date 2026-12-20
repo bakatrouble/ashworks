@@ -12,7 +12,7 @@
 
 use std::collections::HashSet;
 
-use abc::emitter::ExternalClasses;
+use abc_emit::emitter::ExternalClasses;
 
 use crate::cache_hash::Hash64;
 

@@ -24,8 +24,8 @@
 use std::sync::mpsc;
 use std::time::Duration;
 
-use abc::constant_pool::ConstantPool;
-use abc::structured::{Abc, Method, MethodBody};
+use abc_core::constant_pool::ConstantPool;
+use abc_core::structured::{Abc, Method, MethodBody};
 use ffdec_lib::flash::abc::types::method_body::decompile_bodies_sequential;
 
 /// `getlocal0 pushscope (dup add) x pairs pop returnvoid`.

@@ -6,9 +6,8 @@ use super::symbols::{Binding, BindingKind, Diagnostic, Scope, ScopeId, ScopeKind
 use super::util::{after_dot, package_has};
 use crate::type_lattice::short_name;
 use crate::typed::{ClassCatalog, ClassView};
-use asc_parser::ast::{
-    AssignOp, Expr, ExprKind, NodeId, Selector, SelectorKind, TypeRef, UNNUMBERED_NODE,
-};
+use asc_parser::NodeId;
+use asc_parser::ast::{AssignOp, Expr, ExprKind, Selector, SelectorKind, TypeRef, UNNUMBERED_NODE};
 use asc_parser::diag::AscCode;
 use asc_parser::lexer::Span;
 use std::collections::HashMap;

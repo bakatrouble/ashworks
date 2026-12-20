@@ -1,11 +1,11 @@
 //! ABC verification over SWF bytes: extract every `DoAbc`/`DoAbc2`
-//! unit, run [`abc::verify::verify_abc`] on it, and collect failures
+//! unit, run [`abc_core::verify::verify_abc`] on it, and collect failures
 //! keyed by (scope, case, unit, body, error kind) for allow-listing.
 //!
 //! Scopes distinguish port-produced SWFs (`"port"`, expected clean)
 //! from reference SWFs, where a few ASC header tolerances are allowed.
 
-use abc::verify::VerifyError;
+use abc_core::verify::VerifyError;
 
 /// Stable kind name for a [`VerifyError`] variant (allow-list keys).
 #[must_use]
@@ -159,7 +159,7 @@ pub struct SwfVerify {
 /// Verify one ABC payload (`data` is the unit body, header stripped).
 pub fn verify_abc_bytes(scope: &str, case: &str, unit: &str, data: &[u8], out: &mut SwfVerify) {
     out.units += 1;
-    match abc::verify::verify_abc(data) {
+    match abc_core::verify::verify_abc(data) {
         Ok(report) => {
             out.bodies += report.bodies_checked;
             for f in &report.failures {

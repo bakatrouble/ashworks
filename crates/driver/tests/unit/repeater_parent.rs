@@ -6,9 +6,10 @@
 
 #![expect(clippy::unwrap_used, reason = "integration test: fail loudly on bugs")]
 
-use flex_driver::{
-    AscAdapter, CompileConfig, CompileError, CssAdapter, Driver, MxmlAdapter, NoPreLink,
-    NullBenchmark, Source, SubCompiler, SwcAdapter, SymbolTable, mime,
+use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use flex_driver::{Driver, NullBenchmark, SwcAdapter};
+use flex_resolve::{
+    CompileConfig, CompileError, NoPreLink, Source, SubCompiler, SymbolTable, mime,
 };
 
 fn seeded_symbols(flex: &str) -> SymbolTable {

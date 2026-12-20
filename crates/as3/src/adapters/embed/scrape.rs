@@ -61,11 +61,11 @@ fn attached_embeds<'a>(
 
 /// Collect every attached `[Embed]` block in the program with positions.
 pub(crate) fn collect_embeds(
-    program: &asc_frontend::ast::Program,
+    program: &asc_parser::ast::Program,
     source: &str,
     scraped: &[crate::metadata::ScrapedMeta],
 ) -> Vec<EmbedMeta> {
-    use asc_frontend::ast::{PackageItem, StmtKind};
+    use asc_parser::ast::{PackageItem, StmtKind};
     let mut out = Vec::new();
     let push =
         |offset: usize, scraped: &[crate::metadata::ScrapedMeta], out: &mut Vec<EmbedMeta>| {

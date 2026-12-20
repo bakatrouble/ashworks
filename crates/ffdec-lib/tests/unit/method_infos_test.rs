@@ -5,8 +5,8 @@
 
 use std::rc::Rc;
 
-use abc::constant_pool::{ConstantPool, Multiname};
-use abc::structured::{Abc, Class, Instance, Script, Trait};
+use abc_core::constant_pool::{ConstantPool, Multiname};
+use abc_core::structured::{Abc, Class, Instance, Script, Trait};
 use ffdec_lib::flash::abc::types::traits::trait_convert::{
     global_trait_id, script_packs, trait_get_method_infos, traits_get_method_infos,
 };

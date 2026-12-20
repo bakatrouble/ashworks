@@ -1,14 +1,16 @@
 //! parse-cache regressions: warm builds skip `parse1`/`parse2` for eligible adapters with identical
 //! downstream state. The fake's parse stages record exactly the delta the parsed payload captures.
 
-use std::collections::HashSet;
-use std::path::{Path, PathBuf};
-use std::sync::Arc;
-use std::sync::Mutex;
+use std::{
+    collections::HashSet,
+    path::{Path, PathBuf},
+    sync::{Arc, Mutex},
+};
 
-use flex_driver::{
-    AscAdapter, CacheStats, CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver,
-    MultiName, NoPreLink, NullBenchmark, Source, SourcePath, SubCompiler, SymbolTable, mime,
+use flex_driver::{CacheStats, Driver, NullBenchmark};
+use flex_resolve::{
+    CompilationUnit, CompileConfig, CompileError, CompilerSlot, MultiName, NoPreLink, Source,
+    SubCompiler, SymbolTable, mime,
 };
 
 #[derive(Default)]
@@ -56,7 +58,7 @@ impl SubCompiler for Fake {
             match fields.as_slice() {
                 ["class", qname, "members", members] => {
                     unit.defs.add_top_level(flex_ids::QName::parse_any(qname));
-                    unit.class_census.push(abc::emitter::ClassCensus {
+                    unit.class_census.push(abc_emit::emitter::ClassCensus {
                         dotted: (*qname).to_string(),
                         dynamic: false,
                         base: Some("Object".to_string()),
@@ -117,10 +119,10 @@ impl SubCompiler for Fake {
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
         if unit.generated.bytes().is_none() {
             return Err(CompileError::SubCompilerFailed {
-                stage: flex_driver::Stage::Postprocess,
+                stage: flex_resolve::Stage::Postprocess,
                 source: source.name.clone(),
                 message: "no bytes".to_string(),
-                kind: flex_driver::SubCompilerFailureKind::Other,
+                kind: flex_resolve::SubCompilerFailureKind::Other,
             });
         }
         Ok(())
@@ -145,7 +147,7 @@ struct Outcome {
     stats: Option<CacheStats>,
 }
 
-fn scratch(name: &str) -> PathBuf {
+pub(super) fn scratch(name: &str) -> PathBuf {
     static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     let dir = std::env::temp_dir().join(format!("flex-parse-{name}-{}-{n}", std::process::id()));
@@ -310,91 +312,4 @@ fn corrupt_parsed_entry_reparses_and_heals() {
     let warm = run_compile(Some(&cache), "", &two(MAIN, HELPER));
     assert!(warm.calls.parse1.is_empty(), "rewritten entries heal");
     assert_eq!(warm.projections, cold.projections);
-}
-
-#[test]
-fn timing_note_real_asc_parse_share() {
-    // Printed, not asserted: cold (parse+analyze+generate) vs
-    // warm (analyze+generate only) wall time on a synthetic
-    // many-unit project through the real AscAdapter.
-    let dir = scratch("timing");
-    let src = dir.join("src");
-    std::fs::create_dir_all(&src).expect("src");
-    let mut roots: Vec<PathBuf> = Vec::new();
-    for i in 0..48 {
-        let methods: Vec<String> = (0..40)
-            .map(|m| format!("public function m{m}():String {{ return \"v{i}-{m}\"; }}"))
-            .collect();
-        let text = format!(
-            "package gen {{\npublic class C{i} {{\n{}\n}}\n}}\n",
-            methods.join("\n")
-        );
-        let file = src.join(format!("C{i}.as"));
-        std::fs::write(&file, text).expect("write unit");
-        roots.push(file);
-    }
-    let run = |cache: Option<&Path>| {
-        let asc = AscAdapter::new().with_source_path(SourcePath::from_directories(
-            vec![src.to_string_lossy().into_owned()],
-            false,
-        ));
-        let config = CompileConfig {
-            incremental_cache_dir: cache.map(Path::to_path_buf),
-            ..CompileConfig::default()
-        };
-        let mut bench = NullBenchmark;
-        let mut driver = Driver::new(config, vec![&asc as &dyn SubCompiler], &mut bench);
-        let mut symbols = SymbolTable::default();
-        let mut pre = NoPreLink;
-        let sources: Vec<Source> = roots
-            .iter()
-            .cloned()
-            .map(|f| Source::file(f, mime::AS))
-            .collect();
-        let start = std::time::Instant::now();
-        let link = driver
-            .compile(sources, &mut symbols, &mut pre)
-            .expect("compile");
-        let elapsed = start.elapsed();
-        let bytes: Vec<Vec<u8>> = link
-            .units
-            .iter()
-            .map(|u| u.generated.bytes().expect("bytes").to_vec())
-            .collect();
-        (elapsed, bytes, driver.cache_stats())
-    };
-    let cache = dir.join("cache");
-    let (cold_t, cold_bytes, cold_stats) = run(Some(&cache));
-    let (warm_t, warm_bytes, warm_stats) = run(Some(&cache));
-    assert_eq!(warm_bytes, cold_bytes, "warm ABC == cold ABC");
-    assert_eq!(warm_stats.expect("cache on").parse_hits, 48);
-    assert_eq!(cold_stats.expect("cache on").parse_stores, 48);
-    // Parse-only share: drop the generate entries so this run
-    // skips parse1+parse2 but still generates live.
-    std::fs::remove_dir_all(cache.join("entries")).expect("drop generate entries");
-    let (parse_only_t, parse_only_bytes, parse_only_stats) = run(Some(&cache));
-    assert_eq!(parse_only_bytes, cold_bytes);
-    assert_eq!(parse_only_stats.expect("cache on").parse_hits, 48);
-    // Analyze share: drop analyzed entries so this run
-    // skips parse+generate but analyzes live.
-    for entry in std::fs::read_dir(cache.join("analyzed"))
-        .expect("analyzed")
-        .flatten()
-    {
-        std::fs::remove_file(entry.path()).expect("drop analyzed entry");
-    }
-    let (az_t, az_bytes, az_stats) = run(Some(&cache));
-    assert_eq!(az_bytes, cold_bytes);
-    let az_stats = az_stats.expect("cache on");
-    assert_eq!(az_stats.parse_hits, 48);
-    assert_eq!(az_stats.analyze_hits, 0);
-    eprintln!(
-        "parse-cache timing (48 ASC units): cold {cold_t:?} warm-all {warm_t:?} saved {:.1}% \
-         (parse+analyze+generate); parse+analyze {parse_only_t:?} saved {:.1}% (generate live); \
-         analyze-live {az_t:?} saved {:.1}% (analyze share ≈ {:.1}%)",
-        100.0 * (1.0 - warm_t.as_secs_f64() / cold_t.as_secs_f64()),
-        100.0 * (1.0 - parse_only_t.as_secs_f64() / cold_t.as_secs_f64()),
-        100.0 * (1.0 - az_t.as_secs_f64() / cold_t.as_secs_f64()),
-        100.0 * (az_t.as_secs_f64() - warm_t.as_secs_f64()) / cold_t.as_secs_f64()
-    );
 }

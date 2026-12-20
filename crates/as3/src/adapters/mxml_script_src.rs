@@ -183,7 +183,7 @@ fn check_script(
     // generated class body, so the fragment parses in member context and
     // positions map onto the include site (`include_line`).
     let wrapped = format!("package {{\npublic class __Inc {{\n{text}\n}}\n}}\n");
-    let Err(errors) = asc_frontend::parser::parse_all(&wrapped) else {
+    let Err(errors) = asc_parser::parser::parse_all(&wrapped) else {
         return;
     };
     let shown = display(&path);

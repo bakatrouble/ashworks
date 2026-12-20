@@ -14,7 +14,7 @@
 
 use std::collections::HashSet;
 
-use abc::structured::{MethodBody, Trait};
+use abc_core::structured::{MethodBody, Trait};
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::is_slot_const_trait;

@@ -4,8 +4,8 @@
 //! stems, routed embed-line extensions,
 //! DefineBits table joining, all image kinds.
 
-use abc::constant_pool::{ConstantPool, Multiname};
-use abc::structured::{Abc, Class, Instance, Method, MethodBody};
+use abc_core::constant_pool::{ConstantPool, Multiname};
+use abc_core::structured::{Abc, Class, Instance, Method, MethodBody};
 
 use ffdec_lib::flash::abc::types::traits::trait_convert::embed_lines_by_class;
 use ffdec_lib::flash::exporters::image_exporter::{ImageTagRef, export_image};
@@ -148,7 +148,7 @@ fn image_abc() -> Abc {
 
 #[test]
 fn embed_lines_use_export_names_and_routed_extension() {
-    let abc_bytes = abc::structured::encode_abc(&image_abc()).unwrap();
+    let abc_bytes = abc_core::structured::encode_abc(&image_abc()).unwrap();
     let swf = swf_with_tags(&[
         file_attributes_as3(),
         symbol_class_tag(&[(3, "pack.Img"), (4, "pack.ImgA")]),

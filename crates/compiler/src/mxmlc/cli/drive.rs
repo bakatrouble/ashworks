@@ -4,9 +4,10 @@
 
 use std::process::ExitCode;
 
-use flex_driver::{
-    Benchmark, CompileConfig, CompileError, DependencyPreLink, Driver, LinkInput, Source,
-    SubCompiler, SubCompilerFailureKind, SwcAdapter, SymbolTable,
+use flex_driver::{Benchmark, Driver, LinkInput, SwcAdapter};
+use flex_prelink::prelink::DependencyPreLink;
+use flex_resolve::{
+    CompileConfig, CompileError, Source, SubCompiler, SubCompilerFailureKind, SymbolTable,
 };
 
 use super::diagnostics;
@@ -256,7 +257,7 @@ fn print_unit_diagnostics(link_input: &LinkInput, stderr: &mut dyn std::fmt::Wri
 fn count_roots(roots: &[Source]) -> usize {
     roots
         .iter()
-        .filter(|r| r.mime == flex_driver::mime::AS || r.mime == flex_driver::mime::MXML)
+        .filter(|r| r.mime == flex_resolve::mime::AS || r.mime == flex_resolve::mime::MXML)
         .count()
 }
 

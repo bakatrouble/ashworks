@@ -1,6 +1,6 @@
 //! Project-mode `--watch` support (watch): recursive
 //! argv hygiene and the watched set. The loop itself lives in
-//! `maybe_run_project` over the shared `flex-compiler-core::watch`
+//! `maybe_run_project` over the shared `flex_driver::watch`
 //! engine; each iteration re-reads and re-parses the project file
 //! and re-runs the ordinary per-target compiles, so project-file
 //! edits (targets added/removed, options flipped) are honored by

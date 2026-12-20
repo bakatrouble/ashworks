@@ -9,10 +9,11 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::Mutex;
 
-use flex_driver::{
-    CompilationUnit, CompileConfig, CompileError, CompilerSlot, CssAdapter, Driver,
-    NamespaceManifests, NoPreLink, NullBenchmark, Source, SourcePath, SubCompiler, SymbolTable,
-    UnitAsset, UnitImage, mime,
+use flex_as3::adapters::CssAdapter;
+use flex_driver::{Driver, NullBenchmark};
+use flex_resolve::{
+    CompilationUnit, CompileConfig, CompileError, CompilerSlot, NamespaceManifests, NoPreLink,
+    Source, SourcePath, SubCompiler, SymbolTable, UnitAsset, UnitImage, mime,
 };
 
 /// Quoted literals after each `key` occurrence (naive test-side
@@ -168,10 +169,10 @@ impl SubCompiler for Fake {
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
         if unit.generated.bytes().is_none() {
             return Err(CompileError::SubCompilerFailed {
-                stage: flex_driver::Stage::Postprocess,
+                stage: flex_resolve::Stage::Postprocess,
                 source: source.name.clone(),
                 message: "no bytes".to_string(),
-                kind: flex_driver::SubCompilerFailureKind::Other,
+                kind: flex_resolve::SubCompilerFailureKind::Other,
             });
         }
         Ok(())

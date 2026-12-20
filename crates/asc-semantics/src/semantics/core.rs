@@ -3,9 +3,10 @@
 use super::import_use::ImportUse;
 use super::super_context::{FnCtx, SuperPos};
 use super::symbols::{Binding, BindingKind, Diagnostic, PackageSymbols, Scope, ScopeId, ScopeKind};
+use asc_parser::NodeId;
 use asc_parser::{
     Symbol,
-    ast::{NodeId, QNameRef, TypeRef},
+    ast::{QNameRef, TypeRef},
     lexer::Span,
 };
 use std::collections::{HashMap, HashSet};

@@ -149,7 +149,7 @@ fn assert_abc(re: &ffdec_lib::flash::swf::Swf, scripted_left: usize, classes_len
     for tag in &re.tags {
         if let ResolvedTag::DoAbc2(t) = tag {
             abc_tags += 1;
-            let Ok(abc) = abc::structured::decode_abc(&t.abc_data.get_range_data()) else {
+            let Ok(abc) = abc_core::structured::decode_abc(&t.abc_data.get_range_data()) else {
                 panic!("recompiled ABC decodes");
             };
             assert!(!abc.bodies.is_empty(), "recompiled ABC has bodies");
@@ -198,7 +198,7 @@ fn sample_xfl_round_trip() {
     let d_export = t_phase.elapsed();
     t_phase = std::time::Instant::now();
     let (package, document, symbols) =
-        flex_compiler_core::adapters::xfl::open_package(&dir).expect("package opens");
+        flex_driver::adapters::xfl::open_package(&dir).expect("package opens");
     assert_eq!(
         symbols.len(),
         export.symbols.len(),
@@ -263,11 +263,11 @@ fn sample_xfl_round_trip() {
 
     let d_open = t_phase.elapsed();
     t_phase = std::time::Instant::now();
-    let (tags, classes) = flex_compiler_core::adapters::xfl::lower_document(
+    let (tags, classes) = flex_driver::adapters::xfl::lower_document(
         &doc,
         &syms,
         &package,
-        &flex_compiler_core::abc_emit::EmitOptions::default(),
+        &flex_resolve::abc_emit::EmitOptions::default(),
         None,
     )
     .expect("boundary-stripped package lowers");

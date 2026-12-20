@@ -12,9 +12,10 @@
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-use flex_driver::{
-    AscAdapter, CompilationUnit, CompileConfig, CssAdapter, Driver, FxgAdapter, I18nAdapter,
-    MxmlAdapter, NoPreLink, RecordingBenchmark, Source, SubCompiler, SwcAdapter, SymbolTable, mime,
+use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use flex_driver::{Driver, FxgAdapter, I18nAdapter, RecordingBenchmark, SwcAdapter};
+use flex_resolve::{
+    CompilationUnit, CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime,
 };
 
 use super::jobs_counting::{Counters, Counting};
@@ -25,7 +26,7 @@ fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
     let mut attrs: Vec<(&String, &String)> = unit.context.attributes.iter().collect();
     attrs.sort();
     let rs = &unit.resolve_state;
-    let hist = |history: &Vec<(flex_driver::MultiName, flex_ids::QName)>| {
+    let hist = |history: &Vec<(flex_resolve::MultiName, flex_ids::QName)>| {
         history
             .iter()
             .map(|(m, q)| (m.clone(), q.dotted().to_string()))

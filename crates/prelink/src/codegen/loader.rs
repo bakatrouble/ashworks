@@ -3,7 +3,7 @@
 //!.
 
 use genco::quote;
-use genco_as3::helpers::{
+use genco_as3::{
     ClassItem, CommentItem, ExpressionStatementItem, FunctionItem, IfItem, IfStatementItem,
     ImportDirectiveItem, MetadataItem, PackageItem, Parameter, ReturnItem, SuperCallItem,
     VariableItem,

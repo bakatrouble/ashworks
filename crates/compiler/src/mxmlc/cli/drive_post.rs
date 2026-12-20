@@ -4,7 +4,8 @@
 
 use std::process::ExitCode;
 
-use flex_driver::{CompilationUnit, GeneratedKind, LinkInput, SymbolTable};
+use flex_driver::LinkInput;
+use flex_resolve::{CompilationUnit, GeneratedKind, SymbolTable};
 
 use super::framework;
 

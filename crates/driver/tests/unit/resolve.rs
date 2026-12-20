@@ -8,11 +8,14 @@ use flex_ids::{DepKinds, QName};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use asc_frontend::semantics::DefinitionCatalog as _;
-use flex_driver::{
-    CompilationUnit, CompilerContext, NamespaceManifests, SourcePath, SwcLibpath, SymbolCatalog,
-    SymbolTable, Workflow, component_qname, discover_missing_sources, expand_locale_token,
-    expand_path_element, expand_path_list, is_wildcard_spec, mime, package_of_namespace_uri,
+use asc_semantics::semantics::DefinitionCatalog as _;
+use flex_resolve::resolve::{
+    SymbolCatalog, component_qname, discover_missing_sources, expand_locale_token,
+    expand_path_element, expand_path_list, is_wildcard_spec, package_of_namespace_uri,
+};
+use flex_resolve::{
+    CompilationUnit, CompilerContext, NamespaceManifests, SourcePath, SwcLibpath, SymbolTable,
+    Workflow, mime,
 };
 
 fn scratch_dir(name: &str) -> PathBuf {
@@ -115,26 +118,26 @@ fn blank_main_unit(dependencies: &[&str]) -> CompilationUnit {
     CompilationUnit {
         source_name: "Main.as".into(),
         unit_id: None,
-        assets: flex_driver::Assets::default(),
-        defs: flex_driver::Defs::default(),
-        resolve_state: flex_driver::UnitResolveState::default(),
+        assets: flex_resolve::Assets::default(),
+        defs: flex_resolve::Defs::default(),
+        resolve_state: flex_resolve::UnitResolveState::default(),
         workflow: Workflow::default(),
         context: CompilerContext::default(),
-        deps: flex_driver::Deps {
+        deps: flex_resolve::Deps {
             list: dependencies
                 .iter()
-                .map(|name| flex_driver::Dependency::new(QName::parse_any(name), DepKinds::NONE))
+                .map(|name| flex_resolve::Dependency::new(QName::parse_any(name), DepKinds::NONE))
                 .collect(),
-            ..flex_driver::Deps::default()
+            ..flex_resolve::Deps::default()
         },
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
-        diags: flex_driver::Diags::default(),
+        diags: flex_resolve::Diags::default(),
         mxml_components: Vec::new(),
         parse_probes: Vec::new(),
         file_private_rank: None,
         file_includes: Vec::new(),
-        generated: flex_driver::GeneratedArtifact::new(flex_driver::GeneratedKind::None),
+        generated: flex_resolve::GeneratedArtifact::new(flex_resolve::GeneratedKind::None),
     }
 }
 

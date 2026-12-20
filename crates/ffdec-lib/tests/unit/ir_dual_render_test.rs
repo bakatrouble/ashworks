@@ -97,7 +97,7 @@ fn ir_dual_render_sample_bodies() {
     let mut panics: Vec<String> = Vec::new();
 
     for block in &blocks {
-        let Ok(abc) = abc::structured::decode_abc(block) else {
+        let Ok(abc) = abc_core::structured::decode_abc(block) else {
             continue;
         };
         let abc = Rc::new(abc);

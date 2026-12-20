@@ -5,10 +5,10 @@
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use abc::structured::{Abc, Trait};
+use abc_core::structured::{Abc, Trait};
 use genco::quote;
 use genco_as3::Tokens;
-use genco_as3::helpers::{Binding, NamespaceItem, VariablesItem};
+use genco_as3::{Binding, NamespaceItem, VariablesItem};
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2Item;
@@ -75,9 +75,9 @@ pub fn class_item_text(
     reason = "Java TraitSlotConst.toString arity mirrors the upstream signature"
 )]
 pub fn slot_const_stmt_tokens(
-    abc: &abc::structured::Abc,
+    abc: &abc_core::structured::Abc,
     indexing: &AbcIndexing,
-    trait_: &abc::structured::Trait,
+    trait_: &abc_core::structured::Trait,
     value: Option<&crate::ir::ExprRef>,
     is_static: bool,
     class_index: i32,
@@ -155,7 +155,7 @@ pub fn assigned_value_tokens(
         .iter()
         .find(|body| body.method == assignment.method.cast_unsigned())
         .map(|body| Rc::new(body.clone()));
-    let call_stack: Vec<Rc<abc::structured::MethodBody>> = body_rc.into_iter().collect();
+    let call_stack: Vec<Rc<abc_core::structured::MethodBody>> = body_rc.into_iter().collect();
     let mut local_data = LocalData::create(
         call_stack,
         abc,

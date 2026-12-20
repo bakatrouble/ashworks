@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port (core) of `ScriptInfo.getPacks` +
 //! `ScriptPack.convert`/`appendTo` over
-//! in-tree `abc::structured` records (the
+//! in-tree `abc_core::structured` records (the
 //! Java `ClassPath`/`Openable` file machinery
 //! collapses to plain fields here).
 //!
@@ -26,7 +26,7 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use abc::structured::{Abc, Trait};
+use abc_core::structured::{Abc, Trait};
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::exporters::exported_file::make_file_name;
@@ -183,7 +183,7 @@ pub(crate) fn is_package_kind(kind: i32) -> bool {
 pub(crate) fn find_body_rc(
     abc: &Rc<Abc>,
     method_index: u32,
-) -> Option<Rc<abc::structured::MethodBody>> {
+) -> Option<Rc<abc_core::structured::MethodBody>> {
     abc.bodies
         .iter()
         .find(|body| body.method == method_index)

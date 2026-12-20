@@ -14,10 +14,10 @@ use super::{CompileOptions, ErrorSet};
 use crate::hir;
 use crate::hir::constant_folder::fold_constants;
 use crate::lexer::Lexer;
-use crate::provider::SourceProvider;
 use crate::resolver::resolve_hir;
 use crate::sources::SourceSet;
 use crate::span::Span;
+use flex_source::SourceProvider;
 use indexmap::IndexSet;
 
 #[expect(

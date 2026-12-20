@@ -22,7 +22,7 @@ fn reachable() -> HashSet<String> {
 }
 
 fn body(sheets: &[(String, String, Vec<String>, usize)], advanced: bool) -> String {
-    flex_driver::codegen::styles_body(&flex_driver::codegen::StyleBodyInput {
+    flex_prelink::codegen::styles_body(&flex_prelink::codegen::StyleBodyInput {
         class_name: "_App_Styles",
         sheets,
         manifest: &manifest(),

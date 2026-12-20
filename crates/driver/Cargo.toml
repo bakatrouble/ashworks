@@ -30,8 +30,10 @@ signal-hook = { workspace = true }
 # measured justification). Non-unix builds keep the polling waiter.
 [target.'cfg(unix)'.dependencies]
 notify = { workspace = true }
-ash-abc = { workspace = true }
-ash-asc-frontend = { workspace = true }
+ash-abc-core = { workspace = true }
+ash-abc-emit = { workspace = true }
+ash-asc-parser = { workspace = true }
+ash-asc-semantics = { workspace = true }
 ash-as3 = { workspace = true }
 ash-mxml = { workspace = true }
 ash-media = { workspace = true }
@@ -45,7 +47,8 @@ swf = { workspace = true }
 [dev-dependencies]
 ash-swc = { workspace = true }
 golden-harness = { workspace = true }
-ash-abc = { workspace = true }
+ash-abc-core = { workspace = true }
+ash-abc-emit = { workspace = true }
 zip = { workspace = true }
 
 [lints]

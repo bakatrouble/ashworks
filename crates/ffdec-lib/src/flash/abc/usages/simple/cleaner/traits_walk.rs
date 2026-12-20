@@ -3,7 +3,7 @@
 //! ABCCleaner.java:392-435; split of the `cleaner`
 //! module for the layout limit).
 
-use abc::structured::{Abc, Trait};
+use abc_core::structured::{Abc, Trait};
 
 use super::super::detector::expand::is_namespace_value_kind;
 use super::super::detector::expand::{

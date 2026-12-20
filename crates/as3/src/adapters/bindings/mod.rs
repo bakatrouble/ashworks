@@ -25,7 +25,7 @@ mod syntax;
 mod text;
 mod warnings;
 
-use asc_frontend::ast::{PackageItem, Stmt, StmtKind};
+use asc_parser::ast::{PackageItem, Stmt, StmtKind};
 use scrape::{Binding, scrape_bindings, scrape_ids, script_bodies};
 
 /// Script bodies of an MXML document (inline bodies plus external
@@ -110,7 +110,7 @@ pub fn validate_mxml_bindings(
         // the bare-program parse rejects exactly those members and
         // would silence binding validation for typical documents.
         let Ok(program) =
-            asc_frontend::parser::define_parse::parse_script_body_with_defines(body, defines)
+            asc_parser::parser::define_parse::parse_script_body_with_defines(body, defines)
         else {
             return bail_with_warnings(
                 source,
@@ -148,7 +148,7 @@ pub fn validate_mxml_bindings(
         source_path,
         &tables,
     ));
-    let mut resolver = asc_frontend::semantics::Resolver::new();
+    let mut resolver = asc_semantics::semantics::Resolver::new();
     // Binding undefined-name errors are strict diagnostics
     // (`useStaticSemantics()`): `-strict=false` suppresses them
     // like the plain-AS loads they mirror.
@@ -226,7 +226,7 @@ pub fn validate_mxml_bindings(
 /// Script statements shared by every binding scope (document scope is
 /// one file scope: scripts, id declarations and the wrapper merge into
 /// a single program per binding, so names resolve across them).
-fn host_scope_statements(text: &str, script_programs: &[asc_frontend::ast::Program]) -> Vec<Stmt> {
+fn host_scope_statements(text: &str, script_programs: &[asc_parser::ast::Program]) -> Vec<Stmt> {
     let declared = script_declared_names(script_programs);
     let ids = scrape_ids(text);
     let mut id_decls = String::new();
@@ -241,7 +241,7 @@ fn host_scope_statements(text: &str, script_programs: &[asc_frontend::ast::Progr
     let id_program = if id_decls.is_empty() {
         None
     } else {
-        asc_frontend::parser::parse(&id_decls).ok()
+        asc_parser::parser::parse(&id_decls).ok()
     };
     let mut scope_statements = Vec::new();
     for program in script_programs {
@@ -257,7 +257,7 @@ fn host_scope_statements(text: &str, script_programs: &[asc_frontend::ast::Progr
     // named `hostComponent` resolve like script-declared members.
     if !declared.iter().any(|d| d == "hostComponent")
         && regions::metadata_declares_host_component(text)
-        && let Ok(decl) = asc_frontend::parser::parse("var hostComponent:*;")
+        && let Ok(decl) = asc_parser::parser::parse("var hostComponent:*;")
     {
         scope_statements.extend(decl.statements);
     }
@@ -352,7 +352,7 @@ fn normalized_expr(expr: &str) -> String {
 
 /// Top-level `var` / `function` / `class` / `interface` names declared by
 /// the Script programs (used to skip redundant `id` declarations).
-fn script_declared_names(programs: &[asc_frontend::ast::Program]) -> Vec<String> {
+fn script_declared_names(programs: &[asc_parser::ast::Program]) -> Vec<String> {
     let mut out = Vec::new();
     for program in programs {
         for pkg in &program.packages {

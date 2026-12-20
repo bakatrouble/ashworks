@@ -7,7 +7,7 @@
 //! owner come from the `class_stack` context the entry
 //! pushed (see `walk`).
 
-use asc_frontend::ast::{InterfaceMember, Stmt, StmtKind};
+use asc_parser::ast::{InterfaceMember, Stmt, StmtKind};
 
 use crate::memberdecl::{DeclKind, MemberDecl};
 use crate::sigrefs::sig_refs;
@@ -24,9 +24,9 @@ impl SurfaceWalker<'_> {
                 ..
             } => {
                 if let Some(name) = name {
-                    let kind = if attrs.has_modifier(asc_frontend::ast::Modifiers::GET) {
+                    let kind = if attrs.has_modifier(asc_parser::ast::Modifiers::GET) {
                         crate::conflict::MemberFnKind::Getter
-                    } else if attrs.has_modifier(asc_frontend::ast::Modifiers::SET) {
+                    } else if attrs.has_modifier(asc_parser::ast::Modifiers::SET) {
                         crate::conflict::MemberFnKind::Setter
                     } else {
                         crate::conflict::MemberFnKind::Method
@@ -60,7 +60,7 @@ impl SurfaceWalker<'_> {
                             crate::conflict::MemberFnKind::Setter => DeclKind::Setter,
                         },
                         is_static: crate::conflict::is_static(attrs),
-                        is_override: attrs.has_modifier(asc_frontend::ast::Modifiers::OVERRIDE),
+                        is_override: attrs.has_modifier(asc_parser::ast::Modifiers::OVERRIDE),
                         offset: name_span.map_or(0, |s| s.offset),
                         attrs_offset: name_span.map_or(0, |s| s.offset),
                         access: crate::memberdecl::DeclAccess::Public,

@@ -10,7 +10,7 @@ genco = { workspace = true }
 genco-lang-xml = { workspace = true }
 
 [dev-dependencies]
-ash-asc-frontend = { workspace = true }
+ash-asc-parser = { workspace = true }
 
 [lints]
 workspace = true

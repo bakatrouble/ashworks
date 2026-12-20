@@ -3,10 +3,9 @@
 use super::resolve_phases_harness::{
     PhaseFake, compile_one, compile_sources, dep_kinds, multi, seeded_symbols,
 };
-use flex_driver::{
-    AscAdapter, Benchmark, CompileConfig, Driver, NoPreLink, NullBenchmark, Source, SubCompiler,
-    SymbolTable, mime,
-};
+use flex_as3::adapters::AscAdapter;
+use flex_driver::{Benchmark, Driver, NullBenchmark};
+use flex_resolve::{CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime};
 
 #[test]
 fn multiname_cache_promotes_without_definition_lookup() {

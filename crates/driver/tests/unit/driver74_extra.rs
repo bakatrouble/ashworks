@@ -2,9 +2,11 @@
 //! and error surfacing (`CompilerAPI.java:4243-4260,:4346-4364`
 //! resolution, `:1640-1644` error check).
 
-use flex_driver::{
-    CompilationUnit, CompileConfig, CompileError, CompilerSlot, DependencyPreLink, Driver,
-    NoPreLink, NullBenchmark, Source, SourcePath, SubCompiler, SymbolTable, mime,
+use flex_driver::{Driver, NullBenchmark};
+use flex_prelink::prelink::DependencyPreLink;
+use flex_resolve::{
+    CompilationUnit, CompileConfig, CompileError, CompilerSlot, NoPreLink, Source, SourcePath,
+    SubCompiler, SymbolTable, mime,
 };
 
 /// Fake compiler recording `[Frame]` metadata on `Main.as` the way
@@ -92,7 +94,7 @@ impl SubCompiler for FrameFake {
 
 fn compile_with(
     fake: &FrameFake,
-    pre_link: &mut dyn flex_driver::PreLink,
+    pre_link: &mut dyn flex_resolve::PreLink,
     symbols: &mut SymbolTable,
 ) -> Result<flex_driver::LinkInput, CompileError> {
     let mut bench = NullBenchmark;

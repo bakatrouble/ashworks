@@ -2,7 +2,7 @@
 //! built as genco-as3 tokens.
 
 use genco::quote;
-use genco_as3::helpers::{
+use genco_as3::{
     ArrayItem, BlockItem, ClassItem, CommentItem, ExpressionStatementItem, ForItem, FunctionItem,
     IfItem, ImportDirectiveItem, MetadataItem, Parameter, SuperCallItem, TryItem, VariableItem,
 };
@@ -370,7 +370,7 @@ fn remote_alias_block(data: &FlexInitData, class: &str, alias: &str) -> Tokens {
     }
     let try_stmt = TryItem::tokens(
         &guarded,
-        &[genco_as3::helpers::Catch {
+        &[genco_as3::Catch {
             name: "e",
             ty: "Error",
             body: &seq(&catch_body),

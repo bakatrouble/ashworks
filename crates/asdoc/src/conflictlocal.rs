@@ -4,7 +4,7 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 
-use asc_frontend::ast::{Param, TypeRef, VarBinding};
+use asc_parser::ast::{Param, TypeRef, VarBinding};
 
 use crate::conflict::{conflict_body, conflict_ref};
 use crate::surface::Surface;

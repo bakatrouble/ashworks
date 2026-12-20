@@ -23,7 +23,6 @@
 use core::fmt::Write as _;
 use genco::{Tokens as GencoTokens, fmt};
 
-pub mod helpers;
 mod items;
 mod options;
 use items::ItemFormat;

@@ -60,7 +60,7 @@ pub(super) fn enrich_deps(
     // Emitter-spliced base ancestors are not per-use edges (only the `pre`).
     let mut ancestors: HashSet<String> = pres
         .iter()
-        .flat_map(|pre| flex_driver::abc_emit::playerglobal_ancestors(&pre.replace(':', ".")))
+        .flat_map(|pre| flex_resolve::abc_emit::playerglobal_ancestors(&pre.replace(':', ".")))
         .collect();
     ancestors.extend(super::super::report_local::chain_ancestors(chain_bases));
     // A script never depends on itself or re-states its prerequisites:

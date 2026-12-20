@@ -7,10 +7,12 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
+use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
 use flex_driver::{
-    AscAdapter, CacheDirSize, CachePrunePolicy, CompilationUnit, CompileConfig, CssAdapter, Driver,
-    MxmlAdapter, NoPreLink, NullBenchmark, PersistentCache, Source, SourcePath, SubCompiler,
-    SwcAdapter, SymbolTable, mime,
+    CacheDirSize, CachePrunePolicy, Driver, NullBenchmark, PersistentCache, SwcAdapter,
+};
+use flex_resolve::{
+    CompilationUnit, CompileConfig, NoPreLink, Source, SourcePath, SubCompiler, SymbolTable, mime,
 };
 
 #[derive(Debug, PartialEq)]

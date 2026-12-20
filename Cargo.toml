@@ -1,13 +1,11 @@
 [workspace]
 resolver = "3"
 members = [
-    "crates/abc",
     "crates/abc-core",
     "crates/abc-emit",
     "crates/transplant-lib",
     "bin/transplant",
     "crates/verify",
-    "crates/asc-frontend",
     "crates/asc-parser",
     "crates/as2",
     "crates/asc-semantics",
@@ -20,7 +18,6 @@ members = [
     "crates/genco-lang-as2",
     "crates/genco-lang-as3",
     "crates/genco-lang-xml",
-    "crates/compiler-core",
     "crates/driver",
     "crates/prelink",
     "crates/resolve",
@@ -86,7 +83,7 @@ sha2 = "0.11"
 # are unavailable; this is the minimal safe registration surface.
 signal-hook = "0.4"
 # Watch-mode native filesystem notifications (unix only, used by
-# flex-compiler-core's watch engine). Measured justification: the
+# flex-driver's watch engine). Measured justification: the
 # std polling engine hashes the whole watched tree every 200ms —
 # on a 20k-file source tree that costs 55.8% of one core while idle
 # and ~1.7s edit-to-rebuild latency. std has no watch API;
@@ -101,7 +98,7 @@ notify = "8"
 # (exponent thresholds) is observable in decompiled source text.
 num-bigint = "0.4"
 # Cache entry codec: compact serde binary format for
-# the persistent incremental cache in flex-compiler-core (the
+# the persistent incremental cache in flex-driver (the
 # only member using it; features live there per dep-policy).
 # Chosen over bincode: upstream bincode is abandoned (its 3.0.0
 # release is a compile_error placeholder), measured size parity
@@ -113,13 +110,11 @@ thiserror = "2.0.21"
 usvg = "0.51"
 zip = "9"
 
-ash-abc = { path = "crates/abc" }
 ash-abc-core = { path = "crates/abc-core" }
 ash-abc-emit = { path = "crates/abc-emit" }
 genco-lang-as2 = { path = "crates/genco-lang-as2" }
 genco-lang-as3 = { path = "crates/genco-lang-as3" }
 genco-lang-xml = { path = "crates/genco-lang-xml" }
-ash-asc-frontend = { path = "crates/asc-frontend" }
 ash-asc-parser = { path = "crates/asc-parser" }
 ash-as2 = { path = "crates/as2" }
 ash-asc-semantics = { path = "crates/asc-semantics" }
@@ -129,7 +124,6 @@ ash-lint = { path = "crates/lint" }
 ash-ids = { path = "crates/ids" }
 ash-source = { path = "crates/source" }
 ash-compiler = { path = "crates/compiler" }
-ash-compiler-core = { path = "crates/compiler-core" }
 ash-driver = { path = "crates/driver" }
 ash-prelink = { path = "crates/prelink" }
 ash-resolve = { path = "crates/resolve" }

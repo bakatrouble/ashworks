@@ -14,7 +14,7 @@ use crate::records;
 /// from the unit's driver-filled fields.
 #[derive(Debug)]
 pub struct PreparedGenerate {
-    pub patched: asc_frontend::ast::Program,
+    pub patched: asc_parser::ast::Program,
     pub records: records::GenerateRecords,
     pub source_eof_line: u32,
     /// Debug line remap computed by the adapter prologue
@@ -43,10 +43,10 @@ impl PreparedGenerate {
     #[must_use]
     pub fn payload_only(payload: Option<std::sync::Arc<Vec<u8>>>) -> Self {
         PreparedGenerate {
-            patched: asc_frontend::ast::Program {
+            patched: asc_parser::ast::Program {
                 packages: Vec::new(),
                 statements: Vec::new(),
-                span: asc_frontend::lexer::Span {
+                span: asc_parser::lexer::Span {
                     offset: 0,
                     len: 0,
                     line: 1,

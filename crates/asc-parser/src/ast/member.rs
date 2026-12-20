@@ -1,13 +1,12 @@
 //! Member, name, and declaration nodes.
 
-use super::NodeId;
 use super::attrs::Attrs;
 use super::expr::Expr;
 use super::meta::MetaData;
 use super::stmt::Stmt;
 use super::ty::TypeRef;
 use crate::lexer::Span;
-use flex_ids::Symbol;
+use flex_ids::{NodeId, Symbol};
 
 /// A qualified name. Mirrors `QualifiedIdentifierNode` (`ns::name`) and
 /// `QualifiedExpressionNode` (`@[expr]`, `ns::[expr]`, both `isAttribute`).

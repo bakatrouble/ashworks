@@ -1,7 +1,7 @@
 //! Genco-based ActionScript 2 source construction.
 //!
 //! [`Tokens`] and the standard Genco quoting macros can express AS2 constructs
-//! beyond the dedicated item helpers in `items`/`helpers`. Names and raw token
+//! beyond the dedicated item helpers in `items`. Names and raw token
 //! fragments are caller-provided source, not validated or escaped identifiers.
 //! AS1 timeline
 //! scripts are the restricted subset of this surface without class/prototype
@@ -9,15 +9,15 @@
 //!
 //! ```
 //! use genco::quote;
-//! use genco_as2::{FormatOptions, PrototypeClassItem, PrototypeMethod, helpers};
+//! use genco_as2::{AssignmentItem, ExpressionStatementItem, FormatOptions, PrototypeClassItem, PrototypeMethod, ReturnItem};
 //!
-//! let ctor_expr = helpers::AssignmentItem::tokens(
+//! let ctor_expr = AssignmentItem::tokens(
 //!     &quote!(this.x),
 //!     "=",
 //!     &quote!(1),
 //! );
-//! let ctor_body = helpers::ExpressionStatementItem::tokens(&ctor_expr);
-//! let method_body = helpers::ReturnItem::tokens(Some(&quote!(this.x)));
+//! let ctor_body = ExpressionStatementItem::tokens(&ctor_expr);
+//! let method_body = ReturnItem::tokens(Some(&quote!(this.x)));
 //! let rendered = PrototypeClassItem::tokens(
 //!     "_global.Foo",
 //!     None,
@@ -41,7 +41,6 @@
 use core::fmt::Write as _;
 use genco::fmt;
 
-pub mod helpers;
 mod items;
 use items::ItemFormat;
 mod options;

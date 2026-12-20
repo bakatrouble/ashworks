@@ -8,7 +8,7 @@
 //! each phase (no borrow is held across nested
 //! `printGraph` calls).
 
-use abc::structured::Exception;
+use abc_core::structured::Exception;
 
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::graph::graph::Graph;

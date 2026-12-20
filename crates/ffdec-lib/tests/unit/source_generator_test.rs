@@ -136,8 +136,8 @@ impl SourceGenerator for RecordingGenerator {
         generate_false,
         ffdec_lib::graph::model::false_item::FalseItem
     );
-    gen_empty!(generate_and, ffdec_lib::graph::model::and_item::AndItem);
-    gen_empty!(generate_or, ffdec_lib::graph::model::or_item::OrItem);
+    gen_empty!(generate_and, ffdec_lib::graph::model::and_or_items::AndItem);
+    gen_empty!(generate_or, ffdec_lib::graph::model::and_or_items::OrItem);
     gen_empty!(generate_if, ffdec_lib::graph::model::if_item::IfItem);
     gen_empty!(
         generate_ternar,
@@ -222,7 +222,7 @@ fn source_generator_local_data_defaults_and_full_class() {
     data.current_class_base_name = Some("Foo".to_string());
     assert_eq!(data.get_full_class(), "com.example.Foo");
 
-    let body = abc::structured::MethodBody {
+    let body = abc_core::structured::MethodBody {
         method: 0,
         max_stack: 0,
         max_locals: 0,

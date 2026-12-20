@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use abc::structured::{Abc, Trait};
+use abc_core::structured::{Abc, Trait};
 
 use crate::flash::abc::avm2::avm2_code::method_asm::write_param_str;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
@@ -23,8 +23,8 @@ pub(super) fn write_constructor(
     writer: &mut GraphTextWriter,
     abc: &Rc<Abc>,
     pool: &Avm2ConstantPool,
-    instance: &abc::structured::Instance,
-    iinit: Option<&(usize, Rc<abc::structured::MethodBody>)>,
+    instance: &abc_core::structured::Instance,
+    iinit: Option<&(usize, Rc<abc_core::structured::MethodBody>)>,
     iinit_items: Option<&crate::ir::Body>,
     iinit_names: Option<&std::collections::HashMap<i32, String>>,
     swf_version: i32,

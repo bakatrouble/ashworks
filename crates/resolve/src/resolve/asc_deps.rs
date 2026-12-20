@@ -11,15 +11,15 @@
 /// declarative `i`/`s` skeleton half).
 #[must_use]
 pub fn asc_dependency_qnames(
-    program: &asc_frontend::ast::Program,
+    program: &asc_parser::ast::Program,
     source_name: &str,
-    catalog: Option<&dyn asc_frontend::semantics::DefinitionCatalog>,
+    catalog: Option<&dyn asc_semantics::semantics::DefinitionCatalog>,
     generated: bool,
-) -> Vec<asc_frontend::semantics::Dependency> {
-    let mut resolver = asc_frontend::semantics::Resolver::new();
+) -> Vec<asc_semantics::semantics::Dependency> {
+    let mut resolver = asc_semantics::semantics::Resolver::new();
     resolver.set_generated(generated);
     resolver.add_source(source_name, program);
-    let mut out: Vec<asc_frontend::semantics::Dependency> = Vec::new();
+    let mut out: Vec<asc_semantics::semantics::Dependency> = Vec::new();
     for dep in resolver.referenced_definitions(catalog) {
         // Belt and braces: the resolver never emits wildcard specs, but the
         // link-side package expansion keys off them — never let one through.

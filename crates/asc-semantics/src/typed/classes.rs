@@ -12,7 +12,8 @@
 //! and duplicate definitions keep the emitter's first-wins
 //! entries downstream.
 
-use asc_parser::ast::{NodeId, PackageItem, StmtKind};
+use asc_parser::NodeId;
+use asc_parser::ast::{PackageItem, StmtKind};
 use asc_parser::lexer::Span;
 use serde::Serialize;
 use std::collections::HashSet;

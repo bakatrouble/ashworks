@@ -186,7 +186,8 @@ fn count_kinds(tags: &[swf::Tag<'_>], kinds: &mut BTreeMap<&'static str, usize>,
             swf::Tag::DefineMorphShape(_) => Some("morph"),
             swf::Tag::DoAbc2(d) => {
                 *abc += 1;
-                let decoded = abc::structured::decode_abc(d.data).expect("recompiled ABC decodes");
+                let decoded =
+                    abc_core::structured::decode_abc(d.data).expect("recompiled ABC decodes");
                 assert!(!decoded.bodies.is_empty(), "recompiled ABC has bodies");
                 None
             }

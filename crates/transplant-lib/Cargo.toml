@@ -10,15 +10,15 @@ name = "abc_transplant"
 path = "src/lib.rs"
 
 [dependencies]
-ash-abc = { workspace = true }
+ash-abc-core = { workspace = true }
 bitter = { workspace = true }
 ash-swf = { workspace = true }
 rayon = { workspace = true }
 swf = { workspace = true }
-ash-inspect = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]
+ash-inspect = { workspace = true }
 proptest = { workspace = true }
 
 [[test]]

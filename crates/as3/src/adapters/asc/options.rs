@@ -39,10 +39,10 @@ impl AscAdapter {
     /// are unaffected.
     pub(super) fn is_package_function_dep(
         &self,
-        dep: &asc_frontend::semantics::Dependency,
+        dep: &asc_semantics::semantics::Dependency,
         symbols: &flex_resolve::SymbolTable,
     ) -> bool {
-        dep.kind == asc_frontend::semantics::DepKind::Expression
+        dep.kind == asc_semantics::semantics::DepKind::Expression
             && self.abc.is_package_function(symbols, &dep.qname)
     }
 }

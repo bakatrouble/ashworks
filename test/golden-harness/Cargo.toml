@@ -16,7 +16,7 @@ serde_json = { workspace = true }
 # (see src/swf_diff.rs). SHA-256 stays hand-rolled in src/sha256.rs.
 ash-inspect = { workspace = true }
 # abc: AVM2 bytecode verification of corpus SWFs (see src/verify.rs).
-ash-abc = { workspace = true }
+ash-abc-core = { workspace = true }
 # swf_parity: SWF tag-stream comparison (moved from flex-linker);
 # flex-linker supplies define_dedup content keys for the A5 run rule.
 swf = { workspace = true }

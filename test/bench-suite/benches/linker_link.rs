@@ -20,8 +20,10 @@ fn emit_tiny(class: &str, base: Option<&str>) -> Vec<u8> {
             "package pkg {{ public class {class} {{ public function probe():int {{ return 1; }} }} }}"
         ),
     };
-    let prog = asc_frontend::parser::parse(&src).expect("link fixture must parse");
-    abc::emit_program(&prog).expect("link fixture must emit").0
+    let prog = asc_parser::parser::parse(&src).expect("link fixture must parse");
+    abc_emit::emit_program(&prog)
+        .expect("link fixture must emit")
+        .0
 }
 
 fn unit(

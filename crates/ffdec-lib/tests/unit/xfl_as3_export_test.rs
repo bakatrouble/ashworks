@@ -7,8 +7,8 @@
 //! extra files. Fixture builders mirror
 //! `as3_script_exporter_test` (abc-crate ABCs).
 
-use abc::constant_pool::{ConstantPool, Multiname};
-use abc::structured::{Abc, Method, MethodBody, Script, Trait};
+use abc_core::constant_pool::{ConstantPool, Multiname};
+use abc_core::structured::{Abc, Method, MethodBody, Script, Trait};
 use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::xfl::{FlaVersion, XflExportSettings};
 
@@ -139,7 +139,8 @@ fn method_trait(name: u32, method: u32) -> Trait {
 }
 
 fn doabc_tag(abc: &Abc) -> Vec<u8> {
-    let bytes = abc::structured::encode_abc(abc).unwrap_or_else(|_| panic!("fixture abc encodes"));
+    let bytes =
+        abc_core::structured::encode_abc(abc).unwrap_or_else(|_| panic!("fixture abc encodes"));
     tag_bytes(72, &bytes)
 }
 

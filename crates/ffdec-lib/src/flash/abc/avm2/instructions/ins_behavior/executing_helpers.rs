@@ -49,7 +49,7 @@ pub fn method_name_of(ctx: &InsTranslateCtx, method_index: i32) -> String {
 /// Whether an in-tree trait is slot/const (Java
 /// `TraitSlotConst`/`TraitWithSlot`: ABC tags 0 and 6).
 #[must_use]
-pub fn is_slot_const_trait(trait_: &abc::structured::Trait) -> bool {
+pub fn is_slot_const_trait(trait_: &abc_core::structured::Trait) -> bool {
     matches!(trait_.tag(), 0 | 6)
 }
 
@@ -158,7 +158,7 @@ fn search_slot_name_inner(
         return (None, None);
     }
 
-    let traits: Option<&[abc::structured::Trait]> =
+    let traits: Option<&[abc_core::structured::Trait]> =
         if any.downcast_ref::<NewActivationAvm2Item>().is_some() {
             ctx.method_body
                 .as_deref()
@@ -259,8 +259,8 @@ pub fn slot_type_of(
 /// identical results (`multiname_needs_name` /
 /// `multiname_needs_ns` variant sets), zero copies.
 #[must_use]
-pub fn multiname_stack_extra(abc: Option<&abc::structured::Abc>, multiname_index: i32) -> i32 {
-    use abc::constant_pool::Multiname;
+pub fn multiname_stack_extra(abc: Option<&abc_core::structured::Abc>, multiname_index: i32) -> i32 {
+    use abc_core::constant_pool::Multiname;
 
     let Some(abc) = abc else {
         return 0;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port (core) of
 //! `com.jpexs.decompiler.flash.abc.avm2.parser.script.AbcIndexing`
-//! over in-tree `abc::structured::Abc` records
+//! over in-tree `abc_core::structured::Abc` records
 //! (split into `types` + `index` + `lookup` +
 //! `class_traits` for the layout limit).
 //!

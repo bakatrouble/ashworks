@@ -12,7 +12,7 @@
 
 use std::collections::HashMap;
 
-use asc_frontend::ast::{
+use asc_parser::ast::{
     ClassDef, FunctionDef, InterfaceDef, InterfaceMember, MetaData, PackageItem, StmtKind, VarDef,
 };
 use flex_mxml::r#gen::{ComponentInfo, PropertyInfo};
@@ -112,7 +112,7 @@ fn upsert_property(info: &mut ComponentInfo, name: &str, prop: PropertyInfo) {
 fn merge_var(info: &mut ComponentInfo, var: &VarDef, resolver: &TypeResolver) {
     let events = decl_events(&var.metadata);
     let bindable = has_meta(&var.metadata, "Bindable");
-    let is_static = var.attrs.has_modifier(asc_frontend::ast::Modifiers::STATIC);
+    let is_static = var.attrs.has_modifier(asc_parser::ast::Modifiers::STATIC);
     for binding in &var.bindings {
         upsert_property(
             info,
@@ -134,9 +134,7 @@ fn merge_function(info: &mut ComponentInfo, func: &FunctionDef, resolver: &TypeR
     let Some(name) = func.name.as_deref() else {
         return;
     };
-    let is_static = func
-        .attrs
-        .has_modifier(asc_frontend::ast::Modifiers::STATIC);
+    let is_static = func.attrs.has_modifier(asc_parser::ast::Modifiers::STATIC);
     if func.is_getter || func.is_setter {
         upsert_property(
             info,
@@ -222,7 +220,7 @@ pub(super) fn merge_source_class(
     known: Option<&(dyn Fn(&str) -> bool + '_)>,
 ) -> Option<(Option<String>, Vec<String>)> {
     let text = std::fs::read_to_string(location).ok()?;
-    let program = asc_frontend::parser::parse(&text).ok()?;
+    let program = asc_parser::parser::parse(&text).ok()?;
     let short = canonical.rsplit('.').next().unwrap_or(canonical);
     for package in &program.packages {
         let pkg = package.name.map_or_default(|s| s.to_string());
@@ -290,7 +288,7 @@ pub(super) fn merge_mxml_class(
     known: Option<&(dyn Fn(&str) -> bool + '_)>,
 ) -> Option<(Option<String>, Vec<String>)> {
     let sup = super::mxml_class::mxml_superclass(location, canonical)?;
-    let program = asc_frontend::parser::parse(&sup.text).ok()?;
+    let program = asc_parser::parser::parse(&sup.text).ok()?;
     let short = canonical.rsplit('.').next().unwrap_or(canonical);
     for package in &program.packages {
         let pkg = package.name.map_or_default(|s| s.to_string());

@@ -8,7 +8,8 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use flex_driver::{ResourceBundlePath, Source, SourceList, SourceResolver, mime};
+use flex_resolve::resolve::ResourceBundlePath;
+use flex_resolve::{Source, SourceList, SourceResolver, mime};
 
 fn scratch_dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("flex_core_resid_{}_{}", std::process::id(), name));
@@ -69,7 +70,7 @@ fn source_list_resolver_hit_and_miss() {
 /// gate the probe drives with `MimeMappings.AS`.
 #[test]
 fn mime_for_path_matches_mime_mappings_defaults() {
-    use flex_driver::mime_for_path;
+    use flex_resolve::resolve::mime_for_path;
     assert_eq!(mime_for_path(Path::new("Foo.as")), Some(mime::AS));
     assert_eq!(mime_for_path(Path::new("Foo.AS")), Some(mime::AS));
     assert_eq!(mime_for_path(Path::new("App.mxml")), Some(mime::MXML));

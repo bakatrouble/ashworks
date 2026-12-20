@@ -11,7 +11,7 @@
 
 use std::collections::BTreeSet;
 
-use asc_frontend::ast::{
+use asc_parser::ast::{
     Expr, ForInBinding, ForInit, InterfaceMember, PackageItem, Program, Stmt, StmtKind,
 };
 
@@ -217,7 +217,7 @@ pub(crate) fn is_defined(scopes: &[BTreeSet<String>], name: &str) -> bool {
 }
 
 pub(crate) fn walk_class(
-    def: &asc_frontend::ast::ClassDef,
+    def: &asc_parser::ast::ClassDef,
     scopes: &mut Vec<BTreeSet<String>>,
     file: &str,
     text: &str,
@@ -247,7 +247,7 @@ pub(crate) fn walk_class(
 }
 
 pub(crate) fn walk_interface(
-    def: &asc_frontend::ast::InterfaceDef,
+    def: &asc_parser::ast::InterfaceDef,
     scopes: &mut Vec<BTreeSet<String>>,
     file: &str,
     text: &str,
@@ -340,7 +340,7 @@ pub(crate) fn walk_for_in(
 )]
 pub(crate) fn walk_try(
     body: &Stmt,
-    catches: &[asc_frontend::ast::Catch],
+    catches: &[asc_parser::ast::Catch],
     finally: Option<&Stmt>,
     scopes: &mut Vec<BTreeSet<String>>,
     file: &str,

@@ -3,7 +3,7 @@
 
 use std::fmt::Write as _;
 
-use asc_frontend::semantics::validate::{CheckDiagnostic, DiagKind};
+use asc_semantics::semantics::validate::{CheckDiagnostic, DiagKind};
 use flex_driver::structdiag::{
     CaptureWriter, DiagnosticRecord, DiagnosticsFormat, Severity, group_by_target,
     parse_text_diagnostics, render, render_json, render_sarif,
@@ -15,17 +15,17 @@ const SAMPLE_TEXT: &str = "/work/src/App.as(2): col: 9 Error: Definition a:B cou
 
 fn golden_records() -> Vec<DiagnosticRecord> {
     let mut records = parse_text_diagnostics(SAMPLE_TEXT);
-    let asc = asc_frontend::semantics::Diagnostic {
+    let asc = asc_semantics::semantics::Diagnostic {
         path: "/work/src/B.as".to_string(),
         message: "Access of undefined property i.".to_string(),
-        span: asc_frontend::lexer::Span {
+        span: asc_parser::lexer::Span {
             offset: 0,
             len: 1,
             line: 4,
             column: 7,
         },
-        severity: asc_frontend::semantics::Severity::Error,
-        code: asc_frontend::AscCode::UnfoundProperty,
+        severity: asc_semantics::semantics::Severity::Error,
+        code: asc_parser::AscCode::UnfoundProperty,
     };
     records.push(DiagnosticRecord::from_asc_diagnostic(&asc).with_target("B.as"));
     records
@@ -269,17 +269,17 @@ fn typed_conversions_carry_only_what_the_type_has() {
     assert_eq!(record.line, None);
 
     // ASC diagnostic: uncoded stays codeless, zero span is unpositioned.
-    let uncoded = asc_frontend::semantics::Diagnostic {
+    let uncoded = asc_semantics::semantics::Diagnostic {
         path: "/w/A.as".to_string(),
         message: "plain".to_string(),
-        span: asc_frontend::lexer::Span {
+        span: asc_parser::lexer::Span {
             offset: 0,
             len: 0,
             line: 0,
             column: 0,
         },
-        severity: asc_frontend::semantics::Severity::Warning,
-        code: asc_frontend::AscCode::Uncoded,
+        severity: asc_semantics::semantics::Severity::Warning,
+        code: asc_parser::AscCode::Uncoded,
     };
     let record = DiagnosticRecord::from_asc_diagnostic(&uncoded);
     assert_eq!(record.severity, Severity::Warning);
@@ -310,24 +310,24 @@ fn group_by_target_preserves_first_appearance_order() {
 #[test]
 fn typed_conversions_thread_byte_spans() {
     // asc-semantics diagnostics carry a full byte span.
-    let asc = asc_frontend::semantics::Diagnostic {
+    let asc = asc_semantics::semantics::Diagnostic {
         path: "/work/src/B.as".to_string(),
         message: "Access of undefined property i.".to_string(),
-        span: asc_frontend::lexer::Span {
+        span: asc_parser::lexer::Span {
             offset: 40,
             len: 3,
             line: 4,
             column: 7,
         },
-        severity: asc_frontend::semantics::Severity::Warning,
-        code: asc_frontend::AscCode::Uncoded,
+        severity: asc_semantics::semantics::Severity::Warning,
+        code: asc_parser::AscCode::Uncoded,
     };
     let record = DiagnosticRecord::from_asc_diagnostic(&asc);
     assert_eq!(record.byte_span, Some((40, 43)));
     assert_eq!(record.severity, Severity::Warning);
     // Spanless (line 0) diagnostics carry no byte span.
-    let unpositioned = asc_frontend::semantics::Diagnostic {
-        span: asc_frontend::lexer::Span::default(),
+    let unpositioned = asc_semantics::semantics::Diagnostic {
+        span: asc_parser::lexer::Span::default(),
         ..asc.clone()
     };
     assert_eq!(
@@ -335,12 +335,12 @@ fn typed_conversions_thread_byte_spans() {
         None
     );
     // Parse errors carry a byte point span + typed code.
-    let error = asc_frontend::parser::ParseError {
+    let error = asc_parser::parser::ParseError {
         offset: 12,
         line: 2,
         column: 5,
         message: "Syntax error: expecting semicolon.".to_string(),
-        code: asc_frontend::AscCode::Uncoded,
+        code: asc_parser::AscCode::Uncoded,
     };
     let record = DiagnosticRecord::from_parse_error("/work/T.as", &error);
     assert_eq!(record.byte_span, Some((12, 12)));

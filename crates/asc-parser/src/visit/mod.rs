@@ -12,7 +12,7 @@
 //! order for deterministic per-file [`NodeId`]s.
 //!
 //! [`VisitMut`]: visit_mut::VisitMut
-//! [`NodeId`]: crate::ast::NodeId
+//! [`NodeId`]: crate::NodeId
 
 pub mod number;
 pub mod visit_mut;

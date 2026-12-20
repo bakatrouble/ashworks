@@ -10,7 +10,7 @@ use flex_asdoc::xml::emit_toplevel_xml;
 fn widget_document() -> Document {
     let path = crate::fixture("widget/com/example/Widget.as");
     let src = std::fs::read_to_string(&path).unwrap();
-    let program = asc_frontend::parser::parse(&src).unwrap();
+    let program = asc_parser::parser::parse(&src).unwrap();
     extract_source(&src, &path.display().to_string(), &program)
 }
 
@@ -59,7 +59,7 @@ fn toplevel_xml_member_records() {
 #[test]
 fn toplevel_xml_escapes_cdata_breakout() {
     let src = "package p { /** evil ]]> text */ public class C {} }";
-    let program = asc_frontend::parser::parse(src).unwrap();
+    let program = asc_parser::parser::parse(src).unwrap();
     let doc = extract_source(src, "evil.as", &program);
     let xml = emit_toplevel_xml(&doc);
     assert!(!xml.contains("<![CDATA[evil ]]>"));
@@ -204,7 +204,7 @@ fn html_pages_public_only_and_no_private_leak() {
 #[test]
 fn html_omits_internal_type_page() {
     let src = "package p { /** Hidden. */ class Hidden {} /** Shown. */ public class Shown {} }";
-    let program = asc_frontend::parser::parse(src).unwrap();
+    let program = asc_parser::parser::parse(src).unwrap();
     let doc = extract_source(src, "inline.as", &program);
     let out = crate::scratch("html-internal");
     emit_html(&doc, &out, &HtmlOptions::default()).unwrap();

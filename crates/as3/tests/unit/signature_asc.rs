@@ -49,7 +49,7 @@ public function allowInsecureDomainInRSL(... domains):void\n   {{\n       Securi
 }
 
 fn checksum(source: &str) -> u32 {
-    let program = asc_frontend::parser::parse(source).expect("parse");
+    let program = asc_parser::parser::parse(source).expect("parse");
     asc::checksum(&program, source)
 }
 
@@ -68,7 +68,7 @@ fn generated_sprite_root_checksum_matches_reference() {
 
 #[test]
 fn compact_text_order_and_spacing() {
-    let program = asc_frontend::parser::parse(FOO).expect("parse");
+    let program = asc_parser::parser::parse(FOO).expect("parse");
     let sig = asc::signature(&program, FOO);
     assert_eq!(
         sig.text,

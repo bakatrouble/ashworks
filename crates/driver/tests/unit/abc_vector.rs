@@ -9,8 +9,9 @@
 //! and breaks valid compiles. Skips without `FLEX_HOME` (same precedent
 //! as the `abc` real-framework merge gates).
 
-use asc_frontend::typed::ClassCatalog as _;
-use flex_driver::{AbcCache, AbcMemberTables, SymbolTable};
+use asc_semantics::typed::ClassCatalog as _;
+use flex_resolve::SymbolTable;
+use flex_resolve::resolve::{AbcCache, AbcMemberTables};
 
 fn player_table() -> Option<(SymbolTable, AbcCache)> {
     let flex_home = std::env::var("FLEX_HOME").unwrap_or_default();

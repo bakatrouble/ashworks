@@ -1,4 +1,4 @@
-use abc::Writer;
+use abc_core::Writer;
 use abc_verify::{Check, trait_slot_duplicates, verify_abc_bytes};
 
 /// Minimal ABC: empty pools, no methods/classes/bodies, one script with

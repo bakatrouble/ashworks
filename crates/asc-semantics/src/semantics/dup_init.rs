@@ -12,7 +12,8 @@
 
 use super::core::Resolver;
 use super::symbols::{Diagnostic, Severity};
-use asc_parser::ast::{Expr, NodeId, UNNUMBERED_NODE};
+use asc_parser::NodeId;
+use asc_parser::ast::{Expr, UNNUMBERED_NODE};
 use asc_parser::diag::AscCode;
 use asc_parser::lexer::Span;
 use asc_parser::visit::{Visit, walk_expr};

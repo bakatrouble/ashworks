@@ -5,7 +5,7 @@
 
 use std::collections::HashMap;
 
-use asc_frontend::ast::TypeRef;
+use asc_parser::ast::TypeRef;
 
 /// Type names that never resolve through the sibling file's package.
 const GLOBAL_TYPES: &[&str] = &[

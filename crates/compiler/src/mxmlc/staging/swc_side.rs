@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use flex_config::{FlexConfig, TokenContext};
-use flex_driver::{SwcLibpath, SymbolTable};
+use flex_resolve::{SwcLibpath, SymbolTable};
 
 use crate::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
 use crate::mxmlc::cli::framework;
@@ -34,7 +34,7 @@ pub(crate) fn player_version<'a>(args: &'a MxmlcArgs, config: &'a FlexConfig) ->
 /// implicit playerglobal seed. A config that omits its external library
 /// path leaves `Object` undefined, exactly like the reference.
 fn note_player_version(args: &MxmlcArgs, config: &FlexConfig) {
-    flex_driver::abc_emit::note_target_player(player_version(args, config));
+    flex_resolve::abc_emit::note_target_player(player_version(args, config));
 }
 
 /// Loaded SWC side: the driver libpath plus library-linkage and

@@ -10,7 +10,7 @@ use crate::axis::{ClassIx, MultinameIx};
 use crate::cast;
 use crate::codec::{decode, encode_model, remap_ops};
 use crate::delete::Valve;
-use abc::operands::PoolDomain;
+use abc_core::operands::PoolDomain;
 use swf::avm2::types::{
     AbcFile, Class, Index, Instance, Metadata, MetadataItem, Method, MethodBody, MethodParam,
     Script, Trait, TraitKind,

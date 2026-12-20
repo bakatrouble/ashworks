@@ -12,8 +12,9 @@
 
 #![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
 
-use abc_transplant::doabc::{TAG_DO_ABC2, parse_abc, split_doabc2};
+use abc_transplant::doabc::{parse_abc, split_doabc2};
 use flex_swf::raw::RawSwf;
+use flex_swf::raw::TAG_DO_ABC2;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -206,7 +207,7 @@ fn transplant_compiled_app_roundtrip() {
     let app_abc = frame1_abc(&app_swf, modified);
     let merged_abc = frame1_abc(&patched_swf, modified);
     abc_transplant::verify::verify_abc(&merged_abc, &app_abc).expect("verifier-lite on merged ABC");
-    let dump = abc_transplant::render_symbolic_abc(&merged_abc);
+    let dump = swf_inspect::render_symbolic_abc(&merged_abc);
     assert!(
         dump.contains("hello v2 gloriously longer"),
         "merged ABC does not contain the fresh class body"

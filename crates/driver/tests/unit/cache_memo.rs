@@ -3,9 +3,10 @@
 //! drop deterministically (asserted); no stale hits after
 //! within-compile source changes (include edits).
 
-use flex_driver::{
-    AscAdapter, CompilationUnit, CompileConfig, Driver, I18nAdapter, MxmlAdapter, NoPreLink,
-    NullBenchmark, Source, SubCompiler, SymbolTable, mime,
+use flex_as3::adapters::{AscAdapter, MxmlAdapter};
+use flex_driver::{Driver, I18nAdapter, NullBenchmark};
+use flex_resolve::{
+    CompilationUnit, CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime,
 };
 
 #[derive(Debug, PartialEq)]

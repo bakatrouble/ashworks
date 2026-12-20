@@ -4,10 +4,9 @@
 //! `[HostComponent]` / `[Style]` case compiles a plain and an annotated
 //! class and diffs the ABC section counts.
 
-use flex_driver::{
-    AscAdapter, CompileConfig, CssAdapter, Driver, MxmlAdapter, NoPreLink, NullBenchmark, Source,
-    SubCompiler, SwcAdapter, SymbolTable, mime,
-};
+use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use flex_driver::{Driver, NullBenchmark, SwcAdapter};
+use flex_resolve::{CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime};
 
 /// The four real adapters in `WebTierAPI` dispatch order.
 fn real_compilers() -> (AscAdapter, MxmlAdapter, CssAdapter, SwcAdapter) {
@@ -21,7 +20,7 @@ fn real_compilers() -> (AscAdapter, MxmlAdapter, CssAdapter, SwcAdapter) {
 
 /// Compile one inline AS3 source through the ASC adapter and return
 /// the ABC section counts.
-fn abc_counts_of(source: &str) -> abc::SectionCounts {
+fn abc_counts_of(source: &str) -> abc_core::SectionCounts {
     let (asc, mxml, css, swc) = real_compilers();
     let mut bench = NullBenchmark;
     let mut driver = Driver::new(
@@ -36,7 +35,7 @@ fn abc_counts_of(source: &str) -> abc::SectionCounts {
         .compile(roots, &mut symbols, &mut pre)
         .expect("compile");
     let bytes = link.units[0].generated.bytes().expect("ABC bytes");
-    abc::UnifiedAbc::round_trip(bytes)
+    abc_core::UnifiedAbc::round_trip(bytes)
         .expect("ABC round-trips")
         .counts()
 }
@@ -128,7 +127,7 @@ fn signature_and_style_leave_abc_structure_untouched() {
     let plain = "package { public class B { public var x:int; } }";
     let styled =
         "package { [Style(name=\"color\", type=\"uint\")] public class B { public var x:int; } }";
-    let shape = |c: &abc::SectionCounts| (c.methods, c.classes, c.scripts, c.bodies);
+    let shape = |c: &abc_core::SectionCounts| (c.methods, c.classes, c.scripts, c.bodies);
     assert_eq!(shape(&abc_counts_of(plain)), shape(&abc_counts_of(styled)));
     assert_eq!(abc_counts_of(styled).metadata, 1);
 }

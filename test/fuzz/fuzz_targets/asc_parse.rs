@@ -1,5 +1,5 @@
 #![no_main]
-//! Fuzz `asc_frontend::parser::parse` (strict) and `parse_all` (recovery)
+//! Fuzz `asc_parser::parser::parse` (strict) and `parse_all` (recovery)
 //! on lossy text: deep nesting, long chains and huge literals must fail
 //! with typed `ParseError`s under the parser/AST depth caps, never a
 //! stack overflow or hang (timeouts are configured at run time).
@@ -11,6 +11,6 @@ fuzz_target!(|data: &[u8]| {
         return;
     }
     let text = String::from_utf8_lossy(data);
-    let _ = asc_frontend::parser::parse(&text);
-    let _ = asc_frontend::parser::parse_all(&text);
+    let _ = asc_parser::parser::parse(&text);
+    let _ = asc_parser::parser::parse_all(&text);
 });

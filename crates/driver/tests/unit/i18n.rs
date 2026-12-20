@@ -2,14 +2,14 @@
 //! driver slot (public API only).
 
 use flex_driver::{
-    CompilationUnit, CompileConfig, Driver, LinkInput, NullBenchmark, PreLink, Source, SubCompiler,
-    SymbolTable,
+    Driver, LinkInput, NullBenchmark,
     adapters::{
         I18nAdapter, PropValue, bundle_class_name, bundle_package, bundle_short_name,
         emit_bundle_source, emit_bundle_source_typed, escape_as_string, parse_properties,
         parse_properties_detailed,
     },
 };
+use flex_resolve::{CompilationUnit, CompileConfig, PreLink, Source, SubCompiler, SymbolTable};
 
 #[test]
 fn properties_parse_matches_reference_edges() {
@@ -122,7 +122,7 @@ fn escape_matches_as3_literals() {
 
 /// Decoded ABC string-pool membership (content, not byte layout).
 fn pool_contains(bytes: &[u8], want: &str) -> bool {
-    let abc = abc::structured::decode_abc(bytes).expect("structured decode");
+    let abc = abc_core::structured::decode_abc(bytes).expect("structured decode");
     abc.pool
         .strings
         .iter()
@@ -155,7 +155,7 @@ fn emit_bundle_source_carries_content_and_parses() {
         assert!(code.contains(want), "missing {want} in:\n{code}");
     }
     // The emitted unit parses with the real frontend.
-    asc_frontend::parser::parse(&code).expect("bundle source must parse");
+    asc_parser::parser::parse(&code).expect("bundle source must parse");
     // Negative: a different bundle name changes the carried identity.
     let other = emit_bundle_source(
         "",
@@ -172,8 +172,8 @@ fn emit_bundle_source_carries_content_and_parses() {
 #[test]
 fn adapter_compiles_bundle_to_real_abc() {
     let adapter = I18nAdapter::with_locales(vec!["en_US".to_string(), "ja_JP".to_string()]);
-    assert!(adapter.is_supported(flex_driver::mime::PROPERTIES));
-    assert!(!adapter.is_supported(flex_driver::mime::AS));
+    assert!(adapter.is_supported(flex_resolve::mime::PROPERTIES));
+    assert!(!adapter.is_supported(flex_resolve::mime::AS));
     let mut benchmark = NullBenchmark;
     let mut driver = Driver::new(
         CompileConfig::default(),
@@ -182,7 +182,7 @@ fn adapter_compiles_bundle_to_real_abc() {
     );
     let source = Source::inline(
         "core.properties",
-        flex_driver::mime::PROPERTIES,
+        flex_resolve::mime::PROPERTIES,
         "title=Hello\n",
     );
     let mut symbols = SymbolTable::default();
@@ -208,12 +208,12 @@ fn adapter_compiles_bundle_to_real_abc() {
             .contains(&flex_ids::QName::from_parts("", "core"))
     );
     let code = unit.generated.text().expect("generated text");
-    asc_frontend::parser::parse(code).expect("generated parses");
+    asc_parser::parser::parse(code).expect("generated parses");
     // ABC wire header retained (format); bundle content checked in
     // the decoded pool (key and value strings).
     let bytes = unit.generated.bytes().expect("ABC bytes");
     assert_eq!(&bytes[..4], &[16, 0, 46, 0], "ABC header");
-    abc::UnifiedAbc::round_trip(bytes).expect("ABC round-trips");
+    abc_core::UnifiedAbc::round_trip(bytes).expect("ABC round-trips");
     for want in ["title", "Hello"] {
         assert!(pool_contains(bytes, want), "{want} in pool");
     }
@@ -236,7 +236,7 @@ fn driver_dispatches_properties_to_i18n() {
         vec![&adapter as &dyn SubCompiler],
         &mut benchmark,
     );
-    let source = Source::inline("msgs.properties", flex_driver::mime::PROPERTIES, "k=v\n");
+    let source = Source::inline("msgs.properties", flex_resolve::mime::PROPERTIES, "k=v\n");
     assert!(driver.compiler_for(&source).is_some());
     let mut symbols = SymbolTable::default();
     let mut pre_link = Noop;

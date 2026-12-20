@@ -19,7 +19,7 @@
 
 use std::collections::HashMap;
 
-use asc_frontend::ast::{PackageItem, Stmt, StmtKind};
+use asc_parser::ast::{PackageItem, Stmt, StmtKind};
 
 use super::chain::{Chain, Segment, parse_chain, script_vars};
 use super::report;
@@ -34,7 +34,7 @@ pub(crate) fn binding_warnings(
     lines: &[&str],
     text: &str,
     bindings: &[Binding],
-    script_programs: &[asc_frontend::ast::Program],
+    script_programs: &[asc_parser::ast::Program],
     symbols: &flex_resolve::SymbolTable,
     show_binding_warnings: bool,
 ) -> Vec<String> {
@@ -207,7 +207,7 @@ impl ChainCtx<'_> {
 
 /// Record names of `XML`/`XMLList`-typed script variables (their
 /// bracket accesses are XML-context, warning-exempt).
-fn collect_xml_vars(program: &asc_frontend::ast::Program, out: &mut Vec<String>) {
+fn collect_xml_vars(program: &asc_parser::ast::Program, out: &mut Vec<String>) {
     for pkg in &program.packages {
         for item in &pkg.items {
             if let PackageItem::Stmt(stmt) = item {

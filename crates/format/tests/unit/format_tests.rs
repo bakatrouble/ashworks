@@ -2,7 +2,8 @@
 //! output plus idempotency (`format(format(x)) == format(x)`) on
 //! every sample.
 
-use flex_format::{FormatError, FormatOptions, Semicolons, format_source, is_formatted};
+use flex_format::{FormatOptions, Semicolons, format_source, is_formatted};
+use flex_lint::FormatError;
 
 fn fmt(src: &str) -> String {
     format_source(src, &FormatOptions::default()).unwrap()

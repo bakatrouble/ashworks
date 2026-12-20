@@ -2,8 +2,8 @@
 //! shared resolver lookup, SWC import signatures, and the
 //! SWC member-access fallback (see `super` module docs).
 
-use asc_frontend::ast::Program;
-use asc_frontend::semantics::{BindingKind, SymbolHit};
+use asc_parser::ast::Program;
+use asc_semantics::semantics::{BindingKind, SymbolHit};
 use serde_json::{Value, json};
 
 use crate::documents::{Document, DocumentKind, DocumentStore};

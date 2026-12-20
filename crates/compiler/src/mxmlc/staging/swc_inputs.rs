@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use flex_config::FlexConfig;
-use flex_driver::SwcLibpath;
+use flex_resolve::SwcLibpath;
 
 pub use super::config_entries::config_external_entries;
 pub(crate) use super::config_entries::{

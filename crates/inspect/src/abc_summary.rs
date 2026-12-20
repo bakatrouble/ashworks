@@ -1,10 +1,10 @@
 //! ABC summary: header, constant-pool census, method table and method
 //! bodies with byte ranges, from the unified decoded model
-//! (`abc::model::decode_with_spans`) — structure from the
+//! (`abc_core::model::decode_with_spans`) — structure from the
 //! model, byte ranges from the decoder's span record.
 //!
 
-use abc::ConstantPool;
+use abc_core::ConstantPool;
 
 /// Constant-pool entry counts (index-0 dummy excluded).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -181,14 +181,14 @@ pub fn parse_abc(data: &[u8]) -> AbcSummary {
         len: data.len(),
         ..AbcSummary::default()
     };
-    match abc::model::decode_with_spans(data) {
+    match abc_core::model::decode_with_spans(data) {
         Ok((abc, spans)) => fill(&mut summary, &abc, &spans),
         Err(e) => summary.error = Some(e.to_string()),
     }
     summary
 }
 
-fn fill(summary: &mut AbcSummary, abc: &abc::model::Abc, spans: &abc::model::Spans) {
+fn fill(summary: &mut AbcSummary, abc: &abc_core::model::Abc, spans: &abc_core::model::Spans) {
     summary.minor = abc.minor;
     summary.major = abc.major;
     summary.pool = PoolCounts::from_pool(&abc.pool);

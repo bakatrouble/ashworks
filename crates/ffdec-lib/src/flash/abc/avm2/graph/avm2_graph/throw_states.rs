@@ -4,7 +4,7 @@
 //! `searchFirstPartOutSideTryCatch`. Out-of-range
 //! accesses Java would throw on are guarded.
 
-use abc::structured::Exception;
+use abc_core::structured::Exception;
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::code_stats::CodeStats;

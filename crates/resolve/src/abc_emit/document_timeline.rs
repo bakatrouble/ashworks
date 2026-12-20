@@ -2,14 +2,14 @@
 //! qualified twin of [`super::timeline::emit_timeline_class`] —
 //! see that module for the shared frame-script plumbing.
 
-use asc_frontend::ast as A;
+use asc_parser::ast as A;
 
 use super::EmitOptions;
 use super::timeline::{
     FrameBodies, FrameScript, collect_imports, constructor, dummy_span, frame_statements,
     parse_frame,
 };
-use asc_frontend::ast::StmtKind;
+use asc_parser::ast::StmtKind;
 
 /// One stage instance-name slot of a document timeline.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -89,12 +89,12 @@ fn collect_document_members(
                 A::StmtKind::Var(def) => {
                     for binding in &def.bindings {
                         members.push(A::Stmt::new(StmtKind::Var(A::VarDef {
-                            id: asc_frontend::ast::UNNUMBERED_NODE,
+                            id: asc_parser::ast::UNNUMBERED_NODE,
                             attrs: A::Attrs::from_strs(&["public"]),
                             metadata: Vec::new(),
                             is_const: def.is_const,
                             bindings: vec![A::VarBinding {
-                                id: asc_frontend::ast::UNNUMBERED_NODE,
+                                id: asc_parser::ast::UNNUMBERED_NODE,
                                 name: binding.name,
                                 span: binding.span,
                                 ty: binding.ty.clone(),
@@ -141,13 +141,13 @@ fn build_document_program(
     ))));
     for slot in instance_slots {
         all_members.push(A::Stmt::new(StmtKind::Var(A::VarDef {
-            id: asc_frontend::ast::UNNUMBERED_NODE,
+            id: asc_parser::ast::UNNUMBERED_NODE,
             attrs: A::Attrs::from_strs(&["public"]),
             metadata: Vec::new(),
             is_const: false,
             bindings: vec![A::VarBinding {
-                id: asc_frontend::ast::UNNUMBERED_NODE,
-                name: asc_frontend::Symbol::intern(slot.name),
+                id: asc_parser::ast::UNNUMBERED_NODE,
+                name: asc_parser::Symbol::intern(slot.name),
                 span,
                 ty: if slot.type_qname.is_empty() {
                     None
@@ -162,10 +162,10 @@ fn build_document_program(
     all_members.extend(members.iter().cloned());
     for (index, body) in frame_bodies {
         all_members.push(A::Stmt::new(StmtKind::Function(A::FunctionDef {
-            id: asc_frontend::ast::UNNUMBERED_NODE,
+            id: asc_parser::ast::UNNUMBERED_NODE,
             attrs: A::Attrs::default(),
             metadata: Vec::new(),
-            name: Some(asc_frontend::Symbol::intern(&format!("frame{}", index + 1))),
+            name: Some(asc_parser::Symbol::intern(&format!("frame{}", index + 1))),
             name_span: None,
             sig: A::FunctionSig {
                 params: Vec::new(),
@@ -180,10 +180,10 @@ fn build_document_program(
         })));
     }
     let class = A::ClassDef {
-        id: asc_frontend::ast::UNNUMBERED_NODE,
+        id: asc_parser::ast::UNNUMBERED_NODE,
         attrs: A::Attrs::from_strs(&["public"]),
         metadata: Vec::new(),
-        name: asc_frontend::Symbol::intern("MainTimeline"),
+        name: asc_parser::Symbol::intern("MainTimeline"),
         name_span: None,
         base: Some(A::TypeRef::simple("flash.display.MovieClip", span)),
         interfaces: Vec::new(),
@@ -200,7 +200,7 @@ fn build_document_program(
     ))));
     A::Program {
         packages: vec![A::Package {
-            name: Some(asc_frontend::Symbol::intern(document_package)),
+            name: Some(asc_parser::Symbol::intern(document_package)),
             items,
             span,
         }],

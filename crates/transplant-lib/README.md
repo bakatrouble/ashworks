@@ -76,7 +76,7 @@ Garbage already present in the input is tolerated.
 | `bin/transplant/src/main.rs` (`ash-transplant` package) | CLI arguments and exit-code mapping only |
 | `src/plan.rs`, `src/spec.rs` | `--replace` parsing, routing to tags, lazy ABC parsing, output validation |
 | `src/doabc.rs` | DoABC2 payload split/join + lazy fresh-ABC entries (container framing is `flex_swf::raw`) |
-| `src/codec.rs`, `src/opcodes.rs` | bytecode decode, branch fixups, encode; thin wrapper over Apache `abc::operands` layout table |
+| `src/codec.rs`, `src/opcodes.rs` | bytecode decode, branch fixups, encode; thin wrapper over Apache `abc_core::operands` layout table |
 | `src/axis.rs` | typed indices and the `Remap` type used by delete and merge |
 | `src/delete/` | doomed-set computation and index compaction |
 | `src/merge/` | pool merge, table merge, class reorder, batch entry point |
@@ -88,8 +88,8 @@ Garbage already present in the input is tolerated.
 ## Reuse vs. duplication (licence boundary)
 
 Opcode numbers, pool-kind tags, and the 256-entry operand-layout
-table are taken from the Apache `abc` crate (`abc::op`,
-`abc::operands`, `abc::constant_pool`); `src/opcodes.rs` is only a
+table are taken from the Apache `abc` crate (`abc_core::op`,
+`abc_core::operands`, `abc_core::constant_pool`); `src/opcodes.rs` is only a
 thin re-export wrapper (the FFDec bare-unknown-opcode tolerance
 lives in `codec::decode` on top of the empty layout for
 unregistered opcodes). The structured transplant merge
@@ -98,10 +98,10 @@ is retained because the Apache crates do not yet expose an
 equivalent:
 
 - Structured decode/encode and conversion to the `swf` working
-  model are Apache (`abc::structured`: `decode_abc`/`encode_abc`,
+  model are Apache (`abc_core::structured`: `decode_abc`/`encode_abc`,
   `to_swf_abc`/`from_swf_abc`); `src/doabc.rs` only adapts them.
   What remains local is the FFDec transplant merge itself:
-  `abc::merge_abcs` concatenates with lazy first-reference pool
+  `abc_core::merge_abcs` concatenates with lazy first-reference pool
   interning, debug/metadata stripping and peephole rewrites, and the
   last file's version wins — semantics that cannot substitute for
   delete-then-merge-in-place with repositioning and a version-mismatch
@@ -157,10 +157,10 @@ owner/content order.
 
 ## Verifier note
 
-`src/verify.rs` stays separate from the Apache `abc::verify` on purpose.
+`src/verify.rs` stays separate from the Apache `abc_core::verify` on purpose.
 The transplant needs a *tolerant* verifier: it walks unknown opcodes as
 bare bytes and compares failures against the input ABC, so damage that
-already existed is tolerated and only newly created damage fails. `abc::verify`
+already existed is tolerated and only newly created damage fails. `abc_core::verify`
 is strict by design (AVM2 structural and stack checks, no input delta).
 Folding them would mean adding a delta mode to the Apache verifier for one
 LGPL caller; the split is intentional, not missing integration.

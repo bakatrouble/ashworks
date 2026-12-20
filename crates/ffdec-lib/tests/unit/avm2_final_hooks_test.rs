@@ -33,8 +33,8 @@ fn avm2_graph() -> (Rc<Avm2Graph>, Graph) {
     (hooks, graph)
 }
 
-fn exception_record(from_offset: u32) -> abc::structured::Exception {
-    abc::structured::Exception {
+fn exception_record(from_offset: u32) -> abc_core::structured::Exception {
+    abc_core::structured::Exception {
         from_offset,
         to_offset: 0,
         target_offset: 0,

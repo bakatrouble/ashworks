@@ -37,7 +37,7 @@
 //! removal) is likewise selectable by name only, never part of
 //! `ALL`; .
 
-use abc::{OptimizeConfig, PassSelection};
+use abc_core::{OptimizeConfig, PassSelection};
 
 use super::config_args::mxmlc_args::MxmlcArgs;
 use super::config_args::optimizer::Optimizer;
@@ -106,12 +106,12 @@ pub fn abc_optimizer_config(args: &MxmlcArgs) -> Result<Option<OptimizeConfig>, 
 /// requested, ran clean). Successful/unchanged runs stay silent so
 /// stdout/stderr of an explicit `-optimize=true` compile are
 /// unchanged apart from the ABC bytes themselves.
-pub fn unavailable_warning(report: &abc::OptimizeReport) -> Option<String> {
-    let file_pass_skip = |skip: &abc::OptimizeSkip| {
-        matches!(skip, abc::OptimizeSkip::PassSkipped { pass, .. }
+pub fn unavailable_warning(report: &abc_core::OptimizeReport) -> Option<String> {
+    let file_pass_skip = |skip: &abc_core::OptimizeSkip| {
+        matches!(skip, abc_core::OptimizeSkip::PassSkipped { pass, .. }
             if *pass == "tree-shaking" || *pass == "pool-cleanup")
     };
-    if report.outcome != abc::OptimizeOutcome::Unavailable
+    if report.outcome != abc_core::OptimizeOutcome::Unavailable
         && !report.skipped.iter().any(file_pass_skip)
     {
         return None;

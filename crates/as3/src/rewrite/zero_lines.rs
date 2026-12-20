@@ -7,8 +7,8 @@
 //! function bodies and nested expressions so the exemption holds
 //! for every span the ABC emitter consults.
 
-use asc_frontend::ast as A;
-use asc_frontend::lexer::Span;
+use asc_parser::ast as A;
+use asc_parser::lexer::Span;
 
 fn zero(span: &mut Span) {
     span.line = 0;

@@ -17,7 +17,7 @@
 
 use std::collections::{HashMap, VecDeque};
 
-use abc::structured::MethodBody;
+use abc_core::structured::MethodBody;
 
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::avm2_instructions;

@@ -5,9 +5,10 @@
 //! (Java sites in `mxml_model_checks`). Exact probe inputs from
 //!  plus nearby variants.
 
-use flex_driver::{
-    CompileConfig, CompileError, Driver, MxmlAdapter, NoPreLink, NullBenchmark, Source,
-    SubCompiler, SymbolTable, mime,
+use flex_as3::adapters::MxmlAdapter;
+use flex_driver::{Driver, NullBenchmark};
+use flex_resolve::{
+    CompileConfig, CompileError, NoPreLink, Source, SubCompiler, SymbolTable, mime,
 };
 
 const HEAD: &str = "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \

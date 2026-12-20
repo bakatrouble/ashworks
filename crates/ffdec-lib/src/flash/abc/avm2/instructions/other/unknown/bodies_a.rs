@@ -43,7 +43,7 @@ pub mod abs_jump_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             // Java `AbsJumpIns.java:56` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
@@ -54,7 +54,7 @@ pub mod abs_jump_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             // Java `AbsJumpIns.java:61` throws UnsupportedOperationException
             // (UNKNOWN_STACK); see `stack_pop_count`.
@@ -104,7 +104,7 @@ pub mod add_d_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             2
         }
@@ -112,7 +112,7 @@ pub mod add_d_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             1
         }
@@ -160,7 +160,7 @@ pub mod alloc_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             // Java `AllocIns.java:56` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
@@ -171,7 +171,7 @@ pub mod alloc_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             // Java `AllocIns.java:61` throws UnsupportedOperationException
             // (UNKNOWN_STACK); see `stack_pop_count`.
@@ -303,7 +303,7 @@ pub mod code_gen_op_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             // Java `CodeGenOpIns.java:56` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
@@ -314,7 +314,7 @@ pub mod code_gen_op_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             // Java `CodeGenOpIns.java:61` throws UnsupportedOperationException
             // (UNKNOWN_STACK); see `stack_pop_count`.
@@ -364,7 +364,7 @@ pub mod concat_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             2
         }
@@ -372,7 +372,7 @@ pub mod concat_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             1
         }

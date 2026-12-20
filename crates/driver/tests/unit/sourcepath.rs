@@ -6,9 +6,10 @@
 
 use std::path::{Path, PathBuf};
 
-use flex_driver::{
-    ResourceBundlePath, SourcePath, is_subdirectory_of_index, is_subdirectory_of_str_index, mime,
+use flex_resolve::resolve::{
+    ResourceBundlePath, is_subdirectory_of_index, is_subdirectory_of_str_index,
 };
+use flex_resolve::{SourcePath, mime};
 
 fn scratch_dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("flex_core_{}_{}", std::process::id(), name));

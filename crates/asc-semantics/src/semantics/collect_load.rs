@@ -5,7 +5,8 @@ use super::collect_visit::CollectVisitor;
 use super::core::{Receiver, Resolver, Use, UseKind};
 use super::symbols::{BindingKind, ScopeId};
 use super::util::after_dot;
-use asc_parser::ast::{Expr, ExprKind, NodeId, SelectorKind, UNNUMBERED_NODE};
+use asc_parser::NodeId;
+use asc_parser::ast::{Expr, ExprKind, SelectorKind, UNNUMBERED_NODE};
 
 impl CollectVisitor<'_> {
     /// Collect one member expression: shared notes/selector collection

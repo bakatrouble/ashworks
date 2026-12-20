@@ -15,7 +15,7 @@ impl CssAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-    ) -> Result<(asc_frontend::ast::Program, String), CompileError> {
+    ) -> Result<(asc_parser::ast::Program, String), CompileError> {
         let text = source
             .load_text()
             .map_err(|message| fail(source, Stage::Generate, message))?;
@@ -56,7 +56,7 @@ impl CssAdapter {
         }
         // Same ASC → ABC path as the other adapters: parse the emitted
         // `StyleModule` AS3 and emit real ABC.
-        let program = asc_frontend::parser::parse(&output.code)
+        let program = asc_parser::parser::parse(&output.code)
             .map_err(|err| fail(source, Stage::Generate, err.to_string()))?;
         unit.generated.set_text(output.code.clone());
         Ok((program, output.code.clone()))

@@ -22,8 +22,8 @@
 //!   index degrades to an undefined item instead of
 //!   aborting the body.
 
-use abc::constant_pool::{ConstantPool, Multiname};
-use abc::structured::{Abc, Method, MethodBody, Script};
+use abc_core::constant_pool::{ConstantPool, Multiname};
+use abc_core::structured::{Abc, Method, MethodBody, Script};
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::abc::types::method_body::decompile_bodies_sequential;
 

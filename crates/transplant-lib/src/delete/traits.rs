@@ -5,7 +5,7 @@ use super::keys::trait_method;
 use crate::axis::{ClassIx, Remap};
 use crate::cast;
 use crate::walk;
-use abc::operands::PoolDomain;
+use abc_core::operands::PoolDomain;
 use std::collections::{HashSet, VecDeque};
 use swf::avm2::types::{AbcFile, Index, Trait, TraitKind};
 

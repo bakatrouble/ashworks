@@ -6,8 +6,8 @@
 //! FFDecIncludeClasses file, single-file mode,
 //! dispatch, and MXML generation.
 
-use abc::constant_pool::{ConstantPool, Multiname};
-use abc::structured::{Abc, Class, Instance, Method, MethodBody, Script, Trait};
+use abc_core::constant_pool::{ConstantPool, Multiname};
+use abc_core::structured::{Abc, Class, Instance, Method, MethodBody, Script, Trait};
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use ffdec_lib::flash::abc::types::traits::trait_convert::{ScriptPack, script_packs};
 use ffdec_lib::flash::exporters::script::as3_script_exporter::{
@@ -155,7 +155,7 @@ pub(super) fn script_with(traits: Vec<Trait>) -> Script {
 
 #[expect(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
 pub(super) fn doabc_tag(abc: &Abc) -> Vec<u8> {
-    let bytes = abc::structured::encode_abc(abc).unwrap();
+    let bytes = abc_core::structured::encode_abc(abc).unwrap();
     tag_bytes(72, &bytes)
 }
 

@@ -9,9 +9,10 @@
 use std::sync::Arc;
 use std::sync::Mutex;
 
-use flex_driver::{
-    CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver, MultiName, NoPreLink,
-    NullBenchmark, Source, Stage, SubCompiler, SymbolTable, mime,
+use flex_driver::{Driver, NullBenchmark};
+use flex_resolve::{
+    CompilationUnit, CompileConfig, CompileError, CompilerSlot, MultiName, NoPreLink, Source,
+    Stage, SubCompiler, SymbolTable, mime,
 };
 
 const TARGET: &str = "foo.Target";

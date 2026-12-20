@@ -5,14 +5,14 @@ use flex_resolve::Source;
 
 pub(super) fn run_generated_resolver(
     source: &Source,
-    program: &asc_frontend::ast::Program,
+    program: &asc_parser::ast::Program,
     symbols: &flex_resolve::SymbolTable,
     abc: &flex_resolve::resolve::AbcCache,
     strict: bool,
     strip_trace: bool,
     source_path: Option<&flex_resolve::SourcePath>,
 ) -> (
-    asc_frontend::semantics::Resolution,
+    asc_semantics::semantics::Resolution,
     bool,
     std::collections::HashSet<String>,
 ) {
@@ -27,7 +27,7 @@ pub(super) fn run_generated_resolver(
     } else {
         program
     };
-    let mut resolver = asc_frontend::semantics::Resolver::new();
+    let mut resolver = asc_semantics::semantics::Resolver::new();
     resolver.set_strict(strict);
     // Generated classes wildcard-import the player/framework packages;
     // the reference ASC resolves those against the real package

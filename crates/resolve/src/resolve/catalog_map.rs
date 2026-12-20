@@ -6,7 +6,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use abc::catalog::{
+use abc_core::catalog::{
     CatalogClassMeta, CatalogMember, CatalogMemberDetail, ClassCatalog, NsKindFact,
 };
 
@@ -63,7 +63,7 @@ pub(crate) struct StoredClass {
     pub base: Option<String>,
     pub interfaces: Vec<String>,
     pub meta: ClassMeta,
-    pub member_details: Vec<asc_frontend::typed::MemberDetail>,
+    pub member_details: Vec<asc_semantics::typed::MemberDetail>,
     pub is_interface: bool,
     pub is_final: bool,
     pub is_dynamic: bool,
@@ -106,8 +106,8 @@ fn to_meta(m: &CatalogClassMeta) -> ClassMeta {
     }
 }
 
-fn to_detail(d: &CatalogMemberDetail) -> asc_frontend::typed::MemberDetail {
-    use asc_frontend::typed::{MemberDetail, NamespaceView, NsKind};
+fn to_detail(d: &CatalogMemberDetail) -> asc_semantics::typed::MemberDetail {
+    use asc_semantics::typed::{MemberDetail, NamespaceView, NsKind};
     MemberDetail {
         name: d.name.clone(),
         namespaces: d

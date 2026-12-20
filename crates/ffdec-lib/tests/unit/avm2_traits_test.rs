@@ -2,7 +2,7 @@
 //! Traits list adapter and
 //! TraitType classification.
 
-use abc::structured::Trait;
+use abc_core::structured::Trait;
 use ffdec_lib::flash::abc::types::traits::Traits;
 use ffdec_lib::flash::abc::types::traits::trait_type::TraitType;
 

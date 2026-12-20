@@ -14,7 +14,7 @@
 //! here: folding facts are consumed during resolution, and code
 //! generation lives in `abc-emit`.
 //!
-//! Source loading goes through the shared [`SourceProvider`]
+//! Source loading goes through the shared [`SourceProvider`][flex_source::SourceProvider]
 //! seam (`flex-source`): embedders and tests stage
 //! sources in memory or on disk and feed them with
 //! [`semantics::Resolver::add_source_from_provider`]; the
@@ -23,5 +23,3 @@
 pub mod semantics;
 pub mod type_lattice;
 pub mod typed;
-
-pub use flex_source::{FileSystemSourceProvider, InMemorySourceProvider, SourceProvider};

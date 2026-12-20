@@ -42,7 +42,7 @@ fn locale_bundle_winner_comes_from_catalog_modtime_not_filename() {
     write_rb_swc(&en_us, "airframework_rb.swc", key, 200, "NEWER");
     write_rb_swc(&en_us, "framework_rb.swc", key, 100, "OLDER");
 
-    let mut libpath = flex_driver::SwcLibpath::default();
+    let mut libpath = flex_resolve::SwcLibpath::default();
     let loaded = locale::load_locale_swcs(
         &mut libpath,
         &flexlib.to_string_lossy(),
@@ -92,7 +92,7 @@ fn locale_load_at_jobs4() {
     write_rb_swc(&en_us, "z_rb.swc", &bundle("en_US", "z"), 400, "Z-TEXT");
 
     let run = |jobs: usize| {
-        let mut libpath = flex_driver::SwcLibpath::default().with_jobs(jobs);
+        let mut libpath = flex_resolve::SwcLibpath::default().with_jobs(jobs);
         let loaded = locale::load_locale_swcs(
             &mut libpath,
             &flexlib.to_string_lossy(),
@@ -152,7 +152,7 @@ fn locale_bundle_key_is_entry_path_not_swc_filename() {
     let key = "locale/en_US/aironly.properties";
     write_rb_swc(&en_us, "tool_air_rb.swc", key, 1, "air-bundle");
 
-    let mut libpath = flex_driver::SwcLibpath::default();
+    let mut libpath = flex_resolve::SwcLibpath::default();
     let loaded = locale::load_locale_swcs(
         &mut libpath,
         &flexlib.to_string_lossy(),

@@ -1,25 +1,26 @@
 use genco::{quote, tokens::quoted};
-use genco_as2::Tokens;
 use genco_as2::{
-    As2, AssignmentItem, BinaryItem, CallItem, ClassItem, DeleteItem, FunctionItem,
-    IntrinsicClassItem, NullItem, Parameter, PrototypeClassItem, PrototypeMethod, SignatureItem,
-    UndefinedItem, VariableItem, helpers as h,
+    As2, AssignmentItem, BinaryItem, BreakItem, CallItem, Case, Catch, ClassItem, DeleteItem,
+    DoWhileItem, ExpressionStatementItem, ForInItem, ForItem, FunctionItem, IfFrameLoadedItem,
+    IfItem, IncludeItem, InitClipItem, InterfaceItem, IntrinsicClassItem, NewItem, NullItem,
+    Parameter, PostfixItem, PrototypeClassItem, PrototypeMethod, ReturnItem, SequenceItem,
+    SignatureItem, StrictItem, SwitchItem, TellTargetItem, Tokens, TryItem, UndefinedItem,
+    VariableItem, WhileItem,
 };
-
 #[expect(
     clippy::expect_used,
     reason = "test helper shared by #[test] functions; clippy's test allowance does not see through it"
 )]
 fn parse_ok(source: &str) {
-    asc_frontend::parser::parse(source).expect("generated AS2 subset parses as AS3");
+    asc_parser::parser::parse(source).expect("generated AS2 subset parses as AS3");
 }
 
 #[test]
 fn prototype_class_parses() {
     let ctor_assign = AssignmentItem::tokens(&quote!(this.x), "=", &quote!(value));
-    let ctor_body = h::ExpressionStatementItem::tokens(&ctor_assign);
-    let get_body = h::ReturnItem::tokens(Some(&quote!(this.x)));
-    let make_body = h::ReturnItem::tokens(Some(&h::NewItem::tokens("Foo", &[quote!(0)])));
+    let ctor_body = ExpressionStatementItem::tokens(&ctor_assign);
+    let get_body = ReturnItem::tokens(Some(&quote!(this.x)));
+    let make_body = ReturnItem::tokens(Some(&NewItem::tokens("Foo", &[quote!(0)])));
     let rendered = PrototypeClassItem::tokens(
         "_global.Foo",
         Some("Bar"),
@@ -57,7 +58,7 @@ fn prototype_class_parses() {
 fn as2_class_with_getter_parses() {
     let field = VariableItem::tokens("", "count", None, None);
     let ctor = FunctionItem::tokens("", "Foo", &[], None, &Tokens::new());
-    let getter_body = h::ReturnItem::tokens(Some(&quote!(count)));
+    let getter_body = ReturnItem::tokens(Some(&quote!(count)));
     let getter = FunctionItem::new("", "total", &[], None, &getter_body).with_getter();
     let mut members = Tokens::new();
     members.append(field);
@@ -96,7 +97,7 @@ fn intrinsic_and_interface_parse() {
     let method = SignatureItem::tokens("", "run", &[], Some("Void"));
     let mut members = Tokens::new();
     members.append(method);
-    let iface = h::InterfaceItem::tokens("", "IThing", &[], &members);
+    let iface = InterfaceItem::tokens("", "IThing", &[], &members);
     let source = iface.to_file_string().expect("format");
     assert!(source.contains("interface IThing {"));
     parse_ok(&source);
@@ -106,7 +107,7 @@ fn intrinsic_and_interface_parse() {
 fn statements_and_typed_signatures_parse() {
     let typed_var = VariableItem::tokens("", "total", Some("Number"), Some(&quote!(0)));
     let add_assign = AssignmentItem::tokens(&quote!(total), "+=", &quote!(amount));
-    let add_stmt = h::ExpressionStatementItem::tokens(&add_assign);
+    let add_stmt = ExpressionStatementItem::tokens(&add_assign);
     let bump = FunctionItem::tokens(
         "",
         "bump",
@@ -125,32 +126,32 @@ fn statements_and_typed_signatures_parse() {
     let source = body.to_file_string().expect("format");
     assert!(source.contains("var total: Number = 0;"));
     assert!(source.contains("function bump(amount: Number): Void {"));
-    asc_frontend::parser::parse_script_body(&source).expect("script body parses");
+    asc_parser::parser::parse_script_body(&source).expect("script body parses");
 }
 
 #[test]
 fn control_flow_statements_parse() {
-    let ret1 = h::ReturnItem::tokens(Some(&quote!(1)));
-    let ret2 = h::ReturnItem::tokens(Some(&quote!(2)));
-    let if_stmt = h::IfItem::tokens(&quote!(ready), &ret1, Some(&ret2));
-    let incr = h::PostfixItem::tokens(&quote!(i), "++");
-    let for_stmt = h::ForItem::tokens(&quote!(i = 0), &quote!(i < 3), &incr, &ret1);
-    let while_stmt = h::WhileItem::tokens(&quote!(ready), &ret1);
-    let do_stmt = h::DoWhileItem::tokens(&ret1, &quote!(ready));
-    let for_in = h::ForInItem::tokens(&quote!(var k), &quote!(obj), false, &ret1);
-    let case_body = h::BreakItem::tokens(None);
-    let switch = h::SwitchItem::tokens(
+    let ret1 = ReturnItem::tokens(Some(&quote!(1)));
+    let ret2 = ReturnItem::tokens(Some(&quote!(2)));
+    let if_stmt = IfItem::tokens(&quote!(ready), &ret1, Some(&ret2));
+    let incr = PostfixItem::tokens(&quote!(i), "++");
+    let for_stmt = ForItem::tokens(&quote!(i = 0), &quote!(i < 3), &incr, &ret1);
+    let while_stmt = WhileItem::tokens(&quote!(ready), &ret1);
+    let do_stmt = DoWhileItem::tokens(&ret1, &quote!(ready));
+    let for_in = ForInItem::tokens(&quote!(var k), &quote!(obj), false, &ret1);
+    let case_body = BreakItem::tokens(None);
+    let switch = SwitchItem::tokens(
         &quote!(total),
-        &[h::Case {
+        &[Case {
             value: Some(&quote!(1)),
             body: &case_body,
         }],
     );
-    let try_body = h::ExpressionStatementItem::tokens(&h::CallItem::tokens(&quote!(risky), &[]));
-    let catch_body = h::ReturnItem::tokens(None);
-    let try_stmt = h::TryItem::tokens(
+    let try_body = ExpressionStatementItem::tokens(&CallItem::tokens(&quote!(risky), &[]));
+    let catch_body = ReturnItem::tokens(None);
+    let try_stmt = TryItem::tokens(
         &try_body,
-        &[h::Catch {
+        &[Catch {
             name: "e",
             ty: None,
             body: &catch_body,
@@ -160,8 +161,8 @@ fn control_flow_statements_parse() {
     let undefined_var = VariableItem::tokens("", "maybe", None, Some(&UndefinedItem::tokens()));
     let null_var = VariableItem::tokens("", "empty", None, Some(&NullItem::tokens()));
     let delete_stmt =
-        h::ExpressionStatementItem::tokens(&DeleteItem::tokens_member(&quote!(obj), "k"));
-    let sequence = h::SequenceItem::tokens(&[
+        ExpressionStatementItem::tokens(&DeleteItem::tokens_member(&quote!(obj), "k"));
+    let sequence = SequenceItem::tokens(&[
         if_stmt,
         for_stmt,
         while_stmt,
@@ -178,7 +179,7 @@ fn control_flow_statements_parse() {
     assert!(source.contains("var maybe = undefined;"));
     assert!(source.contains("var empty = null;"));
     assert!(source.contains("delete (obj).k;"));
-    asc_frontend::parser::parse_script_body(&source).expect("script body parses");
+    asc_parser::parser::parse_script_body(&source).expect("script body parses");
 }
 
 #[test]
@@ -186,24 +187,24 @@ fn as1_directives_and_tell_target_are_text_shape_only() {
     // Text-shape only: the AS3 parser rejects #initclip/#strict/#include,
     // tellTarget and ifFrameLoaded (verified by probe; see census doc).
     let body = VariableItem::tokens("", "x", None, Some(&quote!(1)));
-    let initclip = h::InitClipItem::tokens(Some("500"), &body);
+    let initclip = InitClipItem::tokens(Some("500"), &body);
     let source = initclip.to_file_string().expect("format");
     assert!(source.starts_with("#initclip 500\n"));
     assert!(source.contains("#endinitclip"));
 
-    let strict = h::StrictItem::tokens();
+    let strict = StrictItem::tokens();
     assert_eq!(strict.to_string().unwrap(), "#strict");
 
-    let include = h::IncludeItem::tokens("foo.as");
+    let include = IncludeItem::tokens("foo.as");
     assert_eq!(include.to_string().unwrap(), "#include \"foo.as\"");
 
-    let stop_stmt = h::ExpressionStatementItem::tokens(&CallItem::tokens(&quote!(stop), &[]));
-    let tell = h::TellTargetItem::tokens(&quote!("mc"), &stop_stmt);
+    let stop_stmt = ExpressionStatementItem::tokens(&CallItem::tokens(&quote!(stop), &[]));
+    let tell = TellTargetItem::tokens(&quote!("mc"), &stop_stmt);
     let source = tell.to_file_string().expect("format");
     assert!(source.contains("tellTarget (\"mc\") {"));
     assert!(source.contains("stop();"));
 
-    let loaded = h::IfFrameLoadedItem::tokens(&quote!(2), &stop_stmt);
+    let loaded = IfFrameLoadedItem::tokens(&quote!(2), &stop_stmt);
     let source = loaded.to_file_string().expect("format");
     assert!(source.contains("ifFrameLoaded (2) {"));
 }
@@ -227,7 +228,7 @@ fn quoted_strings_escape_like_as3() {
     let rendered = literal.to_string().expect("format");
     assert!(rendered.contains("π 😀"));
     let source = format!("var value = {rendered};");
-    let tokens = asc_frontend::lexer::tokenize(&source).expect("lex");
+    let tokens = asc_parser::lexer::tokenize(&source).expect("lex");
     let value = tokens
         .iter()
         .find_map(|token| token.string_text(&source).map(std::borrow::Cow::into_owned));
@@ -243,7 +244,7 @@ fn language_items_interpolate_directly() {
     };
     let value: Tokens = quote!($sum);
     assert_eq!(value.to_string().unwrap(), "(left) + (right)");
-    let branch = h::IfItem {
+    let branch = IfItem {
         condition: quote!(ready),
         then_body: quote!(return 1;),
         else_body: None,

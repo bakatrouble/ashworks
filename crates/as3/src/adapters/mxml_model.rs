@@ -17,7 +17,6 @@ use flex_mxml::r#gen::{ComponentInfo, ComponentModel, resolve_tag_class};
 
 use super::mxml::component_tags::component_tags;
 use super::mxml_service_meta::{collect_import_views, collect_renderer_views, collect_views};
-pub use flex_prelink::mxml_class::{derive_mxml_class, derive_mxml_class_in};
 use flex_resolve::resolve::{
     AbcCache, AbcMemberTables, component_info, component_info_with_sources,
 };

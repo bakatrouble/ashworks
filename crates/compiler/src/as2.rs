@@ -118,7 +118,7 @@ pub fn compile_as2(project: &As2Project) -> Result<CompileOutput, Diagnostics> {
     if roots.is_empty() {
         roots.push(PathBuf::from("."));
     }
-    let provider = flex_as2::FileSystemSourceProvider::with_roots(roots);
+    let provider = flex_source::FileSystemSourceProvider::with_roots(roots);
     let mut builder = flex_as2::ProgramBuilder::new(provider).with_compile_options(
         flex_as2::CompileOptions::default().with_swf_version(project.swf_version),
     );

@@ -2,11 +2,11 @@
 //! for hover (see `super`): find the AST declaration whose
 //! name token a resolver hit points at, and format it.
 
-use asc_frontend::ast::{
+use asc_parser::ast::{
     ClassDef, FunctionDef, FunctionSig, InterfaceDef, InterfaceMember, PackageItem, Param, Program,
     Stmt, StmtKind, VarBinding, VarDef,
 };
-use asc_frontend::semantics::SymbolHit;
+use asc_semantics::semantics::SymbolHit;
 
 use super::child_stmts;
 use super::format::{
@@ -58,19 +58,19 @@ pub(super) enum Decl<'a> {
     Class(&'a ClassDef),
     Interface(&'a InterfaceDef),
     Method {
-        attrs: &'a asc_frontend::ast::Attrs,
+        attrs: &'a asc_parser::ast::Attrs,
         name: &'a str,
         sig: &'a FunctionSig,
     },
     Var(&'a VarDef, &'a VarBinding),
     Param(&'a Param),
-    Namespace(&'a asc_frontend::ast::Attrs, &'a str),
+    Namespace(&'a asc_parser::ast::Attrs, &'a str),
 }
 
 /// Find the declaration whose name span is `span`, descending
 /// statement nesting (package items, blocks, bodies, members).
 /// Expression-nested declarations are not descended into.
-pub(super) fn find_decl(program: &Program, span: asc_frontend::lexer::Span) -> Option<Decl<'_>> {
+pub(super) fn find_decl(program: &Program, span: asc_parser::lexer::Span) -> Option<Decl<'_>> {
     for package in &program.packages {
         for item in &package.items {
             if let PackageItem::Stmt(stmt) = item
@@ -86,7 +86,7 @@ pub(super) fn find_decl(program: &Program, span: asc_frontend::lexer::Span) -> O
         .find_map(|stmt| find_decl_in_stmt(stmt, span))
 }
 
-fn find_decl_in_stmt(stmt: &Stmt, span: asc_frontend::lexer::Span) -> Option<Decl<'_>> {
+fn find_decl_in_stmt(stmt: &Stmt, span: asc_parser::lexer::Span) -> Option<Decl<'_>> {
     match &stmt.kind {
         StmtKind::Class(c) if c.name_span == Some(span) => return Some(Decl::Class(c)),
         StmtKind::Interface(i) if i.name_span == Some(span) => return Some(Decl::Interface(i)),

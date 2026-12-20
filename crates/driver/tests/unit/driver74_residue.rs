@@ -5,9 +5,10 @@
 use std::sync::Arc;
 use std::sync::Mutex;
 
-use flex_driver::{
-    CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver, MAX_PRELINK_ROUNDS,
-    NoPreLink, NullBenchmark, PreLink, Source, Stage, SubCompiler, SymbolTable, mime,
+use flex_driver::{Driver, MAX_PRELINK_ROUNDS, NullBenchmark};
+use flex_resolve::{
+    CompilationUnit, CompileConfig, CompileError, CompilerSlot, NoPreLink, PreLink, Source, Stage,
+    SubCompiler, SymbolTable, mime,
 };
 
 /// Sub-compiler whose `generate` optionally leaves bytecode

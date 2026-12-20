@@ -7,7 +7,7 @@ use flex_asdoc::model::{Access, Document, MemberKind, TypeKind};
 fn widget_document() -> Document {
     let path = crate::fixture("widget/com/example/Widget.as");
     let src = std::fs::read_to_string(&path).unwrap();
-    let program = asc_frontend::parser::parse(&src).unwrap();
+    let program = asc_parser::parser::parse(&src).unwrap();
     extract_source(&src, &path.display().to_string(), &program)
 }
 
@@ -158,7 +158,7 @@ fn package_level_members_extract() {
 }
 
 fn extract_inline(src: &str) -> Document {
-    let program = asc_frontend::parser::parse(src).unwrap();
+    let program = asc_parser::parser::parse(src).unwrap();
     extract_source(src, "inline.as", &program)
 }
 

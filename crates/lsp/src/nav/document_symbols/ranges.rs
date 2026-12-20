@@ -2,8 +2,8 @@
 //! `DocumentSymbol` assembly, flat-form conversion, and the
 //! end-offset derivations described in the module docs there.
 
-use asc_frontend::ast::{FunctionSig, TypeRef, VarDef};
-use asc_frontend::lexer::{Span, Token, TokenKind};
+use asc_parser::ast::{FunctionSig, TypeRef, VarDef};
+use asc_parser::lexer::{Span, Token, TokenKind};
 use serde_json::{Value, json};
 
 use crate::positions::PositionEncoding;

@@ -90,7 +90,6 @@ pub mod vector_coerce;
 
 pub use core::Resolver;
 pub use deps::{DefinitionCatalog, DepKind, Dependency};
-pub use flex_source::SourceProvider;
 pub use lookup::{ScopeContext, ScopeSymbols, SymbolHit};
 pub use multi_names::MultiNameUse;
 pub use symbols::{

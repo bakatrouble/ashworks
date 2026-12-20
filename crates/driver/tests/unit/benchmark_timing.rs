@@ -7,9 +7,10 @@
 use std::cell::Cell;
 use std::sync::{Arc, Mutex};
 
-use flex_driver::{
-    Benchmark, BenchmarkClock, CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver,
-    NoPreLink, Source, SubCompiler, SymbolTable, TimingBenchmark, benchmark_details_value, mime,
+use flex_driver::{Benchmark, BenchmarkClock, Driver, TimingBenchmark, benchmark_details_value};
+use flex_resolve::{
+    CompilationUnit, CompileConfig, CompileError, CompilerSlot, NoPreLink, Source, SubCompiler,
+    SymbolTable, mime,
 };
 
 /// Manual clock: now is whatever the test set it to.

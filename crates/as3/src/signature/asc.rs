@@ -8,7 +8,7 @@
 //! (implicit `use namespace AS3` + `import __AS3__.vec.Vector`, imports,
 //! metadata, class/base/interfaces, member attributes and types).
 
-use asc_frontend::ast as A;
+use asc_parser::ast as A;
 
 use crate::metadata::{attach_with_source, scrape};
 use crate::signature::adler32;
@@ -89,7 +89,7 @@ fn attach(
 }
 
 fn attrs_text(attrs: &A::Attrs, inject_internal: bool, trailing_space: bool) -> String {
-    let mut sorted: Vec<&str> = attrs.words().map(asc_frontend::Symbol::as_str).collect();
+    let mut sorted: Vec<&str> = attrs.words().map(asc_parser::Symbol::as_str).collect();
     let has_access =
         attrs.has_modifier(A::Modifiers::PUBLIC | A::Modifiers::PRIVATE | A::Modifiers::PROTECTED);
     if inject_internal && !has_access {

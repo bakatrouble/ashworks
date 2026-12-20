@@ -1,4 +1,4 @@
-//! Unit tests for `flex-compiler-core` (public API only).
+//! Unit tests for `flex-driver` (public API only).
 //!
 //! One module per topic; each file stays under 400 lines.
 
@@ -18,8 +18,10 @@ mod abc_emit_omit_trace;
 mod abc_vector;
 mod adapters;
 mod adapters_include;
+mod adapters_more;
 mod adapters_rewrites;
 mod builder_checks;
+mod builder_checks_more;
 mod builder_syntax_analyzer;
 mod builder_textparser;
 mod cache_analyze;
@@ -34,9 +36,11 @@ mod cache_inputs;
 mod cache_key_stability;
 mod cache_memo;
 mod cache_mxml_parse;
+mod cache_mxml_parse_more;
 mod cache_mxml_probes;
 mod cache_ops;
 mod cache_parse;
+mod cache_parse_more;
 mod cache_peek;
 mod cache_store;
 mod cache_swc_digest;

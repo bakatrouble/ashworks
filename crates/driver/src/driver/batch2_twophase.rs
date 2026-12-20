@@ -50,7 +50,7 @@ impl Driver<'_> {
         // positions `None` — replay runs the pool-loop
         // `run_stage` for them (hook contract: `None` did
         // not mutate).
-        let mut results: Vec<Option<crate::api::Parse1Prepared>> =
+        let mut results: Vec<Option<flex_resolve::api::Parse1Prepared>> =
             block.iter().map(|_| None).collect();
         let compilers: Vec<&dyn SubCompiler> = self.compilers.clone();
         for &compiler in &compilers {
@@ -106,7 +106,7 @@ impl Driver<'_> {
     fn batch2_parse1_replay(
         &mut self,
         block: &[(usize, usize)],
-        results: &mut [Option<crate::api::Parse1Prepared>],
+        results: &mut [Option<flex_resolve::api::Parse1Prepared>],
         sources: &[Source],
         units: &mut [CompilationUnit],
         symbols: &mut SymbolTable,

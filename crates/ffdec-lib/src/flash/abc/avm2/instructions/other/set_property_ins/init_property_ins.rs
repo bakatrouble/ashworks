@@ -29,7 +29,11 @@ impl InsBehavior for InitPropertyIns {
         handle_set_property(ctx, true);
     }
 
-    fn stack_pop_count(&self, ins: &Avm2Instruction, abc: Option<&abc::structured::Abc>) -> i32 {
+    fn stack_pop_count(
+        &self,
+        ins: &Avm2Instruction,
+        abc: Option<&abc_core::structured::Abc>,
+    ) -> i32 {
         let multiname_index = ins.operands.first().copied().unwrap_or(0);
         2 + super::super::super::ins_behavior::executing_helpers::multiname_stack_extra(
             abc,

@@ -4,10 +4,11 @@
 //! `AbcCache` queries (the `Sync` conversion) are
 //! stable. (jobs=1-vs-jobs=4 equality asserts are not repeated here.)
 
-use asc_frontend::typed::ClassCatalog as _;
-use flex_driver::{
-    AscAdapter, CompilationUnit, CompileConfig, CssAdapter, Driver, MxmlAdapter, NoPreLink,
-    RecordingBenchmark, Source, SubCompiler, SwcAdapter, SymbolTable, mime,
+use asc_semantics::typed::ClassCatalog as _;
+use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use flex_driver::{Driver, RecordingBenchmark, SwcAdapter};
+use flex_resolve::{
+    CompilationUnit, CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime,
 };
 
 fn real_compilers() -> (AscAdapter, MxmlAdapter, CssAdapter, SwcAdapter) {
@@ -251,14 +252,20 @@ fn parse1_batch_stage_at_jobs4() {
     }
 }
 
-fn view_projection(symbols: &SymbolTable, cache: &flex_driver::AbcCache, qname: &str) -> String {
-    match flex_driver::AbcMemberTables::new(symbols.snapshot_arc(), cache).class_view(qname) {
+fn view_projection(
+    symbols: &SymbolTable,
+    cache: &flex_resolve::resolve::AbcCache,
+    qname: &str,
+) -> String {
+    match flex_resolve::resolve::AbcMemberTables::new(symbols.snapshot_arc(), cache)
+        .class_view(qname)
+    {
         Some(view) => class_projection(&view),
         None => String::new(),
     }
 }
 
-fn class_projection(view: &asc_frontend::typed::ClassView) -> String {
+fn class_projection(view: &asc_semantics::typed::ClassView) -> String {
     let mut members = view.members.clone();
     members.sort();
     let mut interfaces = view.interfaces.clone();
@@ -278,7 +285,7 @@ fn class_projection(view: &asc_frontend::typed::ClassView) -> String {
 #[test]
 fn abc_cache_concurrent_queries_are_stable() {
     fn assert_send_sync<T: Send + Sync>() {}
-    assert_send_sync::<flex_driver::AbcCache>();
+    assert_send_sync::<flex_resolve::resolve::AbcCache>();
 
     let dir = std::env::temp_dir().join(format!(
         "flex_core_abc_cache_concurrent_{}",
@@ -305,7 +312,7 @@ fn abc_cache_concurrent_queries_are_stable() {
     symbols.define_str("pkg.Sib", &sib.to_string_lossy());
     symbols.define_str("pkg.Sib2", &sib2.to_string_lossy());
 
-    let cache = flex_driver::AbcCache::new();
+    let cache = flex_resolve::resolve::AbcCache::new();
     let baseline: Vec<String> = ["pkg.Sib", "pkg.Sib2"]
         .iter()
         .map(|q| view_projection(&symbols, &cache, q))
@@ -314,7 +321,7 @@ fn abc_cache_concurrent_queries_are_stable() {
 
     // Shared-cache concurrency: duplicate parses (if any) are
     // discarded first-insert-wins; every answer equals outcome.
-    let run_queries = |symbols: &SymbolTable, cache: &flex_driver::AbcCache| {
+    let run_queries = |symbols: &SymbolTable, cache: &flex_resolve::resolve::AbcCache| {
         ["pkg.Sib", "pkg.Sib2", "pkg.Sib"]
             .iter()
             .map(|q| view_projection(symbols, cache, q))
@@ -341,7 +348,7 @@ fn abc_cache_concurrent_queries_are_stable() {
         for _ in 0..4 {
             let symbols_ref = &symbols;
             handles.push(scope.spawn(move || {
-                let fresh = flex_driver::AbcCache::new();
+                let fresh = flex_resolve::resolve::AbcCache::new();
                 run_queries(symbols_ref, &fresh)
             }));
         }

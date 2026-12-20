@@ -4,7 +4,7 @@
 //! decoding (ids, events, class names) is unchanged parsing.
 
 use genco::quote;
-use genco_as3::helpers::{ArrayItem, FunctionItem, ObjectItem, ReturnItem};
+use genco_as3::{ArrayItem, FunctionItem, ObjectItem, ReturnItem};
 
 use super::super::genco_render::{Tokens, quoted, raw};
 

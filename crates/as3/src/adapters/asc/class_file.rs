@@ -23,7 +23,7 @@ use flex_resolve::{CompileError, Source};
 /// stem-less paths.
 pub(crate) fn check_class_filename(
     source: &Source,
-    program: &asc_frontend::ast::Program,
+    program: &asc_parser::ast::Program,
 ) -> Result<(), CompileError> {
     fn push_visible<'a>(
         visible: &mut Vec<&'a str>,
@@ -60,29 +60,29 @@ pub(crate) fn check_class_filename(
     for pkg in &program.packages {
         let package = pkg.name.as_deref().unwrap_or_default();
         for item in &pkg.items {
-            let asc_frontend::ast::PackageItem::Stmt(stmt) = item else {
+            let asc_parser::ast::PackageItem::Stmt(stmt) = item else {
                 continue;
             };
             match &stmt.as_ref().kind {
-                asc_frontend::ast::StmtKind::Class(decl) => {
+                asc_parser::ast::StmtKind::Class(decl) => {
                     total_defs += 1;
                     push_visible(&mut visible, &mut visible_display, package, &decl.name);
                 }
-                asc_frontend::ast::StmtKind::Interface(decl) => {
+                asc_parser::ast::StmtKind::Interface(decl) => {
                     total_defs += 1;
                     push_visible(&mut visible, &mut visible_display, package, &decl.name);
                 }
-                asc_frontend::ast::StmtKind::Function(def) => {
+                asc_parser::ast::StmtKind::Function(def) => {
                     if let Some(name) = &def.name {
                         total_defs += 1;
                         push_visible(&mut visible, &mut visible_display, package, name);
                     }
                 }
-                asc_frontend::ast::StmtKind::NamespaceDef { name, .. } => {
+                asc_parser::ast::StmtKind::NamespaceDef { name, .. } => {
                     total_defs += 1;
                     push_visible(&mut visible, &mut visible_display, package, name);
                 }
-                asc_frontend::ast::StmtKind::Var(def) => {
+                asc_parser::ast::StmtKind::Var(def) => {
                     for binding in &def.bindings {
                         total_defs += 1;
                         push_visible(&mut visible, &mut visible_display, package, &binding.name);

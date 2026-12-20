@@ -66,7 +66,7 @@ pub(crate) fn probe_package_qualification(
 /// and the referenced externals (`ext` = referenced externs actually
 /// depended on, `missing` = referenced but unresolvable — empty on a
 /// successful link, mirroring `dump`). `optimizedsize` is the merged
-/// single-frame size (`report_externs::optimized_size`, `abc::merge_abcs`
+/// single-frame size (`report_externs::optimized_size`, `abc_core::merge_abcs`
 /// with debug stripped and peephole on), so it differs from `size` where the
 /// optimizer shrinks a script. Theme-stylesheet units are staged link inputs but never
 /// reference linkables (`dump` emits no `themes/` script), so
@@ -118,7 +118,7 @@ pub(crate) fn emit_link_report(req: &ReportRequest<'_>) -> String {
         }
         match req.ctx.and_then(|ctx| ctx.lookup_def(id)) {
             Some(hit) => hit.linkage.is_extern(),
-            None => req.ctx.is_none() && flex_driver::is_external_qname(id),
+            None => req.ctx.is_none() && flex_resolve::resolve::is_external_qname(id),
         }
     };
     // Unit ABCs parallel to the local scripts (index-aligned) for the

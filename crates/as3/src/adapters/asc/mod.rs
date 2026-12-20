@@ -134,7 +134,7 @@ impl SubCompiler for AscAdapter {
             ));
         };
         let program = payload
-            .downcast::<asc_frontend::ast::Program>()
+            .downcast::<asc_parser::ast::Program>()
             .map_err(|_| {
                 fail(
                     source,

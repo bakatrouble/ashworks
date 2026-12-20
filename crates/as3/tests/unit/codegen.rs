@@ -5,8 +5,7 @@ use flex_as3::codegen::*;
 
 fn parses_as_member(decl: &str) {
     let src = format!("package __R {{ class __C {{ {decl} }} }}");
-    asc_frontend::parser::parse(&src)
-        .unwrap_or_else(|e| panic!("decl does not parse: {decl}\n{e}"));
+    asc_parser::parser::parse(&src).unwrap_or_else(|e| panic!("decl does not parse: {decl}\n{e}"));
 }
 
 #[test]
@@ -196,7 +195,7 @@ fn setup_util_source_parses() {
         commit_events: vec!["propertyChange".into()],
     }];
     let src = setup_util_source("com.example", "Doc_watcherSetupUtil", &plans);
-    asc_frontend::parser::parse(&src).expect("setup util parses");
+    asc_parser::parser::parse(&src).expect("setup util parses");
 }
 
 #[test]

@@ -2,7 +2,7 @@
 //! serial baseline and `SwcLibpath` propagates the count into its
 //! SWC cache without changing default-construction behavior.
 
-use flex_driver::{CompileConfig, SwcLibpath};
+use flex_resolve::{CompileConfig, SwcLibpath};
 
 #[test]
 fn compile_config_defaults_to_serial_jobs() {

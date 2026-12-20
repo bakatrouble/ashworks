@@ -45,7 +45,7 @@ pub(super) fn stores_si8_execute(
 
 pub(super) fn stores_si8_stack_pop_count(
     _ins: &Avm2Instruction,
-    _abc: Option<&abc::structured::Abc>,
+    _abc: Option<&abc_core::structured::Abc>,
 ) -> i32 {
     2
 }
@@ -96,7 +96,7 @@ pub(super) fn stores_si16_execute(
 
 pub(super) fn stores_si16_stack_pop_count(
     _ins: &Avm2Instruction,
-    _abc: Option<&abc::structured::Abc>,
+    _abc: Option<&abc_core::structured::Abc>,
 ) -> i32 {
     2
 }
@@ -147,7 +147,7 @@ pub(super) fn stores_si32_execute(
 
 pub(super) fn stores_si32_stack_pop_count(
     _ins: &Avm2Instruction,
-    _abc: Option<&abc::structured::Abc>,
+    _abc: Option<&abc_core::structured::Abc>,
 ) -> i32 {
     2
 }
@@ -198,7 +198,7 @@ pub(super) fn stores_sf32_execute(
 
 pub(super) fn stores_sf32_stack_pop_count(
     _ins: &Avm2Instruction,
-    _abc: Option<&abc::structured::Abc>,
+    _abc: Option<&abc_core::structured::Abc>,
 ) -> i32 {
     2
 }
@@ -249,7 +249,7 @@ pub(super) fn stores_sf64_execute(
 
 pub(super) fn stores_sf64_stack_pop_count(
     _ins: &Avm2Instruction,
-    _abc: Option<&abc::structured::Abc>,
+    _abc: Option<&abc_core::structured::Abc>,
 ) -> i32 {
     2
 }

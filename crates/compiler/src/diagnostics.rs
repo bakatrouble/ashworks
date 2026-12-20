@@ -1,5 +1,5 @@
 //! Facade diagnostic types: semver-stable mirrors of the structured
-//! records the CLIs render as text (`flex-compiler-core::structdiag`).
+//! records the CLIs render as text (`flex_driver::structdiag`).
 //!
 //! Records are parsed from the captured stderr text with the same
 //! header parser the structured-diagnostics modes use, then converted

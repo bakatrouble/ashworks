@@ -6,9 +6,11 @@
 //! the PreLink-generated companion chain (watcher setup util,
 //! FlexInit, Styles, loader subclass).
 
-use flex_driver::{
-    AscAdapter, CompileConfig, CssAdapter, DependencyPreLink, Driver, GeneratedKind, MxmlAdapter,
-    NullBenchmark, Source, SourcePath, SubCompiler, SwcAdapter, SwcLibpath, SymbolTable, mime,
+use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use flex_driver::{Driver, NullBenchmark, SwcAdapter};
+use flex_prelink::prelink::DependencyPreLink;
+use flex_resolve::{
+    CompileConfig, GeneratedKind, Source, SourcePath, SubCompiler, SwcLibpath, SymbolTable, mime,
 };
 
 fn compile(roots: Vec<Source>, pre_link: &mut DependencyPreLink) -> flex_driver::LinkInput {

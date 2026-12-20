@@ -5,7 +5,8 @@
 
 use std::path::PathBuf;
 
-use flex_driver::{CompilationUnit, Source, SubCompiler, SwcAdapter, SymbolTable, mime};
+use flex_driver::SwcAdapter;
+use flex_resolve::{CompilationUnit, Source, SubCompiler, SymbolTable, mime};
 
 fn scratch(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("flex_core_abccopy_{}_{name}", std::process::id()));
@@ -72,5 +73,5 @@ fn abc_adapter_supports_only_abc_mime() {
     assert!(!adapter.is_supported("text/plain"));
     assert!(!adapter.is_supported(mime::AS));
     assert!(!adapter.is_supported(""));
-    assert_eq!(adapter.slot(), flex_driver::CompilerSlot::Abc);
+    assert_eq!(adapter.slot(), flex_resolve::CompilerSlot::Abc);
 }

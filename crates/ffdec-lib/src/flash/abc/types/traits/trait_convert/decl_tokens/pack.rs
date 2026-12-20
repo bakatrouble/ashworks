@@ -5,7 +5,7 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use abc::structured::Trait;
+use abc_core::structured::Trait;
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
@@ -97,7 +97,7 @@ fn packaged_trait_stmt(
 /// (Java ScriptPack.java:347; `.` → `/` path rewrite).
 fn include_stmts(
     pool: &Avm2ConstantPool,
-    script: &abc::structured::Script,
+    script: &abc_core::structured::Script,
     used_deobfuscations: &HashSet<String>,
 ) -> Vec<Stmt> {
     let mut out = Vec::new();
@@ -298,9 +298,9 @@ pub fn script_pack_stmts(
 )]
 fn sinit_stmt(
     pack: &ScriptPack,
-    abc: &Rc<abc::structured::Abc>,
+    abc: &Rc<abc_core::structured::Abc>,
     abc_index: &AbcIndexing,
-    script: &abc::structured::Script,
+    script: &abc_core::structured::Script,
     convert_data: &mut ConvertData,
     swf_version: i32,
     used_deobfuscations: &HashSet<String>,

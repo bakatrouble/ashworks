@@ -7,7 +7,7 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use flex_config::TokenContext;
-use flex_driver::{NamespaceManifests, Source, SourcePath, SwcLibpath, SymbolTable};
+use flex_resolve::{NamespaceManifests, Source, SourcePath, SwcLibpath, SymbolTable};
 
 use super::config_args::mxmlc_args::MxmlcArgs;
 use super::diagnostics;
@@ -19,13 +19,13 @@ use crate::mxmlc::staging;
 /// duplicates, distinct names, first occurrence kept)`. `None` when
 /// the text does not parse (syntax diagnostics own that file).
 fn visible_census(text: &str) -> Option<(usize, Vec<String>)> {
-    use asc_frontend::ast::{PackageItem, StmtKind};
+    use asc_parser::ast::{PackageItem, StmtKind};
     fn push_visible(visible: &mut Vec<String>, name: &str) {
         if !visible.iter().any(|v| v == name) {
             visible.push(name.to_string());
         }
     }
-    let program = asc_frontend::parser::parse(text).ok()?;
+    let program = asc_parser::parser::parse(text).ok()?;
     let mut total = 0usize;
     let mut visible: Vec<String> = Vec::new();
     for pkg in &program.packages {
@@ -83,7 +83,7 @@ pub(crate) fn check_package_rule(
     text: &str,
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<(), ExitCode> {
-    if mime != flex_driver::mime::AS {
+    if mime != flex_resolve::mime::AS {
         return Ok(());
     }
     // `as_package_of` runs twice (probe is a cheap scan); clarity over
@@ -175,7 +175,7 @@ pub(crate) fn sort_theme_roots(
             .map(str::to_ascii_lowercase)
             .as_deref()
         {
-            Some("css") => css_roots.push(Source::file(theme, flex_driver::mime::CSS)),
+            Some("css") => css_roots.push(Source::file(theme, flex_resolve::mime::CSS)),
             Some("swc") => theme_swcs.push(theme.clone()),
             _ => {
                 let _ = writeln!(

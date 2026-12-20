@@ -7,9 +7,9 @@
 
 use std::collections::{HashMap, HashSet};
 
-use asc_frontend::ast::Program;
-use asc_frontend::diag::AscCode;
-use asc_frontend::semantics::Resolver;
+use asc_parser::ast::Program;
+use asc_parser::diag::AscCode;
+use asc_semantics::semantics::Resolver;
 
 use crate::alone::{self, Group, SiteRef};
 use crate::classify::classify;

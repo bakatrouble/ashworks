@@ -344,7 +344,7 @@ fn embed_value(
 /// `EmbedClass.vm` header (license comment) is not reproduced; the
 /// class/metadata token sequence is.
 fn embed_class_source(class: &str, embed_pairs: &[(&str, &str)]) -> String {
-    use genco_as3::helpers::{
+    use genco_as3::{
         ClassItem, ExpressionStatementItem, FunctionItem, ImportDirectiveItem, MetadataItem,
         PackageItem, SuperCallItem,
     };

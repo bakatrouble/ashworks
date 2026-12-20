@@ -35,9 +35,9 @@
 //! binding, like definition, so its occurrences are the name
 //! tokens resolving to that binding.
 
-use asc_frontend::ast::{Import, PackageItem};
-use asc_frontend::lexer::Span;
-use asc_frontend::semantics::{Resolver, SymbolHit};
+use asc_parser::ast::{Import, PackageItem};
+use asc_parser::lexer::Span;
+use asc_semantics::semantics::{Resolver, SymbolHit};
 use serde_json::{Value, json};
 
 use crate::documents::{Document, DocumentStore};
@@ -106,8 +106,8 @@ pub(super) fn occurrences<'a>(
 
 /// Whether `candidate` is the same declaration as `hit`.
 fn same_declaration(
-    candidate: &asc_frontend::semantics::SymbolHit,
-    hit: &asc_frontend::semantics::SymbolHit,
+    candidate: &asc_semantics::semantics::SymbolHit,
+    hit: &asc_semantics::semantics::SymbolHit,
 ) -> bool {
     candidate.file == hit.file
         && candidate.span == hit.span
@@ -121,7 +121,7 @@ fn collect_occurrences(
     index: usize,
     parsed: &Parsed<'_>,
     resolver: &Resolver,
-    hit: &asc_frontend::semantics::SymbolHit,
+    hit: &asc_semantics::semantics::SymbolHit,
     include_declaration: bool,
     found: &mut Vec<(usize, Span)>,
 ) {
@@ -151,7 +151,7 @@ fn collect_import_occurrences(
     index: usize,
     parsed: &Parsed<'_>,
     resolver: &Resolver,
-    hit: &asc_frontend::semantics::SymbolHit,
+    hit: &asc_semantics::semantics::SymbolHit,
     found: &mut Vec<(usize, Span)>,
 ) {
     for package in &parsed.program.packages {
@@ -184,7 +184,7 @@ fn collect_import_occurrences(
 /// right after the recorded last-separator span (after the
 /// `import` keyword for undotted paths), skipping whitespace.
 /// `None` when the token there is not spelled `name`.
-fn import_name_token(text: &str, import: &Import, name: &str) -> Option<asc_frontend::lexer::Span> {
+fn import_name_token(text: &str, import: &Import, name: &str) -> Option<asc_parser::lexer::Span> {
     let segment_at = import
         .last_dot
         .map_or_else(|| import.span.end(), |dot| dot.end());
@@ -204,7 +204,7 @@ fn import_name_token(text: &str, import: &Import, name: &str) -> Option<asc_fron
         }
         end = at + ch.len_utf8();
     }
-    (end > 0 && &token[..end] == name).then_some(asc_frontend::lexer::Span {
+    (end > 0 && &token[..end] == name).then_some(asc_parser::lexer::Span {
         offset: start,
         len: end,
         line: 0,
@@ -215,7 +215,7 @@ fn import_name_token(text: &str, import: &Import, name: &str) -> Option<asc_fron
 /// Spans of identifier tokens in `text` spelled exactly `name`.
 /// Identifiers start with a letter, `_`, or `$` and continue with
 /// alphanumeric, `_`, or `$` (Unicode letters included).
-fn identifier_spans(text: &str, name: &str) -> Vec<asc_frontend::lexer::Span> {
+fn identifier_spans(text: &str, name: &str) -> Vec<asc_parser::lexer::Span> {
     let mut spans = Vec::new();
     let mut iter = text.char_indices().peekable();
     while let Some((start, ch)) = iter.next() {
@@ -232,7 +232,7 @@ fn identifier_spans(text: &str, name: &str) -> Vec<asc_frontend::lexer::Span> {
             }
         }
         if &text[start..end] == name {
-            spans.push(asc_frontend::lexer::Span {
+            spans.push(asc_parser::lexer::Span {
                 offset: start,
                 len: end - start,
                 line: 0,

@@ -11,7 +11,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
-ash-asc-frontend = { path = "../../crates/asc-frontend" }
+ash-asc-parser = { path = "../../crates/asc-parser" }
 ash-swf = { path = "../../crates/swf" }
 ash-swc = { path = "../../crates/swc" }
 ash-mxml = { path = "../../crates/mxml" }

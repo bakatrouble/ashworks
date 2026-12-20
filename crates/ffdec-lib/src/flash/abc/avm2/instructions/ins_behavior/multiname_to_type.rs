@@ -32,7 +32,7 @@ pub fn multiname_to_type(
     used_deobfuscations: &HashSet<String>,
     index: i32,
 ) -> Option<Box<dyn GraphTargetItem>> {
-    use abc::constant_pool::Multiname;
+    use abc_core::constant_pool::Multiname;
 
     use crate::flash::abc::avm2::model::apply_type_avm2_item::ApplyTypeAvm2Item;
     use crate::flash::abc::avm2::model::null_avm2_item::NullAvm2Item;

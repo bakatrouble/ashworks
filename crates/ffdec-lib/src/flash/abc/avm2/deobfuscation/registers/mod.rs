@@ -22,7 +22,7 @@ pub mod visit;
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use abc::structured::{Abc, MethodBody};
+use abc_core::structured::{Abc, MethodBody};
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 

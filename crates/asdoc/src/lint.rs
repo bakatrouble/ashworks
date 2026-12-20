@@ -36,9 +36,7 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use asc_frontend::ast::{
-    Expr, ExprKind, FunctionDef, FunctionSig, Param, TypeRef, UnOp, VarBinding,
-};
+use asc_parser::ast::{Expr, ExprKind, FunctionDef, FunctionSig, Param, TypeRef, UnOp, VarBinding};
 
 use crate::surface::{ClassInfo, Surface};
 
@@ -312,7 +310,7 @@ pub(crate) fn is_constructor(name: &str, class: Option<&ClassInfo>) -> bool {
 /// Whether an attribute list carries an access specifier or a
 /// user-namespace qualifier (`LintEvaluator` attrs checks).
 #[must_use]
-pub(crate) fn has_access(attrs: &asc_frontend::ast::Attrs) -> bool {
+pub(crate) fn has_access(attrs: &asc_parser::ast::Attrs) -> bool {
     attrs.words().any(|attr| {
         matches!(
             attr.as_str(),

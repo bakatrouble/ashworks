@@ -25,7 +25,7 @@ pub enum RecvKind {
 /// One traced receiver lookup on an `Ident` expression.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RecvLookup {
-    pub node: A::NodeId,
+    pub node: asc_parser::NodeId,
     pub name: String,
     pub kind: RecvKind,
     pub declared: Option<String>,
@@ -67,7 +67,7 @@ impl super::Emitter<'_> {
     /// The `IdentUse` fact for `node` when ident facts drive this
     /// emission. Unnumbered nodes (`id == 0`, hand-built trees)
     /// never resolve: every such node shares the id.
-    pub(super) fn fact_for(&self, node: asc_parser::ast::NodeId) -> Option<&IdentUse> {
+    pub(super) fn fact_for(&self, node: asc_parser::NodeId) -> Option<&IdentUse> {
         if node == asc_parser::ast::UNNUMBERED_NODE {
             return None;
         }

@@ -1,40 +1,38 @@
 //! Forward-reference census decisions (`placeholder_holders`).
 
-use flex_driver::{
-    CompilationUnit, CompilerContext, UnitEmbed, Workflow, placeholder_holders,
-    record_generate_census,
-};
+use flex_driver::{placeholder_holders, record_generate_census};
+use flex_resolve::{CompilationUnit, CompilerContext, UnitEmbed, Workflow};
 
 fn unit(defs: &[(&str, &str)]) -> CompilationUnit {
     CompilationUnit {
         source_name: "U.as".into(),
         unit_id: None,
-        resolve_state: flex_driver::UnitResolveState::default(),
+        resolve_state: flex_resolve::UnitResolveState::default(),
         workflow: Workflow::default(),
         context: CompilerContext::default(),
-        assets: flex_driver::Assets::default(),
-        defs: flex_driver::Defs {
+        assets: flex_resolve::Assets::default(),
+        defs: flex_resolve::Defs {
             list: defs
                 .iter()
                 .map(|(pkg, short)| {
-                    flex_driver::Definition::new(
+                    flex_resolve::Definition::new(
                         flex_ids::QName::from_parts(pkg, short),
-                        flex_driver::DefKind::DefinedClass,
+                        flex_resolve::DefKind::DefinedClass,
                         None,
                     )
                 })
                 .collect(),
-            ..flex_driver::Defs::default()
+            ..flex_resolve::Defs::default()
         },
-        deps: flex_driver::Deps::default(),
+        deps: flex_resolve::Deps::default(),
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
-        diags: flex_driver::Diags::default(),
+        diags: flex_resolve::Diags::default(),
         mxml_components: Vec::new(),
         parse_probes: Vec::new(),
         file_private_rank: None,
         file_includes: Vec::new(),
-        generated: flex_driver::GeneratedArtifact::new(flex_driver::GeneratedKind::None),
+        generated: flex_resolve::GeneratedArtifact::new(flex_resolve::GeneratedKind::None),
     }
 }
 
@@ -95,7 +93,7 @@ fn mxml_preloader_context_marks_placeholder() {
     // definition reaches scope 0 (varIndex -1, FindProperty).
     let mut app = unit(&[]);
     app.context.set("mxml.preloader", "com.rsl.MyFactory");
-    let empty = asc_frontend::parser::parse("package {}").expect("fixture must parse");
+    let empty = asc_parser::parser::parse("package {}").expect("fixture must parse");
     record_generate_census(&mut app, &empty);
     let units = vec![app, unit(&[("com.rsl", "MyFactory")])];
     assert_eq!(

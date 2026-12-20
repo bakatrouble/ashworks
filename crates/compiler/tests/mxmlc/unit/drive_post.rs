@@ -36,11 +36,10 @@ fn post_diagnostics_are_blank_line_blocks_preserving_bodies_and_count() {
     }
 }
 
+use flex_as3::adapters::AscAdapter;
 use flex_compiler::mxmlc::cli::drive_post::is_prelink_generated_loader_unit;
-use flex_driver::{
-    AscAdapter, CompileConfig, Driver, GeneratedKind, NoPreLink, NullBenchmark, Source,
-    SubCompiler, SymbolTable,
-};
+use flex_driver::{Driver, NullBenchmark};
+use flex_resolve::{CompileConfig, GeneratedKind, NoPreLink, Source, SubCompiler, SymbolTable};
 
 /// Compile one generated source through the driver and return its
 /// exemption verdict (kind propagates Source → CompilationUnit).

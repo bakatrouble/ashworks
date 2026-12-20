@@ -14,7 +14,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use abc::structured::{Abc, Trait};
+use abc_core::structured::{Abc, Trait};
 
 use crate::ir::{ExprKind, Stmt};
 
@@ -56,7 +56,7 @@ impl TraitKey {
 
 /// Restored-statement filter (Java
 /// `restoredStatementFilter` functional interface).
-pub type RestoredStatementFilter = Rc<dyn Fn(&abc::structured::MethodBody, &mut Vec<Stmt>)>;
+pub type RestoredStatementFilter = Rc<dyn Fn(&abc_core::structured::MethodBody, &mut Vec<Stmt>)>;
 
 /// Data for conversion (Java `ConvertData`).
 #[expect(

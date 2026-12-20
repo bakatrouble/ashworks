@@ -20,7 +20,7 @@
 
 use std::rc::Rc;
 
-use abc::structured::Abc;
+use abc_core::structured::Abc;
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::instructions::avm2_instructions as op;
@@ -30,7 +30,7 @@ use crate::flash::exporters::script::dependency_type::DependencyType;
 use crate::flash::exporters::script::namespace_uses::NamespaceUses;
 use crate::graph::dotted_chain::DottedChain;
 
-fn find_body(abc: &Abc, method_index: u32) -> Option<&abc::structured::MethodBody> {
+fn find_body(abc: &Abc, method_index: u32) -> Option<&abc_core::structured::MethodBody> {
     abc.bodies.iter().find(|body| body.method == method_index)
 }
 

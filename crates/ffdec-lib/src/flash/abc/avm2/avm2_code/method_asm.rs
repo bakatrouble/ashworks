@@ -5,7 +5,7 @@
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use abc::structured::{Abc, Method, MethodBody};
+use abc_core::structured::{Abc, Method, MethodBody};
 
 use super::Avm2Code;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
@@ -186,7 +186,10 @@ pub fn return_type_raw(
     }
     let index = i32::try_from(method.return_type).unwrap_or(0);
     let is_typename = constants.get_multiname(index).is_some_and(|multiname| {
-        matches!(multiname, abc::constant_pool::Multiname::TypeName { .. })
+        matches!(
+            multiname,
+            abc_core::constant_pool::Multiname::TypeName { .. }
+        )
     });
     if !is_typename {
         let name_index = constants.multiname_name_index(index);

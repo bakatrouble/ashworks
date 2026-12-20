@@ -13,7 +13,7 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use abc::structured::{Abc, MethodBody, Trait};
+use abc_core::structured::{Abc, MethodBody, Trait};
 
 use crate::flash::abc::avm2::avm2_code::inject_declare_ir::{DeclaredReg, DeclaredRegisters};
 use crate::flash::abc::avm2::avm2_code::inject_ir::{InjectState, inject_declarations_ir};

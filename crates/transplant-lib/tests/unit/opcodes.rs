@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! The operand table now lives in the Apache `abc` crate
-//! (`abc::operands`); this freezes its rendering through the
+//! (`abc_core::operands`); this freezes its rendering through the
 //! transplant wrapper (all 256 opcodes x minors 0, 16, 17) behind
 //! an FNV-1a checksum. The checksum changed when the table moved
-//! (Debug rendering of `abc::operands::OperandDef` vs the former
+//! (Debug rendering of `abc_core::operands::OperandDef` vs the former
 //! local `OperandDef`); the table data itself is unchanged.
-use abc::operands::{PoolDomain, Width, operands_for};
+use abc_core::operands::{PoolDomain, Width, operands_for};
 use std::fmt::Write as _;
 
 fn fnv1a64(data: &[u8]) -> u64 {
@@ -30,11 +30,11 @@ fn operand_table_matches_frozen_rendering() {
 
 /// The table's positions agree with the Apache `abc` crate's opcode
 /// constants (the single source of truth for opcode numbers), and the
-/// decimal-pool threshold is `abc`'s. Opcodes `abc::op` does not define
+/// decimal-pool threshold is `abc`'s. Opcodes `abc_core::op` does not define
 /// yet (e.g. convert_m_p 0x7a) keep literal bytes in the table.
 #[test]
 fn table_agrees_with_abc_opcode_constants() {
-    use abc::operands::OperandDef;
+    use abc_core::operands::OperandDef;
 
     let layout = |width: Width, pool: PoolDomain| {
         [OperandDef {
@@ -45,17 +45,17 @@ fn table_agrees_with_abc_opcode_constants() {
 
     // Branch family (S24 raw), then pool-carrying singles (U30 pool).
     let cases: [(u8, Width, PoolDomain); 11] = [
-        (abc::op::OP_IFNLT, Width::S24, PoolDomain::Raw),
-        (abc::op::OP_JUMP, Width::S24, PoolDomain::Raw),
-        (abc::op::OP_IFSTRICTNE, Width::S24, PoolDomain::Raw),
-        (abc::op::OP_PUSHSTRING, Width::U30, PoolDomain::String),
-        (abc::op::OP_PUSHINT, Width::U30, PoolDomain::Int),
-        (abc::op::OP_PUSHUINT, Width::U30, PoolDomain::UInt),
-        (abc::op::OP_PUSHDOUBLE, Width::U30, PoolDomain::Double),
-        (abc::op::OP_GETLEX, Width::U30, PoolDomain::Multiname),
-        (abc::op::OP_COERCE, Width::U30, PoolDomain::Multiname),
-        (abc::op::OP_NEWFUNCTION, Width::U30, PoolDomain::Method),
-        (abc::op::OP_NEWCLASS, Width::U30, PoolDomain::Class),
+        (abc_core::op::OP_IFNLT, Width::S24, PoolDomain::Raw),
+        (abc_core::op::OP_JUMP, Width::S24, PoolDomain::Raw),
+        (abc_core::op::OP_IFSTRICTNE, Width::S24, PoolDomain::Raw),
+        (abc_core::op::OP_PUSHSTRING, Width::U30, PoolDomain::String),
+        (abc_core::op::OP_PUSHINT, Width::U30, PoolDomain::Int),
+        (abc_core::op::OP_PUSHUINT, Width::U30, PoolDomain::UInt),
+        (abc_core::op::OP_PUSHDOUBLE, Width::U30, PoolDomain::Double),
+        (abc_core::op::OP_GETLEX, Width::U30, PoolDomain::Multiname),
+        (abc_core::op::OP_COERCE, Width::U30, PoolDomain::Multiname),
+        (abc_core::op::OP_NEWFUNCTION, Width::U30, PoolDomain::Method),
+        (abc_core::op::OP_NEWCLASS, Width::U30, PoolDomain::Class),
     ];
     for (op, width, pool) in cases {
         assert_eq!(
@@ -66,24 +66,24 @@ fn table_agrees_with_abc_opcode_constants() {
     }
     // lookupswitch: S24 default + Cases tail.
     assert_eq!(
-        operands_for(16, abc::op::OP_LOOKUPSWITCH).len(),
+        operands_for(16, abc_core::op::OP_LOOKUPSWITCH).len(),
         2,
         "lookupswitch layout"
     );
     // Bare opcodes stay bare in both views.
-    assert!(operands_for(16, abc::op::OP_RETURNVOID).is_empty());
-    assert!(operands_for(16, abc::op::OP_NOP).is_empty());
+    assert!(operands_for(16, abc_core::op::OP_RETURNVOID).is_empty());
+    assert!(operands_for(16, abc_core::op::OP_NOP).is_empty());
 
     // Decimal threshold: below MINOR_WITH_DECIMAL convert_m_p (0x7a) is
     // bare; at/above it carries a raw U30.
     assert!(operands_for(16, 0x7a).is_empty());
     assert_eq!(
-        operands_for(abc::constant_pool::MINOR_WITH_DECIMAL, 0x7a),
+        operands_for(abc_core::constant_pool::MINOR_WITH_DECIMAL, 0x7a),
         layout(Width::U30, PoolDomain::Raw)
     );
 
     // Branch-range constants really bracket 0x0c..=0x1a.
-    assert_eq!(abc::op::OP_IFNLT, 0x0c);
-    assert_eq!(abc::op::OP_IFSTRICTNE, 0x1a);
-    assert_eq!(abc::op::OP_LOOKUPSWITCH, 0x1b);
+    assert_eq!(abc_core::op::OP_IFNLT, 0x0c);
+    assert_eq!(abc_core::op::OP_IFSTRICTNE, 0x1a);
+    assert_eq!(abc_core::op::OP_LOOKUPSWITCH, 0x1b);
 }

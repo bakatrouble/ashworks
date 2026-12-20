@@ -18,7 +18,7 @@
 //! - `FlexMovie.generate` (per-frame `DependencyWalker.traverse`, externs
 //!   only on the last frame) → [`link_movie`]: frame shells + `SymbolClass`
 //!   wiring via `flex_linker::movie::emit_movie`; every linked ABC lands on
-//!   the app frame merged like `PostLink` (`abc::merge_abcs`, same order and
+//!   the app frame merged like `PostLink` (`abc_core::merge_abcs`, same order and
 //!   options as `AbcMergePostLink`). Per-frame dependency assignment is
 //!   still open (blocker 2/5) — documented below.
 //! - `SimpleMovie` ctor (`flex2.linker`) + `PreLink.swfmetadata` →

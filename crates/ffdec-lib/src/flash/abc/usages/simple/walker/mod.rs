@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `ABCWalker.java`
 //! (flash/abc/usages/simple/ABCWalker.java:39-388)
-//! onto in-tree `abc::structured::Abc` records.
+//! onto in-tree `abc_core::structured::Abc` records.
 //! Java's protected hooks become a trait with default
 //! no-op bodies; `walkABC` becomes [`walk_abc`]. The
 //! driver lives in `drive`, the optional handlers in
@@ -29,7 +29,7 @@ pub mod traits_walk;
 
 pub use drive::walk_abc;
 
-use abc::structured::{Abc, Trait};
+use abc_core::structured::{Abc, Trait};
 
 /// Walk context (Java `ABCWalker.WalkType`,
 /// ABCWalker.java:44-61).

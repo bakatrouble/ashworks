@@ -4,8 +4,8 @@
 
 use std::fmt::Write as _;
 
-use flex_driver::abc_emit::EmitOptions;
 use flex_driver::adapters::xfl;
+use flex_resolve::abc_emit::EmitOptions;
 use flex_xfl::{
     EdgeSegment, FillKind, FillStyleEntry, Frame, Layer, LayerType, Matrix2d, ShapeEdge,
     ShapeInterior, StrokeStyleEntry, Timeline, TimelineElement,

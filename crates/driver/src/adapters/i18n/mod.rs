@@ -170,7 +170,7 @@ impl SubCompiler for I18nAdapter {
         items: &mut [(&Source, &mut CompilationUnit)],
         symbols: &crate::SymbolTable,
         jobs: usize,
-    ) -> Option<Vec<crate::api::Parse1Prepared>> {
+    ) -> Option<Vec<flex_resolve::api::Parse1Prepared>> {
         Some(self.two_phase_parse1_prepare(items, symbols, jobs))
     }
 
@@ -186,7 +186,7 @@ impl SubCompiler for I18nAdapter {
         items: &mut [(&Source, &mut CompilationUnit)],
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
-        Some(crate::api::rayon_batch_mut(items, jobs, |item| {
+        Some(flex_resolve::pool::rayon_batch_mut(items, jobs, |item| {
             self.parse2(item.0, item.1)
         }))
     }
@@ -276,7 +276,7 @@ impl SubCompiler for I18nAdapter {
         symbols: &crate::SymbolTable,
         jobs: usize,
     ) -> Option<Vec<Result<flex_resolve::prepared::PreparedGenerate, CompileError>>> {
-        Some(crate::api::rayon_batch(items, jobs, |item| {
+        Some(flex_resolve::pool::rayon_batch(items, jobs, |item| {
             self.generate_prepare_one(item.0, item.1, symbols)
         }))
     }
@@ -288,7 +288,7 @@ impl SubCompiler for I18nAdapter {
         symbols: &crate::SymbolTable,
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
-        Some(crate::api::rayon_batch_zip_mut(
+        Some(flex_resolve::pool::rayon_batch_zip_mut(
             items,
             prepared,
             jobs,
@@ -308,7 +308,7 @@ impl SubCompiler for I18nAdapter {
         items: &mut [(&Source, &mut CompilationUnit)],
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
-        Some(crate::api::rayon_batch_mut(items, jobs, |item| {
+        Some(flex_resolve::pool::rayon_batch_mut(items, jobs, |item| {
             self.postprocess(item.0, item.1)
         }))
     }

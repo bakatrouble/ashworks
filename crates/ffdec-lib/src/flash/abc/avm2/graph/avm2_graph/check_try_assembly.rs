@@ -6,7 +6,7 @@
 
 use std::collections::HashMap;
 
-use abc::structured::Exception;
+use abc_core::structured::Exception;
 
 use crate::flash::abc::avm2::model::clauses::exception_avm2_item::{
     exception_type_name, exception_var_name,

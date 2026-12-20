@@ -33,7 +33,7 @@ pub struct MxmlAdapter {
     keep_embed_metadata: bool,
     /// `-compiler.strict` (reference default on): generated-unit
     /// member references take scope-set operands when off (see
-    /// `abc::Emitter::set_strict`), like plain-AS units delegating
+    /// `abc_emit::Emitter::set_strict`), like plain-AS units delegating
     /// to `As3Compiler` under the same configuration.
     strict: bool,
     /// ABC cache: package-function dep filter (see ASC adapter).

@@ -2,9 +2,10 @@
 
 //! drives the real `AscAdapter` harvest.
 
-use flex_driver::{
-    Benchmark, CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver, MultiName,
-    NoPreLink, NullBenchmark, Source, SubCompiler, SymbolTable, mime,
+use flex_driver::{Benchmark, Driver, NullBenchmark};
+use flex_resolve::{
+    CompilationUnit, CompileConfig, CompileError, CompilerSlot, MultiName, NoPreLink, Source,
+    SubCompiler, SymbolTable, mime,
 };
 
 /// Fake sub-compiler standing in for the ASC adapter's transfer points.
@@ -32,7 +33,7 @@ impl SubCompiler for PhaseFake {
         CompilerSlot::Asc
     }
     fn is_supported(&self, mime: &str) -> bool {
-        mime == flex_driver::mime::AS
+        mime == flex_resolve::mime::AS
     }
     fn preprocess(&self, _source: &Source) -> Result<(), CompileError> {
         Ok(())

@@ -5,7 +5,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use asc_frontend::ast::{FunctionDef, FunctionSig, Param, TypeRef};
+use asc_parser::ast::{FunctionDef, FunctionSig, Param, TypeRef};
 
 use crate::resolve::candidates_for;
 use crate::surface::{ClassInfo, NewCtx, RefKind, RefStage, Surface, SurfaceRef};
@@ -204,9 +204,9 @@ pub(crate) fn push_definition(
     surface: &mut Surface,
     pkg: &str,
     name: &str,
-    attrs: &asc_frontend::ast::Attrs,
+    attrs: &asc_parser::ast::Attrs,
 ) {
-    if attrs.has_modifier(asc_frontend::ast::Modifiers::PRIVATE) {
+    if attrs.has_modifier(asc_parser::ast::Modifiers::PRIVATE) {
         return;
     }
     let qualified = if pkg.is_empty() {

@@ -1,13 +1,16 @@
 use genco::quote;
 use genco_as3::Tokens;
-use genco_as3::{CallItem, FormatOptions, FunctionItem, PackageItem, Semicolons, helpers as h};
+use genco_as3::{
+    BinaryItem, BlockItem, CallItem, Case, ClassItem, ForItem, FormatOptions, FunctionItem, IfItem,
+    PackageItem, ReturnItem, Semicolons, SwitchItem, TryItem,
+};
 
 #[test]
 fn defaults_use_four_spaces_and_same_line_braces() {
-    let body = h::IfItem::tokens(
+    let body = IfItem::tokens(
         &quote!(ready),
-        &h::ReturnItem::tokens(Some(&quote!(1))),
-        Some(&h::ReturnItem::tokens(Some(&quote!(2)))),
+        &ReturnItem::tokens(Some(&quote!(1))),
+        Some(&ReturnItem::tokens(Some(&quote!(2)))),
     );
     let method = FunctionItem::tokens("public", "run", &[], Some("int"), &body);
     let source = FormatOptions::default()
@@ -21,9 +24,9 @@ fn defaults_use_four_spaces_and_same_line_braces() {
 
 #[test]
 fn brace_flow_and_semicolon_options_apply() {
-    let body = h::IfItem::tokens(
+    let body = IfItem::tokens(
         &quote!(ready),
-        &h::ReturnItem::tokens(None),
+        &ReturnItem::tokens(None),
         Some(&Tokens::new()),
     );
     let options = FormatOptions {
@@ -37,14 +40,14 @@ fn brace_flow_and_semicolon_options_apply() {
     let source = options.format(&body).expect("format");
     assert_eq!(source, "if(ready)\n{\n    return;\n}\nelse\n{}");
 
-    let for_loop = h::ForItem::tokens(&quote!(i = 0), &quote!(i < 2), &quote!(i++), &Tokens::new());
+    let for_loop = ForItem::tokens(&quote!(i = 0), &quote!(i < 2), &quote!(i++), &Tokens::new());
     let source = options.format(&for_loop).expect("format");
     assert!(source.starts_with("for(i = 0;i < 2;i++)\n{}"));
 }
 
 #[test]
 fn spacing_and_indentation_options_apply() {
-    let value = h::BinaryItem::tokens(&quote!(a), "+", &quote!(b));
+    let value = BinaryItem::tokens(&quote!(a), "+", &quote!(b));
     let invocation = CallItem::tokens(&quote!(sum), &[quote!(1), quote!(2)]);
     let source = FormatOptions {
         insert_space_comma_delimiter: false,
@@ -63,7 +66,7 @@ fn spacing_and_indentation_options_apply() {
         "(a)+(b)"
     );
 
-    let body = h::ReturnItem::tokens(None);
+    let body = ReturnItem::tokens(None);
     let nested = PackageItem::tokens(
         "demo",
         &[],
@@ -120,7 +123,7 @@ fn anonymous_function_comment_and_semicolon_options_apply() {
         semicolons: Semicolons::Remove,
         ..FormatOptions::default()
     }
-    .format(&h::ReturnItem::tokens(Some(&quote!(42))))
+    .format(&ReturnItem::tokens(Some(&quote!(42))))
     .expect("format");
     assert_eq!(removed, "return 42");
 }
@@ -128,7 +131,7 @@ fn anonymous_function_comment_and_semicolon_options_apply() {
 #[test]
 fn package_and_switch_indentation_options_apply() {
     let variable = genco_as3::VariableItem::tokens("", false, "value", None, None);
-    let class = h::ClassItem::tokens("public", "Example", None, &[], &variable);
+    let class = ClassItem::tokens("public", "Example", None, &[], &variable);
     let source = FormatOptions {
         indent_package_contents: false,
         ..FormatOptions::default()
@@ -138,10 +141,10 @@ fn package_and_switch_indentation_options_apply() {
     assert!(source.contains("package demo {\npublic class Example {"));
     assert!(source.contains("\npublic class Example {\n    var value;\n}\n}"));
 
-    let case_body = h::ReturnItem::tokens(Some(&quote!(1)));
-    let switch = h::SwitchItem::tokens(
+    let case_body = ReturnItem::tokens(Some(&quote!(1)));
+    let switch = SwitchItem::tokens(
         &quote!(item),
-        &[h::Case {
+        &[Case {
             value: Some(&quote!(1)),
             body: &case_body,
         }],
@@ -159,7 +162,7 @@ fn package_and_switch_indentation_options_apply() {
 
 #[test]
 fn insert_final_new_line_is_honored_by_file_formatting() {
-    let tokens = h::ReturnItem::tokens(Some(&quote!(1)));
+    let tokens = ReturnItem::tokens(Some(&quote!(1)));
     let without = FormatOptions {
         insert_final_new_line: false,
         ..FormatOptions::default()
@@ -174,10 +177,10 @@ fn insert_final_new_line_is_honored_by_file_formatting() {
 }
 
 #[test]
-fn formatting_constructors_are_available_from_helpers_module() {
-    let body = h::ReturnItem::tokens(Some(&quote!(ready)));
-    let branch = h::IfItem::tokens(&quote!(ready), &body, None);
-    let asserted = h::BlockItem::tokens("assert", &branch);
+fn formatting_constructors_are_available_from_crate_root() {
+    let body = ReturnItem::tokens(Some(&quote!(ready)));
+    let branch = IfItem::tokens(&quote!(ready), &body, None);
+    let asserted = BlockItem::tokens("assert", &branch);
     let output = FormatOptions::default().format(&asserted).expect("format");
     assert!(output.contains("if (ready)"));
     assert!(output.contains("return ready;"));
@@ -195,7 +198,7 @@ fn space_after_type_colon_option_applies_to_annotations() {
             default: Some("1"),
         }],
         Some("void"),
-        &h::TryItem::tokens(
+        &TryItem::tokens(
             &Tokens::new(),
             &[genco_as3::Catch {
                 name: "error",

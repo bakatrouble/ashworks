@@ -10,8 +10,8 @@ use std::path::PathBuf;
 use golden_harness::verify::{Failure, parse_allowlist, unlisted, verify_swf};
 
 fn abc_bytes(code: &[u8]) -> Vec<u8> {
-    use abc::constant_pool::{ConstantPool, Multiname};
-    use abc::reader::Writer;
+    use abc_core::constant_pool::{ConstantPool, Multiname};
+    use abc_core::reader::Writer;
     let pool = ConstantPool {
         ints: vec![0],
         uints: vec![0],

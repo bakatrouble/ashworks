@@ -1,6 +1,6 @@
 //! `ashworks verify`: read-only ABC verifier scanner over staged SWFs.
 //!
-//! The structural/stack verifier itself lives in `abc::verify` (registers,
+//! The structural/stack verifier itself lives in `abc_core::verify` (registers,
 //! branch boundaries, pool indices, stack/scope flow). This crate exposes it
 //! over the `ash-inspect` SWF tag walk and adds the one check the reader does
 //! not expose: duplicate trait slot ids within a trait container. The
@@ -12,7 +12,7 @@ use std::fmt;
 use std::path::Path;
 use std::path::PathBuf;
 
-use abc::VerifyError as AbcVerifyError;
+use abc_core::VerifyError as AbcVerifyError;
 use swf_inspect::{ParsedSwf, parse_bytes, parse_file};
 
 /// One-line usage printed to stderr when no files are named.
@@ -113,7 +113,7 @@ pub fn verify_abc_bytes(data: &[u8], unit: usize, tag: usize, name: Option<&str>
         check,
         detail,
     };
-    match abc::verify_abc(data) {
+    match abc_core::verify_abc(data) {
         Ok(report) => {
             for failure in report.failures {
                 out.push(finding(classify(&failure.error), failure.error.to_string()));

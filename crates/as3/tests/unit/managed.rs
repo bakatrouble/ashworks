@@ -84,7 +84,7 @@ fn fixture_managed_wraps_with_bookkeeping() {
     assert!(set_manager.body_summary.contains("oldValue"), "{before}");
     // The generated declaration is real, compilable AS3.
     let src = format!("package __R {{ class __C {{ {} }} }}", set_manager.decl);
-    asc_frontend::parser::parse(&src).expect("managed setter parses");
+    asc_parser::parser::parse(&src).expect("managed setter parses");
     println!("--- before ---\n{before}--- after ---\n{}", render(&p));
 }
 

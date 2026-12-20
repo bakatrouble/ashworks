@@ -28,7 +28,7 @@ pub use multiname_to_type::{default_verify, multiname_to_type};
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use abc::structured::{Abc, MethodBody};
+use abc_core::structured::{Abc, MethodBody};
 
 use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;

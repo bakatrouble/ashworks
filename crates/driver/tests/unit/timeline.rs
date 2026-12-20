@@ -4,7 +4,7 @@
 //! `stop()`/`shineTimer()` statements and the two top-level function
 //! declarations, frame-94 script `gotoAndStop(1)`.
 
-use flex_driver::abc_emit::{
+use flex_resolve::abc_emit::{
     EmitOptions, FrameScript, InstanceSlot, emit_document_timeline_class, emit_timeline_class,
 };
 
@@ -45,7 +45,7 @@ fn emit_sparkle() -> Vec<u8> {
 }
 
 struct Decoded {
-    abc: abc::structured::Abc,
+    abc: abc_core::structured::Abc,
 }
 
 impl Decoded {
@@ -58,7 +58,9 @@ impl Decoded {
     }
     fn multiname(&self, idx: u32) -> String {
         match self.abc.pool.multinames.get(idx as usize) {
-            Some(abc::Multiname::QName { ns, name } | abc::Multiname::QNameA { ns, name }) => {
+            Some(
+                abc_core::Multiname::QName { ns, name } | abc_core::Multiname::QNameA { ns, name },
+            ) => {
                 let (kind, uri_idx) = self
                     .abc
                     .pool
@@ -72,12 +74,12 @@ impl Decoded {
                     self.text(*name)
                 )
             }
-            Some(abc::Multiname::Multiname { name, .. }) => self.text(*name),
+            Some(abc_core::Multiname::Multiname { name, .. }) => self.text(*name),
             Some(other) => format!("{other:?}"),
             None => format!("mn{idx}"),
         }
     }
-    fn body_of(&self, method: u32) -> &abc::structured::MethodBody {
+    fn body_of(&self, method: u32) -> &abc_core::structured::MethodBody {
         self.abc
             .bodies
             .iter()
@@ -87,7 +89,7 @@ impl Decoded {
     /// `(opcode, first_u30_operand)` pairs for a body, multiname
     /// operands rendered.
     fn ops(&self, method: u32) -> Vec<(u8, String)> {
-        use abc::operands::{PoolDomain, Width, operands_for};
+        use abc_core::operands::{PoolDomain, Width, operands_for};
         let code = &self.body_of(method).code;
         let mut pos = 0usize;
         let mut out = Vec::new();
@@ -142,7 +144,7 @@ impl Decoded {
 #[test]
 fn timeline_class_shape_matches_paired_sparkle() {
     let bytes = emit_sparkle();
-    let abc = abc::structured::decode_abc(&bytes).expect("structured decode");
+    let abc = abc_core::structured::decode_abc(&bytes).expect("structured decode");
     let d = Decoded { abc };
     assert_eq!(d.abc.instances.len(), 1);
     let inst = &d.abc.instances[0];
@@ -160,7 +162,7 @@ fn timeline_class_shape_matches_paired_sparkle() {
     );
     assert!(inst.has_protected_ns, "protected ns present");
     let (pkind, puri) = d.abc.pool.namespaces[inst.protected_ns as usize];
-    assert_eq!(pkind, abc::constant_pool::C_PROTECTED_NS);
+    assert_eq!(pkind, abc_core::constant_pool::C_PROTECTED_NS);
     assert_eq!(d.text(puri), "sparkle");
 
     // Trait order + namespaces: functions (Package) then frames
@@ -266,7 +268,7 @@ fn document_timeline_class_shape_matches_breath_counter() {
         &EmitOptions::default(),
     )
     .expect("document timeline ABC");
-    let abc = abc::structured::decode_abc(&bytes).expect("structured decode");
+    let abc = abc_core::structured::decode_abc(&bytes).expect("structured decode");
     let d = Decoded { abc };
     assert_eq!(d.abc.instances.len(), 1);
     let inst = &d.abc.instances[0];
@@ -284,7 +286,7 @@ fn document_timeline_class_shape_matches_breath_counter() {
     );
     assert!(inst.has_protected_ns, "protected ns present");
     let (pkind, puri) = d.abc.pool.namespaces[inst.protected_ns as usize];
-    assert_eq!(pkind, abc::constant_pool::C_PROTECTED_NS);
+    assert_eq!(pkind, abc_core::constant_pool::C_PROTECTED_NS);
     assert_eq!(d.text(puri), "BreathCounter_fla:MainTimeline");
 
     // Trait order: instance slot first, then script vars/functions
@@ -342,7 +344,7 @@ fn document_timeline_class_shape_matches_breath_counter() {
 #[test]
 fn timeline_class_without_scripts_is_bare() {
     let bytes = emit_timeline_class("bare", &[], &EmitOptions::default()).expect("timeline ABC");
-    let abc = abc::structured::decode_abc(&bytes).expect("structured decode");
+    let abc = abc_core::structured::decode_abc(&bytes).expect("structured decode");
     let d = Decoded { abc };
     let inst = &d.abc.instances[0];
     assert!(inst.traits.is_empty(), "scriptless twin has no traits");

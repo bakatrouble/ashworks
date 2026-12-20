@@ -43,7 +43,7 @@ pub mod set_property_late_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             // Java `SetPropertyLateIns.java:55` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
@@ -54,7 +54,7 @@ pub mod set_property_late_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             // Java `SetPropertyLateIns.java:60` throws UnsupportedOperationException
             // (UNKNOWN_STACK); see `stack_pop_count`.
@@ -104,7 +104,7 @@ pub mod sweep_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             // Java `SweepIns.java:56` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
@@ -115,7 +115,7 @@ pub mod sweep_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             // Java `SweepIns.java:61` throws UnsupportedOperationException
             // (UNKNOWN_STACK); see `stack_pop_count`.
@@ -165,7 +165,7 @@ pub mod verify_op_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             // Java `VerifyOpIns.java:56` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
@@ -176,7 +176,7 @@ pub mod verify_op_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             // Java `VerifyOpIns.java:61` throws UnsupportedOperationException
             // (UNKNOWN_STACK); see `stack_pop_count`.
@@ -226,7 +226,7 @@ pub mod verify_pass_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             // Java `VerifyPassIns.java:56` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
@@ -237,7 +237,7 @@ pub mod verify_pass_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             // Java `VerifyPassIns.java:61` throws UnsupportedOperationException
             // (UNKNOWN_STACK); see `stack_pop_count`.
@@ -287,7 +287,7 @@ pub mod wb_ins {
         fn stack_pop_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             // Java `WbIns.java:56` throws UnsupportedOperationException
             // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
@@ -298,7 +298,7 @@ pub mod wb_ins {
         fn stack_push_count(
             &self,
             _ins: &Avm2Instruction,
-            _abc: Option<&abc::structured::Abc>,
+            _abc: Option<&abc_core::structured::Abc>,
         ) -> i32 {
             // Java `WbIns.java:61` throws UnsupportedOperationException
             // (UNKNOWN_STACK); see `stack_pop_count`.

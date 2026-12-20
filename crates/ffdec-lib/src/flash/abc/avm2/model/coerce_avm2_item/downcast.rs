@@ -6,14 +6,14 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use abc::structured::Abc;
+use abc_core::structured::Abc;
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::{AbcIndexing, ClassIndexRec};
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::model::and_item::AndItem;
-use crate::graph::model::or_item::OrItem;
+use crate::graph::model::and_or_items::AndItem;
+use crate::graph::model::and_or_items::OrItem;
 use crate::graph::model::ternar_op_item::TernarOpItem;
 use crate::graph::type_item::TypeItem;
 

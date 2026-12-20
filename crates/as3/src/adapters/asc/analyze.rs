@@ -50,7 +50,7 @@ impl AscAdapter {
         let (rc, expanded, segments) =
             parse_asc_with_expanded(source, stage, &self.defines, self.memo())?;
         let mut stripped;
-        let program: &asc_frontend::ast::Program = if self.omit_trace_statements && !self.debug {
+        let program: &asc_parser::ast::Program = if self.omit_trace_statements && !self.debug {
             stripped = (*rc).clone();
             strip_trace::strip_trace_statements(&mut stripped);
             &stripped
@@ -80,7 +80,7 @@ impl AscAdapter {
                 flex_ids::DepKinds::from_codes(dep.kind.code()),
             );
         }
-        let mut resolver = asc_frontend::semantics::Resolver::new();
+        let mut resolver = asc_semantics::semantics::Resolver::new();
         resolver.set_strict(self.strict);
         resolver.set_config_defines(&self.defines);
         resolver.set_generated_source(source.is_generated());
@@ -106,7 +106,7 @@ impl AscAdapter {
         // Java transfer points: analyze1 namespaces (`As3Compiler.java:544`),
         // analyze2 types/namespaces/expressions (`:606-611`, imports `:611-616`).
         {
-            use asc_frontend::semantics::DepKind;
+            use asc_semantics::semantics::DepKind;
             match pass {
                 1 => harvest_multi_names(&resolver, unit, &[DepKind::Namespace]),
                 2 => {
@@ -214,7 +214,7 @@ fn catalog_proofs(
 /// (real globals seeds do report it, e.g. an `airglobal.swc` lacking
 /// the AIR packages a wildcard import names).
 fn resolution_errors(
-    resolution: &asc_frontend::semantics::Resolution,
+    resolution: &asc_semantics::semantics::Resolution,
     segments: &[super::IncludeSegment],
     expanded: &str,
     stubbed: bool,
@@ -225,8 +225,8 @@ fn resolution_errors(
         .errors()
         .filter(|diag| {
             let stub_suppressed =
-                stubbed && diag.code == asc_frontend::diag::AscCode::OverrideNotFound;
-            let import_suppressed = diag.code == asc_frontend::diag::AscCode::UnresolvedImport
+                stubbed && diag.code == asc_parser::diag::AscCode::OverrideNotFound;
+            let import_suppressed = diag.code == asc_parser::diag::AscCode::UnresolvedImport
                 && super::super::gen_scripts::unresolved_import_package(&diag.message).is_some_and(
                     |pkg| {
                         super::super::gen_scripts::is_external_family(&pkg)
@@ -234,7 +234,7 @@ fn resolution_errors(
                     },
                 );
             let generated_suppressed =
-                source.is_generated() && diag.code == asc_frontend::diag::AscCode::OverrideNotFound;
+                source.is_generated() && diag.code == asc_parser::diag::AscCode::OverrideNotFound;
             !stub_suppressed && !import_suppressed && !generated_suppressed
         })
         .map(|diag| {
@@ -250,10 +250,10 @@ fn resolution_errors(
 /// includer's expanded line/column. The rendered header file stays
 /// the unit source (stage failures are unit-scoped in the port).
 fn remap_include_origin(
-    diag: &asc_frontend::semantics::Diagnostic,
+    diag: &asc_semantics::semantics::Diagnostic,
     segments: &[super::IncludeSegment],
     expanded: &str,
-) -> asc_frontend::semantics::Diagnostic {
+) -> asc_semantics::semantics::Diagnostic {
     let mut diag = diag.clone();
     if let Some((_, line, column)) = super::include_origin(segments, expanded, diag.span.offset) {
         let trailer = format!(" [at {}:{}]", diag.span.line, diag.span.column);

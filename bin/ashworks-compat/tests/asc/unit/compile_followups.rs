@@ -13,8 +13,8 @@ fn compile(temp: &TempDir, args: &[&str]) -> (i32, String, String) {
 /// (the producing compile's resolution is asc-alone strict, so
 /// fixtures are generated directly).
 fn emit_abc(src: &str) -> Vec<u8> {
-    let program = asc_frontend::parser::parse(src).expect("parse fixture");
-    let mut emitter = abc::Emitter::new();
+    let program = asc_parser::parser::parse(src).expect("parse fixture");
+    let mut emitter = abc_emit::Emitter::new();
     emitter
         .emit_program_with(&program, None)
         .expect("emit fixture");

@@ -1,7 +1,7 @@
 //! Compiled-library inheritance chains (`PlayerglobalChains`):
 //! superclass links, namespace values, interface/member-return tables
 //! harvested from playerglobal/framework SWCs for the emitter's
-//! [`abc::emitter::ClassChainSource`].
+//! [`abc_emit::emitter::ClassChainSource`].
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -9,7 +9,7 @@ use std::path::Path;
 use super::candidates::{framework_lib_candidates, playerglobal_candidates};
 
 /// Compiled-library inheritance map (`dotted class -> dotted super`) for
-/// the emitter's [`abc::emitter::ClassChainSource`]: the reference
+/// the emitter's [`abc_emit::emitter::ClassChainSource`]: the reference
 /// `pushStaticScopesHelper` walk continues past same-file sources into
 /// `playerglobal` (and any other compiled library the driver links).
 #[derive(Clone, Debug, Default)]
@@ -162,7 +162,7 @@ impl PlayerglobalChains {
     }
 }
 
-impl abc::emitter::ClassChainSource for PlayerglobalChains {
+impl abc_emit::emitter::ClassChainSource for PlayerglobalChains {
     fn chain_for(&self, _package: &str, _class: &str) -> Option<Vec<String>> {
         None
     }
@@ -302,7 +302,7 @@ pub fn note_target_player(version: &str) {
 /// (spliced into the pool, never per-use edges) from real references.
 #[must_use]
 pub fn playerglobal_ancestors(dotted_class: &str) -> Vec<String> {
-    use abc::emitter::ClassChainSource;
+    use abc_emit::emitter::ClassChainSource;
     playerglobal_chains()
         .and_then(|chains| chains.chain_from_base(dotted_class))
         .unwrap_or_default()

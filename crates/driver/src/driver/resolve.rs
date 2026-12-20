@@ -48,7 +48,7 @@
 //! MXML parse1 transfers DocumentInfo MultiNames,
 //! `InterfaceCompiler.java:284`), so their resolve sets stay empty and these phases are correct no-ops for their units.
 
-use asc_frontend::semantics::DefinitionCatalog as _;
+use asc_semantics::semantics::DefinitionCatalog as _;
 
 use crate::resolve::SymbolCatalog;
 use crate::{CompilationUnit, Driver, MultiName, Source, SymbolTable};

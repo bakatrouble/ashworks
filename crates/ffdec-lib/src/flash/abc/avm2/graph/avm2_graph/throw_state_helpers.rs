@@ -4,7 +4,7 @@
 //! `nearestNonEmptyPart`, `getCatchedExceptionIds`,
 //! `findNearestPartOutsideCatch`.
 
-use abc::structured::Exception;
+use abc_core::structured::Exception;
 
 use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;

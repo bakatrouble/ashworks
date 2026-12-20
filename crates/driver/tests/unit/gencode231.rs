@@ -4,7 +4,7 @@
 //! before/after probe that drove the migration is recorded on
 //! ; these tests keep the load-bearing token shapes).
 
-use flex_driver::codegen::{LoaderData, LoaderKind, emit_loader};
+use flex_prelink::codegen::{LoaderData, LoaderKind, emit_loader};
 
 fn bare_loader() -> LoaderData {
     LoaderData {
@@ -28,7 +28,7 @@ fn bare_loader() -> LoaderData {
         cd_rsls: Vec::new(),
         placeholder_rsls: Vec::new(),
         rsls: Vec::new(),
-        defaults: flex_driver::codegen::LoaderDefaults::default(),
+        defaults: flex_prelink::codegen::LoaderDefaults::default(),
     }
 }
 
@@ -39,7 +39,7 @@ fn bare_loader() -> LoaderData {
 #[test]
 fn bare_info_keeps_trailing_comma_after_main_class_name() {
     let code = emit_loader(&bare_loader());
-    let tokens = asc_frontend::lexer::tokenize(&code).expect("generated loader lexes");
+    let tokens = asc_parser::lexer::tokenize(&code).expect("generated loader lexes");
     // The `create()` var also carries "Bare"; the info entry is the
     // last string occurrence.
     let pos = tokens
@@ -47,11 +47,11 @@ fn bare_info_keeps_trailing_comma_after_main_class_name() {
         .rposition(|t| t.string_text(&code).is_some_and(|s| &*s == "Bare"))
         .expect("main class string present");
     assert!(
-        matches!(tokens[pos + 1].kind, asc_frontend::lexer::TokenKind::Comma),
+        matches!(tokens[pos + 1].kind, asc_parser::lexer::TokenKind::Comma),
         "trailing comma after mainClassName in: {code}"
     );
     assert!(
-        matches!(tokens[pos + 2].kind, asc_frontend::lexer::TokenKind::RBrace),
+        matches!(tokens[pos + 2].kind, asc_parser::lexer::TokenKind::RBrace),
         "object close after trailing comma in: {code}"
     );
 }
@@ -70,7 +70,7 @@ fn sprite_factory_accessors_use_function_get_set_shape() {
         italic: false,
     }];
     let code = emit_loader(&data);
-    assert!(asc_frontend::parser::parse(&code).is_ok(), "{code}");
+    assert!(asc_parser::parser::parse(&code).is_ok(), "{code}");
     for needle in [
         "public function get allowDomainsInNewRSLs():Boolean",
         "public function set allowDomainsInNewRSLs(value:Boolean):void",

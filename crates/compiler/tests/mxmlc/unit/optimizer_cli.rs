@@ -83,7 +83,7 @@ pub(crate) fn assert_all_verify(swf: &[u8]) {
     let payloads = doabcs(swf);
     assert!(!payloads.is_empty(), "expected DoAbc2 tags");
     for abc in &payloads {
-        let report = abc::verify_abc(abc).expect("abc decodes");
+        let report = abc_core::verify_abc(abc).expect("abc decodes");
         assert!(report.is_ok(), "failures: {:?}", report.failures);
     }
 }
@@ -172,8 +172,8 @@ public function OptDoc() { trace(\"start\"); helper(); trace(\"end\"); }\n\
 private function helper():void { trace(\"h\"); return; trace(\"dead\"); }\n\
 }\n\
 }\n";
-    let prog = asc_frontend::parser::parse(src).expect("fixture must parse");
-    let mut em = abc::Emitter::new();
+    let prog = asc_parser::parser::parse(src).expect("fixture must parse");
+    let mut em = abc_emit::Emitter::new();
     em.set_omit_trace(false);
     em.emit_program(&prog).expect("fixture must emit");
     em.finish()
@@ -183,7 +183,7 @@ pub(crate) fn dead_inputs<'a>(
     units: &'a [flex_linker::LinkUnit],
     bootstrap: &'a flex_linker::FlexBootstrap,
     reachable: &'a HashSet<String>,
-    optimizer: Option<abc::OptimizeConfig>,
+    optimizer: Option<abc_core::OptimizeConfig>,
 ) -> MovieLinkInputs<'a> {
     MovieLinkInputs {
         optimizer,
@@ -210,7 +210,7 @@ fn link_level_requested_optimizer_applies_dead_code_removal() {
         &units,
         &bootstrap,
         &reachable,
-        Some(abc::OptimizeConfig::new(true)),
+        Some(abc_core::OptimizeConfig::new(true)),
     ))
     .expect("link on");
     assert_all_verify(&on);
@@ -223,7 +223,7 @@ fn link_level_requested_optimizer_applies_dead_code_removal() {
     assert!(
         reports
             .iter()
-            .all(|r| r.outcome != abc::OptimizeOutcome::Unavailable),
+            .all(|r| r.outcome != abc_core::OptimizeOutcome::Unavailable),
         "reports: {reports:?}"
     );
     // Selected subset: nop-removal only cannot claim dead removal.
@@ -231,7 +231,9 @@ fn link_level_requested_optimizer_applies_dead_code_removal() {
         &units,
         &bootstrap,
         &reachable,
-        Some(abc::OptimizeConfig::only(abc::OptimizePass::NopRemoval)),
+        Some(abc_core::OptimizeConfig::only(
+            abc_core::OptimizePass::NopRemoval,
+        )),
     ))
     .expect("link nop only");
     assert!(
@@ -338,9 +340,9 @@ fn link_level_pool_cleanup_after_dead_code() {
     )];
     let reachable: HashSet<String> = units.iter().map(|u| u.name.clone()).collect();
     let bootstrap = flex_linker::FlexBootstrap::single_frame("OptDoc");
-    let sel =
-        abc::PassSelection::only(abc::OptimizePass::DeadCode).with(abc::OptimizePass::PoolCleanup);
-    let config = abc::OptimizeConfig::with_passes(sel);
+    let sel = abc_core::PassSelection::only(abc_core::OptimizePass::DeadCode)
+        .with(abc_core::OptimizePass::PoolCleanup);
+    let config = abc_core::OptimizeConfig::with_passes(sel);
     let (on, reports) =
         link_movie_reported(dead_inputs(&units, &bootstrap, &reachable, Some(config)))
             .expect("link on");
@@ -354,7 +356,7 @@ fn link_level_pool_cleanup_after_dead_code() {
     assert!(
         reports
             .iter()
-            .all(|r| r.outcome != abc::OptimizeOutcome::Unavailable),
+            .all(|r| r.outcome != abc_core::OptimizeOutcome::Unavailable),
         "reports: {reports:?}"
     );
     assert!(

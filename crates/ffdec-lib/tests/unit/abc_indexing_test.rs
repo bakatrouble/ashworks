@@ -4,8 +4,8 @@
 
 use std::rc::Rc;
 
-use abc::constant_pool::{ConstantPool, Multiname};
-use abc::structured::{Abc, Class, Instance, Method, Script, Trait};
+use abc_core::constant_pool::{ConstantPool, Multiname};
+use abc_core::structured::{Abc, Class, Instance, Method, Script, Trait};
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::{
     AbcIndexing, PropertyDef, TypeRef,
 };

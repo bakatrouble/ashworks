@@ -23,11 +23,9 @@ pub mod movie;
 pub mod postlink;
 pub mod resource_bundles;
 
-pub use abc::default_keep_metadata;
 pub use define_dedup::{
     dedup_defines, dedup_defines_by_frame, dedup_defines_with_grids, define_content_keys,
 };
-pub use flex_xfl_compile::{DocumentRegistration, RegistrationRecord, SymbolRegistration};
 pub use framework::movie_keep_metadata;
 pub use framework::{
     FrameworkClosure, FrameworkError, FrameworkScript, VERSION_STAMP_DEF, VERSION_STAMP_SOURCE,

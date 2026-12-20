@@ -128,7 +128,7 @@ fn init_vector_and_trait_slot_const() {
     let trait_item = TraitSlotConstAvm2Item::new(
         None,
         None,
-        abc::structured::Trait {
+        abc_core::structured::Trait {
             name: 1,
             kind: 0,
             slot_or_disp: 1,

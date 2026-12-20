@@ -3,7 +3,7 @@
 //! time constant.` per parameter at the initializer
 //! node's Java position (see `news` module docs).
 
-use asc_frontend::ast::{Expr, ExprKind, Selector, SelectorKind, TypeRef, XmlPart};
+use asc_parser::ast::{Expr, ExprKind, Selector, SelectorKind, TypeRef, XmlPart};
 
 use crate::constdefault::{
     has_unknown_const_binary, has_unknown_const_unary, incompatible_message,
@@ -304,7 +304,7 @@ fn selector_kind_contains(kind: &SelectorKind) -> bool {
 fn has_string_concat(expr: &Expr) -> bool {
     match &expr.kind {
         ExprKind::Binary { op, left, right } => {
-            (*op == asc_frontend::ast::BinOp::Add
+            (*op == asc_parser::ast::BinOp::Add
                 && (is_string_literal(left) || is_string_literal(right)))
                 || has_string_concat(left)
                 || has_string_concat(right)

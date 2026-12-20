@@ -6,10 +6,10 @@
 //! TraitSlotConst.java:401 (empty); `Traits`
 //! wrapper Traits.java:484-489; `ABC.
 //! getGlobalTraitId` METHOD branch ABC.java:2023-2031)
-//! over in-tree `abc::structured::Trait` records
+//! over in-tree `abc_core::structured::Trait` records
 //! (slice 6e-96).
 
-use abc::structured::{Abc, Trait};
+use abc_core::structured::{Abc, Trait};
 
 use crate::flash::helpers::graph_text_writer::{
     TRAIT_CLASS_INITIALIZER, TRAIT_INSTANCE_INITIALIZER,

@@ -16,8 +16,10 @@ golden-harness = { workspace = true }
 # lib is fixture data + path resolution (std only); benches and unit
 # tests drive the real stages.
 [dev-dependencies]
-ash-abc = { workspace = true }
-ash-asc-frontend = { workspace = true }
+ash-abc-core = { workspace = true }
+ash-abc-emit = { workspace = true }
+ash-asc-parser = { workspace = true }
+ash-asc-semantics = { workspace = true }
 ash-as3 = { workspace = true }
 ash-resolve = { workspace = true }
 ash-ids = { workspace = true }

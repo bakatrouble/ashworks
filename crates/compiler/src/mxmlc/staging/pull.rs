@@ -8,7 +8,7 @@
 //! too late for `analyze`: a use of `helpers.Util` fails `Analyze1` before
 //! the post-batch pull ever runs when only the target was staged. So
 //! staging pre-pulls: every file-backed `.as` root is scanned for syntactic
-//! pull hints ([`flex_driver::as_source_hints`]), each hint resolved
+//! pull hints ([`flex_resolve::resolve::as_source_hints`]), each hint resolved
 //! via [`SourcePath::resolve_source`], hits staged as new roots, to a
 //! fixpoint. Only `.as`/`.mxml` resolve (transcoder territory never stages
 //! here); already-staged files (same canonical path), framework/player
@@ -19,9 +19,9 @@
 use std::collections::HashSet;
 use std::path::Path;
 
-use flex_driver::{
-    Source, SourcePath, as_source_hints, included_file_paths, is_external_qname, is_wildcard_spec,
-};
+use flex_as3::adapters::included_file_paths;
+use flex_resolve::resolve::{as_source_hints, is_external_qname, is_wildcard_spec};
+use flex_resolve::{Source, SourcePath};
 
 /// Runaway guard: newly staged files per compile.
 const MAX_PULLED: usize = 256;
@@ -112,7 +112,7 @@ fn is_file_backed(source: &Source) -> bool {
 }
 
 fn mime_is_as(source: &Source) -> bool {
-    source.mime == flex_driver::mime::AS
+    source.mime == flex_resolve::mime::AS
 }
 
 /// Identity for de-duplication: the canonical filesystem path when the file

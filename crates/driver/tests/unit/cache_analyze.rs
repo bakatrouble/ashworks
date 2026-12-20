@@ -5,9 +5,10 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::Mutex;
 
-use flex_driver::{
-    CacheStats, CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver, MultiName,
-    NoPreLink, NullBenchmark, Source, SubCompiler, SymbolTable, mime,
+use flex_driver::{CacheStats, Driver, NullBenchmark};
+use flex_resolve::{
+    CompilationUnit, CompileConfig, CompileError, CompilerSlot, MultiName, NoPreLink, Source,
+    SubCompiler, SymbolTable, mime,
 };
 
 #[derive(Default)]
@@ -65,7 +66,7 @@ impl SubCompiler for Fake {
             match fields.as_slice() {
                 ["class", qname, "members", members] => {
                     unit.defs.add_top_level(flex_ids::QName::parse_any(qname));
-                    unit.class_census.push(abc::emitter::ClassCensus {
+                    unit.class_census.push(abc_emit::emitter::ClassCensus {
                         dotted: (*qname).to_string(),
                         dynamic: false,
                         base: Some("Object".to_string()),
@@ -160,10 +161,10 @@ impl SubCompiler for Fake {
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
         if unit.generated.bytes().is_none() {
             return Err(CompileError::SubCompilerFailed {
-                stage: flex_driver::Stage::Postprocess,
+                stage: flex_resolve::Stage::Postprocess,
                 source: source.name.clone(),
                 message: "no bytes".to_string(),
-                kind: flex_driver::SubCompilerFailureKind::Other,
+                kind: flex_resolve::SubCompilerFailureKind::Other,
             });
         }
         Ok(())

@@ -4,7 +4,6 @@
 //! Item modules land slice by slice in dependency order; see
 //! .
 
-pub mod and_item;
 pub mod and_or_items;
 pub mod any_item;
 pub mod block_item;
@@ -20,7 +19,6 @@ pub mod if_item;
 pub mod ir_only_item;
 pub mod loop_item;
 pub mod not_item;
-pub mod or_item;
 pub mod parenthesis_item;
 pub mod pop_item;
 pub mod push_item;

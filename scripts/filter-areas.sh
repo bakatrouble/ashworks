@@ -4,7 +4,7 @@
 # Prints the fabricated-corpus area filter appropriate for the diff
 # between merge-base(HEAD, master) and HEAD in <worktree>, or FULL when
 # the full suite must run. Leaf crates map to the areas that exercise
-# them; any core crate (emitter, frontend, compiler-core, linker,
+# them; any core crate (emitter, frontend, driver/resolve, linker,
 # mxml/as3 generation, the CLIs, the harness itself) or any unmapped
 # crate forces FULL — a conservative fallback, since a core change can
 # flip cases in every area. Areas print in canonical AREAS order

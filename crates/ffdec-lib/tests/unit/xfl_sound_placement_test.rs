@@ -113,12 +113,12 @@ fn timeline_sound_placement_round_trips() {
 
     // Recompile through the repo compiler XFL entry.
     let (package, document, symbols) =
-        flex_compiler_core::adapters::xfl::open_package(&dir).expect("package opens");
-    let (tags, classes) = flex_compiler_core::adapters::xfl::lower_document(
+        flex_driver::adapters::xfl::open_package(&dir).expect("package opens");
+    let (tags, classes) = flex_driver::adapters::xfl::lower_document(
         &document,
         &symbols,
         &package,
-        &flex_compiler_core::abc_emit::EmitOptions::default(),
+        &flex_resolve::abc_emit::EmitOptions::default(),
         None,
     )
     .expect("sound placement lowers");

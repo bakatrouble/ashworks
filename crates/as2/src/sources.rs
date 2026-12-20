@@ -7,8 +7,8 @@
 //! root `LICENSE` and `NOTICE` ("Rascal" entry).
 //! Modified for this repository: crate-local imports.
 
-use crate::provider::SourceProvider;
 use crate::span::FileId;
+use flex_source::SourceProvider;
 use std::fmt::Debug;
 use std::sync::Arc;
 

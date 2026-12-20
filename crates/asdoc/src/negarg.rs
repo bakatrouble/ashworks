@@ -4,7 +4,7 @@
 //! are resolved later, at the stage gate, against the parsed
 //! documents (`negresolve`). Typed locals warn immediately.
 
-use asc_frontend::ast::{AssignOp, Expr, ExprKind, SelectorKind};
+use asc_parser::ast::{AssignOp, Expr, ExprKind, SelectorKind};
 
 use crate::news::ExprScope;
 use crate::resolve::candidates_for;

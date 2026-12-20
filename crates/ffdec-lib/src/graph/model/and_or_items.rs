@@ -2,9 +2,7 @@
 //! Ports of `com.jpexs.decompiler.graph.model.AndItem` and
 //! `OrItem` — split note: the two Java files share one Rust
 //! part-file because both are thin `BinaryOpItem` subclasses
-//! differing only in operator/precedence; module paths remain
-//! `model::and_item` / `model::or_item` via re-exports in
-//! `binary_op_item.rs` companions below. (Mapping recorded in the
+//! differing only in operator/precedence. (Mapping recorded in the
 //! port map: AndItem.java -> this file, OrItem.java -> this file.)
 
 use std::any::Any;

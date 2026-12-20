@@ -21,13 +21,13 @@ pub(crate) fn parse_generated(
     text: &str,
     generated: &flex_mxml::r#gen::Generated,
     defines: &[(String, String)],
-) -> Result<asc_frontend::ast::Program, CompileError> {
+) -> Result<asc_parser::ast::Program, CompileError> {
     // The reference ASC pass expands `include` directives while
     // scanning the generated class (`Parser.java:4780-4828`), so script
     // bodies that include sibling files compile with the spliced text
     // (and a missing sibling reports the open error at its MXML line).
     let expanded = super::gen_includes::expand_generated_includes(source, text, generated)?;
-    match asc_frontend::parser::parse_all_with_defines(&expanded.code, defines) {
+    match asc_parser::parser::parse_all_with_defines(&expanded.code, defines) {
         Ok(program) => Ok(program),
         Err(errors) => {
             // AST-mode fragment semantics first (the reference
@@ -105,7 +105,7 @@ fn script_fragment_blocks(
             continue;
         }
         if let Err(errors) =
-            asc_frontend::parser::define_parse::parse_script_body_all_with_defines(body, defines)
+            asc_parser::parser::define_parse::parse_script_body_all_with_defines(body, defines)
         {
             for err in &errors {
                 let mxml_line = tag_line + err.line.saturating_sub(1);

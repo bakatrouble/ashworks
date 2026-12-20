@@ -6,7 +6,8 @@
 
 #![expect(clippy::expect_used, reason = "integration test: fail loudly on bugs")]
 
-use abc_transplant::doabc::{TAG_DO_ABC2, join_doabc2};
+use abc_transplant::doabc::join_doabc2;
+use flex_swf::raw::TAG_DO_ABC2;
 use flex_swf::raw::{HeaderForm, TagOut, assemble_zlib};
 use std::path::{Path, PathBuf};
 use std::process::Command;

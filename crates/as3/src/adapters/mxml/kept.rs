@@ -2,7 +2,6 @@
 //! and document-class derivation for the MXML adapter. Split from
 //! `mxml/mod` for the 400-line layout.
 
-use super::super::mxml_model;
 use super::MxmlAdapter;
 
 impl MxmlAdapter {
@@ -10,8 +9,10 @@ impl MxmlAdapter {
     /// source-path roots when present (`DocumentInfo` semantics).
     pub(super) fn derive(&self, source_name: &str) -> (String, String) {
         match &self.source_path {
-            Some(path) => mxml_model::derive_mxml_class_in(source_name, &path.directories),
-            None => mxml_model::derive_mxml_class(source_name),
+            Some(path) => {
+                flex_prelink::mxml_class::derive_mxml_class_in(source_name, &path.directories)
+            }
+            None => flex_prelink::mxml_class::derive_mxml_class(source_name),
         }
     }
 

@@ -15,7 +15,7 @@ impl FxgAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-    ) -> Result<(asc_frontend::ast::Program, String, String, String, String), CompileError> {
+    ) -> Result<(asc_parser::ast::Program, String, String, String, String), CompileError> {
         let (package, class) = self.class_for(source);
         let package_decl = if package.is_empty() {
             String::new()
@@ -38,7 +38,7 @@ impl FxgAdapter {
         let code = format!(
             "{package_decl}import {SPRITE_VISUAL_ELEMENT};\npublic class {class} extends SpriteVisualElement {{\n    public function {class}() {{\n        super();\n{dims}    }}\n}}\n{package_close}\n"
         );
-        let program = asc_frontend::parser::parse(&code)
+        let program = asc_parser::parser::parse(&code)
             .map_err(|err| fail(source, Stage::Generate, err.to_string()))?;
         unit.generated.set_text(code.clone());
         Ok((program, code, package, class, text))

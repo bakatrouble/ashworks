@@ -15,7 +15,7 @@ use flex_resolve::{CompilationUnit, SymbolTable};
 )]
 pub(super) fn refresh_mxml_dependencies(
     unit: &mut CompilationUnit,
-    program: &asc_frontend::ast::Program,
+    program: &asc_parser::ast::Program,
     source_name: &str,
     symbols: &SymbolTable,
     source_path: Option<&flex_resolve::SourcePath>,
@@ -48,7 +48,7 @@ pub(super) fn refresh_mxml_dependencies(
     // Unresolved MultiNames drop silently (`CompilerAPI.java:3766-3777`);
     // `TypeTable` primitive names resolve (`TypeTable.java:87-103`).
     {
-        use asc_frontend::semantics::DefinitionCatalog as _;
+        use asc_semantics::semantics::DefinitionCatalog as _;
         let catalog = flex_resolve::resolve::SymbolCatalog::with_source_path(symbols, source_path);
         for dep in flex_prelink::codegen::scrape_metadata_type_deps(generated_code) {
             if flex_resolve::resolve::is_external_qname(&dep)
@@ -81,7 +81,7 @@ pub(super) fn refresh_mxml_dependencies(
 /// (expression-kind package functions are not link deps).
 pub(super) fn refresh_dependencies(
     unit: &mut CompilationUnit,
-    program: &asc_frontend::ast::Program,
+    program: &asc_parser::ast::Program,
     source_name: &str,
     symbols: &SymbolTable,
     source_path: Option<&flex_resolve::SourcePath>,
@@ -98,7 +98,7 @@ pub(super) fn refresh_dependencies(
         flex_resolve::resolve::asc_dependency_qnames(program, source_name, Some(&catalog), true)
             .into_iter()
             .filter(|dep| {
-                dep.kind != asc_frontend::semantics::DepKind::Expression
+                dep.kind != asc_semantics::semantics::DepKind::Expression
                     || !is_package_function(&dep.qname)
             })
             .collect();

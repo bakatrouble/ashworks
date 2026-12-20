@@ -28,7 +28,7 @@ use super::member_details::member_namespace_view;
 use super::symbols::{Diagnostic, Severity};
 use super::util::position_trailer;
 use crate::typed::{ClassView, NamespaceView, NsKind};
-use asc_parser::ast::NodeId;
+use asc_parser::NodeId;
 use asc_parser::diag::AscCode;
 use std::collections::HashSet;
 

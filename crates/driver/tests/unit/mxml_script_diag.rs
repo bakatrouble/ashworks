@@ -7,10 +7,9 @@
 //! same way as SWC traits); a dummy `.swc` seed flips the catalog
 //! out of thin mode so name-resolution diagnostics surface.
 
-use flex_driver::{
-    AscAdapter, CompileConfig, CssAdapter, Driver, LinkInput, MxmlAdapter, NoPreLink,
-    NullBenchmark, Source, SubCompiler, SwcAdapter, SymbolTable, mime,
-};
+use flex_as3::adapters::{AscAdapter, CssAdapter, MxmlAdapter};
+use flex_driver::{Driver, LinkInput, NullBenchmark, SwcAdapter};
+use flex_resolve::{CompileConfig, NoPreLink, Source, SubCompiler, SymbolTable, mime};
 use std::path::PathBuf;
 
 fn scratch(name: &str) -> PathBuf {

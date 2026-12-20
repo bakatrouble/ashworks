@@ -3,38 +3,39 @@
 //! gains an expression dep on that watcher class; other units (and
 //! other watcher names) gain nothing.
 
-use flex_driver::{CompilationUnit, CompilerContext, Workflow, codegen};
+use flex_prelink::codegen;
+use flex_resolve::{CompilationUnit, CompilerContext, Workflow};
 
 fn unit(name: &str, definitions: &[&str]) -> CompilationUnit {
     CompilationUnit {
         source_name: name.into(),
         unit_id: None,
-        resolve_state: flex_driver::UnitResolveState::default(),
+        resolve_state: flex_resolve::UnitResolveState::default(),
         workflow: Workflow::default(),
         context: CompilerContext::default(),
-        assets: flex_driver::Assets::default(),
-        defs: flex_driver::Defs {
+        assets: flex_resolve::Assets::default(),
+        defs: flex_resolve::Defs {
             list: definitions
                 .iter()
                 .map(|d| {
-                    flex_driver::Definition::new(
+                    flex_resolve::Definition::new(
                         flex_ids::QName::parse_any(d),
-                        flex_driver::DefKind::TopLevel,
+                        flex_resolve::DefKind::TopLevel,
                         None,
                     )
                 })
                 .collect(),
-            ..flex_driver::Defs::default()
+            ..flex_resolve::Defs::default()
         },
-        deps: flex_driver::Deps::default(),
+        deps: flex_resolve::Deps::default(),
         class_census: Vec::new(),
         external_classes: std::sync::Arc::default(),
-        diags: flex_driver::Diags::default(),
+        diags: flex_resolve::Diags::default(),
         mxml_components: Vec::new(),
         parse_probes: Vec::new(),
         file_private_rank: None,
         file_includes: Vec::new(),
-        generated: flex_driver::GeneratedArtifact::new(flex_driver::GeneratedKind::None),
+        generated: flex_resolve::GeneratedArtifact::new(flex_resolve::GeneratedKind::None),
     }
 }
 

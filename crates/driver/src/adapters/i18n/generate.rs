@@ -45,9 +45,9 @@ impl I18nAdapter {
                 self.resource_hack,
                 self.flex2_compatible,
             );
-            if let Ok(program) = asc_frontend::parser::parse(&code) {
+            if let Ok(program) = asc_parser::parser::parse(&code) {
                 let catalog = crate::resolve::SymbolCatalog::new(symbols);
-                let mut resolver = asc_frontend::semantics::Resolver::new();
+                let mut resolver = asc_semantics::semantics::Resolver::new();
                 resolver.add_source(&source.name, &program);
                 for dep in resolver.referenced_definitions(Some(&catalog)) {
                     if !crate::resolve::is_wildcard_spec(&dep.qname) {
@@ -67,7 +67,7 @@ impl I18nAdapter {
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-    ) -> Result<(asc_frontend::ast::Program, String), CompileError> {
+    ) -> Result<(asc_parser::ast::Program, String), CompileError> {
         let text = source
             .load_text()
             .map_err(|message| fail(source, Stage::Generate, message))?;
@@ -93,7 +93,7 @@ impl I18nAdapter {
             let name = crate::codegen::generated_name(&package, &short, "_properties.as");
             let _ = crate::codegen::maybe_keep_generated(config, &name, false, &code);
         }
-        let program = asc_frontend::parser::parse(&code)
+        let program = asc_parser::parser::parse(&code)
             .map_err(|err| fail(source, Stage::Generate, err.to_string()))?;
         unit.generated.set_text(code.clone());
         Ok((program, code))

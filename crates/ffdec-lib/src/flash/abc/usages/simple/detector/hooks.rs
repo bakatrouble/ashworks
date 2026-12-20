@@ -5,7 +5,7 @@
 
 use std::fmt::Write as _;
 
-use abc::structured::{Abc, Trait};
+use abc_core::structured::{Abc, Trait};
 
 use super::super::walker::{AbcWalker, WalkType};
 use super::expand::{

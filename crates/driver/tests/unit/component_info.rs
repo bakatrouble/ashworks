@@ -7,10 +7,9 @@
 //! effects and percent-proxied `width`, and playerglobal's read-only
 //! `numChildren`.
 
-use flex_driver::{
-    AbcCache, AbcMemberTables, CompilationUnit, MxmlAdapter, Source, SubCompiler, SymbolTable,
-    component_info, mime,
-};
+use flex_as3::adapters::MxmlAdapter;
+use flex_resolve::resolve::{AbcCache, AbcMemberTables, component_info};
+use flex_resolve::{CompilationUnit, Source, SubCompiler, SymbolTable, mime};
 use std::collections::HashSet;
 
 fn flexlib() -> Option<String> {
@@ -246,7 +245,7 @@ fn sibling_source_class_folds_traits() {
 fn member_names_stay_strings_for_asc() {
     // The ASC `ClassCatalog` view over the same tables keeps working
     // (member-name projection for `bare_member_found`).
-    use asc_frontend::typed::ClassCatalog;
+    use asc_semantics::typed::ClassCatalog;
     let Some(flex) = flexlib() else {
         eprintln!("SKIP member_names: no FLEX_HOME");
         return;

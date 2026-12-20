@@ -43,7 +43,7 @@
 //! (`PreLink.java:2074-2078`), unlike `preloader=`, which the
 //! document records for the loader round (`DocumentBuilder.java:1132-1143`).
 
-use asc_frontend::ast::Program;
+use asc_parser::ast::Program;
 use flex_ids::{QName, Symbol};
 
 use crate::CompilationUnit;

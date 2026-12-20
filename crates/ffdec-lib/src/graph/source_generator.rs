@@ -69,7 +69,7 @@ pub trait SourceGenerator {
     fn generate_and(
         &mut self,
         local_data: &mut SourceGeneratorLocalData,
-        item: &crate::graph::model::and_item::AndItem,
+        item: &crate::graph::model::and_or_items::AndItem,
     ) -> Result<GeneratedSource, CompilationException>;
 
     /// Generates source for a logical OR (Java
@@ -77,7 +77,7 @@ pub trait SourceGenerator {
     fn generate_or(
         &mut self,
         local_data: &mut SourceGeneratorLocalData,
-        item: &crate::graph::model::or_item::OrItem,
+        item: &crate::graph::model::and_or_items::OrItem,
     ) -> Result<GeneratedSource, CompilationException>;
 
     /// Generates source for an if (Java `generate(IfItem)`).

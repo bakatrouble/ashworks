@@ -50,14 +50,14 @@ pub(super) fn order_unit_embeds(
 /// (transcoded in the linker) and its `[Embed]` declarations, routed by MIME
 /// relative to the unit's own source directory (`EmbedUtil.transcode`).
 pub(super) fn unit_embeds(
-    unit: &flex_driver::CompilationUnit,
+    unit: &flex_resolve::CompilationUnit,
     source_path_dirs: &[std::path::PathBuf],
 ) -> Result<Vec<flex_linker::EmbedAsset>, String> {
     let mut assets: Vec<flex_linker::EmbedAsset> = unit
         .assets
         .assets
         .iter()
-        .filter(|asset| asset.mime == flex_driver::mime::FXG)
+        .filter(|asset| asset.mime == flex_resolve::mime::FXG)
         .map(|asset| {
             // RichText wrapper classes ride `embed_classes`; the linker
             // binds each to its text sprite.

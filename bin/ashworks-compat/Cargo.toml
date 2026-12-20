@@ -54,8 +54,9 @@ name = "multicall"
 path = "tests/multicall/main.rs"
 
 [dependencies]
-ash-abc = { workspace = true }
-ash-asc-frontend = { workspace = true }
+ash-abc-core = { workspace = true }
+ash-abc-emit = { workspace = true }
+ash-asc-parser = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
 ash-asdoc = { workspace = true }
 ash-asc = { workspace = true }
@@ -70,7 +71,8 @@ genco-lang-xml = { workspace = true }
 swf = { workspace = true }
 
 [dev-dependencies]
-ash-abc = { workspace = true }
+ash-abc-core = { workspace = true }
+ash-abc-emit = { workspace = true }
 ash-asdoc = { workspace = true }
 ashworks = { path = "../ashworks" }
 ash-cli-kit = { workspace = true }

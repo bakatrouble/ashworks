@@ -17,7 +17,7 @@ fn compile_unit(source_name: &str, path: &Path) -> Result<Unit, String> {
     let text = std::fs::read_to_string(path)
         .map_err(|e| format!("could not read '{}': {e}", path.display()))?;
     let program =
-        asc_frontend::parser::parse(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+        asc_parser::parser::parse(&text).map_err(|e| format!("{}: {e}", path.display()))?;
     let deps = deps::unit_dependencies(&program);
     let [inheritance, types, namespaces, expressions] = deps::split(&deps);
     let checksum = flex_as3::signature::asc::checksum(&program, &text);

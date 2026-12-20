@@ -11,7 +11,7 @@
 
 use std::collections::HashMap;
 
-use abc::structured::Trait;
+use abc_core::structured::Trait;
 
 use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
