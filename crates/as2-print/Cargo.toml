@@ -1,0 +1,25 @@
+[package]
+name = "ash-as2-print"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[[test]]
+name = "unit"
+path = "tests/unit/main.rs"
+
+[dependencies]
+ash-as2 = { workspace = true }
+ash-doc-ir = { workspace = true }
+
+[dev-dependencies]
+ash-as2 = { workspace = true }
+golden-harness = { workspace = true }
+proptest = { workspace = true }
+
+[lints]
+workspace = true

@@ -195,6 +195,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "ash-as2-print"
+version = "0.1.0"
+dependencies = [
+ "ash-as2",
+ "ash-doc-ir",
+ "golden-harness",
+ "proptest",
+]
+
+[[package]]
 name = "ash-as3"
 version = "0.1.0"
 dependencies = [

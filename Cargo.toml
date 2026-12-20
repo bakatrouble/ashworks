@@ -13,6 +13,7 @@ members = [
     "crates/source",
     "crates/doc-ir",
     "crates/as3-print",
+    "crates/as2-print",
     "crates/format",
     "crates/lint",
     "crates/as3",
