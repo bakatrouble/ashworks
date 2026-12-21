@@ -38,12 +38,11 @@ pub mod apply_type_ins {
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let arg_count = ctx.checked_arg_count(ctx.operand(0));
-            let mut params: Vec<Box<dyn crate::graph::graph_target_item::GraphTargetItem>> =
-                Vec::new();
+            let mut params: Vec<crate::graph::item_arena::ItemId> = Vec::new();
             for _ in 0..arg_count {
                 {
                     let (item, _item_ir) = ctx.pop_entry_required();
-                    params.push(crate::graph::item_arena::clone_id(item));
+                    params.push(item);
                 }
             }
             params.reverse();
@@ -52,10 +51,8 @@ pub mod apply_type_ins {
                 crate::graph::item_arena::alloc_current(Box::new(ApplyTypeAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
-                        object,
-                    )),
-                    crate::graph::item_arena::ids_from_boxes(params),
+                    object,
+                    params,
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,

@@ -107,15 +107,14 @@ impl GraphTargetDialect for ActionGraphTargetDialect {
                 let mut names = Vec::new();
                 let mut values = Vec::new();
                 for name in object.get_attribute_names() {
-                    names.push(self.val_to_item(&EcmaValue::Str(name.clone())));
-                    values.push(self.val_to_item(&object.get_attribute(name)));
+                    names.push(crate::graph::item_arena::alloc_current(
+                        self.val_to_item(&EcmaValue::Str(name.clone())),
+                    ));
+                    values.push(crate::graph::item_arena::alloc_current(
+                        self.val_to_item(&object.get_attribute(name)),
+                    ));
                 }
-                Box::new(InitObjectActionItem::new(
-                    None,
-                    None,
-                    crate::graph::item_arena::ids_from_boxes(names),
-                    crate::graph::item_arena::ids_from_boxes(values),
-                ))
+                Box::new(InitObjectActionItem::new(None, None, names, values))
             }
         }
     }

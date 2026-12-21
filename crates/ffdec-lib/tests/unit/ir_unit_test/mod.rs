@@ -82,8 +82,11 @@ fn recorded_ir_survives_cmd_list_snapshot() {
     let ir = Expr::new(ExprKind::Lit(Lit::Int(9, Rc::from("9"), false)));
     let mut item = int_item(9);
     item.base_mut().recorded_ir = Some(ir.clone());
-    let snapshot = cmd_snapshot(&cmd_list_from(vec![item]));
-    let stored = snapshot[0]
+    let snapshot = cmd_snapshot(&cmd_list_from(vec![
+        ffdec_lib::graph::item_arena::alloc_current(item),
+    ]));
+    let snapshot_rc = ffdec_lib::graph::unit_arena::must_rc(snapshot[0]);
+    let stored = snapshot_rc
         .base()
         .recorded_ir
         .as_ref()
@@ -359,40 +362,4 @@ fn ir_names_pass_resolves_registers() {
     let _ = HashMap::<i32, String>::new();
 }
 
-#[test]
-fn ir_stack_dual_carry_push_auto_pop_ir() {
-    //  foundation: flipped producers record IR
-    // alongside the transitional old item; pop_ir returns
-    // the recorded Rc (identity sharing), converts on
-    // demand for unflipped pushes.
-    use ffdec_lib::graph::translate_stack::TranslateStack;
-    let ld = LocalData::new();
-    let mut stack = TranslateStack::new(None);
-    stack.push_auto(
-        ffdec_lib::graph::item_arena::alloc_current(Box::new(IntegerValueAvm2Item::new(
-            None, None, 180,
-        ))),
-        &ld,
-        Dialect::As3,
-    );
-    let peeked = stack.peek_ir(&ld, Dialect::As3).expect("peeked ir");
-    assert!(
-        matches!(&peeked.kind, ExprKind::Lit(Lit::Int(180, f, true)) if f.as_ref() == "3 * 60"),
-        "smart-format int: {:?}",
-        peeked.kind
-    );
-    let popped = stack.pop_ir(&ld, Dialect::As3).expect("popped ir");
-    assert!(Rc::ptr_eq(&peeked, &popped), "recorded IR shared by Rc");
-    assert!(stack.pop().is_none());
-
-    stack.push(ffdec_lib::graph::item_arena::alloc_current(Box::new(
-        IntegerValueAvm2Item::new(None, None, 7),
-    )));
-    let converted = stack
-        .pop_ir(&ld, Dialect::As3)
-        .expect("converted on demand");
-    assert!(matches!(
-        converted.kind,
-        ExprKind::Lit(Lit::Int(7, _, false))
-    ));
-}
+mod part2;

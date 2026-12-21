@@ -53,21 +53,22 @@ pub fn multiname_to_type(
         for param in params {
             let param_index = i32::try_from(*param).ok()?;
             if param_index == 0 {
-                param_items
-                    .push(Box::new(NullAvm2Item::new(None, None)) as Box<dyn GraphTargetItem>);
+                param_items.push(crate::graph::item_arena::alloc_current(Box::new(
+                    NullAvm2Item::new(None, None),
+                )));
                 continue;
             }
-            param_items.push(multiname_to_type(
+            param_items.push(crate::graph::item_arena::alloc_current(multiname_to_type(
                 constants,
                 used_deobfuscations,
                 param_index,
-            )?);
+            )?));
         }
         Some(Box::new(ApplyTypeAvm2Item::new(
             None,
             None,
             crate::graph::item_arena::alloc_current(obj),
-            crate::graph::item_arena::ids_from_boxes(param_items),
+            param_items,
         )))
     } else {
         let name = constants.multiname_get_name(index, used_deobfuscations, &[], true, true);

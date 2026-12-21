@@ -16,7 +16,6 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::graph::graph_part_marked_array_list::GraphPartMarkedArrayList;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::ir::node::{Node, NodeKind};
 
 /// Shared marked command list (Java `List<GraphTargetItem>`
@@ -33,10 +32,10 @@ pub fn cmd_list_new() -> CmdList {
 /// Constructs a shared command list from plain items (Java
 /// `new GraphPartMarkedArrayList` + addAll).
 #[must_use]
-pub fn cmd_list_from(items: Vec<Box<dyn GraphTargetItem>>) -> CmdList {
+pub fn cmd_list_from(items: Vec<crate::graph::item_arena::ItemId>) -> CmdList {
     let mut list = GraphPartMarkedArrayList::new();
     for item in items {
-        list.add(Node::from_legacy(item));
+        list.add(Node::from_legacy(crate::graph::item_arena::clone_id(item)));
     }
     Rc::new(RefCell::new(list))
 }
@@ -54,8 +53,9 @@ pub fn cmd_is_empty(list: &CmdList) -> bool {
 }
 
 /// Appends an item (Java `add`).
-pub fn cmd_push(list: &CmdList, item: Box<dyn GraphTargetItem>) {
-    list.borrow_mut().add(Node::from_legacy(item));
+pub fn cmd_push(list: &CmdList, item: crate::graph::item_arena::ItemId) {
+    list.borrow_mut()
+        .add(Node::from_legacy(crate::graph::item_arena::clone_id(item)));
 }
 
 /// Appends clones of another list's items (Java `addAll`: items
@@ -69,21 +69,23 @@ pub fn cmd_extend(list: &CmdList, other: &CmdList) {
 }
 
 /// Appends plain items (Java `addAll` of a plain list).
-pub fn cmd_extend_plain(list: &CmdList, items: Vec<Box<dyn GraphTargetItem>>) {
+pub fn cmd_extend_plain(list: &CmdList, items: Vec<crate::graph::item_arena::ItemId>) {
     let mut borrowed = list.borrow_mut();
     for item in items {
-        borrowed.add(Node::from_legacy(item));
+        borrowed.add(Node::from_legacy(crate::graph::item_arena::clone_id(item)));
     }
 }
 
 /// Cloned items snapshot (Java read-only iteration).
 #[must_use]
-pub fn cmd_snapshot(list: &CmdList) -> Vec<Box<dyn GraphTargetItem>> {
-    list.borrow()
-        .items()
-        .iter()
-        .map(|item| item.clone_box())
-        .collect()
+pub fn cmd_snapshot(list: &CmdList) -> Vec<crate::graph::item_arena::ItemId> {
+    crate::graph::item_arena::ids_from_boxes(
+        list.borrow()
+            .items()
+            .iter()
+            .map(|item| item.clone_box())
+            .collect(),
+    )
 }
 
 /// Takes all storage nodes out (storage flip boundary).
@@ -95,23 +97,25 @@ pub fn cmd_take_nodes(list: &CmdList) -> Vec<Node> {
 /// Takes all items out, leaving the list (and its marks) empty
 /// (used when moving contents into an item field).
 #[must_use]
-pub fn cmd_take_items(list: &CmdList) -> Vec<Box<dyn GraphTargetItem>> {
-    list.borrow_mut()
-        .take_all()
-        .into_iter()
-        .map(Node::into_legacy)
-        .collect()
+pub fn cmd_take_items(list: &CmdList) -> Vec<crate::graph::item_arena::ItemId> {
+    crate::graph::item_arena::ids_from_boxes(
+        list.borrow_mut()
+            .take_all()
+            .into_iter()
+            .map(Node::into_legacy)
+            .collect(),
+    )
 }
 
 /// Pops the last item (Java `remove(size()-1)`).
 #[must_use]
-pub fn cmd_pop(list: &CmdList) -> Option<Box<dyn GraphTargetItem>> {
+pub fn cmd_pop(list: &CmdList) -> Option<crate::graph::item_arena::ItemId> {
     let mut borrowed = list.borrow_mut();
     let len = borrowed.len();
     if len == 0 {
         None
     } else {
-        Some(borrowed.remove_at(len - 1).into_legacy())
+        crate::graph::item_arena::id_from_box(borrowed.remove_at(len - 1).into_legacy())
     }
 }
 

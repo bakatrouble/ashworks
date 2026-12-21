@@ -50,9 +50,9 @@ impl UniversalLoopItem {
                 src,
                 line_start_ins,
                 loop_,
-                Some(crate::graph::item_arena::ids_from_boxes(vec![Box::new(
+                Some(vec![crate::graph::item_arena::alloc_current(Box::new(
                     TrueItem::new(dialect, src, line_start_ins),
-                )])),
+                ))]),
                 commands,
             ),
         }

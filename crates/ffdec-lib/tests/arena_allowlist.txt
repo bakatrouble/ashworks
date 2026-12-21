@@ -281,7 +281,6 @@ clone_box|graph/translate_stack/mod.rs|1
 clone_box|graph/translate_stack/output.rs|1
 clone_box|graph/translate_stack/output_pop.rs|1
 clone_box|graph/translate_stack/sink.rs|1
-clone_box|graph/translate_stack/snapshot.rs|1
 clone_box|graph/type_function_item.rs|2
 clone_box|graph/type_item.rs|2
 clone_box|ir/convert/expr_as2_clauses/class.rs|2
@@ -289,7 +288,6 @@ clone_box|ir/convert/member.rs|6
 clone_box|ir/convert/mod.rs|1
 clone_box|ir/convert/stmt_if.rs|2
 clone_box|ir/node.rs|2
-clone_box|ir/stack_finish.rs|1
 dyn-target|flash/abc/avm2/avm2_code/execute.rs|4
 dyn-target|flash/abc/avm2/avm2_code/to_graph_target_items.rs|5
 dyn-target|flash/abc/avm2/avm2_code/to_source_output.rs|2
@@ -306,7 +304,7 @@ dyn-target|flash/abc/avm2/instructions/construction/bodies_a.rs|2
 dyn-target|flash/abc/avm2/instructions/ins_behavior/executing_helpers.rs|9
 dyn-target|flash/abc/avm2/instructions/ins_behavior/ir_helpers.rs|1
 dyn-target|flash/abc/avm2/instructions/ins_behavior/mod.rs|3
-dyn-target|flash/abc/avm2/instructions/ins_behavior/multiname_to_type.rs|2
+dyn-target|flash/abc/avm2/instructions/ins_behavior/multiname_to_type.rs|1
 dyn-target|flash/abc/avm2/instructions/localregs/bodies_a.rs|2
 dyn-target|flash/abc/avm2/instructions/localregs/bodies_b.rs|2
 dyn-target|flash/abc/avm2/instructions/localregs/get_local_type_ins/fold_unsigned.rs|2
@@ -341,7 +339,7 @@ dyn-target|flash/abc/avm2/instructions/other/set_property_ins/mod.rs|2
 dyn-target|flash/abc/avm2/instructions/set_type_ins.rs|15
 dyn-target|flash/abc/avm2/instructions/stack/bodies_e.rs|1
 dyn-target|flash/abc/avm2/instructions/types/behavior.rs|1
-dyn-target|flash/abc/avm2/instructions/types/bodies_a.rs|2
+dyn-target|flash/abc/avm2/instructions/types/bodies_a.rs|1
 dyn-target|flash/abc/avm2/instructions/types/bodies_b.rs|3
 dyn-target|flash/abc/avm2/instructions/types/bodies_c.rs|4
 dyn-target|flash/abc/avm2/instructions/types/bodies_d.rs|2
@@ -551,7 +549,6 @@ dyn-target|flash/exporters/script/dependency_parser/scan_types.rs|1
 dyn-target|flash/helpers/swf_decompiler_plugin.rs|2
 dyn-target|flash/source_generator_local_data.rs|2
 dyn-target|graph/block.rs|6
-dyn-target|graph/graph/cmd_list.rs|6
 dyn-target|graph/graph/graph_to_string.rs|1
 dyn-target|graph/graph/handle_loop_tail.rs|1
 dyn-target|graph/graph/pops_temporaries.rs|1
@@ -614,7 +611,6 @@ dyn-target|graph/translate_stack/access.rs|5
 dyn-target|graph/translate_stack/ir_carry.rs|1
 dyn-target|graph/translate_stack/output.rs|3
 dyn-target|graph/translate_stack/sink.rs|1
-dyn-target|graph/translate_stack/snapshot.rs|2
 dyn-target|graph/type_function_item.rs|2
 dyn-target|graph/type_item.rs|2
 dyn-target|ir/convert/capture.rs|4

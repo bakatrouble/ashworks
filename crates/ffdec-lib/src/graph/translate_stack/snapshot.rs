@@ -7,7 +7,6 @@
 //! at the end of the legacy translate phase; the
 //! IR boundary drains it (`ir::stack_finish`).
 
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::ItemRc;
 use crate::ir::node::Node;
 
@@ -15,7 +14,7 @@ use crate::ir::node::Node;
 #[derive(Debug)]
 pub struct StackSnapshot {
     /// Leftover stack items, bottom to top.
-    pub items: Vec<Box<dyn GraphTargetItem>>,
+    pub items: Vec<crate::graph::item_arena::ItemId>,
     /// Queued output items (Java `outputQueue`).
     pub queue: Vec<Node>,
     /// Whether a connected output is bound (Java
@@ -39,9 +38,8 @@ impl super::TranslateStack {
     /// Removes the item at `index` (Java list-removal shape
     /// of the former `items_mut().remove(i)`), returning an
     /// owned copy. Panics out of bounds like `Vec::remove`.
-    pub fn remove_item(&mut self, index: usize) -> Box<dyn GraphTargetItem> {
-        let id = self.items.remove(index);
-        self.arena.borrow().take_or_clone(id)
+    pub fn remove_item(&mut self, index: usize) -> crate::graph::item_arena::ItemId {
+        self.items.remove(index)
     }
 
     /// Moves the `finishBlock` inputs out of the stack
@@ -49,10 +47,7 @@ impl super::TranslateStack {
     /// dead after the legacy translate phase ends).
     pub fn take_snapshot(&mut self) -> StackSnapshot {
         StackSnapshot {
-            items: std::mem::take(&mut self.items)
-                .into_iter()
-                .map(|id| self.arena.borrow().take_or_clone(id))
-                .collect(),
+            items: std::mem::take(&mut self.items),
             queue: std::mem::take(&mut self.output_queue),
             connected: self.connected_output.is_some(),
             do_no_push_items_to_output: self.do_no_push_items_to_output,
@@ -64,7 +59,7 @@ impl super::TranslateStack {
 impl Clone for StackSnapshot {
     fn clone(&self) -> Self {
         Self {
-            items: self.items.iter().map(|item| item.clone_box()).collect(),
+            items: self.items.clone(),
             queue: self.queue.clone(),
             connected: self.connected,
             do_no_push_items_to_output: self.do_no_push_items_to_output,

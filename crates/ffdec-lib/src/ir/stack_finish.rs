@@ -67,13 +67,13 @@ pub fn convert_snapshot(ctx: &mut ConvertCtx<'_>, snap: StackSnapshot) -> Conver
     let items = snap
         .items
         .iter()
-        .map(|item| StackItemIr {
-            expr: super::convert::convert_expr(
-                ctx,
-                crate::graph::item_arena::alloc_current(item.clone_box()),
-            ),
-            is_pop: item.as_any().downcast_ref::<PopItem>().is_some(),
-            branch_resistant: is_branch_stack_resistant(item.as_ref()),
+        .map(|&item| {
+            let item_rc = crate::graph::unit_arena::must_rc(item);
+            StackItemIr {
+                expr: super::convert::convert_expr(ctx, item),
+                is_pop: item_rc.as_any().downcast_ref::<PopItem>().is_some(),
+                branch_resistant: is_branch_stack_resistant(&**item_rc),
+            }
         })
         .collect();
     let queue_ids = crate::graph::unit_arena::ids_from_nodes(snap.queue);
