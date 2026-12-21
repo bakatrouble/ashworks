@@ -291,25 +291,27 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     fn simplify(
         &self,
         implicit_coerce: &str,
-        _self_id: crate::graph::item_arena::ItemId,
+        self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(simplify_owned(self.clone_box(), implicit_coerce))
+        simplify_something(self_id, implicit_coerce)
     }
 
     /// Recursive visit (Java `visitRecursively`).
     fn visit_recursively(
         &self,
+        _self_id: crate::graph::item_arena::ItemId,
         visitor: &mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
     ) {
-        helpers::visit_recursively(&*self.clone_box(), visitor);
+        helpers::visit_recursively(self, visitor);
     }
 
     /// Recursive visit without blocks (Java `visitRecursivelyNoBlock`).
     fn visit_recursively_no_block(
         &self,
+        self_id: crate::graph::item_arena::ItemId,
         visitor: &mut dyn crate::graph::graph_target_recursive_visitor_interface::GraphTargetRecursiveVisitorInterface,
     ) {
-        helpers::visit_recursively_no_block(&*self.clone_box(), visitor);
+        helpers::visit_recursively_no_block(self_id, visitor);
     }
 
     /// All direct sub items (Java `getAllSubItems`).
@@ -357,5 +359,5 @@ pub mod simplify;
 
 pub use helpers::objects_value_equals;
 pub use needed_sources::default_needed_sources;
-pub use simplify::{simplify_owned, simplify_something};
+pub use simplify::simplify_something;
 pub use token_helpers::{block_tokens, block_tokens_ids, commands_tokens, semicoloned_tokens};

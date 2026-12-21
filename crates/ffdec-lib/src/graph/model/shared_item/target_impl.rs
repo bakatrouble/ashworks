@@ -65,12 +65,9 @@ impl GraphTargetItem for SharedItem {
 
     fn get_through_not_compilable<'a>(
         &self,
-        _self_id: crate::graph::item_arena::ItemId,
+        self_id: crate::graph::item_arena::ItemId,
     ) -> Option<crate::graph::item_arena::ItemId> {
-        self.effective()
-            .get_through_not_compilable(crate::graph::item_arena::alloc_current(
-                self.effective().clone_box(),
-            ))
+        self.effective().get_through_not_compilable(self_id)
     }
 
     fn has_side_effect(&self) -> bool {
@@ -191,42 +188,30 @@ impl GraphTargetItem for SharedItem {
 
     fn get_not_coerced(
         &self,
-        _self_id: crate::graph::item_arena::ItemId,
+        self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
-        self.effective()
-            .get_not_coerced(crate::graph::item_arena::alloc_current(
-                self.effective().clone_box(),
-            ))
+        self.effective().get_not_coerced(self_id)
     }
 
     fn get_not_coerced_no_dup(
         &self,
-        _self_id: crate::graph::item_arena::ItemId,
+        self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
-        self.effective()
-            .get_not_coerced_no_dup(crate::graph::item_arena::alloc_current(
-                self.effective().clone_box(),
-            ))
+        self.effective().get_not_coerced_no_dup(self_id)
     }
 
     fn get_through_register(
         &self,
-        _self_id: crate::graph::item_arena::ItemId,
+        self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
-        self.effective()
-            .get_through_register(crate::graph::item_arena::alloc_current(
-                self.effective().clone_box(),
-            ))
+        self.effective().get_through_register(self_id)
     }
 
     fn get_through_duplicate(
         &self,
-        _self_id: crate::graph::item_arena::ItemId,
+        self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
-        self.effective()
-            .get_through_duplicate(crate::graph::item_arena::alloc_current(
-                self.effective().clone_box(),
-            ))
+        self.effective().get_through_duplicate(self_id)
     }
 
     fn tokens_no_parenthesis(
@@ -282,37 +267,34 @@ impl GraphTargetItem for SharedItem {
     fn invert(
         &self,
         src: Option<crate::graph::item_arena::SourceId>,
-        _self_id: crate::graph::item_arena::ItemId,
+        self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
-        self.effective().invert(
-            src,
-            crate::graph::item_arena::alloc_current(self.effective().clone_box()),
-        )
+        self.effective().invert(src, self_id)
     }
 
     fn simplify(
         &self,
         implicit_coerce: &str,
-        _self_id: crate::graph::item_arena::ItemId,
+        self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
-        self.effective().simplify(
-            implicit_coerce,
-            crate::graph::item_arena::alloc_current(self.effective().clone_box()),
-        )
+        self.effective().simplify(implicit_coerce, self_id)
     }
 
     fn visit_recursively(
         &self,
+        self_id: crate::graph::item_arena::ItemId,
         visitor: &mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
     ) {
-        self.effective().visit_recursively(visitor);
+        self.effective().visit_recursively(self_id, visitor);
     }
 
     fn visit_recursively_no_block(
         &self,
+        self_id: crate::graph::item_arena::ItemId,
         visitor: &mut dyn crate::graph::graph_target_recursive_visitor_interface::GraphTargetRecursiveVisitorInterface,
     ) {
-        self.effective().visit_recursively_no_block(visitor);
+        self.effective()
+            .visit_recursively_no_block(self_id, visitor);
     }
 
     fn get_all_sub_items(&self) -> Vec<crate::graph::item_arena::ItemId> {

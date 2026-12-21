@@ -210,14 +210,10 @@ impl GraphTargetItem for UnaryOpItemBase {
         if let Some(value_id) = self.base.value
             && let Some(rc) = crate::graph::item_arena::item_rc(value_id)
         {
-            cloned.base.value = Some(rc.simplify(
-                self.coerce.as_deref().unwrap_or(""),
-                crate::graph::item_arena::alloc_current(rc.clone_box()),
-            ));
+            cloned.base.value = Some(rc.simplify(self.coerce.as_deref().unwrap_or(""), value_id));
         }
-        crate::graph::item_arena::alloc_current(
-            crate::graph::graph_target_item::simplify_something(&cloned, implicit_coerce),
-        )
+        let cloned_id = crate::graph::item_arena::alloc_current(Box::new(cloned));
+        crate::graph::graph_target_item::simplify_something(cloned_id, implicit_coerce)
     }
 
     fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {

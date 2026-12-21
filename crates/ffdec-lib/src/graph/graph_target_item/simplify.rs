@@ -2,45 +2,32 @@
 //! `simplifySomething` core (split from
 //! `helpers` for the layout limit;):
 //! Java `GraphTargetItem.simplifySomething`
-//! plus the owned-box core (`simplify_owned`).
-
-use crate::graph::graph_target_item::GraphTargetItem;
+//! over the arena item.
 
 /// Java `GraphTargetItem.simplifySomething`: simplifies a
 /// compile-time item to its dialect's literal item under the
 /// implicit coerce. Null dialect or null result keeps the item
 /// (Java `valToItem(null)` outcomes are dialect-specific and land
 /// with the dialect impls).
-pub fn simplify_something(
-    item: &dyn GraphTargetItem,
-    implicit_coerce: &str,
-) -> Box<dyn GraphTargetItem> {
-    // delegate to the owned core (one
-    // clone total instead of trait-default clone +
-    // keep-path clone).
-    simplify_owned(item.clone_box(), implicit_coerce)
-}
-
-/// Owned core of `simplify_something`: keep-item
-/// paths return the box unchanged (no clone).
 #[expect(
     clippy::nonminimal_bool,
     reason = "Java condition ported as written (simplifySomething)"
 )]
 #[must_use]
-pub fn simplify_owned(
-    item: Box<dyn GraphTargetItem>,
+pub fn simplify_something(
+    item: crate::graph::item_arena::ItemId,
     implicit_coerce: &str,
-) -> Box<dyn GraphTargetItem> {
+) -> crate::graph::item_arena::ItemId {
     use crate::flash::EcmaValue;
-    if item.is_simple_value() && implicit_coerce.is_empty() {
+
+    let rc = crate::graph::unit_arena::must_rc(item);
+    if rc.is_simple_value() && implicit_coerce.is_empty() {
         return item;
     }
-    if !item.is_compile_time() && !(!implicit_coerce.is_empty() && item.is_converted_compile_time())
-    {
+    if !rc.is_compile_time() && !(!implicit_coerce.is_empty() && rc.is_converted_compile_time()) {
         return item;
     }
-    let Some(result) = item.get_result() else {
+    let Some(result) = rc.get_result() else {
         return item;
     };
     let converted = match implicit_coerce {
@@ -50,10 +37,10 @@ pub fn simplify_owned(
         "Boolean" => EcmaValue::Bool(result.to_boolean()),
         _ => result,
     };
-    match &item.base().dialect {
+    match &rc.base().dialect {
         Some(dialect) => {
             let converted_item = dialect.val_to_item(&converted);
-            dialect.copy_coerce(&*item, converted_item)
+            crate::graph::item_arena::alloc_current(dialect.copy_coerce(&**rc, converted_item))
         }
         None => item,
     }

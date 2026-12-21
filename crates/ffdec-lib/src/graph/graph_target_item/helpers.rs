@@ -191,7 +191,7 @@ impl crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface f
 /// `[this]` (here a clone of it; Java holds the live item) and
 /// tracks the current ancestor chain.
 pub fn visit_recursively_no_block(
-    item: &dyn GraphTargetItem,
+    item: crate::graph::item_arena::ItemId,
     visitor: &mut dyn crate::graph::graph_target_recursive_visitor_interface::GraphTargetRecursiveVisitorInterface,
 ) {
     let uses_parent_stack = visitor.uses_parent_stack();
@@ -199,13 +199,13 @@ pub fn visit_recursively_no_block(
         visitor,
         visited: crate::graph::fast_hasher::fast_hash_set(),
         stack: if uses_parent_stack {
-            vec![crate::graph::item_arena::alloc_current(item.clone_box())]
+            vec![item]
         } else {
             Vec::new()
         },
         uses_parent_stack,
     };
-    item.visit_children_no_block(&mut rec);
+    crate::graph::unit_arena::must_rc(item).visit_children_no_block(&mut rec);
 }
 
 /// Java `getAllSubItems`: every item `visit` reaches, clones
