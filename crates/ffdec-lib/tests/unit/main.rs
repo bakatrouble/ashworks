@@ -120,6 +120,7 @@ mod ir_comma_headers_test;
 mod ir_dual_render_test;
 mod ir_invert_test;
 mod ir_lower_call_test;
+mod ir_lower_corpus_test;
 mod ir_lower_decl_test;
 mod ir_lower_flow_test;
 mod ir_lower_test;

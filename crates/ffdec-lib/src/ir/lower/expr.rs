@@ -102,7 +102,12 @@ impl Lower<'_> {
                 })
             }
             ExprKind::Paren(inner) => {
-                ast::Expr::spanless(ast::ExprKind::Paren(vec![self.expr(inner)]))
+                if let ExprKind::Comma(items) = &inner.kind {
+                    // The comma's own Paren is the group.
+                    self.comma(items)
+                } else {
+                    ast::Expr::spanless(ast::ExprKind::Paren(vec![self.expr(inner)]))
+                }
             }
             ExprKind::Empty => Self::raw_text(""),
             ExprKind::Default => Self::raw_text("default"),

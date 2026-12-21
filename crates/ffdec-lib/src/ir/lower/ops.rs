@@ -157,7 +157,7 @@ impl Lower<'_> {
             UnOp::PreInc => ast::UnOp::PreInc,
             UnOp::PreDec => ast::UnOp::PreDec,
         };
-        let operand = if shape::wraps(operand, Prec::Unary, WrapSide::Operand) {
+        let operand = if Self::wrap_needed(operand, Prec::Unary, WrapSide::Operand) {
             Self::paren(self.expr(operand))
         } else {
             self.expr(operand)
@@ -177,7 +177,9 @@ impl Lower<'_> {
     ) -> ast::Expr {
         fn conditional_wrap(expr: &ExprRef) -> bool {
             let prec = shape::precedence(expr);
-            prec >= Prec::Conditional && prec != Prec::None
+            prec >= Prec::Conditional
+                && prec != Prec::None
+                && !matches!(expr.kind, ExprKind::Comma(_))
         }
         let cond_lowered = self.try_expr(cond, "Boolean", true);
         ast::Expr::spanless(ast::ExprKind::Conditional {

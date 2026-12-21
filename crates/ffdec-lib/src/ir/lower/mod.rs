@@ -57,6 +57,15 @@ impl<'a> Lower<'a> {
         ast::Expr::spanless(ast::ExprKind::Paren(vec![expr]))
     }
 
+    /// Whether the printer parenthesizes `child` at
+    /// `parent_prec` on `side`. Comma expressions never add a
+    /// second pair: their own `Paren` lowering is the group
+    /// the token printer's wrap produces around the bare
+    /// comma list.
+    fn wrap_needed(child: &ExprRef, parent_prec: Prec, side: WrapSide) -> bool {
+        shape::wraps(child, parent_prec, side) && !matches!(child.kind, ExprKind::Comma(_))
+    }
+
     /// Wrap `lowered` in `Paren` when the IR child wraps at
     /// `parent_prec` on `side` (the token printer's rule).
     fn wrap_lowered(
@@ -65,7 +74,7 @@ impl<'a> Lower<'a> {
         parent_prec: Prec,
         side: WrapSide,
     ) -> ast::Expr {
-        if shape::wraps(child, parent_prec, side) {
+        if Self::wrap_needed(child, parent_prec, side) {
             Self::paren(lowered)
         } else {
             lowered
@@ -82,8 +91,9 @@ impl<'a> Lower<'a> {
     /// primary (integer literals included, `1.x` is not `(1).x`).
     fn base(&self, base: &ExprRef) -> ast::Expr {
         let lowered = self.expr(base);
-        if shape::wraps(base, Prec::Primary, WrapSide::Operand)
-            || matches!(base.kind, ExprKind::Lit(Lit::Int(..)))
+        if (Self::wrap_needed(base, Prec::Primary, WrapSide::Operand)
+            || matches!(base.kind, ExprKind::Lit(Lit::Int(..))))
+            && !matches!(base.kind, ExprKind::Comma(_))
         {
             Self::paren(lowered)
         } else {

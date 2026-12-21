@@ -16,8 +16,9 @@ impl Lower<'_> {
     /// (function references included).
     fn call_callee(&self, callee: &ExprRef) -> ast::Expr {
         let lowered = self.expr(callee);
-        if shape::precedence(callee) > Prec::Primary
-            || matches!(callee.kind, ExprKind::FunctionRef { .. })
+        if (shape::precedence(callee) > Prec::Primary
+            || matches!(callee.kind, ExprKind::FunctionRef { .. }))
+            && !matches!(callee.kind, ExprKind::Comma(_))
         {
             Self::paren(lowered)
         } else {
@@ -105,7 +106,8 @@ impl Lower<'_> {
                         | ExprKind::SuperCall { .. }
                 );
                 let wrap = !matches!(callee.kind, ExprKind::GetDefByName { .. })
-                    && (shape::precedence(callee) > Prec::Primary || callee_is_call);
+                    && (shape::precedence(callee) > Prec::Primary || callee_is_call)
+                    && !matches!(callee.kind, ExprKind::Comma(_));
                 ast::Expr::spanless(ast::ExprKind::New {
                     callee: Box::new(if wrap { Self::paren(lowered) } else { lowered }),
                     args: self.args(args),
@@ -115,48 +117,7 @@ impl Lower<'_> {
                 qualified,
                 ns_prefix,
                 name,
-            } => {
-                let func = if *qualified {
-                    let flash = ast::Expr::spanless(ast::ExprKind::Ident(Symbol::intern("flash")));
-                    let utils = ast::Expr::spanless(ast::ExprKind::Member {
-                        base: Box::new(flash),
-                        selector: ast::Selector::spanless(SelectorKind::Name(Symbol::intern(
-                            "utils",
-                        ))),
-                    });
-                    ast::Expr::spanless(ast::ExprKind::Member {
-                        base: Box::new(utils),
-                        selector: ast::Selector::spanless(SelectorKind::Name(Symbol::intern(
-                            "getDefinitionByName",
-                        ))),
-                    })
-                } else {
-                    ast::Expr::spanless(ast::ExprKind::Ident(Symbol::intern("getDefinitionByName")))
-                };
-                let name_lowered = self.expr(name);
-                let arg = match ns_prefix {
-                    Some(prefix) if !prefix.is_empty() => {
-                        ast::Expr::spanless(ast::ExprKind::Binary {
-                            op: ast::BinOp::Add,
-                            left: Box::new(ast::Expr::spanless(ast::ExprKind::Str(
-                                prefix.to_string(),
-                            ))),
-                            right: Box::new(ast::Expr::spanless(ast::ExprKind::Binary {
-                                op: ast::BinOp::Add,
-                                left: Box::new(ast::Expr::spanless(ast::ExprKind::Str(
-                                    ".".to_string(),
-                                ))),
-                                right: Box::new(name_lowered),
-                            })),
-                        })
-                    }
-                    _ => name_lowered,
-                };
-                Self::paren(ast::Expr::spanless(ast::ExprKind::Call {
-                    callee: Box::new(func),
-                    args: vec![arg],
-                }))
-            }
+            } => self.get_def_by_name(*qualified, ns_prefix.as_deref(), name),
             ExprKind::SuperMember { prefix, name } => self
                 .super_member(prefix.as_ref(), name)
                 .unwrap_or_else(|| self.raw_expr(expr)),
@@ -227,12 +188,60 @@ impl Lower<'_> {
             ExprKind::Descendants { object, name } => self.descendants(expr, object, name),
             ExprKind::Filter { object, predicate } => ast::Expr::spanless(ast::ExprKind::Member {
                 base: Box::new(self.expr(object)),
-                selector: ast::Selector::spanless(SelectorKind::Filter(vec![self.expr(predicate)])),
+                selector: ast::Selector::spanless(SelectorKind::Filter(match &predicate.kind {
+                    // The selector's own parens group the list.
+                    ExprKind::Comma(items) => self.args(items),
+                    _ => vec![self.expr(predicate)],
+                })),
             }),
             ExprKind::Swap => Self::pseudo("§§swap", Vec::new()),
             ExprKind::Pop(resolved, _) => self.pop_expr(resolved.as_ref()),
             _ => self.raw_expr(expr),
         }
+    }
+
+    /// `(getDefinitionByName(name))` construct (qualified
+    /// `flash.utils.` prefix and namespace-prefix concat).
+    fn get_def_by_name(
+        &self,
+        qualified: bool,
+        ns_prefix: Option<&str>,
+        name: &ExprRef,
+    ) -> ast::Expr {
+        fn member(base: ast::Expr, seg: &str) -> ast::Expr {
+            ast::Expr::spanless(ast::ExprKind::Member {
+                base: Box::new(base),
+                selector: ast::Selector::spanless(SelectorKind::Name(Symbol::intern(seg))),
+            })
+        }
+        let func = if qualified {
+            member(
+                member(
+                    ast::Expr::spanless(ast::ExprKind::Ident(Symbol::intern("flash"))),
+                    "utils",
+                ),
+                "getDefinitionByName",
+            )
+        } else {
+            ast::Expr::spanless(ast::ExprKind::Ident(Symbol::intern("getDefinitionByName")))
+        };
+        let name_lowered = self.expr(name);
+        let arg = match ns_prefix {
+            Some(prefix) if !prefix.is_empty() => ast::Expr::spanless(ast::ExprKind::Binary {
+                op: ast::BinOp::Add,
+                left: Box::new(ast::Expr::spanless(ast::ExprKind::Str(prefix.to_string()))),
+                right: Box::new(ast::Expr::spanless(ast::ExprKind::Binary {
+                    op: ast::BinOp::Add,
+                    left: Box::new(ast::Expr::spanless(ast::ExprKind::Str(".".to_string()))),
+                    right: Box::new(name_lowered),
+                })),
+            }),
+            _ => name_lowered,
+        };
+        Self::paren(ast::Expr::spanless(ast::ExprKind::Call {
+            callee: Box::new(func),
+            args: vec![arg],
+        }))
     }
 
     /// `object..name` descendants access.
