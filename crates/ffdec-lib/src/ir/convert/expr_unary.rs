@@ -8,7 +8,6 @@ use crate::flash::abc::avm2::model::operations::pre_decrement_avm2_item::PreDecr
 use crate::flash::abc::avm2::model::operations::pre_increment_avm2_item::PreIncrementAvm2Item;
 use crate::flash::abc::avm2::model::operations::type_of_avm2_item::TypeOfAvm2Item;
 use crate::flash::abc::avm2::model::operations::un_plus_avm2_item::UnPlusAvm2Item;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::not_item::NotItem;
 use crate::graph::model::unary_op::UnaryOp;
 use crate::graph::model::unary_op_item::UnaryOpItemBase;
@@ -23,10 +22,9 @@ type ConvResult = Option<(&'static str, ExprRef)>;
 macro_rules! unary {
     ($ctx:expr, $item:expr, $any:expr, $ty:ty, $op:expr, $label:expr) => {
         if let Some(v) = $any.downcast_ref::<$ty>() {
-            let operand = v.get_value().map_or_else(
-                || Expr::new(ExprKind::Empty),
-                |x| convert_expr($ctx, &**crate::graph::unit_arena::must_rc(x)),
-            );
+            let operand = v
+                .get_value()
+                .map_or_else(|| Expr::new(ExprKind::Empty), |x| convert_expr($ctx, x));
             return Some((
                 $label,
                 Expr::at(
@@ -43,7 +41,12 @@ macro_rules! unary {
 }
 
 /// Family dispatch: unary operations.
-pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> ConvResult {
+pub(super) fn convert_family(
+    ctx: &mut ConvertCtx<'_>,
+    item_id: crate::graph::item_arena::ItemId,
+) -> ConvResult {
+    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+    let item = &**item_rc;
     let any = item.as_any();
     unary!(ctx, item, any, NegAvm2Item, UnOp::Neg, "NegAvm2Item");
     unary!(ctx, item, any, UnPlusAvm2Item, UnOp::Plus, "UnPlusAvm2Item");
@@ -65,44 +68,32 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
     );
     unary!(ctx, item, any, NotItem, UnOp::Not, "NotItem");
     if let Some(v) = any.downcast_ref::<PreIncrementAvm2Item>() {
-        let operand = v.get_value().map_or_else(
-            || Expr::new(ExprKind::Empty),
-            |x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(x)),
-        );
+        let operand = v
+            .get_value()
+            .map_or_else(|| Expr::new(ExprKind::Empty), |x| convert_expr(ctx, x));
         return Some((
             "PreIncrementAvm2Item",
             Expr::at(
                 ExprKind::Unary {
                     op: UnOp::PreInc,
                     operand,
-                    ty: convert_ty_opt(
-                        v.type_item
-                            .and_then(crate::graph::item_arena::item_rc)
-                            .as_ref()
-                            .map(|rc| &***rc),
-                    ),
+                    ty: convert_ty_opt(v.type_item),
                 },
                 item.get_line(),
             ),
         ));
     }
     if let Some(v) = any.downcast_ref::<PreDecrementAvm2Item>() {
-        let operand = v.get_value().map_or_else(
-            || Expr::new(ExprKind::Empty),
-            |x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(x)),
-        );
+        let operand = v
+            .get_value()
+            .map_or_else(|| Expr::new(ExprKind::Empty), |x| convert_expr(ctx, x));
         return Some((
             "PreDecrementAvm2Item",
             Expr::at(
                 ExprKind::Unary {
                     op: UnOp::PreDec,
                     operand,
-                    ty: convert_ty_opt(
-                        v.type_item
-                            .and_then(crate::graph::item_arena::item_rc)
-                            .as_ref()
-                            .map(|rc| &***rc),
-                    ),
+                    ty: convert_ty_opt(v.type_item),
                 },
                 item.get_line(),
             ),
@@ -119,10 +110,9 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
             "--" => UnOp::PreDec,
             _ => return None,
         };
-        let operand = v.value().map_or_else(
-            || Expr::new(ExprKind::Empty),
-            |x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(x)),
-        );
+        let operand = v
+            .value()
+            .map_or_else(|| Expr::new(ExprKind::Empty), |x| convert_expr(ctx, x));
         return Some((
             "UnaryOpItemBase",
             Expr::at(

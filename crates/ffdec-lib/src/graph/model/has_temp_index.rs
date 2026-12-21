@@ -34,28 +34,19 @@ pub fn temp_index_of(item: &dyn GraphTargetItem) -> Option<i32> {
 /// Unwraps the `HasTempIndex` chain with the same temp index
 /// (Java `while ((val instanceof HasTempIndex) &&
 // HasTempIndex.getTempIndex() == tempIndex) val = val.value;`).
-#[expect(clippy::expect_used, reason = "holder was just assigned above")]
+#[must_use]
 pub fn unwrap_temp_chain(
-    item: &dyn GraphTargetItem,
+    item_id: crate::graph::item_arena::ItemId,
     temp_index: i32,
-) -> crate::graph::item_arena::ItemRc {
-    let mut holder: Option<crate::graph::item_arena::ItemRc> = None;
-    let mut current: &dyn GraphTargetItem = item;
-    while temp_index_of(current) == Some(temp_index) {
-        match current
-            .base()
-            .value
-            .and_then(crate::graph::item_arena::item_rc)
-        {
-            Some(rc) => {
-                holder = Some(rc);
-                current = &***holder.as_ref().expect("just set");
+) -> crate::graph::item_arena::ItemId {
+    let mut current_id = item_id;
+    while temp_index_of(&**crate::graph::unit_arena::must_rc(current_id)) == Some(temp_index) {
+        match crate::graph::unit_arena::must_rc(current_id).base().value {
+            Some(next_id) => {
+                current_id = next_id;
             }
             None => break,
         }
     }
-    match holder.clone() {
-        Some(rc) => rc,
-        None => std::rc::Rc::new(current.clone_box()),
-    }
+    current_id
 }

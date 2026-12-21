@@ -53,14 +53,14 @@ pub mod call_super_ins {
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
             let (receiver, _receiver_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                Box::new(CallSuperAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(CallSuperAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     false,
                     crate::graph::item_arena::alloc_current(receiver),
                     crate::graph::item_arena::alloc_current(Box::new(multiname)),
                     crate::graph::item_arena::ids_from_boxes(args),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );

@@ -46,11 +46,11 @@ pub mod decrement_p_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (value, _value_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                Box::new(DecrementAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(DecrementAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     Some(crate::graph::item_arena::alloc_current(value)),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -119,12 +119,12 @@ pub mod divide_p_ins {
             let (v2, _v2_ir) = ctx.pop_entry_required();
             let (v1, _v1_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                Box::new(DivideAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(DivideAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(v1),
                     crate::graph::item_arena::alloc_current(v2),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -214,12 +214,12 @@ pub mod inc_local_p_ins {
             {
                 let (top, _top_ir) = ctx.pop_entry_required();
                 ctx.stack.push_auto(
-                    Box::new(PostIncrementAvm2Item::new(
+                    crate::graph::item_arena::alloc_current(Box::new(PostIncrementAvm2Item::new(
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
                         crate::graph::item_arena::alloc_current(top),
                         Some(crate::graph::item_arena::alloc_current(decimal_type())),
-                    )),
+                    ))),
                     ctx.local_data,
                     crate::ir::Dialect::As3,
                 );
@@ -297,11 +297,11 @@ pub mod increment_p_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (value, _value_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                Box::new(IncrementAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(IncrementAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     Some(crate::graph::item_arena::alloc_current(value)),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -370,12 +370,12 @@ pub mod modulo_p_ins {
             let (v2, _v2_ir) = ctx.pop_entry_required();
             let (v1, _v1_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                Box::new(ModuloAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(ModuloAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(v1),
                     crate::graph::item_arena::alloc_current(v2),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );

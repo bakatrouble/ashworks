@@ -67,7 +67,10 @@ pub mod new_array_ins {
                     let ins_rc = ctx.ins_rc();
                     let line = ctx.line_start_instruction.clone();
                     ctx.stack.push_auto(
-                        Box::new(NullAvm2Item::new(Some(ins_rc), line)),
+                        crate::graph::item_arena::alloc_current(Box::new(NullAvm2Item::new(
+                            Some(ins_rc),
+                            line,
+                        ))),
                         ctx.local_data,
                         crate::ir::Dialect::As3,
                     );
@@ -331,7 +334,7 @@ pub mod new_function_ins {
                 .clone()
                 .expect("newfunction requires abc in local data");
             ctx.stack.push_auto(
-                Box::new(NewFunctionAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(NewFunctionAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     String::new(),
@@ -342,7 +345,7 @@ pub mod new_function_ins {
                     abc,
                     method_index,
                     Some(Rc::new(new_scope_stack)),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );

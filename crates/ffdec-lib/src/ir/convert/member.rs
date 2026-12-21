@@ -77,12 +77,8 @@ fn name_items(
     full: &FullMultinameAvm2Item,
 ) -> (Option<ExprRef>, Option<ExprRef>) {
     (
-        full.name
-            .as_ref()
-            .map(|n| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*n))),
-        full.namespace
-            .as_ref()
-            .map(|n| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*n))),
+        full.name.as_ref().map(|n| convert_expr(ctx, *n)),
+        full.namespace.as_ref().map(|n| convert_expr(ctx, *n)),
     )
 }
 
@@ -90,13 +86,21 @@ fn name_items(
 #[expect(clippy::too_many_lines, reason = "formatProperty algorithm kept whole")]
 pub(super) fn convert_member_like(
     ctx: &mut ConvertCtx<'_>,
-    whole: &dyn GraphTargetItem,
-    object: &dyn GraphTargetItem,
-    property: &dyn GraphTargetItem,
+    whole: crate::graph::item_arena::ItemId,
+    object: crate::graph::item_arena::ItemId,
+    property: crate::graph::item_arena::ItemId,
     null_cond: bool,
-    type_item: Option<&dyn GraphTargetItem>,
-    call_type: Option<&dyn GraphTargetItem>,
+    type_item: Option<crate::graph::item_arena::ItemId>,
+    call_type: Option<crate::graph::item_arena::ItemId>,
 ) -> ExprRef {
+    let whole_rc = crate::graph::unit_arena::must_rc(whole);
+    let whole = &**whole_rc;
+    let object_id = object;
+    let property_id = property;
+    let object_rc = crate::graph::unit_arena::must_rc(object);
+    let object = &**object_rc;
+    let property_rc = crate::graph::unit_arena::must_rc(property);
+    let property = &**property_rc;
     if base_is_empty_chain(object) {
         let display = {
             let synthetic = GetPropertyAvm2Item::new(
@@ -135,8 +139,8 @@ pub(super) fn convert_member_like(
         );
     }
     let Some(full) = property.as_any().downcast_ref::<FullMultinameAvm2Item>() else {
-        let base = convert_expr(ctx, object);
-        let index = convert_expr(ctx, property);
+        let base = convert_expr(ctx, object_id);
+        let index = convert_expr(ctx, property_id);
         return Expr::at(ExprKind::Index { base, index }, whole.get_line());
     };
     // E4X attribute QName form (format_property.rs:321)
@@ -149,7 +153,7 @@ pub(super) fn convert_member_like(
     if is_attribute && full.namespace.is_some() {
         return opaque(ctx, whole, "GetPropertyAttrQName");
     }
-    let base = convert_expr(ctx, object);
+    let base = convert_expr(ctx, object_id);
     // Dynamic runtime name without a runtime namespace
     // (`obj[expr]`, MultinameL): convert to a plain
     // index access over the converted name expression.
@@ -162,7 +166,7 @@ pub(super) fn convert_member_like(
         && let Some(name_item) = &full.name
         && !matches!(base.kind, ExprKind::Empty)
     {
-        let index = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*name_item));
+        let index = convert_expr(ctx, *name_item);
         return Expr::at(ExprKind::Index { base, index }, whole.get_line());
     }
     if matches!(base.kind, ExprKind::Empty) {

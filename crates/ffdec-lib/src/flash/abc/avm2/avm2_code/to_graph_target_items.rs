@@ -355,7 +355,7 @@ fn inject_ir_declarations(
                 true,
             );
             let boxed: Box<dyn GraphTargetItem> = Box::new(TypeItem::from_chain(chain));
-            convert_ty_opt(Some(boxed.as_ref()))
+            convert_ty_opt(Some(crate::graph::item_arena::alloc_current(boxed)))
         }
     };
     // Seed parameter/arguments/rest slots (bounded by
@@ -382,7 +382,11 @@ fn inject_ir_declarations(
     for flag in [1u8, 4u8] {
         if flags & flag == flag {
             let boxed: Box<dyn GraphTargetItem> = Box::new(TypeItem::array());
-            seed(r, convert_ty_opt(Some(boxed.as_ref())), &mut declared);
+            seed(
+                r,
+                convert_ty_opt(Some(crate::graph::item_arena::alloc_current(boxed))),
+                &mut declared,
+            );
             r += 1;
         }
     }

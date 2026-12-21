@@ -280,3 +280,20 @@ failed as follows (all verified on scratch files):
   `as_any` -> `source_as_any` rename on `SourceRc`
   receivers (tracked from `must_source_rc(..)` bindings)
   is therefore also tier 3.
+- S-G: error-driven wraps garble return-type spans
+  (`alloc_current(ItemRc)` as a type). The tier-2
+  context+selector revert rule fails to parse
+  (`selector 'generic_type' matches no node` in the
+  garbled context), so the revert is tier-3 AST
+  byte-range edits on function-item return-type
+  children only.
+- S-G convert-arg unwraps
+  (`convert_expr($a, &**must_rc($b))`): tier 1 SSR fails
+  three ways from the worktree root - `Failed to resolve
+  path convert_expr`, `crate::ir::convert::convert_expr`,
+  and `ffdec_lib::ir::convert::convert_expr` (exact
+  errors); tier 2 pattern `&**must_rc($e)` parses with
+  an ERROR node and matches nothing. The unwrap is
+  therefore tier-3 ast-grep-py (error-driven byte
+  ranges), as are the remaining expected/found value
+  wraps.

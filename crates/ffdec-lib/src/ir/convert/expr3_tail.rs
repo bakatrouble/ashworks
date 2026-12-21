@@ -14,7 +14,6 @@ use crate::graph::model::pop_item::PopItem;
 use crate::graph::model::push_item::PushItem;
 use crate::graph::model::swap_item::SwapItem;
 use crate::graph::type_item::TypeItem;
-use crate::graph::unit_arena::must_rc;
 
 use super::{ConvertCtx, convert_expr};
 use crate::ir::expr::ExprKind;
@@ -24,16 +23,14 @@ type ConvResult = Option<(&'static str, ExprRef)>;
 
 pub(super) fn convert_family_tail(
     ctx: &mut ConvertCtx<'_>,
-    item: &dyn GraphTargetItem,
+    item_id: crate::graph::item_arena::ItemId,
     any: &dyn std::any::Any,
     line: i32,
 ) -> ConvResult {
+    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+    let _item = &**item_rc;
     if let Some(v) = any.downcast_ref::<NewArrayAvm2Item>() {
-        let values = v
-            .values
-            .iter()
-            .map(|x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*x)))
-            .collect();
+        let values = v.values.iter().map(|x| convert_expr(ctx, *x)).collect();
         return Some((
             "NewArrayAvm2Item",
             Expr::at(ExprKind::ArrayLit(values), line),
@@ -67,8 +64,8 @@ pub(super) fn convert_family_tail(
     }
     if let Some(v) = any.downcast_ref::<PushItem>() {
         if v.as_comment {
-            if let Some(inner) = v.value().and_then(crate::graph::item_arena::item_rc) {
-                let converted = convert_expr(ctx, &**inner);
+            if let Some(inner_id) = v.value() {
+                let converted = convert_expr(ctx, inner_id);
                 return Some(("PushItem", converted));
             }
             return Some(("PushItem", Expr::at(ExprKind::Empty, line)));
@@ -76,7 +73,7 @@ pub(super) fn convert_family_tail(
         return None;
     }
     if let Some(v) = any.downcast_ref::<PopItem>() {
-        let resolved = v.resolved_value.map(|x| convert_expr(ctx, &**must_rc(x)));
+        let resolved = v.resolved_value.map(|x| convert_expr(ctx, x));
         return Some(("PopItem", Expr::at(ExprKind::Pop(resolved, v.order), line)));
     }
     if let Some(v) = any.downcast_ref::<IncrementAvm2Item>() {
@@ -98,16 +95,16 @@ pub(super) fn convert_family_tail(
         return Some(("EmptyCommand", Expr::at(ExprKind::Empty, line)));
     }
     if let Some(v) = any.downcast_ref::<ParenthesisItem>() {
-        let converted = v.base().value.map_or_else(
-            || Expr::new(ExprKind::Empty),
-            |x| convert_expr(ctx, &**must_rc(x)),
-        );
+        let converted = v
+            .base()
+            .value
+            .map_or_else(|| Expr::new(ExprKind::Empty), |x| convert_expr(ctx, x));
         return Some((
             "ParenthesisItem",
             Expr::at(ExprKind::Paren(converted), line),
         ));
     }
-    super::expr_exotic::convert_family(ctx, item)
+    super::expr_exotic::convert_family(ctx, item_id)
 }
 
 fn inc_amt(
@@ -126,10 +123,7 @@ fn inc_amt(
         })
         .unwrap_or(false)
     });
-    let converted = value.map_or_else(
-        || Expr::new(ExprKind::Empty),
-        |x| convert_expr(ctx, &**must_rc(x)),
-    );
+    let converted = value.map_or_else(|| Expr::new(ExprKind::Empty), |x| convert_expr(ctx, x));
     Expr::at(
         ExprKind::IncAmt {
             value: converted,

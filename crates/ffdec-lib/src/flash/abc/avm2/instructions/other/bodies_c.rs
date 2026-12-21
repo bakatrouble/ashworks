@@ -353,7 +353,7 @@ pub mod get_property_ins {
 
             let resolution = resolve_property_type(ctx, obj.as_ref(), &multiname);
             ctx.stack.push_auto(
-                Box::new(GetPropertyAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(GetPropertyAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(obj),
@@ -365,7 +365,7 @@ pub mod get_property_ins {
                         resolution.call_type,
                     )),
                     resolution.is_static,
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );

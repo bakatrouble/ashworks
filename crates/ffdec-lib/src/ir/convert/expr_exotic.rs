@@ -30,9 +30,9 @@ type ConvResult = Option<(&'static str, ExprRef)>;
 fn next_expr(
     ctx: &mut ConvertCtx<'_>,
     value: bool,
-    index: &dyn GraphTargetItem,
-    obj: &dyn GraphTargetItem,
-    local_reg: Option<&dyn GraphTargetItem>,
+    index: crate::graph::item_arena::ItemId,
+    obj: crate::graph::item_arena::ItemId,
+    local_reg: Option<crate::graph::item_arena::ItemId>,
     line: i32,
 ) -> ExprRef {
     Expr::at(
@@ -47,25 +47,18 @@ fn next_expr(
 }
 
 /// Family dispatch: exotic property items.
-#[expect(
-    clippy::too_many_lines,
-    reason = "Java family dispatch kept whole (single algorithm)"
-)]
-pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> ConvResult {
+pub(super) fn convert_family(
+    ctx: &mut ConvertCtx<'_>,
+    item_id: crate::graph::item_arena::ItemId,
+) -> ConvResult {
+    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+    let item = &**item_rc;
     let any = item.as_any();
     let line = item.get_line();
     if let Some(v) = any.downcast_ref::<DeletePropertyAvm2Item>() {
         let target = match &v.property_name {
-            Some(prop) => convert_member_like(
-                ctx,
-                item,
-                &**crate::graph::unit_arena::must_rc(v.object),
-                &**crate::graph::unit_arena::must_rc(*prop),
-                false,
-                None,
-                None,
-            ),
-            None => convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.object)),
+            Some(prop) => convert_member_like(ctx, item_id, v.object, *prop, false, None, None),
+            None => convert_expr(ctx, v.object),
         };
         return Some((
             "DeletePropertyAvm2Item",
@@ -73,21 +66,17 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         ));
     }
     if let Some(v) = any.downcast_ref::<ApplyTypeAvm2Item>() {
-        let object = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.object));
-        let params = v
-            .params
-            .iter()
-            .map(|p| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*p)))
-            .collect();
+        let object = convert_expr(ctx, v.object);
+        let params = v.params.iter().map(|p| convert_expr(ctx, *p)).collect();
         return Some((
             "ApplyTypeAvm2Item",
             Expr::at(ExprKind::ApplyType { object, params }, line),
         ));
     }
     if let Some(v) = any.downcast_ref::<GetDescendantsAvm2Item>() {
-        let object = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.object));
+        let object = convert_expr(ctx, v.object);
         let name = match &v.multiname {
-            Some(m) => convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*m)),
+            Some(m) => convert_expr(ctx, *m),
             None => Expr::new(ExprKind::NameExpr {
                 text: Rc::from(v.name_str.as_deref().unwrap_or("")),
                 name: None,
@@ -102,44 +91,18 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
     if let Some(v) = any.downcast_ref::<NextNameAvm2Item>() {
         return Some((
             "NextNameAvm2Item",
-            next_expr(
-                ctx,
-                false,
-                &**crate::graph::unit_arena::must_rc(v.index),
-                &**crate::graph::unit_arena::must_rc(v.obj),
-                v.local_reg
-                    .and_then(crate::graph::item_arena::item_rc)
-                    .as_ref()
-                    .map(|rc| &***rc),
-                line,
-            ),
+            next_expr(ctx, false, v.index, v.obj, v.local_reg, line),
         ));
     }
     if let Some(v) = any.downcast_ref::<NextValueAvm2Item>() {
         return Some((
             "NextValueAvm2Item",
-            next_expr(
-                ctx,
-                true,
-                &**crate::graph::unit_arena::must_rc(v.index),
-                &**crate::graph::unit_arena::must_rc(v.obj),
-                v.local_reg
-                    .and_then(crate::graph::item_arena::item_rc)
-                    .as_ref()
-                    .map(|rc| &***rc),
-                line,
-            ),
+            next_expr(ctx, true, v.index, v.obj, v.local_reg, line),
         ));
     }
     if let Some(v) = any.downcast_ref::<HasNextAvm2Item>() {
-        let obj = v
-            .obj
-            .as_ref()
-            .map(|o| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*o)));
-        let index = v
-            .index
-            .as_ref()
-            .map(|i| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*i)));
+        let obj = v.obj.as_ref().map(|o| convert_expr(ctx, *o));
+        let index = v.index.as_ref().map(|i| convert_expr(ctx, *i));
         return Some((
             "HasNextAvm2Item",
             Expr::at(ExprKind::HasNext { obj, index }, line),
@@ -149,7 +112,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         return Some(converted);
     }
     if let Some(v) = any.downcast_ref::<FilteredCheckAvm2Item>() {
-        let object = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.object));
+        let object = convert_expr(ctx, v.object);
         return Some((
             "FilteredCheckAvm2Item",
             Expr::at(ExprKind::CheckFilter { object }, line),
@@ -178,13 +141,12 @@ pub(super) fn object_pair(ctx: &mut ConvertCtx<'_>, pair: &NameValuePair) -> Obj
         })
         .and_then(crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item::get_value);
     let name = match unwrapped {
-        Some(inner) => convert_expr(ctx, &**crate::graph::unit_arena::must_rc(inner)),
-        None => convert_expr(ctx, &**crate::graph::unit_arena::must_rc(pair.name)),
+        Some(inner) => convert_expr(ctx, inner),
+        None => convert_expr(ctx, pair.name),
     };
-    let value = pair.get_value().map_or_else(
-        || Expr::new(ExprKind::Empty),
-        |x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(x)),
-    );
+    let value = pair
+        .get_value()
+        .map_or_else(|| Expr::new(ExprKind::Empty), |x| convert_expr(ctx, x));
     ObjectPair {
         name,
         name_paren,

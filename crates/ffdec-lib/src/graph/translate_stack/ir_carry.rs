@@ -61,20 +61,25 @@ impl TranslateStack {
     /// (flipped producers whose old construction is kept
     /// as the transitional fallback; converter state —
     /// generated namespaces — carries across pushes).
-    pub fn push_auto(&mut self, item: Box<dyn GraphTargetItem>, ld: &LocalData, dialect: Dialect) {
+    pub fn push_auto(
+        &mut self,
+        item: crate::graph::item_arena::ItemId,
+        ld: &LocalData,
+        dialect: Dialect,
+    ) {
         let mut cctx = ConvertCtx::new(ld, dialect);
         cctx.gen_ns.clone_from(&self.ir_gen_ns);
         cctx.memo = Some(&mut self.ir_memo);
         cctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
         cctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
-        let ir = convert_expr(&mut cctx, item.as_ref());
+        let ir = convert_expr(&mut cctx, item);
         self.ir_gen_ns.clone_from(&cctx.gen_ns);
         let dup_reads = std::mem::take(&mut cctx.report.dup_reads);
         let expr_addrs = std::mem::take(&mut cctx.report.expr_addrs);
         let expr_positions = std::mem::take(&mut cctx.report.expr_positions);
         drop(cctx);
         self.merge_harvest(dup_reads, expr_addrs, expr_positions);
-        self.push_ir(item, ir);
+        self.push_ir(crate::graph::item_arena::clone_id(item), ir);
     }
 
     /// Pushes an IR-only value (step-7 flip: flipped
@@ -126,7 +131,10 @@ impl TranslateStack {
         cctx.memo = Some(&mut self.ir_memo);
         cctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
         cctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
-        let converted = convert_expr(&mut cctx, old.as_ref());
+        let converted = convert_expr(
+            &mut cctx,
+            crate::graph::item_arena::alloc_current(old.clone_box()),
+        );
         self.ir_gen_ns.clone_from(&cctx.gen_ns);
         let dup_reads = std::mem::take(&mut cctx.report.dup_reads);
         let expr_addrs = std::mem::take(&mut cctx.report.expr_addrs);
@@ -156,8 +164,7 @@ impl TranslateStack {
         cctx.memo = Some(&mut self.ir_memo);
         cctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
         cctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
-        let top_rc = self.arena.borrow().get_rc(top);
-        let converted = convert_expr(&mut cctx, &**top_rc);
+        let converted = convert_expr(&mut cctx, top);
         self.ir_gen_ns.clone_from(&cctx.gen_ns);
         let dup_reads = std::mem::take(&mut cctx.report.dup_reads);
         let expr_addrs = std::mem::take(&mut cctx.report.expr_addrs);

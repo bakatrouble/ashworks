@@ -150,11 +150,11 @@ impl GraphTargetItem for InstanceOfAvm2Item {
 }
 
 impl BinaryOp for InstanceOfAvm2Item {
-    fn get_left_side(&self) -> crate::graph::item_arena::ItemRc {
+    fn get_left_side(&self) -> crate::graph::item_arena::ItemId {
         self.binary_base().get_left_side()
     }
 
-    fn get_right_side(&self) -> crate::graph::item_arena::ItemRc {
+    fn get_right_side(&self) -> crate::graph::item_arena::ItemId {
         self.binary_base().get_right_side()
     }
 

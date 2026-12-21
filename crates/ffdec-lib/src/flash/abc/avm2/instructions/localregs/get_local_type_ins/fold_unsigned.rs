@@ -216,27 +216,27 @@ pub(super) fn fold_unsigned_local_post_update(
     let original_box: Box<dyn GraphTargetItem> = Box::new(original_clone);
     if opcode == avm2_instructions::Increment {
         ctx.stack.push_auto(
-            Box::new(PostIncrementAvm2Item::new(
+            crate::graph::item_arena::alloc_current(Box::new(PostIncrementAvm2Item::new(
                 Some(update_src),
                 update_line,
                 crate::graph::item_arena::alloc_current(original_box),
                 Some(crate::graph::item_arena::alloc_current(Box::new(
                     TypeItem::uint(),
                 ))),
-            )),
+            ))),
             ctx.local_data,
             crate::ir::Dialect::As3,
         );
     } else {
         ctx.stack.push_auto(
-            Box::new(PostDecrementAvm2Item::new(
+            crate::graph::item_arena::alloc_current(Box::new(PostDecrementAvm2Item::new(
                 Some(update_src),
                 update_line,
                 crate::graph::item_arena::alloc_current(original_box),
                 Some(crate::graph::item_arena::alloc_current(Box::new(
                     TypeItem::uint(),
                 ))),
-            )),
+            ))),
             ctx.local_data,
             crate::ir::Dialect::As3,
         );

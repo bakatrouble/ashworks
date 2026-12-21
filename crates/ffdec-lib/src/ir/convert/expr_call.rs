@@ -18,7 +18,6 @@ use crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item;
 use crate::flash::abc::avm2::model::get_super_avm2_item::GetSuperAvm2Item;
 use crate::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2Item;
 use crate::flash::abc::avm2::model::set_super_avm2_item::SetSuperAvm2Item;
-use crate::graph::graph_target_item::GraphTargetItem;
 
 use super::expr::{lit, super_prefix, try_getdef};
 use super::member::convert_member_like;
@@ -30,19 +29,17 @@ type ConvResult = Option<(&'static str, ExprRef)>;
 
 /// Family dispatch: calls/constructs/super.
 #[expect(clippy::too_many_lines, reason = "converter dispatch chain")]
-pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> ConvResult {
+pub(super) fn convert_family(
+    ctx: &mut ConvertCtx<'_>,
+    item_id: crate::graph::item_arena::ItemId,
+) -> ConvResult {
+    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+    let item = &**item_rc;
     let any = item.as_any();
     if let Some(v) = any.downcast_ref::<CallAvm2Item>() {
-        let callee = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.function));
-        let receiver = Some(convert_expr(
-            ctx,
-            &**crate::graph::unit_arena::must_rc(v.receiver),
-        ));
-        let args = v
-            .arguments
-            .iter()
-            .map(|a| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*a)))
-            .collect();
+        let callee = convert_expr(ctx, v.function);
+        let receiver = Some(convert_expr(ctx, v.receiver));
+        let args = v.arguments.iter().map(|a| convert_expr(ctx, *a)).collect();
         return Some((
             "CallAvm2Item",
             lit(
@@ -56,12 +53,8 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         ));
     }
     if let Some(v) = any.downcast_ref::<CallMethodAvm2Item>() {
-        let receiver = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.receiver));
-        let args = v
-            .arguments
-            .iter()
-            .map(|a| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*a)))
-            .collect();
+        let receiver = convert_expr(ctx, v.receiver);
+        let args = v.arguments.iter().map(|a| convert_expr(ctx, *a)).collect();
         return Some((
             "CallMethodAvm2Item",
             lit(
@@ -75,12 +68,8 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         ));
     }
     if let Some(v) = any.downcast_ref::<CallStaticAvm2Item>() {
-        let receiver = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.receiver));
-        let args = v
-            .arguments
-            .iter()
-            .map(|a| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*a)))
-            .collect();
+        let receiver = convert_expr(ctx, v.receiver);
+        let args = v.arguments.iter().map(|a| convert_expr(ctx, *a)).collect();
         return Some((
             "CallStaticAvm2Item",
             lit(
@@ -106,16 +95,10 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         })
         .unwrap_or_default()
         {
-            Some(fm) => try_getdef(ctx, &fm).unwrap_or_else(|| {
-                convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.object))
-            }),
-            None => convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.object)),
+            Some(fm) => try_getdef(ctx, &fm).unwrap_or_else(|| convert_expr(ctx, v.object)),
+            None => convert_expr(ctx, v.object),
         };
-        let args = v
-            .args
-            .iter()
-            .map(|a| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*a)))
-            .collect();
+        let args = v.args.iter().map(|a| convert_expr(ctx, *a)).collect();
         return Some((
             "ConstructAvm2Item",
             lit(ExprKind::New { callee, args }, item),
@@ -129,56 +112,42 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
             Some(fm) => try_getdef(ctx, fm).unwrap_or_else(|| {
                 convert_member_like(
                     ctx,
-                    item,
-                    &**crate::graph::unit_arena::must_rc(v.object),
-                    &**crate::graph::unit_arena::must_rc(v.property_name),
+                    item_id,
+                    v.object,
+                    v.property_name,
                     false,
-                    v.type_item
-                        .and_then(crate::graph::item_arena::item_rc)
-                        .as_ref()
-                        .map(|rc| &***rc),
+                    v.type_item,
                     None,
                 )
             }),
             None => convert_member_like(
                 ctx,
-                item,
-                &**crate::graph::unit_arena::must_rc(v.object),
-                &**crate::graph::unit_arena::must_rc(v.property_name),
+                item_id,
+                v.object,
+                v.property_name,
                 false,
-                v.type_item
-                    .and_then(crate::graph::item_arena::item_rc)
-                    .as_ref()
-                    .map(|rc| &***rc),
+                v.type_item,
                 None,
             ),
         };
-        let args = v
-            .args
-            .iter()
-            .map(|a| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*a)))
-            .collect();
+        let args = v.args.iter().map(|a| convert_expr(ctx, *a)).collect();
         return Some((
             "ConstructPropAvm2Item",
             lit(ExprKind::New { callee, args }, item),
         ));
     }
     if let Some(v) = any.downcast_ref::<CallSuperAvm2Item>() {
-        let prefix = super_prefix(ctx, &**crate::graph::unit_arena::must_rc(v.receiver));
-        let name = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.multiname));
-        let args = v
-            .arguments
-            .iter()
-            .map(|a| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*a)))
-            .collect();
+        let prefix = super_prefix(ctx, v.receiver);
+        let name = convert_expr(ctx, v.multiname);
+        let args = v.arguments.iter().map(|a| convert_expr(ctx, *a)).collect();
         return Some((
             "CallSuperAvm2Item",
             lit(ExprKind::SuperCall { prefix, name, args }, item),
         ));
     }
     if let Some(v) = any.downcast_ref::<GetSuperAvm2Item>() {
-        let prefix = super_prefix(ctx, &**crate::graph::unit_arena::must_rc(v.object));
-        let name = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.property_name));
+        let prefix = super_prefix(ctx, v.object);
+        let name = convert_expr(ctx, v.property_name);
         return Some((
             "GetSuperAvm2Item",
             lit(ExprKind::SuperMember { prefix, name }, item),
@@ -191,33 +160,22 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         {
             None
         } else {
-            Some(convert_expr(
-                ctx,
-                &**crate::graph::unit_arena::must_rc(v.object),
-            ))
+            Some(convert_expr(ctx, v.object))
         };
-        let args = v
-            .args
-            .iter()
-            .map(|a| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*a)))
-            .collect();
+        let args = v.args.iter().map(|a| convert_expr(ctx, *a)).collect();
         return Some((
             "ConstructSuperAvm2Item",
             lit(ExprKind::SuperConstruct { prefix, args }, item),
         ));
     }
     if let Some(v) = any.downcast_ref::<SetSuperAvm2Item>() {
-        let prefix = super_prefix(ctx, &**crate::graph::unit_arena::must_rc(v.object));
-        let name = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.property_name));
+        let prefix = super_prefix(ctx, v.object);
+        let name = convert_expr(ctx, v.property_name);
         let target = Expr::new(ExprKind::SuperMember { prefix, name });
-        let value = v
-            .get_value()
-            .map(|x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(x)));
+        let value = v.get_value().map(|x| convert_expr(ctx, x));
         let compound = v.compound_operator.clone().map(|s| Rc::from(s.as_str()));
         let converted_value = if v.compound_operator.is_some() {
-            v.compound_value
-                .as_ref()
-                .map(|x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*x)))
+            v.compound_value.as_ref().map(|x| convert_expr(ctx, *x))
         } else {
             value
         };
@@ -228,12 +186,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                     target,
                     value: converted_value,
                     compound,
-                    ty: convert_ty_opt(
-                        v.type_item
-                            .and_then(crate::graph::item_arena::item_rc)
-                            .as_ref()
-                            .map(|rc| &***rc),
-                    ),
+                    ty: convert_ty_opt(v.type_item),
                     declared_ty: None,
                     init_property: false,
                 },
@@ -242,7 +195,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         ));
     }
     if let Some(v) = any.downcast_ref::<FindPropertyAvm2Item>() {
-        let name = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.property_name));
+        let name = convert_expr(ctx, v.property_name);
         return Some((
             "FindPropertyAvm2Item",
             lit(ExprKind::FindProperty { name }, item),
@@ -251,14 +204,8 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
     if let Some(v) = any.downcast_ref::<FullMultinameAvm2Item>() {
         let text = ctx.render_text(item);
         ctx.report.name_captured += 1;
-        let name = v
-            .name
-            .as_ref()
-            .map(|n| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*n)));
-        let namespace = v
-            .namespace
-            .as_ref()
-            .map(|n| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*n)));
+        let name = v.name.as_ref().map(|n| convert_expr(ctx, *n));
+        let namespace = v.namespace.as_ref().map(|n| convert_expr(ctx, *n));
         return Some((
             "FullMultinameAvm2Item",
             lit(

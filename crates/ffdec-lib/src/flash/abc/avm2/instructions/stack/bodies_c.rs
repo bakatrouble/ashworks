@@ -37,10 +37,10 @@ pub mod push_null_ins {
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             ctx.stack.push_auto(
-                Box::new(NullAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(NullAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -204,11 +204,11 @@ pub mod push_short_ins {
         )]
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             ctx.stack.push_auto(
-                Box::new(IntegerValueAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(IntegerValueAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     i32::from(ctx.operand(0) as i16),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -286,14 +286,14 @@ pub mod push_string_ins {
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             ctx.stack.push_auto(
-                Box::new(StringAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(StringAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     ctx.local_data
                         .constants_avm2
                         .as_deref()
                         .map_or_else(String::new, |c| c.get_string(ctx.operand(0))),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );

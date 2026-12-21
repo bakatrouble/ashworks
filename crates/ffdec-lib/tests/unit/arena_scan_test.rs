@@ -29,7 +29,7 @@ use syn::spanned::Spanned;
 use syn::visit::Visit;
 
 /// Total violations permitted by the current migration layer.
-const EXPECTED_MAX: usize = 1514;
+const EXPECTED_MAX: usize = 1464;
 
 /// Path prefix of the arena store modules (exempt from
 /// dyn patterns).

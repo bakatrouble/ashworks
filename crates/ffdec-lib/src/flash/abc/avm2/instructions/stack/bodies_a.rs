@@ -199,11 +199,11 @@ pub mod push_byte_ins {
         )]
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             ctx.stack.push_auto(
-                Box::new(IntegerValueAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(IntegerValueAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     i32::from(ctx.operand(0) as i8),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );

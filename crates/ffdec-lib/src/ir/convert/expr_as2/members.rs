@@ -6,6 +6,7 @@ use super::{
     DirectValueActionItem, Expr, ExprKind, ExprRef, GetMemberActionItem, PushValue, Rc,
     SetMemberActionItem, convert_expr, direct_display, is_valid_name, name_expr, print_identifier,
 };
+use crate::flash::action::model::set_type_action_item::SetTypeActionItem as _;
 
 pub(super) fn convert_member(
     ctx: &mut ConvertCtx<'_>,
@@ -24,7 +25,7 @@ pub(super) fn convert_member(
             .unwrap_or_default();
         return name_expr(&text, line);
     }
-    let base = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.object));
+    let base = convert_expr(ctx, v.object);
     let member_rc = crate::graph::unit_arena::must_rc(v.member_name);
     let direct = member_rc.as_any().downcast_ref::<DirectValueActionItem>();
     if let Some(d) = direct
@@ -54,7 +55,7 @@ pub(super) fn convert_member(
         }
     };
     if bracket {
-        let index = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.member_name));
+        let index = convert_expr(ctx, v.member_name);
         Expr::at(ExprKind::Index { base, index }, line)
     } else {
         let text = direct
@@ -94,7 +95,7 @@ pub(super) fn convert_set_member(
             .unwrap_or_default();
         name_expr(&text, line)
     } else {
-        let base = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.object));
+        let base = convert_expr(ctx, v.object);
         let object_rc = crate::graph::unit_arena::must_rc(v.object_name);
         let direct = object_rc.as_any().downcast_ref::<DirectValueActionItem>();
         let bracket = match direct {
@@ -102,7 +103,7 @@ pub(super) fn convert_set_member(
             Some(d) => !d.is_string() || !is_valid_name(&direct_display(d, ctx), &[]),
         };
         if bracket {
-            let index = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.object_name));
+            let index = convert_expr(ctx, v.object_name);
             Expr::at(ExprKind::Index { base, index }, line)
         } else {
             let text = direct
@@ -126,13 +127,11 @@ pub(super) fn convert_set_member(
     };
     let (value, compound) = if let Some(op) = &v.compound_operator {
         (
-            v.compound_value
-                .as_ref()
-                .map(|x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*x))),
+            v.compound_value.as_ref().map(|x| convert_expr(ctx, *x)),
             Some(Rc::from(op.as_str())),
         )
     } else {
-        (Some(convert_expr(ctx, &**v.value())), None)
+        (Some(convert_expr(ctx, v.get_value())), None)
     };
     Expr::at(
         ExprKind::Assign {
@@ -160,16 +159,12 @@ pub(super) fn convert_call_function(
         if is_valid_name(&text, &[]) {
             name_expr(&text, line)
         } else {
-            convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.function_name))
+            convert_expr(ctx, v.function_name)
         }
     } else {
-        convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.function_name))
+        convert_expr(ctx, v.function_name)
     };
-    let args = v
-        .arguments
-        .iter()
-        .map(|a| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*a)))
-        .collect();
+    let args = v.arguments.iter().map(|a| convert_expr(ctx, *a)).collect();
     Expr::at(
         ExprKind::Call {
             callee,
@@ -185,12 +180,8 @@ pub(super) fn convert_call_method(
     v: &CallMethodActionItem,
     line: i32,
 ) -> ExprRef {
-    let receiver = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.script_object));
-    let args: Vec<ExprRef> = v
-        .arguments
-        .iter()
-        .map(|a| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*a)))
-        .collect();
+    let receiver = convert_expr(ctx, v.script_object);
+    let args: Vec<ExprRef> = v.arguments.iter().map(|a| convert_expr(ctx, *a)).collect();
     if let Some(d) = crate::graph::unit_arena::must_rc(v.method_name)
         .as_any()
         .downcast_ref::<DirectValueActionItem>()
@@ -234,7 +225,7 @@ pub(super) fn convert_call_method(
                 line,
             );
         }
-        let index = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.method_name));
+        let index = convert_expr(ctx, v.method_name);
         return Expr::at(
             ExprKind::Call {
                 callee: Expr::at(
@@ -250,7 +241,7 @@ pub(super) fn convert_call_method(
             line,
         );
     }
-    let index = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.method_name));
+    let index = convert_expr(ctx, v.method_name);
     Expr::at(
         ExprKind::Call {
             callee: Expr::at(

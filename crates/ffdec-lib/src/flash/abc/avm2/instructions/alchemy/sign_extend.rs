@@ -16,12 +16,12 @@ use crate::flash::abc::avm2::model::alchemy_sign_extend_avm2_item::AlchemySignEx
 pub(super) fn sign_extend_sxi1_translate(ctx: &mut InsTranslateCtx) {
     let (value, _value_ir) = ctx.pop_entry_required();
     ctx.stack.push_auto(
-        Box::new(AlchemySignExtendAvm2Item::new(
+        crate::graph::item_arena::alloc_current(Box::new(AlchemySignExtendAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
             crate::graph::item_arena::alloc_current(value),
             1,
-        )),
+        ))),
         ctx.local_data,
         crate::ir::Dialect::As3,
     );
@@ -74,12 +74,12 @@ pub(super) fn sign_extend_sxi1_definition() -> InstructionDefinition {
 pub(super) fn sign_extend_sxi8_translate(ctx: &mut InsTranslateCtx) {
     let (value, _value_ir) = ctx.pop_entry_required();
     ctx.stack.push_auto(
-        Box::new(AlchemySignExtendAvm2Item::new(
+        crate::graph::item_arena::alloc_current(Box::new(AlchemySignExtendAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
             crate::graph::item_arena::alloc_current(value),
             8,
-        )),
+        ))),
         ctx.local_data,
         crate::ir::Dialect::As3,
     );
@@ -137,12 +137,12 @@ pub(super) fn sign_extend_sxi8_definition() -> InstructionDefinition {
 pub(super) fn sign_extend_sxi16_translate(ctx: &mut InsTranslateCtx) {
     let (value, _value_ir) = ctx.pop_entry_required();
     ctx.stack.push_auto(
-        Box::new(AlchemySignExtendAvm2Item::new(
+        crate::graph::item_arena::alloc_current(Box::new(AlchemySignExtendAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
             crate::graph::item_arena::alloc_current(value),
             16,
-        )),
+        ))),
         ctx.local_data,
         crate::ir::Dialect::As3,
     );

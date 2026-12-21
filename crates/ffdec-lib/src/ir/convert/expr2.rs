@@ -48,8 +48,8 @@ fn binary(
     Expr::at(
         ExprKind::Binary {
             op,
-            left: convert_expr(ctx, &**crate::graph::unit_arena::must_rc(base.left_side)),
-            right: convert_expr(ctx, &**crate::graph::unit_arena::must_rc(base.right_side)),
+            left: convert_expr(ctx, base.left_side),
+            right: convert_expr(ctx, base.right_side),
             coerce_left: base.coerce_left.clone().map(|s| Rc::from(s.as_str())),
             coerce_right: base.coerce_right.clone().map(|s| Rc::from(s.as_str())),
         },
@@ -103,7 +103,12 @@ fn op_from_text(text: &str) -> Option<BinOp> {
     clippy::cognitive_complexity,
     reason = "converter dispatch chain"
 )]
-pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> ConvResult {
+pub(super) fn convert_family(
+    ctx: &mut ConvertCtx<'_>,
+    item_id: crate::graph::item_arena::ItemId,
+) -> ConvResult {
+    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+    let item = &**item_rc;
     let any = item.as_any();
     binop!(ctx, item, any, AddAvm2Item, BinOp::Add, "AddAvm2Item");
     binop!(ctx, item, any, DivideAvm2Item, BinOp::Div, "DivideAvm2Item");
@@ -212,8 +217,8 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
             Expr::at(
                 ExprKind::Binary {
                     op: BinOp::In,
-                    left: convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.object)),
-                    right: convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.collection)),
+                    left: convert_expr(ctx, v.object),
+                    right: convert_expr(ctx, v.collection),
                     coerce_left: None,
                     coerce_right: None,
                 },
@@ -221,7 +226,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
             ),
         ));
     }
-    if let Some(r) = super::expr_core::convert_family(ctx, item) {
+    if let Some(r) = super::expr_core::convert_family(ctx, item_id) {
         return Some(r);
     }
     if let Some(v) = any.downcast_ref::<BinaryOpItemBase>() {
@@ -230,8 +235,8 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         }
         return None;
     }
-    if let Some(r) = super::expr_unary::convert_family(ctx, item) {
+    if let Some(r) = super::expr_unary::convert_family(ctx, item_id) {
         return Some(r);
     }
-    super::expr_as2::convert_family(ctx, item)
+    super::expr_as2::convert_family(ctx, item_id)
 }

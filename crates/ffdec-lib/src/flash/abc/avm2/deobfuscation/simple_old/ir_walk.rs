@@ -4,7 +4,6 @@
 
 use std::collections::HashMap;
 
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::convert::size::COMPUTED_LIMIT;
@@ -16,7 +15,7 @@ use crate::ir::{Dialect, ExprRef};
 pub(super) fn convert_stack_item(
     stack: &mut TranslateStack,
     ld: &LocalData,
-    item: &dyn GraphTargetItem,
+    item: crate::graph::item_arena::ItemId,
 ) -> ExprRef {
     let mut cctx = ConvertCtx::new(ld, Dialect::As3);
     cctx.gen_ns.clone_from(&stack.ir_gen_ns);
@@ -34,7 +33,7 @@ pub(super) fn static_ir_cached(
     stack: &mut TranslateStack,
     ld: &LocalData,
     reg_id: i32,
-    value: &dyn GraphTargetItem,
+    value: crate::graph::item_arena::ItemId,
     cache: &mut HashMap<i32, ExprRef>,
 ) -> ExprRef {
     if let Some(ir) = cache.get(&reg_id) {

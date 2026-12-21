@@ -19,29 +19,28 @@ use super::{
     clippy::cognitive_complexity,
     reason = "AS2 command dispatch chain"
 )]
-pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> ConvResult {
+#[expect(
+    clippy::expect_used,
+    reason = "value set by constructor on these items"
+)]
+pub(super) fn convert_family_b(
+    ctx: &mut ConvertCtx<'_>,
+    item_id: crate::graph::item_arena::ItemId,
+) -> ConvResult {
+    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+    let item = &**item_rc;
     let any = item.as_any();
     let line = item.get_line();
     if let Some(v) = any.downcast_ref::<UnLoadMovieActionItem>() {
         return Some((
             "UnLoadMovieActionItem",
-            unary_call(
-                ctx,
-                "unloadMovie",
-                &std::rc::Rc::new(crate::graph::item_arena::clone_id(v.target_string)),
-                line,
-            ),
+            unary_call(ctx, "unloadMovie", v.target_string, line),
         ));
     }
     if let Some(v) = any.downcast_ref::<UnLoadMovieNumActionItem>() {
         return Some((
             "UnLoadMovieNumActionItem",
-            unary_call(
-                ctx,
-                "unloadMovieNum",
-                &std::rc::Rc::new(crate::graph::item_arena::clone_id(v.num)),
-                line,
-            ),
+            unary_call(ctx, "unloadMovieNum", v.num, line),
         ));
     }
     two_operand_as2!(
@@ -90,9 +89,9 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
             call_name(
                 "duplicateMovieClip",
                 vec![
-                    convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.target)),
-                    convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.source)),
-                    convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.depth)),
+                    convert_expr(ctx, v.target),
+                    convert_expr(ctx, v.source),
+                    convert_expr(ctx, v.depth),
                 ],
                 line,
             ),
@@ -144,10 +143,7 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
             "GetPropertyActionItem",
             call_name(
                 "getProperty",
-                vec![
-                    convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.target)),
-                    name_expr(name, line),
-                ],
+                vec![convert_expr(ctx, v.target), name_expr(name, line)],
                 line,
             ),
         ));
@@ -160,7 +156,10 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
                 Expr::at(
                     ExprKind::Assign {
                         target: name_expr(name, line),
-                        value: Some(convert_expr(ctx, &**v.value())),
+                        value: Some(convert_expr(
+                            ctx,
+                            v.base().value.expect("value set by constructor"),
+                        )),
                         compound: None,
                         ty: None,
                         declared_ty: None,
@@ -175,9 +174,9 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
             call_name(
                 "setProperty",
                 vec![
-                    convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.target)),
+                    convert_expr(ctx, v.target),
                     name_expr(name, line),
-                    convert_expr(ctx, &**v.value()),
+                    convert_expr(ctx, v.base().value.expect("value set by constructor")),
                 ],
                 line,
             ),
@@ -189,12 +188,7 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
     if let Some(v) = any.downcast_ref::<EnumerateActionItem>() {
         return Some((
             "EnumerateActionItem",
-            unary_call(
-                ctx,
-                "§§enumerate",
-                &std::rc::Rc::new(crate::graph::item_arena::clone_id(v.object)),
-                line,
-            ),
+            unary_call(ctx, "§§enumerate", v.object, line),
         ));
     }
     if any.downcast_ref::<EnumeratedValueActionItem>().is_some() {
@@ -204,7 +198,7 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
         ));
     }
     if let Some(v) = any.downcast_ref::<TypeOfActionItem>() {
-        let operand = convert_expr(ctx, &**v.value());
+        let operand = convert_expr(ctx, v.base().value.expect("value set by constructor"));
         return Some((
             "TypeOfActionItem",
             Expr::at(
@@ -218,7 +212,7 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
         ));
     }
     if let Some(v) = any.downcast_ref::<MBStringLengthActionItem>() {
-        let operand = convert_expr(ctx, &**v.value());
+        let operand = convert_expr(ctx, v.base().value.expect("value set by constructor"));
         let wrapped = if matches!(
             &operand.kind,
             ExprKind::Binary { .. }
@@ -242,7 +236,7 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
             Expr::at(
                 ExprKind::Binary {
                     op: crate::ir::ops::BinOp::Add,
-                    left: convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.object)),
+                    left: convert_expr(ctx, v.object),
                     right: int_expr(1, line),
                     coerce_left: None,
                     coerce_right: None,
@@ -257,7 +251,7 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
             Expr::at(
                 ExprKind::Binary {
                     op: crate::ir::ops::BinOp::Sub,
-                    left: convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.object)),
+                    left: convert_expr(ctx, v.object),
                     right: int_expr(1, line),
                     coerce_left: None,
                     coerce_right: None,
@@ -272,7 +266,7 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
             Expr::at(
                 ExprKind::Unary {
                     op: UnOp::PostInc,
-                    operand: convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.object)),
+                    operand: convert_expr(ctx, v.object),
                     ty: None,
                 },
                 line,
@@ -285,7 +279,7 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
             Expr::at(
                 ExprKind::Unary {
                     op: UnOp::PostDec,
-                    operand: convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.object)),
+                    operand: convert_expr(ctx, v.object),
                     ty: None,
                 },
                 line,
@@ -293,10 +287,10 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
         ));
     }
     if let Some(v) = any.downcast_ref::<As2PreIncrementActionItem>() {
-        let operand = v.unary_base().value().map_or_else(
-            || Expr::new(ExprKind::Empty),
-            |x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(x)),
-        );
+        let operand = v
+            .unary_base()
+            .value()
+            .map_or_else(|| Expr::new(ExprKind::Empty), |x| convert_expr(ctx, x));
         return Some((
             "PreIncrementActionItem",
             Expr::at(
@@ -310,10 +304,10 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
         ));
     }
     if let Some(v) = any.downcast_ref::<As2PreDecrementActionItem>() {
-        let operand = v.unary_base().value().map_or_else(
-            || Expr::new(ExprKind::Empty),
-            |x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(x)),
-        );
+        let operand = v
+            .unary_base()
+            .value()
+            .map_or_else(|| Expr::new(ExprKind::Empty), |x| convert_expr(ctx, x));
         return Some((
             "PreDecrementActionItem",
             Expr::at(
@@ -337,10 +331,9 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
             "--" => UnOp::PreDec,
             _ => return None,
         };
-        let operand = v.value().map_or_else(
-            || Expr::new(ExprKind::Empty),
-            |x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(x)),
-        );
+        let operand = v
+            .value()
+            .map_or_else(|| Expr::new(ExprKind::Empty), |x| convert_expr(ctx, x));
         return Some((
             "UnaryOpItemBase",
             Expr::at(
@@ -357,5 +350,5 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
         let _ = v;
         return None;
     }
-    super::super::expr_as2_clauses::convert_family(ctx, item)
+    super::super::expr_as2_clauses::convert_family(ctx, item_id)
 }

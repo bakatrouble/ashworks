@@ -117,7 +117,9 @@ fn dag_alias_clone_shares_computed_value() {
     // AddAvm2Item operands via the binary-op accessors.
     let left = ffdec_lib::graph::model::binary_op::BinaryOp::get_left_side(add);
     let right = ffdec_lib::graph::model::binary_op::BinaryOp::get_right_side(add);
-    let (la, ra) = (as_reg(&**left), as_reg(&**right));
+    let left_rc = ffdec_lib::graph::unit_arena::must_rc(left);
+    let right_rc = ffdec_lib::graph::unit_arena::must_rc(right);
+    let (la, ra) = (as_reg(&**left_rc), as_reg(&**right_rc));
     assert_eq!(la.reg_index, LEVELS - 1);
     assert_eq!(ra.reg_index, LEVELS - 1);
     assert!(

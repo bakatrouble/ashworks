@@ -142,13 +142,13 @@ pub mod call_ins {
             }
 
             ctx.stack.push_auto(
-                Box::new(CallAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(CallAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(receiver),
                     crate::graph::item_arena::alloc_current(function),
                     crate::graph::item_arena::ids_from_boxes(args),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );

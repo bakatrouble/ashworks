@@ -1,0 +1,15 @@
+id: arena-rewrite-alloc-current-type-revert
+language: Rust
+severity: hint
+message: >-
+  Revert chains-garbled return type
+  `alloc_current(ItemRc)` (error-driven wraps hitting
+  type spans; the garble parses as a `function_type`
+  node whose text is exactly the garbled type) back to
+  `ItemId`. Apply with
+  `ast-grep scan -r <this file> -U <path>`.
+rule:
+  all:
+    - kind: function_type
+    - regex: '^crate::graph::item_arena::alloc_current\(crate::graph::item_arena::ItemRc\)$'
+fix: crate::graph::item_arena::ItemId

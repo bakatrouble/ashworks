@@ -48,7 +48,10 @@ fn render_new(
     item: &dyn GraphTargetItem,
     ld: &LocalData,
 ) -> (String, ffdec_lib::ir::ExprRef) {
-    let converted = convert_expr(ctx, item);
+    let converted = convert_expr(
+        ctx,
+        ffdec_lib::graph::item_arena::alloc_current(item.clone_box()),
+    );
     let print_ctx = PrintCtx::from_local_data(ld, Dialect::As3);
     let text = expr_text(&print_ctx, &converted);
     (text, converted)
@@ -115,7 +118,10 @@ fn local_conversion_shares_recorded_computed_value() {
         None,
     );
     local.set_computed_ir(Some(ir.clone()));
-    let converted = convert_expr(&mut ConvertCtx::new(&ld, Dialect::As3), &local);
+    let converted = convert_expr(
+        &mut ConvertCtx::new(&ld, Dialect::As3),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(local.clone())),
+    );
     let ExprKind::Local {
         computed: Some(value),
         ..
@@ -360,7 +366,9 @@ fn ir_stack_dual_carry_push_auto_pop_ir() {
     let ld = LocalData::new();
     let mut stack = TranslateStack::new(None);
     stack.push_auto(
-        Box::new(IntegerValueAvm2Item::new(None, None, 180)),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(IntegerValueAvm2Item::new(
+            None, None, 180,
+        ))),
         &ld,
         Dialect::As3,
     );

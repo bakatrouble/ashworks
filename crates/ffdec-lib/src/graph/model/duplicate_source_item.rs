@@ -81,13 +81,18 @@ impl DuplicateSourceItem {
             });
             return format!("§§dupsrc({value_toks})");
         }
-        if let Some(value) = self.value().and_then(crate::graph::item_arena::item_rc) {
+        if let Some(value) = self.value() {
             let val =
-                crate::graph::model::has_temp_index::unwrap_temp_chain(&**value, self.temp_index);
+                crate::graph::model::has_temp_index::unwrap_temp_chain(value, self.temp_index);
             if self.declaration {
                 if let Some(dialect) = &self.base.dialect {
                     return dialect
-                        .temporary_declaration_tokens(local_data, "", self.temp_index, &**val)
+                        .temporary_declaration_tokens(
+                            local_data,
+                            "",
+                            self.temp_index,
+                            &**crate::graph::unit_arena::must_rc(val),
+                        )
                         .into_as3();
                 }
                 return String::new();

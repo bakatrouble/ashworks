@@ -44,12 +44,12 @@ pub mod convert_s_ins {
                 .target_type(ctx)
                 .unwrap_or_else(|| crate::graph::type_item::TypeItem::unbounded_boxed());
             ctx.stack.push_auto(
-                Box::new(ConvertAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(ConvertAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(value),
                     crate::graph::item_arena::alloc_current(target_type),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -136,12 +136,12 @@ pub mod convert_u_ins {
                 .target_type(ctx)
                 .unwrap_or_else(|| crate::graph::type_item::TypeItem::unbounded_boxed());
             ctx.stack.push_auto(
-                Box::new(ConvertAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(ConvertAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(value),
                     crate::graph::item_arena::alloc_current(target_type),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -220,12 +220,12 @@ pub mod instance_of_ins {
             let (type_item, _type_item_ir) = ctx.pop_entry_required();
             let (value, _value_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                Box::new(InstanceOfAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(InstanceOfAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(value),
                     crate::graph::item_arena::alloc_current(type_item),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -282,7 +282,7 @@ pub mod is_type_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (value, _value_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                Box::new(IsTypeAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(IsTypeAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(value),
@@ -306,7 +306,7 @@ pub mod is_type_ins {
                             )),
                         ),
                     )),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -363,12 +363,12 @@ pub mod is_type_late_ins {
             let (type_item, _type_item_ir) = ctx.pop_entry_required();
             let (value, _value_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                Box::new(IsTypeAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(IsTypeAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(value),
                     crate::graph::item_arena::alloc_current(type_item),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );

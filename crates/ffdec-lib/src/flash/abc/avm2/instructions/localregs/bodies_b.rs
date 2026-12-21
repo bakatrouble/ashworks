@@ -97,14 +97,14 @@ pub mod inc_local_i_ins {
             {
                 let (top, _top_ir) = ctx.pop_entry_required();
                 ctx.stack.push_auto(
-                    Box::new(PostIncrementAvm2Item::new(
+                    crate::graph::item_arena::alloc_current(Box::new(PostIncrementAvm2Item::new(
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
                         crate::graph::item_arena::alloc_current(top),
                         Some(crate::graph::item_arena::alloc_current(Box::new(
                             TypeItem::int(),
                         ))),
-                    )),
+                    ))),
                     ctx.local_data,
                     crate::ir::Dialect::As3,
                 );
@@ -212,14 +212,14 @@ pub mod inc_local_ins {
             {
                 let (top, _top_ir) = ctx.pop_entry_required();
                 ctx.stack.push_auto(
-                    Box::new(PostIncrementAvm2Item::new(
+                    crate::graph::item_arena::alloc_current(Box::new(PostIncrementAvm2Item::new(
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
                         crate::graph::item_arena::alloc_current(top),
                         Some(crate::graph::item_arena::alloc_current(Box::new(
                             TypeItem::number(),
                         ))),
-                    )),
+                    ))),
                     ctx.local_data,
                     crate::ir::Dialect::As3,
                 );

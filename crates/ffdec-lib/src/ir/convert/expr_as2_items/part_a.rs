@@ -11,8 +11,8 @@ use super::{
 pub(super) fn load_like(
     ctx: &mut ConvertCtx<'_>,
     printed: &str,
-    url: &dyn GraphTargetItem,
-    second: &dyn GraphTargetItem,
+    url: crate::graph::item_arena::ItemId,
+    second: crate::graph::item_arena::ItemId,
     method: i32,
     line: i32,
 ) -> ExprRef {
@@ -49,12 +49,9 @@ pub(super) fn convert_init_object(
             let raw = d.to_string_no_quotes(ctx.ld());
             (name_expr(&print_identifier(&raw), line), false)
         } else {
-            (
-                convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*name_item)),
-                true,
-            )
+            (convert_expr(ctx, *name_item), true)
         };
-        let value = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.values[index]));
+        let value = convert_expr(ctx, v.values[index]);
         pairs.push(ObjectPair {
             name,
             name_paren,
@@ -69,7 +66,7 @@ pub(super) fn convert_new_method(
     v: &NewMethodActionItem,
     line: i32,
 ) -> ExprRef {
-    let receiver = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.script_object));
+    let receiver = convert_expr(ctx, v.script_object);
     let args = args(ctx, &v.arguments);
     let method_rc = crate::graph::unit_arena::must_rc(v.method_name);
     let direct = method_rc.as_any().downcast_ref::<DirectValueActionItem>();
@@ -107,7 +104,7 @@ pub(super) fn convert_new_method(
                 )
             }
             _ => {
-                let index = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.method_name));
+                let index = convert_expr(ctx, v.method_name);
                 Expr::at(
                     ExprKind::Index {
                         base: receiver,
@@ -118,7 +115,7 @@ pub(super) fn convert_new_method(
             }
         }
     } else {
-        let index = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.method_name));
+        let index = convert_expr(ctx, v.method_name);
         Expr::at(
             ExprKind::Index {
                 base: receiver,
@@ -155,18 +152,15 @@ pub(super) fn convert_start_drag(
     line: i32,
 ) -> ExprRef {
     let mut list = vec![
-        convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.target)),
-        convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.lock_center)),
+        convert_expr(ctx, v.target),
+        convert_expr(ctx, v.lock_center),
     ];
     if !constraining_zero(&**crate::graph::unit_arena::must_rc(v.constrain)) {
         for item in [v.x1.as_ref(), v.y1.as_ref(), v.x2.as_ref(), v.y2.as_ref()]
             .into_iter()
             .flatten()
         {
-            list.push(convert_expr(
-                ctx,
-                &**crate::graph::unit_arena::must_rc(*item),
-            ));
+            list.push(convert_expr(ctx, *item));
         }
     }
     call_name("startDrag", list, line)
@@ -191,7 +185,7 @@ pub(super) fn convert_delete(ctx: &mut ConvertCtx<'_>, v: &DeleteActionItem, lin
             {
                 direct_value_expr(ctx, d, line)
             } else {
-                convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*object))
+                convert_expr(ctx, *object)
             };
             let prop_rc = crate::graph::unit_arena::must_rc(v.property_name);
             let direct = prop_rc.as_any().downcast_ref::<DirectValueActionItem>();
@@ -220,13 +214,12 @@ pub(super) fn convert_delete(ctx: &mut ConvertCtx<'_>, v: &DeleteActionItem, lin
                     line,
                 )
             } else {
-                let index =
-                    convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.property_name));
+                let index = convert_expr(ctx, v.property_name);
                 Expr::at(ExprKind::Index { base, index }, line)
             }
         }
     } else {
-        let name = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.property_name));
+        let name = convert_expr(ctx, v.property_name);
         if is_valid_name(
             &crate::graph::unit_arena::must_rc(v.property_name)
                 .as_any()

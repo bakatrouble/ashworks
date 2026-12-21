@@ -5,9 +5,9 @@
 /// Binary operation interface (Java `BinaryOp`).
 pub trait BinaryOp {
     /// Left side (Java `getLeftSide()`).
-    fn get_left_side(&self) -> crate::graph::item_arena::ItemRc;
+    fn get_left_side(&self) -> crate::graph::item_arena::ItemId;
     /// Right side (Java `getRightSide()`).
-    fn get_right_side(&self) -> crate::graph::item_arena::ItemRc;
+    fn get_right_side(&self) -> crate::graph::item_arena::ItemId;
     /// Sets left side (Java `setLeftSide`).
     fn set_left_side(&mut self, value: crate::graph::item_arena::ItemId);
     /// Sets right side (Java `setRightSide`).

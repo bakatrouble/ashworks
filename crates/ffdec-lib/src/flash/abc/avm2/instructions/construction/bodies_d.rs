@@ -68,7 +68,10 @@ pub mod new_object_ins {
                     let ins_rc = ctx.ins_rc();
                     let line = ctx.line_start_instruction.clone();
                     ctx.stack.push_auto(
-                        Box::new(NullAvm2Item::new(Some(ins_rc), line)),
+                        crate::graph::item_arena::alloc_current(Box::new(NullAvm2Item::new(
+                            Some(ins_rc),
+                            line,
+                        ))),
                         ctx.local_data,
                         crate::ir::Dialect::As3,
                     );
@@ -81,7 +84,10 @@ pub mod new_object_ins {
                     let ins_rc = ctx.ins_rc();
                     let line = ctx.line_start_instruction.clone();
                     ctx.stack.push_auto(
-                        Box::new(NullAvm2Item::new(Some(ins_rc), line)),
+                        crate::graph::item_arena::alloc_current(Box::new(NullAvm2Item::new(
+                            Some(ins_rc),
+                            line,
+                        ))),
                         ctx.local_data,
                         crate::ir::Dialect::As3,
                     );

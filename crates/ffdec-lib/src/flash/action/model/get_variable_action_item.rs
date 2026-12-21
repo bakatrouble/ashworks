@@ -19,7 +19,6 @@
 //! flags or `computed_value()` read-only.
 
 use std::any::Any;
-use std::rc::Rc;
 
 use crate::flash::EcmaValue;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
@@ -50,7 +49,7 @@ pub struct GetVariableActionItem {
     /// Print the raw (obfuscated) name form (Java
     /// `printObfuscatedName`).
     pub print_obfuscated_name: bool,
-    computed_value: Option<Rc<dyn GraphTargetItem>>,
+    computed_value: Option<crate::graph::item_arena::ItemId>,
     computed_result: Option<EcmaValue>,
     computed_compiletime: bool,
     computed_variable_computed: bool,
@@ -64,7 +63,7 @@ impl Clone for GetVariableActionItem {
             name: self.name,
             print_obfuscated_name: self.print_obfuscated_name,
             // Java shallow clone shares `computedValue`.
-            computed_value: self.computed_value.clone(),
+            computed_value: self.computed_value,
             computed_result: self.computed_result.clone(),
             computed_compiletime: self.computed_compiletime,
             computed_variable_computed: self.computed_variable_computed,
@@ -116,14 +115,13 @@ impl GetVariableActionItem {
                 crate::graph::item_arena::with_item(*value, |item| item.is_variable_computed())
                     .unwrap_or_default();
         }
-        self.computed_value =
-            computed_value.map(|id| std::rc::Rc::from(crate::graph::item_arena::clone_id(id)));
+        self.computed_value = computed_value;
     }
 
     /// Cached computed value (Java `computedValue`).
     #[must_use]
-    pub fn computed_value(&self) -> Option<&dyn GraphTargetItem> {
-        self.computed_value.as_deref()
+    pub fn computed_value(&self) -> Option<crate::graph::item_arena::ItemId> {
+        self.computed_value
     }
 
     /// Cached computed result (Java `computedResult`).

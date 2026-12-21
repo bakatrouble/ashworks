@@ -34,12 +34,12 @@ pub mod in_ins {
             let (obj, _obj_ir) = ctx.pop_entry_required();
             let (name, _name_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                Box::new(InAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(InAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(name),
                     crate::graph::item_arena::alloc_current(obj),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -136,12 +136,12 @@ pub mod next_name_ins {
             let (index, _index_ir) = ctx.pop_entry_required();
             let (obj, _obj_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                Box::new(NextNameAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(NextNameAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(index),
                     crate::graph::item_arena::alloc_current(obj),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -197,12 +197,12 @@ pub mod next_value_ins {
             let (index, _index_ir) = ctx.pop_entry_required();
             let (obj, _obj_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                Box::new(NextValueAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(NextValueAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(index),
                     crate::graph::item_arena::alloc_current(obj),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );

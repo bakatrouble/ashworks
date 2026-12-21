@@ -9,7 +9,6 @@ use std::rc::Rc;
 use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
 use crate::flash::abc::avm2::model::new_activation_avm2_item::NewActivationAvm2Item;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::ItemId;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::pop_item::PopItem;
@@ -139,8 +138,7 @@ impl TranslateStack {
                 let expr = if let Some(expr) = ir {
                     expr
                 } else {
-                    let boxed = self.arena.borrow().take_or_clone(id);
-                    self.convert_item_ir(boxed.as_ref(), ld, dialect)
+                    self.convert_item_ir(id, ld, dialect)
                 };
                 wrapped.push(if is_exit {
                     Stmt::Expr(expr)
@@ -208,7 +206,7 @@ impl TranslateStack {
     /// along).
     fn convert_item_ir(
         &mut self,
-        item: &dyn GraphTargetItem,
+        item: crate::graph::item_arena::ItemId,
         ld: &LocalData,
         dialect: Dialect,
     ) -> ExprRef {
@@ -240,12 +238,7 @@ impl TranslateStack {
         cctx.memo = Some(&mut self.ir_memo);
         cctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
         cctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
-        let rcs: Vec<crate::graph::item_arena::ItemRc> = items
-            .iter()
-            .map(|id| self.arena.borrow().get_rc(*id))
-            .collect();
-        let refs: Vec<&dyn GraphTargetItem> = rcs.iter().map(|rc| &***rc).collect();
-        let stmts = crate::ir::convert::stmt::convert_list(&mut cctx, &refs);
+        let stmts = crate::ir::convert::stmt::convert_list(&mut cctx, items);
         self.ir_gen_ns.clone_from(&cctx.gen_ns);
         let dup_reads = std::mem::take(&mut cctx.report.dup_reads);
         let expr_addrs = std::mem::take(&mut cctx.report.expr_addrs);

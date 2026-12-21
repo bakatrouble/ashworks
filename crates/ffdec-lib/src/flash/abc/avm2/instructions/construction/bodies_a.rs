@@ -108,11 +108,11 @@ pub mod construct_ins {
                 let mut xml_lines = Vec::new();
                 if walk_xml(args[0].as_ref(), &mut xml_lines) {
                     ctx.stack.push_auto(
-                        Box::new(XmlAvm2Item::new(
+                        crate::graph::item_arena::alloc_current(Box::new(XmlAvm2Item::new(
                             Some(ctx.ins_rc()),
                             ctx.line_start_instruction.clone(),
                             crate::graph::item_arena::ids_from_boxes(xml_lines),
-                        )),
+                        ))),
                         ctx.local_data,
                         crate::ir::Dialect::As3,
                     );
@@ -179,12 +179,12 @@ pub mod construct_ins {
                     String::new()
                 };
                 ctx.stack.push_auto(
-                    Box::new(RegExpAvm2Item::new(
+                    crate::graph::item_arena::alloc_current(Box::new(RegExpAvm2Item::new(
                         pattern,
                         modifiers,
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
-                    )),
+                    ))),
                     ctx.local_data,
                     crate::ir::Dialect::As3,
                 );
@@ -192,12 +192,12 @@ pub mod construct_ins {
             }
 
             ctx.stack.push_auto(
-                Box::new(ConstructAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(ConstructAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(obj),
                     crate::graph::item_arena::ids_from_boxes(args),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );

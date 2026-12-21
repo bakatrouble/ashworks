@@ -173,23 +173,23 @@ pub(super) fn splice_set_property(ctx: &mut InsTranslateCtx, reg_id: i32) -> boo
     let get_prop_box: Box<dyn GraphTargetItem> = Box::new(get_prop_clone);
     if is_inc {
         ctx.stack.push_auto(
-            Box::new(PostIncrementAvm2Item::new(
+            crate::graph::item_arena::alloc_current(Box::new(PostIncrementAvm2Item::new(
                 inc_src,
                 inc_line,
                 crate::graph::item_arena::alloc_current(get_prop_box),
                 Some(crate::graph::item_arena::alloc_current(set_local_value)),
-            )),
+            ))),
             ctx.local_data,
             crate::ir::Dialect::As3,
         );
     } else {
         ctx.stack.push_auto(
-            Box::new(PostDecrementAvm2Item::new(
+            crate::graph::item_arena::alloc_current(Box::new(PostDecrementAvm2Item::new(
                 inc_src,
                 inc_line,
                 crate::graph::item_arena::alloc_current(get_prop_box),
                 Some(crate::graph::item_arena::alloc_current(set_local_value)),
-            )),
+            ))),
             ctx.local_data,
             crate::ir::Dialect::As3,
         );
@@ -333,26 +333,30 @@ pub(super) fn splice_chained(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
                 let get_prop_box: Box<dyn GraphTargetItem> = Box::new(get_prop_clone);
                 if is_inc {
                     ctx.stack.push_auto(
-                        Box::new(PreIncrementAvm2Item::new(
-                            inc_src,
-                            inc_line,
-                            crate::graph::item_arena::alloc_current(get_prop_box),
-                            Some(crate::graph::item_arena::alloc_current(Box::new(
-                                TypeItem::number(),
-                            ))),
+                        crate::graph::item_arena::alloc_current(Box::new(
+                            PreIncrementAvm2Item::new(
+                                inc_src,
+                                inc_line,
+                                crate::graph::item_arena::alloc_current(get_prop_box),
+                                Some(crate::graph::item_arena::alloc_current(Box::new(
+                                    TypeItem::number(),
+                                ))),
+                            ),
                         )),
                         ctx.local_data,
                         crate::ir::Dialect::As3,
                     );
                 } else {
                     ctx.stack.push_auto(
-                        Box::new(PreDecrementAvm2Item::new(
-                            inc_src,
-                            inc_line,
-                            crate::graph::item_arena::alloc_current(get_prop_box),
-                            Some(crate::graph::item_arena::alloc_current(Box::new(
-                                TypeItem::number(),
-                            ))),
+                        crate::graph::item_arena::alloc_current(Box::new(
+                            PreDecrementAvm2Item::new(
+                                inc_src,
+                                inc_line,
+                                crate::graph::item_arena::alloc_current(get_prop_box),
+                                Some(crate::graph::item_arena::alloc_current(Box::new(
+                                    TypeItem::number(),
+                                ))),
+                            ),
                         )),
                         ctx.local_data,
                         crate::ir::Dialect::As3,

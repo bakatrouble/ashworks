@@ -59,7 +59,7 @@ pub fn trait_type_ir(
     let type_index = i32::try_from(trait_.type_or_target).unwrap_or(i32::MAX);
     let item = multiname_to_type(constants, used_deobfuscations, type_index)
         .unwrap_or_else(TypeItem::unbounded_boxed);
-    convert_ty_opt(Some(item.as_ref()))
+    convert_ty_opt(Some(crate::graph::item_arena::alloc_current(item)))
 }
 
 /// Whether an expression is the new-activation stand-in.

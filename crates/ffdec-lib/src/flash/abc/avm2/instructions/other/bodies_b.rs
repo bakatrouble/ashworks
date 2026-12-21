@@ -42,12 +42,12 @@ pub mod get_descendants_ins {
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
             let (obj, _obj_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                Box::new(GetDescendantsAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(GetDescendantsAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(obj),
                     Some(crate::graph::item_arena::alloc_current(Box::new(multiname))),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -115,10 +115,10 @@ pub mod get_global_scope_ins {
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             ctx.stack.push_auto(
-                Box::new(GlobalAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(GlobalAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -174,7 +174,7 @@ pub mod get_global_slot_ins {
             let (slot_name, _real_obj) = search_slot_name(ctx, slot_index, &obj);
             let slot_type = slot_type_of(ctx, slot_index, &obj);
             ctx.stack.push_auto(
-                Box::new(GetSlotAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(GetSlotAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(Box::new(obj.clone())),
@@ -182,7 +182,7 @@ pub mod get_global_slot_ins {
                     slot_index,
                     slot_name,
                     Some(crate::graph::item_arena::alloc_current(slot_type)),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -263,7 +263,7 @@ pub mod get_lex_ins {
                 .as_ref()
                 .expect("getlex requires constants in local data");
             ctx.stack.push_auto(
-                Box::new(GetLexAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(GetLexAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     multiname_index,
@@ -276,7 +276,7 @@ pub mod get_lex_ins {
                     )),
                     resolution.is_static,
                     &ctx.local_data.used_deobfuscations,
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -337,10 +337,10 @@ pub mod get_outer_scope_ins {
                 .map(|item| item.clone_box())
             else {
                 ctx.stack.push_auto(
-                    Box::new(UndefinedAvm2Item::new(
+                    crate::graph::item_arena::alloc_current(Box::new(UndefinedAvm2Item::new(
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
-                    )),
+                    ))),
                     ctx.local_data,
                     crate::ir::Dialect::As3,
                 );
@@ -350,7 +350,9 @@ pub mod get_outer_scope_ins {
                 && this_item.class_name.as_ref() == Some(&DottedChain::from_parts(&["global"]))
             {
                 ctx.stack.push_auto(
-                    Box::new(GlobalAvm2Item::new(None, None)),
+                    crate::graph::item_arena::alloc_current(Box::new(GlobalAvm2Item::new(
+                        None, None,
+                    ))),
                     ctx.local_data,
                     crate::ir::Dialect::As3,
                 );

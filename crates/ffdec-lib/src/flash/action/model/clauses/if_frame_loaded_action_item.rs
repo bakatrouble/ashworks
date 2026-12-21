@@ -61,6 +61,12 @@ impl IfFrameLoadedActionItem {
         crate::graph::unit_arena::must_rc(self.frame)
     }
 
+    /// Frame operand id (Java `getFrame` by arena handle).
+    #[must_use]
+    pub fn frame_id(&self) -> crate::graph::item_arena::ItemId {
+        self.frame
+    }
+
     /// Body actions (Java `getActions`).
     #[must_use]
     pub fn get_actions(&self) -> &[ItemId] {

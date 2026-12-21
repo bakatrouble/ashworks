@@ -88,14 +88,19 @@ impl SimpleValue for SetTemporaryItem {
 
 impl SetTemporaryItem {
     fn tokens_text(&self, local_data: &LocalData) -> String {
-        if let Some(value) = self.value().and_then(crate::graph::item_arena::item_rc) {
+        if let Some(value) = self.value() {
             let val =
-                crate::graph::model::has_temp_index::unwrap_temp_chain(&**value, self.temp_index);
+                crate::graph::model::has_temp_index::unwrap_temp_chain(value, self.temp_index);
             if self.declaration {
                 if let Some(dialect) = &self.base.dialect {
                     let suffix = if SHOW_SUFFIX { self.suffix() } else { "" };
                     return dialect
-                        .temporary_declaration_tokens(local_data, suffix, self.temp_index, &**val)
+                        .temporary_declaration_tokens(
+                            local_data,
+                            suffix,
+                            self.temp_index,
+                            &**crate::graph::unit_arena::must_rc(val),
+                        )
                         .into_as3();
                 }
                 return String::new();

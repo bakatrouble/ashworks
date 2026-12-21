@@ -149,7 +149,10 @@ fn cc_push_get_variable_translate() {
         .downcast_ref::<GetVariableActionItem>()
         .expect("variable item");
     let computed = item.computed_value().expect("computed value cached");
-    assert_eq!(render(computed), "42");
+    assert_eq!(
+        render(&**ffdec_lib::graph::unit_arena::must_rc(computed)),
+        "42"
+    );
 
     let mut stack = TranslateStack::new(None);
     let mut data = local_data();

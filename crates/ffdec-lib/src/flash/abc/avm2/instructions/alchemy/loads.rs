@@ -17,13 +17,13 @@ use crate::flash::abc::avm2::model::alchemy_load_avm2_item::AlchemyLoadAvm2Item;
 pub(super) fn loads_li8_translate(ctx: &mut InsTranslateCtx) {
     let (ofs, _ofs_ir) = ctx.pop_entry_required();
     ctx.stack.push_auto(
-        Box::new(AlchemyLoadAvm2Item::new(
+        crate::graph::item_arena::alloc_current(Box::new(AlchemyLoadAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
             crate::graph::item_arena::alloc_current(ofs),
             "i".to_string(),
             8,
-        )),
+        ))),
         ctx.local_data,
         crate::ir::Dialect::As3,
     );
@@ -83,13 +83,13 @@ pub(super) fn loads_li8_definition() -> InstructionDefinition {
 pub(super) fn loads_li16_translate(ctx: &mut InsTranslateCtx) {
     let (ofs, _ofs_ir) = ctx.pop_entry_required();
     ctx.stack.push_auto(
-        Box::new(AlchemyLoadAvm2Item::new(
+        crate::graph::item_arena::alloc_current(Box::new(AlchemyLoadAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
             crate::graph::item_arena::alloc_current(ofs),
             "i".to_string(),
             16,
-        )),
+        ))),
         ctx.local_data,
         crate::ir::Dialect::As3,
     );
@@ -149,13 +149,13 @@ pub(super) fn loads_li16_definition() -> InstructionDefinition {
 pub(super) fn loads_li32_translate(ctx: &mut InsTranslateCtx) {
     let (ofs, _ofs_ir) = ctx.pop_entry_required();
     ctx.stack.push_auto(
-        Box::new(AlchemyLoadAvm2Item::new(
+        crate::graph::item_arena::alloc_current(Box::new(AlchemyLoadAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
             crate::graph::item_arena::alloc_current(ofs),
             "i".to_string(),
             32,
-        )),
+        ))),
         ctx.local_data,
         crate::ir::Dialect::As3,
     );
@@ -215,13 +215,13 @@ pub(super) fn loads_li32_definition() -> InstructionDefinition {
 pub(super) fn loads_lf32_translate(ctx: &mut InsTranslateCtx) {
     let (ofs, _ofs_ir) = ctx.pop_entry_required();
     ctx.stack.push_auto(
-        Box::new(AlchemyLoadAvm2Item::new(
+        crate::graph::item_arena::alloc_current(Box::new(AlchemyLoadAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
             crate::graph::item_arena::alloc_current(ofs),
             "f".to_string(),
             32,
-        )),
+        ))),
         ctx.local_data,
         crate::ir::Dialect::As3,
     );
@@ -281,13 +281,13 @@ pub(super) fn loads_lf32_definition() -> InstructionDefinition {
 pub(super) fn loads_lf64_translate(ctx: &mut InsTranslateCtx) {
     let (ofs, _ofs_ir) = ctx.pop_entry_required();
     ctx.stack.push_auto(
-        Box::new(AlchemyLoadAvm2Item::new(
+        crate::graph::item_arena::alloc_current(Box::new(AlchemyLoadAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
             crate::graph::item_arena::alloc_current(ofs),
             "f".to_string(),
             64,
-        )),
+        ))),
         ctx.local_data,
         crate::ir::Dialect::As3,
     );

@@ -50,11 +50,11 @@ pub mod check_filter_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (obj, _obj_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                Box::new(FilteredCheckAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(FilteredCheckAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(obj),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -266,11 +266,11 @@ pub mod esc_x_attr_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (value, _value_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                Box::new(EscapeXAttrAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(EscapeXAttrAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(value),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -346,11 +346,11 @@ pub mod esc_x_elem_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (value, _value_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                Box::new(EscapeXElemAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(EscapeXElemAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(value),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );

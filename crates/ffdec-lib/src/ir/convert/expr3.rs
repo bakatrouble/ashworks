@@ -13,8 +13,6 @@ use crate::flash::abc::avm2::model::post_increment_avm2_item::PostIncrementAvm2I
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2Item;
 use crate::flash::abc::avm2::model::set_slot_avm2_item::SetSlotAvm2Item;
-use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::unit_arena::must_rc;
 
 use super::member::convert_member_like;
 use super::{ConvertCtx, convert_expr, convert_ty, convert_ty_opt};
@@ -25,15 +23,18 @@ use crate::ir::{Expr, ExprRef};
 type ConvResult = Option<(&'static str, ExprRef)>;
 
 #[expect(clippy::too_many_lines, reason = "converter dispatch chain")]
-pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> ConvResult {
+pub(super) fn convert_family(
+    ctx: &mut ConvertCtx<'_>,
+    item_id: crate::graph::item_arena::ItemId,
+) -> ConvResult {
+    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+    let item = &**item_rc;
     let any = item.as_any();
     let line = item.get_line();
     if let Some(v) = any.downcast_ref::<SetLocalAvm2Item>() {
-        let value = v.get_value().map(|x| convert_expr(ctx, &**must_rc(x)));
+        let value = v.get_value().map(|x| convert_expr(ctx, x));
         let compound_value = if v.compound_operator.is_some() {
-            v.compound_value
-                .as_ref()
-                .map(|x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*x)))
+            v.compound_value.as_ref().map(|x| convert_expr(ctx, *x))
         } else {
             None
         };
@@ -45,12 +46,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                     value,
                     compound_op: v.compound_operator.clone().map(|s| Rc::from(s.as_str())),
                     compound_value,
-                    ty: convert_ty_opt(
-                        v.type_item
-                            .and_then(crate::graph::item_arena::item_rc)
-                            .as_ref()
-                            .map(|rc| &***rc),
-                    ),
+                    ty: convert_ty_opt(v.type_item),
                     hide_value: v.hide_value,
                     declared_ty: None,
                 },
@@ -61,25 +57,17 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
     if let Some(v) = any.downcast_ref::<SetPropertyAvm2Item>() {
         let target = convert_member_like(
             ctx,
-            item,
-            &**crate::graph::unit_arena::must_rc(v.object),
-            &**crate::graph::unit_arena::must_rc(v.property_name),
+            item_id,
+            v.object,
+            v.property_name,
             false,
-            v.type_item
-                .and_then(crate::graph::item_arena::item_rc)
-                .as_ref()
-                .map(|rc| &***rc),
-            v.call_type
-                .and_then(crate::graph::item_arena::item_rc)
-                .as_ref()
-                .map(|rc| &***rc),
+            v.type_item,
+            v.call_type,
         );
         let value = if v.compound_operator.is_some() {
-            v.compound_value
-                .as_ref()
-                .map(|x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*x)))
+            v.compound_value.as_ref().map(|x| convert_expr(ctx, *x))
         } else {
-            v.get_value().map(|x| convert_expr(ctx, &**must_rc(x)))
+            v.get_value().map(|x| convert_expr(ctx, x))
         };
         return Some((
             "SetPropertyAvm2Item",
@@ -88,12 +76,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                     target,
                     value,
                     compound: v.compound_operator.clone().map(|s| Rc::from(s.as_str())),
-                    ty: convert_ty_opt(
-                        v.type_item
-                            .and_then(crate::graph::item_arena::item_rc)
-                            .as_ref()
-                            .map(|rc| &***rc),
-                    ),
+                    ty: convert_ty_opt(v.type_item),
                     declared_ty: None,
                     init_property: false,
                 },
@@ -104,22 +87,17 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
     if let Some(v) = any.downcast_ref::<InitPropertyAvm2Item>() {
         let target = convert_member_like(
             ctx,
-            item,
-            &**crate::graph::unit_arena::must_rc(v.object),
-            &**crate::graph::unit_arena::must_rc(v.property_name),
+            item_id,
+            v.object,
+            v.property_name,
             false,
-            v.type_item
-                .and_then(crate::graph::item_arena::item_rc)
-                .as_ref()
-                .map(|rc| &***rc),
+            v.type_item,
             None,
         );
         let value = if v.compound_operator.is_some() {
-            v.compound_value
-                .as_ref()
-                .map(|x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*x)))
+            v.compound_value.as_ref().map(|x| convert_expr(ctx, *x))
         } else {
-            v.get_value().map(|x| convert_expr(ctx, &**must_rc(x)))
+            v.get_value().map(|x| convert_expr(ctx, x))
         };
         return Some((
             "InitPropertyAvm2Item",
@@ -128,12 +106,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                     target,
                     value,
                     compound: v.compound_operator.clone().map(|s| Rc::from(s.as_str())),
-                    ty: convert_ty_opt(
-                        v.type_item
-                            .and_then(crate::graph::item_arena::item_rc)
-                            .as_ref()
-                            .map(|rc| &***rc),
-                    ),
+                    ty: convert_ty_opt(v.type_item),
                     declared_ty: None,
                     init_property: true,
                 },
@@ -142,29 +115,21 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         ));
     }
     if let Some(v) = any.downcast_ref::<SetSlotAvm2Item>() {
-        let scope = Some(convert_expr(
-            ctx,
-            &**crate::graph::unit_arena::must_rc(v.scope),
-        ));
+        let scope = Some(convert_expr(ctx, v.scope));
         let target = Expr::new(ExprKind::Slot {
             display: Rc::from(v.get_name_as_str(ctx.ld()).as_str()),
             slot_index: v.slot_index,
             slot_name_index: v.slot_name_index.unwrap_or(-1),
             scope,
-            slot_object: Some(convert_expr(
-                ctx,
-                &**crate::graph::unit_arena::must_rc(v.slot_object),
-            )),
+            slot_object: Some(convert_expr(ctx, v.slot_object)),
             ty: None,
             declared_ty: None,
         });
         ctx.report.name_captured += 1;
         let value = if v.compound_operator.is_some() {
-            v.compound_value
-                .as_ref()
-                .map(|x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*x)))
+            v.compound_value.as_ref().map(|x| convert_expr(ctx, *x))
         } else {
-            v.get_value().map(|x| convert_expr(ctx, &**must_rc(x)))
+            v.get_value().map(|x| convert_expr(ctx, x))
         };
         return Some((
             "SetSlotAvm2Item",
@@ -173,12 +138,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                     target,
                     value,
                     compound: v.compound_operator.clone().map(|s| Rc::from(s.as_str())),
-                    ty: convert_ty_opt(
-                        v.type_item
-                            .and_then(crate::graph::item_arena::item_rc)
-                            .as_ref()
-                            .map(|rc| &***rc),
-                    ),
+                    ty: convert_ty_opt(v.type_item),
                     declared_ty: None,
                     init_property: false,
                 },
@@ -190,24 +150,14 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         // CallProperty returnType is its type_item.
         let callee = convert_member_like(
             ctx,
-            item,
-            &**crate::graph::unit_arena::must_rc(v.receiver),
-            &**crate::graph::unit_arena::must_rc(v.property_name),
+            item_id,
+            v.receiver,
+            v.property_name,
             false,
-            v.type_item
-                .and_then(crate::graph::item_arena::item_rc)
-                .as_ref()
-                .map(|rc| &***rc),
-            v.type_item
-                .and_then(crate::graph::item_arena::item_rc)
-                .as_ref()
-                .map(|rc| &***rc),
+            v.type_item,
+            v.type_item,
         );
-        let args = v
-            .arguments
-            .iter()
-            .map(|a| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*a)))
-            .collect();
+        let args = v.arguments.iter().map(|a| convert_expr(ctx, *a)).collect();
         return Some((
             "CallPropertyAvm2Item",
             Expr::at(
@@ -229,12 +179,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                     operand: Expr::new(ExprKind::Local {
                         reg: v.reg_index,
                         computed: None,
-                        ty: convert_ty_opt(
-                            v.type_item
-                                .and_then(crate::graph::item_arena::item_rc)
-                                .as_ref()
-                                .map(|rc| &***rc),
-                        ),
+                        ty: convert_ty_opt(v.type_item),
                         declared_ty: None,
                     }),
                     ty: None,
@@ -252,12 +197,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
                     operand: Expr::new(ExprKind::Local {
                         reg: v.reg_index,
                         computed: None,
-                        ty: convert_ty_opt(
-                            v.type_item
-                                .and_then(crate::graph::item_arena::item_rc)
-                                .as_ref()
-                                .map(|rc| &***rc),
-                        ),
+                        ty: convert_ty_opt(v.type_item),
                         declared_ty: None,
                     }),
                     ty: None,
@@ -272,13 +212,8 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
             Expr::at(
                 ExprKind::Unary {
                     op: UnOp::PostInc,
-                    operand: convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.object)),
-                    ty: convert_ty_opt(
-                        v.type_item
-                            .and_then(crate::graph::item_arena::item_rc)
-                            .as_ref()
-                            .map(|rc| &***rc),
-                    ),
+                    operand: convert_expr(ctx, v.object),
+                    ty: convert_ty_opt(v.type_item),
                 },
                 line,
             ),
@@ -290,25 +225,18 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
             Expr::at(
                 ExprKind::Unary {
                     op: UnOp::PostDec,
-                    operand: convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.object)),
-                    ty: convert_ty_opt(
-                        v.type_item
-                            .and_then(crate::graph::item_arena::item_rc)
-                            .as_ref()
-                            .map(|rc| &***rc),
-                    ),
+                    operand: convert_expr(ctx, v.object),
+                    ty: convert_ty_opt(v.type_item),
                 },
                 line,
             ),
         ));
     }
     if let Some(v) = any.downcast_ref::<ConvertAvm2Item>() {
-        let value = v.get_value().map_or_else(
-            || Expr::new(ExprKind::Empty),
-            |x| convert_expr(ctx, &**must_rc(x)),
-        );
-        let ty = convert_ty(&**crate::graph::unit_arena::must_rc(v.type_item))
-            .unwrap_or_else(|| crate::ir::TypeExpr::new("*"));
+        let value = v
+            .get_value()
+            .map_or_else(|| Expr::new(ExprKind::Empty), |x| convert_expr(ctx, x));
+        let ty = convert_ty(v.type_item).unwrap_or_else(|| crate::ir::TypeExpr::new("*"));
         return Some((
             "ConvertAvm2Item",
             Expr::at(ExprKind::Convert { value, ty }, line),
@@ -316,11 +244,10 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
     }
     if let Some(v) = any.downcast_ref::<CoerceAvm2Item>() {
         let inner = v.get_value().and_then(crate::graph::item_arena::item_rc);
-        let value = inner
-            .clone()
-            .map_or_else(|| Expr::new(ExprKind::Empty), |x| convert_expr(ctx, &**x));
-        let ty = convert_ty(&**crate::graph::unit_arena::must_rc(v.type_obj))
-            .unwrap_or_else(|| crate::ir::TypeExpr::new("*"));
+        let value = v
+            .get_value()
+            .map_or_else(|| Expr::new(ExprKind::Empty), |id| convert_expr(ctx, id));
+        let ty = convert_ty(v.type_obj).unwrap_or_else(|| crate::ir::TypeExpr::new("*"));
         let display_downcast = inner.is_some_and(|x| {
             let ret = x.return_type();
             crate::flash::abc::avm2::model::coerce_avm2_item::downcast::is_downcast(
@@ -343,5 +270,5 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
             ),
         ));
     }
-    super::expr3_tail::convert_family_tail(ctx, item, any, line)
+    super::expr3_tail::convert_family_tail(ctx, item_id, any, line)
 }

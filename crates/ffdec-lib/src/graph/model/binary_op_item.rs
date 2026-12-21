@@ -357,14 +357,12 @@ impl GraphTargetItem for BinaryOpItemBase {
 }
 
 impl BinaryOp for BinaryOpItemBase {
-    #[expect(clippy::expect_used, reason = "operands resolve in the unit arena")]
-    fn get_left_side(&self) -> crate::graph::item_arena::ItemRc {
-        crate::graph::item_arena::item_rc(self.left_side).expect("unit arena")
+    fn get_left_side(&self) -> crate::graph::item_arena::ItemId {
+        self.left_side
     }
 
-    #[expect(clippy::expect_used, reason = "operands resolve in the unit arena")]
-    fn get_right_side(&self) -> crate::graph::item_arena::ItemRc {
-        crate::graph::item_arena::item_rc(self.right_side).expect("unit arena")
+    fn get_right_side(&self) -> crate::graph::item_arena::ItemId {
+        self.right_side
     }
 
     fn set_left_side(&mut self, value: crate::graph::item_arena::ItemId) {

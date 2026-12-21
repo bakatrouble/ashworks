@@ -49,7 +49,10 @@ pub fn opaque(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem, label: &str)
 
 /// Converts an optional old type item (Java
 /// `TypeItem`/`UnboundedTypeItem` -> IR `TypeExpr`).
-pub fn convert_ty(item: &dyn GraphTargetItem) -> Option<TypeExpr> {
+#[must_use]
+pub fn convert_ty(item: crate::graph::item_arena::ItemId) -> Option<TypeExpr> {
+    let item_rc = crate::graph::unit_arena::must_rc(item);
+    let item = &**item_rc;
     if item.as_any().downcast_ref::<UnboundedTypeItem>().is_some() {
         return None;
     }
@@ -71,7 +74,7 @@ pub fn convert_ty(item: &dyn GraphTargetItem) -> Option<TypeExpr> {
 
 /// Converts an optional boxed type item.
 #[must_use]
-pub fn convert_ty_opt(item: Option<&dyn GraphTargetItem>) -> Option<TypeExpr> {
+pub fn convert_ty_opt(item: Option<crate::graph::item_arena::ItemId>) -> Option<TypeExpr> {
     item.and_then(convert_ty)
 }
 

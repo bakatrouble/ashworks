@@ -169,7 +169,7 @@ pub mod call_property_ins {
             let (is_static, call_type) = (resolution.is_static, Some(resolution.call_type));
 
             ctx.stack.push_auto(
-                Box::new(CallPropertyAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(CallPropertyAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     false,
@@ -178,7 +178,7 @@ pub mod call_property_ins {
                     crate::graph::item_arena::ids_from_boxes(args),
                     call_type.map(crate::graph::item_arena::alloc_current),
                     is_static,
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );

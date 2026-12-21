@@ -128,13 +128,13 @@ pub mod delete_property_ins {
             let resolution = resolve_property_type(ctx, obj.as_ref(), &multiname);
             // Java: stack.add(...) == Stack.add == push.
             ctx.stack.push_auto(
-                Box::new(DeletePropertyAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(DeletePropertyAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(obj),
                     Some(crate::graph::item_arena::alloc_current(Box::new(multiname))),
                     resolution.is_static,
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -192,11 +192,11 @@ pub mod find_def_ins {
             // Java passes the Multiname object; the port
             // item stores the index (documented mapping).
             ctx.stack.push_auto(
-                Box::new(FindDefAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(FindDefAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     multiname_index,
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -273,11 +273,11 @@ pub mod find_property_ins {
             let multiname_index = ctx.operand(0);
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
             ctx.stack.push_auto(
-                Box::new(FindPropertyAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(FindPropertyAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(Box::new(multiname)),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -362,11 +362,11 @@ pub mod find_property_strict_ins {
             let multiname_index = ctx.operand(0);
             let multiname = resolve_multiname_translate(ctx, true, multiname_index);
             ctx.stack.push_auto(
-                Box::new(FindPropertyAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(FindPropertyAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(Box::new(multiname)),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );

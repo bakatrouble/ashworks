@@ -7,7 +7,6 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::exit_item::is_exit_item;
 use crate::graph::model::pop_item::PopItem;
 use crate::graph::model::script_end_item::ScriptEndItem;
@@ -69,23 +68,16 @@ pub fn convert_snapshot(ctx: &mut ConvertCtx<'_>, snap: StackSnapshot) -> Conver
         .items
         .iter()
         .map(|item| StackItemIr {
-            expr: super::convert::convert_expr(ctx, item.as_ref()),
+            expr: super::convert::convert_expr(
+                ctx,
+                crate::graph::item_arena::alloc_current(item.clone_box()),
+            ),
             is_pop: item.as_any().downcast_ref::<PopItem>().is_some(),
             branch_resistant: is_branch_stack_resistant(item.as_ref()),
         })
         .collect();
-    let queue_boxes: Vec<Box<dyn GraphTargetItem>> = snap
-        .queue
-        .into_iter()
-        .map(crate::ir::node::Node::into_legacy)
-        .collect();
-    let queue = super::convert::convert_body_ctx(
-        ctx,
-        &queue_boxes
-            .iter()
-            .map(std::convert::AsRef::as_ref)
-            .collect::<Vec<_>>(),
-    );
+    let queue_ids = crate::graph::unit_arena::ids_from_nodes(snap.queue);
+    let queue = super::convert::convert_body_ctx(ctx, &queue_ids);
     ConvertedStack {
         items,
         queue,

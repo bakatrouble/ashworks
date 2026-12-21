@@ -159,11 +159,11 @@ impl GraphTargetItem for StringAddActionItem {
 }
 
 impl BinaryOp for StringAddActionItem {
-    fn get_left_side(&self) -> crate::graph::item_arena::ItemRc {
+    fn get_left_side(&self) -> crate::graph::item_arena::ItemId {
         <BinaryOpItemBase as BinaryOp>::get_left_side(&self.bin)
     }
 
-    fn get_right_side(&self) -> crate::graph::item_arena::ItemRc {
+    fn get_right_side(&self) -> crate::graph::item_arena::ItemId {
         <BinaryOpItemBase as BinaryOp>::get_right_side(&self.bin)
     }
 

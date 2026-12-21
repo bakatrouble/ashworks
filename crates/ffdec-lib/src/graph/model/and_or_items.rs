@@ -153,10 +153,10 @@ macro_rules! logical_item {
         }
 
         impl BinaryOp for $name {
-            fn get_left_side(&self) -> crate::graph::item_arena::ItemRc {
+            fn get_left_side(&self) -> crate::graph::item_arena::ItemId {
                 self.bin.get_left_side()
             }
-            fn get_right_side(&self) -> crate::graph::item_arena::ItemRc {
+            fn get_right_side(&self) -> crate::graph::item_arena::ItemId {
                 self.bin.get_right_side()
             }
             fn set_left_side(&mut self, value: crate::graph::item_arena::ItemId) {

@@ -274,23 +274,23 @@ fn push_post(
 ) {
     if increment {
         ctx.stack.push_auto(
-            Box::new(PostIncrementAvm2Item::new(
+            crate::graph::item_arena::alloc_current(Box::new(PostIncrementAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
                 crate::graph::item_arena::alloc_current(object),
                 Some(crate::graph::item_arena::alloc_current(type_item)),
-            )),
+            ))),
             ctx.local_data,
             crate::ir::Dialect::As3,
         );
     } else {
         ctx.stack.push_auto(
-            Box::new(PostDecrementAvm2Item::new(
+            crate::graph::item_arena::alloc_current(Box::new(PostDecrementAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
                 crate::graph::item_arena::alloc_current(object),
                 Some(crate::graph::item_arena::alloc_current(type_item)),
-            )),
+            ))),
             ctx.local_data,
             crate::ir::Dialect::As3,
         );
@@ -305,23 +305,23 @@ fn push_pre(
 ) {
     if increment {
         ctx.stack.push_auto(
-            Box::new(PreIncrementAvm2Item::new(
+            crate::graph::item_arena::alloc_current(Box::new(PreIncrementAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
                 crate::graph::item_arena::alloc_current(object),
                 Some(crate::graph::item_arena::alloc_current(type_item)),
-            )),
+            ))),
             ctx.local_data,
             crate::ir::Dialect::As3,
         );
     } else {
         ctx.stack.push_auto(
-            Box::new(PreDecrementAvm2Item::new(
+            crate::graph::item_arena::alloc_current(Box::new(PreDecrementAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
                 crate::graph::item_arena::alloc_current(object),
                 Some(crate::graph::item_arena::alloc_current(type_item)),
-            )),
+            ))),
             ctx.local_data,
             crate::ir::Dialect::As3,
         );

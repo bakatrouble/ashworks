@@ -11,7 +11,16 @@ use super::{
 };
 
 #[expect(clippy::too_many_lines, reason = "AS2 command dispatch chain")]
-pub(super) fn convert_family_c(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> ConvResult {
+#[expect(
+    clippy::expect_used,
+    reason = "value set by constructor on these items"
+)]
+pub(super) fn convert_family_c(
+    ctx: &mut ConvertCtx<'_>,
+    item_id: crate::graph::item_arena::ItemId,
+) -> ConvResult {
+    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+    let item = &**item_rc;
     let any = item.as_any();
     let line = item.get_line();
     literal_as2!(
@@ -28,9 +37,9 @@ pub(super) fn convert_family_c(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
             call_name(
                 "substring",
                 vec![
-                    convert_expr(ctx, &**v.value()),
-                    convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.index)),
-                    convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.count)),
+                    convert_expr(ctx, v.base().value.expect("value set by constructor")),
+                    convert_expr(ctx, v.index),
+                    convert_expr(ctx, v.count),
                 ],
                 line,
             ),
@@ -42,21 +51,18 @@ pub(super) fn convert_family_c(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
             call_name(
                 "mbsubstring",
                 vec![
-                    convert_expr(ctx, &**v.value()),
-                    convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.index)),
-                    convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.count)),
+                    convert_expr(ctx, v.base().value.expect("value set by constructor")),
+                    convert_expr(ctx, v.index),
+                    convert_expr(ctx, v.count),
                 ],
                 line,
             ),
         ));
     }
     if let Some(v) = any.downcast_ref::<FSCommandActionItem>() {
-        let mut list = vec![convert_expr(
-            ctx,
-            &**crate::graph::unit_arena::must_rc(v.command),
-        )];
+        let mut list = vec![convert_expr(ctx, v.command)];
         if let Some(p) = &v.parameter {
-            list.push(convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*p)));
+            list.push(convert_expr(ctx, *p));
         }
         return Some(("FSCommandActionItem", call_name("fscommand", list, line)));
     }
@@ -69,10 +75,7 @@ pub(super) fn convert_family_c(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
         if v.scene_bias_flag {
             list.push(int_expr(v.scene_bias, line));
         }
-        list.push(convert_expr(
-            ctx,
-            &**crate::graph::unit_arena::must_rc(v.frame),
-        ));
+        list.push(convert_expr(ctx, v.frame));
         return Some((
             "GotoFrame2ActionItem",
             call_name(
@@ -107,12 +110,7 @@ pub(super) fn convert_family_c(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
     if let Some(v) = any.downcast_ref::<SetTarget2ActionItem>() {
         return Some((
             "SetTarget2ActionItem",
-            unary_call(
-                ctx,
-                "tellTarget",
-                &std::rc::Rc::new(crate::graph::item_arena::clone_id(v.target)),
-                line,
-            ),
+            unary_call(ctx, "tellTarget", v.target, line),
         ));
     }
     if let Some(v) = any.downcast_ref::<GetURLActionItem>() {
@@ -125,14 +123,7 @@ pub(super) fn convert_family_c(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
     if let Some(v) = any.downcast_ref::<GetURL2ActionItem>() {
         return Some((
             "GetURL2ActionItem",
-            load_like(
-                ctx,
-                "getURL",
-                &**crate::graph::unit_arena::must_rc(v.url_string),
-                &**crate::graph::unit_arena::must_rc(v.target_string),
-                v.method,
-                line,
-            ),
+            load_like(ctx, "getURL", v.url_string, v.target_string, v.method, line),
         ));
     }
     if let Some(v) = any.downcast_ref::<LoadMovieActionItem>() {
@@ -141,8 +132,8 @@ pub(super) fn convert_family_c(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
             load_like(
                 ctx,
                 "loadMovie",
-                &**crate::graph::unit_arena::must_rc(v.url_string),
-                &**crate::graph::unit_arena::must_rc(v.target_string),
+                v.url_string,
+                v.target_string,
                 v.method,
                 line,
             ),
@@ -151,14 +142,7 @@ pub(super) fn convert_family_c(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
     if let Some(v) = any.downcast_ref::<LoadMovieNumActionItem>() {
         return Some((
             "LoadMovieNumActionItem",
-            load_like(
-                ctx,
-                "loadMovieNum",
-                &**crate::graph::unit_arena::must_rc(v.url_string),
-                &**crate::graph::unit_arena::must_rc(v.num),
-                v.method,
-                line,
-            ),
+            load_like(ctx, "loadMovieNum", v.url_string, v.num, v.method, line),
         ));
     }
     if let Some(v) = any.downcast_ref::<LoadVariablesActionItem>() {
@@ -167,8 +151,8 @@ pub(super) fn convert_family_c(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
             load_like(
                 ctx,
                 "loadVariables",
-                &**crate::graph::unit_arena::must_rc(v.url_string),
-                &**crate::graph::unit_arena::must_rc(v.target_string),
+                v.url_string,
+                v.target_string,
                 v.method,
                 line,
             ),
@@ -177,15 +161,8 @@ pub(super) fn convert_family_c(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
     if let Some(v) = any.downcast_ref::<LoadVariablesNumActionItem>() {
         return Some((
             "LoadVariablesNumActionItem",
-            load_like(
-                ctx,
-                "loadVariablesNum",
-                &**crate::graph::unit_arena::must_rc(v.url_string),
-                &**crate::graph::unit_arena::must_rc(v.num),
-                v.method,
-                line,
-            ),
+            load_like(ctx, "loadVariablesNum", v.url_string, v.num, v.method, line),
         ));
     }
-    super::part_b::convert_family_b(ctx, item)
+    super::part_b::convert_family_b(ctx, item_id)
 }

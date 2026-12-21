@@ -115,7 +115,7 @@ pub mod get_slot_ins {
             let slot_type =
                 slot_type_of(ctx, slot_index, &**crate::graph::unit_arena::must_rc(obj));
             ctx.stack.push_auto(
-                Box::new(GetSlotAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(GetSlotAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
@@ -125,7 +125,7 @@ pub mod get_slot_ins {
                     slot_index,
                     slot_name,
                     Some(crate::graph::item_arena::alloc_current(slot_type)),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -187,7 +187,7 @@ pub mod get_super_ins {
             let (obj, _obj_ir) = ctx.pop_entry_required();
             let resolution = resolve_property_type(ctx, obj.as_ref(), &multiname);
             ctx.stack.push_auto(
-                Box::new(GetSuperAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(GetSuperAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(obj),
@@ -199,7 +199,7 @@ pub mod get_super_ins {
                         resolution.call_type,
                     )),
                     resolution.is_static,
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -260,7 +260,7 @@ pub mod has_next2_ins {
             let computed_index = ctx.local_regs.get(&index_reg).cloned();
             let computed_object = ctx.local_regs.get(&object_reg).cloned();
             ctx.stack.push_auto(
-                Box::new(HasNextAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(HasNextAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     Some(crate::graph::item_arena::alloc_current(Box::new(
@@ -285,7 +285,7 @@ pub mod has_next2_ins {
                             )),
                         ),
                     ))),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -333,12 +333,12 @@ pub mod has_next_ins {
             let (cur_index, _cur_index_ir) = ctx.pop_entry_required();
             let (obj, _obj_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                Box::new(HasNextAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(HasNextAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     Some(crate::graph::item_arena::alloc_current(cur_index)),
                     Some(crate::graph::item_arena::alloc_current(obj)),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );

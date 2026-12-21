@@ -222,7 +222,10 @@ impl InsTranslateCtx<'_> {
         cctx.memo = Some(&mut self.stack.ir_memo);
         cctx.computed_limit = Some(COMPUTED_LIMIT);
         cctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
-        let converted = convert_expr(&mut cctx, old.as_ref());
+        let converted = convert_expr(
+            &mut cctx,
+            crate::graph::item_arena::alloc_current(old.clone_box()),
+        );
         self.stack.ir_gen_ns.clone_from(&cctx.gen_ns);
         (old, converted)
     }

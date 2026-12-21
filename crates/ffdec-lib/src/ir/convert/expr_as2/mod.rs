@@ -79,8 +79,8 @@ fn binary_as2(
     Expr::at(
         ExprKind::Binary {
             op,
-            left: convert_expr(ctx, &**crate::graph::unit_arena::must_rc(base.left_side)),
-            right: convert_expr(ctx, &**crate::graph::unit_arena::must_rc(base.right_side)),
+            left: convert_expr(ctx, base.left_side),
+            right: convert_expr(ctx, base.right_side),
             coerce_left: base.coerce_left.clone().map(|s| Rc::from(s.as_str())),
             coerce_right: base.coerce_right.clone().map(|s| Rc::from(s.as_str())),
         },
@@ -124,7 +124,7 @@ fn convert_get_variable(ctx: &mut ConvertCtx<'_>, v: &GetVariableActionItem, lin
             line,
         );
     }
-    let name = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.name));
+    let name = convert_expr(ctx, v.name);
     Expr::at(
         ExprKind::GetVariable {
             name: call_name("eval", vec![name], line),
@@ -150,18 +150,11 @@ fn convert_set_variable(ctx: &mut ConvertCtx<'_>, v: &SetVariableActionItem, lin
         let target = name_expr(&name_text, line);
         let (value, compound) = if let Some(op) = &v.compound_operator {
             (
-                v.compound_value
-                    .as_ref()
-                    .map(|x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*x))),
+                v.compound_value.as_ref().map(|x| convert_expr(ctx, *x)),
                 Some(Rc::from(op.as_str())),
             )
         } else {
-            (
-                v.base()
-                    .value
-                    .map(|x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(x))),
-                None,
-            )
+            (v.base().value.map(|x| convert_expr(ctx, x)), None)
         };
         return Expr::at(
             ExprKind::Assign {
@@ -175,11 +168,11 @@ fn convert_set_variable(ctx: &mut ConvertCtx<'_>, v: &SetVariableActionItem, lin
             line,
         );
     }
-    let name = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.name));
-    let value = v.base().value.map_or_else(
-        || Expr::new(ExprKind::Empty),
-        |x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(x)),
-    );
+    let name = convert_expr(ctx, v.name);
+    let value = v
+        .base()
+        .value
+        .map_or_else(|| Expr::new(ExprKind::Empty), |x| convert_expr(ctx, x));
     call_name("set", vec![name, value], line)
 }
 
@@ -225,7 +218,12 @@ use members::{convert_call_function, convert_call_method, convert_member, conver
     clippy::cognitive_complexity,
     reason = "converter dispatch chain"
 )]
-pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> ConvResult {
+pub(super) fn convert_family(
+    ctx: &mut ConvertCtx<'_>,
+    item_id: crate::graph::item_arena::ItemId,
+) -> ConvResult {
+    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+    let item = &**item_rc;
     let any = item.as_any();
     let line = item.get_line();
     binop_as2!(ctx, item, any, AddActionItem, BinOp::Add, "AddActionItem");
@@ -234,10 +232,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
             .unwrap_or(false)
     {
         // `0 - x` prints as unary minus (Java SubtractActionItem).
-        let operand = convert_expr(
-            ctx,
-            &**crate::graph::unit_arena::must_rc(v.binary_base().right_side),
-        );
+        let operand = convert_expr(ctx, v.binary_base().right_side);
         let negated = Expr::at(
             ExprKind::Unary {
                 op: UnOp::Neg,
@@ -376,5 +371,5 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
     if let Some(v) = any.downcast_ref::<CallMethodActionItem>() {
         return Some(("CallMethodActionItem", convert_call_method(ctx, v, line)));
     }
-    super::expr_as2_items::convert_family(ctx, item)
+    super::expr_as2_items::convert_family(ctx, item_id)
 }

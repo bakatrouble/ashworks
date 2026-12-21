@@ -34,13 +34,13 @@ pub mod push_true_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            ctx.stack.push_auto(Box::new(crate::graph::model::true_item::TrueItem::new(
+            ctx.stack.push_auto(crate::graph::item_arena::alloc_current(Box::new(crate::graph::model::true_item::TrueItem::new(
                     Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
                     Some(crate::graph::unit_arena::alloc_source_current(ctx.ins_rc())),
                     ctx.line_start_instruction
                         .clone()
                         .map(|ins| crate::graph::unit_arena::alloc_source_current(ins)),
-                )), ctx.local_data, crate::ir::Dialect::As3);
+                ))), ctx.local_data, crate::ir::Dialect::As3);
         }
 
         fn execute(
@@ -105,7 +105,7 @@ pub mod push_uint_ins {
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             ctx.stack.push_auto(
-                Box::new(DoubleValueAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(DoubleValueAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     f64::from(
@@ -114,7 +114,7 @@ pub mod push_uint_ins {
                             .as_deref()
                             .map_or(0, |c| c.get_uint(ctx.operand(0))),
                     ),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -188,10 +188,10 @@ pub mod push_undefined_ins {
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             ctx.stack.push_auto(
-                Box::new(UndefinedAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(UndefinedAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );

@@ -237,7 +237,7 @@ pub fn convert_actions_body(
 /// Converts a top-level item list into a body.
 #[must_use]
 pub fn convert_body(
-    items: &[&dyn GraphTargetItem],
+    items: &[crate::graph::item_arena::ItemId],
     ld: &LocalData,
     dialect: Dialect,
 ) -> (Body, ConvertReport) {
@@ -258,7 +258,7 @@ pub fn convert_body(
 #[must_use]
 pub fn convert_body_ctx(
     ctx: &mut ConvertCtx<'_>,
-    items: &[&dyn GraphTargetItem],
+    items: &[crate::graph::item_arena::ItemId],
 ) -> Vec<super::Stmt> {
     stmt::convert_list(ctx, items)
 }
@@ -280,13 +280,19 @@ fn recorded_dup_ir(item: &dyn GraphTargetItem) -> Option<(i32, ExprRef)> {
 /// Converts an old item to an expression, dispatching over
 /// the family modules; unknown nodes fall back to counted
 /// opaque captures.
-pub fn convert_expr(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> ExprRef {
+pub fn convert_expr(ctx: &mut ConvertCtx<'_>, item: crate::graph::item_arena::ItemId) -> ExprRef {
     let converted = convert_expr_inner(ctx, item);
-    expr_exotic::record_src_addr(ctx, item, &converted);
+    let item_rc = crate::graph::unit_arena::must_rc(item);
+    expr_exotic::record_src_addr(ctx, &**item_rc, &converted);
     converted
 }
 
-fn convert_expr_inner(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> ExprRef {
+fn convert_expr_inner(
+    ctx: &mut ConvertCtx<'_>,
+    item_id: crate::graph::item_arena::ItemId,
+) -> ExprRef {
+    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+    let item = &**item_rc;
     super::counters::add_conversion();
     // Dup chains: the stack recorded the dup target IR when
     // the DuplicateItem/DuplicateSourceItem was created; share
@@ -325,22 +331,22 @@ fn convert_expr_inner(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> E
         }
         *budget -= 1;
     }
-    if let Some((label, converted)) = expr::convert_family(ctx, item) {
+    if let Some((label, converted)) = expr::convert_family(ctx, item_id) {
         ctx.report.converted_exprs += 1;
         check_eval(ctx, item, label, &converted);
         return converted;
     }
-    if let Some((label, converted)) = expr2::convert_family(ctx, item) {
+    if let Some((label, converted)) = expr2::convert_family(ctx, item_id) {
         ctx.report.converted_exprs += 1;
         check_eval(ctx, item, label, &converted);
         return converted;
     }
-    if let Some((label, converted)) = expr3::convert_family(ctx, item) {
+    if let Some((label, converted)) = expr3::convert_family(ctx, item_id) {
         ctx.report.converted_exprs += 1;
         check_eval(ctx, item, label, &converted);
         return converted;
     }
-    if let Some((label, converted)) = expr_as2::convert_family(ctx, item) {
+    if let Some((label, converted)) = expr_as2::convert_family(ctx, item_id) {
         ctx.report.converted_exprs += 1;
         check_eval(ctx, item, label, &converted);
         return converted;
@@ -368,7 +374,10 @@ pub fn convert_memoized(ctx: &mut ConvertCtx<'_>, item: &Rc<dyn GraphTargetItem>
     {
         return hit;
     }
-    let converted = convert_expr(ctx, item.as_ref());
+    let converted = convert_expr(
+        ctx,
+        crate::graph::item_arena::alloc_current(item.clone_box()),
+    );
     if let Some(memo) = ctx.memo.as_deref_mut() {
         if memo.len() >= MEMO_CAP {
             memo.clear();

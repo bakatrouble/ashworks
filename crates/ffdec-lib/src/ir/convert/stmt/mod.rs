@@ -3,8 +3,6 @@
 
 use std::rc::Rc;
 
-use crate::graph::unit_arena::must_rc;
-
 use crate::flash::abc::avm2::model::clauses::declaration_avm2_item::DeclarationAvm2Item;
 use crate::flash::abc::avm2::model::clauses::for_each_in_avm2_item::ForEachInAvm2Item;
 use crate::flash::abc::avm2::model::clauses::for_in_avm2_item::ForInAvm2Item;
@@ -61,7 +59,13 @@ pub(crate) use helpers::{convert_list, convert_trimmed};
     clippy::cognitive_complexity,
     reason = "statement dispatch chain"
 )]
-fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stmt> {
+#[expect(
+    clippy::expect_used,
+    reason = "value set by constructor on these items"
+)]
+fn convert_stmt(ctx: &mut ConvertCtx<'_>, item_id: crate::graph::item_arena::ItemId) -> Vec<Stmt> {
+    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+    let item = &**item_rc;
     if let Some(stmts) = helpers::carrier_stmts(item) {
         return stmts;
     }
@@ -78,14 +82,9 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
         }];
     }
     if let Some(v) = any.downcast_ref::<WithAvm2Item>() {
-        let item_rcs: Vec<crate::graph::item_arena::ItemRc> = v
-            .items
-            .iter()
-            .map(|id| crate::graph::unit_arena::must_rc(*id))
-            .collect();
         return vec![Stmt::With {
-            target: convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.scope)),
-            body: convert_list(ctx, &item_rcs.iter().map(|rc| &***rc).collect::<Vec<_>>()),
+            target: convert_expr(ctx, v.scope),
+            body: convert_list(ctx, &v.items),
         }];
     }
     if let Some(v) = any.downcast_ref::<UniversalLoopItem>() {
@@ -100,7 +99,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
             line: while_item.get_line(),
         }];
     }
-    if let Some(stmts) = clauses::convert_with_forin(ctx, any, item) {
+    if let Some(stmts) = clauses::convert_with_forin(ctx, any, item_id) {
         return stmts;
     }
     if let Some(v) = any.downcast_ref::<TryActionItem>() {
@@ -110,10 +109,13 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
         return vec![Stmt::Empty];
     }
     if let Some(v) = any.downcast_ref::<ReturnActionItem>() {
-        return vec![Stmt::Return(v.value().map(|x| convert_expr(ctx, &**x)))];
+        return vec![Stmt::Return(v.base().value.map(|id| convert_expr(ctx, id)))];
     }
     if let Some(v) = any.downcast_ref::<ThrowActionItem>() {
-        return vec![Stmt::Throw(convert_expr(ctx, &**v.value()))];
+        return vec![Stmt::Throw(convert_expr(
+            ctx,
+            v.base().value.expect("value set by constructor"),
+        ))];
     }
     if let Some(v) = any.downcast_ref::<IfItem>() {
         return vec![super::stmt_if::convert_if(ctx, v)];
@@ -128,13 +130,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
         }];
     }
     if let Some(v) = any.downcast_ref::<ForItem>() {
-        let cond = match crate::graph::item_arena::current_arena() {
-            Some(arena) => {
-                let rc = arena.borrow().get_rc(v.expression);
-                convert_expr(ctx, &**rc)
-            }
-            None => convert_expr(ctx, item),
-        };
+        let cond = convert_expr(ctx, v.expression);
         return vec![Stmt::For {
             init: opt_exprs_ids(ctx, v.first_commands.as_deref()),
             cond,
@@ -148,7 +144,10 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
     if let Some(v) = any.downcast_ref::<ForInAvm2Item>() {
         return vec![Stmt::ForIn {
             each: false,
-            expr: convert_expr(ctx, v.expression.as_ref()),
+            expr: convert_expr(
+                ctx,
+                crate::graph::item_arena::alloc_current(v.expression.clone()),
+            ),
             body: list_ids(ctx, v.commands.as_deref()),
             label: v.label_used().then_some(v.loop_base().loop_id()),
             loop_id: v.loop_base().loop_id(),
@@ -157,7 +156,10 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
     if let Some(v) = any.downcast_ref::<ForEachInAvm2Item>() {
         return vec![Stmt::ForIn {
             each: true,
-            expr: convert_expr(ctx, v.expression.as_ref()),
+            expr: convert_expr(
+                ctx,
+                crate::graph::item_arena::alloc_current(v.expression.clone()),
+            ),
             body: list_ids(ctx, v.commands.as_deref()),
             label: v.label_used().then_some(v.loop_base().loop_id()),
             loop_id: v.loop_base().loop_id(),
@@ -186,31 +188,14 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
     if let Some(v) = any.downcast_ref::<GotoItem>() {
         return vec![Stmt::Goto {
             label: v.label_name.clone().map(|s| Rc::from(s.as_str())),
-            body: v.target_commands.as_ref().map(
-                |c| match crate::graph::item_arena::current_arena() {
-                    Some(arena) => {
-                        let rcs: Vec<crate::graph::item_arena::ItemRc> =
-                            c.iter().map(|id| arena.borrow().get_rc(*id)).collect();
-                        let refs: Vec<&dyn GraphTargetItem> = rcs.iter().map(|rc| &***rc).collect();
-                        convert_list(ctx, &refs)
-                    }
-                    None => Vec::new(),
-                },
-            ),
+            body: v.target_commands.as_ref().map(|c| convert_list(ctx, c)),
         }];
     }
     if let Some(v) = any.downcast_ref::<BlockItem>() {
-        let rcs: Vec<crate::graph::item_arena::ItemRc> = v
-            .commands
-            .iter()
-            .map(|id| crate::graph::unit_arena::must_rc(*id))
-            .collect();
-        let refs: Vec<&dyn crate::graph::graph_target_item::GraphTargetItem> =
-            rcs.iter().map(|rc| &***rc).collect();
-        return vec![Stmt::Block(convert_list(ctx, &refs))];
+        return vec![Stmt::Block(convert_list(ctx, &v.commands))];
     }
     if let Some(v) = any.downcast_ref::<ReturnValueAvm2Item>() {
-        let value = v.get_value().map(|x| convert_expr(ctx, &**must_rc(x)));
+        let value = v.get_value().map(|x| convert_expr(ctx, x));
         return vec![Stmt::Return(value)];
     }
     if any.downcast_ref::<ReturnVoidAvm2Item>().is_some() {
@@ -219,19 +204,19 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
     if let Some(v) = any.downcast_ref::<ThrowAvm2Item>() {
         let value = v.get_value().map_or_else(
             || crate::ir::Expr::new(ExprKind::Empty),
-            |x| convert_expr(ctx, &**must_rc(x)),
+            |x| convert_expr(ctx, x),
         );
         return vec![Stmt::Throw(value)];
     }
     if let Some(v) = any.downcast_ref::<PushItem>() {
-        let value = v.value().map(|x| convert_expr(ctx, &**must_rc(x)));
+        let value = v.value().map(|x| convert_expr(ctx, x));
         return vec![Stmt::Push {
             value,
             as_comment: v.as_comment,
         }];
     }
     if let Some(v) = any.downcast_ref::<PopItem>() {
-        let value = v.resolved_value.map(|x| convert_expr(ctx, &**must_rc(x)));
+        let value = v.resolved_value.map(|x| convert_expr(ctx, x));
         return vec![Stmt::Pop(value, v.order)];
     }
     if any.downcast_ref::<EmptyCommand>().is_some() {
@@ -264,26 +249,26 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
         }];
     }
     if let Some(v) = any.downcast_ref::<SetTemporaryItem>() {
-        if let Some(value) = v.value().and_then(crate::graph::item_arena::item_rc) {
+        if let Some(value_id) = v.value() {
             if v.declaration {
                 let unwrapped =
-                    crate::graph::model::has_temp_index::unwrap_temp_chain(&**value, v.temp_index);
+                    crate::graph::model::has_temp_index::unwrap_temp_chain(value_id, v.temp_index);
                 let header = crate::ir::temp_walk::temp_decl_header(ctx.dialect, v.temp_index);
                 return vec![Stmt::TempDecl {
                     index: v.temp_index,
                     header,
-                    value: convert_expr(ctx, &**unwrapped),
+                    value: convert_expr(ctx, unwrapped),
                 }];
             }
             return vec![Stmt::TempAssign {
                 index: v.temp_index,
-                value: Some(convert_expr(ctx, &**value)),
+                value: Some(convert_expr(ctx, value_id)),
             }];
         }
         return vec![text_stmt(ctx, item, "SetTemporaryItem")];
     }
     if any.downcast_ref::<SetSlotAvm2Item>().is_some() {
-        let converted = convert_expr(ctx, item);
+        let converted = convert_expr(ctx, item_id);
         if let ExprKind::Assign {
             target,
             value,
@@ -307,7 +292,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
     // construct-super, inc-local, AS2 statements) rides
     // the expression converter; unmodelled statements fall
     // back to counted captured text.
-    let converted = convert_expr(ctx, item);
+    let converted = convert_expr(ctx, item_id);
     if matches!(converted.kind, ExprKind::Opaque { .. }) {
         // Re-render as statement text with the old
         // semicolon flag (the opaque expr already captured

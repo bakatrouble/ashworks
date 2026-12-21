@@ -37,15 +37,21 @@ pub(super) fn convert_if(ctx: &mut ConvertCtx<'_>, v: &IfItem) -> Stmt {
         None
     };
     let cond = if let Some(inv) = &inverted {
-        convert_expr(ctx, inv.as_ref())
+        convert_expr(
+            ctx,
+            crate::graph::item_arena::alloc_current(inv.clone_box()),
+        )
     } else if let Some(orig) = &original {
-        convert_expr(ctx, orig.as_ref())
+        convert_expr(
+            ctx,
+            crate::graph::item_arena::alloc_current(orig.clone_box()),
+        )
     } else if let Some(arena) = &arena_cell {
-        let rc = arena.borrow().get_rc(v.expression);
-        convert_expr(ctx, &**rc)
+        let _ = arena;
+        convert_expr(ctx, v.expression)
     } else {
         let fallback = crate::graph::type_item::TypeItem::unbounded_boxed();
-        convert_expr(ctx, fallback.as_ref())
+        convert_expr(ctx, crate::graph::item_arena::alloc_current(fallback))
     };
     let (then_ids, else_ids) = if swap {
         (&v.on_false, &v.on_true)
@@ -54,12 +60,7 @@ pub(super) fn convert_if(ctx: &mut ConvertCtx<'_>, v: &IfItem) -> Stmt {
     };
     let convert_ids =
         |ctx: &mut ConvertCtx<'_>, ids: &[crate::graph::item_arena::ItemId]| match &arena_cell {
-            Some(arena) => {
-                let rcs: Vec<crate::graph::item_arena::ItemRc> =
-                    ids.iter().map(|id| arena.borrow().get_rc(*id)).collect();
-                let refs: Vec<&dyn GraphTargetItem> = rcs.iter().map(|rc| &***rc).collect();
-                convert_list(ctx, &refs)
-            }
+            Some(_) => convert_list(ctx, ids),
             None => Vec::new(),
         };
     let then_stmts = convert_ids(ctx, then_ids);

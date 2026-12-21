@@ -132,11 +132,7 @@ pub fn execute_instructions(
             // when the entry carried none.
             let simplified_ir = match top_ir {
                 Some(ir) => crate::ir::simplify::simplify(&ir, "", &mut stack.ir_eval),
-                None => convert_stack_item(
-                    &mut stack,
-                    local_data,
-                    &**crate::graph::unit_arena::must_rc(simplified),
-                ),
+                None => convert_stack_item(&mut stack, local_data, simplified),
             };
             stack.push_ir(
                 crate::graph::item_arena::clone_id(simplified),
@@ -259,11 +255,7 @@ pub fn execute_instructions(
                     );
                     // Record conversion once here; every
                     // later substitution shares this IR.
-                    let ir = convert_stack_item(
-                        &mut stack,
-                        local_data,
-                        &**crate::graph::unit_arena::must_rc(not_coerced),
-                    );
+                    let ir = convert_stack_item(&mut stack, local_data, not_coerced);
                     static_reg_ir.insert(reg_id, ir);
                     static_regs.insert(reg_id, crate::graph::item_arena::clone_id(not_coerced));
                 }
@@ -294,7 +286,7 @@ pub fn execute_instructions(
                     &mut stack,
                     local_data,
                     reg_id,
-                    &**static_value,
+                    crate::graph::item_arena::alloc_current(static_value.clone_box()),
                     static_reg_ir,
                 );
                 crate::ir::counters::add_cloned(1);
@@ -340,7 +332,7 @@ pub fn execute_instructions(
                     &mut stack,
                     local_data,
                     reg_id,
-                    &**static_value,
+                    crate::graph::item_arena::alloc_current(static_value.clone_box()),
                     static_reg_ir,
                 );
                 crate::ir::counters::add_cloned(1);

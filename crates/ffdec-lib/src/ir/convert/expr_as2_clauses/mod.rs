@@ -25,11 +25,20 @@ use super::{ConvertCtx, convert_expr};
 use crate::ir::expr::{As2ClassMember, As2ClassMemberKind, ExprKind};
 use crate::ir::{Expr, ExprRef};
 
+mod class;
+
+use class::{convert_class, convert_interface};
+
 type ConvResult = Option<(&'static str, ExprRef)>;
 
 /// Unquoted text of an item (Java `toStringNoQuotes` over the
 /// converter's old-item view).
-pub(super) fn no_quotes_text(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> String {
+pub(super) fn no_quotes_text(
+    ctx: &mut ConvertCtx<'_>,
+    item_id: crate::graph::item_arena::ItemId,
+) -> String {
+    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+    let item = &**item_rc;
     if let Some(d) = item.as_any().downcast_ref::<DirectValueActionItem>() {
         return d.to_string_no_quotes(ctx.ld());
     }
@@ -37,13 +46,23 @@ pub(super) fn no_quotes_text(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
 }
 
 /// `append_no_quotes` as an expression (direct values print raw).
-fn no_quotes_expr(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem, line: i32) -> ExprRef {
+fn no_quotes_expr(
+    ctx: &mut ConvertCtx<'_>,
+    item_id: crate::graph::item_arena::ItemId,
+    line: i32,
+) -> ExprRef {
+    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+    let item = &**item_rc;
     if let Some(d) = item.as_any().downcast_ref::<DirectValueActionItem>() {
         return name_expr(&d.to_string_no_quotes(ctx.ld()), line);
     }
-    convert_expr(ctx, item)
+    convert_expr(ctx, item_id)
 }
 
+#[expect(
+    clippy::expect_used,
+    reason = "value set by constructor on these items"
+)]
 fn convert_store_register(
     ctx: &mut ConvertCtx<'_>,
     v: &StoreRegisterActionItem,
@@ -59,17 +78,29 @@ fn convert_store_register(
         Some(PushValue::Undefined)
     );
     let (value, compound, compound_value) = if temporary {
-        (Some(convert_expr(ctx, &**v.value())), None, None)
+        (
+            Some(convert_expr(
+                ctx,
+                v.base().value.expect("value set by constructor"),
+            )),
+            None,
+            None,
+        )
     } else if let Some(op) = &v.compound_operator {
         (
             None,
             Some(Rc::from(op.as_str())),
-            v.compound_value
-                .as_ref()
-                .map(|x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*x))),
+            v.compound_value.as_ref().map(|x| convert_expr(ctx, *x)),
         )
     } else {
-        (Some(convert_expr(ctx, &**v.value())), None, None)
+        (
+            Some(convert_expr(
+                ctx,
+                v.base().value.expect("value set by constructor"),
+            )),
+            None,
+            None,
+        )
     };
     Expr::at(
         ExprKind::As2Store {
@@ -111,22 +142,24 @@ fn convert_define_local(ctx: &mut ConvertCtx<'_>, v: &DefineLocalActionItem, lin
         } else if d.is_string() {
             name_expr(&raw, line)
         } else {
-            convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.name))
+            convert_expr(ctx, v.name)
         }
     } else {
-        convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.name))
+        convert_expr(ctx, v.name)
     };
-    let value = match v.value() {
+    let value = match v.base().value {
         None => None,
-        Some(value) => {
-            let undefined = value
-                .as_any()
-                .downcast_ref::<DirectValueActionItem>()
-                .is_some_and(|d| matches!(d.value, PushValue::Undefined));
+        Some(value_id) => {
+            let undefined = crate::graph::item_arena::with_item(value_id, |item| {
+                item.as_any()
+                    .downcast_ref::<DirectValueActionItem>()
+                    .is_some_and(|d| matches!(d.value, PushValue::Undefined))
+            })
+            .unwrap_or_default();
             if undefined {
                 None
             } else {
-                Some(convert_expr(ctx, &**value))
+                Some(convert_expr(ctx, value_id))
             }
         }
     };
@@ -137,10 +170,7 @@ fn convert_function(ctx: &mut ConvertCtx<'_>, v: &FunctionActionItem, line: i32)
     let mut fname = match &v.calculated_function_name {
         Some(id) => crate::graph::item_arena::current_arena().map_or_else(
             || v.function_name.clone(),
-            |arena| {
-                let rc = arena.borrow().get_rc(*id);
-                no_quotes_text(ctx, &**rc)
-            },
+            |_arena| no_quotes_text(ctx, *id),
         ),
         None => v.function_name.clone(),
     };
@@ -191,12 +221,7 @@ fn convert_function(ctx: &mut ConvertCtx<'_>, v: &FunctionActionItem, line: i32)
         .map(|s| s.for_function(v));
     let previous = ctx.set_scoped_ld(scoped);
     let body = match crate::graph::item_arena::current_arena() {
-        Some(arena) => {
-            let arena = arena.borrow();
-            let refs: Vec<&dyn crate::graph::graph_target_item::GraphTargetItem> =
-                v.actions.iter().map(|id| arena.get(*id)).collect();
-            convert_trimmed(ctx, &refs)
-        }
+        Some(_) => convert_trimmed(ctx, &v.actions),
         None => Vec::new(),
     };
     ctx.restore_ld(previous);
@@ -222,113 +247,12 @@ fn make_print_obfuscated(item: &mut dyn GraphTargetItem) {
     }
 }
 
-fn convert_class(ctx: &mut ConvertCtx<'_>, v: &ClassActionItem, line: i32) -> ExprRef {
-    let Some(arena) = crate::graph::item_arena::current_arena() else {
-        let fallback = crate::graph::type_item::TypeItem::unbounded_boxed();
-        return Expr::at(
-            ExprKind::As2Class {
-                name: no_quotes_expr(ctx, fallback.as_ref(), line),
-                extends: None,
-                implements: Vec::new(),
-                members: Vec::new(),
-                uninitialized: Vec::new(),
-            },
-            line,
-        );
-    };
-    let arena = arena.borrow();
-    let mut static_members: HashSet<String> = HashSet::new();
-    for (index, (key, value)) in v.traits.iter().enumerate() {
-        if v.traits_static.get(index).copied().unwrap_or(false) {
-            let name = no_quotes_text(ctx, arena.get(*key));
-            static_members.insert(name.clone());
-            if let Some(function) =
-                value.and_then(|id| arena.get(id).as_any().downcast_ref::<FunctionActionItem>())
-                && ((function.is_getter && name.starts_with("__get__"))
-                    || (function.is_setter && name.starts_with("__set__")))
-            {
-                static_members.insert(name[7..].to_string());
-            }
-        }
-    }
-    let mut scoped = ctx.ld().clone();
-    scoped.as2_class_member_scope = Some(As2ClassMemberScope::new(
-        arena.get(v.class_name),
-        static_members,
-    ));
-    let previous = ctx.set_scoped_ld(scoped);
-    let name = no_quotes_expr(ctx, arena.get(v.class_name), line);
-    let extends = v
-        .extends_op
-        .map(|e| no_quotes_expr(ctx, arena.get(e), line));
-    let mut implements = Vec::with_capacity(v.implements_op.len());
-    for id in &v.implements_op {
-        let mut owned = arena.get(*id).clone_box();
-        make_print_obfuscated(owned.as_mut());
-        let stripped = without_global(owned.as_ref());
-        implements.push(convert_expr(ctx, stripped.as_ref()));
-    }
-    let mut members = Vec::with_capacity(v.traits.len());
-    for pass in 1..=2 {
-        for (index, (key, value)) in v.traits.iter().enumerate() {
-            let is_function = value.is_some_and(|id| {
-                arena
-                    .get(id)
-                    .as_any()
-                    .downcast_ref::<FunctionActionItem>()
-                    .is_some()
-            });
-            if (pass == 1 && is_function) || (pass == 2 && !is_function) {
-                continue;
-            }
-            let static_ = v.traits_static.get(index).copied().unwrap_or(false);
-            let kind = if let Some(function_id) = value {
-                As2ClassMemberKind::Function(convert_expr(ctx, arena.get(*function_id)))
-            } else {
-                let text = print_identifier(&no_quotes_text(ctx, arena.get(*key)));
-                As2ClassMemberKind::Var(Rc::from(text.as_str()))
-            };
-            members.push(As2ClassMember { static_, kind });
-        }
-    }
-    let uninitialized: Vec<Rc<str>> = v
-        .uninitialized_vars
-        .iter()
-        .map(|s| Rc::from(s.as_str()))
-        .collect();
-    ctx.restore_ld(previous);
-    Expr::at(
-        ExprKind::As2Class {
-            name,
-            extends,
-            implements,
-            members,
-            uninitialized,
-        },
-        line,
-    )
-}
-
-fn convert_interface(ctx: &mut ConvertCtx<'_>, v: &InterfaceActionItem, line: i32) -> ExprRef {
-    let name = no_quotes_expr(ctx, &**crate::graph::unit_arena::must_rc(v.name), line);
-    let supers = match crate::graph::item_arena::current_arena() {
-        Some(arena) => {
-            let arena = arena.borrow();
-            v.super_interfaces
-                .iter()
-                .map(|id| {
-                    let owned = arena.get(*id).clone_box();
-                    let stripped = without_global(owned.as_ref());
-                    no_quotes_expr(ctx, stripped.as_ref(), line)
-                })
-                .collect()
-        }
-        None => Vec::new(),
-    };
-    Expr::at(ExprKind::As2Interface { name, supers }, line)
-}
-
-pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> ConvResult {
+pub(super) fn convert_family(
+    ctx: &mut ConvertCtx<'_>,
+    item_id: crate::graph::item_arena::ItemId,
+) -> ConvResult {
+    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+    let item = &**item_rc;
     let any = item.as_any();
     let line = item.get_line();
     if let Some(v) = any.downcast_ref::<StoreRegisterActionItem>() {
@@ -343,9 +267,9 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         // Step-7 flip: structured conversion (was an
         // opaque text capture) so typed-catch parsing
         // can read cast operands after the print flip.
-        let value = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.object));
-        let mut ty = super::convert_ty(&**crate::graph::unit_arena::must_rc(v.constructor))
-            .unwrap_or_else(|| crate::ir::TypeExpr::new("*"));
+        let value = convert_expr(ctx, v.object);
+        let mut ty =
+            super::convert_ty(v.constructor).unwrap_or_else(|| crate::ir::TypeExpr::new("*"));
         let stripped = ty.name.trim_matches('"').to_string();
         if stripped != ty.name.as_ref() {
             ty = crate::ir::TypeExpr::new(&stripped);

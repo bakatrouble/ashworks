@@ -42,12 +42,12 @@ pub mod if_ngt_ins {
             let (v2, _v2_ir) = ctx.pop_entry_required();
             let (v1, _v1_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                Box::new(LeAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(LeAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(v1),
                     crate::graph::item_arena::alloc_current(v2),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -82,12 +82,12 @@ pub mod if_ngt_ins {
             let (v2, _v2_ir) = ctx.pop_entry_required();
             let (v1, _v1_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                Box::new(GtAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(GtAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(v1),
                     crate::graph::item_arena::alloc_current(v2),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -135,12 +135,12 @@ pub mod if_nle_ins {
             let (v2, _v2_ir) = ctx.pop_entry_required();
             let (v1, _v1_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                Box::new(GtAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(GtAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(v1),
                     crate::graph::item_arena::alloc_current(v2),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -175,12 +175,12 @@ pub mod if_nle_ins {
             let (v2, _v2_ir) = ctx.pop_entry_required();
             let (v1, _v1_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                Box::new(LeAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(LeAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(v1),
                     crate::graph::item_arena::alloc_current(v2),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -228,12 +228,12 @@ pub mod if_nlt_ins {
             let (v2, _v2_ir) = ctx.pop_entry_required();
             let (v1, _v1_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                Box::new(GeAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(GeAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(v1),
                     crate::graph::item_arena::alloc_current(v2),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -268,12 +268,12 @@ pub mod if_nlt_ins {
             let (v2, _v2_ir) = ctx.pop_entry_required();
             let (v1, _v1_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                Box::new(LtAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(LtAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(v1),
                     crate::graph::item_arena::alloc_current(v2),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -321,12 +321,12 @@ pub mod if_strict_eq_ins {
             let (v2, _v2_ir) = ctx.pop_entry_required();
             let (v1, _v1_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                Box::new(StrictEqAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(StrictEqAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(v1),
                     crate::graph::item_arena::alloc_current(v2),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -360,12 +360,12 @@ pub mod if_strict_eq_ins {
             let (v2, _v2_ir) = ctx.pop_entry_required();
             let (v1, _v1_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                Box::new(StrictNeqAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(StrictNeqAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(v1),
                     crate::graph::item_arena::alloc_current(v2),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );

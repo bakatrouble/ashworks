@@ -47,12 +47,12 @@ pub mod add_p_ins {
             let (v2, _v2_ir) = ctx.pop_entry_required();
             let (v1, _v1_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                Box::new(AddAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(AddAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(v1),
                     crate::graph::item_arena::alloc_current(v2),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -127,14 +127,14 @@ pub mod convert_m_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (value, _value_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                Box::new(ConvertAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(ConvertAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(value),
                     crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_name(Some(
                         "decimal",
                     )))),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -215,14 +215,14 @@ pub mod convert_mp_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (value, _value_ir) = ctx.pop_entry_required();
             ctx.stack.push_auto(
-                Box::new(ConvertAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(ConvertAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(value),
                     crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_name(Some(
                         "decimal",
                     )))),
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -318,12 +318,12 @@ pub mod dec_local_p_ins {
             {
                 let (top, _top_ir) = ctx.pop_entry_required();
                 ctx.stack.push_auto(
-                    Box::new(PostDecrementAvm2Item::new(
+                    crate::graph::item_arena::alloc_current(Box::new(PostDecrementAvm2Item::new(
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
                         crate::graph::item_arena::alloc_current(top),
                         Some(crate::graph::item_arena::alloc_current(decimal_type())),
-                    )),
+                    ))),
                     ctx.local_data,
                     crate::ir::Dialect::As3,
                 );

@@ -88,19 +88,16 @@ fn property_name(index: i32) -> &'static str {
 }
 
 fn args(ctx: &mut ConvertCtx<'_>, items: &[crate::graph::item_arena::ItemId]) -> Vec<ExprRef> {
-    items
-        .iter()
-        .map(|i| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*i)))
-        .collect()
+    items.iter().map(|i| convert_expr(ctx, *i)).collect()
 }
 
 fn unary_call(
     ctx: &mut ConvertCtx<'_>,
     name: &str,
-    value: &crate::graph::item_arena::ItemRc,
+    value: crate::graph::item_arena::ItemId,
     line: i32,
 ) -> ExprRef {
-    call_name(name, vec![convert_expr(ctx, &***value)], line)
+    call_name(name, vec![convert_expr(ctx, value)], line)
 }
 
 macro_rules! unary_as2 {
@@ -108,7 +105,12 @@ macro_rules! unary_as2 {
         if let Some(v) = $any.downcast_ref::<$ty>() {
             return Some((
                 $label,
-                unary_call($ctx, $name, &v.value(), $item.get_line()),
+                unary_call(
+                    $ctx,
+                    $name,
+                    v.base().value.expect("value set by constructor"),
+                    $item.get_line(),
+                ),
             ));
         }
     };
@@ -119,7 +121,12 @@ macro_rules! call_like_as2 {
         if let Some(v) = $any.downcast_ref::<$ty>() {
             return Some((
                 $label,
-                unary_call($ctx, $name, &v.value(), $item.get_line()),
+                unary_call(
+                    $ctx,
+                    $name,
+                    v.base().value.expect("value set by constructor"),
+                    $item.get_line(),
+                ),
             ));
         }
     };
@@ -140,10 +147,7 @@ macro_rules! two_operand_as2 {
                 $label,
                 call_name(
                     $name,
-                    vec![
-                        convert_expr($ctx, &**crate::graph::unit_arena::must_rc(v.$a)),
-                        convert_expr($ctx, &**crate::graph::unit_arena::must_rc(v.$b)),
-                    ],
+                    vec![convert_expr($ctx, v.$a), convert_expr($ctx, v.$b)],
                     $item.get_line(),
                 ),
             ));
@@ -159,7 +163,16 @@ mod part_b;
 mod part_c;
 
 #[expect(clippy::too_many_lines, reason = "AS2 command dispatch chain")]
-pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> ConvResult {
+#[expect(
+    clippy::expect_used,
+    reason = "value set by constructor on these items"
+)]
+pub(super) fn convert_family(
+    ctx: &mut ConvertCtx<'_>,
+    item_id: crate::graph::item_arena::ItemId,
+) -> ConvResult {
+    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+    let item = &**item_rc;
     let any = item.as_any();
     let line = item.get_line();
     unary_as2!(
@@ -251,7 +264,10 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         "RandomNumberActionItem"
     );
     if let Some(v) = any.downcast_ref::<TemporaryRegister>() {
-        return Some(("TemporaryRegister", convert_expr(ctx, &**v.value())));
+        return Some((
+            "TemporaryRegister",
+            convert_expr(ctx, v.base().value.expect("value set by constructor")),
+        ));
     }
     call_like_as2!(ctx, item, any, EvalActionItem, "eval", "EvalActionItem");
     call_like_as2!(ctx, item, any, TraceActionItem, "trace", "TraceActionItem");
@@ -315,5 +331,5 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         "stopDrag",
         "StopDragActionItem"
     );
-    part_c::convert_family_c(ctx, item)
+    part_c::convert_family_c(ctx, item_id)
 }

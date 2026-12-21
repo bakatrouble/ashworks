@@ -37,13 +37,13 @@ pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
         let class_index = ctx.local_data.class_index;
         if class_index == -1 {
             ctx.stack.push_auto(
-                Box::new(ThisAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(ThisAvm2Item::new(
                     Some(ins_rc),
                     ctx.line_start_instruction.clone(),
                     Some(DottedChain::parse_no_suffix(Some("global"))),
                     false,
                     false,
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -57,13 +57,13 @@ pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
         let Some(instance_name) = instance_name else {
             // Java: classIndex >= size -> OBJECT this.
             ctx.stack.push_auto(
-                Box::new(ThisAvm2Item::new(
+                crate::graph::item_arena::alloc_current(Box::new(ThisAvm2Item::new(
                     Some(ins_rc),
                     ctx.line_start_instruction.clone(),
                     Some(DottedChain::object()),
                     false,
                     false,
-                )),
+                ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
             );
@@ -88,13 +88,13 @@ pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
                     )
                 });
         ctx.stack.push_auto(
-            Box::new(ThisAvm2Item::new(
+            crate::graph::item_arena::alloc_current(Box::new(ThisAvm2Item::new(
                 Some(ins_rc),
                 ctx.line_start_instruction.clone(),
                 Some(class_name),
                 ctx.this_has_default_to_primitive,
                 false,
-            )),
+            ))),
             ctx.local_data,
             crate::ir::Dialect::As3,
         );
@@ -159,13 +159,7 @@ pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
     // Share the SetLocal operand rather than unfolding the
     // computed-value DAG again for each register read.
     let line = result.get_line();
-    let ty = crate::ir::convert::convert_ty_opt(
-        result
-            .type_item
-            .and_then(crate::graph::item_arena::item_rc)
-            .as_ref()
-            .map(|rc| &***rc),
-    );
+    let ty = crate::ir::convert::convert_ty_opt(result.type_item);
     let computed_ir = result.computed_ir.clone();
     ctx.stack.push_ir(
         Box::new(result),
@@ -303,23 +297,23 @@ fn splice_inc_dec(ctx: &mut InsTranslateCtx, reg_id: i32, result: &LocalRegAvm2I
     let result_box: Box<dyn GraphTargetItem> = Box::new(result.clone());
     if is_inc {
         ctx.stack.push_auto(
-            Box::new(PreIncrementAvm2Item::new(
+            crate::graph::item_arena::alloc_current(Box::new(PreIncrementAvm2Item::new(
                 src,
                 ctx.line_start_instruction.clone(),
                 crate::graph::item_arena::alloc_current(result_box),
                 type_item.map(crate::graph::item_arena::alloc_current),
-            )),
+            ))),
             ctx.local_data,
             crate::ir::Dialect::As3,
         );
     } else {
         ctx.stack.push_auto(
-            Box::new(PreDecrementAvm2Item::new(
+            crate::graph::item_arena::alloc_current(Box::new(PreDecrementAvm2Item::new(
                 src,
                 ctx.line_start_instruction.clone(),
                 crate::graph::item_arena::alloc_current(result_box),
                 type_item.map(crate::graph::item_arena::alloc_current),
-            )),
+            ))),
             ctx.local_data,
             crate::ir::Dialect::As3,
         );

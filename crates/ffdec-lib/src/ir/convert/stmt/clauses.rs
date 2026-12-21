@@ -12,20 +12,12 @@ use crate::flash::action::model::clauses::tell_target_action_item::TellTargetAct
 use crate::flash::action::model::clauses::with_action_item::WithActionItem;
 use crate::flash::action::model::get_variable_action_item::GetVariableActionItem;
 use crate::flash::action::model::store_register_action_item::StoreRegisterActionItem;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::switch_item::SwitchItem;
 use crate::ir::{Catch, ExprRef, Stmt, SwitchCase};
 
 use super::helpers::{convert_list, convert_trimmed, set_type_object, strip_quotes_expr};
 use super::{ConvertCtx, convert_expr};
-use crate::graph::item_arena::{ItemArena, ItemId, current_arena};
-
-fn refs(
-    arena: &std::rc::Rc<std::cell::RefCell<ItemArena>>,
-    ids: &[ItemId],
-) -> Vec<crate::graph::item_arena::ItemRc> {
-    ids.iter().map(|id| arena.borrow().get_rc(*id)).collect()
-}
+use crate::graph::item_arena::current_arena;
 
 /// Switch and AVM2-try arms of `convert_stmt` (in dispatch
 /// order); `None` when neither item type matches.
@@ -34,7 +26,7 @@ pub(super) fn convert_switch_try(
     any: &dyn std::any::Any,
 ) -> Option<Vec<Stmt>> {
     if let Some(v) = any.downcast_ref::<SwitchItem>() {
-        let Some(arena) = current_arena() else {
+        let Some(_arena) = current_arena() else {
             return Some(Vec::new());
         };
         let mut cases = Vec::new();
@@ -44,25 +36,15 @@ pub(super) fn convert_switch_try(
                 .iter()
                 .enumerate()
                 .filter(|(_, mapped)| **mapped == i32::try_from(index).unwrap_or(-1))
-                .map(|(k, _)| {
-                    let rc = arena.borrow().get_rc(v.case_values[k]);
-                    convert_expr(ctx, &**rc)
-                })
+                .map(|(k, _)| convert_expr(ctx, v.case_values[k]))
                 .collect();
             cases.push(SwitchCase {
                 values,
-                body: convert_list(
-                    ctx,
-                    &refs(&arena, commands)
-                        .iter()
-                        .map(|rc| &***rc)
-                        .collect::<Vec<_>>(),
-                ),
+                body: convert_list(ctx, commands),
             });
         }
-        let scrutinee_rc = arena.borrow().get_rc(v.switched_object);
         return Some(vec![Stmt::Switch {
-            scrutinee: convert_expr(ctx, &**scrutinee_rc),
+            scrutinee: convert_expr(ctx, v.switched_object),
             cases,
             label: v.label_used().then_some(v.loop_base().loop_id()),
             loop_id: v.loop_base().loop_id(),
@@ -70,15 +52,12 @@ pub(super) fn convert_switch_try(
             additional_default_values: v
                 .additional_default_values
                 .iter()
-                .map(|value| {
-                    let rc = arena.borrow().get_rc(*value);
-                    convert_expr(ctx, &**rc)
-                })
+                .map(|value| convert_expr(ctx, *value))
                 .collect(),
         }]);
     }
     if let Some(v) = any.downcast_ref::<TryAvm2Item>() {
-        let Some(arena) = current_arena() else {
+        let Some(_arena) = current_arena() else {
             return Some(Vec::new());
         };
         let catches = v
@@ -93,29 +72,20 @@ pub(super) fn convert_switch_try(
                 Catch {
                     var,
                     ty: exception_type_name(exception, ctx.ld()),
-                    body: v.catch_commands.get(index).map_or_else(Vec::new, |c| {
-                        convert_list(
-                            ctx,
-                            &refs(&arena, c).iter().map(|rc| &***rc).collect::<Vec<_>>(),
-                        )
-                    }),
+                    body: v
+                        .catch_commands
+                        .get(index)
+                        .map_or_else(Vec::new, |c| convert_list(ctx, c)),
                 }
             })
             .collect();
         return Some(vec![Stmt::Try {
-            body: v.try_commands.as_ref().map_or_else(Vec::new, |c| {
-                convert_list(
-                    ctx,
-                    &refs(&arena, c).iter().map(|rc| &***rc).collect::<Vec<_>>(),
-                )
-            }),
+            body: v
+                .try_commands
+                .as_ref()
+                .map_or_else(Vec::new, |c| convert_list(ctx, c)),
             catches,
-            finally: v.finally_commands.as_ref().map(|f| {
-                convert_list(
-                    ctx,
-                    &refs(&arena, f).iter().map(|rc| &***rc).collect::<Vec<_>>(),
-                )
-            }),
+            finally: v.finally_commands.as_ref().map(|f| convert_list(ctx, f)),
         }]);
     }
     None
@@ -124,23 +94,17 @@ pub(super) fn convert_switch_try(
 pub(super) fn convert_with_forin(
     ctx: &mut ConvertCtx<'_>,
     any: &dyn std::any::Any,
-    item: &dyn GraphTargetItem,
+    item_id: crate::graph::item_arena::ItemId,
 ) -> Option<Vec<Stmt>> {
+    let item_rc = crate::graph::unit_arena::must_rc(item_id);
+    let item = &**item_rc;
     if let Some(v) = any.downcast_ref::<WithActionItem>() {
-        let target = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.scope));
+        let target = convert_expr(ctx, v.scope);
         let mut scoped = ctx.ld().clone();
         scoped.as2_class_member_scope = None;
         let previous = ctx.set_scoped_ld(scoped);
         let body = match crate::graph::item_arena::current_arena() {
-            Some(arena) => {
-                let rcs: Vec<crate::graph::item_arena::ItemRc> = v
-                    .items
-                    .iter()
-                    .map(|id| arena.borrow().get_rc(*id))
-                    .collect();
-                let refs: Vec<&dyn GraphTargetItem> = rcs.iter().map(|rc| &***rc).collect();
-                convert_list(ctx, &refs)
-            }
+            Some(_) => convert_list(ctx, &v.items),
             None => Vec::new(),
         };
         ctx.restore_ld(previous);
@@ -152,24 +116,18 @@ pub(super) fn convert_with_forin(
             .downcast_ref::<StoreRegisterActionItem>()
             .is_some_and(|item| item.define);
         let variable = set_type_object(&**crate::graph::unit_arena::must_rc(v.variable_name)).map(
-            |mut object| {
-                if let Some(var) = object.as_any_mut().downcast_mut::<GetVariableActionItem>() {
-                    var.print_obfuscated_name = true;
-                }
-                strip_quotes_expr(ctx, object.as_ref())
+            |object_id| {
+                crate::graph::item_arena::with_item_mut(object_id, |object| {
+                    if let Some(var) = object.as_any_mut().downcast_mut::<GetVariableActionItem>() {
+                        var.print_obfuscated_name = true;
+                    }
+                });
+                strip_quotes_expr(ctx, object_id)
             },
         );
-        let obj = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.enum_variable));
+        let obj = convert_expr(ctx, v.enum_variable);
         let body = match crate::graph::item_arena::current_arena() {
-            Some(arena) => {
-                let rcs: Vec<crate::graph::item_arena::ItemRc> = v
-                    .commands
-                    .iter()
-                    .map(|id| arena.borrow().get_rc(*id))
-                    .collect();
-                let refs: Vec<&dyn GraphTargetItem> = rcs.iter().map(|rc| &***rc).collect();
-                convert_list(ctx, &refs)
-            }
+            Some(_) => convert_list(ctx, &v.commands),
             None => Vec::new(),
         };
         return Some(vec![Stmt::As2ForIn {
@@ -182,17 +140,9 @@ pub(super) fn convert_with_forin(
     }
     if let Some(v) = any.downcast_ref::<IfFrameLoadedActionItem>() {
         return Some(vec![Stmt::As2IfFrameLoaded {
-            frame: convert_expr(ctx, &**v.get_frame()),
+            frame: convert_expr(ctx, v.frame_id()),
             body: match crate::graph::item_arena::current_arena() {
-                Some(arena) => {
-                    let rcs: Vec<crate::graph::item_arena::ItemRc> = v
-                        .get_actions()
-                        .iter()
-                        .map(|id| arena.borrow().get_rc(*id))
-                        .collect();
-                    let refs: Vec<&dyn GraphTargetItem> = rcs.iter().map(|rc| &***rc).collect();
-                    convert_trimmed(ctx, &refs)
-                }
+                Some(_) => convert_trimmed(ctx, v.get_actions()),
                 None => Vec::new(),
             },
             store_size: super::helpers::frame_loaded_store_size(item),
@@ -200,18 +150,11 @@ pub(super) fn convert_with_forin(
     }
     if let Some(v) = any.downcast_ref::<TellTargetActionItem>() {
         let (target, body) = match crate::graph::item_arena::current_arena() {
-            Some(arena) => {
-                let target_rc = arena.borrow().get_rc(v.target);
-                let target = convert_expr(ctx, &**target_rc);
-                let rcs: Vec<crate::graph::item_arena::ItemRc> = v
-                    .commands
-                    .iter()
-                    .map(|id| arena.borrow().get_rc(*id))
-                    .collect();
-                let refs: Vec<&dyn GraphTargetItem> = rcs.iter().map(|rc| &***rc).collect();
-                (target, convert_list(ctx, &refs))
+            Some(_) => {
+                let target = convert_expr(ctx, v.target);
+                (target, convert_list(ctx, &v.commands))
             }
-            None => (convert_expr(ctx, item), Vec::new()),
+            None => (convert_expr(ctx, item_id), Vec::new()),
         };
         return Some(vec![Stmt::As2TellTarget { target, body }]);
     }
