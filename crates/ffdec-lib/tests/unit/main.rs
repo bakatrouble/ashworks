@@ -23,6 +23,8 @@ mod action_translate5_test;
 mod action_translate_test;
 mod action_unary_test;
 mod amf3_stream_test;
+mod arena_item_test;
+mod arena_scan_test;
 mod as2_registration_test;
 mod as2_tokens_corpus_test;
 mod as2_traits_test;

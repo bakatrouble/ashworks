@@ -49,6 +49,9 @@ write-fonts = "0.56"
 read-fonts = "0.47"
 font-types = "0.12"
 [dev-dependencies]
+# Arena migration source scan (syn AST walk + span lines).
+syn = { version = "2", features = ["full", "parsing", "visit"] }
+proc-macro2 = { version = "1", features = ["span-locations"] }
 # Font-reader oracle for exporter tests; version
 # matches the lock's skrifa/read-fonts train.
 skrifa = "0.50"
