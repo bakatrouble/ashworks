@@ -54,10 +54,10 @@ fn font_list_ports_the_library_factory_shape() {
     );
     assert!(!code.contains("override"), "{code}");
     // Imports: codegenImports / codegenEventImport (PreLink.java:2035-2098,2140-2151).
-    //  genco emit: no blank line after `package {`. Formatting-only.
+    //  AST emit: no blank line after `package {`, imports terminated. Formatting-only.
     assert!(
         code.starts_with(
-            "package\n{\nimport flash.events.Event\nimport flash.display.LoaderInfo;\n"
+            "package\n{\nimport flash.events.Event;\nimport flash.display.LoaderInfo;\n"
         ),
         "{code}"
     );
@@ -101,7 +101,7 @@ fn font_list_ports_the_library_factory_body() {
     );
     // create() registers fonts: PreLink.java:1891-1905,1970-1986,2003-2015.
     assert!(
-        code.contains("        var mainClassName:String = String(params[0])\n"),
+        code.contains("        var mainClassName:String = String(params[0]);"),
         "{code}"
     );
     assert!(
