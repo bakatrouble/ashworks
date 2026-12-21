@@ -19,8 +19,6 @@ members = [
     "crates/lint",
     "crates/as3",
     "crates/compiler",
-    "crates/genco-lang-as2",
-    "crates/genco-lang-as3",
     "crates/genco-lang-avmasm",
     "crates/driver",
     "crates/prelink",

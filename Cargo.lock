@@ -1633,22 +1633,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "genco-lang-as2"
-version = "0.1.0"
-dependencies = [
- "ash-asc-parser",
- "genco",
-]
-
-[[package]]
-name = "genco-lang-as3"
-version = "0.1.0"
-dependencies = [
- "ash-asc-parser",
- "genco",
-]
-
-[[package]]
 name = "genco-lang-avmasm"
 version = "0.1.0"
 dependencies = [

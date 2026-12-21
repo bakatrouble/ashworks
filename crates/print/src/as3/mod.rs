@@ -40,8 +40,7 @@ mod trivia;
 use ash_asc_parser::ast::Program;
 use ash_asc_parser::trivia::TriviaTable;
 
-/// Print options, mirroring the relevant `genco-lang-as3`
-/// `FormatOptions` knobs (Royale `asformat` spellings). Semicolons
+/// Print options (Royale `asformat` spellings). Semicolons
 /// are not an option: the printer always emits `;`. Quote style is
 /// not an option either: strings are always double-quoted.
 #[derive(Clone, Debug, PartialEq, Eq)]

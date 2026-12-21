@@ -1,2 +1,0 @@
-# Genco requires a single impl_lang! invocation for each language's items.
-crates/genco-lang-as3/src/lib.rs
