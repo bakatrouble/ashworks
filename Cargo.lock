@@ -224,8 +224,9 @@ dependencies = [
  "ash-asc-parser",
  "ash-asc-semantics",
  "ash-cli-kit",
+ "ash-doc-ir",
+ "ash-print",
  "ash-resolve",
- "genco-lang-xml",
 ]
 
 [[package]]

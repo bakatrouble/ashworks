@@ -18,8 +18,9 @@ ash-abc-emit = { workspace = true }
 ash-asc-parser = { workspace = true }
 ash-asc-semantics = { workspace = true }
 ash-cli-kit = { workspace = true }
+ash-doc-ir = { workspace = true }
+ash-print = { workspace = true }
 ash-resolve = { workspace = true }
-genco-lang-xml = { workspace = true }
 
 [lints]
 workspace = true

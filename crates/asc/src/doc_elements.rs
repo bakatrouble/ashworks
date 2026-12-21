@@ -274,54 +274,26 @@ pub(crate) fn metadata_blocks(metadata: &[MetaData], owner: &str) -> String {
     out
 }
 
-/// One doc element via genco-xml (single-quoted attrs; the raw
-/// body carries doctext/metadata verbatim like the reference
-/// `StringBuilder` appends). Empty bodies render as `\n` between
-/// the tags, matching the reference `>\n</tag>` shape.
+/// One doc element via the shared XML printer (single-quoted
+/// attrs; the raw body carries doctext/metadata verbatim like
+/// the reference `StringBuilder` appends). Empty bodies render
+/// as `\n` between the tags, matching the reference
+/// `>\n</tag>` shape.
 pub(crate) fn element(tag: &str, attrs: &[(&str, &str)], body: &str) -> String {
-    let fallback = manual_element(tag, attrs, body);
-    let gattrs: Vec<genco_lang_xml::Attribute<'_>> = attrs
-        .iter()
-        .map(|(name, value)| genco_lang_xml::Attribute { name, value })
-        .collect();
-    let mut tokens = genco_lang_xml::Tokens::new();
-    tokens.append(if body.is_empty() {
-        "\n".to_string()
-    } else {
-        body.to_string()
+    let mut options = ash_print::xml::XmlPrintOptions::standalone();
+    options.attribute_quote = Some('\'');
+    let body_node = ash_print::xml::raw::<String>(if body.is_empty() { "\n" } else { body });
+    let node = ash_print::xml::element::<String>(tag, attrs, vec![body_node], &options);
+    let rendered = ash_print::xml::print_node_with_options(
+        &node,
+        &|_: &String| ash_doc_ir::Doc::empty(),
+        &options,
+    )
+    .render(&ash_doc_ir::RenderOptions {
+        max_width: usize::MAX,
+        ..ash_doc_ir::RenderOptions::default()
     });
-    let element = genco_lang_xml::Element::tokens(tag, &gattrs, &tokens);
-    let options = genco_lang_xml::FormatOptions {
-        attribute_quote: genco_lang_xml::AttributeQuote::Single,
-        ..genco_lang_xml::FormatOptions::default()
-    };
-    options
-        .format(&element)
-        .map_or(fallback, |r| format!("{r}\n"))
-}
-
-fn manual_element(tag: &str, attrs: &[(&str, &str)], body: &str) -> String {
-    let mut out = format!("<{tag}");
-    for (name, value) in attrs {
-        let _ = write!(out, " {name}='{}'", escape_attr(value));
-    }
-    out.push('>');
-    if body.is_empty() {
-        out.push('\n');
-    } else {
-        out.push_str(body);
-    }
-    let _ = writeln!(out, "</{tag}>");
-    out
-}
-
-fn escape_attr(value: &str) -> String {
-    value
-        .replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('\'', "&apos;")
-        .replace('"', "&quot;")
+    format!("{rendered}\n")
 }
 
 pub(crate) fn scope_name(scope: Scope<'_>, unit: &DocUnit, file_name: &str, name: &str) -> String {
