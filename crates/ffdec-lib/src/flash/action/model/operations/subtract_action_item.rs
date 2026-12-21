@@ -47,8 +47,8 @@ impl SubtractActionItem {
                 instruction,
                 line_start_ins,
                 PRECEDENCE_ADDITIVE,
-                left_side,
-                right_side,
+                crate::graph::item_arena::alloc_current(left_side),
+                crate::graph::item_arena::alloc_current(right_side),
                 "-",
                 Some("Number".to_string()),
                 Some("Number".to_string()),
@@ -117,34 +117,61 @@ impl GraphTargetItem for SubtractActionItem {
         // arguments of nested toString dropped, as in
         // the BinaryOpItemBase port).
         let precedence = self.bin.base().precedence;
-        let body: String = if left_is_zero(self.bin.left_side.as_ref()) {
-            let operator = &self.bin.operator;
-            let right_precedence = self.bin.right_side.get_precedence();
-            let right_toks = self.bin.right_side.tokens(local_data).render_as2();
-            let right_toks: String =
-                if right_precedence >= precedence && right_precedence != NOPRECEDENCE {
-                    format!("({right_toks})")
-                } else {
-                    right_toks
-                };
-            format!("{operator} {right_toks}")
-        } else if self.bin.right_side.get_precedence() >= precedence {
-            let left_toks = self.bin.left_side.tokens(local_data).render_as2();
-            let left_toks: String = if self.bin.left_side.get_precedence() > precedence {
-                format!("({left_toks})")
+        let body: String =
+            if crate::graph::item_arena::with_item(self.bin.left_side, |i| left_is_zero(i))
+                .unwrap_or(false)
+            {
+                let operator = &self.bin.operator;
+                let right_precedence =
+                    crate::graph::item_arena::with_item(self.bin.right_side, |item| {
+                        item.get_precedence()
+                    })
+                    .unwrap_or_default();
+                let right_toks = crate::graph::item_arena::with_item(self.bin.right_side, |item| {
+                    item.tokens(local_data).render_as2()
+                })
+                .unwrap_or_default();
+                let right_toks: String =
+                    if right_precedence >= precedence && right_precedence != NOPRECEDENCE {
+                        format!("({right_toks})")
+                    } else {
+                        right_toks
+                    };
+                format!("{operator} {right_toks}")
+            } else if crate::graph::item_arena::with_item(self.bin.right_side, |item| {
+                item.get_precedence()
+            })
+            .unwrap_or_default()
+                >= precedence
+            {
+                let left_toks = crate::graph::item_arena::with_item(self.bin.left_side, |item| {
+                    item.tokens(local_data).render_as2()
+                })
+                .unwrap_or_default();
+                let left_toks: String =
+                    if crate::graph::item_arena::with_item(self.bin.left_side, |item| {
+                        item.get_precedence()
+                    })
+                    .unwrap_or_default()
+                        > precedence
+                    {
+                        format!("({left_toks})")
+                    } else {
+                        left_toks
+                    };
+                let operator = &self.bin.operator;
+                format!(
+                    "{left_toks} {operator} ({})",
+                    crate::graph::item_arena::with_item(self.bin.right_side, |item| item
+                        .tokens(local_data)
+                        .render_as2())
+                    .unwrap_or_default()
+                )
             } else {
-                left_toks
+                // into_as2 extracts the dialect tokens: the body
+                // is assembled as dialect Tokens in this branch.
+                self.bin.tokens_binary(local_data).render_as2()
             };
-            let operator = &self.bin.operator;
-            format!(
-                "{left_toks} {operator} ({})",
-                self.bin.right_side.tokens(local_data).render_as2()
-            )
-        } else {
-            // into_as2 extracts the dialect tokens: the body
-            // is assembled as dialect Tokens in this branch.
-            self.bin.tokens_binary(local_data).render_as2()
-        };
         ItemTokens::literal_as2(&(body))
     }
 
@@ -157,8 +184,12 @@ impl GraphTargetItem for SubtractActionItem {
     }
 
     fn get_result(&self) -> Option<EcmaValue> {
-        let left = self.bin.left_side.get_result()?;
-        let right = self.bin.right_side.get_result()?;
+        let left =
+            crate::graph::item_arena::with_item(self.bin.left_side, |item| item.get_result())
+                .unwrap_or_default()?;
+        let right =
+            crate::graph::item_arena::with_item(self.bin.right_side, |item| item.get_result())
+                .unwrap_or_default()?;
         Some(EcmaValue::Number(
             to_number_as2(&left) - to_number_as2(&right),
         ))
@@ -200,19 +231,19 @@ impl GraphTargetItem for SubtractActionItem {
 }
 
 impl BinaryOp for SubtractActionItem {
-    fn get_left_side(&self) -> &dyn GraphTargetItem {
+    fn get_left_side(&self) -> crate::graph::item_arena::ItemRc {
         <BinaryOpItemBase as BinaryOp>::get_left_side(&self.bin)
     }
 
-    fn get_right_side(&self) -> &dyn GraphTargetItem {
+    fn get_right_side(&self) -> crate::graph::item_arena::ItemRc {
         <BinaryOpItemBase as BinaryOp>::get_right_side(&self.bin)
     }
 
-    fn set_left_side(&mut self, value: Box<dyn GraphTargetItem>) {
+    fn set_left_side(&mut self, value: crate::graph::item_arena::ItemId) {
         <BinaryOpItemBase as BinaryOp>::set_left_side(&mut self.bin, value);
     }
 
-    fn set_right_side(&mut self, value: Box<dyn GraphTargetItem>) {
+    fn set_right_side(&mut self, value: crate::graph::item_arena::ItemId) {
         <BinaryOpItemBase as BinaryOp>::set_right_side(&mut self.bin, value);
     }
 
@@ -220,7 +251,7 @@ impl BinaryOp for SubtractActionItem {
         <BinaryOpItemBase as BinaryOp>::get_precedence(&self.bin)
     }
 
-    fn get_all_sub_items(&self) -> Vec<Box<dyn GraphTargetItem>> {
+    fn get_all_sub_items(&self) -> Vec<crate::graph::item_arena::ItemId> {
         <BinaryOpItemBase as BinaryOp>::get_all_sub_items(&self.bin)
     }
 

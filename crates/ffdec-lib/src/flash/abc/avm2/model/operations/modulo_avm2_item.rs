@@ -41,8 +41,8 @@ impl ModuloAvm2Item {
                 instruction.map(|ins| ins as Rc<dyn GraphSourceItem>),
                 line_start_ins.map(|ins| ins as Rc<dyn GraphSourceItem>),
                 PRECEDENCE_MULTIPLICATIVE,
-                left_side,
-                right_side,
+                crate::graph::item_arena::alloc_current(left_side),
+                crate::graph::item_arena::alloc_current(right_side),
                 "%",
                 Some("Number".to_string()),
                 Some("Number".to_string()),
@@ -93,23 +93,39 @@ impl GraphTargetItem for ModuloAvm2Item {
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let bin = self.binary_base();
-        let left_toks = bin.left_side.tokens(local_data).render_as3();
+        let left_toks = crate::graph::item_arena::with_item(bin.left_side, |item| {
+            item.tokens(local_data).render_as3()
+        })
+        .unwrap_or_default();
         let operator = &bin.operator;
-        let body: String = if bin.right_side.get_precedence() >= bin.base().precedence {
-            let left_toks: String = if bin.left_side.get_precedence() > bin.base().precedence {
-                format!("({left_toks})")
+        let body: String =
+            if crate::graph::item_arena::with_item(bin.right_side, |item| item.get_precedence())
+                .unwrap_or_default()
+                >= bin.base().precedence
+            {
+                let left_toks: String =
+                    if crate::graph::item_arena::with_item(bin.left_side, |item| {
+                        item.get_precedence()
+                    })
+                    .unwrap_or_default()
+                        > bin.base().precedence
+                    {
+                        format!("({left_toks})")
+                    } else {
+                        left_toks
+                    };
+                format!(
+                    "{left_toks} {operator} ({})",
+                    crate::graph::item_arena::with_item(bin.right_side, |item| item
+                        .tokens(local_data)
+                        .render_as3())
+                    .unwrap_or_default()
+                )
             } else {
-                left_toks
+                // into_as3 extracts the dialect tokens: the body
+                // is assembled as dialect Tokens in this branch.
+                bin.tokens_binary(local_data).render_as3()
             };
-            format!(
-                "{left_toks} {operator} ({})",
-                bin.right_side.tokens(local_data).render_as3()
-            )
-        } else {
-            // into_as3 extracts the dialect tokens: the body
-            // is assembled as dialect Tokens in this branch.
-            bin.tokens_binary(local_data).render_as3()
-        };
         ItemTokens::literal_as3(&(body))
     }
 
@@ -127,12 +143,20 @@ impl GraphTargetItem for ModuloAvm2Item {
         reason = "Java (long)(double)/(int)(double) casts mirror EcmaScript numeric conversion"
     )]
     fn get_result(&self) -> Option<EcmaValue> {
-        let right = self.binary_base().right_side.get_result()?.to_number();
+        let right = crate::graph::item_arena::with_item(self.binary_base().right_side, |item| {
+            item.get_result()
+        })
+        .unwrap_or_default()?
+        .to_number();
         if right.is_nan() || right == 0.0 {
             return Some(EcmaValue::Number(f64::NAN));
         }
-        let left = self.binary_base().left_side.get_result()?.to_number();
-        // Java: ((long)(double)left) % ((long)(double)right).
+        let left = crate::graph::item_arena::with_item(self.binary_base().left_side, |item| {
+            item.get_result()
+        })
+        .unwrap_or_default()?
+        .to_number();
+        // Java: ((long)(double).left) % ((long)(double).right).
         Some(EcmaValue::Number(
             (left as i64).wrapping_rem(right as i64) as f64
         ))
@@ -181,19 +205,19 @@ impl GraphTargetItem for ModuloAvm2Item {
 }
 
 impl BinaryOp for ModuloAvm2Item {
-    fn get_left_side(&self) -> &dyn GraphTargetItem {
+    fn get_left_side(&self) -> crate::graph::item_arena::ItemRc {
         self.binary_base().get_left_side()
     }
 
-    fn get_right_side(&self) -> &dyn GraphTargetItem {
+    fn get_right_side(&self) -> crate::graph::item_arena::ItemRc {
         self.binary_base().get_right_side()
     }
 
-    fn set_left_side(&mut self, value: Box<dyn GraphTargetItem>) {
+    fn set_left_side(&mut self, value: crate::graph::item_arena::ItemId) {
         self.binary_base_mut().set_left_side(value);
     }
 
-    fn set_right_side(&mut self, value: Box<dyn GraphTargetItem>) {
+    fn set_right_side(&mut self, value: crate::graph::item_arena::ItemId) {
         self.binary_base_mut().set_right_side(value);
     }
 
@@ -201,7 +225,7 @@ impl BinaryOp for ModuloAvm2Item {
         <BinaryOpItemBase as BinaryOp>::get_precedence(self.binary_base())
     }
 
-    fn get_all_sub_items(&self) -> Vec<Box<dyn GraphTargetItem>> {
+    fn get_all_sub_items(&self) -> Vec<crate::graph::item_arena::ItemId> {
         <BinaryOpItemBase as BinaryOp>::get_all_sub_items(self.binary_base())
     }
 

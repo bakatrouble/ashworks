@@ -13,7 +13,9 @@ use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::graph_target_item::target_base::cloned_items;
 
-pub use crate::graph::unit_arena::{UnitArenaGuard, current_arena, ensure_unit, open_unit};
+pub use crate::graph::unit_arena::{
+    UnitArenaGuard, current_arena, ensure_unit, ids_from_nodes, open_unit,
+};
 
 /// Handle into an [`ItemArena`] (per-arena insertion counter).
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -352,14 +354,44 @@ pub fn ids_to_boxes(ids: &[ItemId]) -> Vec<Box<dyn GraphTargetItem>> {
     }
 }
 
-/// Allocates legacy boxes from IR nodes into the
-/// current unit arena, returning ids.
+/// Runs `f` on the item `id` resolves to in the current
+/// unit arena; `None` when no unit arena is installed.
+pub fn with_item<R>(id: ItemId, f: impl FnOnce(&dyn GraphTargetItem) -> R) -> Option<R> {
+    current_arena().map(|arena| f(arena.borrow().get(id)))
+}
+
+/// Mutable variant of [`with_item`] (COW on shared slots).
+pub fn with_item_mut<R>(id: ItemId, f: impl FnOnce(&mut dyn GraphTargetItem) -> R) -> Option<R> {
+    current_arena().map(|arena| f(arena.borrow_mut().get_mut(id)))
+}
+
+/// Shared slot handle for `id` in the current unit arena.
 #[must_use]
-pub fn ids_from_nodes(nodes: Vec<crate::ir::node::Node>) -> Vec<ItemId> {
-    ids_from_boxes(
-        nodes
-            .into_iter()
-            .map(crate::ir::node::Node::into_legacy)
-            .collect(),
-    )
+pub fn item_rc(id: ItemId) -> Option<ItemRc> {
+    current_arena().map(|arena| arena.borrow().get_rc(id))
+}
+
+/// Allocates into the current unit arena, opening a
+/// leaked one when none is installed (standalone item
+/// construction outside a decompile unit, e.g. tests;
+/// production paths always run inside a unit).
+#[must_use]
+pub fn alloc_current(item: Box<dyn GraphTargetItem>) -> ItemId {
+    let (arena, guard) = ensure_unit();
+    if let Some(guard) = guard {
+        std::mem::forget(guard);
+    }
+    arena.borrow_mut().alloc(item)
+}
+
+/// Deep copy of the item at `id` as a legacy box
+/// (transitional clone bridge; panics when no unit
+/// arena is installed).
+#[expect(
+    clippy::expect_used,
+    reason = "clones resolve in the installed unit arena"
+)]
+#[must_use]
+pub fn clone_id(id: ItemId) -> Box<dyn GraphTargetItem> {
+    with_item(id, |item| item.clone_box()).expect("unit arena installed")
 }

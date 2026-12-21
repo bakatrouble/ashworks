@@ -254,8 +254,12 @@ pub mod construct_ins {
     ) -> bool {
         if let Some(add) = item.as_any().downcast_ref::<AddAvm2Item>() {
             let base = add.binary_base();
-            let left_ret = walk_xml_sub(base.left_side.as_ref(), list);
-            let right_ret = walk_xml_sub(base.right_side.as_ref(), list);
+            let left_ret = crate::graph::item_arena::item_rc(base.left_side)
+                .as_deref()
+                .is_some_and(|rc| walk_xml_sub(&**rc, list));
+            let right_ret = crate::graph::item_arena::item_rc(base.right_side)
+                .as_deref()
+                .is_some_and(|rc| walk_xml_sub(&**rc, list));
             return left_ret || right_ret;
         }
         if item

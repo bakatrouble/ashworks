@@ -53,11 +53,20 @@ pub fn get_url2(
     }
     if num.is_none()
         && let Some(add) = target_string.as_any().downcast_ref::<StringAddActionItem>()
-        && add.binary_base().left_side.is_compile_time()
-        && let Some(EcmaValue::Str(tar)) = add.binary_base().left_side.get_result()
+        && crate::graph::item_arena::with_item(add.binary_base().left_side, |item| {
+            item.is_compile_time()
+        })
+        .unwrap_or_default()
+        && let Some(EcmaValue::Str(tar)) =
+            crate::graph::item_arena::with_item(add.binary_base().left_side, |item| {
+                item.get_result()
+            })
+            .unwrap_or_default()
         && tar == "_level"
     {
-        num = Some(add.binary_base().right_side.clone_box());
+        num = Some(crate::graph::item_arena::clone_id(
+            add.binary_base().right_side,
+        ));
     }
     let method = action.send_vars_method;
     if action.load_variables_flag {
@@ -217,22 +226,33 @@ fn url_scheme(url_string: &mut Box<dyn GraphTargetItem>) -> UrlScheme {
             scheme.do_print_bitmap = true;
         }
     } else if let Some(add) = url_string.as_any().downcast_ref::<StringAddActionItem>()
-        && add.binary_base().left_side.is_compile_time()
-        && let Some(EcmaValue::Str(prefix)) = add.binary_base().left_side.get_result()
+        && crate::graph::item_arena::with_item(add.binary_base().left_side, |item| {
+            item.is_compile_time()
+        })
+        .unwrap_or_default()
+        && let Some(EcmaValue::Str(prefix)) =
+            crate::graph::item_arena::with_item(add.binary_base().left_side, |item| {
+                item.get_result()
+            })
+            .unwrap_or_default()
     {
         match prefix.as_str() {
             "print:#" => {
-                scheme.print_type = Some(add.binary_base().right_side.clone_box());
+                scheme.print_type = Some(crate::graph::item_arena::clone_id(
+                    add.binary_base().right_side,
+                ));
                 scheme.do_print = true;
                 *url_string = Box::new(DirectValueActionItem::new_value(PushValue::Null));
             }
             "printasbitmap:#" => {
-                scheme.print_type = Some(add.binary_base().right_side.clone_box());
+                scheme.print_type = Some(crate::graph::item_arena::clone_id(
+                    add.binary_base().right_side,
+                ));
                 scheme.do_print_bitmap = true;
                 *url_string = Box::new(DirectValueActionItem::new_value(PushValue::Null));
             }
             "FSCommand:" => {
-                *url_string = add.binary_base().right_side.clone_box();
+                *url_string = crate::graph::item_arena::clone_id(add.binary_base().right_side);
                 scheme.do_fscommand = true;
             }
             _ => {}

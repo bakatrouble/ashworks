@@ -23,20 +23,20 @@ use crate::graph::type_item::TypeItem;
 pub struct TernarOpItem {
     base: TargetBase,
     /// Expression (Java `expression`).
-    pub expression: Box<dyn GraphTargetItem>,
+    pub expression: crate::graph::item_arena::ItemId,
     /// On true (Java `onTrue`).
-    pub on_true: Box<dyn GraphTargetItem>,
+    pub on_true: crate::graph::item_arena::ItemId,
     /// On false (Java `onFalse`).
-    pub on_false: Box<dyn GraphTargetItem>,
+    pub on_false: crate::graph::item_arena::ItemId,
 }
 
 impl Clone for TernarOpItem {
     fn clone(&self) -> Self {
         Self {
             base: self.base.clone(),
-            expression: self.expression.clone_box(),
-            on_true: self.on_true.clone_box(),
-            on_false: self.on_false.clone_box(),
+            expression: self.expression,
+            on_true: self.on_true,
+            on_false: self.on_false,
         }
     }
 }
@@ -48,9 +48,9 @@ impl TernarOpItem {
         dialect: Option<Rc<dyn GraphTargetDialect>>,
         src: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        expression: Box<dyn GraphTargetItem>,
-        on_true: Box<dyn GraphTargetItem>,
-        on_false: Box<dyn GraphTargetItem>,
+        expression: crate::graph::item_arena::ItemId,
+        on_true: crate::graph::item_arena::ItemId,
+        on_false: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self {
             base: TargetBase::new(dialect, src, line_start_ins, PRECEDENCE_CONDITIONAL, None),
@@ -66,9 +66,15 @@ impl TernarOpItem {
     #[must_use]
     pub fn hash_code(&self) -> i32 {
         let mut hash = 5;
-        hash = 61 * hash + self.expression.get_precedence();
-        hash = 61 * hash + self.on_true.get_precedence();
-        hash = 61 * hash + self.on_false.get_precedence();
+        hash = 61 * hash
+            + crate::graph::item_arena::with_item(self.expression, |i| i.get_precedence())
+                .unwrap_or(0);
+        hash = 61 * hash
+            + crate::graph::item_arena::with_item(self.on_true, |i| i.get_precedence())
+                .unwrap_or(0);
+        hash = 61 * hash
+            + crate::graph::item_arena::with_item(self.on_false, |i| i.get_precedence())
+                .unwrap_or(0);
         hash
     }
 }
@@ -101,9 +107,15 @@ impl GraphTargetItem for TernarOpItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.expression.as_ref());
-        visitor.visit(self.on_true.as_ref());
-        visitor.visit(self.on_false.as_ref());
+        if let Some(rc) = crate::graph::item_arena::item_rc(self.expression) {
+            visitor.visit(&**rc);
+        }
+        if let Some(rc) = crate::graph::item_arena::item_rc(self.on_true) {
+            visitor.visit(&**rc);
+        }
+        if let Some(rc) = crate::graph::item_arena::item_rc(self.on_false) {
+            visitor.visit(&**rc);
+        }
     }
 
     fn has_return_value(&self) -> bool {
@@ -111,8 +123,10 @@ impl GraphTargetItem for TernarOpItem {
     }
 
     fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        let on_true_type = self.on_true.return_type();
-        let on_false_type = self.on_false.return_type();
+        let on_true_type = crate::graph::item_arena::with_item(self.on_true, |t| t.return_type())
+            .unwrap_or_else(TypeItem::unbounded_boxed);
+        let on_false_type = crate::graph::item_arena::with_item(self.on_false, |t| t.return_type())
+            .unwrap_or_else(TypeItem::unbounded_boxed);
         if on_true_type.item_equals(on_false_type.as_ref()) {
             return on_true_type;
         }
@@ -134,9 +148,17 @@ impl GraphTargetItem for TernarOpItem {
     fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
         match other.as_any().downcast_ref::<TernarOpItem>() {
             Some(other_item) => {
-                self.expression.item_equals(other_item.expression.as_ref())
-                    && self.on_true.item_equals(other_item.on_true.as_ref())
-                    && self.on_false.item_equals(other_item.on_false.as_ref())
+                let eq = |a: crate::graph::item_arena::ItemId,
+                          b: crate::graph::item_arena::ItemId| {
+                    crate::graph::item_arena::with_item(a, |ai| {
+                        crate::graph::item_arena::with_item(b, |bi| ai.item_equals(bi))
+                    })
+                    .flatten()
+                    .unwrap_or(false)
+                };
+                eq(self.expression, other_item.expression)
+                    && eq(self.on_true, other_item.on_true)
+                    && eq(self.on_false, other_item.on_false)
             }
             None => false,
         }

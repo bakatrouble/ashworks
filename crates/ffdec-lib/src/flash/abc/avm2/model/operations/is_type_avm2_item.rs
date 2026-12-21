@@ -39,8 +39,8 @@ impl IsTypeAvm2Item {
                 instruction.map(|ins| ins as Rc<dyn GraphSourceItem>),
                 line_start_ins.map(|ins| ins as Rc<dyn GraphSourceItem>),
                 PRECEDENCE_RELATIONAL,
-                left_side,
-                right_side,
+                crate::graph::item_arena::alloc_current(left_side),
+                crate::graph::item_arena::alloc_current(right_side),
                 "is",
                 None,
                 None,
@@ -144,19 +144,19 @@ impl GraphTargetItem for IsTypeAvm2Item {
 }
 
 impl BinaryOp for IsTypeAvm2Item {
-    fn get_left_side(&self) -> &dyn GraphTargetItem {
+    fn get_left_side(&self) -> crate::graph::item_arena::ItemRc {
         self.binary_base().get_left_side()
     }
 
-    fn get_right_side(&self) -> &dyn GraphTargetItem {
+    fn get_right_side(&self) -> crate::graph::item_arena::ItemRc {
         self.binary_base().get_right_side()
     }
 
-    fn set_left_side(&mut self, value: Box<dyn GraphTargetItem>) {
+    fn set_left_side(&mut self, value: crate::graph::item_arena::ItemId) {
         self.binary_base_mut().set_left_side(value);
     }
 
-    fn set_right_side(&mut self, value: Box<dyn GraphTargetItem>) {
+    fn set_right_side(&mut self, value: crate::graph::item_arena::ItemId) {
         self.binary_base_mut().set_right_side(value);
     }
 
@@ -164,7 +164,7 @@ impl BinaryOp for IsTypeAvm2Item {
         <BinaryOpItemBase as BinaryOp>::get_precedence(self.binary_base())
     }
 
-    fn get_all_sub_items(&self) -> Vec<Box<dyn GraphTargetItem>> {
+    fn get_all_sub_items(&self) -> Vec<crate::graph::item_arena::ItemId> {
         <BinaryOpItemBase as BinaryOp>::get_all_sub_items(self.binary_base())
     }
 

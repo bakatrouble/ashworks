@@ -26,7 +26,7 @@ pub struct PopItem {
     pub order: i64,
     /// The pushed value this pop reads, once resolved (Java
     /// `resolvedValue`).
-    pub resolved_value: Option<Box<dyn GraphTargetItem>>,
+    pub resolved_value: Option<crate::graph::item_arena::ItemId>,
 }
 
 impl std::fmt::Debug for PopItem {
@@ -43,7 +43,7 @@ impl Clone for PopItem {
         Self {
             base: self.base.clone(),
             order: self.order,
-            resolved_value: self.resolved_value.as_ref().map(|v| v.clone_box()),
+            resolved_value: self.resolved_value,
         }
     }
 }
@@ -80,7 +80,10 @@ impl SimpleValue for PopItem {
 
 impl PopItem {
     fn tokens_text(&self, local_data: &LocalData) -> String {
-        if let Some(resolved) = &self.resolved_value {
+        if let Some(resolved) = self
+            .resolved_value
+            .and_then(crate::graph::item_arena::item_rc)
+        {
             let inner = resolved.tokens(local_data).into_as3();
             if resolved.get_precedence() > PRECEDENCE_PRIMARY {
                 format!("({inner})")
@@ -117,8 +120,11 @@ impl GraphTargetItem for PopItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        if let Some(resolved) = &self.resolved_value {
-            visitor.visit(resolved.as_ref());
+        if let Some(resolved) = self
+            .resolved_value
+            .and_then(crate::graph::item_arena::item_rc)
+        {
+            visitor.visit(&**resolved);
         }
     }
 
@@ -135,7 +141,7 @@ impl GraphTargetItem for PopItem {
 
     fn return_type(&self) -> Box<dyn GraphTargetItem> {
         self.resolved_value
-            .as_ref()
+            .and_then(crate::graph::item_arena::item_rc)
             .map_or_else(TypeItem::unbounded_boxed, |resolved| resolved.return_type())
     }
 
@@ -147,7 +153,7 @@ impl GraphTargetItem for PopItem {
         // Java: resolvedValue?.getResult() else Null.INSTANCE.
         Some(
             self.resolved_value
-                .as_ref()
+                .and_then(crate::graph::item_arena::item_rc)
                 .and_then(|resolved| resolved.get_result())
                 .unwrap_or(EcmaValue::Null),
         )
@@ -155,7 +161,7 @@ impl GraphTargetItem for PopItem {
 
     fn has_side_effect(&self) -> bool {
         self.resolved_value
-            .as_ref()
+            .and_then(crate::graph::item_arena::item_rc)
             .is_some_and(|resolved| resolved.has_side_effect())
             || self.resolved_value.is_none()
     }

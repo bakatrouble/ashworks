@@ -308,8 +308,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
     if let Some(v) = any.downcast_ref::<PopItem>() {
         let value = v
             .resolved_value
-            .as_ref()
-            .map(|x| convert_expr(ctx, x.as_ref()));
+            .map(|x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(x)));
         return vec![Stmt::Pop(value, v.order)];
     }
     if any.downcast_ref::<EmptyCommand>().is_some() {

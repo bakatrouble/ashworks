@@ -329,8 +329,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
     if let Some(v) = any.downcast_ref::<PopItem>() {
         let resolved = v
             .resolved_value
-            .as_ref()
-            .map(|x| convert_expr(ctx, x.as_ref()));
+            .map(|x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(x)));
         return Some(("PopItem", Expr::at(ExprKind::Pop(resolved, v.order), line)));
     }
     if let Some(v) = any.downcast_ref::<IncrementAvm2Item>() {

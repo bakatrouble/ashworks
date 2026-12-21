@@ -37,8 +37,8 @@ macro_rules! logical_item {
                 dialect: Option<Rc<dyn GraphTargetDialect>>,
                 src: Option<Rc<dyn GraphSourceItem>>,
                 line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-                left_side: Box<dyn GraphTargetItem>,
-                right_side: Box<dyn GraphTargetItem>,
+                left_side: crate::graph::item_arena::ItemId,
+                right_side: crate::graph::item_arena::ItemId,
             ) -> Self {
                 Self {
                     bin: BinaryOpItemBase::new(
@@ -154,22 +154,22 @@ macro_rules! logical_item {
         }
 
         impl BinaryOp for $name {
-            fn get_left_side(&self) -> &dyn GraphTargetItem {
+            fn get_left_side(&self) -> crate::graph::item_arena::ItemRc {
                 self.bin.get_left_side()
             }
-            fn get_right_side(&self) -> &dyn GraphTargetItem {
+            fn get_right_side(&self) -> crate::graph::item_arena::ItemRc {
                 self.bin.get_right_side()
             }
-            fn set_left_side(&mut self, value: Box<dyn GraphTargetItem>) {
+            fn set_left_side(&mut self, value: crate::graph::item_arena::ItemId) {
                 self.bin.set_left_side(value);
             }
-            fn set_right_side(&mut self, value: Box<dyn GraphTargetItem>) {
+            fn set_right_side(&mut self, value: crate::graph::item_arena::ItemId) {
                 self.bin.set_right_side(value);
             }
             fn get_precedence(&self) -> i32 {
                 BinaryOp::get_precedence(&self.bin)
             }
-            fn get_all_sub_items(&self) -> Vec<Box<dyn GraphTargetItem>> {
+            fn get_all_sub_items(&self) -> Vec<crate::graph::item_arena::ItemId> {
                 // BinaryOp trait method (Java BinaryOpItem override);
                 // qualified because GraphTargetItem also defines one.
                 <BinaryOpItemBase as BinaryOp>::get_all_sub_items(&self.bin)

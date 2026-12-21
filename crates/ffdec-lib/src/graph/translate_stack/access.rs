@@ -8,7 +8,7 @@
 use std::rc::Rc;
 
 use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::{ItemId, ItemRc};
 use crate::graph::translate_stack::TranslateStack;
 
 impl TranslateStack {
@@ -81,6 +81,21 @@ impl TranslateStack {
         self.get_rc(self.items.len() - index)
     }
 
+    /// Top item id without fallback mutation (see
+    /// [`Self::peek_ref_rc`]).
+    #[must_use]
+    pub fn peek_id(&self) -> Option<ItemId> {
+        self.items.last().copied()
+    }
+
+    /// Item `index` from the top as an id (see
+    /// [`Self::peek_from_top_ref_rc`]).
+    #[must_use]
+    pub fn peek_from_top_id(&self, index: usize) -> Option<ItemId> {
+        let position = self.items.len().checked_sub(index)?;
+        self.items.get(position).copied()
+    }
+
     /// Top item without fallback mutation (Java `peek()`
     /// for `&TranslateStack` callers such as stack-count
     /// hooks; the fallback pop item's `getAsLong` is 0,
@@ -140,8 +155,6 @@ impl TranslateStack {
         self.arena.borrow_mut().alloc(item)
     }
 }
-
-use crate::graph::item_arena::ItemId;
 
 impl TranslateStack {
     /// Pushes an arena item by id (output-list round-trip;

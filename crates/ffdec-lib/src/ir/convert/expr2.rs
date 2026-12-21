@@ -48,8 +48,8 @@ fn binary(
     Expr::at(
         ExprKind::Binary {
             op,
-            left: convert_expr(ctx, base.left_side.as_ref()),
-            right: convert_expr(ctx, base.right_side.as_ref()),
+            left: convert_expr(ctx, &**crate::graph::unit_arena::must_rc(base.left_side)),
+            right: convert_expr(ctx, &**crate::graph::unit_arena::must_rc(base.right_side)),
             coerce_left: base.coerce_left.clone().map(|s| Rc::from(s.as_str())),
             coerce_right: base.coerce_right.clone().map(|s| Rc::from(s.as_str())),
         },

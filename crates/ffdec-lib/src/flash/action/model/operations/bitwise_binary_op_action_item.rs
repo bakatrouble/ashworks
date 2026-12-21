@@ -56,8 +56,8 @@ impl BitwiseBinaryOpActionItemBase {
                 instruction,
                 line_start_ins,
                 precedence,
-                left_side,
-                right_side,
+                crate::graph::item_arena::alloc_current(left_side),
+                crate::graph::item_arena::alloc_current(right_side),
                 operator,
                 coerce_left,
                 coerce_right,
@@ -99,15 +99,25 @@ pub fn binary_bitwise_tokens(
     local_data: &LocalData,
 ) -> crate::graph::item_tokens::ItemTokens {
     let precedence = bin.get_precedence();
-    let left_toks = operand_bitwise_tokens(bin.left_side.as_ref(), local_data).render_as2();
-    let left_precedence = bin.left_side.get_precedence();
+    let left_toks = crate::graph::item_arena::with_item(bin.left_side, |item| {
+        operand_bitwise_tokens(item, local_data).render_as2()
+    })
+    .unwrap_or_default();
+    let left_precedence =
+        crate::graph::item_arena::with_item(bin.left_side, |item| item.get_precedence())
+            .unwrap_or_default();
     let left_toks: String = if left_precedence > precedence && left_precedence != NOPRECEDENCE {
         format!("({left_toks})")
     } else {
         left_toks
     };
-    let right_precedence = bin.right_side.get_precedence();
-    let right_toks = operand_bitwise_tokens(bin.right_side.as_ref(), local_data).render_as2();
+    let right_precedence =
+        crate::graph::item_arena::with_item(bin.right_side, |item| item.get_precedence())
+            .unwrap_or_default();
+    let right_toks = crate::graph::item_arena::with_item(bin.right_side, |item| {
+        operand_bitwise_tokens(item, local_data).render_as2()
+    })
+    .unwrap_or_default();
     let right_toks: String = if right_precedence >= precedence && right_precedence != NOPRECEDENCE {
         format!("({right_toks})")
     } else {

@@ -170,8 +170,8 @@ macro_rules! string_invert {
                 Box::new($target::new(
                     self.get_src(),
                     self.get_line_start_item(),
-                    self.bin.left_side.clone_box(),
-                    self.bin.right_side.clone_box(),
+                    crate::graph::item_arena::clone_id(self.bin.left_side),
+                    crate::graph::item_arena::clone_id(self.bin.right_side),
                 ))
             }
         }

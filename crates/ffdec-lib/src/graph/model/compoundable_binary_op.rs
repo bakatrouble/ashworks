@@ -43,8 +43,8 @@ pub fn binary_op_sides(item: &dyn GraphTargetItem) -> Option<BinaryOpSides> {
 
     fn sides(base: &BinaryOpItemBase) -> BinaryOpSides {
         (
-            base.left_side.clone_box(),
-            base.right_side.clone_box(),
+            crate::graph::item_arena::clone_id(base.left_side),
+            crate::graph::item_arena::clone_id(base.right_side),
             base.operator.clone(),
         )
     }

@@ -129,9 +129,9 @@ fn ternar_return_type_rules() {
         None,
         None,
         None,
-        Box::new(TrueItem::new(None, None, None)),
-        Box::new(TypeItem::int()),
-        Box::new(TypeItem::uint()),
+        id(Box::new(TrueItem::new(None, None, None))),
+        id(Box::new(TypeItem::int())),
+        id(Box::new(TypeItem::uint())),
     );
     let return_type = ternar.return_type();
     assert!(
@@ -143,9 +143,9 @@ fn ternar_return_type_rules() {
         None,
         None,
         None,
-        Box::new(TrueItem::new(None, None, None)),
-        Box::new(TypeItem::boolean()),
-        Box::new(TypeItem::boolean()),
+        id(Box::new(TrueItem::new(None, None, None))),
+        id(Box::new(TypeItem::boolean())),
+        id(Box::new(TypeItem::boolean())),
     );
     assert!(ternar_bool.return_type().item_equals(&TypeItem::boolean()));
 }
@@ -161,7 +161,7 @@ fn comma_push_pop_temp_items() {
 
     let mut pop = PopItem::new(None, None, None);
     assert_eq!(render(&pop), "\u{00a7}\u{00a7}pop()");
-    pop.resolved_value = Some(int(4));
+    pop.resolved_value = Some(id(int(4)));
     assert_eq!(render(&pop), "4");
 
     let temp = TemporaryItem::new(None, None, None, int(5), 7);

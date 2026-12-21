@@ -22,6 +22,18 @@ use ffdec_lib::graph::model::unary_op_item::UnaryOpItemBase;
 use ffdec_lib::graph::simple_value::SimpleValue;
 use ffdec_lib::graph::type_item::TypeItem;
 
+fn ensure_unit() {
+    if ffdec_lib::graph::item_arena::current_arena().is_none() {
+        let (_arena, guard) = ffdec_lib::graph::item_arena::open_unit();
+        std::mem::forget(guard);
+    }
+}
+
+fn id(boxed: Box<dyn GraphTargetItem>) -> ffdec_lib::graph::item_arena::ItemId {
+    ensure_unit();
+    ffdec_lib::graph::item_arena::id_from_box(boxed).expect("unit arena installed")
+}
+
 fn render(item: &dyn GraphTargetItem) -> String {
     let writer = item.tokens(&LocalData::empty()).render_as3();
     writer.clone()
@@ -111,8 +123,8 @@ fn binary_op_item_parentheses() {
         None,
         None,
         PRECEDENCE_ADDITIVE,
-        left,
-        right,
+        id(left),
+        id(right),
         "+",
         None,
         None,
@@ -132,8 +144,8 @@ fn binary_op_item_parentheses() {
         None,
         None,
         PRECEDENCE_ADDITIVE,
-        inner_left,
-        Box::new(IntegerValueItem::new(None, None, None, 5)),
+        id(inner_left),
+        id(Box::new(IntegerValueItem::new(None, None, None, 5))),
         "+",
         None,
         None,
@@ -146,8 +158,8 @@ fn binary_op_item_parentheses() {
         None,
         None,
         PRECEDENCE_ADDITIVE,
-        Box::new(IntegerValueItem::new(None, None, None, 1)),
-        InferenceBox::boxed_binary(PRECEDENCE_ADDITIVE, "+", 2, 3),
+        id(Box::new(IntegerValueItem::new(None, None, None, 1))),
+        id(InferenceBox::boxed_binary(PRECEDENCE_ADDITIVE, "+", 2, 3)),
         "+",
         None,
         None,
@@ -169,8 +181,8 @@ impl InferenceBox {
             None,
             None,
             precedence,
-            Box::new(IntegerValueItem::new(None, None, None, left)),
-            Box::new(IntegerValueItem::new(None, None, None, right)),
+            id(Box::new(IntegerValueItem::new(None, None, None, left))),
+            id(Box::new(IntegerValueItem::new(None, None, None, right))),
             operator.to_string(),
             None,
             None,

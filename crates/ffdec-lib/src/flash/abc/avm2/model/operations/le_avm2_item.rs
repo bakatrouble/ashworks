@@ -46,8 +46,8 @@ impl LeAvm2Item {
                 instruction.map(|ins| ins as Rc<dyn GraphSourceItem>),
                 line_start_ins.map(|ins| ins as Rc<dyn GraphSourceItem>),
                 PRECEDENCE_RELATIONAL,
-                left_side,
-                right_side,
+                crate::graph::item_arena::alloc_current(left_side),
+                crate::graph::item_arena::alloc_current(right_side),
                 "<=",
                 None,
                 None,
@@ -116,8 +116,12 @@ impl GraphTargetItem for LeAvm2Item {
     }
 
     fn get_result(&self) -> Option<EcmaValue> {
-        let left = self.bin.right_side.get_result()?;
-        let right = self.bin.left_side.get_result()?;
+        let left =
+            crate::graph::item_arena::with_item(self.bin.right_side, |item| item.get_result())
+                .unwrap_or_default()?;
+        let right =
+            crate::graph::item_arena::with_item(self.bin.left_side, |item| item.get_result())
+                .unwrap_or_default()?;
         match ecma_compare(&left, &right) {
             None => Some(EcmaValue::Undefined),
             Some(cmp) => Some(EcmaValue::Bool(cmp != -1)),
@@ -164,19 +168,19 @@ impl GraphTargetItem for LeAvm2Item {
 }
 
 impl BinaryOp for LeAvm2Item {
-    fn get_left_side(&self) -> &dyn GraphTargetItem {
+    fn get_left_side(&self) -> crate::graph::item_arena::ItemRc {
         self.bin.get_left_side()
     }
 
-    fn get_right_side(&self) -> &dyn GraphTargetItem {
+    fn get_right_side(&self) -> crate::graph::item_arena::ItemRc {
         self.bin.get_right_side()
     }
 
-    fn set_left_side(&mut self, value: Box<dyn GraphTargetItem>) {
+    fn set_left_side(&mut self, value: crate::graph::item_arena::ItemId) {
         self.bin.set_left_side(value);
     }
 
-    fn set_right_side(&mut self, value: Box<dyn GraphTargetItem>) {
+    fn set_right_side(&mut self, value: crate::graph::item_arena::ItemId) {
         self.bin.set_right_side(value);
     }
 
@@ -184,7 +188,7 @@ impl BinaryOp for LeAvm2Item {
         <BinaryOpItemBase as BinaryOp>::get_precedence(&self.bin)
     }
 
-    fn get_all_sub_items(&self) -> Vec<Box<dyn GraphTargetItem>> {
+    fn get_all_sub_items(&self) -> Vec<crate::graph::item_arena::ItemId> {
         <BinaryOpItemBase as BinaryOp>::get_all_sub_items(&self.bin)
     }
 
@@ -217,8 +221,8 @@ impl LogicalOpItem for LeAvm2Item {
             self.bin.base().src.clone(),
             self.bin.base().line_start_item.clone(),
             PRECEDENCE_RELATIONAL,
-            self.bin.left_side.clone_box(),
-            self.bin.right_side.clone_box(),
+            self.bin.left_side,
+            self.bin.right_side,
             ">",
             None,
             None,

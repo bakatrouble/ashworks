@@ -41,8 +41,8 @@ impl MultiplyAvm2Item {
                 instruction.map(|ins| ins as Rc<dyn GraphSourceItem>),
                 line_start_ins.map(|ins| ins as Rc<dyn GraphSourceItem>),
                 PRECEDENCE_MULTIPLICATIVE,
-                left_side,
-                right_side,
+                crate::graph::item_arena::alloc_current(left_side),
+                crate::graph::item_arena::alloc_current(right_side),
                 "*",
                 Some("Number".to_string()),
                 Some("Number".to_string()),
@@ -93,23 +93,33 @@ impl GraphTargetItem for MultiplyAvm2Item {
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let bin = self.binary_base();
-        let left_toks = bin.left_side.tokens(local_data).render_as3();
+        let left_toks = crate::graph::item_arena::with_item(bin.left_side, |item| {
+            item.tokens(local_data).render_as3()
+        })
+        .unwrap_or_default();
         let operator = &bin.operator;
-        let body: String = if bin
-            .right_side
-            .as_ref()
-            .as_any()
-            .downcast_ref::<super::modulo_avm2_item::ModuloAvm2Item>()
-            .is_some()
+        let body: String = if crate::graph::item_arena::with_item(bin.right_side, |item| {
+            item.as_any()
+                .downcast_ref::<super::modulo_avm2_item::ModuloAvm2Item>()
+                .is_some()
+        })
+        .unwrap_or(false)
         {
-            let left_toks: String = if bin.left_side.get_precedence() > bin.base().precedence {
-                format!("({left_toks})")
-            } else {
-                left_toks
-            };
+            let left_toks: String =
+                if crate::graph::item_arena::with_item(bin.left_side, |item| item.get_precedence())
+                    .unwrap_or_default()
+                    > bin.base().precedence
+                {
+                    format!("({left_toks})")
+                } else {
+                    left_toks
+                };
             format!(
                 "{left_toks} {operator} ({})",
-                bin.right_side.tokens(local_data).render_as3()
+                crate::graph::item_arena::with_item(bin.right_side, |item| item
+                    .tokens(local_data)
+                    .render_as3())
+                .unwrap_or_default()
             )
         } else {
             // into_as3 extracts the dialect tokens: the body
@@ -128,8 +138,14 @@ impl GraphTargetItem for MultiplyAvm2Item {
     }
 
     fn get_result(&self) -> Option<EcmaValue> {
-        let left = self.binary_base().left_side.get_result()?;
-        let right = self.binary_base().right_side.get_result()?;
+        let left = crate::graph::item_arena::with_item(self.binary_base().left_side, |item| {
+            item.get_result()
+        })
+        .unwrap_or_default()?;
+        let right = crate::graph::item_arena::with_item(self.binary_base().right_side, |item| {
+            item.get_result()
+        })
+        .unwrap_or_default()?;
         Some(EcmaValue::Number(left.to_number() * right.to_number()))
     }
 
@@ -176,19 +192,19 @@ impl GraphTargetItem for MultiplyAvm2Item {
 }
 
 impl BinaryOp for MultiplyAvm2Item {
-    fn get_left_side(&self) -> &dyn GraphTargetItem {
+    fn get_left_side(&self) -> crate::graph::item_arena::ItemRc {
         self.binary_base().get_left_side()
     }
 
-    fn get_right_side(&self) -> &dyn GraphTargetItem {
+    fn get_right_side(&self) -> crate::graph::item_arena::ItemRc {
         self.binary_base().get_right_side()
     }
 
-    fn set_left_side(&mut self, value: Box<dyn GraphTargetItem>) {
+    fn set_left_side(&mut self, value: crate::graph::item_arena::ItemId) {
         self.binary_base_mut().set_left_side(value);
     }
 
-    fn set_right_side(&mut self, value: Box<dyn GraphTargetItem>) {
+    fn set_right_side(&mut self, value: crate::graph::item_arena::ItemId) {
         self.binary_base_mut().set_right_side(value);
     }
 
@@ -196,7 +212,7 @@ impl BinaryOp for MultiplyAvm2Item {
         <BinaryOpItemBase as BinaryOp>::get_precedence(self.binary_base())
     }
 
-    fn get_all_sub_items(&self) -> Vec<Box<dyn GraphTargetItem>> {
+    fn get_all_sub_items(&self) -> Vec<crate::graph::item_arena::ItemId> {
         <BinaryOpItemBase as BinaryOp>::get_all_sub_items(self.binary_base())
     }
 

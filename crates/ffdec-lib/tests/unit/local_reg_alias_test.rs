@@ -47,7 +47,20 @@ fn reg(reg_index: i32, computed: Box<dyn GraphTargetItem>) -> Box<dyn GraphTarge
 
 /// Builds the root register item (register `LEVELS`) with
 /// the full alias chain beneath it.
+fn ensure_unit() {
+    if ffdec_lib::graph::item_arena::current_arena().is_none() {
+        let (_arena, guard) = ffdec_lib::graph::item_arena::open_unit();
+        std::mem::forget(guard);
+    }
+}
+
+fn id(boxed: Box<dyn GraphTargetItem>) -> ffdec_lib::graph::item_arena::ItemId {
+    ensure_unit();
+    ffdec_lib::graph::item_arena::id_from_box(boxed).expect("unit arena installed")
+}
+
 fn dag_root() -> Box<dyn GraphTargetItem> {
+    ensure_unit();
     let mut current: Box<dyn GraphTargetItem> = int_item(1);
     for level in 1..=LEVELS {
         // One previous-register item, aliased into both
@@ -93,7 +106,7 @@ fn dag_alias_clone_shares_computed_value() {
     // AddAvm2Item operands via the binary-op accessors.
     let left = ffdec_lib::graph::model::binary_op::BinaryOp::get_left_side(add);
     let right = ffdec_lib::graph::model::binary_op::BinaryOp::get_right_side(add);
-    let (la, ra) = (as_reg(left), as_reg(right));
+    let (la, ra) = (as_reg(&**left), as_reg(&**right));
     assert_eq!(la.reg_index, LEVELS - 1);
     assert_eq!(ra.reg_index, LEVELS - 1);
     assert!(

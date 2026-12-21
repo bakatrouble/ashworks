@@ -297,6 +297,14 @@ impl TranslateStack {
         self.pop_impl()
     }
 
+    /// Pops the top item as an arena id (see `pop`); the
+    /// materialized box is re-allocated into the unit
+    /// arena so IR bookkeeping matches `pop_entry_impl`.
+    pub fn pop_id(&mut self) -> Option<ItemId> {
+        self.pop_entry_impl()
+            .map(|(item, _ir)| crate::graph::item_arena::alloc_current(item))
+    }
+
     /// All items, bottom to top, as a materialized view
     /// (transitional: layer 2 replaces it with ItemId access).
     #[must_use]

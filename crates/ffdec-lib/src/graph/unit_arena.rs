@@ -57,3 +57,26 @@ pub fn ensure_unit() -> (Rc<RefCell<ItemArena>>, Option<UnitArenaGuard>) {
     let (arena, guard) = open_unit();
     (arena, Some(guard))
 }
+
+/// Allocates legacy boxes from IR nodes into the
+/// current unit arena, returning ids.
+#[must_use]
+pub fn ids_from_nodes(nodes: Vec<crate::ir::node::Node>) -> Vec<crate::graph::item_arena::ItemId> {
+    crate::graph::item_arena::ids_from_boxes(
+        nodes
+            .into_iter()
+            .map(crate::ir::node::Node::into_legacy)
+            .collect(),
+    )
+}
+
+/// Resolves `id` in the current unit arena (panics when
+/// no unit arena is installed).
+#[must_use]
+#[expect(
+    clippy::expect_used,
+    reason = "operands resolve in the installed unit arena"
+)]
+pub fn must_rc(id: crate::graph::item_arena::ItemId) -> crate::graph::item_arena::ItemRc {
+    crate::graph::item_arena::item_rc(id).expect("unit arena installed")
+}

@@ -30,8 +30,8 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
             Expr::at(
                 ExprKind::Binary {
                     op: BinOp::And,
-                    left: convert_expr(ctx, v.get_left_side()),
-                    right: convert_expr(ctx, v.get_right_side()),
+                    left: convert_expr(ctx, &**v.get_left_side()),
+                    right: convert_expr(ctx, &**v.get_right_side()),
                     coerce_left: None,
                     coerce_right: None,
                 },
@@ -45,8 +45,8 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
             Expr::at(
                 ExprKind::Binary {
                     op: BinOp::Or,
-                    left: convert_expr(ctx, v.get_left_side()),
-                    right: convert_expr(ctx, v.get_right_side()),
+                    left: convert_expr(ctx, &**v.get_left_side()),
+                    right: convert_expr(ctx, &**v.get_right_side()),
                     coerce_left: None,
                     coerce_right: None,
                 },
@@ -59,9 +59,9 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
             "TernarOpItem",
             Expr::at(
                 ExprKind::Conditional {
-                    cond: convert_expr(ctx, v.expression.as_ref()),
-                    then_: convert_expr(ctx, v.on_true.as_ref()),
-                    else_: convert_expr(ctx, v.on_false.as_ref()),
+                    cond: convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.expression)),
+                    then_: convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.on_true)),
+                    else_: convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.on_false)),
                 },
                 item.get_line(),
             ),

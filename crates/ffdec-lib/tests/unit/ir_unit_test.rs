@@ -23,6 +23,13 @@ use ffdec_lib::ir::simplify::simplify;
 use ffdec_lib::ir::tokens::expr_text;
 use ffdec_lib::ir::{BinOp, Dialect, Expr, ExprKind, Lit, UnOp};
 
+fn ensure_unit() {
+    if ffdec_lib::graph::item_arena::current_arena().is_none() {
+        let (_arena, guard) = ffdec_lib::graph::item_arena::open_unit();
+        std::mem::forget(guard);
+    }
+}
+
 fn int_item(v: i32) -> Box<dyn GraphTargetItem> {
     Box::new(IntegerValueAvm2Item::new(None, None, v))
 }
@@ -141,6 +148,7 @@ fn invert_comparisons_preserves_unknown_evaluation() {
 
 #[test]
 fn ir_divide_by_zero_quirk_matches_old() {
+    ensure_unit();
     // DivideAvm2Item.getResult: left<0 -> -inf, >0 -> +inf,
     // else NaN (Java quirk preserved in eval.rs).
     let ld = LocalData::new();
@@ -180,6 +188,7 @@ fn ir_divide_by_zero_quirk_matches_old() {
 
 #[test]
 fn ir_binary_precedence_parens_match_old() {
+    ensure_unit();
     // (a + b) / 2 and 8 / (4 / 2): central precedence
     // reproduces BinaryOpItemBase paren rules exactly.
     let ld = LocalData::new();

@@ -79,8 +79,8 @@ fn binary_as2(
     Expr::at(
         ExprKind::Binary {
             op,
-            left: convert_expr(ctx, base.left_side.as_ref()),
-            right: convert_expr(ctx, base.right_side.as_ref()),
+            left: convert_expr(ctx, &**crate::graph::unit_arena::must_rc(base.left_side)),
+            right: convert_expr(ctx, &**crate::graph::unit_arena::must_rc(base.right_side)),
             coerce_left: base.coerce_left.clone().map(|s| Rc::from(s.as_str())),
             coerce_right: base.coerce_right.clone().map(|s| Rc::from(s.as_str())),
         },
@@ -227,10 +227,14 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
     let line = item.get_line();
     binop_as2!(ctx, item, any, AddActionItem, BinOp::Add, "AddActionItem");
     if let Some(v) = any.downcast_ref::<SubtractActionItem>()
-        && left_is_zero(v.binary_base().left_side.as_ref())
+        && crate::graph::item_arena::with_item(v.binary_base().left_side, |i| left_is_zero(i))
+            .unwrap_or(false)
     {
         // `0 - x` prints as unary minus (Java SubtractActionItem).
-        let operand = convert_expr(ctx, v.binary_base().right_side.as_ref());
+        let operand = convert_expr(
+            ctx,
+            &**crate::graph::unit_arena::must_rc(v.binary_base().right_side),
+        );
         let negated = Expr::at(
             ExprKind::Unary {
                 op: UnOp::Neg,

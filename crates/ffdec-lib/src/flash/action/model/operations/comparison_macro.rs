@@ -31,8 +31,8 @@ macro_rules! comparison_item {
                         instruction,
                         line_start_ins,
                         $prec,
-                        left_side,
-                        right_side,
+                        crate::graph::item_arena::alloc_current(left_side),
+                        crate::graph::item_arena::alloc_current(right_side),
                         $op,
                         $cl,
                         $cr,
@@ -105,8 +105,14 @@ macro_rules! comparison_item {
             }
 
             fn get_result(&self) -> Option<EcmaValue> {
-                let left = self.bin.left_side.get_result()?;
-                let right = self.bin.right_side.get_result()?;
+                let left = crate::graph::item_arena::with_item(self.bin.left_side, |item| {
+                    item.get_result()
+                })
+                .unwrap_or_default()?;
+                let right = crate::graph::item_arena::with_item(self.bin.right_side, |item| {
+                    item.get_result()
+                })
+                .unwrap_or_default()?;
                 ($result)(&left, &right, self.version2_value())
             }
 
@@ -146,19 +152,19 @@ macro_rules! comparison_item {
         }
 
         impl BinaryOp for $name {
-            fn get_left_side(&self) -> &dyn GraphTargetItem {
+            fn get_left_side(&self) -> crate::graph::item_arena::ItemRc {
                 <BinaryOpItemBase as BinaryOp>::get_left_side(&self.bin)
             }
 
-            fn get_right_side(&self) -> &dyn GraphTargetItem {
+            fn get_right_side(&self) -> crate::graph::item_arena::ItemRc {
                 <BinaryOpItemBase as BinaryOp>::get_right_side(&self.bin)
             }
 
-            fn set_left_side(&mut self, value: Box<dyn GraphTargetItem>) {
+            fn set_left_side(&mut self, value: crate::graph::item_arena::ItemId) {
                 <BinaryOpItemBase as BinaryOp>::set_left_side(&mut self.bin, value);
             }
 
-            fn set_right_side(&mut self, value: Box<dyn GraphTargetItem>) {
+            fn set_right_side(&mut self, value: crate::graph::item_arena::ItemId) {
                 <BinaryOpItemBase as BinaryOp>::set_right_side(&mut self.bin, value);
             }
 
@@ -166,7 +172,7 @@ macro_rules! comparison_item {
                 <BinaryOpItemBase as BinaryOp>::get_precedence(&self.bin)
             }
 
-            fn get_all_sub_items(&self) -> Vec<Box<dyn GraphTargetItem>> {
+            fn get_all_sub_items(&self) -> Vec<crate::graph::item_arena::ItemId> {
                 <BinaryOpItemBase as BinaryOp>::get_all_sub_items(&self.bin)
             }
 
@@ -207,8 +213,8 @@ macro_rules! comparison_item {
                         instruction,
                         line_start_ins,
                         $prec,
-                        left_side,
-                        right_side,
+                        crate::graph::item_arena::alloc_current(left_side),
+                        crate::graph::item_arena::alloc_current(right_side),
                         $op,
                         $cl,
                         $cr,
@@ -280,8 +286,14 @@ macro_rules! comparison_item {
             }
 
             fn get_result(&self) -> Option<EcmaValue> {
-                let left = self.bin.left_side.get_result()?;
-                let right = self.bin.right_side.get_result()?;
+                let left = crate::graph::item_arena::with_item(self.bin.left_side, |item| {
+                    item.get_result()
+                })
+                .unwrap_or_default()?;
+                let right = crate::graph::item_arena::with_item(self.bin.right_side, |item| {
+                    item.get_result()
+                })
+                .unwrap_or_default()?;
                 ($result)(&left, &right, self.version2_value())
             }
 
@@ -321,19 +333,19 @@ macro_rules! comparison_item {
         }
 
         impl BinaryOp for $name {
-            fn get_left_side(&self) -> &dyn GraphTargetItem {
+            fn get_left_side(&self) -> crate::graph::item_arena::ItemRc {
                 <BinaryOpItemBase as BinaryOp>::get_left_side(&self.bin)
             }
 
-            fn get_right_side(&self) -> &dyn GraphTargetItem {
+            fn get_right_side(&self) -> crate::graph::item_arena::ItemRc {
                 <BinaryOpItemBase as BinaryOp>::get_right_side(&self.bin)
             }
 
-            fn set_left_side(&mut self, value: Box<dyn GraphTargetItem>) {
+            fn set_left_side(&mut self, value: crate::graph::item_arena::ItemId) {
                 <BinaryOpItemBase as BinaryOp>::set_left_side(&mut self.bin, value);
             }
 
-            fn set_right_side(&mut self, value: Box<dyn GraphTargetItem>) {
+            fn set_right_side(&mut self, value: crate::graph::item_arena::ItemId) {
                 <BinaryOpItemBase as BinaryOp>::set_right_side(&mut self.bin, value);
             }
 
@@ -341,7 +353,7 @@ macro_rules! comparison_item {
                 <BinaryOpItemBase as BinaryOp>::get_precedence(&self.bin)
             }
 
-            fn get_all_sub_items(&self) -> Vec<Box<dyn GraphTargetItem>> {
+            fn get_all_sub_items(&self) -> Vec<crate::graph::item_arena::ItemId> {
                 <BinaryOpItemBase as BinaryOp>::get_all_sub_items(&self.bin)
             }
 

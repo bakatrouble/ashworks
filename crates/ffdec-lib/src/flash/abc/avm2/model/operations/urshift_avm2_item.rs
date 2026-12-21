@@ -41,8 +41,8 @@ impl URShiftAvm2Item {
                 instruction.map(|ins| ins as Rc<dyn GraphSourceItem>),
                 line_start_ins.map(|ins| ins as Rc<dyn GraphSourceItem>),
                 PRECEDENCE_BITWISESHIFT,
-                left_side,
-                right_side,
+                crate::graph::item_arena::alloc_current(left_side),
+                crate::graph::item_arena::alloc_current(right_side),
                 ">>>",
                 Some("Number".to_string()),
                 Some("Number".to_string()),
@@ -111,8 +111,14 @@ impl GraphTargetItem for URShiftAvm2Item {
         reason = "Java (long)(double)/(int)(double) casts mirror EcmaScript numeric conversion"
     )]
     fn get_result(&self) -> Option<EcmaValue> {
-        let left = self.binary_base().left_side.get_result()?;
-        let right = self.binary_base().right_side.get_result()?;
+        let left = crate::graph::item_arena::with_item(self.binary_base().left_side, |item| {
+            item.get_result()
+        })
+        .unwrap_or_default()?;
+        let right = crate::graph::item_arena::with_item(self.binary_base().right_side, |item| {
+            item.get_result()
+        })
+        .unwrap_or_default()?;
         Some(EcmaValue::Number(
             ((left.to_number() as i64) as u64).wrapping_shr(right.to_number() as u32) as i64 as f64,
         ))
@@ -161,19 +167,19 @@ impl GraphTargetItem for URShiftAvm2Item {
 }
 
 impl BinaryOp for URShiftAvm2Item {
-    fn get_left_side(&self) -> &dyn GraphTargetItem {
+    fn get_left_side(&self) -> crate::graph::item_arena::ItemRc {
         self.binary_base().get_left_side()
     }
 
-    fn get_right_side(&self) -> &dyn GraphTargetItem {
+    fn get_right_side(&self) -> crate::graph::item_arena::ItemRc {
         self.binary_base().get_right_side()
     }
 
-    fn set_left_side(&mut self, value: Box<dyn GraphTargetItem>) {
+    fn set_left_side(&mut self, value: crate::graph::item_arena::ItemId) {
         self.binary_base_mut().set_left_side(value);
     }
 
-    fn set_right_side(&mut self, value: Box<dyn GraphTargetItem>) {
+    fn set_right_side(&mut self, value: crate::graph::item_arena::ItemId) {
         self.binary_base_mut().set_right_side(value);
     }
 
@@ -181,7 +187,7 @@ impl BinaryOp for URShiftAvm2Item {
         <BinaryOpItemBase as BinaryOp>::get_precedence(self.binary_base())
     }
 
-    fn get_all_sub_items(&self) -> Vec<Box<dyn GraphTargetItem>> {
+    fn get_all_sub_items(&self) -> Vec<crate::graph::item_arena::ItemId> {
         <BinaryOpItemBase as BinaryOp>::get_all_sub_items(self.binary_base())
     }
 
