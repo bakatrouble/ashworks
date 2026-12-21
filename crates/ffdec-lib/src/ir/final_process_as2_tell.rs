@@ -191,6 +191,11 @@ fn tell_target_scan_first(list: &mut Vec<Stmt>) -> bool {
         target_end = Some(end);
     }
     if let (Some(start), Some(end)) = (target_start, target_end) {
+        // Out-of-range scan marks (block running to the list end
+        // or past it) leave the list untouched instead of slicing.
+        if end > list.len() || start >= end {
+            return false;
+        }
         let Some(target_value) = target else {
             return false;
         };
@@ -200,7 +205,7 @@ fn tell_target_scan_first(list: &mut Vec<Stmt>) -> bool {
             target: target_value,
             body: tell_items,
         });
-        new_list.extend_from_slice(&list[end + 1..]);
+        new_list.extend_from_slice(&list[(end + 1).min(list.len())..]);
         *list = new_list;
         return true;
     }
@@ -248,7 +253,10 @@ fn tell_target_scan_second(list: &mut Vec<Stmt>) {
         if matches!(list[t], Stmt::As2TellTarget { .. }) && target_start.is_some() {
             target_end = Some(t);
         }
-        if let (Some(start), Some(end), Some(target_value)) = (target_start, target_end, &target) {
+        if let (Some(start), Some(end), Some(target_value)) = (target_start, target_end, &target)
+            && start < end
+            && end <= list.len()
+        {
             let is_tell = matches!(list[t], Stmt::As2TellTarget { .. });
             let tell_items: Vec<Stmt> = list[start + 1..end].to_vec();
             let mut new_list: Vec<Stmt> = list[..start].to_vec();
@@ -256,7 +264,11 @@ fn tell_target_scan_second(list: &mut Vec<Stmt>) {
                 target: target_value.clone(),
                 body: tell_items,
             });
-            let suffix_from = if is_tell { end } else { end + 1 };
+            let suffix_from = if is_tell {
+                end
+            } else {
+                (end + 1).min(list.len())
+            };
             new_list.extend_from_slice(&list[suffix_from..]);
             *list = new_list;
             target_start = None;
