@@ -67,12 +67,7 @@ impl Avm2LocalData {
     pub fn from_other_shared(
         other: &Avm2LocalData,
         local_regs: Rc<
-            RefCell<
-                crate::graph::fast_hasher::FastHashMap<
-                    i32,
-                    std::rc::Rc<dyn crate::graph::graph_target_item::GraphTargetItem>,
-                >,
-            >,
+            RefCell<crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId>>,
         >,
         code: Option<Rc<RefCell<Avm2Code>>>,
     ) -> Self {

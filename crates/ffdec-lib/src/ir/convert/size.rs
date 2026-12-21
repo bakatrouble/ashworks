@@ -63,7 +63,7 @@ impl Counter {
         if let Some(reg) = item.as_any().downcast_ref::<LocalRegAvm2Item>()
             && let Some(computed) = &reg.computed_value
         {
-            self.add(computed.as_ref());
+            self.add(&**crate::graph::unit_arena::must_rc(*computed));
         }
         if self.count <= self.cap {
             self.memo.insert(key, self.count - start);

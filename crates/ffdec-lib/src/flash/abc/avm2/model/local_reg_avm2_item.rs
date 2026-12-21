@@ -53,7 +53,7 @@ pub struct LocalRegAvm2Item {
     pub reg_index: i32,
     /// Computed value (Java `computedValue`), held by
     /// reference as in Java (see the module aliasing note).
-    pub computed_value: Option<Rc<dyn GraphTargetItem>>,
+    pub computed_value: Option<crate::graph::item_arena::ItemId>,
     /// Recorded IR for the assigned operand, when it came
     /// from a SetLocal-translated value.
     pub computed_ir: Option<ExprRef>,
@@ -67,7 +67,7 @@ impl Clone for LocalRegAvm2Item {
             avm2: self.avm2.clone(),
             reg_index: self.reg_index,
             // Java shallow clone shares `computedValue`.
-            computed_value: self.computed_value.clone(),
+            computed_value: self.computed_value,
             computed_ir: self.computed_ir.clone(),
             type_item: self.type_item,
         }
@@ -88,7 +88,7 @@ impl LocalRegAvm2Item {
             instruction,
             line_start_ins,
             reg_index,
-            computed_value.map(|id| Rc::from(crate::graph::item_arena::clone_id(id))),
+            computed_value,
             type_item,
         )
     }
@@ -99,7 +99,7 @@ impl LocalRegAvm2Item {
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
         reg_index: i32,
-        computed_value: Option<Rc<dyn GraphTargetItem>>,
+        computed_value: Option<crate::graph::item_arena::ItemId>,
         type_item: Option<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
@@ -154,9 +154,15 @@ impl GraphTargetItem for LocalRegAvm2Item {
         // (LocalRegAVM2Item.java:89-97; src-data landed
         // 6e-103, filter delegation).
         if let Some(computed) = &self.computed_value
-            && computed.as_any().downcast_ref::<FilterAvm2Item>().is_some()
+            && crate::graph::unit_arena::must_rc(*computed)
+                .as_any()
+                .downcast_ref::<FilterAvm2Item>()
+                .is_some()
         {
-            return computed.tokens_try_with(local_data, "", false);
+            return crate::graph::item_arena::with_item(*computed, |item| {
+                item.tokens_try_with(local_data, "", false)
+            })
+            .unwrap_or_default();
         }
         let name = local_reg_name(
             &local_data.local_reg_names,
@@ -167,27 +173,32 @@ impl GraphTargetItem for LocalRegAvm2Item {
         ItemTokens::literal_as3(&name)
     }
 
+    #[expect(clippy::expect_used, reason = "unit arena installed by callers")]
     fn get_through_register(
         &self,
         self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
         match &self.computed_value {
             None => self_id,
-            Some(computed) => computed.get_through_register(
-                crate::graph::item_arena::alloc_current(computed.clone_box()),
-            ),
+            Some(computed) => crate::graph::item_arena::with_item(*computed, |item| {
+                item.get_through_register(crate::graph::item_arena::alloc_current(
+                    crate::graph::item_arena::clone_id(*computed),
+                ))
+            })
+            .expect("unit arena installed"),
         }
     }
 
     fn get_result(&self) -> Option<EcmaValue> {
-        self.computed_value
-            .as_ref()
-            .and_then(|computed| computed.get_result())
+        self.computed_value.as_ref().and_then(|computed| {
+            crate::graph::item_arena::with_item(*computed, |item| item.get_result())
+                .unwrap_or_default()
+        })
     }
 
     fn is_compile_time(&self) -> bool {
         self.computed_value.as_ref().is_some_and(|computed| {
-            computed
+            crate::graph::unit_arena::must_rc(*computed)
                 .as_any()
                 .downcast_ref::<UndefinedAvm2Item>()
                 .is_some()
@@ -196,8 +207,14 @@ impl GraphTargetItem for LocalRegAvm2Item {
 
     fn is_converted_compile_time(&self) -> bool {
         self.computed_value.as_ref().is_some_and(|computed| {
-            computed.as_any().downcast_ref::<ThisAvm2Item>().is_some()
-                && computed.is_converted_compile_time()
+            crate::graph::unit_arena::must_rc(*computed)
+                .as_any()
+                .downcast_ref::<ThisAvm2Item>()
+                .is_some()
+                && crate::graph::item_arena::with_item(*computed, |item| {
+                    item.is_converted_compile_time()
+                })
+                .unwrap_or_default()
         })
     }
 

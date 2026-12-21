@@ -31,7 +31,7 @@ use crate::ir::{Body, Dialect};
 
 use super::Avm2Code;
 
-type LocalRegsMap = crate::graph::fast_hasher::FastHashMap<i32, std::rc::Rc<dyn GraphTargetItem>>;
+type LocalRegsMap = crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId>;
 use super::to_graph_ir_finish::finish_trait_list_ir;
 use super::to_graph_ir_promote_loop::promote_trait_initializers_ir;
 use super::to_graph_ir_tail::apply_trailing_trims_ir;
@@ -83,18 +83,16 @@ impl Avm2Code {
         // reg_count > 0 (collapsed to a single insert; the
         // literal loop hangs on garbage register counts).
         if reg_count > 0 {
-            local_regs.insert(
-                0,
-                std::rc::Rc::from(Box::new(
-                    crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item::new(
-                        None, None,
-                    ),
-                ) as Box<dyn GraphTargetItem>),
-            );
+            let undefined = crate::graph::item_arena::alloc_current(Box::new(
+                crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item::new(
+                    None, None,
+                ),
+            ));
+            local_regs.insert(0, undefined);
         }
         let mut local_reg_types: crate::graph::fast_hasher::FastHashMap<
             i32,
-            Box<dyn GraphTargetItem>,
+            crate::graph::item_arena::ItemId,
         > = crate::graph::fast_hasher::fast_hash_map();
         if let Some(method) = abc
             .methods
@@ -106,7 +104,8 @@ impl Avm2Code {
                     &used_deobfuscations,
                     i32::try_from(*param_type).unwrap_or(0),
                 ) {
-                    local_reg_types.insert(i32::try_from(i).unwrap_or(0) + 1, type_item);
+                    let key = i32::try_from(i).unwrap_or(0) + 1;
+                    local_reg_types.insert(key, crate::graph::item_arena::alloc_current(type_item));
                 }
             }
         }

@@ -47,6 +47,7 @@ pub(super) fn unwrap_dup_ref(item: &dyn GraphTargetItem) -> crate::graph::item_a
 }
 
 /// `formatProperty` empty-base detection (findproperty chain).
+#[expect(clippy::expect_used, reason = "unit arena installed by callers")]
 fn base_is_empty_chain(object: &dyn GraphTargetItem) -> bool {
     if unwrap_dup_ref(object)
         .as_any()
@@ -57,9 +58,12 @@ fn base_is_empty_chain(object: &dyn GraphTargetItem) -> bool {
     }
     if let Some(reg) = object.as_any().downcast_ref::<LocalRegAvm2Item>()
         && let Some(computed) = &reg.computed_value
-        && let Some(through) = computed.get_through_not_compilable(
-            crate::graph::item_arena::alloc_current(computed.clone_box()),
-        )
+        && let Some(through) = crate::graph::item_arena::with_item(*computed, |item| {
+            item.get_through_not_compilable(crate::graph::item_arena::alloc_current(
+                crate::graph::item_arena::clone_id(*computed),
+            ))
+        })
+        .expect("unit arena installed")
         && crate::graph::unit_arena::must_rc(through)
             .as_any()
             .downcast_ref::<FindPropertyAvm2Item>()

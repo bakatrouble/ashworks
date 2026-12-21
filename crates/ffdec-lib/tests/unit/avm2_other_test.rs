@@ -133,7 +133,8 @@ fn slot_and_hasnext2_translate() {
 
     // HasNext2 builds LocalReg operands from localRegs.
     let mut fx = Fixture::new();
-    fx.local_regs.insert(1, std::rc::Rc::from(int_item(9)));
+    fx.local_regs
+        .insert(1, ffdec_lib::graph::item_arena::alloc_current(int_item(9)));
     fx.translate(avm2_instructions::HasNext2, vec![1, 2]);
     let popped = fx.stack.pop().expect("hasnext2 pushes item");
     assert!(

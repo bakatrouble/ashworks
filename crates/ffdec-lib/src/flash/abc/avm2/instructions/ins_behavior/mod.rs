@@ -72,10 +72,10 @@ pub struct InsTranslateCtx<'a> {
     pub line_start_instruction: Option<Rc<Avm2Instruction>>,
     /// Local register items (Java `localRegs`).
     pub local_regs:
-        &'a mut crate::graph::fast_hasher::FastHashMap<i32, std::rc::Rc<dyn GraphTargetItem>>,
+        &'a mut crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId>,
     /// Local register types (Java `localRegTypes`).
     pub local_reg_types:
-        &'a mut crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>,
+        &'a mut crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId>,
     /// Scope stack (Java `scopeStack`).
     pub scope_stack: &'a mut ScopeStack,
     /// Local scope stack (Java `localScopeStack`).

@@ -24,7 +24,6 @@ use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::base_local_data::{BaseLocalData, BaseLocalDataBase};
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph_part::GraphPartRef;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::scope_stack::ScopeStack;
 use crate::graph::second_pass_data::SecondPassData;
 use crate::helpers::reference::Reference;
@@ -39,7 +38,7 @@ pub struct Avm2LocalData {
     pub class_index: i32,
     /// Local register values, shared (Java `localRegs`).
     pub local_regs:
-        Rc<RefCell<crate::graph::fast_hasher::FastHashMap<i32, std::rc::Rc<dyn GraphTargetItem>>>>,
+        Rc<RefCell<crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId>>>,
     /// Scope stack, shared (Java `scopeStack`).
     pub scope_stack: Rc<RefCell<ScopeStack>>,
     /// Local scope stack, shared (Java `localScopeStack`).
@@ -58,7 +57,7 @@ pub struct Avm2LocalData {
     /// Local register types, shared (Java
     /// `localRegTypes`).
     pub local_reg_types:
-        Rc<RefCell<crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>>>,
+        Rc<RefCell<crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId>>>,
     /// Fully qualified names (Java `fullyQualifiedNames`).
     pub fully_qualified_names: Vec<DottedChain>,
     /// Parsed exceptions (Java `parsedExceptions`).

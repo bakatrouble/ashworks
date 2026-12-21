@@ -102,7 +102,7 @@ fn dag_alias_clone_shares_computed_value() {
         root_reg.computed_value.as_ref().expect("computed"),
         cloned_reg.computed_value.as_ref().expect("computed"),
     );
-    assert!(Rc::ptr_eq(a, b), "clone must share computed value");
+    assert_eq!(a, b, "clone must share computed value");
 
     // One level down, both operands are registers over the
     // same shared computed allocation.
@@ -122,11 +122,9 @@ fn dag_alias_clone_shares_computed_value() {
     let (la, ra) = (as_reg(&**left_rc), as_reg(&**right_rc));
     assert_eq!(la.reg_index, LEVELS - 1);
     assert_eq!(ra.reg_index, LEVELS - 1);
-    assert!(
-        Rc::ptr_eq(
-            la.computed_value.as_ref().expect("computed"),
-            ra.computed_value.as_ref().expect("computed"),
-        ),
+    assert_eq!(
+        la.computed_value.as_ref().expect("computed"),
+        ra.computed_value.as_ref().expect("computed"),
         "both operands must alias one computed value"
     );
 }

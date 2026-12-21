@@ -88,7 +88,7 @@ pub fn required_pops(ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
 pub struct ResettableLocalRegs {
     reserved: i32,
     count: i32,
-    map: crate::graph::fast_hasher::FastHashMap<i32, std::rc::Rc<dyn GraphTargetItem>>,
+    map: crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId>,
     changed: HashSet<i32>,
 }
 
@@ -97,10 +97,13 @@ impl ResettableLocalRegs {
     #[must_use]
     pub fn new(reserved: i32, max_regs: i32) -> Self {
         let count = reserved.max(max_regs);
-        let mut map: crate::graph::fast_hasher::FastHashMap<i32, std::rc::Rc<dyn GraphTargetItem>> =
+        let mut map: crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId> =
             crate::graph::fast_hasher::fast_hash_map();
         for reg in 0..count {
-            map.insert(reg, std::rc::Rc::from(Self::initial_value(reg, reserved)));
+            map.insert(
+                reg,
+                crate::graph::item_arena::alloc_current(Self::initial_value(reg, reserved)),
+            );
         }
         Self {
             reserved,
@@ -123,7 +126,7 @@ impl ResettableLocalRegs {
     }
 
     /// Recorded put (Java `put` override).
-    pub fn put(&mut self, reg: i32, value: std::rc::Rc<dyn GraphTargetItem>) {
+    pub fn put(&mut self, reg: i32, value: crate::graph::item_arena::ItemId) {
         self.changed.insert(reg);
         self.map.insert(reg, value);
     }
@@ -136,7 +139,10 @@ impl ResettableLocalRegs {
             if key >= 0 && key < self.count {
                 self.map.insert(
                     key,
-                    std::rc::Rc::from(Self::initial_value(key, self.reserved)),
+                    crate::graph::item_arena::alloc_current(Self::initial_value(
+                        key,
+                        self.reserved,
+                    )),
                 );
             } else {
                 self.map.remove(&key);
@@ -147,7 +153,7 @@ impl ResettableLocalRegs {
     /// Register map (Java `localRegs` view).
     pub fn map_mut(
         &mut self,
-    ) -> &mut crate::graph::fast_hasher::FastHashMap<i32, std::rc::Rc<dyn GraphTargetItem>> {
+    ) -> &mut crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId> {
         &mut self.map
     }
 
@@ -156,7 +162,7 @@ impl ResettableLocalRegs {
     pub fn get_cloned(&self, reg: i32) -> Option<Box<dyn GraphTargetItem>> {
         self.map.get(&reg).map(|item| {
             crate::ir::counters::add_cloned(1);
-            item.clone_box()
+            crate::graph::item_arena::clone_id(*item)
         })
     }
 }

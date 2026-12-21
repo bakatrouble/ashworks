@@ -4,8 +4,6 @@
 //! Tree operations (`appendTry`, visitors, `toSource`) delegate
 //! to the `defaults`/`helpers`/`append_try` submodules.
 
-use std::rc::Rc;
-
 use crate::flash::source_generator_local_data::SourceGeneratorLocalData;
 use crate::graph::compilation_exception::CompilationException;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
@@ -57,7 +55,7 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     }
 
     /// Shared pointee `Rc` for carrier flattening.
-    fn shared_inner_rc(&self) -> Option<Rc<dyn GraphTargetItem>> {
+    fn shared_inner_rc(&self) -> Option<crate::graph::item_arena::ItemRc> {
         None
     }
 

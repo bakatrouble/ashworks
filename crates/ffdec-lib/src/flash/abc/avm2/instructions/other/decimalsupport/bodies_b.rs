@@ -237,12 +237,14 @@ pub mod inc_local_p_ins {
                     Some(crate::graph::item_arena::alloc_current(decimal_type())),
                 )));
             }
-            if let Some(current) = ctx.local_regs.get(&reg_id).cloned() {
+            if let Some(current) = ctx.local_regs.get(&reg_id).copied() {
                 let updated = Box::new(AddAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(Box::new(
-                        crate::graph::model::shared_item::SharedItem::new(current),
+                        crate::graph::model::shared_item::SharedItem::new(
+                            crate::graph::unit_arena::must_rc(current),
+                        ),
                     )),
                     crate::graph::item_arena::alloc_current(Box::new(IntegerValueAvm2Item::new(
                         Some(ctx.ins_rc()),
@@ -250,7 +252,8 @@ pub mod inc_local_p_ins {
                         1,
                     ))),
                 )) as Box<dyn GraphTargetItem>;
-                ctx.local_regs.insert(reg_id, std::rc::Rc::from(updated));
+                ctx.local_regs
+                    .insert(reg_id, crate::graph::item_arena::alloc_current(updated));
             }
             *ctx.local_reg_assignment_ips.entry(reg_id).or_insert(0) += 1;
         }

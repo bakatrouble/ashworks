@@ -366,23 +366,32 @@ pub const MEMO_CAP: usize = 4096;
 /// computed-value DAGs convert once and Rc-share in IR
 /// (tree-unfolding them per reference is the idx372
 /// blowup this exists to prevent).
-pub fn convert_memoized(ctx: &mut ConvertCtx<'_>, item: &Rc<dyn GraphTargetItem>) -> ExprRef {
-    let key = std::ptr::from_ref(item.as_ref()).cast::<()>() as usize;
+pub fn convert_memoized(
+    ctx: &mut ConvertCtx<'_>,
+    item: crate::graph::item_arena::ItemId,
+) -> ExprRef {
+    // Id keys carry the top bit so they cannot collide with
+    // the pointer keys used by Rc-sourced memo entries.
+    let key = (item.0 as usize) | (1usize << 63);
     if let Some(memo) = ctx.memo.as_deref()
         && let Some((_, weak_ir)) = memo.get(&key)
         && let Some(hit) = weak_ir.upgrade()
     {
         return hit;
     }
-    let converted = convert_expr(
-        ctx,
-        crate::graph::item_arena::alloc_current(item.clone_box()),
-    );
+    let converted = convert_expr(ctx, item);
     if let Some(memo) = ctx.memo.as_deref_mut() {
         if memo.len() >= MEMO_CAP {
             memo.clear();
         }
-        memo.insert(key, (Rc::downgrade(item), Rc::downgrade(&converted)));
+        let item_rc = crate::graph::unit_arena::must_rc(item);
+        memo.insert(
+            key,
+            (
+                Rc::downgrade(&Rc::from(item_rc.clone_box())),
+                Rc::downgrade(&converted),
+            ),
+        );
     }
     converted
 }

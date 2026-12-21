@@ -36,34 +36,38 @@ enum Fold {
 }
 
 /// Java `SetLocalTypeIns.translate` for any register id.
+#[expect(
+    clippy::expect_used,
+    reason = "unit arena installed by translate entry points"
+)]
 pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
     let ins_rc: Rc<crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction> =
         ctx.ins_rc();
     let (value, value_ir) = ctx.pop_entry_required();
     // Java shares the operand reference between the
     // register map, the SetLocal item, and handleResult
-    // (`localRegs.put(reg, value)`); wrap once and share.
-    let mut value_rc: Rc<dyn GraphTargetItem> = Rc::from(crate::graph::item_arena::clone_id(value));
+    // (`localRegs.put(reg, value)`).
+    let value_rc = crate::graph::unit_arena::must_rc(value);
 
     if let Some(comma) = value_rc.as_any().downcast_ref::<CommaExpressionItem>() {
         if let Some(last) = comma.commands.last() {
-            ctx.local_regs
-                .insert(reg_id, Rc::from(crate::graph::item_arena::clone_id(*last)));
+            ctx.local_regs.insert(reg_id, *last);
         }
     } else if value_rc.as_any().downcast_ref::<PopItem>().is_none() {
-        if let Some(inner) = Rc::get_mut(&mut value_rc) {
-            inner.base_mut().recorded_ir = Some(value_ir.clone());
-        }
-        ctx.local_regs.insert(reg_id, value_rc.clone());
+        crate::graph::item_arena::with_item_mut(value, |item| {
+            item.base_mut().recorded_ir = Some(value_ir.clone());
+        });
+        ctx.local_regs.insert(reg_id, value);
     }
     *ctx.local_reg_assignment_ips.entry(reg_id).or_insert(0) += 1;
 
-    if crate::graph::unit_arena::must_rc(value_rc.get_through_duplicate(
-        crate::graph::item_arena::alloc_current(value_rc.clone_box()),
-    ))
-    .as_any()
-    .downcast_ref::<NewActivationAvm2Item>()
-    .is_some()
+    if crate::graph::item_arena::with_item(value, |item| item.get_through_duplicate(value))
+        .is_some_and(|through| {
+            crate::graph::unit_arena::must_rc(through)
+                .as_any()
+                .downcast_ref::<NewActivationAvm2Item>()
+                .is_some()
+        })
     {
         ctx.stack
             .add_to_output(Box::new(StoreNewActivationAvm2Item::new(
@@ -81,10 +85,10 @@ pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
         return;
     }
 
-    if fold_inc_dec(ctx, value_rc.as_ref(), reg_id, true) == Fold::Handled {
+    if fold_inc_dec(ctx, &**value_rc, reg_id, true) == Fold::Handled {
         return;
     }
-    if fold_inc_dec(ctx, value_rc.as_ref(), reg_id, false) == Fold::Handled {
+    if fold_inc_dec(ctx, &**value_rc, reg_id, false) == Fold::Handled {
         return;
     }
 
@@ -93,14 +97,12 @@ pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
         Some(ins_rc),
         ctx.line_start_instruction.clone(),
         reg_id,
-        Some(value_rc.clone()),
-        Some(crate::graph::item_arena::alloc_current(
-            crate::graph::item_arena::clone_id(return_type),
-        )),
+        Some(value),
+        Some(return_type),
     );
-    let not_coerced = value_rc.get_not_coerced(crate::graph::item_arena::alloc_current(
-        value_rc.clone_box(),
-    ));
+    let not_coerced =
+        crate::graph::item_arena::with_item(value, |item| item.get_not_coerced(value))
+            .expect("unit arena installed");
     if is_compoundable_binary_op(&**crate::graph::unit_arena::must_rc(not_coerced))
         && let Some((left, right, operator)) =
             crate::graph::model::compoundable_binary_op::binary_op_sides(
@@ -123,14 +125,14 @@ pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
     }
 
     handle_result(
-        value_rc,
+        value,
         ctx.stack,
         ctx.output,
         ctx.local_reg_types,
         ctx.line_start_instruction.clone(),
-        Box::new(result),
+        crate::graph::item_arena::alloc_current(Box::new(result)),
         reg_id,
-        crate::graph::item_arena::clone_id(return_type),
+        return_type,
     );
 }
 

@@ -20,8 +20,8 @@ use crate::graph::graph_target_item::GraphTargetItem;
 
 /// `Rc`-shared item carrier (see module doc).
 pub struct SharedItem {
-    inner: Rc<dyn GraphTargetItem>,
-    spare: Option<Box<dyn GraphTargetItem>>,
+    inner: crate::graph::item_arena::ItemRc,
+    spare: Option<crate::graph::item_arena::ItemRc>,
 }
 
 impl SharedItem {
@@ -29,7 +29,7 @@ impl SharedItem {
     /// carrier-of-carrier chains (each wrap would
     /// otherwise add a delegation level).
     #[must_use]
-    pub fn new(inner: Rc<dyn GraphTargetItem>) -> Self {
+    pub fn new(inner: crate::graph::item_arena::ItemRc) -> Self {
         if let Some(flat) = inner.shared_inner_rc() {
             return Self {
                 inner: flat,
@@ -43,9 +43,9 @@ impl SharedItem {
     /// mutation diverged this carrier, else the pointee).
     fn effective(&self) -> &(dyn GraphTargetItem + 'static) {
         if let Some(spare) = self.spare.as_deref() {
-            spare
+            &**spare
         } else {
-            &*self.inner
+            &**self.inner
         }
     }
 
@@ -56,12 +56,15 @@ impl SharedItem {
     )]
     fn effective_mut(&mut self) -> &mut (dyn GraphTargetItem + 'static) {
         if self.spare.is_none() && Rc::get_mut(&mut self.inner).is_none() {
-            self.spare = Some(self.inner.clone_box());
+            self.spare = Some(Rc::new(self.inner.clone_box()));
+        }
+        if matches!(&self.spare, Some(spare) if Rc::strong_count(spare) > 1) {
+            self.spare = Some(Rc::new(self.effective().clone_box()));
         }
         if let Some(spare) = self.spare.as_mut() {
-            return &mut **spare;
+            return &mut **Rc::get_mut(spare).expect("unique spare present");
         }
-        Rc::get_mut(&mut self.inner).expect("unique or spare present")
+        &mut **Rc::get_mut(&mut self.inner).expect("unique or spare present")
     }
 }
 
@@ -69,7 +72,7 @@ impl Clone for SharedItem {
     fn clone(&self) -> Self {
         Self {
             inner: self.inner.clone(),
-            spare: self.spare.as_ref().map(|spare| spare.clone_box()),
+            spare: self.spare.clone(),
         }
     }
 }

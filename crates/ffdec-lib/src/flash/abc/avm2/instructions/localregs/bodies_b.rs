@@ -122,12 +122,14 @@ pub mod inc_local_i_ins {
                     ))),
                 )));
             }
-            if let Some(current) = ctx.local_regs.get(&reg_id).cloned() {
+            if let Some(current) = ctx.local_regs.get(&reg_id).copied() {
                 let updated = Box::new(AddAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(Box::new(
-                        crate::graph::model::shared_item::SharedItem::new(current),
+                        crate::graph::model::shared_item::SharedItem::new(
+                            crate::graph::unit_arena::must_rc(current),
+                        ),
                     )),
                     crate::graph::item_arena::alloc_current(Box::new(IntegerValueAvm2Item::new(
                         Some(ctx.ins_rc()),
@@ -135,7 +137,8 @@ pub mod inc_local_i_ins {
                         1,
                     ))),
                 )) as Box<dyn GraphTargetItem>;
-                ctx.local_regs.insert(reg_id, std::rc::Rc::from(updated));
+                ctx.local_regs
+                    .insert(reg_id, crate::graph::item_arena::alloc_current(updated));
             }
             *ctx.local_reg_assignment_ips.entry(reg_id).or_insert(0) += 1;
         }
@@ -239,12 +242,14 @@ pub mod inc_local_ins {
                     ))),
                 )));
             }
-            if let Some(current) = ctx.local_regs.get(&reg_id).cloned() {
+            if let Some(current) = ctx.local_regs.get(&reg_id).copied() {
                 let updated = Box::new(AddAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(Box::new(
-                        crate::graph::model::shared_item::SharedItem::new(current),
+                        crate::graph::model::shared_item::SharedItem::new(
+                            crate::graph::unit_arena::must_rc(current),
+                        ),
                     )),
                     crate::graph::item_arena::alloc_current(Box::new(IntegerValueAvm2Item::new(
                         Some(ctx.ins_rc()),
@@ -252,7 +257,8 @@ pub mod inc_local_ins {
                         1,
                     ))),
                 )) as Box<dyn GraphTargetItem>;
-                ctx.local_regs.insert(reg_id, std::rc::Rc::from(updated));
+                ctx.local_regs
+                    .insert(reg_id, crate::graph::item_arena::alloc_current(updated));
             }
             *ctx.local_reg_assignment_ips.entry(reg_id).or_insert(0) += 1;
         }
@@ -273,39 +279,6 @@ pub mod inc_local_ins {
             let updated = EcmaValue::Number(value.to_number() - 1.0);
             lda.local_registers.insert(loc_reg_index, updated);
             Ok(true)
-        }
-    }
-}
-
-pub mod kill_ins {
-
-    // SPDX-License-Identifier: LGPL-3.0-or-later
-    //! Port of
-    //! `com.jpexs.decompiler.flash.abc.avm2.instructions.localregs.KillIns`
-    //! (translate is an empty override upstream).
-
-    use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
-
-    use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
-
-    /// Kill instruction behavior (Java `KillIns`).
-    pub struct KillIns;
-
-    impl InsBehavior for KillIns {
-        fn definition(&self) -> InstructionDefinition {
-            crate::flash::abc::avm2::instructions::instruction_set_at(
-                crate::flash::abc::avm2::instructions::avm2_instructions::Kill,
-            )
-            .cloned()
-            .unwrap_or_else(|| {
-                InstructionDefinition::unknown(
-                    crate::flash::abc::avm2::instructions::avm2_instructions::Kill,
-                )
-            })
-        }
-
-        fn translate(&self, _ctx: &mut InsTranslateCtx) {
-            // kill local register (no-op upstream)
         }
     }
 }

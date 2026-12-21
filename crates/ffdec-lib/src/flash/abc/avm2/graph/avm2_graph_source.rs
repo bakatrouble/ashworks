@@ -28,7 +28,6 @@ use crate::graph::graph::Graph;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part_change_exception::GraphPartChangeException;
 use crate::graph::graph_source::GraphSource;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
@@ -44,7 +43,7 @@ pub struct Avm2GraphSource {
     pub script_index: i32,
     /// Local registers, shared (Java `localRegs`).
     pub local_regs:
-        Rc<RefCell<crate::graph::fast_hasher::FastHashMap<i32, std::rc::Rc<dyn GraphTargetItem>>>>,
+        Rc<RefCell<crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId>>>,
     /// ABC (Java `abc`).
     pub abc: Rc<Abc>,
     /// Method body (Java `body`).
@@ -82,7 +81,7 @@ impl Avm2GraphSource {
         script_index: i32,
         class_index: i32,
         local_regs: Rc<
-            RefCell<crate::graph::fast_hasher::FastHashMap<i32, std::rc::Rc<dyn GraphTargetItem>>>,
+            RefCell<crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId>>,
         >,
         abc: Rc<Abc>,
         body: Option<Rc<MethodBody>>,

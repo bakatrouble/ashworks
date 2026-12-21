@@ -13,7 +13,6 @@ use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::avm2_instructions as op;
 use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
-use crate::graph::graph_target_item::GraphTargetItem;
 
 use super::branch;
 use super::execute;
@@ -54,14 +53,19 @@ pub fn remove_obfuscation_ifs(
     if code.code.is_empty() {
         return;
     }
-    let mut static_regs: crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>> =
-        crate::graph::fast_hasher::fast_hash_map();
+    let mut static_regs: crate::graph::fast_hasher::FastHashMap<
+        i32,
+        crate::graph::item_arena::ItemId,
+    > = crate::graph::fast_hasher::fast_hash_map();
     let mut static_reg_ir = HashMap::new();
     for ins in inline_ins {
         if is_get_local(ins.definition.code) {
             static_regs.insert(
                 register_id(ins),
-                Box::new(UndefinedAvm2Item::new(Some(Rc::new(ins.clone())), None)),
+                crate::graph::item_arena::alloc_current(Box::new(UndefinedAvm2Item::new(
+                    Some(Rc::new(ins.clone())),
+                    None,
+                ))),
             );
         }
     }

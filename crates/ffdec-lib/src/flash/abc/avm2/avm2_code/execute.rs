@@ -17,7 +17,6 @@ use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::flash::abc::avm2::instructions::ins_behavior::behavior_for;
 use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 use crate::graph::dotted_chain::DottedChain;
-use crate::graph::graph_target_item::GraphTargetItem;
 
 use super::Avm2Code;
 
@@ -134,7 +133,7 @@ impl Avm2Code {
         abc: &Abc,
         constants: &Avm2ConstantPool,
         fully_qualified_names: &[DottedChain],
-    ) -> crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>> {
+    ) -> crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId> {
         use crate::flash::abc::avm2::instructions::ins_behavior::InsTranslateCtx;
         use crate::flash::abc::avm2::instructions::localregs::set_local_type_ins::is_set_local_type;
         use crate::flash::abc::avm2::instructions::types::coerce_or_convert_type_ins::is_coerce_or_convert_type;
@@ -143,7 +142,7 @@ impl Avm2Code {
         use crate::graph::translate_stack::TranslateStack;
 
         let _ = constants;
-        let mut ret: crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>> =
+        let mut ret: crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId> =
             crate::graph::fast_hasher::fast_hash_map();
         let mut prev: Option<
             &crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction,
@@ -170,11 +169,11 @@ impl Avm2Code {
                 let mut output: Vec<crate::graph::item_arena::ItemId> = Vec::new();
                 let mut local_regs: crate::graph::fast_hasher::FastHashMap<
                     i32,
-                    std::rc::Rc<dyn GraphTargetItem>,
+                    crate::graph::item_arena::ItemId,
                 > = crate::graph::fast_hasher::fast_hash_map();
                 let mut local_reg_types: crate::graph::fast_hasher::FastHashMap<
                     i32,
-                    Box<dyn GraphTargetItem>,
+                    crate::graph::item_arena::ItemId,
                 > = crate::graph::fast_hasher::fast_hash_map();
                 let mut increasing = ScopeStack::allowing_empty();
                 let mut local_scope = ScopeStack::allowing_empty();
@@ -205,7 +204,10 @@ impl Avm2Code {
                     code: None,
                 };
                 if let Some(target) = behavior.target_type(&ctx) {
-                    ret.insert(set_local_register_id(ins), target);
+                    ret.insert(
+                        set_local_register_id(ins),
+                        crate::graph::item_arena::alloc_current(target),
+                    );
                 }
             }
             prev = Some(ins);

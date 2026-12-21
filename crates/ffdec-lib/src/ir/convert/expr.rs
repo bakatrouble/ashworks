@@ -172,12 +172,15 @@ pub(super) fn convert_family(
         let computed = v.computed_ir.clone().or_else(|| {
             v.computed_value.as_ref().and_then(|c| {
                 if ctx.computed_limit.is_some_and(|limit| {
-                    super::size::unfolded_size_capped(c.as_ref(), limit) > limit
+                    super::size::unfolded_size_capped(
+                        &**crate::graph::unit_arena::must_rc(*c),
+                        limit,
+                    ) > limit
                 }) {
                     crate::ir::counters::add_computed_skip();
                     None
                 } else {
-                    Some(super::convert_memoized(ctx, c))
+                    Some(super::convert_memoized(ctx, *c))
                 }
             })
         });

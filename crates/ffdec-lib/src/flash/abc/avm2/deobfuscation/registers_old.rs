@@ -26,7 +26,6 @@ use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2I
 use crate::flash::abc::avm2::model::null_avm2_item::NullAvm2Item;
 use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
 use crate::graph::graph_source_item::GraphSourceItem;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::not_compile_time_item::NotCompileTimeItem;
 use crate::graph::scope_stack::ScopeStack;
@@ -123,32 +122,32 @@ fn visit_code(
     let max_regs = i32::try_from(body.max_locals).unwrap_or(0);
     let mut local_regs: crate::graph::fast_hasher::FastHashMap<
         i32,
-        std::rc::Rc<dyn GraphTargetItem>,
+        crate::graph::item_arena::ItemId,
     > = crate::graph::fast_hasher::fast_hash_map();
     for reg in 0..reserved {
         local_regs.insert(
             reg,
-            std::rc::Rc::from(Box::new(NotCompileTimeItem::new(
+            crate::graph::item_arena::alloc_current(Box::new(NotCompileTimeItem::new(
                 None,
                 None,
                 Some(Box::new(UndefinedAvm2Item::new(None, None))),
-            )) as Box<dyn GraphTargetItem>),
+            ))),
         );
     }
     for reg in reserved..max_regs {
         local_regs.insert(
             reg,
-            std::rc::Rc::from(
-                Box::new(UndefinedAvm2Item::new(None, None)) as Box<dyn GraphTargetItem>
-            ),
+            crate::graph::item_arena::alloc_current(Box::new(UndefinedAvm2Item::new(None, None))),
         );
     }
     local_regs.insert(
         0,
-        std::rc::Rc::from(Box::new(NullAvm2Item::new(None, None)) as Box<dyn GraphTargetItem>),
+        crate::graph::item_arena::alloc_current(Box::new(NullAvm2Item::new(None, None))),
     );
-    let mut local_reg_types: crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>> =
-        crate::graph::fast_hasher::fast_hash_map();
+    let mut local_reg_types: crate::graph::fast_hasher::FastHashMap<
+        i32,
+        crate::graph::item_arena::ItemId,
+    > = crate::graph::fast_hasher::fast_hash_map();
     let mut local_reg_assignment_ips: crate::graph::fast_hasher::FastHashMap<i32, i32> =
         crate::graph::fast_hasher::fast_hash_map();
     let mut scope_stack = ScopeStack::new(true);

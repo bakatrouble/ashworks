@@ -130,10 +130,12 @@ pub(super) fn fold_unsigned_local_post_update(
     else {
         return false;
     };
-    let computed_matches = loaded
-        .computed_value
-        .as_ref()
-        .is_some_and(|computed| objects_value_equals(computed.as_ref(), saved_value.as_ref()));
+    let computed_matches = loaded.computed_value.as_ref().is_some_and(|computed| {
+        objects_value_equals(
+            &**crate::graph::unit_arena::must_rc(*computed),
+            saved_value.as_ref(),
+        )
+    });
     if saved_clone.reg_index != loaded.reg_index
         || saved_clone.get_src().is_none()
         || !computed_matches

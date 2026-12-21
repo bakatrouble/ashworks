@@ -65,7 +65,7 @@ impl InsBehavior for SetSlotIns {
             ctx,
             slot_index,
             &**crate::graph::unit_arena::must_rc(obj_in_reg),
-            crate::graph::item_arena::clone_id(value),
+            value,
         );
     }
 
@@ -84,8 +84,9 @@ pub fn handle_set_slot(
     ctx: &mut InsTranslateCtx,
     slot_index: i32,
     obj_in_reg: &dyn GraphTargetItem,
-    value: Box<dyn GraphTargetItem>,
+    value: crate::graph::item_arena::ItemId,
 ) {
+    let value_rc = crate::graph::unit_arena::must_rc(value);
     let obj_no_reg = obj_in_reg.clone_box();
     let mut obj = obj_in_reg.get_through_register(crate::graph::item_arena::alloc_current(
         obj_in_reg.clone_box(),
@@ -97,7 +98,7 @@ pub fn handle_set_slot(
     }
 
     if let Some(slot_name_index) = slot_name
-        && let Some(local_reg) = value.as_any().downcast_ref::<LocalRegAvm2Item>()
+        && let Some(local_reg) = value_rc.as_any().downcast_ref::<LocalRegAvm2Item>()
         && let Some(reg_name) = ctx.local_data.local_reg_names.get(&local_reg.reg_index)
     {
         let slot_name_string =
@@ -123,7 +124,7 @@ pub fn handle_set_slot(
     if fold_inc_dec_slot(
         ctx,
         &**crate::graph::unit_arena::must_rc(obj),
-        value.as_ref(),
+        &**crate::graph::unit_arena::must_rc(value),
         slot_index,
         slot_name,
         true,
@@ -133,7 +134,7 @@ pub fn handle_set_slot(
     if fold_inc_dec_slot(
         ctx,
         &**crate::graph::unit_arena::must_rc(obj),
-        value.as_ref(),
+        &**crate::graph::unit_arena::must_rc(value),
         slot_index,
         slot_name,
         false,
@@ -150,14 +151,15 @@ pub fn handle_set_slot(
         crate::graph::item_arena::alloc_current(obj_no_reg),
         slot_index,
         slot_name,
-        Some(crate::graph::item_arena::alloc_current(value.clone_box())),
+        Some(value),
         Some(crate::graph::item_arena::alloc_current(
             slot_type.clone_box(),
         )),
     );
 
     let not_coerced =
-        value.get_not_coerced(crate::graph::item_arena::alloc_current(value.clone_box()));
+        crate::graph::item_arena::with_item(value, |item| item.get_not_coerced(value))
+            .expect("unit arena installed");
     if is_compoundable_binary_op(&**crate::graph::unit_arena::must_rc(not_coerced))
         && !crate::graph::item_arena::with_item(obj, |item| item.has_side_effect())
             .unwrap_or_default()
@@ -186,14 +188,14 @@ pub fn handle_set_slot(
     }
 
     handle_result(
-        std::rc::Rc::from(value),
+        value,
         ctx.stack,
         ctx.output,
         ctx.local_reg_types,
         ctx.line_start_instruction.clone(),
-        Box::new(result),
+        crate::graph::item_arena::alloc_current(Box::new(result)),
         -1,
-        slot_type,
+        crate::graph::item_arena::alloc_current(slot_type),
     );
 }
 

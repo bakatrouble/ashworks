@@ -92,17 +92,35 @@ pub(crate) fn through_duplicate_ref(item: &dyn GraphTargetItem) -> Unwrapped<'_>
 /// `computedValue.getThroughNotCompilable()
 /// .getThroughDuplicate()` while the item is a
 /// `LocalRegAVM2Item` with a computed value).
+#[expect(clippy::expect_used, reason = "unit arena installed by callers")]
 fn reg_step(current: &dyn GraphTargetItem) -> Option<Unwrapped<'_>> {
     let reg = current.as_any().downcast_ref::<LocalRegAvm2Item>()?;
     let computed = reg.computed_value.as_ref()?;
-    let surrogate = crate::graph::item_arena::alloc_current(computed.clone_box());
-    match computed.get_through_not_compilable(surrogate) {
-        None => Some(through_duplicate_ref(computed.as_ref())),
-        Some(through) if through == surrogate => Some(through_duplicate_ref(computed.as_ref())),
+    let surrogate =
+        crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(*computed));
+    match crate::graph::item_arena::with_item(*computed, |item| {
+        item.get_through_not_compilable(surrogate)
+    })
+    .expect("unit arena installed")
+    {
+        None => {
+            let computed_rc = crate::graph::unit_arena::must_rc(*computed);
+            Some(match through_duplicate_ref(&**computed_rc) {
+                Unwrapped::Borrowed(_) => Unwrapped::Owned(computed_rc),
+                Unwrapped::Owned(rc) => Unwrapped::Owned(rc),
+            })
+        }
+        Some(through) if through == surrogate => {
+            let computed_rc = crate::graph::unit_arena::must_rc(*computed);
+            Some(match through_duplicate_ref(&**computed_rc) {
+                Unwrapped::Borrowed(_) => Unwrapped::Owned(computed_rc),
+                Unwrapped::Owned(rc) => Unwrapped::Owned(rc),
+            })
+        }
         Some(through) => {
             let through_rc = crate::graph::unit_arena::must_rc(through);
             match through_duplicate_ref(&**through_rc) {
-                Unwrapped::Borrowed(b) => Some(Unwrapped::Owned(std::rc::Rc::new(b.clone_box()))),
+                Unwrapped::Borrowed(_) => Some(Unwrapped::Owned(through_rc)),
                 Unwrapped::Owned(rc) => Some(Unwrapped::Owned(rc)),
             }
         }

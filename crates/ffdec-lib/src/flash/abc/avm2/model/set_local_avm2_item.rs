@@ -87,13 +87,7 @@ impl SetLocalAvm2Item {
         value: Option<crate::graph::item_arena::ItemId>,
         type_item: Option<crate::graph::item_arena::ItemId>,
     ) -> Self {
-        Self::new_rc(
-            instruction,
-            line_start_ins,
-            reg_index,
-            value.map(|id| Rc::from(crate::graph::item_arena::clone_id(id))),
-            type_item,
-        )
+        Self::new_rc(instruction, line_start_ins, reg_index, value, type_item)
     }
 
     /// Constructs with a shared assigned value (Java
@@ -103,7 +97,7 @@ impl SetLocalAvm2Item {
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
         reg_index: i32,
-        value: Option<Rc<dyn GraphTargetItem>>,
+        value: Option<crate::graph::item_arena::ItemId>,
         type_item: Option<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
@@ -111,7 +105,7 @@ impl SetLocalAvm2Item {
                 instruction,
                 line_start_ins,
                 PRECEDENCE_ASSIGNMENT,
-                value.map(|rc| crate::graph::item_arena::alloc_current(rc.clone_box())),
+                value,
             ),
             reg_index,
             declaration: None,

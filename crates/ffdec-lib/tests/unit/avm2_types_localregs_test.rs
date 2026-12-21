@@ -209,7 +209,8 @@ fn setlocal_getlocal_roundtrip_and_reg0_this() {
     // Plain GetLocal (register operand) pushes a LocalReg
     // item for that register when no splice applies.
     let mut fx = Fixture::new();
-    fx.local_regs.insert(3, std::rc::Rc::from(int_item(9)));
+    fx.local_regs
+        .insert(3, ffdec_lib::graph::item_arena::alloc_current(int_item(9)));
     fx.translate(avm2_instructions::GetLocal, vec![3]);
     let popped = fx.stack.pop().expect("getlocal pushes value");
     let popped_rc = ffdec_lib::graph::unit_arena::must_rc(popped);
@@ -228,8 +229,9 @@ fn setlocal_compound_assignment_marking() {
     let mut fx = Fixture::new();
     fx.local_regs.insert(
         1,
-        std::rc::Rc::from(Box::new(LocalRegAvm2Item::new(None, None, 1, None, None))
-            as Box<dyn ffdec_lib::graph::graph_target_item::GraphTargetItem>),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(LocalRegAvm2Item::new(
+            None, None, 1, None, None,
+        ))),
     );
     fx.translate(avm2_instructions::GetLocal1, Vec::new());
     fx.stack
@@ -256,7 +258,8 @@ fn getlocal_inc_local_tail_splices_to_preincrement() {
     // fixture stack has no connected output, so
     // finishBlock cannot flush the IncLocal item itself.
     let mut fx = Fixture::new();
-    fx.local_regs.insert(1, std::rc::Rc::from(int_item(5)));
+    fx.local_regs
+        .insert(1, ffdec_lib::graph::item_arena::alloc_current(int_item(5)));
     fx.output
         .push(fx.stack.alloc_item(Box::new(IncLocalAvm2Item::new(
             None,

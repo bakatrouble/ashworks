@@ -60,7 +60,11 @@ pub fn fold_prefix_property_update(
     else {
         return false;
     };
-    let Some(computed) = loaded.computed_value.as_ref().map(|item| item.clone_box()) else {
+    let Some(computed) = loaded
+        .computed_value
+        .as_ref()
+        .map(|item| crate::graph::item_arena::clone_id(*item))
+    else {
         return false;
     };
     if !saved.directly_caused_by_dup
@@ -97,7 +101,7 @@ pub fn fold_prefix_property_update(
         .is_some_and(|computed_value| {
             objects_value_equals(
                 &**crate::graph::unit_arena::must_rc(property.object),
-                computed_value.as_ref(),
+                &**crate::graph::unit_arena::must_rc(*computed_value),
             )
         });
     let type_matches = boxes_type_eq(

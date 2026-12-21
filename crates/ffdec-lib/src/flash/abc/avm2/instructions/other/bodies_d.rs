@@ -271,8 +271,8 @@ pub mod has_next2_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let object_reg = ctx.operand(0);
             let index_reg = ctx.operand(1);
-            let computed_index = ctx.local_regs.get(&index_reg).cloned();
-            let computed_object = ctx.local_regs.get(&object_reg).cloned();
+            let computed_index = ctx.local_regs.get(&index_reg).copied();
+            let computed_object = ctx.local_regs.get(&object_reg).copied();
             ctx.stack.push_auto(
                 crate::graph::item_arena::alloc_current(Box::new(HasNextAvm2Item::new(
                     Some(ctx.ins_rc()),

@@ -162,6 +162,7 @@ fn get_shadowed_trait_qualifier(
 #[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
+    clippy::expect_used,
     unused_assignments,
     reason = "Java formatProperty kept whole (single algorithm); holder overwritten before first read when no find-property"
 )]
@@ -180,11 +181,15 @@ pub fn format_property_tokens(
     if let Some(reg) = object.as_any().downcast_ref::<LocalRegAvm2Item>()
         && let Some(computed) = &reg.computed_value
     {
-        let through = computed
-            .get_through_not_compilable(crate::graph::item_arena::alloc_current(
-                computed.clone_box(),
+        let through = crate::graph::item_arena::with_item(*computed, |item| {
+            item.get_through_not_compilable(crate::graph::item_arena::alloc_current(
+                crate::graph::item_arena::clone_id(*computed),
             ))
-            .unwrap_or_else(|| crate::graph::item_arena::alloc_current(computed.clone_box()));
+        })
+        .expect("unit arena installed")
+        .unwrap_or_else(|| {
+            crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(*computed))
+        });
         if crate::graph::unit_arena::must_rc(through)
             .as_any()
             .downcast_ref::<FindPropertyAvm2Item>()

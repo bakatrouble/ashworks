@@ -13,7 +13,7 @@ pub mod get_local3_ins;
 pub use bodies_b::get_local_ins;
 pub use bodies_b::inc_local_i_ins;
 pub use bodies_b::inc_local_ins;
-pub use bodies_b::kill_ins;
+pub mod kill_ins;
 pub use bodies_b::set_local0_ins;
 pub use bodies_b::set_local1_ins;
 pub use bodies_c::set_local_ins;

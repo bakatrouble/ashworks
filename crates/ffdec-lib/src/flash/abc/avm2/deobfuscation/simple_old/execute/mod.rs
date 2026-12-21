@@ -20,7 +20,6 @@ use crate::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2Item;
 use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
 use crate::graph::fast_hasher::{FastHashMap, FastHashSet, fast_hash_map};
 use crate::graph::graph_source_item::GraphSourceItem;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::scope_stack::ScopeStack;
 use crate::graph::translate_stack::TranslateStack;
@@ -49,7 +48,7 @@ pub(super) use helpers::pop_instruction;
 pub fn execute_instructions(
     replacements: &mut InstructionReplacements<'_>,
     important_offsets: &mut Option<HashSet<i64>>,
-    static_regs: &mut FastHashMap<i32, Box<dyn GraphTargetItem>>,
+    static_regs: &mut FastHashMap<i32, crate::graph::item_arena::ItemId>,
     static_reg_ir: &mut HashMap<i32, ExprRef>,
     body: &mut MethodBody,
     abc: &Rc<Abc>,
@@ -66,7 +65,7 @@ pub fn execute_instructions(
     let _ = script_index;
     let mut output: Vec<crate::graph::item_arena::ItemId> = Vec::new();
     let mut stack = TranslateStack::new(Some(String::new()));
-    let mut local_reg_types: FastHashMap<i32, Box<dyn GraphTargetItem>> = fast_hash_map();
+    let mut local_reg_types: FastHashMap<i32, crate::graph::item_arena::ItemId> = fast_hash_map();
     let mut local_reg_assignment_ips: FastHashMap<i32, i32> = fast_hash_map();
     let mut scope_stack = ScopeStack::new(true);
     let mut local_scope_stack = ScopeStack::new(true);
@@ -254,7 +253,7 @@ pub fn execute_instructions(
                     // later substitution shares this IR.
                     let ir = convert_stack_item(&mut stack, local_data, not_coerced);
                     static_reg_ir.insert(reg_id, ir);
-                    static_regs.insert(reg_id, crate::graph::item_arena::clone_id(not_coerced));
+                    static_regs.insert(reg_id, not_coerced);
                 }
                 if let Some(pop) = pop_instruction(ins.get_address()) {
                     replacements.put(idx_usize, pop);
@@ -274,23 +273,16 @@ pub fn execute_instructions(
                     return (false, -1);
                 }
                 let _ = stack.pop_entry_impl();
-                let Some(pushins) = make_push(abc, &**static_value) else {
+                let static_rc = crate::graph::unit_arena::must_rc(*static_value);
+                let Some(pushins) = make_push(abc, &**static_rc) else {
                     return (false, -1);
                 };
                 replacements.put(idx_usize, pushins.clone());
                 min_changed_ip = min_changed_ip.min(idx);
-                let ir = static_ir_cached(
-                    &mut stack,
-                    local_data,
-                    reg_id,
-                    crate::graph::item_arena::alloc_current(static_value.clone_box()),
-                    static_reg_ir,
-                );
+                let ir =
+                    static_ir_cached(&mut stack, local_data, reg_id, *static_value, static_reg_ir);
                 crate::ir::counters::add_cloned(1);
-                stack.push_ir(
-                    crate::graph::item_arena::alloc_current(static_value.clone_box()),
-                    ir,
-                );
+                stack.push_ir(*static_value, ir);
                 ins = pushins;
                 if !replacements.batch_branches() {
                     important_offsets.take();
@@ -330,18 +322,10 @@ pub fn execute_instructions(
                     return (false, -1);
                 }
                 let _ = stack.pop_entry_impl();
-                let ir = static_ir_cached(
-                    &mut stack,
-                    local_data,
-                    reg_id,
-                    crate::graph::item_arena::alloc_current(static_value.clone_box()),
-                    static_reg_ir,
-                );
+                let ir =
+                    static_ir_cached(&mut stack, local_data, reg_id, *static_value, static_reg_ir);
                 crate::ir::counters::add_cloned(1);
-                stack.push_ir(
-                    crate::graph::item_arena::alloc_current(static_value.clone_box()),
-                    ir,
-                );
+                stack.push_ir(*static_value, ir);
             } else if reg_id > 0 {
                 break;
             }

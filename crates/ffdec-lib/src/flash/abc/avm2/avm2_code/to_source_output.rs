@@ -78,7 +78,7 @@ pub struct ToSourceParams<'a> {
     pub class_index: i32,
     /// Local register items (Java `localRegs`).
     pub local_regs:
-        &'a mut crate::graph::fast_hasher::FastHashMap<i32, std::rc::Rc<dyn GraphTargetItem>>,
+        &'a mut crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId>,
     /// Operand stack (Java `stack`).
     pub stack: &'a mut TranslateStack,
     /// Scope stack (Java `scopeStack`).
@@ -97,7 +97,7 @@ pub struct ToSourceParams<'a> {
     pub local_reg_names: HashMap<i32, String>,
     /// Local register types (Java `localRegTypes`).
     pub local_reg_types:
-        &'a mut crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>,
+        &'a mut crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId>,
     /// Fully qualified names (Java
     /// `fullyQualifiedNames`).
     pub fully_qualified_names: Vec<DottedChain>,

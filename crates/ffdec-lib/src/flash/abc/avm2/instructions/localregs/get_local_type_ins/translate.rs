@@ -28,7 +28,8 @@ use super::typed_src_of;
 /// (the caller supplies `register_id(ins)`).
 #[expect(
     clippy::too_many_lines,
-    reason = "Java translate kept whole; splice segments below"
+    clippy::expect_used,
+    reason = "Java translate kept whole; splice segments below; unit arena installed by translate entry points"
 )]
 pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
     let ins_rc: Rc<crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction> =
@@ -103,25 +104,25 @@ pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
 
     // Java aliases the stored register item
     // (`LocalRegAVM2Item.java:73-84`); share the `Rc`.
-    let computed_value = ctx.local_regs.get(&reg_id).cloned();
-    let computed_ir = ctx
-        .local_regs
-        .get(&reg_id)
-        .and_then(|item| item.base().recorded_ir.clone());
-    let type_item: Box<dyn GraphTargetItem> =
+    let computed_value = ctx.local_regs.get(&reg_id).copied();
+    let computed_ir = ctx.local_regs.get(&reg_id).and_then(|item| {
+        crate::graph::item_arena::with_item(*item, |item| item.base().recorded_ir.clone()).flatten()
+    });
+    let type_item: crate::graph::item_arena::ItemId =
         if let Some(registered) = ctx.local_reg_types.get(&reg_id) {
-            registered.clone_box()
+            *registered
         } else if let Some(computed) = &computed_value {
-            crate::graph::item_arena::clone_id(computed.return_type())
+            crate::graph::item_arena::with_item(*computed, |item| item.return_type())
+                .expect("unit arena installed")
         } else {
-            TypeItem::unbounded_boxed()
+            crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
         };
     let mut result = LocalRegAvm2Item::new_rc(
         Some(ins_rc.clone()),
         ctx.line_start_instruction.clone(),
         reg_id,
         computed_value,
-        Some(crate::graph::item_arena::alloc_current(type_item)),
+        Some(type_item),
     );
     result.set_computed_ir(computed_ir);
 

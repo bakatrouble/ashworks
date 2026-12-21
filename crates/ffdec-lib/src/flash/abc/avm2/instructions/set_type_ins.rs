@@ -123,30 +123,32 @@ fn set_result_value(
     clippy::too_many_lines,
     clippy::implicit_hasher,
     clippy::needless_pass_by_value,
-    reason = "mirrors the Java handleResult parameter list and shared-reference value/result handling"
+    clippy::expect_used,
+    reason = "mirrors the Java handleResult parameter list and shared-reference value/result handling; unit arena installed by translate entry points"
 )]
 pub fn handle_result(
-    value: Rc<dyn GraphTargetItem>,
+    value: ItemId,
     stack: &mut TranslateStack,
     output: &mut Vec<ItemId>,
-    local_reg_types: &crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>,
+    local_reg_types: &crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId>,
     line_start: Option<Rc<Avm2Instruction>>,
-    result: Box<dyn GraphTargetItem>,
+    result: ItemId,
     reg_id: i32,
-    _type_item: Box<dyn GraphTargetItem>,
+    _type_item: ItemId,
 ) {
-    let is_coerce_or_convert = value.as_any().downcast_ref::<CoerceAvm2Item>().is_some()
-        || value.as_any().downcast_ref::<ConvertAvm2Item>().is_some();
-    // Java shares the operand reference; keep the `Rc`.
-    let not_coerced_value: Rc<dyn GraphTargetItem> = if is_coerce_or_convert {
-        value.base().value.map_or_else(
-            || value.clone(),
-            |id| std::rc::Rc::from(crate::graph::item_arena::clone_id(id)),
-        )
+    let value_rc = crate::graph::unit_arena::must_rc(value);
+    let is_coerce_or_convert = value_rc.as_any().downcast_ref::<CoerceAvm2Item>().is_some()
+        || value_rc
+            .as_any()
+            .downcast_ref::<ConvertAvm2Item>()
+            .is_some();
+    // Java shares the operand reference.
+    let not_coerced_value: ItemId = if is_coerce_or_convert {
+        value_rc.base().value.unwrap_or(value)
     } else {
-        value.clone()
+        value
     };
-    let mut result = result;
+    let not_coerced_rc = crate::graph::unit_arena::must_rc(not_coerced_value);
 
     stack.move_to_stack(output);
     if !stack.is_empty() {
@@ -155,42 +157,36 @@ pub fn handle_result(
             .map(|item| item.clone_box())
             .is_some_and(|peek| {
                 crate::graph::graph_target_item::helpers::check_dup2(
-                    not_coerced_value.as_ref(),
+                    &**not_coerced_rc,
                     peek.as_ref(),
                     output,
                     stack,
                 ) >= -1
             });
         if peek_matches {
-            let new_value = crate::graph::item_arena::alloc_current(
-                crate::graph::item_arena::clone_id(not_coerced_value.get_through_duplicate(
-                    crate::graph::item_arena::alloc_current(not_coerced_value.clone_box()),
-                )),
-            );
-            set_result_value(&mut *result, new_value, is_coerce_or_convert);
+            let new_value = crate::graph::item_arena::with_item(not_coerced_value, |item| {
+                item.get_through_duplicate(not_coerced_value)
+            })
+            .expect("unit arena installed");
+            crate::graph::item_arena::with_item_mut(result, |item| {
+                set_result_value(item, new_value, is_coerce_or_convert);
+            });
 
+            let result_rc = crate::graph::unit_arena::must_rc(result);
             if must_stay_intact2(&**crate::graph::unit_arena::must_rc(new_value))
-                && let Some(set_local) = result.as_any().downcast_ref::<SetLocalAvm2Item>()
+                && let Some(set_local) = result_rc.as_any().downcast_ref::<SetLocalAvm2Item>()
             {
                 let set_local = set_local.clone();
                 stack.pop();
                 stack.move_to_stack(output);
-                stack.add_to_output(result);
+                stack.add_to_output(crate::graph::item_arena::clone_id(result));
                 stack.push(crate::graph::item_arena::alloc_current(Box::new(
                     LocalRegAvm2Item::new_rc(
                         None,
                         None,
                         set_local.reg_index,
-                        set_local
-                            .base()
-                            .value
-                            .and_then(crate::graph::item_arena::item_rc)
-                            .map(|rc| std::rc::Rc::from(rc.clone_box())),
-                        set_local
-                            .type_item
-                            .as_ref()
-                            .map(|item| crate::graph::item_arena::clone_id(*item))
-                            .map(crate::graph::item_arena::alloc_current),
+                        set_local.base().value,
+                        set_local.type_item,
                     ),
                 )));
                 return;
@@ -198,33 +194,34 @@ pub fn handle_result(
 
             stack.pop();
             stack.move_to_stack(output);
-            stack.push(crate::graph::item_arena::alloc_current(result));
+            stack.push(result);
             return;
         }
 
-        if let Some(dup) = not_coerced_value.as_any().downcast_ref::<DuplicateItem>() {
-            let inside_dup: Rc<dyn GraphTargetItem> = dup.base().value.map_or_else(
-                || not_coerced_value.clone(),
-                |id| std::rc::Rc::from(crate::graph::item_arena::clone_id(id)),
-            );
+        if let Some(dup) = not_coerced_rc.as_any().downcast_ref::<DuplicateItem>() {
+            let inside_dup: ItemId = dup.base().value.unwrap_or(not_coerced_value);
+            let inside_dup_rc = crate::graph::unit_arena::must_rc(inside_dup);
             let intact = must_stay_intact1(
                 &**crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref(
-                    inside_dup.as_ref(),
+                    &**inside_dup_rc,
                 ),
             );
             let peek_same = stack.peek_rc().is_some_and(|peek| {
+                let peek_through = peek.get_through_duplicate(
+                    crate::graph::item_arena::alloc_current(peek.clone_box()),
+                );
+                let inside_through = crate::graph::item_arena::with_item(inside_dup, |item| {
+                    item.get_through_duplicate(inside_dup)
+                })
+                .expect("unit arena installed");
                 objects_value_equals(
-                    &**crate::graph::unit_arena::must_rc(peek.get_through_duplicate(
-                        crate::graph::item_arena::alloc_current(peek.clone_box()),
-                    )),
-                    &**crate::graph::unit_arena::must_rc(inside_dup.get_through_duplicate(
-                        crate::graph::item_arena::alloc_current(inside_dup.clone_box()),
-                    )),
+                    &**crate::graph::unit_arena::must_rc(peek_through),
+                    &**crate::graph::unit_arena::must_rc(inside_through),
                 )
             });
             if !intact
                 && peek_same
-                && inside_dup
+                && inside_dup_rc
                     .as_any()
                     .downcast_ref::<DuplicateItem>()
                     .is_some()
@@ -233,35 +230,41 @@ pub fn handle_result(
                 stack.pop();
                 let mut num_dups = 1;
                 let mut current = inside_dup;
-                while current.as_any().downcast_ref::<DuplicateItem>().is_some()
+                while crate::graph::item_arena::with_item(current, |item| {
+                    item.as_any().downcast_ref::<DuplicateItem>().is_some()
+                })
+                .unwrap_or_default()
                     && !stack.is_empty()
                     && stack.peek_rc().is_some_and(|peek| {
+                        let peek_through = peek.get_through_duplicate(
+                            crate::graph::item_arena::alloc_current(peek.clone_box()),
+                        );
+                        let current_through =
+                            crate::graph::item_arena::with_item(current, |item| {
+                                item.get_through_duplicate(current)
+                            })
+                            .expect("unit arena installed");
                         objects_value_equals(
-                            &**crate::graph::unit_arena::must_rc(peek.get_through_duplicate(
-                                crate::graph::item_arena::alloc_current(peek.clone_box()),
-                            )),
-                            &**crate::graph::unit_arena::must_rc(current.get_through_duplicate(
-                                crate::graph::item_arena::alloc_current(current.clone_box()),
-                            )),
+                            &**crate::graph::unit_arena::must_rc(peek_through),
+                            &**crate::graph::unit_arena::must_rc(current_through),
                         )
                     })
                 {
-                    current = current.base().value.map_or_else(
-                        || current.clone(),
-                        |id| std::rc::Rc::from(crate::graph::item_arena::clone_id(id)),
-                    );
+                    current =
+                        crate::graph::item_arena::with_item(current, |item| item.base().value)
+                            .flatten()
+                            .unwrap_or(current);
                     stack.pop();
                     num_dups += 1;
                 }
                 if is_coerce_or_convert {
-                    set_result_value(
-                        &mut *result,
-                        crate::graph::item_arena::alloc_current(current.clone_box()),
-                        true,
-                    );
+                    crate::graph::item_arena::with_item_mut(result, |item| {
+                        set_result_value(item, current, true);
+                    });
                 } else {
-                    result.base_mut().value =
-                        Some(crate::graph::item_arena::alloc_current(current.clone_box()));
+                    crate::graph::item_arena::with_item_mut(result, |item| {
+                        item.base_mut().value = Some(current);
+                    });
                 }
                 if output.last().is_some_and(|id| {
                     crate::graph::item_arena::current_arena().is_some_and(|arena| {
@@ -275,21 +278,19 @@ pub fn handle_result(
                 }) {
                     output.pop();
                 }
-                stack.add_to_output(result);
+                stack.add_to_output(crate::graph::item_arena::clone_id(result));
                 for _ in 0..num_dups {
-                    let reg_type = local_reg_types.get(&reg_id).map_or_else(
-                        || current.return_type(),
-                        |t| crate::graph::item_arena::alloc_current(t.clone_box()),
-                    );
+                    let reg_type = local_reg_types.get(&reg_id).copied().unwrap_or_else(|| {
+                        crate::graph::item_arena::with_item(current, |item| item.return_type())
+                            .expect("unit arena installed")
+                    });
                     stack.push(crate::graph::item_arena::alloc_current(Box::new(
                         LocalRegAvm2Item::new_rc(
                             None,
                             line_start.clone(),
                             reg_id,
-                            Some(current.clone()),
-                            Some(crate::graph::item_arena::alloc_current(
-                                crate::graph::item_arena::clone_id(reg_type),
-                            )),
+                            Some(current),
+                            Some(reg_type),
                         ),
                     )));
                 }
@@ -299,5 +300,5 @@ pub fn handle_result(
     }
 
     stack.finish_block(output);
-    stack.add_to_output(result);
+    stack.add_to_output(crate::graph::item_arena::clone_id(result));
 }

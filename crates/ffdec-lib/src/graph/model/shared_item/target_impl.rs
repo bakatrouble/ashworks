@@ -3,7 +3,6 @@
 //! `SharedItem` (split for the <400-line layout limit).
 
 use std::any::Any;
-use std::rc::Rc;
 
 use crate::flash::EcmaValue;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
@@ -17,7 +16,7 @@ impl GraphTargetItem for SharedItem {
         true
     }
 
-    fn shared_inner_rc(&self) -> Option<Rc<dyn GraphTargetItem>> {
+    fn shared_inner_rc(&self) -> Option<crate::graph::item_arena::ItemRc> {
         if self.spare.is_none() {
             Some(self.inner.clone())
         } else {

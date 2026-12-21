@@ -239,7 +239,9 @@ fn is_identical_and_must_stay_intact() {
         Some(ffdec_lib::graph::item_arena::alloc_current(computed)),
         None,
     );
-    let computed_ref: &dyn GraphTargetItem = reg.computed_value.as_ref().unwrap().as_ref();
+    let computed_rc =
+        ffdec_lib::graph::unit_arena::must_rc(reg.computed_value.expect("computed value"));
+    let computed_ref: &dyn GraphTargetItem = &**computed_rc;
     assert!(reg.is_identical(computed_ref));
     assert!(items_are_identical(&reg, computed_ref));
     let other_null = NullAvm2Item::new(None, None);

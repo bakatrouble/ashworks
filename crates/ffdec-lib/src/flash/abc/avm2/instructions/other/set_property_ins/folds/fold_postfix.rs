@@ -122,7 +122,11 @@ pub fn fold_postfix_property_update(
     else {
         return false;
     };
-    let Some(computed) = loaded.computed_value.as_ref().map(|item| item.clone_box()) else {
+    let Some(computed) = loaded
+        .computed_value
+        .as_ref()
+        .map(|item| crate::graph::item_arena::clone_id(*item))
+    else {
         return false;
     };
     if saved.reg_index != loaded.reg_index
@@ -187,7 +191,7 @@ pub fn fold_postfix_property_update(
         .is_some_and(|computed_value| {
             objects_value_equals(
                 &**crate::graph::unit_arena::must_rc(property.object),
-                computed_value.as_ref(),
+                &**crate::graph::unit_arena::must_rc(*computed_value),
             )
         });
     if duplicate.temp_index != original.temp_index

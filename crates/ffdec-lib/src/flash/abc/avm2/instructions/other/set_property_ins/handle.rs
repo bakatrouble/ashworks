@@ -261,14 +261,14 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
     }
 
     handle_result(
-        std::rc::Rc::from(crate::graph::item_arena::clone_id(value)),
+        value,
         ctx.stack,
         ctx.output,
         ctx.local_reg_types,
         ctx.line_start_instruction.clone(),
-        result,
+        crate::graph::item_arena::alloc_current(result),
         -1,
-        resolution.type_item,
+        crate::graph::item_arena::alloc_current(resolution.type_item),
     );
 }
 

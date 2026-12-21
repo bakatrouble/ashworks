@@ -50,7 +50,6 @@ use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph::Graph;
 use crate::graph::graph_exception::GraphException;
 use crate::graph::graph_source::GraphSource;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::scope_stack::ScopeStack;
 use crate::graph::second_pass_data::SecondPassData;
 use crate::graph::second_pass_exception::SecondPassException;
@@ -131,7 +130,7 @@ impl Avm2Graph {
         script_index: i32,
         class_index: i32,
         local_regs: Rc<
-            RefCell<crate::graph::fast_hasher::FastHashMap<i32, std::rc::Rc<dyn GraphTargetItem>>>,
+            RefCell<crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId>>,
         >,
         _scope_stack: Rc<RefCell<ScopeStack>>,
         _local_scope_stack: Rc<RefCell<ScopeStack>>,
@@ -203,12 +202,12 @@ pub fn translate_via_graph(
     script_index: i32,
     class_index: i32,
     local_regs: Rc<
-        RefCell<crate::graph::fast_hasher::FastHashMap<i32, std::rc::Rc<dyn GraphTargetItem>>>,
+        RefCell<crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId>>,
     >,
     scope_stack: Rc<RefCell<ScopeStack>>,
     local_reg_names: HashMap<i32, String>,
     local_reg_types: Rc<
-        RefCell<crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>>,
+        RefCell<crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId>>,
     >,
     fully_qualified_names: Vec<DottedChain>,
     static_operation: i32,
