@@ -9,86 +9,8 @@ use ash_abc_core::structured::{Abc, MethodBody};
 
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
-use crate::graph::dotted_chain::DottedChain;
 
-use super::to_source::{convert_method_body_items, write_method_body_items_full};
-
-/// Prints converted items (Java
-/// `MethodBody.toString(writer)` AS branch) with
-/// the shipped `_loc{reg}_` fallback.
-#[expect(
-    clippy::too_many_arguments,
-    clippy::implicit_hasher,
-    reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"
-)]
-pub fn write_method_body_items(
-    out: &mut String,
-    abc: &Rc<Abc>,
-    body: &MethodBody,
-    converted: &crate::ir::Body,
-    swf_version: i32,
-    script_index: i32,
-    class_index: i32,
-    call_stack: Vec<Rc<MethodBody>>,
-    fully_qualified_names: &[DottedChain],
-    seen_methods: &HashSet<i32>,
-    used_deobfuscations: &HashSet<String>,
-) {
-    write_method_body_items_with_heuristic(
-        out,
-        abc,
-        body,
-        converted,
-        swf_version,
-        script_index,
-        class_index,
-        call_stack,
-        fully_qualified_names,
-        seen_methods,
-        used_deobfuscations,
-        false,
-    );
-}
-
-/// Prints converted items with optional
-///  heuristic local naming (port
-/// extension; `false` is byte-identical to
-/// [`write_method_body_items`]).
-#[expect(
-    clippy::too_many_arguments,
-    clippy::implicit_hasher,
-    reason = "Java toString arity mirrors the upstream signature; Java Set params are the port HashSet"
-)]
-pub fn write_method_body_items_with_heuristic(
-    out: &mut String,
-    abc: &Rc<Abc>,
-    body: &MethodBody,
-    converted: &crate::ir::Body,
-    swf_version: i32,
-    script_index: i32,
-    class_index: i32,
-    call_stack: Vec<Rc<MethodBody>>,
-    fully_qualified_names: &[DottedChain],
-    seen_methods: &HashSet<i32>,
-    used_deobfuscations: &HashSet<String>,
-    heuristic_local_names: bool,
-) {
-    write_method_body_items_full(
-        out,
-        abc,
-        body,
-        converted,
-        swf_version,
-        script_index,
-        class_index,
-        call_stack,
-        fully_qualified_names,
-        seen_methods,
-        used_deobfuscations,
-        heuristic_local_names,
-        0,
-    );
-}
+use super::to_source::convert_method_body_items;
 
 /// Decompiles one method body to AS3 source
 /// text (Java `MethodBody.toSource` with its
