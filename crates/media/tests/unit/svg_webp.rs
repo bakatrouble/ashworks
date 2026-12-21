@@ -86,6 +86,32 @@ fn webp_embed_check_surfaces_imgdocument_fault() {
     );
 }
 
+/// Differential: `<image>`-looking text the old substring scan
+/// counted (inside a comment, or as the prefix of `<imagefoo>`)
+/// no longer surfaces a missing-image fault; the quick-xml
+/// event scan only sees real `image` elements.
+#[test]
+fn commented_and_prefixed_image_tags_do_not_fault() {
+    let dir = TempDir::new("commented-image");
+    let svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\">\
+        <!-- <image href=\"missing.png\"/> -->\
+        <imagefoo href=\"alsomissing.png\"/>\
+        <rect x=\"0\" y=\"0\" width=\"4\" height=\"4\"/></svg>";
+    std::fs::write(dir.0.join("pic.svg"), svg).expect("svg fixture");
+    let meta = EmbedMeta {
+        line: 3,
+        col: 1,
+        args: vec![("source".to_string(), "pic.svg".to_string())],
+        positional: vec![],
+    };
+    let diags = check_embed(&dir.0, &meta, &|_| false);
+    let messages: Vec<&str> = diags.iter().map(|d| d.message.as_str()).collect();
+    assert!(
+        !messages.iter().any(|m| m.contains("imgDocument")),
+        "{messages:?}"
+    );
+}
+
 struct TempDir(PathBuf);
 impl TempDir {
     fn new(tag: &str) -> Self {

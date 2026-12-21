@@ -69,48 +69,61 @@ pub(crate) fn svg_fault_message(
     fault.map(|(_, message)| message)
 }
 
+/// Every `href`/`xlink:href` value of every `<image>` element, in
+/// document order, paired with the byte offset of the element's
+/// `<`. Quick-xml events (exact `image` name, real attributes):
+/// tags inside comments/CDATA, `<imagefoo>`, `data-href=`
+/// lookalikes and `href=` text inside other attribute values no
+/// longer count, and a quoted `>` no longer truncates the tag.
+/// A syntax error ends the scan with what was collected.
+fn image_hrefs(text: &str) -> Vec<(usize, String)> {
+    use quick_xml::events::Event;
+    use quick_xml::reader::Reader;
+    let mut reader = Reader::from_str(text);
+    reader.config_mut().check_end_names = false;
+    let mut out = Vec::new();
+    loop {
+        let at = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
+        match reader.read_event() {
+            Ok(Event::Start(e) | Event::Empty(e)) if e.name().as_ref() == "image" => {
+                for attr in e.attributes().flatten() {
+                    let key = attr.key.as_ref();
+                    if key == "href" || key == "xlink:href" {
+                        out.push((at, attr.value.into_owned()));
+                    }
+                }
+            }
+            Ok(Event::Eof) | Err(_) => break,
+            Ok(_) => {}
+        }
+    }
+    out
+}
+
 /// Byte position of the first `<image>` whose href is WebP data
 /// (data-URI mime `image/webp`, or a resolvable file with RIFF/WEBP
 /// magic), for document-order fault selection in `check_svg`.
 pub(crate) fn svg_webp_image_pos(text: &str, base_dir: &Path) -> Option<usize> {
-    let mut search = text;
-    let mut offset = 0usize;
-    while let Some(at) = search.find("<image") {
-        offset += at;
-        search = &search[at..];
-        let end = search.find('>').map_or(search.len(), |e| e + 1);
-        let tag = &search[..end];
-        for key in ["href=\"", "href='", "xlink:href=\"", "xlink:href='"] {
-            let mut rest = tag;
-            while let Some(h) = rest.find(key) {
-                let quote = key.as_bytes()[key.len() - 1];
-                let after = &rest[h + key.len()..];
-                let value: String = after.chars().take_while(|&c| c as u8 != quote).collect();
-                if !value.is_empty() && !value.starts_with('#') {
-                    let is_webp = if let Some(rest) = value.strip_prefix("data:") {
-                        // Data-URI mime dispatch (usvg mirrors this
-                        // surface); payload magic is checked on the
-                        // emission path's tree walk instead.
-                        let mime = rest.split(';').next().unwrap_or_default();
-                        mime.eq_ignore_ascii_case("image/webp")
-                    } else {
-                        resolve_source(base_dir, &value).is_some_and(|path| {
-                            std::fs::read(path).is_ok_and(|bytes| {
-                                bytes.len() >= 12
-                                    && &bytes[0..4] == b"RIFF"
-                                    && &bytes[8..12] == b"WEBP"
-                            })
-                        })
-                    };
-                    if is_webp {
-                        return Some(offset);
-                    }
-                }
-                rest = after;
-            }
+    for (offset, value) in image_hrefs(text) {
+        if value.is_empty() || value.starts_with('#') {
+            continue;
         }
-        offset += end;
-        search = &search[end..];
+        let is_webp = if let Some(rest) = value.strip_prefix("data:") {
+            // Data-URI mime dispatch (usvg mirrors this
+            // surface); payload magic is checked on the
+            // emission path's tree walk instead.
+            let mime = rest.split(';').next().unwrap_or_default();
+            mime.eq_ignore_ascii_case("image/webp")
+        } else {
+            resolve_source(base_dir, &value).is_some_and(|path| {
+                std::fs::read(path).is_ok_and(|bytes| {
+                    bytes.len() >= 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WEBP"
+                })
+            })
+        };
+        if is_webp {
+            return Some(offset);
+        }
     }
     None
 }
@@ -118,31 +131,14 @@ pub(crate) fn svg_webp_image_pos(text: &str, base_dir: &Path) -> Option<usize> {
 /// Byte position of the first `<image>` with an unresolvable file
 /// reference, for document-order fault selection in `check_svg`.
 pub(crate) fn svg_missing_image_pos(svg: &str, base_dir: &Path) -> Option<usize> {
-    let mut search = svg;
-    let mut offset = 0usize;
-    while let Some(at) = search.find("<image") {
-        offset += at;
-        search = &search[at..];
-        let end = search.find('>').map_or(search.len(), |e| e + 1);
-        let tag = &search[..end];
-        for key in ["href=\"", "href='", "xlink:href=\"", "xlink:href='"] {
-            let mut rest = tag;
-            while let Some(h) = rest.find(key) {
-                let quote = key.as_bytes()[key.len() - 1];
-                let after = &rest[h + key.len()..];
-                let value: String = after.chars().take_while(|&c| c as u8 != quote).collect();
-                if !value.is_empty()
-                    && !value.starts_with('#')
-                    && !value.starts_with("data:")
-                    && resolve_source(base_dir, &value).is_none()
-                {
-                    return Some(offset);
-                }
-                rest = after;
-            }
+    for (offset, value) in image_hrefs(svg) {
+        if !value.is_empty()
+            && !value.starts_with('#')
+            && !value.starts_with("data:")
+            && resolve_source(base_dir, &value).is_none()
+        {
+            return Some(offset);
         }
-        offset += end;
-        search = &search[end..];
     }
     None
 }
