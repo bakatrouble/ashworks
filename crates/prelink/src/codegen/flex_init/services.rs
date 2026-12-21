@@ -1,6 +1,6 @@
 //! Services-block codegen for the FlexInit mixin (`ServicesDependencies`
 //! port): AS3 fragments are genco-as3 tokens, the generated
-//! `<services>` document is genco-xml tokens.
+//! `<services>` document is a shared-printer XML tree.
 
 use genco::quote;
 use genco_lang_as3::{ImportDirectiveItem, VariableItem, XmlItem, XmlPart};
@@ -76,77 +76,76 @@ pub(super) fn services_refs(services: Option<&ServicesConfig>) -> Tokens {
 
 /// Transform a services-config document into the generated `<services>`
 /// block (`ServicesDependencies` `getServerConfigXmlInit` shape for the
-/// service/destination/channel structure): destinations keep only their
+/// destination/channel structure): destinations keep only their
 /// channel refs, channel definitions become `id`/`type` channels with
 /// the first endpoint `uri` and raw `<properties>` inner text.
 /// `None` when the document has no `<services>` section.
+///
+/// Layout mirrors the former token stream: every child element is
+/// preceded by a newline text node (the old `push()`), with no
+/// trailing break before a close tag.
 #[must_use]
 pub fn services_block(content: &str) -> Option<ServicesConfig> {
-    use genco_lang_xml::{Attribute, Element, EmptyElement};
+    use ash_ast::xml::XmlNode;
+    use ash_print::xml::{XmlPrintOptions, element, empty_element, print_node_with_options, text};
 
+    let options = XmlPrintOptions::standalone();
+    let newline = |body: &mut Vec<XmlNode<String>>| body.push(text("\n"));
     let services = element_blocks(content, "service")?;
-    let mut root_body = genco_lang_xml::Tokens::new();
+    let mut root_body: Vec<XmlNode<String>> = Vec::new();
     for (service_attrs, service_body) in &services {
         let Some(service_id) = xml_attr(service_attrs, "id") else {
             continue;
         };
-        let mut service_tokens = genco_lang_xml::Tokens::new();
+        let mut service_nodes: Vec<XmlNode<String>> = Vec::new();
         for (dest_attrs, dest_body) in
             element_blocks(service_body, "destination").unwrap_or_default()
         {
             let Some(dest_id) = xml_attr(&dest_attrs, "id") else {
                 continue;
             };
-            let mut refs = genco_lang_xml::Tokens::new();
+            let mut refs: Vec<XmlNode<String>> = Vec::new();
             for (channel_attrs, _) in element_blocks(dest_body, "channel").unwrap_or_default() {
                 if let Some(reference) = xml_attr(&channel_attrs, "ref") {
-                    refs.push();
-                    refs.append(EmptyElement::tokens(
-                        "channel",
-                        &[Attribute {
-                            name: "ref",
-                            value: &reference,
-                        }],
-                    ));
+                    newline(&mut refs);
+                    refs.push(empty_element("channel", &[("ref", &reference)], &options));
                 }
             }
-            let channels_element = Element::tokens("channels", &[], &refs);
-            service_tokens.push();
-            service_tokens.append(Element::tokens(
+            let channels_element = element("channels", &[], refs, &options);
+            newline(&mut service_nodes);
+            service_nodes.push(element(
                 "destination",
-                &[Attribute {
-                    name: "id",
-                    value: &dest_id,
-                }],
-                &channels_element,
+                &[("id", &dest_id)],
+                vec![channels_element],
+                &options,
             ));
         }
-        root_body.push();
-        root_body.append(Element::tokens(
+        newline(&mut root_body);
+        root_body.push(element(
             "service",
-            &[Attribute {
-                name: "id",
-                value: &service_id,
-            }],
-            &service_tokens,
+            &[("id", &service_id)],
+            service_nodes,
+            &options,
         ));
     }
     let mut channels: Vec<String> = Vec::new();
     if let Some(definitions) = element_blocks(content, "channel-definition") {
-        let mut definitions_tokens = genco_lang_xml::Tokens::new();
+        let mut definitions_nodes: Vec<XmlNode<String>> = Vec::new();
         for (def_attrs, def_body) in &definitions {
-            if let Some(token) = channel_definition_token(def_attrs, def_body, &mut channels) {
-                definitions_tokens.push();
-                definitions_tokens.append(token);
+            if let Some(token) = channel_definition_node(def_attrs, def_body, &mut channels) {
+                newline(&mut definitions_nodes);
+                definitions_nodes.push(token);
             }
         }
-        root_body.push();
-        root_body.append(Element::tokens("channels", &[], &definitions_tokens));
+        newline(&mut root_body);
+        root_body.push(element("channels", &[], definitions_nodes, &options));
     }
-    let root = Element::tokens("services", &[], &root_body);
-    let xml = genco_lang_xml::FormatOptions::default()
-        .format(&root)
-        .ok()?;
+    let root = element("services", &[], root_body, &options);
+    let xml = print_node_with_options(&root, &|_: &String| ash_doc_ir::Doc::empty(), &options)
+        .render(&ash_doc_ir::RenderOptions {
+            max_width: usize::MAX,
+            ..ash_doc_ir::RenderOptions::default()
+        });
     Some(ServicesConfig { xml, channels })
 }
 
@@ -154,54 +153,41 @@ pub fn services_block(content: &str) -> Option<ServicesConfig> {
 /// (`id`/`type` attributes, first endpoint `uri`, raw `<properties>`
 /// inner text); `None` when id/class are absent. The channel class
 /// is recorded once, in document order.
-fn channel_definition_token(
+fn channel_definition_node(
     def_attrs: &str,
     def_body: &str,
     channels: &mut Vec<String>,
-) -> Option<genco_lang_xml::Tokens> {
-    use genco_lang_xml::{Attribute, Element, EmptyElement, Interpolated, Part};
+) -> Option<ash_ast::xml::XmlNode<String>> {
+    use ash_ast::xml::XmlNode;
+    use ash_print::xml::{XmlPrintOptions, element, empty_element, raw, text};
 
+    let options = XmlPrintOptions::standalone();
     let (id, class) = (xml_attr(def_attrs, "id")?, xml_attr(def_attrs, "class")?);
     if !channels.contains(&class) {
         channels.push(class.clone());
     }
-    let mut body_tokens = genco_lang_xml::Tokens::new();
+    let mut body: Vec<XmlNode<String>> = Vec::new();
     if let Some(endpoint_attrs) = element_open_tag(def_body, "endpoint")
         && let Some(uri) = xml_attr(endpoint_attrs, "url")
     {
-        body_tokens.push();
-        body_tokens.append(EmptyElement::tokens(
-            "endpoint",
-            &[Attribute {
-                name: "uri",
-                value: &uri,
-            }],
-        ));
+        body.push(text("\n"));
+        body.push(empty_element("endpoint", &[("uri", &uri)], &options));
     }
-    // Raw `<properties>` inner markup rides as an interpolated
-    // markup part (trusted source text, as before).
+    // Raw `<properties>` inner markup rides as a verbatim node
+    // (trusted source text, as before).
     let properties = element_inner(def_body, "properties").unwrap_or_default();
-    let mut properties_body = genco_lang_xml::Tokens::new();
-    properties_body.push();
+    let mut properties_body: Vec<XmlNode<String>> = vec![text("\n")];
     if !properties.is_empty() {
-        properties_body.append(Interpolated::tokens(&[Part::Markup(properties)]));
-        properties_body.push();
+        properties_body.push(raw(properties));
+        properties_body.push(text("\n"));
     }
-    body_tokens.push();
-    body_tokens.append(Element::tokens("properties", &[], &properties_body));
-    Some(Element::tokens(
+    body.push(text("\n"));
+    body.push(element("properties", &[], properties_body, &options));
+    Some(element(
         "channel",
-        &[
-            Attribute {
-                name: "id",
-                value: &id,
-            },
-            Attribute {
-                name: "type",
-                value: &class,
-            },
-        ],
-        &body_tokens,
+        &[("id", &id), ("type", &class)],
+        body,
+        &options,
     ))
 }
 

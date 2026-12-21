@@ -577,15 +577,17 @@ name = "ash-prelink"
 version = "0.1.0"
 dependencies = [
  "ash-asc-parser",
+ "ash-ast",
  "ash-css",
+ "ash-doc-ir",
  "ash-ids",
  "ash-media",
  "ash-mxml",
+ "ash-print",
  "ash-resolve",
  "ash-swc",
  "genco",
  "genco-lang-as3",
- "genco-lang-xml",
  "rayon",
 ]
 

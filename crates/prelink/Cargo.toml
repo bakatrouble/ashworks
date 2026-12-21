@@ -10,15 +10,17 @@ path = "src/lib.rs"
 
 [dependencies]
 ash-asc-parser = { workspace = true }
+ash-ast = { workspace = true }
 ash-css = { workspace = true }
+ash-doc-ir = { workspace = true }
 ash-ids = { workspace = true }
 ash-media = { workspace = true }
 ash-mxml = { workspace = true }
+ash-print = { workspace = true }
 ash-resolve = { workspace = true }
 ash-swc = { workspace = true }
 genco = { workspace = true }
 genco-lang-as3 = { workspace = true }
-genco-lang-xml = { workspace = true }
 rayon = { workspace = true }
 
 [lints]
