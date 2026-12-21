@@ -15,6 +15,7 @@
 mod assign;
 mod call;
 mod expr;
+mod flow;
 mod names;
 mod ops;
 mod stmt;

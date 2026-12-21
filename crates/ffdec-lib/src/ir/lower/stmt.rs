@@ -10,7 +10,7 @@ use crate::ir::temp_walk::temp_decl_header;
 use crate::ir::{ExprKind, ExprRef, Stmt};
 
 /// Pre-assigned loop label name (`loop<id>`).
-fn loop_symbol(id: i64) -> Symbol {
+pub(super) fn loop_symbol(id: i64) -> Symbol {
     Symbol::intern(&format!("loop{id}"))
 }
 
@@ -151,6 +151,45 @@ impl Lower<'_> {
                     )),
                 }),
             )),
+            Stmt::If {
+                cond, then_, els, ..
+            } => self.if_stmt(cond, then_, els),
+            Stmt::While {
+                cond, body, label, ..
+            }
+            | Stmt::UniversalLoop {
+                cond, body, label, ..
+            } => self.while_stmt(cond, body, *label),
+            Stmt::DoWhile {
+                body, cond, label, ..
+            } => self.do_while_stmt(body, cond, *label),
+            Stmt::For {
+                init,
+                cond,
+                step,
+                body,
+                label,
+                ..
+            } => self.for_stmt(init, cond, step, body, *label),
+            Stmt::ForIn {
+                each,
+                expr,
+                body,
+                label,
+                ..
+            } => self.for_in_stmt(stmt, *each, expr, body, *label),
+            Stmt::Switch {
+                scrutinee,
+                cases,
+                label,
+                ..
+            } => self.switch_stmt(scrutinee, cases, *label),
+            Stmt::Try {
+                body,
+                catches,
+                finally,
+            } => self.try_stmt(body, catches, finally.as_deref()),
+            Stmt::With { target, body } => self.with_stmt(target, body),
             Stmt::Block(body) => ast::Stmt::new(ast::StmtKind::Block(self.stmts(body))),
             Stmt::Empty => ast::Stmt::new(ast::StmtKind::Empty),
             Stmt::Comment(text) => {
