@@ -7,8 +7,9 @@ remains the authoritative completeness gate; these rules are
 the fast, editor-friendly mirror used to find and rewrite the
 mechanical sites during the migration.
 
-`sg` (ast-grep 0.51) is expected on PATH
-(`cargo install ast-grep` or the release binary).
+The `ast-grep` binary (0.51) is expected on PATH
+(`cargo install ast-grep` or the release binary). The old
+`sg` alias is deprecated; use `ast-grep`.
 
 ## Layout
 
@@ -20,16 +21,16 @@ mechanical sites during the migration.
 - `rules/rewrite-*.yml` — rewrite rules (`fix:`) for the
   recurring mechanical transforms. The `fix` field is used
   by editor code actions; on the CLI, apply the same
-  pattern/replacement pair with `sg run` (below).
+  pattern/replacement pair with `ast-grep run` (below).
 
 ## Lint scan
 
 From the repo root:
 
 ```bash
-sg scan -c scripts/ast-grep/sgconfig.yml crates/ffdec-lib/src
+ast-grep scan -c scripts/ast-grep/sgconfig.yml crates/ffdec-lib/src
 # machine-readable:
-sg scan -c scripts/ast-grep/sgconfig.yml crates/ffdec-lib/src --json=compact
+ast-grep scan -c scripts/ast-grep/sgconfig.yml crates/ffdec-lib/src --json=compact
 ```
 
 Notes on counts vs the syn scan:
@@ -44,18 +45,18 @@ Notes on counts vs the syn scan:
 
 ## Ad-hoc rewrites
 
-`sg run` pattern/replacement pairs (add `-U` to apply
+`ast-grep run` pattern/replacement pairs (add `-U` to apply
 without confirmation; drop it for an interactive diff):
 
 ```bash
 # ActionItemBase::with_value takes Option<ItemId> now:
-sg run -l rust -U \
+ast-grep run -l rust -U \
   -p 'ActionItemBase::with_value($A, $B, $C, Some($X))' \
   -r 'ActionItemBase::with_value($A, $B, $C, Some(crate::graph::item_arena::alloc_current($X)))' \
   crates/ffdec-lib/src/flash/action/model
 
 # visitor.visit expects &dyn; value() now returns ItemRc:
-sg run -l rust -U \
+ast-grep run -l rust -U \
   -p 'visitor.visit($X.value())' \
   -r 'visitor.visit(&**$X.value())' \
   crates/ffdec-lib/src
@@ -112,3 +113,14 @@ SSR is slower (needs a workspace load) and still needs a
 post-edit `cargo check`; use it when a pattern's receivers
 are mixed-type, and ast-grep for purely syntactic bulk
 edits (wraps, coercions on already-flipped sites).
+
+## Transforms ast-grep cannot express
+
+Multi-statement restructures (holder/lifetime refactors in
+the identity unwraps, binder-flow changes such as
+moved-value fixes, control-flow reshaping) cannot be
+expressed as a single pattern/replacement pair. For those,
+use ast-grep-py byte-range scripting (above) with custom
+logic, rust-analyzer SSR, or a single-site edit — never
+text-regex patching, which drifts from the AST and
+corrupts semantics silently.
