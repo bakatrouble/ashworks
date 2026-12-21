@@ -127,6 +127,10 @@ struct LeafFlags {
     /// Print the symbolic ABC section (wins over `--abc`).
     #[arg(long = "abc-symbolic", action = clap::ArgAction::Count)]
     abc_symbolic: u8,
+    /// Print the disassembly section (AVM1 actions + AVM2 ABC,
+    /// wins over `--abc-symbolic`/`--abc`).
+    #[arg(long = "disasm", action = clap::ArgAction::Count)]
+    disasm: u8,
     /// Print JSON instead of text.
     #[arg(long = "json", action = clap::ArgAction::Count)]
     json: u8,
@@ -140,9 +144,11 @@ struct LeafFlags {
 
 impl Leaf {
     fn into_leaf(self) -> LeafArgs {
-        // Symbolic wins over summary regardless of flag order (the
-        // pre-clap `parse_flags` rule).
-        let abc = if self.flags.abc_symbolic > 0 {
+        // Disasm wins over symbolic over summary regardless of
+        // flag order (the pre-clap `parse_flags` rule, extended).
+        let abc = if self.flags.disasm > 0 {
+            AbcSection::Disasm
+        } else if self.flags.abc_symbolic > 0 {
             AbcSection::Symbolic
         } else if self.flags.abc > 0 {
             AbcSection::Summary

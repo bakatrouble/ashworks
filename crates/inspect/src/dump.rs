@@ -18,6 +18,9 @@ pub enum AbcSection {
     Summary,
     /// Order-independent symbolic rendering per ABC unit.
     Symbolic,
+    /// Objdump-style disassembly per ABC unit (and AVM1 action
+    /// streams), via `ash-avmasm`.
+    Disasm,
 }
 
 /// Which sections a text dump prints.
@@ -169,6 +172,7 @@ fn render_text(swf: &ParsedSwf, label: &str, options: DumpOptions) -> String {
     }
     match abc_section {
         AbcSection::Symbolic => out.push_str(&abc_symbolic_lines(swf)),
+        AbcSection::Disasm => out.push_str(&abc_disasm_lines(swf)),
         AbcSection::Summary => out.push_str(&abc_lines(swf)),
         AbcSection::Off => {}
     }
@@ -195,6 +199,33 @@ fn abc_symbolic_lines(swf: &ParsedSwf) -> String {
             }
             Err(e) => {
                 let _ = writeln!(out, "abc{} symbolic error: {e}", reference.unit);
+            }
+        }
+    }
+    out
+}
+
+/// Disassembly section: one objdump-style listing per ABC unit
+/// plus one per top-level AVM1 action stream. A malformed unit
+/// renders an error line (never a panic, never aborts the rest
+/// of the dump), mirroring the symbolic section.
+fn abc_disasm_lines(swf: &ParsedSwf) -> String {
+    let mut out = String::new();
+    let units = swf.abc_units();
+    let _ = writeln!(out, "abc_disasm_units: {}", units.len());
+    for (_, reference) in units {
+        match ash_avmasm::render_avm2_bytes(&reference.data) {
+            Ok(text) => {
+                let _ = writeln!(
+                    out,
+                    "abc{} tag_name={}",
+                    reference.unit,
+                    reference.name.as_deref().unwrap_or("-")
+                );
+                out.push_str(&text);
+            }
+            Err(e) => {
+                let _ = writeln!(out, "abc{} disasm error: {e}", reference.unit);
             }
         }
     }

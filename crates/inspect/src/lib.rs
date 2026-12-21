@@ -7,7 +7,7 @@
 //! `ash-transplant-lib` consume this library directly.
 //!
 //! ```text
-//! ashworks inspect dump <file.swf|file.swc> [--tags] [--abc] [--abc-symbolic] [--json]
+//! ashworks inspect dump <file.swf|file.swc> [--tags] [--abc] [--abc-symbolic] [--disasm] [--json]
 //! ashworks inspect diff <a.swf|a.swc> <b.swf|b.swc> [--json]
 //! ashworks inspect linked <report.xml> [--root <def>]...
 //! ashworks inspect linked <before.xml> <after.xml> [--root <def>]...
@@ -42,6 +42,10 @@
 //! `linked` renders the why-linked analysis (`ash_linker`) of a
 //! saved link-report XML: pulling roots/chains and size rollups
 //! per script, per root, and per package.
+//!
+//! `--disasm` renders each ABC unit and AVM1 action stream with
+//! `ash-avmasm` as objdump-style listings (address, raw bytes,
+//! mnemonic + resolved operands, branch labels, exception table).
 //!
 //! `--abc-symbolic` renders each ABC unit with `abc_symbolic`:
 //! order-independent symbolic text (every pool index resolved,

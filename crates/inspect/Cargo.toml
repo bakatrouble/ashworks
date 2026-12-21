@@ -10,6 +10,7 @@ path = "src/lib.rs"
 
 [dependencies]
 ash-abc-core = { workspace = true }
+ash-avmasm = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
 ash-linker = { workspace = true }
 ash-swc = { workspace = true }

@@ -480,6 +480,7 @@ name = "ash-inspect"
 version = "0.1.0"
 dependencies = [
  "ash-abc-core",
+ "ash-avmasm",
  "ash-linker",
  "ash-swc",
  "ash-swf",

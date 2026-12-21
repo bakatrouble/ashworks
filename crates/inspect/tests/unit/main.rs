@@ -4,6 +4,7 @@ mod abc_symbolic_tests;
 mod abc_tests;
 mod cli_tests;
 mod diff_tests;
+mod disasm_tests;
 mod dump_tests;
 mod fixture;
 mod swc_tests;
