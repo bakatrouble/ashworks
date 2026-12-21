@@ -1,16 +1,20 @@
 //! `StyleDef.vm` port: per-subject mix-in class.
 
-use genco::quote;
+use ash_ast::as3::ast::{
+    ClassDef, Expr, ExprKind, Import, ImportPath, MetaData, Package, PackageItem, Param, Program,
+    Stmt, StmtKind, TypeRef,
+};
+use ash_ids::Symbol;
 
 use crate::model::StyleSheet;
 
 use super::CodegenOptions;
+use super::def_bodies::{advanced_decl, legacy_body};
 use super::defs::build_style_defs;
 use super::embeds::{collect_embeds, collect_embeds_from_sheet, collect_imports, font_face_embeds};
-use super::emit::{
-    EmitOutput, Emitter, comment, emit_at_embeds, emit_selector_ancestor, ind, quoted,
-};
-use super::ir::{AdvancedDeclIr, StyleDefIr, source_ordered_props};
+use super::emit::{EmitOutput, Gen, fn_stmt, ident, member, var_stmt};
+use super::ir::StyleDefIr;
+use super::scaffold::embed_vars;
 
 /// Port of `StyleDef.vm`: `public class {class_name}` with
 /// `init(fbs:IFlexModuleFactory)`. Flex 4 (`advanced`) emits one
@@ -38,247 +42,120 @@ pub fn emit_style_def_class(
     // trait slots, not behavior.
     embeds.extend(font_face_embeds(sheet));
 
-    let mut em = Emitter::new();
-    // StyleDef.vm starts with a CRLF + license comment block, which
-    // renders as two leading blank lines before `package`.
-    em.blank();
-    em.blank();
-    em.raw_line("package ");
-    em.raw_line("{");
-    em.blank();
-    em.raw_line("import mx.core.IFlexModuleFactory;");
+    let mut items: Vec<PackageItem> = ["mx.core.IFlexModuleFactory"]
+        .iter()
+        .map(|path| PackageItem::Import(Import::new(ImportPath::parse(path))))
+        .collect();
     if opts.advanced {
-        em.raw_line("import mx.core.mx_internal;");
-        em.raw_line("import mx.styles.CSSCondition;");
-        em.raw_line("import mx.styles.CSSSelector;");
+        for path in [
+            "mx.core.mx_internal",
+            "mx.styles.CSSCondition",
+            "mx.styles.CSSSelector",
+        ] {
+            items.push(PackageItem::Import(Import::new(ImportPath::parse(path))));
+        }
     }
-    em.raw_line("import mx.styles.CSSStyleDeclaration;");
-    em.raw_line("import mx.styles.IStyleManager2;");
+    for path in ["mx.styles.CSSStyleDeclaration", "mx.styles.IStyleManager2"] {
+        items.push(PackageItem::Import(Import::new(ImportPath::parse(path))));
+    }
     if !opts.allow_duplicate_default_style_declarations {
-        em.raw_line("import mx.utils.ObjectUtil;");
+        items.push(PackageItem::Import(Import::new(ImportPath::parse(
+            "mx.utils.ObjectUtil",
+        ))));
     }
     for import in &imports {
-        em.line(genco_lang_as3::ImportDirectiveItem::tokens(&import.path));
+        items.push(PackageItem::Import(Import::new(ImportPath::parse(
+            &import.path,
+        ))));
     }
-    em.raw_line("[ExcludeClass]");
-    em.blank();
-    em.line(quote!(public class $class_name));
-    em.raw_line("{");
-    emit_at_embeds(&mut em, &embeds);
-    em.raw_line("    public static function init(fbs:IFlexModuleFactory):void");
-    em.raw_line("    {");
-    em.raw_line("        var styleManager:IStyleManager2 = fbs.getImplementation(\"mx.styles::IStyleManager2\") as IStyleManager2;");
-    em.blank();
+
+    let mut members = embed_vars(&embeds);
     let allow_dup = opts.allow_duplicate_default_style_declarations;
+    let mut init_body: Vec<Stmt> = vec![var_stmt(
+        "styleManager",
+        Some("IStyleManager2"),
+        Some(Expr::spanless(ExprKind::As {
+            value: Box::new(Expr::call(
+                member(ident("fbs"), "getImplementation"),
+                vec![Expr::string("mx.styles::IStyleManager2")],
+            )),
+            ty: TypeRef::simple_spanless("IStyleManager2"),
+        })),
+        &[],
+        Vec::new(),
+    )];
     if opts.advanced {
-        emit_style_def_advanced_body(&mut em, &defs, allow_dup);
+        advanced_body(&defs, allow_dup, &mut init_body);
     } else {
-        emit_style_def_legacy_body(&mut em, &defs, allow_dup);
+        legacy_body(&defs, allow_dup, &mut init_body);
     }
-    em.raw_line("    }");
-    em.raw_line("}");
-    em.blank();
-    em.raw_line("}");
-    em.finish()
+    members.push(fn_stmt(
+        "init",
+        vec![
+            Param::new(Symbol::intern("fbs"))
+                .with_type(Some(TypeRef::simple_spanless("IFlexModuleFactory"))),
+        ],
+        Some("void"),
+        &["public", "static"],
+        Vec::new(),
+        init_body,
+    ));
+    let class = ClassDef::new(Symbol::intern(class_name), members)
+        .with_attrs(ash_ast::as3::ast::Attrs::from_strs(&["public"]))
+        .with_metadata(vec![MetaData::new("ExcludeClass", Vec::new())]);
+    items.push(PackageItem::Stmt(Box::new(Stmt::new(StmtKind::Class(
+        class,
+    )))));
+    let program = Program::new(vec![Package::new(None, items)], Vec::new());
+    Gen::new().finish(&program)
 }
 
-fn emit_style_def_advanced_body(em: &mut Emitter, defs: &[StyleDefIr], allow_dup: bool) {
+fn advanced_body(defs: &[StyleDefIr], allow_dup: bool, body: &mut Vec<Stmt>) {
     let mut first = true;
     for def in defs {
         for decl in &def.declarations {
             if first {
-                em.raw_line("        var conditions:Array = null;");
-                em.raw_line("        var condition:CSSCondition = null;");
-                em.raw_line("        var selector:CSSSelector = null;");
-                em.raw_line("        var style:CSSStyleDeclaration;");
-                em.raw_line("        var effects:Array;");
-                em.blank();
+                body.push(var_stmt(
+                    "conditions",
+                    Some("Array"),
+                    Some(Expr::null()),
+                    &[],
+                    Vec::new(),
+                ));
+                body.push(var_stmt(
+                    "condition",
+                    Some("CSSCondition"),
+                    Some(Expr::null()),
+                    &[],
+                    Vec::new(),
+                ));
+                body.push(var_stmt(
+                    "selector",
+                    Some("CSSSelector"),
+                    Some(Expr::null()),
+                    &[],
+                    Vec::new(),
+                ));
+                body.push(var_stmt(
+                    "style",
+                    Some("CSSStyleDeclaration"),
+                    None,
+                    &[],
+                    Vec::new(),
+                ));
+                body.push(var_stmt("effects", Some("Array"), None, &[], Vec::new()));
                 if !allow_dup {
-                    em.raw_line("        var mergedStyle:CSSStyleDeclaration;");
-                    em.blank();
+                    body.push(var_stmt(
+                        "mergedStyle",
+                        Some("CSSStyleDeclaration"),
+                        None,
+                        &[],
+                        Vec::new(),
+                    ));
                 }
                 first = false;
             }
-            emit_advanced_decl(em, decl, allow_dup);
+            advanced_decl(body, decl, allow_dup);
         }
-    }
-}
-
-/// One Flex 4 style declaration: selector setup, guarded `defaultFactory`
-/// closure, then the effects array and the merged-style comparison.
-fn emit_advanced_decl(em: &mut Emitter, decl: &AdvancedDeclIr, allow_dup: bool) {
-    em.raw_line("        //");
-    em.line(comment("        ", &decl.selector_text));
-    em.raw_line("        //");
-    em.raw_line("        selector = null;");
-    em.raw_line("        conditions = null;");
-    emit_selector_ancestor(em, &decl.chain);
-    if allow_dup {
-        em.line(ind(
-            "        ",
-            quote!(style = styleManager.getStyleDeclaration($(quoted(&decl.selector_text)));),
-        ));
-        em.raw_line("        if (!style)");
-        em.raw_line("        {");
-        em.raw_line("            style = new CSSStyleDeclaration(selector, styleManager);");
-        em.raw_line("        }");
-    } else {
-        em.line(ind(
-            "        ",
-            quote!(mergedStyle = styleManager.getMergedStyleDeclaration($(quoted(&decl.selector_text)));),
-        ));
-        em.raw_line(
-            "        style = new CSSStyleDeclaration(selector, styleManager, mergedStyle == null);",
-        );
-    }
-    em.blank();
-    em.raw_line("        if (style.defaultFactory == null)");
-    em.raw_line("        {");
-    em.raw_line("            style.defaultFactory = function():void");
-    em.raw_line("            {");
-    for block in &decl.blocks {
-        let guarded = block.media.is_some();
-        if let Some(media) = &block.media {
-            em.line(ind(
-                "              ",
-                quote!(if (styleManager.acceptMediaList($(quoted(media))))),
-            ));
-            em.raw_line("              {");
-        }
-        for prop in source_ordered_props(&block.props) {
-            let name = &prop.name;
-            let value = &prop.value;
-            em.line(ind("                ", quote!(this.$name = $value;)));
-        }
-        if guarded {
-            em.raw_line("              }");
-        }
-    }
-    em.raw_line("            };");
-    em.raw_line("        }");
-    em.blank();
-    if decl.has_effect_styles() {
-        em.raw_line("        effects = style.mx_internal::effects;");
-        em.raw_line("        if (!effects)");
-        em.raw_line("        {");
-        em.raw_line("            effects = style.mx_internal::effects = [];");
-        em.raw_line("        }");
-    }
-    for block in &decl.blocks {
-        if block.effects.is_empty() {
-            continue;
-        }
-        if let Some(media) = &block.media {
-            em.line(ind(
-                "        ",
-                quote!(if (styleManager.acceptMediaList($(quoted(media))))),
-            ));
-            em.raw_line("        {");
-        }
-        for effect in &block.effects {
-            em.line(ind("          ", quote!(effects.push($(quoted(effect)));)));
-        }
-        if block.media.is_some() {
-            em.raw_line("        }");
-        }
-    }
-    if !allow_dup {
-        em.raw_line("        if (mergedStyle != null && ");
-        em.raw_line("            (mergedStyle.defaultFactory == null ||");
-        em.raw_line("            ObjectUtil.compare(new style.defaultFactory(), new mergedStyle.defaultFactory())))");
-        em.raw_line("        {");
-        em.raw_line("            styleManager.setStyleDeclaration(style.mx_internal::selectorString, style, false);");
-        em.raw_line("        }");
-    }
-    em.blank();
-}
-
-fn emit_style_def_legacy_body(em: &mut Emitter, defs: &[StyleDefIr], allow_dup: bool) {
-    let mut first = true;
-    for def in defs {
-        if first {
-            em.raw_line("    var style:CSSStyleDeclaration;");
-            em.raw_line("    var effects:Array;");
-            if !allow_dup {
-                em.raw_line("    var mergedStyle:CSSStyleDeclaration;");
-            }
-            first = false;
-        }
-        let type_name = def.type_name();
-        // `getStyleDeclaration` keys on `is_type_selector` alone; the
-        // `setStyleDeclaration` calls also treat `global`/`*` subjects
-        // as plain (template conditions preserved verbatim).
-        let plain = def.is_type_selector || def.subject == "global" || def.subject == "*";
-        let selector = if plain {
-            type_name.clone()
-        } else {
-            format!(".{type_name}")
-        };
-        let dotted = format!(".{type_name}");
-        if allow_dup {
-            let get_selector = if def.is_type_selector {
-                &type_name
-            } else {
-                &dotted
-            };
-            em.line(ind(
-                "        ",
-                quote!(style = styleManager.getStyleDeclaration($(quoted(get_selector)));),
-            ));
-            em.raw_line("        if (!style)");
-            em.raw_line("        {");
-            em.raw_line("            style = new CSSStyleDeclaration(null, styleManager);");
-            em.line(ind(
-                "            ",
-                quote!(styleManager.setStyleDeclaration($(quoted(&selector)), style, false);),
-            ));
-            em.raw_line("        }");
-            em.blank();
-        } else {
-            let get_selector = if def.is_type_selector {
-                &type_name
-            } else {
-                &dotted
-            };
-            em.line(ind(
-                "        ",
-                quote!(mergedStyle = styleManager.getStyleDeclaration($(quoted(get_selector)));),
-            ));
-            em.blank();
-            em.raw_line("        style = new CSSStyleDeclaration(null, styleManager);");
-            em.blank();
-        }
-        em.raw_line("        if (style.defaultFactory == null)");
-        em.raw_line("        {");
-        em.raw_line("            style.defaultFactory = function():void");
-        em.raw_line("            {");
-        for prop in source_ordered_props(&def.styles) {
-            let name = &prop.name;
-            let value = &prop.value;
-            em.line(ind("                ", quote!(this.$name = $value;)));
-        }
-        em.raw_line("            };");
-        em.raw_line("        }");
-        em.blank();
-        if !def.effect_styles.is_empty() {
-            em.raw_line("        effects = style.mx_internal::effects;");
-            em.raw_line("        if (!effects)");
-            em.raw_line("        {");
-            em.raw_line("            effects = style.mx_internal::effects = [];");
-            em.raw_line("        }");
-            for effect in &def.effect_styles {
-                em.line(ind("        ", quote!(effects.push($(quoted(effect)));)));
-            }
-        }
-        if !allow_dup {
-            em.raw_line(
-                "        if (mergedStyle == null || !mergedStyle.mx_internal::equals(style))",
-            );
-        }
-        em.line(ind(
-            "            ",
-            quote!(styleManager.setStyleDeclaration($(quoted(&selector)), style, false);),
-        ));
-        em.blank();
     }
 }

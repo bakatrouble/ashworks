@@ -192,14 +192,11 @@ fn style_def_class_advanced_shape() {
          @media (a: \"b\") { Button { color: blue; } }",
     );
     let out = emit_style_def_class("ButtonStyle", &sheet, &advanced_opts());
-    // StyleDef.vm renders two leading blank lines (template CRLF +
-    // license comment); definition-help `pos` offsets count them.
-    // Two leading blank lines (whitespace-only lines under the
-    // genco emitter) then the package line.
+    // The AST printer synthesizes no leading blank lines (the old
+    // template CRLF/license lines were formatting-only); the unit
+    // opens with the package line.
     let mut leading = out.code.lines();
-    assert!(leading.next().is_some_and(|line| line.trim().is_empty()));
-    assert!(leading.next().is_some_and(|line| line.trim().is_empty()));
-    assert_eq!(leading.next(), Some("package "));
+    assert_eq!(leading.next(), Some("package"));
     assert!(out.code.contains("public class ButtonStyle"));
     assert!(out.code.contains("style.defaultFactory = function():void"));
     assert!(out.code.contains("this.color = 0xff0000;"));

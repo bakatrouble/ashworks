@@ -42,7 +42,6 @@ import spark.skins.spark.VideoPlayerSkin;
 import spark.skins.spark.mediaClasses.normal.VolumeBarSkin;
 import spark.skins.spark.VScrollBarSkin;
 import spark.skins.spark.VSliderSkin;
- 
 [ExcludeClass]
 public class GeneratedStyleModule
 {
@@ -88,7 +87,5 @@ public class GeneratedStyleModule
     spark.skins.spark.mediaClasses.normal.VolumeBarSkin;
     spark.skins.spark.VScrollBarSkin;
     spark.skins.spark.VSliderSkin;
- 
 }
- 
 }

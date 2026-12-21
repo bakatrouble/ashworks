@@ -10,8 +10,6 @@ import mx.styles.CSSStyleDeclaration;
 import mx.styles.StyleManager;
 import mx.styles.IStyleManager2;
 import mx.styles.IStyleModule;
- 
- 
 import mx.skins.spark.BorderSkin;
 import mx.skins.spark.AccordionHeaderSkin;
 import mx.skins.halo.HaloBorder;
@@ -72,7 +70,6 @@ import mx.skins.spark.SliderTrackSkin;
 import mx.skins.halo.BrokenImageBorderSkin;
 import mx.skins.spark.TabSkin;
 import mx.skins.spark.TextInputBorderSkin;
- 
 [ExcludeClass]
 public class GeneratedStyleModule extends ModuleBase implements IStyleModule
 {
@@ -100,18 +97,15 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
      * @private
      */
     private static var domainsAllowed:Boolean = allowDomains();
- 
     /**
      * @private
      */
     private static function allowDomains():Boolean
     {
         // allowDomain not allowed in AIR
-        if (Security.sandboxType != "application")
-            Security.allowDomain("*");
+        if (Security.sandboxType != "application") Security.allowDomain("*");
         return true;
     }
-    
     [Embed(source="Assets.swf", symbol="cursorStretch")]
     private static var _embed_css_0:Class;
     [Embed(source="assets/CalendarIcon.png")]
@@ -152,19 +146,14 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
     private static var _embed_css_18:Class;
     [Embed(source="Assets.swf", symbol="TreeFolderOpen")]
     private static var _embed_css_19:Class;
- 
     public function GeneratedStyleModule()
     {
         super();
     }
-    
     public function setStyleDeclarations(styleManager:IStyleManager2):void
     {
-        if (styleManager == null)
-            styleManager = StyleManager.getStyleManager(null);
- 
+        if (styleManager == null) styleManager = StyleManager.getStyleManager(null);
         this.styleManager = styleManager;
-        
         var conditions:Array;
         var condition:CSSCondition;
         var selector:CSSSelector;
@@ -173,7 +162,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         var selectorString:String;
         var effects:Array;
         var addedEffects:Array;
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -186,15 +174,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("backgroundColor", 0xffffff);
         keys.push("backgroundColor");
         style.mx_internal::setLocalStyle("borderSkin", mx.skins.spark.BorderSkin);
@@ -211,8 +196,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("paddingTop");
         style.mx_internal::setLocalStyle("verticalGap", -1);
         keys.push("verticalGap");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -225,15 +208,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("disabledSkin", null);
         keys.push("disabledSkin");
         style.mx_internal::setLocalStyle("downSkin", null);
@@ -264,8 +244,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("textAlign");
         style.mx_internal::setLocalStyle("upSkin", null);
         keys.push("upSkin");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -278,15 +256,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("paddingBottom", 10);
         keys.push("paddingBottom");
         style.mx_internal::setLocalStyle("paddingLeft", 10);
@@ -295,8 +270,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("paddingRight");
         style.mx_internal::setLocalStyle("paddingTop", 2);
         keys.push("paddingTop");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -309,15 +282,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("backgroundColor", 0xffffff);
         keys.push("backgroundColor");
         style.mx_internal::setLocalStyle("horizontalAlign", "center");
@@ -330,8 +300,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("paddingRight");
         style.mx_internal::setLocalStyle("paddingTop", 24);
         keys.push("paddingTop");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -344,15 +312,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("borderSkin", mx.skins.halo.HaloBorder);
         keys.push("borderSkin");
         style.mx_internal::setLocalStyle("cornerRadius", 5);
@@ -369,8 +334,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("paddingRight");
         style.mx_internal::setLocalStyle("paddingTop", 5);
         keys.push("paddingTop");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -383,15 +346,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("horizontalGap", 2);
         keys.push("horizontalGap");
         style.mx_internal::setLocalStyle("labelVerticalOffset", 1);
@@ -408,8 +368,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("emphasizedSkin");
         style.mx_internal::setLocalStyle("verticalGap", 2);
         keys.push("verticalGap");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -422,15 +380,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("firstButtonStyleName", "buttonBarFirstButtonStyle");
         keys.push("firstButtonStyleName");
         style.mx_internal::setLocalStyle("horizontalAlign", "center");
@@ -445,8 +400,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("verticalAlign");
         style.mx_internal::setLocalStyle("verticalGap", 0);
         keys.push("verticalGap");
- 
- 
         selector = null;
         conditions = null;
         conditions = [];
@@ -461,21 +414,16 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("focusRoundedCorners", "tl bl");
         keys.push("focusRoundedCorners");
         style.mx_internal::setLocalStyle("skin", mx.skins.spark.ButtonBarFirstButtonSkin);
         keys.push("skin");
- 
- 
         selector = null;
         conditions = null;
         conditions = [];
@@ -490,21 +438,16 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("focusRoundedCorners", "tr br");
         keys.push("focusRoundedCorners");
         style.mx_internal::setLocalStyle("skin", mx.skins.spark.ButtonBarLastButtonSkin);
         keys.push("skin");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -517,15 +460,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("disabledSkin", null);
         keys.push("disabledSkin");
         style.mx_internal::setLocalStyle("downSkin", null);
@@ -546,8 +486,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("skin");
         style.mx_internal::setLocalStyle("upSkin", null);
         keys.push("upSkin");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -560,15 +498,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("horizontalGap", 7);
         keys.push("horizontalGap");
         style.mx_internal::setLocalStyle("paddingBottom", 10);
@@ -585,8 +520,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("todayColor");
         style.mx_internal::setLocalStyle("verticalGap", 6);
         keys.push("verticalGap");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -599,15 +532,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("disabledIcon", null);
         keys.push("disabledIcon");
         style.mx_internal::setLocalStyle("disabledSkin", null);
@@ -660,8 +590,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("upIcon");
         style.mx_internal::setLocalStyle("upSkin", null);
         keys.push("upSkin");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -674,15 +602,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("fontSize", 11);
         keys.push("fontSize");
         style.mx_internal::setLocalStyle("skin", mx.skins.spark.ColorPickerSkin);
@@ -691,8 +616,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("swatchBorderSize");
         style.mx_internal::setLocalStyle("verticalGap", 0);
         keys.push("verticalGap");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -705,19 +628,14 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("borderSkin", mx.skins.spark.BorderSkin);
         keys.push("borderSkin");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -730,15 +648,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("arrowButtonWidth", 18);
         keys.push("arrowButtonWidth");
         style.mx_internal::setLocalStyle("dropdownStyleName", "comboDropdown");
@@ -757,8 +672,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("paddingTop");
         style.mx_internal::setLocalStyle("skin", mx.skins.spark.ComboBoxSkin);
         keys.push("skin");
- 
- 
         selector = null;
         conditions = null;
         conditions = [];
@@ -773,15 +686,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("fontWeight", "normal");
         keys.push("fontWeight");
         style.mx_internal::setLocalStyle("leading", 0);
@@ -790,8 +700,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("paddingLeft");
         style.mx_internal::setLocalStyle("paddingRight", 5);
         keys.push("paddingRight");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -804,23 +712,18 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("borderSkin", mx.skins.spark.ContainerBorderSkin);
         keys.push("borderSkin");
         style.mx_internal::setLocalStyle("borderStyle", "none");
         keys.push("borderStyle");
         style.mx_internal::setLocalStyle("cornerRadius", 0);
         keys.push("cornerRadius");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -833,15 +736,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("borderStyle", "none");
         keys.push("borderStyle");
         style.mx_internal::setLocalStyle("disabledOverlayAlpha", 0);
@@ -856,8 +756,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("paddingTop");
         style.mx_internal::setLocalStyle("verticalAlign", "middle");
         keys.push("verticalAlign");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -870,15 +768,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("alternatingItemColors", [0xeff3fa, 0xffffff]);
         keys.push("alternatingItemColors");
         style.mx_internal::setLocalStyle("columnDropIndicatorSkin", mx.skins.halo.DataGridColumnDropIndicator);
@@ -897,8 +792,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("stretchCursor");
         style.mx_internal::setLocalStyle("verticalGridLineColor", 0x696969);
         keys.push("verticalGridLineColor");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -911,19 +804,14 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("paddingLeft", 5);
         keys.push("paddingLeft");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -936,15 +824,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("borderSkin", mx.skins.spark.BorderSkin);
         keys.push("borderSkin");
         style.mx_internal::setLocalStyle("cornerRadius", 0);
@@ -969,8 +854,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("todayStyleName");
         style.mx_internal::setLocalStyle("weekDayStyleName", "weekDayStyle");
         keys.push("weekDayStyleName");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -983,15 +866,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("cornerRadius", 0);
         keys.push("cornerRadius");
         style.mx_internal::setLocalStyle("dateChooserStyleName", "dateFieldPopup");
@@ -1004,8 +884,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("overSkin");
         style.mx_internal::setLocalStyle("upSkin", Embed(source = "assets/CalendarIcon.png"));
         keys.push("upSkin");
- 
- 
         selector = null;
         conditions = null;
         conditions = [];
@@ -1020,23 +898,18 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("backgroundColor", 0xffffff);
         keys.push("backgroundColor");
         style.mx_internal::setLocalStyle("borderThickness", 1);
         keys.push("borderThickness");
         style.mx_internal::setLocalStyle("dropShadowVisible", true);
         keys.push("dropShadowVisible");
- 
- 
         selector = null;
         conditions = null;
         conditions = [];
@@ -1051,15 +924,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("borderColor", 0xce2929);
         keys.push("borderColor");
         style.mx_internal::setLocalStyle("borderStyle", "errorTipRight");
@@ -1080,8 +950,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("paddingRight");
         style.mx_internal::setLocalStyle("paddingTop", 4);
         keys.push("paddingTop");
- 
- 
         selector = null;
         conditions = null;
         conditions = [];
@@ -1096,19 +964,14 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("fontWeight", "bold");
         keys.push("fontWeight");
- 
- 
         selector = null;
         conditions = null;
         conditions = [];
@@ -1123,15 +986,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("backgroundColor", 0xffffff);
         keys.push("backgroundColor");
         style.mx_internal::setLocalStyle("borderCapColor", 0x919999);
@@ -1152,8 +1012,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("shadowCapColor");
         style.mx_internal::setLocalStyle("shadowColor", 0xd5dddd);
         keys.push("shadowColor");
- 
- 
         selector = null;
         conditions = null;
         conditions = [];
@@ -1168,21 +1026,16 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("color", 0);
         keys.push("color");
         style.mx_internal::setLocalStyle("textAlign", "center");
         keys.push("textAlign");
- 
- 
         selector = null;
         conditions = null;
         conditions = [];
@@ -1197,21 +1050,16 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("fontWeight", "bold");
         keys.push("fontWeight");
         style.mx_internal::setLocalStyle("textAlign", "center");
         keys.push("textAlign");
- 
- 
         selector = null;
         conditions = null;
         conditions = [];
@@ -1226,19 +1074,14 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("color", 0x666666);
         keys.push("color");
- 
- 
         selector = null;
         conditions = null;
         conditions = [];
@@ -1253,19 +1096,14 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("fontWeight", "bold");
         keys.push("fontWeight");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1278,15 +1116,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("dividerAffordance", 6);
         keys.push("dividerAffordance");
         style.mx_internal::setLocalStyle("dividerAlpha", 0.75);
@@ -1305,8 +1140,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("verticalDividerCursor");
         style.mx_internal::setLocalStyle("verticalGap", 10);
         keys.push("verticalGap");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1319,15 +1152,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("copyCursor", Embed(source = "Assets.swf", symbol = "mx.skins.cursor.DragCopy"));
         keys.push("copyCursor");
         style.mx_internal::setLocalStyle("defaultDragImageSkin", mx.skins.halo.DefaultDragImage);
@@ -1338,8 +1168,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("moveCursor");
         style.mx_internal::setLocalStyle("rejectCursor", Embed(source = "Assets.swf", symbol = "mx.skins.cursor.DragReject"));
         keys.push("rejectCursor");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1352,15 +1180,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("paddingBottom", 16);
         keys.push("paddingBottom");
         style.mx_internal::setLocalStyle("paddingLeft", 16);
@@ -1371,8 +1196,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("paddingTop");
         style.mx_internal::setLocalStyle("verticalGap", 6);
         keys.push("verticalGap");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1385,21 +1208,16 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("fontSize", 12);
         keys.push("fontSize");
         style.mx_internal::setLocalStyle("fontWeight", "bold");
         keys.push("fontWeight");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1412,19 +1230,14 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("indicatorSkin", Embed(source = "Assets.swf", symbol = "mx.containers.FormItem.Required"));
         keys.push("indicatorSkin");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1437,19 +1250,14 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("textAlign", "right");
         keys.push("textAlign");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1462,15 +1270,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("dividerAffordance", 6);
         keys.push("dividerAffordance");
         style.mx_internal::setLocalStyle("dividerAlpha", 0.75);
@@ -1489,8 +1294,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("verticalDividerCursor");
         style.mx_internal::setLocalStyle("verticalGap", 10);
         keys.push("verticalGap");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1503,19 +1306,14 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("textAlign", "center");
         keys.push("textAlign");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1528,21 +1326,16 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("strokeColor", 0xc4cccc);
         keys.push("strokeColor");
         style.mx_internal::setLocalStyle("strokeWidth", 2);
         keys.push("strokeWidth");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1555,21 +1348,16 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("dataTipPlacement", "top");
         keys.push("dataTipPlacement");
         style.mx_internal::setLocalStyle("tickLength", 4);
         keys.push("tickLength");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1582,19 +1370,14 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("layoutDirection", "ltr");
         keys.push("layoutDirection");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1607,15 +1390,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("disabledSkin", null);
         keys.push("disabledSkin");
         style.mx_internal::setLocalStyle("downSkin", null);
@@ -1638,8 +1418,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("skin");
         style.mx_internal::setLocalStyle("upSkin", null);
         keys.push("upSkin");
- 
- 
         selector = null;
         conditions = null;
         conditions = [];
@@ -1654,15 +1432,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("paddingBottom", 2);
         keys.push("paddingBottom");
         style.mx_internal::setLocalStyle("paddingLeft", 2);
@@ -1671,8 +1446,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("paddingRight");
         style.mx_internal::setLocalStyle("paddingTop", 2);
         keys.push("paddingTop");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1685,15 +1458,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("horizontalGap", 8);
         keys.push("horizontalGap");
         style.mx_internal::setLocalStyle("linkButtonStyleName", "linkButtonStyle");
@@ -1714,8 +1484,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("separatorWidth");
         style.mx_internal::setLocalStyle("verticalGap", 8);
         keys.push("verticalGap");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1728,15 +1496,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("borderStyle", "solid");
         keys.push("borderStyle");
         style.mx_internal::setLocalStyle("_creationPolicy", "auto");
@@ -1751,8 +1516,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("paddingRight");
         style.mx_internal::setLocalStyle("paddingTop", 2);
         keys.push("paddingTop");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1765,15 +1528,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("borderStyle", "menuBorder");
         keys.push("borderStyle");
         style.mx_internal::setLocalStyle("branchDisabledIcon", mx.skins.spark.MenuArrowDisabled);
@@ -1808,8 +1568,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("separatorSkin");
         style.mx_internal::setLocalStyle("verticalAlign", "middle");
         keys.push("verticalAlign");
- 
- 
         selector = null;
         conditions = null;
         conditions = [];
@@ -1824,21 +1582,16 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("fontWeight", "normal");
         keys.push("fontWeight");
         style.mx_internal::setLocalStyle("textAlign", "start");
         keys.push("textAlign");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1851,21 +1604,16 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("backgroundSkin", mx.skins.spark.ButtonSkin);
         keys.push("backgroundSkin");
         style.mx_internal::setLocalStyle("itemSkin", mx.skins.spark.MenuItemSkin);
         keys.push("itemSkin");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1878,19 +1626,14 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("borderSkin", mx.skins.spark.BorderSkin);
         keys.push("borderSkin");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1903,23 +1646,18 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("downArrowSkin", mx.skins.spark.StepperDecrButtonSkin);
         keys.push("downArrowSkin");
         style.mx_internal::setLocalStyle("focusRoundedCorners", "tr br");
         keys.push("focusRoundedCorners");
         style.mx_internal::setLocalStyle("upArrowSkin", mx.skins.spark.StepperIncrButtonSkin);
         keys.push("upArrowSkin");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1932,15 +1670,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("backgroundColor", 0xffffff);
         keys.push("backgroundColor");
         style.mx_internal::setLocalStyle("borderAlpha", 0.5);
@@ -1971,20 +1706,17 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("titleBackgroundSkin");
         style.mx_internal::setLocalStyle("titleStyleName", "windowStyles");
         keys.push("titleStyleName");
- 
         addedEffects = new Array();
         effects = style.mx_internal::effects;
         if (!effects)
         {
             effects = style.mx_internal::effects = [];
         }
- 
-          effects.push("resizeEndEffect");
-          addedEffects.push("resizeEndEffect");
-          effects.push("resizeStartEffect");
-          addedEffects.push("resizeStartEffect");
+        effects.push("resizeEndEffect");
+        addedEffects.push("resizeEndEffect");
+        effects.push("resizeStartEffect");
+        addedEffects.push("resizeStartEffect");
         this.effectMap[selectorString] = addedEffects;
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -1997,15 +1729,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("arrowButtonWidth", 18);
         keys.push("arrowButtonWidth");
         style.mx_internal::setLocalStyle("paddingLeft", 3);
@@ -2018,8 +1747,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("popUpGap");
         style.mx_internal::setLocalStyle("skin", mx.skins.spark.PopUpButtonSkin);
         keys.push("skin");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -2032,21 +1759,16 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("popUpStyleName", "popUpMenu");
         keys.push("popUpStyleName");
         style.mx_internal::setLocalStyle("popUpIcon", mx.skins.halo.PopUpMenuIcon);
         keys.push("popUpIcon");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -2059,15 +1781,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("alternatingItemColors", [0xffffff, 0xffffff]);
         keys.push("alternatingItemColors");
         style.mx_internal::setLocalStyle("borderColor", 0);
@@ -2086,8 +1805,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("stretchCursor");
         style.mx_internal::setLocalStyle("verticalGridLineColor", 0x000000);
         keys.push("verticalGridLineColor");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -2100,15 +1817,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("barSkin", mx.skins.spark.ProgressBarSkin);
         keys.push("barSkin");
         style.mx_internal::setLocalStyle("fontWeight", "bold");
@@ -2123,8 +1837,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("maskSkin");
         style.mx_internal::setLocalStyle("trackSkin", mx.skins.spark.ProgressBarTrackSkin);
         keys.push("trackSkin");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -2137,15 +1849,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("disabledIcon", null);
         keys.push("disabledIcon");
         style.mx_internal::setLocalStyle("disabledSkin", null);
@@ -2198,8 +1907,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("upIcon");
         style.mx_internal::setLocalStyle("upSkin", null);
         keys.push("upSkin");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -2212,19 +1919,14 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("textAreaStyleName", "richTextEditorTextAreaStyle");
         keys.push("textAreaStyleName");
- 
- 
         selector = null;
         conditions = null;
         conditions = [];
@@ -2239,17 +1941,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -2262,23 +1959,18 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("borderStyle", "solid");
         keys.push("borderStyle");
         style.mx_internal::setLocalStyle("horizontalScrollBarStyleName", "textAreaHScrollBarStyle");
         keys.push("horizontalScrollBarStyleName");
         style.mx_internal::setLocalStyle("verticalScrollBarStyleName", "textAreaVScrollBarStyle");
         keys.push("verticalScrollBarStyleName");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -2291,15 +1983,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("downArrowSkin", mx.skins.spark.ScrollBarDownButtonSkin);
         keys.push("downArrowSkin");
         style.mx_internal::setLocalStyle("paddingBottom", 0);
@@ -2318,8 +2007,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("trackSkin");
         style.mx_internal::setLocalStyle("upArrowSkin", mx.skins.spark.ScrollBarUpButtonSkin);
         keys.push("upArrowSkin");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -2332,21 +2019,16 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("borderSkin", mx.skins.spark.BorderSkin);
         keys.push("borderSkin");
         style.mx_internal::setLocalStyle("focusRoundedCorners", " ");
         keys.push("focusRoundedCorners");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -2359,15 +2041,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("dataTipOffset", 16);
         keys.push("dataTipOffset");
         style.mx_internal::setLocalStyle("dataTipPrecision", 2);
@@ -2392,8 +2071,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("trackHighlightSkin");
         style.mx_internal::setLocalStyle("trackSkin", mx.skins.spark.SliderTrackSkin);
         keys.push("trackSkin");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -2406,15 +2083,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("backgroundColor", 0xe5e6e7);
         keys.push("backgroundColor");
         style.mx_internal::setLocalStyle("borderColor", 0xa5a9ae);
@@ -2463,8 +2137,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("textFieldWidth");
         style.mx_internal::setLocalStyle("verticalGap", 0);
         keys.push("verticalGap");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -2477,21 +2149,16 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("brokenImageBorderSkin", mx.skins.halo.BrokenImageBorderSkin);
         keys.push("brokenImageBorderSkin");
         style.mx_internal::setLocalStyle("brokenImageSkin", Embed(source = "Assets.swf", symbol = "__brokenImage"));
         keys.push("brokenImageSkin");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -2504,15 +2171,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("disabledSkin", null);
         keys.push("disabledSkin");
         style.mx_internal::setLocalStyle("downSkin", null);
@@ -2535,8 +2199,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("skin");
         style.mx_internal::setLocalStyle("upSkin", null);
         keys.push("upSkin");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -2549,15 +2211,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("horizontalAlign", "left");
         keys.push("horizontalAlign");
         style.mx_internal::setLocalStyle("horizontalGap", -1);
@@ -2568,8 +2227,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("verticalAlign");
         style.mx_internal::setLocalStyle("verticalGap", -1);
         keys.push("verticalGap");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -2582,15 +2239,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("backgroundColor", 0xffffff);
         keys.push("backgroundColor");
         style.mx_internal::setLocalStyle("borderColor", 0x696969);
@@ -2605,8 +2259,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("paddingTop");
         style.mx_internal::setLocalStyle("tabOffset", 0);
         keys.push("tabOffset");
- 
- 
         selector = null;
         conditions = null;
         conditions = [];
@@ -2621,17 +2273,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
- 
- 
         selector = null;
         conditions = null;
         conditions = [];
@@ -2646,17 +2293,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -2669,15 +2311,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("borderSkin", mx.skins.spark.TextInputBorderSkin);
         keys.push("borderSkin");
         style.mx_internal::setLocalStyle("paddingTop", 2);
@@ -2686,8 +2325,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("paddingLeft");
         style.mx_internal::setLocalStyle("paddingRight", 2);
         keys.push("paddingRight");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -2700,15 +2337,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("paddingLeft", 2);
         keys.push("paddingLeft");
         style.mx_internal::setLocalStyle("paddingRight", 2);
@@ -2717,8 +2351,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("textAlign");
         style.mx_internal::setLocalStyle("verticalAlign", "middle");
         keys.push("verticalAlign");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -2731,15 +2363,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("backgroundColor", 0xffffff);
         keys.push("backgroundColor");
         style.mx_internal::setLocalStyle("closeButtonDisabledSkin", Embed(source = "Assets.swf", symbol = "CloseButtonDisabled"));
@@ -2758,8 +2387,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("paddingRight");
         style.mx_internal::setLocalStyle("paddingTop", 4);
         keys.push("paddingTop");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -2772,15 +2399,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("defaultLeafIcon", Embed(source = "Assets.swf", symbol = "TreeNodeIcon"));
         keys.push("defaultLeafIcon");
         style.mx_internal::setLocalStyle("disclosureClosedIcon", Embed(source = "Assets.swf", symbol = "TreeDisclosureClosed"));
@@ -2797,8 +2421,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("paddingRight");
         style.mx_internal::setLocalStyle("verticalAlign", "middle");
         keys.push("verticalAlign");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -2811,15 +2433,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("dividerAffordance", 6);
         keys.push("dividerAffordance");
         style.mx_internal::setLocalStyle("dividerAlpha", 0.75);
@@ -2838,8 +2457,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("verticalDividerCursor");
         style.mx_internal::setLocalStyle("verticalGap", 10);
         keys.push("verticalGap");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -2852,23 +2469,18 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("borderSkin", mx.skins.spark.BorderSkin);
         keys.push("borderSkin");
         style.mx_internal::setLocalStyle("borderStyle", "none");
         keys.push("borderStyle");
         style.mx_internal::setLocalStyle("layoutDirection", "ltr");
         keys.push("layoutDirection");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -2881,21 +2493,16 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("strokeColor", 0xc4cccc);
         keys.push("strokeColor");
         style.mx_internal::setLocalStyle("strokeWidth", 2);
         keys.push("strokeWidth");
- 
- 
         selector = null;
         conditions = null;
         conditions = null;
@@ -2908,68 +2515,51 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             style = new CSSStyleDeclaration(selector, styleManager);
             selectors.push(selectorString);
         }
- 
         keys = overrideMap[selectorString];
- 
         if (keys == null)
         {
             keys = [];
             overrideMap[selectorString] = keys;
         }
- 
         style.mx_internal::setLocalStyle("dataTipPlacement", "left");
         keys.push("dataTipPlacement");
         style.mx_internal::setLocalStyle("tickLength", 3);
         keys.push("tickLength");
- 
- 
     }
- 
     public function unload():void
     {
         unloadOverrides();
         unloadStyleDeclarations();
- 
         if (unloadGlobal)
         {
             styleManager.stylesRoot = null;
             styleManager.initProtoChainRoots();
         }
     }
- 
-    /**
-     * @private
-     */
     private function unloadOverrides():void
     {
         for (var selector:String in overrideMap)
         {
             var style:CSSStyleDeclaration = styleManager.getStyleDeclaration(selector);
- 
             if (style != null)
             {
                 var keys:Array = overrideMap[selector];
                 var numKeys:int;
                 var i:uint;
- 
                 if (keys != null)
                 {
                     numKeys = keys.length;
- 
                     for (i = 0; i < numKeys; i++)
                     {
                         style.mx_internal::clearOverride(keys[i]);
                     }
                 }
- 
                 keys = effectMap[selector];
- 
                 if (keys != null)
                 {
                     numKeys = keys.length;
                     var index:uint;
                     var effects:Array = style.mx_internal::effects;
- 
                     for (i = 0; i < numKeys; i++)
                     {
                         index = effects.indexOf(numKeys[i]);
@@ -2981,26 +2571,18 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
                 }
             }
         }
- 
         overrideMap = null;
         effectMap = null;
     }
- 
-    /**
-     * @private
-     */
     private function unloadStyleDeclarations():void
     {
         var numSelectors:int = selectors.length;
- 
         for (var i:int = 0; i < numSelectors; i++)
         {
             var selector:String = selectors[i];
             styleManager.clearStyleDeclaration(selector, false);
         }
- 
         selectors = null;
     }
 }
- 
 }

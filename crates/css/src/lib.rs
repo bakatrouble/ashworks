@@ -17,7 +17,7 @@
 //! Codegen lives in [`crate::gen`]: emitters ported from the four
 //! `flex2.compiler.css` Velocity templates (`StyleDef.vm`,
 //! `StyleModule.vm`, `StyleLibrary.vm`, `FontFaceRules.vm`) that build
-//! `genco-as3` tokens (structured items plus `quote!` templates) over
+//! `ash-ast` trees printed through `ash-print` over
 //! typed IR built from [`parse_stylesheet`] + [`group_by_subject`]
 //! output, driven by [`crate::gen::build_style_defs`].
 //!

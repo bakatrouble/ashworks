@@ -356,9 +356,11 @@ dependencies = [
 name = "ash-css"
 version = "0.1.0"
 dependencies = [
+ "ash-asc-parser",
+ "ash-ast",
+ "ash-ids",
+ "ash-print",
  "cssparser",
- "genco",
- "genco-lang-as3",
  "precomputed-hash",
  "selectors",
  "thiserror",

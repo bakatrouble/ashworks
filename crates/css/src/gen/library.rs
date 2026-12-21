@@ -1,13 +1,18 @@
 //! `StyleLibrary.vm` and `FontFaceRules.vm` ports.
 
-use genco::quote;
+use ash_ast::as3::ast::{
+    Attrs, ClassDef, Import, ImportPath, MetaData, Package, PackageItem, Param, Program, Stmt,
+    StmtKind, TypeRef,
+};
+use ash_ids::Symbol;
 
 use crate::model::StyleSheet;
 
 use super::CodegenOptions;
 use super::defs::build_style_defs;
 use super::embeds::{collect_imports, font_face_embeds};
-use super::emit::{EmitOutput, Emitter, emit_at_embeds, ind};
+use super::emit::{EmitOutput, Gen, dotted, expr_stmt, fn_stmt};
+use super::scaffold::embed_vars;
 
 /// Port of `StyleLibrary.vm`: package imports plus an `[ExcludeClass]` shell.
 /// (The template's class body really is just the import list repeated as
@@ -17,29 +22,23 @@ pub fn emit_style_library(sheet: &StyleSheet, opts: &CodegenOptions) -> EmitOutp
     let defs = build_style_defs(sheet, opts.advanced);
     let imports = collect_imports(&defs);
 
-    let mut em = Emitter::new();
-    em.raw_line("package");
-    em.raw_line("{");
+    let mut g = Gen::new();
+    let mut items: Vec<PackageItem> = Vec::new();
     for import in &imports {
-        em.embed(
-            genco_lang_as3::ImportDirectiveItem::tokens(&import.path),
-            import.line,
-        );
+        g.mark_import(&mut items, &import.path, import.line);
     }
-    em.blank();
-    em.raw_line("[ExcludeClass]");
-    let module_name = &opts.module_name;
-    em.line(quote!(public class $module_name));
-    em.raw_line("{");
-    for import in &imports {
-        let path = &import.path;
-        em.line(ind("    ", quote!($path;)));
-    }
-    em.blank();
-    em.raw_line("}");
-    em.blank();
-    em.raw_line("}");
-    em.finish()
+    let members: Vec<Stmt> = imports
+        .iter()
+        .map(|import| expr_stmt(dotted(&import.path)))
+        .collect();
+    let class = ClassDef::new(Symbol::intern(&opts.module_name), members)
+        .with_attrs(Attrs::from_strs(&["public"]))
+        .with_metadata(vec![MetaData::new("ExcludeClass", Vec::new())]);
+    items.push(PackageItem::Stmt(Box::new(Stmt::new(StmtKind::Class(
+        class,
+    )))));
+    let program = Program::new(vec![Package::new(None, items)], Vec::new());
+    g.finish(&program)
 }
 
 /// Port of `FontFaceRules.vm`: `public class _FontFaceRules` with one
@@ -47,21 +46,25 @@ pub fn emit_style_library(sheet: &StyleSheet, opts: &CodegenOptions) -> EmitOutp
 #[must_use]
 pub fn emit_font_face_rules(sheet: &StyleSheet) -> EmitOutput {
     let embeds = font_face_embeds(sheet);
-    let mut em = Emitter::new();
-    em.raw_line("package ");
-    em.raw_line("{");
-    em.blank();
-    em.raw_line("import mx.core.IFlexModuleFactory;");
-    em.blank();
-    em.raw_line("public class _FontFaceRules");
-    em.raw_line("{");
-    emit_at_embeds(&mut em, &embeds);
-    em.blank();
-    em.raw_line("    public static function init(fbs:IFlexModuleFactory):void");
-    em.raw_line("    {");
-    em.raw_line("    }");
-    em.raw_line("}");
-    em.blank();
-    em.raw_line("}");
-    em.finish()
+
+    let mut members = embed_vars(&embeds);
+    members.push(fn_stmt(
+        "init",
+        vec![
+            Param::new(Symbol::intern("fbs"))
+                .with_type(Some(TypeRef::simple_spanless("IFlexModuleFactory"))),
+        ],
+        Some("void"),
+        &["public", "static"],
+        Vec::new(),
+        Vec::new(),
+    ));
+    let class = ClassDef::new(Symbol::intern("_FontFaceRules"), members)
+        .with_attrs(Attrs::from_strs(&["public"]));
+    let items = vec![
+        PackageItem::Import(Import::new(ImportPath::parse("mx.core.IFlexModuleFactory"))),
+        PackageItem::Stmt(Box::new(Stmt::new(StmtKind::Class(class)))),
+    ];
+    let program = Program::new(vec![Package::new(None, items)], Vec::new());
+    Gen::new().finish(&program)
 }

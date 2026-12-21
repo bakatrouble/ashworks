@@ -9,8 +9,10 @@ license.workspace = true
 path = "src/lib.rs"
 
 [dependencies]
-genco = { workspace = true }
-genco-lang-as3 = { workspace = true }
+ash-asc-parser = { workspace = true }
+ash-ast = { workspace = true }
+ash-print = { workspace = true }
+ash-ids = { workspace = true }
 thiserror = { workspace = true }
 cssparser = { workspace = true }
 selectors = "0.43"

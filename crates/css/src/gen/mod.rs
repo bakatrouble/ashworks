@@ -7,11 +7,9 @@
 //! explicit `Emitter` calls; Velocity's incidental blank lines are **not**
 //! reproduced, only the semantic content and statement order.
 //!
-//! The emitters now build genco-as3 `Tokens` (structured items +
-//! `quote!` templates, [`emit`] module) and render once; the old `String`
-//! emitter is deleted. Remaining carrier text (`StylePropIr.value` AS
-//! fragments, parsed by embed/import collection) interpolates as raw
-//! tokens.
+//! The emitters build `ash-ast` trees ([`emit`] module) and render
+//! once through `ash-print`; carrier AS fragments (`StylePropIr.value`)
+//! are parsed to expression ASTs as they are placed.
 //!
 //! Java mapping: `StyleModule.extractStyles` grouping is reused through
 //! [`crate::group_by_subject`]; [`build_style_defs`] turns those buckets into
@@ -37,6 +35,7 @@
 //!   Only `StyleModule.vm` / `StyleLibrary.vm` use `embedText`; `StyleDef.vm`
 //!   interpolates values without mappings, as in the template.
 
+mod def_bodies;
 mod def_class;
 mod defs;
 mod defs_advanced;
@@ -48,6 +47,8 @@ mod ir;
 mod library;
 mod media_list;
 mod module;
+mod module_bodies;
+mod scaffold;
 mod subjects;
 
 pub use def_class::emit_style_def_class;
