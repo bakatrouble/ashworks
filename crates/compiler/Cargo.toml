@@ -41,6 +41,7 @@ ash-media = { workspace = true }
 ash-swc = { workspace = true }
 ash-xfl = { workspace = true }
 ash-xfl-compile = { workspace = true }
+quick-xml = { workspace = true }
 rayon = { workspace = true }
 roxmltree = { workspace = true }
 serde = { workspace = true, features = ["derive"] }

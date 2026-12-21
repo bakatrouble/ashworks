@@ -111,36 +111,55 @@ pub(crate) fn check_services_content(values: &[String]) -> Option<String> {
 }
 
 /// First `<destination id="…">` block without a `<channels>` child.
+/// Quick-xml events: a `<channels>` element (any depth) before the
+/// first `</destination>` counts; commented-out or prefix-named
+/// tags no longer do, and an unclosed destination ends the scan
+/// silently (no diagnostic), as the old scanner did. Empty
+/// `<destination/>` elements are skipped (the old scanner only
+/// acted on a later `</destination>`).
 fn services_destination_without_channels(content: &str) -> Option<String> {
-    let mut rest = content;
-    while let Some(at) = rest.find("<destination") {
-        let body_start = at + "<destination".len();
-        let Some(tag_end) = rest[body_start..].find('>') else {
-            break;
-        };
-        let open_tag = &rest[body_start..body_start + tag_end];
-        let id = open_tag
-            .find("id=")
-            .and_then(|i| {
-                let q = open_tag[i + 3..].chars().next()?;
-                if q != '"' && q != '\'' {
+    use quick_xml::events::Event;
+    use quick_xml::reader::Reader;
+    let mut reader = Reader::from_str(content);
+    reader.config_mut().check_end_names = false;
+    loop {
+        match reader.read_event() {
+            Ok(Event::Start(e)) if e.name().as_ref() == "destination" => {
+                let mut id = String::new();
+                for attr in e.attributes().flatten() {
+                    if attr.key.as_ref() == "id" {
+                        id = attr.value.into_owned();
+                        break;
+                    }
+                }
+                let mut has_channels = false;
+                let mut closed = false;
+                loop {
+                    match reader.read_event() {
+                        Ok(Event::Start(en) | Event::Empty(en))
+                            if en.name().as_ref() == "channels" =>
+                        {
+                            has_channels = true;
+                        }
+                        Ok(Event::End(en)) if en.name().as_ref() == "destination" => {
+                            closed = true;
+                            break;
+                        }
+                        Ok(Event::Eof) | Err(_) => break,
+                        Ok(_) => {}
+                    }
+                }
+                if !closed {
                     return None;
                 }
-                let after = &open_tag[i + 4..];
-                after.find(q).map(|e| after[..e].to_string())
-            })
-            .unwrap_or_default();
-        let inner_start = body_start + tag_end + 1;
-        let Some(end_rel) = rest[inner_start..].find("</destination>") else {
-            break;
-        };
-        let inner = &rest[inner_start..inner_start + end_rel];
-        if !inner.contains("<channels") {
-            return Some(id);
+                if !has_channels {
+                    return Some(id);
+                }
+            }
+            Ok(Event::Eof) | Err(_) => return None,
+            Ok(_) => {}
         }
-        rest = &rest[inner_start + end_rel + "</destination>".len()..];
     }
-    None
 }
 
 /// First `<tag>value</tag>` bodies in `text` (attributes tolerated).
@@ -155,26 +174,7 @@ pub(crate) fn find_tag_values(text: &str, tag: &str) -> Vec<String> {
     } else {
         text
     };
-    let mut out = Vec::new();
-    let mut rest = text;
-    let open = format!("<{tag}");
-    let close = format!("</{tag}>");
-    while let Some(at) = rest.find(open.as_str()) {
-        let mut start = at + open.len();
-        let Some(gt) = rest[start..].find('>') else {
-            break;
-        };
-        start += gt + 1;
-        let Some(end_rel) = rest[start..].find(close.as_str()) else {
-            break;
-        };
-        let value = rest[start..start + end_rel].trim().to_string();
-        if !value.is_empty() {
-            out.push(value);
-        }
-        rest = &rest[start + end_rel + close.len()..];
-    }
-    out
+    ash_config::xml_scan::tag_values(text, tag)
 }
 
 /// Remove `<!-- … -->` spans (shared with the staging scans; the

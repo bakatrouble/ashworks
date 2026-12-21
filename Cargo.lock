@@ -320,6 +320,7 @@ dependencies = [
  "ash-xfl-compile",
  "clap",
  "golden-harness",
+ "quick-xml",
  "rayon",
  "roxmltree",
  "serde",

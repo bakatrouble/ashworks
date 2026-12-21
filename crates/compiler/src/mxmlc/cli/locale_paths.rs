@@ -173,30 +173,21 @@ pub(crate) fn config_path_error(
 fn section_entries(text: &str) -> Vec<(&'static str, String, u32, String)> {
     let mut found: Vec<(usize, &'static str, String, u32, String)> = Vec::new();
     for section in ["external-library-path", "library-path"] {
-        let open = format!("<{section}");
-        let close = format!("</{section}>");
-        let mut rest = text;
-        let mut base = 0usize;
-        while let Some(at) = rest.find(&open) {
-            let body_start = base + at + open.len();
-            let Some(end_rel) = text[body_start..].find(&close) else {
-                break;
-            };
-            let (line, excerpt) = close_anchor(text, body_start + end_rel);
-            for value in crate::mxmlc::staging::config::tag_values(
-                &text[body_start..body_start + end_rel],
-                "path-element",
-            ) {
+        for block in ash_config::xml_scan::element_blocks(text, section) {
+            if block.empty {
+                continue;
+            }
+            let (line, excerpt) = close_anchor(text, block.body.end);
+            for value in
+                crate::mxmlc::staging::config::tag_values(&text[block.body.clone()], "path-element")
+            {
                 // Offset of this entry within the section body (values
                 // may repeat; order among equals is irrelevant).
-                let offset = text[body_start..body_start + end_rel]
+                let offset = text[block.body.clone()]
                     .find(&value)
-                    .map_or(body_start, |rel| body_start + rel);
+                    .map_or(block.body.start, |rel| block.body.start + rel);
                 found.push((offset, section, value, line, excerpt.clone()));
             }
-            let next = body_start + end_rel + close.len();
-            rest = &text[next..];
-            base = next;
         }
     }
     found.sort_by_key(|(offset, _, _, _, _)| *offset);
@@ -222,11 +213,16 @@ fn close_anchor(text: &str, at: usize) -> (u32, String) {
 /// carrying a `</library-path>` close tag.
 fn library_path_anchor(config_texts: &[String]) -> Option<(usize, u32, String)> {
     for (index, text) in config_texts.iter().enumerate().rev() {
-        if let Some(at) = text.find("</library-path>") {
-            let line = u32::try_from(text[..at].bytes().filter(|&b| b == b'\n').count()).ok()? + 1;
-            let excerpt = text.lines().nth(line.saturating_sub(1) as usize)?;
-            return Some((index, line, excerpt.to_string()));
-        }
+        let Some(first) = ash_config::xml_scan::element_blocks(text, "library-path")
+            .into_iter()
+            .find(|block| !block.empty)
+        else {
+            continue;
+        };
+        let at = first.body.end;
+        let line = u32::try_from(text[..at].bytes().filter(|&b| b == b'\n').count()).ok()? + 1;
+        let excerpt = text.lines().nth(line.saturating_sub(1) as usize)?;
+        return Some((index, line, excerpt.to_string()));
     }
     None
 }

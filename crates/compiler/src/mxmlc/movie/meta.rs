@@ -172,45 +172,27 @@ fn unquote(value: &str) -> String {
 /// size, so only `backgroundColor` is honored here).
 #[must_use]
 pub fn probe_mxml_root(text: &str) -> Option<(String, Option<String>)> {
-    let bytes = text.as_bytes();
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] != b'<' {
-            i += 1;
-            continue;
+    use quick_xml::events::Event;
+    use quick_xml::reader::Reader;
+    let mut reader = Reader::from_str(text);
+    reader.config_mut().check_end_names = false;
+    loop {
+        match reader.read_event() {
+            Ok(Event::Start(e) | Event::Empty(e)) => {
+                let tag = e.name().as_ref().to_string();
+                let local = tag.rsplit(':').next().unwrap_or(&tag).to_string();
+                // Retained tolerant attr scan over the raw event
+                // bytes (unquoted values tolerated, as before);
+                // quick-xml owns prolog/comment/doctype skipping
+                // and the tag boundary.
+                let raw = e.as_ref();
+                let background = scan_root_attributes(raw, raw.as_bytes(), tag.len());
+                return Some((local, background));
+            }
+            Ok(Event::Eof) | Err(_) => return None,
+            Ok(_) => {}
         }
-        let rest = &text[i..];
-        if let Some(next) = skip_markup(rest, bytes.len()) {
-            i += next;
-            continue;
-        }
-        // First real element: tag name, then quote-aware attributes to `>`.
-        let mut j = i + 1;
-        while j < bytes.len()
-            && !bytes[j].is_ascii_whitespace()
-            && bytes[j] != b'/'
-            && bytes[j] != b'>'
-        {
-            j += 1;
-        }
-        let tag = text[i + 1..j].to_string();
-        let local = tag.rsplit(':').next().unwrap_or(&tag).to_string();
-        let background = scan_root_attributes(text, bytes, j);
-        return Some((local, background));
     }
-    None
-}
-
-/// Skip XML prolog/comments/doctype/PIs: relative skip distance, or `None`
-/// when `rest` opens a real element.
-fn skip_markup(rest: &str, total_len: usize) -> Option<usize> {
-    if rest.starts_with("<!--") {
-        return Some(rest.find("-->").map_or(total_len, |at| at + 3));
-    }
-    if rest.starts_with("<?") || rest.starts_with("<!") {
-        return Some(rest.find('>').map_or(total_len, |at| at + 1));
-    }
-    None
 }
 
 /// Quote-aware `backgroundColor` scan from the tag-name end to `>`.

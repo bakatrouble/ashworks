@@ -149,34 +149,22 @@ fn resolve_beside(entry: &str, dir: Option<&std::path::Path>) -> String {
 /// plus `<filename>` under `<theme>` (same shape, different tag).
 fn section_paths(text: &str, section: &str) -> Vec<String> {
     let mut out = Vec::new();
-    let mut rest = text;
-    let open = format!("<{section}");
-    let close = format!("</{section}>");
-    while let Some(at) = rest.find(&open) {
-        let body_start = at + open.len();
-        let Some(end_rel) = rest[body_start..].find(&close) else {
-            break;
-        };
-        let body = &rest[body_start..body_start + end_rel];
-        let item_tag = if section == "theme" {
-            "filename"
-        } else {
-            "path-element"
-        };
-        out.extend(tag_values(body, item_tag));
-        rest = &rest[body_start + end_rel + close.len()..];
+    let item_tag = if section == "theme" {
+        "filename"
+    } else {
+        "path-element"
+    };
+    for block in ash_config::xml_scan::section_blocks(text, section) {
+        out.extend(tag_values(&text[block.body], item_tag));
     }
     out
 }
 
-/// First `<section …>…</section>` body in `text`, or `None`.
+/// First `<section …>…</section>` body in `text`, or `None`
+/// (shared quick-xml scan; comment stripping stays with the
+/// callers above so commented placeholders never reach it).
 pub(crate) fn section_block(text: &str, section: &str) -> Option<String> {
-    let open = format!("<{section}");
-    let close = format!("</{section}>");
-    let at = text.find(&open)?;
-    let body_start = at + open.len();
-    let end_rel = text[body_start..].find(&close)?;
-    Some(text[body_start..body_start + end_rel].to_string())
+    ash_config::xml_scan::section_block(text, section)
 }
 
 /// `<frames><frame><label>…</label><className>…</className>…</frame></frames>`
@@ -190,13 +178,11 @@ fn parse_frames(text: &str) -> Vec<FrameEntry> {
     let Some(frames) = section_block(text, "frames") else {
         return out;
     };
-    let mut rest = frames.as_str();
-    while let Some(at) = rest.find("<frame") {
-        let body_start = at + "<frame".len();
-        let Some(end_rel) = rest[body_start..].find("</frame>") else {
-            break;
-        };
-        let body = &rest[body_start..body_start + end_rel];
+    for block in ash_config::xml_scan::element_blocks(&frames, "frame") {
+        if block.empty {
+            continue;
+        }
+        let body = &frames[block.body];
         if let Some(label) = single_tag(body, "label").map(|s| s.trim().to_string())
             && !label.is_empty()
         {
@@ -204,39 +190,21 @@ fn parse_frames(text: &str) -> Vec<FrameEntry> {
             classes.extend(tag_values(body, "classname"));
             out.push(FrameEntry { label, classes });
         }
-        rest = &rest[body_start + end_rel + "</frame>".len()..];
     }
     out
 }
 
 /// All `<tag>value</tag>` contents inside `body` (attributes on the open tag
 /// tolerated; nested same-name tags are not a config shape).
+/// Delegates to the shared scan in `ash-config` so the staging
+/// scans and the compat wire scans cannot drift apart again.
 pub(crate) fn tag_values(body: &str, tag: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut rest = body;
-    let open = format!("<{tag}");
-    let close = format!("</{tag}>");
-    while let Some(at) = rest.find(&open) {
-        let mut start = at + open.len();
-        let Some(gt) = rest[start..].find('>') else {
-            break;
-        };
-        start += gt + 1;
-        let Some(end_rel) = rest[start..].find(&close) else {
-            break;
-        };
-        let value = rest[start..start + end_rel].trim();
-        if !value.is_empty() {
-            out.push(value.to_string());
-        }
-        rest = &rest[start + end_rel + close.len()..];
-    }
-    out
+    ash_config::xml_scan::tag_values(body, tag)
 }
 
 /// First `<tag>value</tag>` in the whole document, or `None`.
 pub(crate) fn single_tag(text: &str, tag: &str) -> Option<String> {
-    tag_values(text, tag).into_iter().next()
+    ash_config::xml_scan::single_tag(text, tag)
 }
 
 /// `(uri, manifest)` pairs from `<namespaces><namespace>` blocks.
@@ -269,20 +237,17 @@ pub struct GroupedNamespace {
 #[must_use]
 pub fn parse_namespaces_grouped(text: &str) -> Vec<GroupedNamespace> {
     let mut out = Vec::new();
-    let mut rest = text;
-    while let Some(at) = rest.find("<namespace") {
-        let body_start = at + "<namespace".len();
-        let Some(end_rel) = rest[body_start..].find("</namespace>") else {
-            break;
-        };
-        let body = &rest[body_start..body_start + end_rel];
+    for block in ash_config::xml_scan::element_blocks(text, "namespace") {
+        if block.empty {
+            continue;
+        }
+        let body = &text[block.body];
         if let Some(uri) = single_tag(body, "uri") {
             let manifests = tag_values(body, "manifest");
             if !manifests.is_empty() {
                 out.push(GroupedNamespace { uri, manifests });
             }
         }
-        rest = &rest[body_start + end_rel + "</namespace>".len()..];
     }
     out
 }
@@ -291,19 +256,16 @@ pub fn parse_namespaces_grouped(text: &str) -> Vec<GroupedNamespace> {
 /// SWC, `<rsl-url>` children are the runtime URLs.
 fn parse_rsls(text: &str) -> Vec<RslEntry> {
     let mut out = Vec::new();
-    let mut rest = text;
-    while let Some(at) = rest.find("<runtime-shared-library-path") {
-        let body_start = at + "<runtime-shared-library-path".len();
-        let Some(end_rel) = rest[body_start..].find("</runtime-shared-library-path>") else {
-            break;
-        };
-        let body = &rest[body_start..body_start + end_rel];
+    for block in ash_config::xml_scan::element_blocks(text, "runtime-shared-library-path") {
+        if block.empty {
+            continue;
+        }
+        let body = &text[block.body];
         let swcs = tag_values(body, "path-element");
         let urls = tag_values(body, "rsl-url");
         if let Some(swc) = swcs.into_iter().next() {
             out.push(RslEntry { swc, urls });
         }
-        rest = &rest[body_start + end_rel + "</runtime-shared-library-path>".len()..];
     }
     out
 }

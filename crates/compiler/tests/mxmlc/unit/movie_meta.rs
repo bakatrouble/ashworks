@@ -78,6 +78,22 @@ fn mxml_root_reports_local_name_and_background_skipping_prolog() {
             Some(("Application".to_string(), None)),
         ),
         ("blank text", "   \n   ", None),
+        // Differential: doctype internal subset containing '>'
+        // (the old skip ended the doctype at the subset's first
+        // '>' and misread the remainder as the root element).
+        (
+            "doctype subset with gt",
+            "<!DOCTYPE mx:Application [ <!ENTITY x \"a>b\"> ]>\n\
+             <mx:Application backgroundColor=\"#111111\">",
+            Some(("Application".to_string(), Some("#111111".to_string()))),
+        ),
+        // Differential: unquoted backgroundColor still tolerated
+        // by the retained raw attribute scan.
+        (
+            "unquoted background",
+            "<s:Application backgroundColor=#222222>",
+            Some(("Application".to_string(), Some("#222222".to_string()))),
+        ),
     ] {
         assert_eq!(probe_mxml_root(text), expected, "{label}");
     }

@@ -115,19 +115,16 @@ pub fn accumulate_namespaces(
 #[must_use]
 pub fn namespace_config_errors(text: &str) -> Vec<String> {
     let mut errors = Vec::new();
-    let mut rest = text;
-    while let Some(at) = rest.find("<namespace") {
-        let body_start = at + "<namespace".len();
-        let Some(end_rel) = rest[body_start..].find("</namespace>") else {
-            break;
-        };
-        let body = &rest[body_start..body_start + end_rel];
+    for block in ash_config::xml_scan::element_blocks(text, "namespace") {
+        if block.empty {
+            continue;
+        }
+        let body = &text[block.body];
         let has_uri = single_tag(body, "uri").is_some();
         let manifests = tag_values(body, "manifest");
         if has_uri && manifests.is_empty() {
             errors.push(namespace_missing_line("flex-config.xml"));
         }
-        rest = &rest[body_start + end_rel + "</namespace>".len()..];
     }
     errors
 }
@@ -160,16 +157,14 @@ pub fn parse_frames_strict(xml_texts: &[&str]) -> (Vec<FrameEntry>, Vec<String>)
     let mut frames = Vec::new();
     let mut errors = Vec::new();
     for text in xml_texts {
-        let Some(block) = section_block(text, "frames") else {
+        let Some(section) = section_block(text, "frames") else {
             continue;
         };
-        let mut rest = block.as_str();
-        while let Some(at) = rest.find("<frame") {
-            let body_start = at + "<frame".len();
-            let Some(end_rel) = rest[body_start..].find("</frame>") else {
-                break;
-            };
-            let body = &rest[body_start..body_start + end_rel];
+        for block in ash_config::xml_scan::element_blocks(&section, "frame") {
+            if block.empty {
+                continue;
+            }
+            let body = &section[block.body];
             let label = single_tag(body, "label").map(|s| s.trim().to_string());
             let mut classes = tag_values(body, "className");
             classes.extend(tag_values(body, "classname"));
@@ -182,7 +177,6 @@ pub fn parse_frames_strict(xml_texts: &[&str]) -> (Vec<FrameEntry>, Vec<String>)
                 }
                 _ => errors.push(bad_frame_line("flex-config.xml")),
             }
-            rest = &rest[body_start + end_rel + "</frame>".len()..];
         }
     }
     (frames, errors)

@@ -82,6 +82,47 @@ fn namespace_manifest_success_yields_component_and_source() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// Differential: a multi-component manifest yields every
+/// component. The hand-rolled scan this replaced advanced its
+/// cursor to the truncated first tag's end, so only the first
+/// `<component>` was ever read.
+#[test]
+fn namespace_manifest_multiple_components_all_resolve() {
+    let dir = scratch("ns-multi");
+    write_class(&dir, "p.q.Def");
+    write_class(&dir, "p.q.Other");
+    std::fs::write(
+        dir.join("ns-manifest.xml"),
+        "<componentPackage>\
+         <component id=\"MyComp\" class=\"p.q.Def\"/>\
+         <component class=\"p.q.Other\" id=\"Other\"/>\
+         </componentPackage>",
+    )
+    .expect("manifest");
+    let parsed = parse(&[
+        format!("-source-path={}", dir.display()),
+        format!(
+            "-compiler.namespaces.namespace+=uri:test,{}",
+            dir.join("ns-manifest.xml").display()
+        ),
+        "-include-namespaces+=uri:test".to_string(),
+    ]);
+    let resolved = roots::resolve(&parsed).expect("resolved");
+    assert_eq!(resolved.sources.len(), 2);
+    assert_eq!(
+        resolved
+            .components
+            .iter()
+            .map(|c| (c.class_name.clone(), c.id.clone()))
+            .collect::<Vec<_>>(),
+        vec![
+            ("p.q:Def".to_string(), "MyComp".to_string()),
+            ("p.q:Other".to_string(), "Other".to_string()),
+        ]
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// Java `setupClasses` accepts slash-form class names
 /// (`SwcAPI.java:171`: `replace('/', '.')`) and resolves them
 /// through the source path; the port resolves the same file with

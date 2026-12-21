@@ -266,20 +266,13 @@ pub(crate) fn collect_extern_symbols(args: &MxmlcArgs, config_texts: &[String]) 
     out
 }
 
-/// `<symbol>` values inside `<externs>` blocks (hand-rolled scan, same
-/// shape as the other config extras the CLI reads itself).
+/// `<symbol>` values inside `<externs>` blocks (shared quick-xml
+/// section scan, same shape as the other config extras).
 fn extern_symbols_in(text: &str) -> Vec<String> {
     let stripped = super::config::strip_xml_comments(text);
     let mut out = Vec::new();
-    let mut rest = stripped.as_str();
-    while let Some(at) = rest.find("<externs") {
-        let body_start = at + "<externs".len();
-        let Some(end_rel) = rest[body_start..].find("</externs>") else {
-            break;
-        };
-        let body = &rest[body_start..body_start + end_rel];
-        out.extend(super::config::tag_values(body, "symbol"));
-        rest = &rest[body_start + end_rel + "</externs>".len()..];
+    for block in ash_config::xml_scan::section_blocks(&stripped, "externs") {
+        out.extend(super::config::tag_values(&stripped[block.body], "symbol"));
     }
     out
 }

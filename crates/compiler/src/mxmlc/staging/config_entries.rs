@@ -2,24 +2,17 @@
 //! split from `swc_inputs.rs` (layout cap). Tokens resolved here feed the
 //! reference `Configuration.getAllExcludedLibraries` / include group.
 
-/// Config `<compiler><include-libraries>` entries (hand-rolled scan,
-/// like [`config_external_entries`]).
+/// Config `<compiler><include-libraries>` entries (shared
+/// quick-xml section scan, like [`config_external_entries`]).
 #[must_use]
 pub(crate) fn config_include_entries(config_texts: &[String], flexlib: &str) -> Vec<String> {
     let mut out = Vec::new();
     for text in config_texts {
         let stripped = super::config::strip_xml_comments(text);
-        let mut rest = stripped.as_str();
-        while let Some(at) = rest.find("<include-libraries") {
-            let body_start = at + "<include-libraries".len();
-            let Some(end) = rest[body_start..].find("</include-libraries>") else {
-                break;
-            };
-            let body = &rest[body_start..body_start + end];
-            for entry in super::config::tag_values(body, "path-element") {
+        for block in ash_config::xml_scan::section_blocks(&stripped, "include-libraries") {
+            for entry in super::config::tag_values(&stripped[block.body], "path-element") {
                 out.push(entry.replace("${flexlib}", flexlib));
             }
-            rest = &rest[body_start + end + "</include-libraries>".len()..];
         }
     }
     out
@@ -45,8 +38,8 @@ pub(crate) fn expand_runtime_player_tokens(
         .replace("{targetPlayerMinorVersion}", minor)
 }
 
-/// Config `<compiler><external-library-path>` entries (hand-rolled scan,
-/// like `<externs>`). Expands `${flexlib}`, the runtime homes
+/// Config `<compiler><external-library-path>` entries (shared
+/// quick-xml section scan, like `<externs>`). Expands `${flexlib}`, the runtime homes
 /// (`{playerglobalHome}` / `{airHome}`) and the target player's
 /// `{targetPlayerMajorVersion}` / `{targetPlayerMinorVersion}`.
 #[must_use]
@@ -71,20 +64,13 @@ pub(crate) fn config_external_entries_with_homes(
     let mut out = Vec::new();
     for text in config_texts {
         let stripped = super::config::strip_xml_comments(text);
-        let mut rest = stripped.as_str();
-        while let Some(at) = rest.find("<external-library-path") {
-            let body_start = at + "<external-library-path".len();
-            let Some(end) = rest[body_start..].find("</external-library-path>") else {
-                break;
-            };
-            let body = &rest[body_start..body_start + end];
-            for entry in super::config::tag_values(body, "path-element") {
+        for block in ash_config::xml_scan::section_blocks(&stripped, "external-library-path") {
+            for entry in super::config::tag_values(&stripped[block.body], "path-element") {
                 out.push(
                     expand_runtime_player_tokens(&entry, player, homes)
                         .replace("${flexlib}", flexlib),
                 );
             }
-            rest = &rest[body_start + end + "</external-library-path>".len()..];
         }
     }
     out

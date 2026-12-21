@@ -185,36 +185,12 @@ fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// Attribute value from a `<component …/>` tag body (simple manifests only).
-fn attr(tag: &str, name: &str) -> Option<String> {
-    let needle = format!("{name}=");
-    let at = tag.find(&needle)? + needle.len();
-    let rest = tag[at..].trim_start();
-    let quote = rest.chars().next()?;
-    if quote != '"' && quote != '\'' {
-        return None;
-    }
-    let body = &rest[1..];
-    let end = body.find(quote)?;
-    Some(body[..end].to_string())
-}
-
-/// Parse `<componentPackage><component id=… class=…/>…</componentPackage>`.
+/// Parse `<componentPackage><component id=… class=…/>…</componentPackage>`
+/// via the shared ash-resolve manifest scan (the previous local
+/// scan advanced its cursor to the truncated tag end, so only
+/// the first component was ever read).
 fn parse_manifest(text: &str) -> Vec<(String, String)> {
-    let mut out = Vec::new();
-    let mut rest = text;
-    while let Some(at) = rest.find("<component ") {
-        let tag = &rest[at..];
-        let Some(close) = tag.find('>') else {
-            break;
-        };
-        let tag = &tag[..close];
-        if let (Some(id), Some(class)) = (attr(tag, "id"), attr(tag, "class")) {
-            out.push((id, class));
-        }
-        rest = &tag[close..];
-    }
-    out
+    ash_resolve::resolve::parse_manifest_components(text)
 }
 
 /// Resolve `-include-classes`, `-include-sources` and `-include-namespaces`
