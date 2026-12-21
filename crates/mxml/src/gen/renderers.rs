@@ -138,11 +138,11 @@ pub(crate) fn named_factory(
     codegen.support.push(SupportEntry::Def(SupportDef {
         name: fname.clone(),
         ret: "mx.core.ClassFactory".to_string(),
-        body: vec![
+        body: super::genco_render::frag_lines(&[
             quote!(var temp : mx.core.ClassFactory = new mx.core.ClassFactory();),
             quote!(temp.generator = $name;),
             super::genco_render::raw("return temp;"),
-        ],
+        ]),
         line,
         body_lines: Vec::new(),
     }));
@@ -189,12 +189,12 @@ pub(crate) fn inline_factory_expr(
     codegen.support.push(SupportEntry::Def(SupportDef {
         name: fname.clone(),
         ret: "mx.core.ClassFactory".to_string(),
-        body: vec![
+        body: super::genco_render::frag_lines(&[
             quote!(var temp : mx.core.ClassFactory = new mx.core.ClassFactory();),
             quote!(temp.generator = $unit_name;),
             quote!(temp.properties = {outerDocument: this};),
             super::genco_render::raw("return temp;"),
-        ],
+        ]),
         line: owner_line,
         body_lines: vec![owner_line, component_line, component_line, owner_line],
     }));
@@ -274,14 +274,14 @@ pub(crate) fn declaration_inline_unit(
     let def = SupportEntry::Def(SupportDef {
         name: fname.clone(),
         ret: "mx.core.ClassFactory".to_string(),
-        body: vec![
+        body: super::genco_render::frag_lines(&[
             quote!(var temp : mx.core.ClassFactory = new mx.core.ClassFactory();),
             quote!(temp.generator = $unit_name;),
             quote!(temp.properties = {outerDocument: this};),
             quote!($id_ref = temp;),
             quote!(mx.binding.BindingManager.executeBindings(this, $(super::genco_render::quoted(&id)), $id_ref);),
             super::genco_render::raw("return temp;"),
-        ],
+        ]),
         line,
         body_lines: Vec::new(),
     });

@@ -4,8 +4,6 @@
 //!
 //! Split from `factory/mod` for the 400-line cap.
 
-use genco::quote;
-
 use super::super::model::ComponentInfo;
 use super::super::names::uses_initialized;
 use super::super::{Codegen, GenError, LayerInfo};
@@ -21,7 +19,7 @@ impl Codegen<'_> {
     /// binding execution.
     pub(crate) fn emit_id_wiring(
         &mut self,
-        lines: &mut Vec<genco_lang_as3::Tokens>,
+        lines: &mut Vec<super::super::Frag>,
         class: &str,
         info: Option<&ComponentInfo>,
         member: Option<&str>,
@@ -34,10 +32,9 @@ impl Codegen<'_> {
             && layer_parent_id.is_some()
             && Self::is_visual_element(class, info)
         {
-            layer_parent_id.as_deref().map(|parent| {
-                let parent = parent.to_string();
-                quote!(temp.designLayer = $parent;)
-            })
+            layer_parent_id
+                .as_deref()
+                .map(|parent| format!("temp.designLayer = {parent};"))
         } else {
             None
         };
@@ -45,7 +42,7 @@ impl Codegen<'_> {
             if is_layer_self && let Some(parent) = &layer_parent_id {
                 // Nested layers register with their parent layer
                 // (`ValueInitializer.java:522-525,872-894`).
-                lines.push(quote!($parent.addLayer(temp);));
+                lines.push(format!("{parent}.addLayer(temp);"));
             }
             // `mx.core.DesignLayer` implements `IMXMLObject`
             // (DesignLayer.as:49), so it publishes through
@@ -55,9 +52,10 @@ impl Codegen<'_> {
                     lines.push(line.clone());
                 }
                 // No trailing semicolon, like the reference.
-                lines.push(
-                    quote!(temp.initialized(this, $(super::super::genco_render::quoted(id)))),
-                );
+                lines.push(format!(
+                    "temp.initialized(this, {})",
+                    super::super::render::quoted(id)
+                ));
             } else {
                 // Java tests id and document independently
                 // (`ValueInitializer.java:511-542`): the id line needs
@@ -65,23 +63,28 @@ impl Codegen<'_> {
                 // line needs `IUIComponent`; the designLayer line
                 // sits between them (`ValueInitializer.java:519-530`).
                 if Self::publishes_id(class, info) {
-                    lines.push(quote!(temp.id = $(super::super::genco_render::quoted(id));));
+                    lines.push(format!("temp.id = {};", super::super::render::quoted(id)));
                 }
                 if let Some(line) = &design_line {
                     lines.push(line.clone());
                 }
                 if Self::uses_document(class, info) {
-                    lines.push(super::super::genco_render::raw(
-                        "if (!temp.document) temp.document = this;",
-                    ));
+                    lines.push("if (!temp.document) temp.document = this;".to_string());
                 }
             }
             // Halo-container `_documentDescriptor` assignment
             // (`ValueInitializer.java:533-561`): after the id /
             // document lines, before member assignment.
-            lines.extend(pre_member.iter().cloned());
-            lines.push(quote!($id = temp;));
-            lines.push(quote!(mx.binding.BindingManager.executeBindings(this, $(super::super::genco_render::quoted(id)), $id);));
+            lines.extend(
+                pre_member
+                    .iter()
+                    .map(super::super::genco_render::render_line),
+            );
+            lines.push(format!("{id} = temp;"));
+            lines.push(format!(
+                "mx.binding.BindingManager.executeBindings(this, {}, {id});",
+                super::super::render::quoted(id)
+            ));
         } else {
             if let Some(line) = &design_line {
                 lines.push(line.clone());
@@ -89,17 +92,17 @@ impl Codegen<'_> {
             if class.starts_with("fxg.views.") {
                 // FXG graphic elements publish via `initialized` even
                 // without an id (no trailing semicolon, like the reference).
-                lines.push(super::super::genco_render::raw(
-                    "temp.initialized(this, null)",
-                ));
+                lines.push("temp.initialized(this, null)".to_string());
             } else if Self::uses_document(class, info) {
-                lines.push(super::super::genco_render::raw(
-                    "if (!temp.document) temp.document = this;",
-                ));
+                lines.push("if (!temp.document) temp.document = this;".to_string());
             }
             // Anonymous halo-container values take the descriptor
             // assignment at the same position.
-            lines.extend(pre_member.iter().cloned());
+            lines.extend(
+                pre_member
+                    .iter()
+                    .map(super::super::genco_render::render_line),
+            );
         }
         Ok(())
     }

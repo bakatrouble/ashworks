@@ -241,8 +241,11 @@ impl Codegen<'_> {
                             super::text_runs::collect_declared_ids(self, child, &mut declared_ids);
                         }
                         let call = self.descriptor_prop_value(child, class, &fc.chain)?;
-                        if let Some(sid) = super::super::content_sibling_id(self, attributes, &call)
-                        {
+                        if let Some(sid) = super::super::content_sibling_id(
+                            self,
+                            attributes,
+                            &super::super::genco_render::render_line(&call),
+                        ) {
                             preceding.push(super::super::ContentSibling {
                                 id: sid,
                                 state_specific: false,
@@ -330,10 +333,10 @@ impl Codegen<'_> {
                 super::super::SupportEntry::Def(super::super::SupportDef {
                     name: fname.clone(),
                     ret: "Array".to_string(),
-                    body: vec![
+                    body: super::super::genco_render::frag_lines(&[
                         quote!(var temp : Array = $joined_items;),
                         super::super::genco_render::raw("return temp;"),
-                    ],
+                    ]),
                     line,
                     body_lines: Vec::new(),
                 }),
@@ -351,7 +354,7 @@ impl Codegen<'_> {
                     super::super::SupportEntry::Def(super::super::SupportDef {
                         name: rname.clone(),
                         ret: "void".to_string(),
-                        body,
+                        body: super::super::genco_render::frag_lines(&body),
                         line,
                         body_lines: Vec::new(),
                     }),

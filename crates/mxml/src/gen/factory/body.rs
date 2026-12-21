@@ -6,12 +6,10 @@
 use crate::dom::{Attribute, Node};
 
 use super::super::names::event_type;
+use super::super::render::quoted;
 use super::super::values::{
     is_binding_value, prop_assignment, resource_assignment, style_value_expr,
 };
-use genco::quote;
-
-use super::super::genco_render::{quoted, raw};
 use super::super::{Codegen, GenError, LayerInfo};
 
 impl Codegen<'_> {
@@ -39,7 +37,7 @@ impl Codegen<'_> {
         chain: &[LayerInfo],
     ) -> Result<
         (
-            Vec<genco_lang_as3::Tokens>,
+            Vec<super::super::Frag>,
             Vec<(usize, usize, u32)>,
             Vec<super::super::EventMethod>,
         ),
@@ -48,7 +46,7 @@ impl Codegen<'_> {
         self.validate_element(class, line, element_ns, attributes, children);
         let info = self.component_info_for(class);
         let info = info.as_ref();
-        let mut lines = vec![quote!(var temp : $class = new $class();)];
+        let mut lines = vec![format!("var temp : {class} = new {class}();")];
         let mut methods = Vec::new();
         // Attribute order in the body is properties, then events, then
         // styles (mirroring the descriptor section order), regardless of
@@ -84,18 +82,18 @@ impl Codegen<'_> {
         let flat = super::super::flatten(children);
         for (name, attr) in props {
             if let Some(prop) = self.embed_property_value(&name, &attr.value, info) {
-                lines.push(quote!(temp.$name = $prop;));
+                lines.push(format!("temp.{name} = {prop};"));
                 continue;
             }
             if name == "itemRenderer"
                 && !is_binding_value(&attr.value)
                 && let Some(expr) = super::super::renderers::named_factory(self, &attr.value, line)?
             {
-                lines.push(quote!(temp.itemRenderer = $expr;));
+                let expr = super::super::genco_render::render_line(&expr);
+                lines.push(format!("temp.itemRenderer = {expr};"));
                 continue;
             }
             if let Some((line, import, metadata)) = resource_assignment(&name, &attr.value) {
-                let line = super::super::genco_render::raw(&line);
                 let metadata = super::super::genco_render::raw(&metadata);
                 self.import(&import);
                 if !self.metadata.contains(&metadata) {
@@ -106,7 +104,7 @@ impl Codegen<'_> {
                 lines.push(line);
             } else {
                 let (prop, expr) = prop_assignment(&name, &attr.value, info, self.is_fxg);
-                lines.push(quote!(temp.$prop = $expr;));
+                lines.push(format!("temp.{prop} = {expr};"));
             }
         }
         // RPC service `operations` is a registered property, not
@@ -134,7 +132,10 @@ impl Codegen<'_> {
                 body: attr.value.trim().to_string(),
                 line,
             });
-            lines.push(quote!(temp.addEventListener($(quoted(&name)), $method);));
+            lines.push(format!(
+                "temp.addEventListener({}, {method});",
+                quoted(&name)
+            ));
         }
         let mut effect_names: Vec<String> = Vec::new();
         for (name, attr) in styles {
@@ -149,7 +150,7 @@ impl Codegen<'_> {
                 .and_then(|info| info.styles.get(&name))
                 .and_then(|ty| ty.as_deref());
             if let Some(prop) = self.embed_style_value(&attr.value, ty) {
-                lines.push(quote!(temp.setStyle($(quoted(&name)), $prop);));
+                lines.push(format!("temp.setStyle({}, {prop});", quoted(&name)));
                 continue;
             }
             let expr = style_value_expr(&name, &attr.value, info, self.is_fxg);
@@ -160,7 +161,7 @@ impl Codegen<'_> {
                     self.class_refs.push(expr_text);
                 }
             }
-            lines.push(quote!(temp.setStyle($(quoted(&name)), $expr);));
+            lines.push(format!("temp.setStyle({}, {expr});", quoted(&name)));
         }
         if !effect_names.is_empty() {
             // `ValueInitializer.java:503-512`: effect names register
@@ -170,7 +171,7 @@ impl Codegen<'_> {
                 .map(|name| format!("\"{name}\""))
                 .collect::<Vec<_>>()
                 .join(", ");
-            lines.push(quote!(temp.registerEffects([ $joined ]);));
+            lines.push(format!("temp.registerEffects([ {joined} ]);"));
         }
         // Named property values in MXML order first (the builder
         // buffers default content last), then default content: both
@@ -213,7 +214,7 @@ impl Codegen<'_> {
             self.emit_default_content(&mut lines, "temp", class, defaults, member, line)?;
         }
         self.emit_id_wiring(&mut lines, class, info, member, chain, &descriptor_lines)?;
-        lines.push(raw("return temp;"));
+        lines.push("return temp;".to_string());
         Ok((lines, named_spans, methods))
     }
 }

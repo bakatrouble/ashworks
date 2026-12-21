@@ -8,6 +8,8 @@ use ash_ast::as3::ast::{
     Attrs, Expr, ExprKind, FunctionDef, FunctionSig, Param, Program, Stmt, StmtKind, TypeRef,
     VarBinding, VarDef,
 };
+
+use super::SupportDef;
 use ash_ids::Symbol;
 use ash_print::as3::{PrintOptions, print_program};
 
@@ -164,4 +166,22 @@ pub(crate) fn signature_tokens(
     print_stmt(Stmt::new(StmtKind::Function(def)))
         .trim_end_matches(';')
         .to_string()
+}
+
+/// Render one supporting-function definition (`private function
+/// {name}(): {ret}` + braced body lines). Body fragments are
+/// single lines rendered verbatim, one tab per line (the legacy
+/// item indent); the signature prints through the AST.
+pub(crate) fn support_def_lines(def: &SupportDef) -> Vec<String> {
+    let mut lines = vec![
+        signature_tokens("private", &def.name, &[], Some(&def.ret)),
+        "{".to_string(),
+    ];
+    for frag in &def.body {
+        for line in frag.split('\n') {
+            lines.push(format!("\t{line}"));
+        }
+    }
+    lines.push("}".to_string());
+    lines
 }

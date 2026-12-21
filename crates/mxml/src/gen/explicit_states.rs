@@ -97,9 +97,7 @@ impl Codegen<'_> {
             };
             let tag = state_tag(*line);
             let call = self.support_component(&tag, attributes, children, None, false, &[])?;
-            self.explicit_states
-                .get_or_insert_with(Vec::new)
-                .push(super::genco_render::render_line(&call));
+            self.explicit_states.get_or_insert_with(Vec::new).push(call);
         }
         Ok(())
     }
@@ -303,7 +301,7 @@ impl Codegen<'_> {
                             states: Vec::new(),
                         });
                     }
-                    items.push(call);
+                    items.push(super::genco_render::raw(&call));
                 }
             }
         }

@@ -75,7 +75,7 @@ impl Codegen<'_> {
                     let mut lines = Vec::new();
                     let root_class = self.root_class.clone();
                     self.emit_named_into(&mut lines, "this", child, &root_class, None)?;
-                    named.extend(lines);
+                    named.extend(lines.iter().map(|l| super::super::genco_render::raw(l)));
                 }
                 _ => {}
             }
@@ -192,12 +192,14 @@ impl Codegen<'_> {
                                 states: Vec::new(),
                             });
                         }
-                        content.push(call);
+                        content.push(super::super::genco_render::raw(&call));
                     }
                 }
                 _ => {
                     if !matches!(child, Node::Text(_)) {
-                        content.push(self.inline_value(child, &fc.chain)?);
+                        content.push(super::super::genco_render::raw(
+                            &self.inline_value(child, &fc.chain)?,
+                        ));
                     }
                 }
             }
@@ -214,10 +216,10 @@ impl Codegen<'_> {
                     super::super::SupportEntry::Def(super::super::SupportDef {
                         name: fname.clone(),
                         ret: "Array".to_string(),
-                        body: vec![
+                        body: super::super::genco_render::frag_lines(&[
                             quote!(var temp : Array = $call;),
                             super::super::genco_render::raw("return temp;"),
-                        ],
+                        ]),
                         // The synthetic root-content array anchors
                         // at the root tag's close line (bin-SDK ABC
                         // probe: `_ArrayN_c` flushes it per line).

@@ -1,8 +1,6 @@
 //! Named-property element emission (`emit_named_into`): split from
 //! `content.rs` for the layout line cap.
 
-use genco::quote;
-
 use crate::dom::Node;
 
 use super::super::{Codegen, FlatChild, GenError};
@@ -10,7 +8,7 @@ use super::super::{Codegen, FlatChild, GenError};
 impl Codegen<'_> {
     pub(crate) fn emit_named_into(
         &mut self,
-        lines: &mut Vec<genco_lang_as3::Tokens>,
+        lines: &mut Vec<super::super::Frag>,
         target: &str,
         node: &Node,
         class: &str,
@@ -44,9 +42,20 @@ impl Codegen<'_> {
         // just `itemRenderer` (`itemEditor` included). Scoped inline
         // values keep the plain assignment (recorded gap: no corpus
         // case exercises them).
+        let mut factory_lines: Vec<genco_lang_as3::Tokens> = Vec::new();
         if super::super::renderers::inline_factory_assignment(
-            self, target, &prop, children, lines, tag.line,
+            self,
+            target,
+            &prop,
+            children,
+            &mut factory_lines,
+            tag.line,
         )? {
+            lines.extend(
+                factory_lines
+                    .iter()
+                    .map(super::super::genco_render::render_line),
+            );
             return Ok(());
         }
         // DesignLayer children splice into the named element too
@@ -70,14 +79,7 @@ impl Codegen<'_> {
                     // assignment targets the percent-proxy property.
                     let ty = super::super::values::resolved_value_type(&prop, info.as_ref());
                     if let Some(expr) = self.attr_embed_expr(&t, ty.as_deref()) {
-                        self.emit_named_value(
-                            lines,
-                            target,
-                            &prop,
-                            &super::super::genco_render::raw(&expr),
-                            scoped.as_ref(),
-                            member,
-                        );
+                        self.emit_named_value(lines, target, &prop, &expr, scoped.as_ref(), member);
                     } else {
                         let (name, expr) = super::super::values::prop_assignment(
                             &prop,
@@ -85,14 +87,7 @@ impl Codegen<'_> {
                             info.as_ref(),
                             self.is_fxg,
                         );
-                        self.emit_named_value(
-                            lines,
-                            target,
-                            &name,
-                            &super::super::genco_render::raw(&expr),
-                            scoped.as_ref(),
-                            member,
-                        );
+                        self.emit_named_value(lines, target, &name, &expr, scoped.as_ref(), member);
                     }
                 }
             }
@@ -107,7 +102,7 @@ impl Codegen<'_> {
                         lines,
                         target,
                         &prop,
-                        &super::super::genco_render::array_tokens(&[expr]),
+                        &super::super::render::array_tokens(&[expr]),
                         scoped.as_ref(),
                         member,
                     );
@@ -126,7 +121,7 @@ impl Codegen<'_> {
                     lines,
                     target,
                     &prop,
-                    &super::super::genco_render::array_tokens(&parts),
+                    &super::super::render::array_tokens(&parts),
                     scoped.as_ref(),
                     member,
                 );
@@ -141,19 +136,18 @@ impl Codegen<'_> {
     /// the document root, `StatesModel.java:1674-1677`).
     fn emit_named_value(
         &mut self,
-        lines: &mut Vec<genco_lang_as3::Tokens>,
+        lines: &mut Vec<super::super::Frag>,
         target: &str,
         prop: &str,
-        expr: &genco_lang_as3::Tokens,
+        expr: &str,
         scoped: Option<&String>,
         member: Option<&str>,
     ) {
         match scoped {
             Some(state) => {
-                let expr_text = super::super::genco_render::render_line(expr);
-                self.push_scoped_named_value(member, state, prop, &expr_text);
+                self.push_scoped_named_value(member, state, prop, expr);
             }
-            None => lines.push(quote!($target.$prop = $expr;)),
+            None => lines.push(format!("{target}.{prop} = {expr};")),
         }
     }
 }

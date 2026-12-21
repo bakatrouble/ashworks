@@ -1,7 +1,5 @@
 //! RPC default content (split from `factory/content`).
 
-use genco::quote;
-
 use crate::dom::Node;
 
 use super::super::exprs::attr_value;
@@ -13,7 +11,7 @@ impl Codegen<'_> {
     /// returns whether the class was handled.
     pub(super) fn emit_rpc_content(
         &mut self,
-        lines: &mut Vec<genco_lang_as3::Tokens>,
+        lines: &mut Vec<super::super::Frag>,
         target: &str,
         class: &str,
         defaults: &[FlatChild<'_>],
@@ -27,8 +25,8 @@ impl Codegen<'_> {
             for child in defaults.iter().map(|fc| fc.node) {
                 if let Node::Request { children, .. } = child {
                     let (stmts, expr) = self.object_value(&[], children)?;
-                    lines.extend(stmts.iter().map(|s| super::super::genco_render::raw(s)));
-                    lines.push(quote!($target.request = $expr;));
+                    lines.extend(stmts);
+                    lines.push(format!("{target}.request = {expr};"));
                 }
             }
             return Ok(true);
@@ -37,8 +35,8 @@ impl Codegen<'_> {
             for child in defaults.iter().map(|fc| fc.node) {
                 if let Node::Arguments { children, .. } = child {
                     let (stmts, expr) = self.object_value(&[], children)?;
-                    lines.extend(stmts.iter().map(|s| super::super::genco_render::raw(s)));
-                    lines.push(quote!($target.arguments = $expr;));
+                    lines.extend(stmts);
+                    lines.push(format!("{target}.arguments = {expr};"));
                     // The builder registers `argumentNames` as an
                     // `Array` model (`RemoteObjectBuilder.java:174-176`),
                     // whose construction consumes an `Array` anon
@@ -57,7 +55,7 @@ impl Codegen<'_> {
                         })
                         .collect();
                     let joined = names.join(", ");
-                    lines.push(quote!($target.argumentNames = [$joined];));
+                    lines.push(format!("{target}.argumentNames = [{joined}];"));
                 }
             }
             return Ok(true);
@@ -74,7 +72,7 @@ impl Codegen<'_> {
     /// (`ValueInitializer.java:804-821`), not in default content.
     pub(super) fn emit_rpc_operations(
         &mut self,
-        lines: &mut Vec<genco_lang_as3::Tokens>,
+        lines: &mut Vec<super::super::Frag>,
         target: &str,
         class: &str,
         defaults: &[FlatChild<'_>],
@@ -142,13 +140,10 @@ impl Codegen<'_> {
                     self.support
                         .push(super::super::SupportEntry::Method(method));
                 }
-                entries.push(quote!($name: $fname()));
+                entries.push(format!("{name}: {fname}()"));
             }
-            let mut line = super::super::genco_render::raw(target);
-            line.append(".operations = {");
-            line.append(super::super::genco_render::join_tokens(&entries, ", "));
-            line.append("};");
-            lines.push(line);
+            let joined = entries.join(", ");
+            lines.push(format!("{target}.operations = {{{joined}}};"));
         }
         Ok(())
     }

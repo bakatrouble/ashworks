@@ -6,8 +6,6 @@
 //! `BindingManager.executeBindings` for `_i`). `TagN` numbers count
 //! every node in walk order, including inline arrays without one.
 
-use genco::quote;
-
 use crate::dom::{Attribute, Node, Tag};
 
 use super::LayerInfo;
@@ -41,7 +39,7 @@ impl Codegen<'_> {
         id: Option<String>,
         state_filtered: bool,
         chain: &[LayerInfo],
-    ) -> Result<genco_lang_as3::Tokens, GenError> {
+    ) -> Result<super::Frag, GenError> {
         if tag.local == "Vector" {
             let call = self.support_vector(tag, attributes, children, id, state_filtered)?;
             // `analyze(LayeredNode)` still resolves the layer parent
@@ -160,23 +158,28 @@ impl Codegen<'_> {
             }));
         let (body, named_spans, methods) = if class == "Object" {
             let (stmts, lit) = self.object_value(attributes, children)?;
-            let mut lines: Vec<genco_lang_as3::Tokens> =
-                stmts.iter().map(|s| super::genco_render::raw(s)).collect();
-            lines.push(quote!(var temp : Object = $lit;));
+            let mut lines: Vec<super::Frag> = stmts;
+            lines.push(format!("var temp : Object = {lit};"));
             if let Some(name) = &member {
-                lines.push(quote!($name = temp;));
-                lines.push(quote!(mx.binding.BindingManager.executeBindings(this, $(super::genco_render::quoted(name)), $name);));
+                lines.push(format!("{name} = temp;"));
+                lines.push(format!(
+                    "mx.binding.BindingManager.executeBindings(this, {}, {name});",
+                    super::render::quoted(name)
+                ));
             }
-            lines.push(super::genco_render::raw("return temp;"));
+            lines.push("return temp;".to_string());
             (lines, Vec::new(), Vec::new())
         } else if class == "Array" {
             let lit = self.array_literal(children)?;
-            let mut lines = vec![quote!(var temp : Array = $lit;)];
+            let mut lines = vec![format!("var temp : Array = {lit};")];
             if let Some(name) = &member {
-                lines.push(quote!($name = temp;));
-                lines.push(quote!(mx.binding.BindingManager.executeBindings(this, $(super::genco_render::quoted(name)), $name);));
+                lines.push(format!("{name} = temp;"));
+                lines.push(format!(
+                    "mx.binding.BindingManager.executeBindings(this, {}, {name});",
+                    super::render::quoted(name)
+                ));
             }
-            lines.push(super::genco_render::raw("return temp;"));
+            lines.push("return temp;".to_string());
             // Layer models materialize after children are built
             // (`analyze(LayeredNode)`, ComponentBuilder.java:103-107);
             // `Object`/`Array` values take no designLayer line (not
@@ -214,6 +217,6 @@ impl Codegen<'_> {
         for method in methods {
             self.support.push(super::SupportEntry::Method(method));
         }
-        Ok(quote!($fname()))
+        Ok(format!("{fname}()"))
     }
 }

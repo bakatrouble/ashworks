@@ -314,8 +314,11 @@ impl Codegen<'_> {
                 }
                 let id = self.id_value(attributes);
                 self.support_component(tag, attributes, children, id, false, chain)
+                    .map(|call| super::genco_render::raw(&call))
             }
-            _ => self.inline_value(node, chain),
+            _ => self
+                .inline_value(node, chain)
+                .map(|expr| super::genco_render::raw(&expr)),
         }
     }
 

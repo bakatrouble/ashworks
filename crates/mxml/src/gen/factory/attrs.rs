@@ -134,7 +134,7 @@ impl Codegen<'_> {
         attributes: &'b [Attribute],
         element_ns: &str,
         line: u32,
-        lines: &mut Vec<genco_lang_as3::Tokens>,
+        lines: &mut Vec<super::super::Frag>,
         props: &mut Vec<(String, &'b Attribute)>,
         events: &mut Vec<(String, &'b Attribute)>,
         styles: &mut Vec<(String, &'b Attribute)>,
@@ -162,10 +162,10 @@ impl Codegen<'_> {
                 continue;
             }
             if special && super::super::manifest::is_state_filter(&name) {
-                lines.push(super::super::genco_render::raw(&format!(
+                lines.push(format!(
                     "// state filter {}=\"{}\" deferred (StatesGenerator phase)",
                     name, attr.value
-                )));
+                ));
                 continue;
             }
             // `AbstractBuilder.processStateAttributes`

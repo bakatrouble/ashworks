@@ -31,7 +31,7 @@ impl Codegen<'_> {
                 let mark = self.support.len();
                 let call =
                     self.support_component(tag, attributes, children, id.clone(), false, chain)?;
-                let call_text = super::super::genco_render::render_line(&call);
+                let call_text = call.clone();
                 let fname = call_text
                     .strip_suffix("()")
                     .unwrap_or(&call_text)
@@ -71,7 +71,7 @@ impl Codegen<'_> {
                 let mark = self.support.len();
                 let call =
                     self.support_component(&tag, attributes, children, id.clone(), false, chain)?;
-                let call_text = super::super::genco_render::render_line(&call);
+                let call_text = call.clone();
                 let fname = call_text
                     .strip_suffix("()")
                     .unwrap_or(&call_text)
@@ -99,7 +99,7 @@ impl Codegen<'_> {
                 let mark = self.support.len();
                 let call =
                     self.support_component(&tag, attributes, children, id.clone(), false, chain)?;
-                let call_text = super::super::genco_render::render_line(&call);
+                let call_text = call.clone();
                 let fname = call_text
                     .strip_suffix("()")
                     .unwrap_or(&call_text)
@@ -137,12 +137,12 @@ impl Codegen<'_> {
                         ret: class.to_string(),
                         line: *line,
                         body_lines: Vec::new(),
-                        body: vec![
+                        body: super::super::genco_render::frag_lines(&[
                             quote!(var temp : $class = $expr;),
                             quote!($id_ref = temp;),
                             quote!(mx.binding.BindingManager.executeBindings(this, $(super::super::genco_render::quoted(&id)), $id_ref);),
                             super::super::genco_render::raw("return temp;"),
-                        ],
+                        ]),
                     }));
                 self.decl_calls.insert(id.clone(), quote!($fname();));
                 if let Some(def) = self.support.pop() {
@@ -364,12 +364,12 @@ impl Codegen<'_> {
             .push(super::super::SupportEntry::Def(super::super::SupportDef {
                 name: fname.clone(),
                 ret: ty.to_string(),
-                body: vec![
+                body: super::super::genco_render::frag_lines(&[
                     quote!(var temp : $ty = $expr;),
                     quote!($id = temp;),
                     quote!(mx.binding.BindingManager.executeBindings(this, $(super::super::genco_render::quoted(id)), $id);),
                     super::super::genco_render::raw("return temp;"),
-                ],
+                ]),
                 line,
                 body_lines: Vec::new(),
             }));

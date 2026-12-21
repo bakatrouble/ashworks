@@ -1,7 +1,5 @@
 //! Default content and inline values for the Spark factory path.
 
-use genco::quote;
-
 use crate::dom::{Node, Tag};
 
 use super::super::exprs::{attr_value, node_kind};
@@ -39,7 +37,7 @@ impl Codegen<'_> {
     )]
     pub(crate) fn emit_default_content(
         &mut self,
-        lines: &mut Vec<genco_lang_as3::Tokens>,
+        lines: &mut Vec<super::super::Frag>,
         target: &str,
         class: &str,
         defaults: Vec<FlatChild<'_>>,
@@ -60,8 +58,8 @@ impl Codegen<'_> {
             for fc in &defaults {
                 if let Node::Request { children, .. } = fc.node {
                     let (stmts, expr) = self.object_value(&[], children)?;
-                    lines.extend(stmts.iter().map(|s| super::super::genco_render::raw(s)));
-                    lines.push(quote!($target.request = $expr;));
+                    lines.extend(stmts);
+                    lines.push(format!("{target}.request = {expr};"));
                 }
             }
             return Ok(());
@@ -69,7 +67,7 @@ impl Codegen<'_> {
         if is_collection_class(class) || class == "Array" {
             // `ArrayCollection` et al take `source` items; a bare `Array`
             // value assigns the literal.
-            let mut items: Vec<genco_lang_as3::Tokens> = Vec::new();
+            let mut items: Vec<super::super::Frag> = Vec::new();
             let mut texts: Vec<String> = Vec::new();
             let single_array = defaults_is_single_array(&defaults);
             for fc in defaults {
@@ -87,12 +85,18 @@ impl Codegen<'_> {
             if !texts.is_empty() && items.is_empty() {
                 // Same default-property text rule as `emit_default_property_content` (`AbstractBuilder.java:754-759,949-955`).
                 let info = self.component_info_for(class);
+                let mut text_lines: Vec<genco_lang_as3::Tokens> = Vec::new();
                 super::super::explicit_states::emit_text_assignment(
-                    lines,
+                    &mut text_lines,
                     target,
                     class,
                     info.as_ref(),
                     &texts,
+                );
+                lines.extend(
+                    text_lines
+                        .iter()
+                        .map(super::super::genco_render::render_line),
                 );
                 return Ok(());
             }
@@ -105,15 +109,15 @@ impl Codegen<'_> {
                 if !items.is_empty() {
                     if single_array {
                         let joined = &items[0];
-                        lines.push(quote!($target.source = $joined;));
+                        lines.push(format!("{target}.source = {joined};"));
                     } else {
-                        let joined = super::super::genco_render::array_tokens(&items);
-                        lines.push(quote!($target.source = $joined;));
+                        let joined = super::super::render::array_tokens(&items);
+                        lines.push(format!("{target}.source = {joined};"));
                     }
                 }
             } else if !items.is_empty() {
-                let joined = super::super::genco_render::array_tokens(&items);
-                lines.push(quote!($target = $joined;));
+                let joined = super::super::render::array_tokens(&items);
+                lines.push(format!("{target} = {joined};"));
             }
         } else if super::super::names::uses_content_factory(self.component_info_for(class).as_ref())
         {
@@ -123,7 +127,7 @@ impl Codegen<'_> {
             let class_name = self.opts.class_name.clone();
             let fname = format!("_{class_name}_Array{n}_c");
             let mark = self.support.len();
-            let mut sub_items: Vec<genco_lang_as3::Tokens> = Vec::new();
+            let mut sub_items: Vec<super::super::Frag> = Vec::new();
             let mut preceding: Vec<ContentSibling> = Vec::new();
             // Default content was declared (the synthetic `Array`
             // model exists) even if every entry below is filtered
@@ -134,7 +138,7 @@ impl Codegen<'_> {
             for fc in defaults {
                 match fc.node {
                     Node::Text(t) if !t.trim().is_empty() => {
-                        sub_items.push(super::super::genco_render::quoted(t.trim()));
+                        sub_items.push(super::super::render::quoted(t.trim()));
                     }
                     Node::Text(_) | Node::State { .. } => {}
                     Node::Component {
@@ -207,15 +211,15 @@ impl Codegen<'_> {
                 // `ComponentBuilder.java:445-447` +
                 // `OkCoerceToArray` at `AbstractBuilder.java:949-955`.)
             } else {
-                let joined = super::super::genco_render::array_tokens(&sub_items);
+                let joined = super::super::render::array_tokens(&sub_items);
                 self.support.insert(
                     mark,
                     super::super::SupportEntry::Def(super::super::SupportDef {
                         name: fname.clone(),
                         ret: "Array".to_string(),
                         body: vec![
-                            quote!(var temp : Array = $joined;),
-                            super::super::genco_render::raw("return temp;"),
+                            format!("var temp : Array = {joined};"),
+                            "return temp;".to_string(),
                         ],
                         // Nested synthetic content arrays anchor at
                         // the owning element's line (bin-SDK ABC
@@ -225,10 +229,16 @@ impl Codegen<'_> {
                         body_lines: Vec::new(),
                     }),
                 );
-                lines.push(quote!($target.mxmlContentFactory = new mx.core.DeferredInstanceFromFunction($fname);));
+                lines.push(format!("{target}.mxmlContentFactory = new mx.core.DeferredInstanceFromFunction({fname});"));
             }
         } else {
-            self.emit_default_property_content(lines, target, class, defaults, member)?;
+            let mut prop_lines: Vec<genco_lang_as3::Tokens> = Vec::new();
+            self.emit_default_property_content(&mut prop_lines, target, class, defaults, member)?;
+            lines.extend(
+                prop_lines
+                    .iter()
+                    .map(super::super::genco_render::render_line),
+            );
         }
         Ok(())
     }
@@ -238,7 +248,7 @@ impl Codegen<'_> {
         &mut self,
         node: &Node,
         chain: &[LayerInfo],
-    ) -> Result<genco_lang_as3::Tokens, GenError> {
+    ) -> Result<super::super::Frag, GenError> {
         match node {
             Node::Component {
                 tag,
@@ -261,7 +271,7 @@ impl Codegen<'_> {
                     // id'd ones 25 and 26).
                     let _ = self.next_num("Object");
                     let (_, lit) = self.object_value(attributes, children)?;
-                    return Ok(super::super::genco_render::raw(&lit));
+                    return Ok(lit);
                 }
                 let id = self.id_value(attributes);
                 self.support_component(tag, attributes, children, id, false, chain)
@@ -292,17 +302,15 @@ impl Codegen<'_> {
                 ..
             } => {
                 let (_, lit) = self.object_value(attributes, children)?;
-                Ok(super::super::genco_render::raw(&lit))
+                Ok(lit)
             }
             Node::Primitive {
                 kind,
                 attributes,
                 text,
                 line,
-            } => Ok(super::super::genco_render::raw(
-                &self.primitive_expr(*kind, text, attributes, *line),
-            )),
-            Node::Text(t) => Ok(super::super::genco_render::quoted(t.trim())),
+            } => Ok(self.primitive_expr(*kind, text, attributes, *line)),
+            Node::Text(t) => Ok(super::super::render::quoted(t.trim())),
             Node::Binding { .. } => Err(GenError::Unsupported {
                 element: "Binding".to_string(),
                 production: "parsePropertyValue",
@@ -325,7 +333,7 @@ impl Codegen<'_> {
             | Node::Private { .. }
             | Node::DesignLayer { .. }
             | Node::Reparent { .. }
-            | Node::InlineComponent { .. } => Ok(super::super::genco_render::raw("null")),
+            | Node::InlineComponent { .. } => Ok("null".to_string()),
             _ => Err(GenError::Unsupported {
                 element: node_kind(node).to_string(),
                 production: "parsePropertyValue",
@@ -341,13 +349,13 @@ impl Codegen<'_> {
     pub(crate) fn array_literal(
         &mut self,
         children: &[Node],
-    ) -> Result<genco_lang_as3::Tokens, GenError> {
+    ) -> Result<super::super::Frag, GenError> {
         let mut parts = Vec::new();
         for child in children {
             match child {
                 Node::Text(t) if t.trim().is_empty() => {}
                 Node::Text(t) => {
-                    parts.push(super::super::genco_render::quoted(t.trim()));
+                    parts.push(super::super::render::quoted(t.trim()));
                 }
                 // Array entries' immediate parent is the array node,
                 // never a DesignLayer, so their chain is empty
@@ -355,6 +363,6 @@ impl Codegen<'_> {
                 _ => parts.push(self.inline_value(child, &[])?),
             }
         }
-        Ok(super::super::genco_render::array_tokens(&parts))
+        Ok(super::super::render::array_tokens(&parts))
     }
 }

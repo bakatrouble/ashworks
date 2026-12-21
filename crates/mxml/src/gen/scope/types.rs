@@ -90,7 +90,7 @@ pub(crate) struct StyleBlock {
 pub(crate) struct SupportDef {
     pub(crate) name: String,
     pub(crate) ret: String,
-    pub(crate) body: Vec<genco_lang_as3::Tokens>,
+    pub(crate) body: Vec<super::super::Frag>,
     /// 1-based MXML line of the element this factory builds (its
     /// content lines map there, AST-mode node positions); `0` for
     /// synthesized definitions without an owning element.

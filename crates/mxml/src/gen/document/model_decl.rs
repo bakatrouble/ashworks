@@ -91,7 +91,7 @@ impl Codegen<'_> {
         self.support.push(SupportEntry::Def(SupportDef {
             name: fname.clone(),
             ret: OBJECT_PROXY.to_string(),
-            body,
+            body: super::super::genco_render::frag_lines(&body),
             line,
             body_lines,
         }));
@@ -286,7 +286,7 @@ impl Codegen<'_> {
         defs.push(SupportDef {
             name: fname.clone(),
             ret: OBJECT_PROXY.to_string(),
-            body,
+            body: super::super::genco_render::frag_lines(&body),
             line: mtag.line,
             body_lines,
         });
@@ -306,10 +306,10 @@ impl Codegen<'_> {
         self.support.push(SupportEntry::Def(SupportDef {
             name: fname.clone(),
             ret: "Object".to_string(),
-            body: vec![
+            body: super::super::genco_render::frag_lines(&[
                 quote!($id = new Object();),
                 super::super::genco_render::raw("return null;"),
-            ],
+            ]),
             line,
             body_lines: Vec::new(),
         }));

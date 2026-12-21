@@ -79,7 +79,7 @@ impl Codegen<'_> {
             .collect();
         let id = attr_value(&plain, "id");
         let call = self.support_component(tag, &plain, children, id, true, chain)?;
-        let call_text = super::genco_render::render_line(&call);
+        let call_text = call.clone();
         let func = call_text
             .strip_suffix("()")
             .unwrap_or(&call_text)

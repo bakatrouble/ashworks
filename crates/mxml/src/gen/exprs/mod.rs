@@ -89,7 +89,7 @@ impl Codegen<'_> {
                 _ => {
                     let kind = node_kind(child);
                     if matches!(kind, "Array" | "XML" | "XMLList" | "Model" | "Vector") {
-                        let v = super::genco_render::render_line(&self.inline_value(child, &[])?);
+                        let v = self.inline_value(child, &[])?;
                         push_pair(&mut pairs, kind.to_string(), v);
                     } else {
                         return Err(GenError::Unsupported {
@@ -157,10 +157,7 @@ impl Codegen<'_> {
             // grandchildren are values, array-coerced when several.
             ([head, ..], _) if attributes.is_empty() && anon_free => {
                 if elements.len() == 1 && text.is_none() {
-                    Ok((
-                        Vec::new(),
-                        super::genco_render::render_line(&self.inline_value(head, &[])?),
-                    ))
+                    Ok((Vec::new(), self.inline_value(head, &[])?))
                 } else {
                     let mut items: Vec<Frag> = Vec::new();
                     for c in children {
@@ -169,9 +166,7 @@ impl Codegen<'_> {
                                 items.push(value_expr(t.trim()));
                             }
                             Node::Text(_) => {}
-                            other => items.push(super::genco_render::render_line(
-                                &self.inline_value(other, &[])?,
-                            )),
+                            other => items.push(self.inline_value(other, &[])?),
                         }
                     }
                     Ok((Vec::new(), super::render::array_tokens(&items)))

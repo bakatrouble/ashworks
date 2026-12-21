@@ -1,8 +1,6 @@
 //! `fx:Vector` supporting functions (`_Class__ElemT_N_i()` literal and
 //! fixed-size forms, mirroring the reference `Vector` generation).
 
-use genco::quote;
-
 use crate::dom::{Attribute, Node, Tag};
 
 use super::super::GenError;
@@ -19,7 +17,7 @@ impl super::super::Codegen<'_> {
         children: &[Node],
         id: Option<String>,
         state_filtered: bool,
-    ) -> Result<genco_lang_as3::Tokens, GenError> {
+    ) -> Result<super::super::Frag, GenError> {
         let elem_ty = super::super::exprs::attr_value(attributes, "type")
             .unwrap_or_else(|| "Object".to_string());
         let elem_short = elem_ty.rsplit('.').next().unwrap_or("Object").to_string();
@@ -38,35 +36,35 @@ impl super::super::Codegen<'_> {
             // (`StatesModel.java:227-231`); see factory/mod.rs.
             self.declare(name, &ty, auto, auto && state_filtered, tag.line)?;
         }
-        let mut values: Vec<genco_lang_as3::Tokens> = Vec::new();
+        let mut values: Vec<super::super::Frag> = Vec::new();
         for fc in super::super::flatten(children) {
             match fc.node {
                 Node::Text(t) if t.trim().is_empty() => {}
                 Node::Text(t) => {
-                    values.push(super::super::genco_render::quoted(t.trim()));
+                    values.push(super::super::render::quoted(t.trim()));
                 }
                 _ => values.push(self.inline_value(fc.node, &fc.chain)?),
             }
         }
-        let mut lines: Vec<genco_lang_as3::Tokens> = Vec::new();
-        let ty_ref = &ty;
+        let mut lines: Vec<super::super::Frag> = Vec::new();
         if fixed {
             let len = values.len();
-            lines.push(quote!(var temp : $ty_ref = new $ty_ref($len, true);));
+            lines.push(format!("var temp : {ty} = new {ty}({len}, true);"));
             for (index, value) in values.iter().enumerate() {
-                lines.push(quote!(temp[$index] = $value;));
+                lines.push(format!("temp[{index}] = {value};"));
             }
         } else {
-            let mut line = quote!(var temp : $ty_ref = new <$elem_short>);
-            line.append(super::super::genco_render::array_tokens(&values));
-            line.append(";");
-            lines.push(line);
+            let joined = super::super::render::array_tokens(&values);
+            lines.push(format!("var temp : {ty} = new <{elem_short}>{joined};"));
         }
         if let Some(name) = &member {
-            lines.push(quote!($name = temp;));
-            lines.push(quote!(mx.binding.BindingManager.executeBindings(this, $(super::super::genco_render::quoted(name)), $name);));
+            lines.push(format!("{name} = temp;"));
+            lines.push(format!(
+                "mx.binding.BindingManager.executeBindings(this, {}, {name});",
+                super::super::render::quoted(name)
+            ));
         }
-        lines.push(super::super::genco_render::raw("return temp;"));
+        lines.push("return temp;".to_string());
         self.support
             .push(super::super::SupportEntry::Def(super::super::SupportDef {
                 name: fname.clone(),
@@ -75,6 +73,6 @@ impl super::super::Codegen<'_> {
                 line: tag.line,
                 body_lines: Vec::new(),
             }));
-        Ok(quote!($fname()))
+        Ok(format!("{fname}()"))
     }
 }

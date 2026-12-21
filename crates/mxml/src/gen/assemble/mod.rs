@@ -335,7 +335,7 @@ impl Codegen<'_> {
                     // `return`), and the temp slot all land there
                     // (bin-SDK ABC probe). Model assignments carry
                     // per-line overrides (`body_lines`).
-                    let lines = super::genco_render::support_def_lines(def);
+                    let lines = super::render::support_def_lines(def);
                     let aligned = lines.len() == def.body.len() + 3;
                     for (idx, line) in lines.iter().enumerate() {
                         let override_line = if aligned && (2..lines.len() - 1).contains(&idx) {

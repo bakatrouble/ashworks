@@ -17,8 +17,6 @@
 use genco::quote;
 use genco::tokens::quoted as quoted_lit;
 
-use super::SupportDef;
-
 /// Genco-as3 token stream type for generated MXML units.
 pub(crate) type Tokens = genco_lang_as3::Tokens;
 
@@ -119,18 +117,11 @@ pub(crate) fn indented(indent: &str, item: Tokens) -> Tokens {
     tokens
 }
 
-/// Render one supporting-function definition (`private function
-/// {name}(): {ret}` + braced raw body lines). Empty on failure.
-pub(super) fn support_def_lines(def: &SupportDef) -> Vec<String> {
-    let mut body = Tokens::new();
-    for line in &def.body {
-        body.push();
-        body.append(line.clone());
-    }
-    let tokens =
-        genco_lang_as3::FunctionItem::tokens("private", &def.name, &[], Some(&def.ret), &body);
-    let rendered = options().format(&tokens).unwrap_or_default();
-    rendered.lines().map(str::to_string).collect()
+/// Migration bridge: render legacy token lines to plain
+/// fragments (deleted with this module once every producer
+/// emits fragments directly).
+pub(crate) fn frag_lines(tokens: &[Tokens]) -> Vec<crate::r#gen::Frag> {
+    tokens.iter().map(render_line).collect()
 }
 
 /// Variable declaration tokens (`{modifiers} var {name}[: {ty}]
