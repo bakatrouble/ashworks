@@ -50,6 +50,7 @@ members = [
     "crates/asc",
     "test/golden-harness",
     "crates/inspect",
+    "crates/avmasm",
     "bin/ashworks-compat",
     "bin/ashworks",
     "test/bench-suite",
@@ -155,6 +156,7 @@ ash-xfl = { path = "crates/xfl" }
 ash-xfl-compile = { path = "crates/xfl-compile" }
 ffdec-lib = { path = "crates/ffdec-lib" }
 ash-inspect = { path = "crates/inspect" }
+ash-avmasm = { path = "crates/avmasm" }
 ash-verify = { path = "crates/verify" }
 ash-transplant-lib = { path = "crates/transplant-lib" }
 ash-lsp = { path = "crates/lsp" }

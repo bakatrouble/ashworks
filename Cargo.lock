@@ -279,6 +279,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ash-avmasm"
+version = "0.1.0"
+dependencies = [
+ "ash-inspect",
+ "genco-lang-avmasm",
+ "swf",
+]
+
+[[package]]
 name = "ash-cli-kit"
 version = "0.1.0"
 dependencies = [
