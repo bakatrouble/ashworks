@@ -3,8 +3,8 @@
 //! the token printer's condition lists, Boolean coercion of
 //! trailing conditions, and clause assembly.
 
-use ash_as2::ast::{self as ast, Catch, ForCondition, SwitchElement, TryCatch};
-use ash_as2::span::{Span, Spanned};
+use ash_ast::as2::ast::{self as ast, Catch, ForCondition, SwitchElement, TryCatch};
+use ash_ast::as2::span::{Span, Spanned};
 
 use super::Lower;
 use super::stmt::loop_name;
@@ -325,7 +325,7 @@ pub(super) fn ast_expr_source(expr: &ast::Expr) -> String {
     let doc = ast::Document {
         statements: vec![Spanned::expr_stmt(expr.clone())],
     };
-    let text = ash_as2_print::print_document(&doc, &ash_as2_print::PrintOptions::default());
+    let text = ash_print::as2::print_document(&doc, &ash_print::as2::PrintOptions::default());
     let text = text.strip_suffix('\n').unwrap_or(&text);
     text.strip_suffix(';').unwrap_or(text).to_string()
 }

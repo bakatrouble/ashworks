@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! IR -> ash-as2 AST lowering: operator/flow/misc forms print
-//! through `ash-as2-print` matching the AS2 token printer.
+//! through `ash_print::as2` matching the AS2 token printer.
 
 use std::collections::HashMap;
 use std::rc::Rc;

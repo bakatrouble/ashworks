@@ -1458,6 +1458,7 @@ name = "ffdec-lib"
 version = "0.1.0"
 dependencies = [
  "ash-abc-core",
+ "ash-as2",
  "ash-asc-parser",
  "ash-ast",
  "ash-driver",

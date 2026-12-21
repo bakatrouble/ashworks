@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! IR -> ash-as2 AST lowering: hand-built AS2 bodies print
-//! through `ash-as2-print` matching the AS2 token printer
+//! through `ash_print::as2` matching the AS2 token printer
 //! (byte-identical or whitespace-only differences).
 
 use std::collections::HashMap;

@@ -3,8 +3,8 @@
 //! (`var`) set forms, replicating the token printer's
 //! full-form compound declarations and set-coerce elision.
 
-use ash_as2::ast::{self as ast, BinaryOperator, Declaration};
-use ash_as2::span::{Span, Spanned};
+use ash_ast::as2::ast::{self as ast, BinaryOperator, Declaration};
+use ash_ast::as2::span::{Span, Spanned};
 
 use super::Lower;
 use crate::ir::temp_walk::temp_decl_header;

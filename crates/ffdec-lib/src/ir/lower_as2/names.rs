@@ -4,8 +4,8 @@
 //! shapes into structured AS2 nodes and leaves the rest to
 //! raw-text fallbacks at the call site.
 
-use ash_ast::as2::ast::Expr;
 use ash_as2::tokens::Keyword;
+use ash_ast::as2::ast::Expr;
 
 use crate::ir::lower::names::is_plain_segment;
 

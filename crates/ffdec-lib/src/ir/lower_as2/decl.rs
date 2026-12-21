@@ -5,11 +5,11 @@
 
 use std::collections::HashMap;
 
-use ash_as2::ast::{
+use ash_ast::as2::ast::{
     self as ast, ClassMember, ClassMemberAttribute, Declaration, ForCondition, Function,
     FunctionArgument, FunctionSignature, FunctionType,
 };
-use ash_as2::span::{Span, Spanned};
+use ash_ast::as2::span::{Span, Spanned};
 
 use super::Lower;
 use super::assign::{assign_op, declare_stmt};

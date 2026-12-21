@@ -5,7 +5,7 @@
 //! (super forms, apply-type, descendants, filter) fall back
 //! to raw text.
 
-use ash_as2::ast::{self as ast};
+use ash_ast::as2::ast::{self as ast};
 
 use super::Lower;
 use super::names;
