@@ -51,7 +51,7 @@ pub use component_info::{
     component_info, component_info_with_sources, source_class_extent, source_class_info,
 };
 pub use hints::{SourceHints, as_source_hints};
-pub use manifests::{NamespaceManifests, component_qname};
+pub use manifests::{NamespaceManifests, component_qname, parse_manifest_components};
 pub use probe::{ProbeOutcome, ProbeRecord, ProbeSession};
 pub use resource_bundle::{ResourceBundleHit, ResourceBundlePath};
 pub use sourcepath::{

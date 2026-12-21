@@ -631,6 +631,7 @@ dependencies = [
  "ash-mxml",
  "ash-print",
  "ash-swc",
+ "quick-xml",
  "rayon",
  "serde",
 ]

@@ -97,67 +97,50 @@ impl NamespaceManifests {
     }
 }
 
-/// Scan `<component id="…" class="…">` pairs out of a manifest file.
-/// Hand-rolled (attribute order and quoting vary; no new XML crate): finds
-/// each `<component` open tag, then reads `id`/`class` quoted values inside
-/// it. Entries missing either attribute are skipped.
-fn parse_manifest_components(text: &str) -> Vec<(String, String)> {
+/// Scan `<component id="…" class="…">` pairs out of a manifest file
+/// with quick-xml events (attribute order and quoting vary).
+/// Entries missing either attribute are skipped; a syntax error
+/// ends the scan with whatever was collected. Attribute values
+/// are taken verbatim (no entity decoding), like the hand-rolled
+/// scanner this replaces; malformed attributes are skipped
+/// individually. Shared with the compc roots scan.
+#[must_use]
+pub fn parse_manifest_components(text: &str) -> Vec<(String, String)> {
+    use quick_xml::events::Event;
+    use quick_xml::reader::Reader;
+    let mut reader = Reader::from_str(text);
+    reader.config_mut().check_end_names = false;
     let mut out = Vec::new();
-    let mut rest = text;
-    while let Some(at) = rest.find("<component") {
-        let after = &rest[at + "<component".len()..];
-        // The tag name prefix also matches `<componentPackage…`; only a
-        // boundary char (whitespace, `/`, `>`) starts a real entry.
-        if !after
-            .chars()
-            .next()
-            .is_some_and(|c| c.is_whitespace() || c == '/' || c == '>')
-        {
-            rest = after;
-            continue;
+    loop {
+        match reader.read_event() {
+            Ok(Event::Start(e) | Event::Empty(e)) if e.name().as_ref() == "component" => {
+                let mut id: Option<String> = None;
+                let mut class: Option<String> = None;
+                for attr in e.attributes() {
+                    let Ok(attr) = attr else {
+                        continue;
+                    };
+                    let key = attr.key.as_ref();
+                    let slot = if key == "id" {
+                        &mut id
+                    } else if key == "class" {
+                        &mut class
+                    } else {
+                        continue;
+                    };
+                    if slot.is_none() {
+                        *slot = Some(attr.value.into_owned());
+                    }
+                }
+                if let (Some(id), Some(class)) = (id, class) {
+                    out.push((id, class));
+                }
+            }
+            Ok(Event::Eof) | Err(_) => break,
+            Ok(_) => {}
         }
-        let end = after.find('>').unwrap_or(after.len());
-        let tag = &after[..end];
-        let id = quoted_attr(tag, "id");
-        let class = quoted_attr(tag, "class");
-        if let (Some(id), Some(class)) = (id, class) {
-            out.push((id, class));
-        }
-        rest = &after[end.min(after.len())..];
     }
     out
-}
-
-/// `name="value"` / `name='value'` inside one open tag, or `None`.
-/// Only the exact `name=` spelling is accepted (what manifests emit).
-fn quoted_attr(tag: &str, name: &str) -> Option<String> {
-    let mut rest = tag;
-    while let Some(at) = rest.find(name) {
-        let before_ok = at == 0
-            || rest[..at]
-                .chars()
-                .next_back()
-                .is_some_and(char::is_whitespace);
-        let after_eq = rest[at + name.len()..].strip_prefix('=');
-        if !before_ok {
-            rest = &rest[at + name.len()..];
-            continue;
-        }
-        let Some(eq) = after_eq else {
-            rest = &rest[at + name.len()..];
-            continue;
-        };
-        let value = eq.trim_start();
-        let quote = value.chars().next()?;
-        if quote != '"' && quote != '\'' {
-            rest = &rest[at + name.len() + 1..];
-            continue;
-        }
-        let inner = &value[1..];
-        let end = inner.find(quote)?;
-        return Some(inner[..end].to_string());
-    }
-    None
 }
 
 /// Map one MXML component use (`prefix:local` under namespace `uri`) to its

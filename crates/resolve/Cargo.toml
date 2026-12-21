@@ -18,6 +18,7 @@ ash-print = { workspace = true }
 ash-ids = { workspace = true, features = ["serde"] }
 ash-mxml = { workspace = true }
 ash-swc = { workspace = true }
+quick-xml = { workspace = true }
 rayon = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 
