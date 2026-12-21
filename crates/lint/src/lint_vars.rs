@@ -372,7 +372,7 @@ fn vars_selector_kind(
                 vars_expr(opts, out, suppressions, computed, after);
             }
         }
-        SelectorKind::Descendants(inner) => {
+        SelectorKind::Descendants(inner) | SelectorKind::NullCond(inner) => {
             vars_selector_kind(opts, out, suppressions, inner, after);
         }
         SelectorKind::Filter(exprs) => {

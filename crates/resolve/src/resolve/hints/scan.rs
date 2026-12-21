@@ -301,8 +301,13 @@ pub(super) fn scan_expr(expr: &Expr, hints: &mut SourceHints) {
 /// One member-access selector: index/filter/type operands can name
 /// siblings; plain and descendant names cannot.
 fn scan_selector(selector: &Selector, hints: &mut SourceHints) {
-    match &selector.kind {
+    scan_selector_kind(&selector.kind, hints);
+}
+
+fn scan_selector_kind(kind: &SelectorKind, hints: &mut SourceHints) {
+    match kind {
         SelectorKind::Name(_) | SelectorKind::Descendants(_) => {}
+        SelectorKind::NullCond(inner) => scan_selector_kind(inner, hints),
         SelectorKind::Computed(index) => scan_expr(index, hints),
         SelectorKind::Qualified(qualified) => scan_qualified(qualified, hints),
         SelectorKind::Filter(conds) => scan_exprs(conds, hints),

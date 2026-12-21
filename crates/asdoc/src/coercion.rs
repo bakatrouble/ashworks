@@ -242,7 +242,7 @@ fn collect_selector_coercions(
                 collect_operand_coercions(inner, src, locals, members, out);
             }
         }
-        SelectorKind::Descendants(inner) => {
+        SelectorKind::Descendants(inner) | SelectorKind::NullCond(inner) => {
             collect_selector_coercions(inner, src, locals, members, out);
         }
         SelectorKind::Filter(items) => {

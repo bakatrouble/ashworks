@@ -180,7 +180,9 @@ fn selector_blocks(selector: &A::SelectorKind) -> bool {
     match selector {
         A::SelectorKind::Computed(e) => expr_blocks(e),
         A::SelectorKind::Qualified(q) => qualified_blocks(q),
-        A::SelectorKind::Descendants(inner) => selector_blocks(inner),
+        A::SelectorKind::Descendants(inner) | A::SelectorKind::NullCond(inner) => {
+            selector_blocks(inner)
+        }
         A::SelectorKind::Filter(conds) => conds.iter().any(expr_blocks),
         A::SelectorKind::Name(_) | A::SelectorKind::ApplyType(_) => false,
     }

@@ -115,6 +115,22 @@ fn zero_selector(selector: &mut A::Selector) {
         A::SelectorKind::Name(_) | A::SelectorKind::ApplyType(_) => {}
         A::SelectorKind::Computed(inner) => zero_expr(inner),
         A::SelectorKind::Qualified(q) => zero_qualified(q),
+        A::SelectorKind::NullCond(inner) => {
+            // `?.sel`: zero the guarded step like descendants.
+            match inner.as_mut() {
+                A::SelectorKind::Computed(e) => zero_expr(e),
+                A::SelectorKind::Filter(items) => {
+                    for item in items {
+                        zero_expr(item);
+                    }
+                }
+                A::SelectorKind::Qualified(q) => zero_qualified(q),
+                A::SelectorKind::Descendants(_)
+                | A::SelectorKind::NullCond(_)
+                | A::SelectorKind::Name(_)
+                | A::SelectorKind::ApplyType(_) => {}
+            }
+        }
         A::SelectorKind::Descendants(inner) => {
             // `..sel`: wrap a throwaway selector view over the kind.
             match inner.as_mut() {
@@ -126,6 +142,7 @@ fn zero_selector(selector: &mut A::Selector) {
                 }
                 A::SelectorKind::Qualified(q) => zero_qualified(q),
                 A::SelectorKind::Descendants(_)
+                | A::SelectorKind::NullCond(_)
                 | A::SelectorKind::Name(_)
                 | A::SelectorKind::ApplyType(_) => {}
             }

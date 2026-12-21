@@ -85,7 +85,9 @@ fn selector_kind_pos(src: &str, kind: &SelectorKind, base: usize) -> usize {
         SelectorKind::Name(_) | SelectorKind::ApplyType(_) => base + 1,
         SelectorKind::Computed(inner) => java_pos(src, inner),
         SelectorKind::Qualified(_) => base,
-        SelectorKind::Descendants(inner) => selector_kind_pos(src, inner, base + 2),
+        SelectorKind::Descendants(inner) | SelectorKind::NullCond(inner) => {
+            selector_kind_pos(src, inner, base + 2)
+        }
         SelectorKind::Filter(items) => items.first().map_or(base, |first| java_pos(src, first)),
     }
 }

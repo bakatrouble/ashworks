@@ -269,7 +269,9 @@ fn strip_selector(selector: &mut A::SelectorKind) {
                 strip_expr(computed, false);
             }
         }
-        A::SelectorKind::Descendants(inner) => strip_selector(inner),
+        A::SelectorKind::Descendants(inner) | A::SelectorKind::NullCond(inner) => {
+            strip_selector(inner);
+        }
         A::SelectorKind::Filter(conds) => {
             for cond in conds {
                 strip_expr(cond, false);

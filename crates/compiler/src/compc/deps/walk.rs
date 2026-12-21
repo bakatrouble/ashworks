@@ -137,7 +137,7 @@ fn walk_selector(kind: &A::SelectorKind, ctx: &Ctx, out: &mut Vec<Dependency>) {
                 walk_expr(item, ctx, out);
             }
         }
-        A::SelectorKind::Descendants(inner) => {
+        A::SelectorKind::Descendants(inner) | A::SelectorKind::NullCond(inner) => {
             if let A::SelectorKind::Computed(e) = inner.as_ref() {
                 walk_expr(e, ctx, out);
             }

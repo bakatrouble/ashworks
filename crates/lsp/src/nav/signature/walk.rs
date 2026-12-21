@@ -192,7 +192,9 @@ fn walk_selector<'a>(selector: &'a SelectorKind, cursor: usize, out: &mut Vec<Ca
                 walk_expr(computed, cursor, out);
             }
         }
-        SelectorKind::Descendants(inner) => walk_selector(inner, cursor, out),
+        SelectorKind::Descendants(inner) | SelectorKind::NullCond(inner) => {
+            walk_selector(inner, cursor, out);
+        }
         SelectorKind::Filter(exprs) => {
             for e in exprs {
                 walk_expr(e, cursor, out);

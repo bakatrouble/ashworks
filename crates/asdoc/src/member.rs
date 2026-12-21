@@ -154,7 +154,7 @@ fn walk_selector(
                 walk_expr(src, pkg, imports, expr, ctx, scope, surface);
             }
         }
-        SelectorKind::Descendants(inner) => {
+        SelectorKind::Descendants(inner) | SelectorKind::NullCond(inner) => {
             let inner_selector = ash_asc_parser::ast::Selector {
                 kind: (**inner).clone(),
                 span: selector.span,

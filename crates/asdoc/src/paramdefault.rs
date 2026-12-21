@@ -209,7 +209,9 @@ fn collect_selector_fn_spans(kind: &SelectorKind, out: &mut Vec<(usize, usize)>)
                 collect_fn_spans(inner, out);
             }
         }
-        SelectorKind::Descendants(inner) => collect_selector_fn_spans(inner, out),
+        SelectorKind::Descendants(inner) | SelectorKind::NullCond(inner) => {
+            collect_selector_fn_spans(inner, out);
+        }
         SelectorKind::Filter(items) => {
             for item in items {
                 collect_fn_spans(item, out);
@@ -286,7 +288,9 @@ fn selector_kind_contains(kind: &SelectorKind) -> bool {
             .computed
             .as_ref()
             .is_some_and(|inner| contains_bare_trace(inner)),
-        SelectorKind::Descendants(inner) => selector_kind_contains(inner),
+        SelectorKind::Descendants(inner) | SelectorKind::NullCond(inner) => {
+            selector_kind_contains(inner)
+        }
         SelectorKind::Filter(items) => items.iter().any(contains_bare_trace),
         SelectorKind::Name(_) | SelectorKind::ApplyType(_) => false,
     }
