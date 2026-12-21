@@ -14,13 +14,15 @@
 //! always append. The fill/line dispatch driver lives in
 //! `export_paths.rs` (Java `ShapeExporterBase`).
 
+use ash_print::xml::{XmlPrintOptions, element, empty_element, print_node_with_options};
+
 use crate::flash::types::grad_record::GradRecord;
 use crate::flash::types::matrix::Matrix;
 use crate::flash::types::rgba::Rgba;
 
 use super::path_data::PathDataBuilder;
 use super::svg_helpers::{
-    UNIT_DIVISOR, WIND_NONZERO, base64_encode, java_double, java_f32, populate_gradient, pushf,
+    UNIT_DIVISOR, WIND_NONZERO, base64_encode, java_double, java_f32, populate_gradient,
     svg_transformation_string,
 };
 
@@ -112,11 +114,19 @@ impl SvgShapeExporter {
         if self.has_path && !self.path_builder.is_empty() {
             let d = self.path_builder.finish();
             self.set_attr("d", &d);
-            let mut out = String::from("<path");
-            for (n, v) in &self.attrs {
-                pushf(&mut out, format_args!(" {n}=\"{v}\""));
-            }
-            out.push_str("/>");
+            let options = XmlPrintOptions::standalone();
+            let attr_refs: Vec<(&str, &str)> = self
+                .attrs
+                .iter()
+                .map(|(name, value)| (name.as_str(), value.as_str()))
+                .collect();
+            let node = empty_element::<String>("path", &attr_refs, &options);
+            let out =
+                print_node_with_options(&node, &|_: &String| ash_doc_ir::Doc::empty(), &options)
+                    .render(&ash_doc_ir::RenderOptions {
+                        max_width: usize::MAX,
+                        ..ash_doc_ir::RenderOptions::default()
+                    });
             self.paths.push(out);
         }
         self.attrs.clear();
@@ -214,30 +224,54 @@ impl SvgShapeExporter {
     ) -> String {
         self.last_pattern_id += 1;
         let pattern_id = format!("PatternID_{}_{}", self.shape_id, self.last_pattern_id);
-        let mut p = format!(
-            "<pattern id=\"{pattern_id}\" patternUnits=\"userSpaceOnUse\" overflow=\"visible\" width=\"{}\" height=\"{}\" viewBox=\"0 0 {} {}\"",
-            img.width, img.height, img.width, img.height
-        );
+        let options = XmlPrintOptions::standalone();
+        let mut spaced = options.clone();
+        spaced.empty_element_space = true;
+        let width = img.width.to_string();
+        let height = img.height.to_string();
+        let mut pattern_attrs: Vec<(String, String)> = vec![
+            ("id".to_string(), pattern_id.clone()),
+            ("patternUnits".to_string(), "userSpaceOnUse".to_string()),
+            ("overflow".to_string(), "visible".to_string()),
+            ("width".to_string(), width.clone()),
+            ("height".to_string(), height.clone()),
+            ("viewBox".to_string(), format!("0 0 {width} {height}")),
+        ];
         if let Some(m) = matrix {
             let t =
                 svg_transformation_string(m, UNIT_DIVISOR / self.zoom, UNIT_DIVISOR / self.zoom);
-            pushf(&mut p, format_args!(" patternTransform=\"{t}\""));
+            pattern_attrs.push(("patternTransform".to_string(), t));
         }
-        pushf(
-            &mut p,
-            format_args!(
-                "><image width=\"{}\" height=\"{}\" xlink:href=\"data:image/{};base64,{}\" style=\"{}\" /></pattern>",
-                img.width,
-                img.height,
-                img.format,
-                base64_encode(&img.bytes),
-                if smoothed {
-                    "image-rendering:optimizeQuality"
-                } else {
-                    "image-rendering:optimizeSpeed; image-rendering:pixelated"
-                }
-            ),
+        let pattern_refs: Vec<(&str, &str)> = pattern_attrs
+            .iter()
+            .map(|(name, value)| (name.as_str(), value.as_str()))
+            .collect();
+        let href = format!(
+            "data:image/{};base64,{}",
+            img.format,
+            base64_encode(&img.bytes)
         );
+        let style = if smoothed {
+            "image-rendering:optimizeQuality"
+        } else {
+            "image-rendering:optimizeSpeed; image-rendering:pixelated"
+        };
+        let image = empty_element::<String>(
+            "image",
+            &[
+                ("width", width.as_str()),
+                ("height", height.as_str()),
+                ("xlink:href", href.as_str()),
+                ("style", style),
+            ],
+            &spaced,
+        );
+        let node = element("pattern", &pattern_refs, vec![image], &options);
+        let p = print_node_with_options(&node, &|_: &String| ash_doc_ir::Doc::empty(), &options)
+            .render(&ash_doc_ir::RenderOptions {
+                max_width: usize::MAX,
+                ..ash_doc_ir::RenderOptions::default()
+            });
         self.patterns.push(p);
         pattern_id
     }

@@ -40,11 +40,6 @@ pub(crate) fn java_f32(v: f32) -> String {
     java_double(f64::from(v))
 }
 
-pub(crate) fn pushf(out: &mut String, args: core::fmt::Arguments<'_>) {
-    use core::fmt::Write as _;
-    let _ = out.write_fmt(args);
-}
-
 /// SVG transformation string (Java
 /// `Matrix.getSvgTransformationString`,
 /// `commonshape/Matrix.java:297-306`).
