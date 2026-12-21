@@ -21,8 +21,10 @@ pub fn default_needed_sources<T: GraphTargetItem + ?Sized>(item: &T) -> Vec<Grap
             .iter()
             .map(|pos| GraphSourceItemPos::new(pos.item.clone(), pos.pos)),
     );
-    if let Some(value) = &item.base().value {
-        ret.extend(value.get_needed_sources());
+    if let Some(value_id) = item.base().value
+        && let Some(rc) = crate::graph::item_arena::item_rc(value_id)
+    {
+        ret.extend(rc.get_needed_sources());
     }
     ret
 }

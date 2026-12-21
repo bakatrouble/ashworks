@@ -100,7 +100,7 @@ impl RandomNumberActionItem {
                 instruction,
                 line_start_ins,
                 PRECEDENCE_PRIMARY,
-                Some(maximum),
+                Some(crate::graph::item_arena::alloc_current(maximum)),
             ),
         }
     }
@@ -112,12 +112,13 @@ impl RandomNumberActionItem {
         clippy::expect_used,
         reason = "constructor always sets the wrapped value, as Java's super(value)"
     )]
-    pub fn value(&self) -> &dyn GraphTargetItem {
-        self.action_item
-            .base
-            .value
-            .as_deref()
-            .expect("value set by constructor")
+    pub fn value(&self) -> crate::graph::item_arena::ItemRc {
+        crate::graph::unit_arena::must_rc(
+            self.action_item
+                .base
+                .value
+                .expect("value set by constructor"),
+        )
     }
 
     /// Java static result: `0` for non-positive maxima,
@@ -155,7 +156,7 @@ impl GraphTargetItem for RandomNumberActionItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.value());
+        visitor.visit(&**self.value());
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
@@ -186,14 +187,14 @@ impl GraphTargetItem for RandomNumberActionItem {
         other
             .as_any()
             .downcast_ref::<RandomNumberActionItem>()
-            .is_some_and(|other_item| self.value().item_equals(other_item.value()))
+            .is_some_and(|other_item| self.value().item_equals(&**other_item.value()))
     }
 
     fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
         other
             .as_any()
             .downcast_ref::<RandomNumberActionItem>()
-            .is_some_and(|other_item| objects_value_equals(self.value(), other_item.value()))
+            .is_some_and(|other_item| objects_value_equals(&**self.value(), &**other_item.value()))
     }
 }
 

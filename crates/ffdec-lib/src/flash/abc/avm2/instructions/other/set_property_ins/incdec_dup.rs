@@ -27,7 +27,7 @@ pub(super) fn seg4_with_result(
     let Some(convert) = temp_value.as_any().downcast_ref::<ConvertAvm2Item>() else {
         return false;
     };
-    let Some(inner) = convert.base().value.as_ref().map(|value| value.clone_box()) else {
+    let Some(inner) = convert.base().value.map(crate::graph::item_arena::clone_id) else {
         return false;
     };
     let Some(get_prop) = inner
@@ -64,7 +64,7 @@ pub(super) fn seg4_no_result_air(
     let Some(convert) = inner.as_any().downcast_ref::<ConvertAvm2Item>() else {
         return false;
     };
-    let Some(inner2) = convert.base().value.as_ref().map(|value| value.clone_box()) else {
+    let Some(inner2) = convert.base().value.map(crate::graph::item_arena::clone_id) else {
         return false;
     };
     let Some(get_prop) = inner2
@@ -197,7 +197,7 @@ pub(super) fn seg6_with_result(
     let Some(convert) = temp_value.as_any().downcast_ref::<ConvertAvm2Item>() else {
         return false;
     };
-    let Some(inner) = convert.base().value.as_ref().map(|value| value.clone_box()) else {
+    let Some(inner) = convert.base().value.map(crate::graph::item_arena::clone_id) else {
         return false;
     };
     let Some(get_prop) = inner

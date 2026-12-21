@@ -170,11 +170,18 @@ fn class_and_package_items() {
         None,
         None,
         None,
-        Box::new(ThisAvm2Item::new(None, None, None, false, false)),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(ThisAvm2Item::new(
+            None, None, None, false, false,
+        ))),
     );
     assert!(!not_this.get_result_as_boolean());
     assert_eq!(not_this.get_result(), Some(EcmaValue::Bool(false)));
-    let not_zero = NotItem::new(None, None, None, int_item(0));
+    let not_zero = NotItem::new(
+        None,
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(0)),
+    );
     assert!(not_zero.get_result_as_boolean());
 }
 
@@ -212,7 +219,12 @@ fn append_try_coerce_family() {
         None,
         None,
         None,
-        Box::new(NotItem::new(None, None, None, int_item(1))),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(NotItem::new(
+            None,
+            None,
+            None,
+            ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
+        ))),
     );
     let boolean_text = double_not.tokens_bool(&local_data).render_as3();
     assert_eq!(boolean_text, "1");

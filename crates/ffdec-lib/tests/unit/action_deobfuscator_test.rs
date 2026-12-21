@@ -125,9 +125,9 @@ fn constant_not_if_keeps_fallthrough() {
 
 #[test]
 fn action_tree_created_strips_leading_false_push() {
-    let mut tree: Vec<Box<dyn GraphTargetItem>> = vec![Box::new(PushItem::new(Box::new(
-        FalseItem::new(None, None, None),
-    )))];
+    let mut tree: Vec<Box<dyn GraphTargetItem>> = vec![Box::new(PushItem::new(
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(FalseItem::new(None, None, None))),
+    ))];
     ActionDeobfuscator.action_tree_created(&mut tree);
     assert!(tree.is_empty());
     // A non-push first item is kept.

@@ -38,14 +38,19 @@ impl ThrowAvm2Item {
         value: Option<Box<dyn GraphTargetItem>>,
     ) -> Self {
         Self {
-            avm2: Avm2ItemBase::new_with_value(instruction, line_start_ins, NOPRECEDENCE, value),
+            avm2: Avm2ItemBase::new_with_value(
+                instruction,
+                line_start_ins,
+                NOPRECEDENCE,
+                value.map(crate::graph::item_arena::alloc_current),
+            ),
         }
     }
 
     /// The thrown value (Java base `value` field).
     #[must_use]
-    pub fn get_value(&self) -> Option<&dyn GraphTargetItem> {
-        self.avm2.base.value.as_deref()
+    pub fn get_value(&self) -> Option<crate::graph::item_arena::ItemId> {
+        self.avm2.base.value
     }
 
     /// Java `hashCode()` = 3.
@@ -77,9 +82,12 @@ impl GraphTargetItem for ThrowAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let value_toks: String = self
-            .get_value()
-            .map_or_default(|value| value.tokens(local_data).render_as3());
+        let value_toks: String = self.get_value().map_or_default(|__value_id| {
+            crate::graph::item_arena::with_item(__value_id, |value| {
+                value.tokens(local_data).render_as3()
+            })
+            .unwrap_or_default()
+        });
         ItemTokens::literal_as3(&format!("throw {value_toks}"))
     }
 
@@ -104,9 +112,17 @@ impl GraphTargetItem for ThrowAvm2Item {
     }
 
     fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
-        match (self.get_value(), other.base().value.as_deref()) {
+        match (
+            self.get_value(),
+            other
+                .base()
+                .value
+                .and_then(crate::graph::item_arena::item_rc),
+        ) {
             (None, None) => true,
-            (Some(a), Some(b)) => objects_value_equals(a, b),
+            (Some(a), Some(b)) => {
+                objects_value_equals(&**crate::graph::unit_arena::must_rc(a), &**b)
+            }
             _ => false,
         }
     }

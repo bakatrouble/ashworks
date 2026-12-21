@@ -63,7 +63,7 @@ pub(super) fn kill_action(
         saved
             .as_any()
             .downcast_ref::<PushItem>()
-            .and_then(|push| push.base().value.as_ref().map(|v| v.clone_box()))
+            .and_then(|push| push.base().value.map(crate::graph::item_arena::clone_id))
             .and_then(|value| value.as_any().downcast_ref::<SetLocalAvm2Item>().cloned())
     });
     let result_on_stack = saved_set_local_value.is_some();
@@ -102,18 +102,21 @@ pub(super) fn kill_action(
                 None => None,
             }
         };
-        let value_is_killed_reg = set_slot
-            .base()
-            .value
-            .as_ref()
-            .and_then(|value| value.as_any().downcast_ref::<LocalRegAvm2Item>())
-            .is_some_and(|local| local.reg_index == killed_reg);
+        let value_is_killed_reg = set_slot.base().value.is_some_and(|__value_id| {
+            crate::graph::item_arena::with_item(__value_id, |value| {
+                value
+                    .as_any()
+                    .downcast_ref::<LocalRegAvm2Item>()
+                    .is_some_and(|local| local.reg_index == killed_reg)
+            })
+            .unwrap_or(false)
+        });
         if set_loc.reg_index == killed_reg
             && value_is_killed_reg
             && (!result_on_stack
                 || (params.stack.is_empty()
                     && usages.as_ref().is_some_and(|usages| usages.len() == 1)))
-            && let Some(value) = set_loc.base().value.as_ref().map(|item| item.clone_box())
+            && let Some(value) = set_loc.base().value.map(crate::graph::item_arena::clone_id)
         {
             let not_coerced = value.get_not_coerced();
             let increment = not_coerced
@@ -125,11 +128,9 @@ pub(super) fn kill_action(
                 .downcast_ref::<DecrementAvm2Item>()
                 .is_some();
             let inside = if increment || decrement {
-                not_coerced
-                    .base()
-                    .value
-                    .as_ref()
-                    .map(|item| item.get_not_coerced())
+                not_coerced.base().value.and_then(|__value_id| {
+                    crate::graph::item_arena::with_item(__value_id, |item| item.get_not_coerced())
+                })
             } else {
                 None
             };
@@ -231,12 +232,15 @@ pub(super) fn kill_action(
                 .as_any_mut()
                 .downcast_mut::<SetPropertyAvm2Item>()
                 .is_some_and(|set_prop| {
-                    set_prop
-                        .base()
-                        .value
-                        .as_ref()
-                        .and_then(|value| value.as_any().downcast_ref::<LocalRegAvm2Item>())
-                        .is_some_and(|local| local.reg_index == killed_reg)
+                    set_prop.base().value.is_some_and(|__value_id| {
+                        crate::graph::item_arena::with_item(__value_id, |value| {
+                            value
+                                .as_any()
+                                .downcast_ref::<LocalRegAvm2Item>()
+                                .is_some_and(|local| local.reg_index == killed_reg)
+                        })
+                        .unwrap_or(false)
+                    })
                 })
         };
         if ins_after.is_some_and(|next| next.definition.code == avm2_instructions::Pop)

@@ -115,15 +115,25 @@ impl Avm2Graph {
                                     .is_some()
                             })
                         })
-                    && last
-                        .get_value()
-                        .and_then(|value| value.as_any().downcast_ref::<IntegerValueAvm2Item>())
-                        .is_some()
+                    && last.get_value().is_some_and(|__value_id| {
+                        crate::graph::item_arena::with_item(__value_id, |value| {
+                            value
+                                .as_any()
+                                .downcast_ref::<IntegerValueAvm2Item>()
+                                .is_some()
+                        })
+                        .unwrap_or(false)
+                    })
                 {
-                    let int_value = last
-                        .get_value()
-                        .and_then(|value| value.as_any().downcast_ref::<IntegerValueAvm2Item>())
-                        .map_or(0, |item| item.value);
+                    let int_value = last.get_value().map_or(0, |__value_id| {
+                        crate::graph::item_arena::with_item(__value_id, |value| {
+                            value
+                                .as_any()
+                                .downcast_ref::<IntegerValueAvm2Item>()
+                                .map_or(0, |item| item.value)
+                        })
+                        .unwrap_or(0)
+                    });
                     switched_reg = last.reg_index;
                     finally_throw_push_byte = Some(int_value);
                     finally_kind = FINALLY_KIND_REGISTER_BASED;

@@ -36,10 +36,7 @@ impl TranslateStack {
             let Some(push) = item.as_any().downcast_ref::<PushItem>() else {
                 continue;
             };
-            let Some(value) = push
-                .value()
-                .map(crate::graph::graph_target_item::GraphTargetItem::clone_box)
-            else {
+            let Some(value) = push.value().map(crate::graph::item_arena::clone_id) else {
                 continue;
             };
             if let Some(set_temp) = value.as_any().downcast_ref::<SetTemporaryItem>() {
@@ -49,7 +46,7 @@ impl TranslateStack {
                     value.base().dialect.clone(),
                     value.get_src(),
                     value.get_line_start_item(),
-                    value,
+                    crate::graph::item_arena::alloc_current(value),
                     temp_index,
                 )));
             }
@@ -60,7 +57,7 @@ impl TranslateStack {
                     value.base().dialect.clone(),
                     value.get_src(),
                     value.get_line_start_item(),
-                    value,
+                    crate::graph::item_arena::alloc_current(value),
                     temp_index,
                 )));
             }
@@ -92,7 +89,7 @@ impl TranslateStack {
                 value.base().dialect.clone(),
                 value.get_src(),
                 value.get_line_start_item(),
-                value.clone_box(),
+                crate::graph::item_arena::alloc_current(value.clone_box()),
                 temp,
                 "push".to_string(),
                 1,
@@ -101,7 +98,7 @@ impl TranslateStack {
                 value.base().dialect.clone(),
                 value.get_src(),
                 value.get_line_start_item(),
-                value,
+                crate::graph::item_arena::alloc_current(value),
                 temp,
             )));
         }
@@ -151,10 +148,14 @@ impl TranslateStack {
         let segment: Vec<Node> = output.drain(start..).collect();
         for node in segment {
             if let Some(push_item) = node.legacy().as_any().downcast_ref::<PushItem>()
-                && let Some(value_rc) = push_item.base().value.clone()
+                && let Some(value_rc) = push_item
+                    .base()
+                    .value
+                    .and_then(crate::graph::item_arena::item_rc)
+                    .clone()
             {
                 self.push(Box::new(crate::graph::model::shared_item::SharedItem::new(
-                    value_rc,
+                    std::rc::Rc::from(value_rc.clone_box()),
                 )));
             }
         }

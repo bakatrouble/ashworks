@@ -136,7 +136,8 @@ impl TranslateStack {
                     item.is_shared_carrier(),
                     item.as_any()
                         .downcast_ref::<PushItem>()
-                        .and_then(|push_item| push_item.base().value.clone()),
+                        .and_then(|push_item| push_item.base().value)
+                        .and_then(crate::graph::item_arena::item_rc),
                 )
             };
             if is_shared {
@@ -151,7 +152,7 @@ impl TranslateStack {
                 // (`TranslateStack.moveToStack`); share the
                 // `Rc` instead of deep-cloning the tree.
                 self.push(Box::new(crate::graph::model::shared_item::SharedItem::new(
-                    value_rc,
+                    std::rc::Rc::from(value_rc.clone_box()),
                 )));
             }
         }
@@ -266,7 +267,7 @@ impl TranslateStack {
                 let wrapped_box = if is_exit {
                     item
                 } else {
-                    Box::new(PushItem::new(item))
+                    Box::new(PushItem::new(crate::graph::item_arena::alloc_current(item)))
                 };
                 wrapped.push(self.arena.borrow_mut().alloc(wrapped_box));
             }
@@ -300,13 +301,16 @@ impl TranslateStack {
             else {
                 return;
             };
-            let Some(last_value) = last_push.value() else {
+            let Some(last_value) = last_push
+                .value()
+                .and_then(crate::graph::item_arena::item_rc)
+            else {
                 return;
             };
             let Some(temp_item) = last_value.as_any().downcast_ref::<TemporaryItem>() else {
                 return;
             };
-            let temp_value = temp_item.value().map(GraphTargetItem::clone_box);
+            let temp_value = temp_item.value().map(crate::graph::item_arena::clone_id);
             let temp_index = temp_item.get_temp_index();
             let set_temp_ok = arena
                 .get(output[len - 3])
@@ -326,7 +330,7 @@ impl TranslateStack {
                 .get(output[len - 2])
                 .as_any()
                 .downcast_ref::<PushItem>()
-                .and_then(|second_push| second_push.value().map(GraphTargetItem::clone_box))
+                .and_then(|second_push| second_push.value().map(crate::graph::item_arena::clone_id))
         };
         output.truncate(len - 3);
         if let Some(second) = second_value {

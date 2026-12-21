@@ -202,8 +202,7 @@ pub mod set_slot_ins {
         let Some(inner_value) = through_dup
             .base()
             .value
-            .as_ref()
-            .map(|item| item.clone_box())
+            .map(crate::graph::item_arena::clone_id)
         else {
             return false;
         };
@@ -238,8 +237,12 @@ pub mod set_slot_ins {
                     let popped = ctx.stack.pop().unwrap_or_else(|| inside.clone_box());
                     let no_dup =
                         crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref(value);
+                    let dup_arg_rc = no_dup
+                        .base()
+                        .value
+                        .and_then(crate::graph::item_arena::item_rc);
                     let dup_arg: &dyn GraphTargetItem =
-                        no_dup.base().value.as_deref().unwrap_or(value);
+                        dup_arg_rc.as_deref().map_or(value, |rc| &**rc);
                     crate::graph::graph_target_item::helpers::check_dup(
                         ctx.stack,
                         ctx.output,
@@ -261,7 +264,7 @@ pub mod set_slot_ins {
                 } else {
                     top.as_any().downcast_ref::<DecrementAvm2Item>().is_some()
                 };
-                let top_inner = top.base().value.as_ref().map(|item| item.clone_box());
+                let top_inner = top.base().value.map(crate::graph::item_arena::clone_id);
                 if top_is_incdec
                     && top_inner
                         .is_some_and(|inner| objects_value_equals(inner.as_ref(), inside.as_ref()))
@@ -271,7 +274,9 @@ pub mod set_slot_ins {
                         ctx.stack,
                         ctx.output,
                         popped.as_ref(),
-                        crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref(value),
+                        &**crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref(
+                            value,
+                        ),
                     );
                     push_pre(
                         ctx,

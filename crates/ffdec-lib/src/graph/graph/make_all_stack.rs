@@ -3,7 +3,6 @@
 //! for the layout limit).
 
 use crate::graph::graph::Graph;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::push_item::PushItem;
 use crate::graph::translate_stack::TranslateStack;
 
@@ -41,8 +40,8 @@ impl Graph {
                     .get(id)
                     .as_any()
                     .downcast_ref::<PushItem>()
-                    .and_then(|push| push.value())
-                    .map(GraphTargetItem::clone_box)
+                    .and_then(PushItem::value)
+                    .map(crate::graph::item_arena::clone_id)
             });
             if let Some(value) = value_box {
                 stack.push(value);

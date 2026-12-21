@@ -36,7 +36,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::avm2_item::format_property::{
-    same_item_object, through_duplicate_ref, unwrap_local_reg_chain_ref,
+    Unwrapped, same_item_object, through_duplicate_ref, unwrap_local_reg_chain_ref,
 };
 use super::avm2_item::{Avm2Item, Avm2ItemBase, objects_hash_code};
 
@@ -255,8 +255,14 @@ impl FullMultinameAvm2Item {
         if self.multiname_index != other.multiname_index {
             return false;
         }
-        let name_a = self.name.as_deref().map(unwrap_local_reg_chain_ref);
-        let name_b = other.name.as_deref().map(unwrap_local_reg_chain_ref);
+        let name_a = self
+            .name
+            .as_deref()
+            .map(|n| unwrap_local_reg_chain_ref(Unwrapped::Borrowed(n)));
+        let name_b = other
+            .name
+            .as_deref()
+            .map(|n| unwrap_local_reg_chain_ref(Unwrapped::Borrowed(n)));
         if !same_item_ref(name_a, name_b) {
             return false;
         }
@@ -275,10 +281,10 @@ impl FullMultinameAvm2Item {
 /// Whether two optional item references are the same
 /// object (Java `==` on unwrapped items; both absent
 /// counts as same here, mirroring Java null == null).
-fn same_item_ref(a: Option<&dyn GraphTargetItem>, b: Option<&dyn GraphTargetItem>) -> bool {
+fn same_item_ref(a: Option<Unwrapped<'_>>, b: Option<Unwrapped<'_>>) -> bool {
     match (a, b) {
         (None, None) => true,
-        (Some(a_item), Some(b_item)) => same_item_object(a_item, b_item),
+        (Some(a_item), Some(b_item)) => same_item_object(a_item.as_dyn(), b_item.as_dyn()),
         _ => false,
     }
 }

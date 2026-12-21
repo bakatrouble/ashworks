@@ -45,7 +45,7 @@ impl ToBooleanActionItem {
                 instruction,
                 line_start_ins,
                 PRECEDENCE_PRIMARY,
-                Some(value),
+                Some(crate::graph::item_arena::alloc_current(value)),
             ),
         }
     }
@@ -57,12 +57,13 @@ impl ToBooleanActionItem {
         clippy::expect_used,
         reason = "constructor always sets the wrapped value, as Java's super(value)"
     )]
-    pub fn value(&self) -> &dyn GraphTargetItem {
-        self.action_item
-            .base
-            .value
-            .as_deref()
-            .expect("value set by constructor")
+    pub fn value(&self) -> crate::graph::item_arena::ItemRc {
+        crate::graph::unit_arena::must_rc(
+            self.action_item
+                .base
+                .value
+                .expect("value set by constructor"),
+        )
     }
 
     /// Java static result (`EcmaScript.toBoolean`).
@@ -94,7 +95,7 @@ impl GraphTargetItem for ToBooleanActionItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.value());
+        visitor.visit(&**self.value());
     }
 
     fn get_needed_sources(&self) -> Vec<crate::graph::graph_source_item_pos::GraphSourceItemPos> {
@@ -144,7 +145,7 @@ impl GraphTargetItem for ToBooleanActionItem {
                 Some(ActionGraphTargetDialect::instance()),
                 src,
                 self.base().line_start_item.clone(),
-                value,
+                crate::graph::item_arena::alloc_current(value),
             ))
         }
     }
@@ -157,14 +158,14 @@ impl GraphTargetItem for ToBooleanActionItem {
         other
             .as_any()
             .downcast_ref::<ToBooleanActionItem>()
-            .is_some_and(|other_item| self.value().item_equals(other_item.value()))
+            .is_some_and(|other_item| self.value().item_equals(&**other_item.value()))
     }
 
     fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
         other
             .as_any()
             .downcast_ref::<ToBooleanActionItem>()
-            .is_some_and(|other_item| objects_value_equals(self.value(), other_item.value()))
+            .is_some_and(|other_item| objects_value_equals(&**self.value(), &**other_item.value()))
     }
 }
 

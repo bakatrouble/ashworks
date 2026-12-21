@@ -155,7 +155,7 @@ fn comma_push_pop_temp_items() {
     let comma = CommaExpressionItem::new(None, None, None, vec![int(1), int(2)]);
     assert!(!comma.has_return_value());
 
-    let push = PushItem::new(int(3));
+    let push = PushItem::new(ffdec_lib::graph::item_arena::alloc_current(int(3)));
     assert_eq!(render(&push), "\u{00a7}\u{00a7}push(3)");
     assert!(!push.has_return_value());
 
@@ -164,19 +164,45 @@ fn comma_push_pop_temp_items() {
     pop.resolved_value = Some(id(int(4)));
     assert_eq!(render(&pop), "4");
 
-    let temp = TemporaryItem::new(None, None, None, int(5), 7);
+    let temp = TemporaryItem::new(
+        None,
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int(5)),
+        7,
+    );
     assert_eq!(render(&temp), "_temp_7");
     assert_eq!(temp.get_temp_index(), 7);
     // Java: isSimpleValue delegates to the wrapped value
     // (IntegerValueItem is not simple in our port either).
     assert!(!temp.is_simple_value());
 
-    let dup = DuplicateItem::new(None, None, None, int(6), 0);
+    let dup = DuplicateItem::new(
+        None,
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int(6)),
+        0,
+    );
     assert_eq!(render(&dup), "\u{00a7}\u{00a7}dup(6)");
-    let dup_named = DuplicateItem::new(None, None, None, int(6), 3);
+    let dup_named = DuplicateItem::new(
+        None,
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int(6)),
+        3,
+    );
     assert_eq!(render(&dup_named), "_temp_3");
 
-    let set_temp = SetTemporaryItem::new(None, None, None, int(8), 2, "push".to_string(), 1);
+    let set_temp = SetTemporaryItem::new(
+        None,
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int(8)),
+        2,
+        "push".to_string(),
+        1,
+    );
     let text = render(&set_temp);
     assert_eq!(text, "_temp_2 = 8", "got: {text}");
     assert_eq!(set_temp.suffix(), "push");
@@ -184,10 +210,20 @@ fn comma_push_pop_temp_items() {
 
 #[test]
 fn not_item_invert_and_script_end() {
-    let not_true = NotItem::new(None, None, None, Box::new(TrueItem::new(None, None, None)));
+    let not_true = NotItem::new(
+        None,
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(TrueItem::new(None, None, None))),
+    );
     assert_eq!(render(&not_true), "!true");
     // invert(!!x) = !x: NotItem(NotItem(true)) inverted is NotItem(true)
-    let double_not = NotItem::new(None, None, None, Box::new(not_true.clone()));
+    let double_not = NotItem::new(
+        None,
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(not_true.clone())),
+    );
     let inverted = GraphTargetItem::invert(&double_not, None);
     assert_eq!(render(inverted.as_ref()), "!true");
 

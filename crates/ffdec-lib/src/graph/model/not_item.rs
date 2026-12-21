@@ -43,7 +43,7 @@ impl NotItem {
         dialect: Option<Rc<dyn GraphTargetDialect>>,
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        value: Box<dyn GraphTargetItem>,
+        value: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self {
             unary: UnaryOpItemBase::new(
@@ -66,15 +66,16 @@ impl NotItem {
 
     /// The original value (Java `getOriginal()`).
     #[must_use]
-    pub fn get_original(&self) -> Option<&dyn GraphTargetItem> {
+    pub fn get_original(&self) -> Option<crate::graph::item_arena::ItemId> {
         self.unary.value()
     }
 
     /// Inner value when elision applies (Java NotItem.toString:
     /// Boolean context + nested NotItem -> its value).
-    fn elided_value(&self) -> Option<&dyn GraphTargetItem> {
+    fn elided_value(&self) -> Option<crate::graph::item_arena::ItemId> {
         let inner = self.get_original()?;
-        let not_inner = inner.as_any().downcast_ref::<NotItem>()?;
+        let rc = crate::graph::item_arena::item_rc(inner)?;
+        let not_inner = rc.as_any().downcast_ref::<NotItem>()?;
         not_inner.get_original()
     }
 
@@ -100,7 +101,7 @@ impl LogicalOpItem for NotItem {
         //   DuplicateItem -> !!this (put !! for toBoolean conversion)
         // - else return value itself.
         let value = self.unary.value();
-        if let Some(value_item) = value {
+        if let Some(value_item) = value.and_then(crate::graph::item_arena::item_rc) {
             if value_item.as_any().downcast_ref::<NotItem>().is_some() {
                 // Java: `return value;` — the inner NotItem itself
                 // (!!x inverted is !x).
@@ -115,7 +116,7 @@ impl LogicalOpItem for NotItem {
                     self.unary.base().dialect.clone(),
                     None,
                     None,
-                    self.clone_box(),
+                    crate::graph::item_arena::alloc_current(self.clone_box()),
                 ));
             }
             return value_item.clone_box();
@@ -156,9 +157,12 @@ impl GraphTargetItem for NotItem {
     }
 
     fn is_compile_time(&self) -> bool {
-        self.unary
-            .value()
-            .is_some_and(super::super::graph_target_item::GraphTargetItem::is_compile_time)
+        self.unary.value().is_some_and(|__value_id| {
+            crate::graph::item_arena::with_item(__value_id, |item| {
+                super::super::graph_target_item::GraphTargetItem::is_compile_time(item)
+            })
+            .unwrap_or(false)
+        })
     }
 
     /// Token funnel entry (same Java `toString` override
@@ -171,7 +175,9 @@ impl GraphTargetItem for NotItem {
         no_parenthesis: bool,
     ) -> crate::graph::item_tokens::ItemTokens {
         if implicit_coerce == "Boolean"
-            && let Some(value) = self.elided_value()
+            && let Some(value) = self
+                .elided_value()
+                .and_then(crate::graph::item_arena::item_rc)
         {
             return value.tokens_bool(local_data);
         }
@@ -193,7 +199,9 @@ impl GraphTargetItem for NotItem {
         // NotItem elides (the explicit boolean conversion is
         // implicit) — print the inner value as Boolean.
         if implicit_coerce == "Boolean"
-            && let Some(value) = self.elided_value()
+            && let Some(value) = self
+                .elided_value()
+                .and_then(crate::graph::item_arena::item_rc)
         {
             return value.tokens_bool(local_data);
         }
@@ -216,10 +224,12 @@ impl GraphTargetItem for NotItem {
 
     fn get_result_as_boolean(&self) -> bool {
         // Java NotItem.getResultAsBoolean (:54).
-        !self
-            .unary
-            .value()
-            .is_some_and(GraphTargetItem::get_result_as_boolean)
+        !self.unary.value().is_some_and(|__value_id| {
+            crate::graph::item_arena::with_item(__value_id, |item| {
+                GraphTargetItem::get_result_as_boolean(item)
+            })
+            .unwrap_or(false)
+        })
     }
 
     fn has_return_value(&self) -> bool {
@@ -240,7 +250,7 @@ impl GraphTargetItem for NotItem {
 }
 
 impl UnaryOp for NotItem {
-    fn get_value(&self) -> Option<&dyn GraphTargetItem> {
+    fn get_value(&self) -> Option<crate::graph::item_arena::ItemId> {
         self.unary.value()
     }
 

@@ -49,7 +49,7 @@ macro_rules! pre_op_item {
                         instruction,
                         line_start_ins,
                         PRECEDENCE_UNARY,
-                        Some(object),
+                        (Some(object)).map(crate::graph::item_arena::alloc_current),
                         $operator,
                         None,
                     ),
@@ -106,7 +106,11 @@ macro_rules! pre_op_item {
             }
 
             fn get_result(&self) -> Option<EcmaValue> {
-                let value = self.unary.value()?.get_result()?;
+                let value = self
+                    .unary
+                    .value()
+                    .and_then(crate::graph::item_arena::item_rc)?
+                    .get_result()?;
                 Some(EcmaValue::Number(to_number_as2(&value) + $delta))
             }
 
@@ -123,7 +127,11 @@ macro_rules! pre_op_item {
             }
 
             fn return_type(&self) -> Box<dyn GraphTargetItem> {
-                match self.unary.value() {
+                match self
+                    .unary
+                    .value()
+                    .and_then(crate::graph::item_arena::item_rc)
+                {
                     Some(value) => value.return_type(),
                     None => TypeItem::unbounded_boxed(),
                 }
@@ -149,7 +157,7 @@ macro_rules! pre_op_item {
         }
 
         impl UnaryOp for $name {
-            fn get_value(&self) -> Option<&dyn GraphTargetItem> {
+            fn get_value(&self) -> Option<crate::graph::item_arena::ItemId> {
                 <UnaryOpItemBase as UnaryOp>::get_value(&self.unary)
             }
 

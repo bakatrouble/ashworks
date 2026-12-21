@@ -237,7 +237,7 @@ impl GraphTargetItem for DeclarationAvm2Item {
                 set_item.get_value().map(|value| {
                     // Java: SetTypeIns.handleSetCoerce(val, type).
                     let value_toks_inner = handle_set_coerce(
-                        value.clone_box(),
+                        crate::graph::item_arena::clone_id(value),
                         self.type_item.as_ref().map(|item| item.clone_box()),
                     )
                     .tokens_try_with(local_data, "", false)
@@ -268,7 +268,7 @@ impl GraphTargetItem for DeclarationAvm2Item {
                 set_item.get_value().map(|value| {
                     // Java: SetTypeIns.handleSetCoerce(val, type).
                     let value_toks_inner = handle_set_coerce(
-                        value.clone_box(),
+                        crate::graph::item_arena::clone_id(value),
                         self.type_item.as_ref().map(|item| item.clone_box()),
                     )
                     .tokens_try_with(local_data, "", false)
@@ -317,7 +317,7 @@ impl GraphTargetItem for DeclarationAvm2Item {
                 set_item.get_value().map(|value| {
                     // Java: SetTypeIns.handleSetCoerce(val, type).
                     let value_toks_inner = handle_set_coerce(
-                        value.clone_box(),
+                        crate::graph::item_arena::clone_id(value),
                         self.type_item.as_ref().map(|item| item.clone_box()),
                     )
                     .tokens_try_with(local_data, "", false)

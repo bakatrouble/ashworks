@@ -16,7 +16,7 @@ pub trait SetTypeAvm2Item: GraphTargetItem {
     fn get_object(&self) -> Box<dyn GraphTargetItem>;
 
     /// Gets value (Java `getValue`).
-    fn get_value(&self) -> Option<&dyn GraphTargetItem>;
+    fn get_value(&self) -> Option<crate::graph::item_arena::ItemId>;
 
     /// Gets declaration (Java `getDeclaration`).
     fn get_declaration(&self) -> Option<&DeclarationAvm2Item>;

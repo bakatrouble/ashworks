@@ -28,7 +28,7 @@ pub(super) fn convert_family_c(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
             call_name(
                 "substring",
                 vec![
-                    convert_expr(ctx, v.value()),
+                    convert_expr(ctx, &**v.value()),
                     convert_expr(ctx, v.index.as_ref()),
                     convert_expr(ctx, v.count.as_ref()),
                 ],
@@ -42,7 +42,7 @@ pub(super) fn convert_family_c(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
             call_name(
                 "mbsubstring",
                 vec![
-                    convert_expr(ctx, v.value()),
+                    convert_expr(ctx, &**v.value()),
                     convert_expr(ctx, v.index.as_ref()),
                     convert_expr(ctx, v.count.as_ref()),
                 ],
@@ -101,7 +101,12 @@ pub(super) fn convert_family_c(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
     if let Some(v) = any.downcast_ref::<SetTarget2ActionItem>() {
         return Some((
             "SetTarget2ActionItem",
-            unary_call(ctx, "tellTarget", v.target.as_ref(), line),
+            unary_call(
+                ctx,
+                "tellTarget",
+                &std::rc::Rc::new(v.target.clone_box()),
+                line,
+            ),
         ));
     }
     if let Some(v) = any.downcast_ref::<GetURLActionItem>() {

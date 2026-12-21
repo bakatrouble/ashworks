@@ -47,7 +47,7 @@ impl AlchemySignExtendAvm2Item {
                 instruction,
                 line_start_ins,
                 crate::graph::graph_target_item::PRECEDENCE_PRIMARY,
-                Some(value),
+                Some(crate::graph::item_arena::alloc_current(value)),
             ),
             size,
         }
@@ -55,8 +55,8 @@ impl AlchemySignExtendAvm2Item {
 
     /// The extended value (Java base `value` field).
     #[must_use]
-    pub fn get_value(&self) -> Option<&dyn GraphTargetItem> {
-        self.avm2.base.value.as_deref()
+    pub fn get_value(&self) -> Option<crate::graph::item_arena::ItemId> {
+        self.avm2.base.value
     }
 
     /// Java `hashCode()` (`31`-based over the size).
@@ -88,9 +88,12 @@ impl GraphTargetItem for AlchemySignExtendAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let value_toks: String = self
-            .get_value()
-            .map_or_default(|value| value.tokens(local_data).render_as3());
+        let value_toks: String = self.get_value().map_or_default(|__value_id| {
+            crate::graph::item_arena::with_item(__value_id, |value| {
+                value.tokens(local_data).render_as3()
+            })
+            .unwrap_or_default()
+        });
         let name = format!("si{}", self.size);
         ItemTokens::literal_as3(&format!("{name}({value_toks})"))
     }
@@ -116,7 +119,10 @@ impl GraphTargetItem for AlchemySignExtendAvm2Item {
                     && match (self.get_value(), other_item.get_value()) {
                         (None, None) => true,
                         (Some(a), Some(b)) => {
-                            crate::graph::graph_target_item::objects_value_equals(a, b)
+                            crate::graph::graph_target_item::objects_value_equals(
+                                &**crate::graph::unit_arena::must_rc(a),
+                                &**crate::graph::unit_arena::must_rc(b),
+                            )
                         }
                         _ => false,
                     }

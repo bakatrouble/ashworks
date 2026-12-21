@@ -65,7 +65,7 @@ impl CoerceAvm2Item {
                 instruction,
                 line_start_ins,
                 precedence,
-                Some(value),
+                Some(crate::graph::item_arena::alloc_current(value)),
             ),
             type_obj,
         }
@@ -73,8 +73,8 @@ impl CoerceAvm2Item {
 
     /// The coerced value (Java base `value` field).
     #[must_use]
-    pub fn get_value(&self) -> Option<&dyn GraphTargetItem> {
-        self.avm2.base.value.as_deref()
+    pub fn get_value(&self) -> Option<crate::graph::item_arena::ItemId> {
+        self.avm2.base.value
     }
 
     /// Java `hashCode()` (`67`-based over the type;
@@ -109,15 +109,15 @@ impl GraphTargetItem for CoerceAvm2Item {
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.type_obj.as_ref());
-        if let Some(value) = self.get_value() {
-            visitor.visit(value);
+        if let Some(value) = self.get_value().and_then(crate::graph::item_arena::item_rc) {
+            visitor.visit(&**value);
         }
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         // Same for ConvertAVM2Item (upstream note).
         let display_coerce;
-        let Some(value) = self.get_value() else {
+        let Some(value) = self.get_value().and_then(crate::graph::item_arena::item_rc) else {
             return ItemTokens::literal_as3("");
         };
         let value_return_type = value.return_type();
@@ -165,7 +165,7 @@ impl GraphTargetItem for CoerceAvm2Item {
             _ => {
                 display_coerce = downcast::is_downcast(
                     local_data.abc_index.as_deref(),
-                    value,
+                    &**value,
                     value_return_type.as_ref(),
                     self.type_obj.as_ref(),
                     local_data.abc.as_ref(),
@@ -185,14 +185,14 @@ impl GraphTargetItem for CoerceAvm2Item {
     }
 
     fn get_not_coerced(&self) -> Box<dyn GraphTargetItem> {
-        match self.get_value() {
+        match self.get_value().and_then(crate::graph::item_arena::item_rc) {
             Some(value) => value.get_not_coerced(),
             None => self.clone_box(),
         }
     }
 
     fn get_not_coerced_no_dup(&self) -> Box<dyn GraphTargetItem> {
-        match self.get_value() {
+        match self.get_value().and_then(crate::graph::item_arena::item_rc) {
             Some(value) => value.get_not_coerced_no_dup(),
             None => self.clone_box(),
         }
@@ -202,16 +202,23 @@ impl GraphTargetItem for CoerceAvm2Item {
         let type_name = render_item_empty(self.type_obj.as_ref());
         match type_name.as_str() {
             "String" | "Boolean" | "int" | "uint" | "Number" | "float" | "float4" => {
-                self.get_value().is_some_and(
-                    crate::graph::graph_target_item::GraphTargetItem::is_converted_compile_time,
-                )
+                self.get_value().is_some_and(|__value_id| {
+                    crate::graph::item_arena::with_item(__value_id, |item| {
+                        crate::graph::graph_target_item::GraphTargetItem::is_converted_compile_time(
+                            item,
+                        )
+                    })
+                    .unwrap_or(false)
+                })
             }
             _ => false,
         }
     }
 
     fn get_result(&self) -> Option<EcmaValue> {
-        let value = self.get_value()?;
+        let value = self
+            .get_value()
+            .and_then(crate::graph::item_arena::item_rc)?;
         let result = value.get_result()?;
         let type_name = render_item_empty(self.type_obj.as_ref());
         match type_name.as_str() {
@@ -256,7 +263,10 @@ impl GraphTargetItem for CoerceAvm2Item {
                 objects_value_equals(self.type_obj.as_ref(), other_item.type_obj.as_ref())
                     && match (self.get_value(), other_item.get_value()) {
                         (None, None) => true,
-                        (Some(a), Some(b)) => objects_value_equals(a, b),
+                        (Some(a), Some(b)) => objects_value_equals(
+                            &**crate::graph::unit_arena::must_rc(a),
+                            &**crate::graph::unit_arena::must_rc(b),
+                        ),
                         _ => false,
                     }
             })

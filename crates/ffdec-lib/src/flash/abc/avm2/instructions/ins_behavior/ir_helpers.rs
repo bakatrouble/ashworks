@@ -313,11 +313,14 @@ impl InsTranslateCtx<'_> {
 
 /// Whether an increment amount's base value return
 /// type is `int` (IncrementAvm2Item print rule).
-fn inc_value_is_int(value: Option<&dyn GraphTargetItem>) -> bool {
-    value.is_some_and(|x| {
-        let ret = x.return_type();
-        ret.as_any()
-            .downcast_ref::<crate::graph::type_item::TypeItem>()
-            .is_some_and(|t| t.type_eq(&crate::graph::type_item::TypeItem::int()))
+fn inc_value_is_int(value: Option<crate::graph::item_arena::ItemId>) -> bool {
+    value.is_some_and(|__value_id| {
+        crate::graph::item_arena::with_item(__value_id, |x| {
+            let ret = x.return_type();
+            ret.as_any()
+                .downcast_ref::<crate::graph::type_item::TypeItem>()
+                .is_some_and(|t| t.type_eq(&crate::graph::type_item::TypeItem::int()))
+        })
+        .unwrap_or(false)
     })
 }

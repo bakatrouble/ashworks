@@ -46,7 +46,7 @@ pub(super) fn splice_set_property(ctx: &mut InsTranslateCtx, reg_id: i32) -> boo
     };
     let Some(set_value) = set_prop_clone
         .get_value()
-        .map(crate::graph::graph_target_item::GraphTargetItem::clone_box)
+        .map(crate::graph::item_arena::clone_id)
     else {
         return false;
     };
@@ -61,9 +61,11 @@ pub(super) fn splice_set_property(ctx: &mut InsTranslateCtx, reg_id: i32) -> boo
     if !is_inc && !is_dec {
         return false;
     }
-    let Some(set_local) = set_value
+    let set_value_rc = set_value
         .base()
         .value
+        .and_then(crate::graph::item_arena::item_rc);
+    let Some(set_local) = set_value_rc
         .as_deref()
         .and_then(|item| item.as_any().downcast_ref::<SetLocalAvm2Item>())
     else {
@@ -87,7 +89,7 @@ pub(super) fn splice_set_property(ctx: &mut InsTranslateCtx, reg_id: i32) -> boo
     }
     let Some(set_local_value) = set_local_clone
         .get_value()
-        .map(crate::graph::graph_target_item::GraphTargetItem::clone_box)
+        .map(crate::graph::item_arena::clone_id)
     else {
         return false;
     };
@@ -101,12 +103,12 @@ pub(super) fn splice_set_property(ctx: &mut InsTranslateCtx, reg_id: i32) -> boo
     let Some(get_prop) = set_local_value
         .base()
         .value
-        .as_deref()
-        .and_then(|item| item.as_any().downcast_ref::<GetPropertyAvm2Item>())
+        .and_then(crate::graph::item_arena::item_rc)
+        .and_then(|rc| rc.as_any().downcast_ref::<GetPropertyAvm2Item>().cloned())
     else {
         return false;
     };
-    let mut get_prop_clone = get_prop.clone();
+    let mut get_prop_clone = get_prop;
     let Some(dup) = get_prop_clone
         .object
         .as_any()
@@ -137,7 +139,7 @@ pub(super) fn splice_set_property(ctx: &mut InsTranslateCtx, reg_id: i32) -> boo
                 .as_any()
                 .downcast_ref::<SetTemporaryItem>()
                 .filter(|st| st.temp_index == dup_temp)
-                .and_then(|st| st.base().value.as_ref().map(|item| item.clone_box()))
+                .and_then(|st| st.base().value.map(crate::graph::item_arena::clone_id))
         })
     }) else {
         return false;
@@ -213,8 +215,7 @@ pub(super) fn splice_chained(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
     let Some(set_value) = set_item_box
         .base()
         .value
-        .as_ref()
-        .map(|item| item.clone_box())
+        .map(crate::graph::item_arena::clone_id)
     else {
         return false;
     };
@@ -242,7 +243,9 @@ pub(super) fn splice_chained(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
 
     // TestIncDec5 with result (SetProperty form).
     if let Some(set_prop) = set_item_box.as_any().downcast_ref::<SetPropertyAvm2Item>()
-        && let Some(set_local_value) = set_local_clone.get_value()
+        && let Some(set_local_value) = set_local_clone
+            .get_value()
+            .and_then(crate::graph::item_arena::item_rc)
     {
         let is_inc = set_local_value
             .as_any()
@@ -256,10 +259,10 @@ pub(super) fn splice_chained(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
             && let Some(get_prop) = set_local_value
                 .base()
                 .value
-                .as_deref()
-                .and_then(|item| item.as_any().downcast_ref::<GetPropertyAvm2Item>())
+                .and_then(crate::graph::item_arena::item_rc)
+                .and_then(|rc| rc.as_any().downcast_ref::<GetPropertyAvm2Item>().cloned())
         {
-            let mut get_prop_clone = get_prop.clone();
+            let mut get_prop_clone = get_prop;
             let dup_temp = get_prop_clone
                 .object
                 .as_any()
@@ -285,13 +288,13 @@ pub(super) fn splice_chained(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
                                 .downcast_ref::<SetTemporaryItem>()
                                 .filter(|st| st.temp_index == dup_temp)
                                 .and_then(|st| {
-                                    st.base().value.as_ref().map(|item| item.clone_box())
+                                    st.base().value.map(crate::graph::item_arena::clone_id)
                                 })
                         })
                     })
             {
                 get_prop_clone.object = temp_value;
-                let inc_src = typed_src_of(set_local_value);
+                let inc_src = typed_src_of(&**set_local_value);
                 let inc_line = set_local_value
                     .as_any()
                     .downcast_ref::<IncrementAvm2Item>()
@@ -340,16 +343,22 @@ pub(super) fn splice_chained(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
     let mut set_item_box = set_item_box;
     let transplant = set_local_clone
         .get_value()
-        .map(crate::graph::graph_target_item::GraphTargetItem::clone_box);
+        .map(crate::graph::item_arena::clone_id);
     if let Some(transplant) = transplant {
+        let transplant_id = crate::graph::item_arena::alloc_current(transplant);
         let inner = set_item_box.base_mut().value_mut();
-        if let Some(inner) = inner
-            && (inner.as_any().downcast_ref::<CoerceAvm2Item>().is_some()
-                || inner.as_any().downcast_ref::<ConvertAvm2Item>().is_some())
+        if let Some(inner_id) = inner
+            && crate::graph::item_arena::with_item(inner_id, |item| {
+                item.as_any().downcast_ref::<CoerceAvm2Item>().is_some()
+                    || item.as_any().downcast_ref::<ConvertAvm2Item>().is_some()
+            })
+            .unwrap_or(false)
         {
-            inner.base_mut().value = Some(std::rc::Rc::from(transplant));
+            crate::graph::item_arena::with_item_mut(inner_id, |item| {
+                item.base_mut().value = Some(transplant_id);
+            });
         } else {
-            set_item_box.base_mut().value = Some(std::rc::Rc::from(transplant));
+            set_item_box.base_mut().value = Some(transplant_id);
         }
     }
     ctx.output.pop();

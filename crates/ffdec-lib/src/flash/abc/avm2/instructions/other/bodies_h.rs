@@ -62,7 +62,7 @@ pub mod set_super_ins {
             );
             if !obj.has_side_effect()
                 && !multiname.has_side_effect()
-                && let Some((left, right, operator)) = binary_op_sides(not_coerced)
+                && let Some((left, right, operator)) = binary_op_sides(&**not_coerced)
             {
                 let left_not_coerced = left.get_not_coerced();
                 if let Some(get_super) =

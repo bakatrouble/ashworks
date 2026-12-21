@@ -47,7 +47,7 @@ impl TemporaryRegister {
             value.get_src(),
             value.get_line_start_item(),
             value.get_precedence(),
-            Some(value),
+            Some(crate::graph::item_arena::alloc_current(value)),
         );
         Self {
             action_item,
@@ -68,16 +68,17 @@ impl TemporaryRegister {
         clippy::expect_used,
         reason = "constructor always sets the wrapped value, as Java's super(value)"
     )]
-    pub fn value(&self) -> &dyn GraphTargetItem {
-        self.action_item
-            .base
-            .value
-            .as_deref()
-            .expect("value set by constructor")
+    pub fn value(&self) -> crate::graph::item_arena::ItemRc {
+        crate::graph::unit_arena::must_rc(
+            self.action_item
+                .base
+                .value
+                .expect("value set by constructor"),
+        )
     }
 
     /// Mutable wrapped value (Java field access).
-    pub fn value_mut(&mut self) -> Option<&mut (dyn GraphTargetItem + 'static)> {
+    pub fn value_mut(&mut self) -> Option<crate::graph::item_arena::ItemId> {
         self.action_item.base.value_mut()
     }
 
@@ -111,7 +112,7 @@ impl GraphTargetItem for TemporaryRegister {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.value());
+        visitor.visit(&**self.value());
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {

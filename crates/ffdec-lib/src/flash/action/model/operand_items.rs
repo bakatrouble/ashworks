@@ -66,7 +66,7 @@ macro_rules! call_like {
                         instruction,
                         line_start_ins,
                         PRECEDENCE_PRIMARY,
-                        Some(value),
+                        Some(crate::graph::item_arena::alloc_current(value)),
                     ),
                 }
             }
@@ -74,12 +74,13 @@ macro_rules! call_like {
             /// The operand (Java `value` field; always
             /// set by the constructor).
             #[must_use]
-            pub fn value(&self) -> &dyn GraphTargetItem {
-                self.action_item
-                    .base
-                    .value
-                    .as_deref()
-                    .expect("value set by constructor")
+            pub fn value(&self) -> crate::graph::item_arena::ItemRc {
+                crate::graph::unit_arena::must_rc(
+                    self.action_item
+                        .base
+                        .value
+                        .expect("value set by constructor"),
+                )
             }
         }
 
@@ -105,7 +106,7 @@ macro_rules! call_like {
             }
 
             fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-                visitor.visit(self.value());
+                visitor.visit(&**self.value());
             }
 
             fn get_first_part(&self) -> Option<GraphPartRef> {
@@ -113,7 +114,7 @@ macro_rules! call_like {
             }
 
             fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
-                base_needed_sources(self, &[self.value()])
+                base_needed_sources(self, &[&**self.value()])
             }
 
             fn tokens(&self, local_data: &LocalData) -> ItemTokens {
@@ -144,14 +145,16 @@ macro_rules! call_like {
 
             fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
                 match other.as_any().downcast_ref::<$name>() {
-                    Some(other_item) => self.value().item_equals(other_item.value()),
+                    Some(other_item) => self.value().item_equals(&**other_item.value()),
                     None => false,
                 }
             }
 
             fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
                 match other.as_any().downcast_ref::<$name>() {
-                    Some(other_item) => objects_value_equals(self.value(), other_item.value()),
+                    Some(other_item) => {
+                        objects_value_equals(&**self.value(), &**other_item.value())
+                    }
                     None => false,
                 }
             }

@@ -191,8 +191,7 @@ pub mod get_property_ins {
                     *fm_name = name_box
                         .base()
                         .value
-                        .as_ref()
-                        .map(|value| value.clone_box());
+                        .map(crate::graph::item_arena::clone_id);
                     *multi_name = Some(through_multi);
                     let tail_temp = ctx.output.last().and_then(|id| {
                         crate::graph::item_arena::current_arena().and_then(|arena| {
@@ -248,8 +247,7 @@ pub mod get_property_ins {
                                                 set_local
                                                     .base()
                                                     .value
-                                                    .as_ref()
-                                                    .map(|value| value.clone_box()),
+                                                    .map(crate::graph::item_arena::clone_id),
                                                 set_local.typed_instruction(),
                                             )
                                         })
@@ -289,8 +287,7 @@ pub mod get_property_ins {
                                 set_local
                                     .base()
                                     .value
-                                    .as_ref()
-                                    .map(|value| value.clone_box()),
+                                    .map(crate::graph::item_arena::clone_id),
                                 set_local.typed_instruction(),
                             )
                         })

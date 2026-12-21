@@ -74,7 +74,7 @@ impl SetPropertyActionItem {
                 instruction,
                 line_start_ins,
                 PRECEDENCE_ASSIGNMENT,
-                Some(value),
+                Some(crate::graph::item_arena::alloc_current(value)),
             ),
             target,
             property_index,
@@ -89,12 +89,13 @@ impl SetPropertyActionItem {
         clippy::expect_used,
         reason = "constructor always sets the wrapped value, as Java's super(value)"
     )]
-    pub fn value(&self) -> &dyn GraphTargetItem {
-        self.action_item
-            .base
-            .value
-            .as_deref()
-            .expect("value set by constructor")
+    pub fn value(&self) -> crate::graph::item_arena::ItemRc {
+        crate::graph::unit_arena::must_rc(
+            self.action_item
+                .base
+                .value
+                .expect("value set by constructor"),
+        )
     }
 }
 
@@ -121,8 +122,13 @@ impl GraphTargetItem for SetPropertyActionItem {
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.target.as_ref());
-        if let Some(value) = &self.action_item.base.value {
-            visitor.visit(value.as_ref());
+        if let Some(value) = self
+            .action_item
+            .base
+            .value
+            .and_then(crate::graph::item_arena::item_rc)
+        {
+            visitor.visit(&**value);
         }
     }
 
@@ -181,7 +187,7 @@ impl GraphTargetItem for SetPropertyActionItem {
             Some(other_item) => {
                 self.property_index == other_item.property_index
                     && self.target.item_equals(other_item.target.as_ref())
-                    && self.value().item_equals(other_item.value())
+                    && self.value().item_equals(&**other_item.value())
             }
             None => false,
         }
@@ -192,7 +198,7 @@ impl GraphTargetItem for SetPropertyActionItem {
             Some(other_item) => {
                 self.property_index == other_item.property_index
                     && objects_value_equals(self.target.as_ref(), other_item.target.as_ref())
-                    && objects_value_equals(self.value(), other_item.value())
+                    && objects_value_equals(&**self.value(), &**other_item.value())
             }
             None => false,
         }
@@ -232,7 +238,7 @@ impl SetTypeActionItem for SetPropertyActionItem {
     }
 
     fn set_value(&mut self, value: Box<dyn GraphTargetItem>) {
-        self.action_item.base.value = Some(std::rc::Rc::from(value));
+        self.action_item.base.value = Some(crate::graph::item_arena::alloc_current(value));
     }
 
     // Java throws UnsupportedOperationException here.

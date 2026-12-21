@@ -79,7 +79,10 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         ));
     }
     if let Some(v) = any.downcast_ref::<DuplicateItem>() {
-        let value = v.base().value.as_deref().map(|x| convert_expr(ctx, x));
+        let value = v
+            .base()
+            .value
+            .map(|x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(x)));
         return Some((
             "DuplicateItem",
             Expr::at(
@@ -96,7 +99,10 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         ));
     }
     if let Some(v) = any.downcast_ref::<DuplicateSourceItem>() {
-        let value = v.base().value.as_deref().map(|x| convert_expr(ctx, x));
+        let value = v
+            .base()
+            .value
+            .map(|x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(x)));
         return Some((
             "DuplicateSourceItem",
             Expr::at(
@@ -113,7 +119,10 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         ));
     }
     if let Some(v) = any.downcast_ref::<TemporaryItem>() {
-        let value = v.base().value.as_deref().map(|x| convert_expr(ctx, x));
+        let value = v
+            .base()
+            .value
+            .map(|x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(x)));
         return Some((
             "TemporaryItem",
             Expr::at(
@@ -130,7 +139,9 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         ));
     }
     if let Some(v) = any.downcast_ref::<SetTemporaryItem>() {
-        let value = v.value().map(|x| convert_expr(ctx, x));
+        let value = v
+            .value()
+            .map(|x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(x)));
         return Some((
             "SetTemporaryItem",
             Expr::at(

@@ -200,7 +200,7 @@ pub fn push_duplicate(
             Some(ActionGraphTargetDialect::instance()),
             src.clone(),
             line.clone(),
-            value.clone_box(),
+            crate::graph::item_arena::alloc_current(value.clone_box()),
             temp,
             "dup",
             2,
@@ -210,7 +210,7 @@ pub fn push_duplicate(
             Some(ActionGraphTargetDialect::instance()),
             src.clone(),
             line.clone(),
-            value.clone_box(),
+            crate::graph::item_arena::alloc_current(value.clone_box()),
             temp,
         )));
         temp
@@ -219,7 +219,7 @@ pub fn push_duplicate(
         Some(ActionGraphTargetDialect::instance()),
         src,
         line,
-        value,
+        crate::graph::item_arena::alloc_current(value),
         temp,
     )));
 }
@@ -263,7 +263,7 @@ pub fn stack_swap(
         Some(ActionGraphTargetDialect::instance()),
         src.clone(),
         line.clone(),
-        o2.clone_box(),
+        crate::graph::item_arena::alloc_current(o2.clone_box()),
         temp,
         "swap",
         1,
@@ -273,7 +273,7 @@ pub fn stack_swap(
         Some(ActionGraphTargetDialect::instance()),
         src,
         line,
-        o2,
+        crate::graph::item_arena::alloc_current(o2),
         temp,
     )));
     stack.finish_block(output);

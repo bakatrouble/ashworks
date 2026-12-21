@@ -242,13 +242,18 @@ impl Graph {
                             .as_any()
                             .downcast_ref::<PushItem>()
                             .and_then(|push| {
-                                push.value().map(
-                                    crate::graph::graph_target_item::GraphTargetItem::clone_box,
-                                )
+                                push.value().and_then(|__value_id| {
+                                    crate::graph::item_arena::with_item(__value_id, |item| {
+                                        crate::graph::graph_target_item::GraphTargetItem::clone_box(
+                                            item,
+                                        )
+                                    })
+                                })
                             })
                     };
                     let mut replacement_clone = arena.borrow().get(rid).clone_box();
-                    replacement_clone.base_mut().value = push_value.map(std::rc::Rc::from);
+                    replacement_clone.base_mut().value =
+                        push_value.map(crate::graph::item_arena::alloc_current);
                     let new_id = arena.borrow_mut().alloc(replacement_clone);
                     sub[last_pos] = new_id;
                     if has_break {

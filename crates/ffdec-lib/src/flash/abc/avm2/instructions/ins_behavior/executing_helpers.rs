@@ -314,6 +314,7 @@ pub fn unwrap_temporary_find_property(
     let Some(value) = temp
         .base()
         .value
+        .and_then(crate::graph::item_arena::item_rc)
         .as_ref()
         .filter(|value| {
             value

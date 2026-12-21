@@ -172,12 +172,20 @@ impl TranslateStack {
     /// bounds-check fallback).
     #[must_use]
     pub fn new(path: Option<String>) -> Self {
-        let mut unit_guard = None;
+        let unit_guard = None;
         let arena = if let Some(arena) = current_arena() {
             arena
         } else {
+            // The unit arena must outlive this stack: graph
+            // printing/conversion after the stack drops (and
+            // per-part panic recovery inside `lower`) still
+            // resolves item ids through the thread-local
+            // current arena. Leak the guard so the arena
+            // stays installed for the thread's lifetime
+            // (one arena per thread; ids stay valid).
+            // Explicit unit owners can still use `open_unit`.
             let (arena, guard) = open_unit();
-            unit_guard = Some(guard);
+            std::mem::forget(guard);
             arena
         };
         Self {

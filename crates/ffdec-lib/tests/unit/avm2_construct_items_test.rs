@@ -153,7 +153,7 @@ fn new_array_and_object_printing() {
 
     let pair = NameValuePair::new(
         Box::new(StringAvm2Item::new(None, None, "a".to_string())),
-        Some(int_item(1)),
+        Some(ffdec_lib::graph::item_arena::alloc_current(int_item(1))),
     );
     let new_object = NewObjectAvm2Item::new(None, None, vec![pair]);
     assert_eq!(render(&new_object, &local_data), "{\"a\":1}");

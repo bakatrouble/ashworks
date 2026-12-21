@@ -14,41 +14,76 @@ use crate::graph::model::push_item::PushItem;
 use crate::graph::model::set_temporary_item::SetTemporaryItem;
 use crate::graph::model::temporary_item::TemporaryItem;
 
+/// Result of an identity unwrap: a reference borrowed
+/// from the input item's own graph (no arena step was
+/// taken, so allocation identity is exact), or an owned
+/// arena slot handle (at least one id step was taken).
+pub(crate) enum Unwrapped<'a> {
+    Borrowed(&'a dyn GraphTargetItem),
+    Owned(crate::graph::item_arena::ItemRc),
+}
+
+impl Unwrapped<'_> {
+    pub(crate) fn as_dyn(&self) -> &dyn GraphTargetItem {
+        match self {
+            Unwrapped::Borrowed(r) => *r,
+            Unwrapped::Owned(rc) => &***rc,
+        }
+    }
+}
+
 /// Gets through duplicate items by reference (Java
 /// `getThroughDuplicate` for the wrapper items that
 /// override it: `DuplicateItem`, `DuplicateSourceItem`,
 /// `PushItem`, `SetTemporaryItem`, `TemporaryItem` —
 /// each delegates to its wrapped value).
-pub(crate) fn through_duplicate_ref(mut item: &dyn GraphTargetItem) -> &dyn GraphTargetItem {
+#[expect(clippy::expect_used, reason = "holder was just assigned above")]
+pub(crate) fn through_duplicate_ref(item: &dyn GraphTargetItem) -> Unwrapped<'_> {
+    let mut holder: Option<crate::graph::item_arena::ItemRc> = None;
+    let mut current: &dyn GraphTargetItem = item;
     loop {
-        let next = item
+        let next = current
             .as_any()
             .downcast_ref::<DuplicateItem>()
             .and_then(DuplicateItem::value)
             .or_else(|| {
-                item.as_any()
+                current
+                    .as_any()
                     .downcast_ref::<DuplicateSourceItem>()
                     .and_then(DuplicateSourceItem::value)
             })
             .or_else(|| {
-                item.as_any()
+                current
+                    .as_any()
                     .downcast_ref::<PushItem>()
                     .and_then(PushItem::value)
             })
             .or_else(|| {
-                item.as_any()
+                current
+                    .as_any()
                     .downcast_ref::<SetTemporaryItem>()
                     .and_then(SetTemporaryItem::value)
             })
             .or_else(|| {
-                item.as_any()
+                current
+                    .as_any()
                     .downcast_ref::<TemporaryItem>()
                     .and_then(TemporaryItem::value)
             });
         match next {
-            Some(inner) => item = inner,
-            None => break item,
+            Some(inner_id) => {
+                let Some(rc) = crate::graph::item_arena::item_rc(inner_id) else {
+                    break;
+                };
+                holder = Some(rc);
+                current = &***holder.as_ref().expect("just set");
+            }
+            None => break,
         }
+    }
+    match holder {
+        Some(rc) => Unwrapped::Owned(rc),
+        None => Unwrapped::Borrowed(item),
     }
 }
 
@@ -57,19 +92,38 @@ pub(crate) fn through_duplicate_ref(mut item: &dyn GraphTargetItem) -> &dyn Grap
 /// `computedValue.getThroughNotCompilable()
 /// .getThroughDuplicate()` while the item is a
 /// `LocalRegAVM2Item` with a computed value).
-pub(crate) fn unwrap_local_reg_chain_ref(mut item: &dyn GraphTargetItem) -> &dyn GraphTargetItem {
+fn reg_step(current: &dyn GraphTargetItem) -> Option<Unwrapped<'_>> {
+    let reg = current.as_any().downcast_ref::<LocalRegAvm2Item>()?;
+    let computed = reg.computed_value.as_ref()?;
+    let through = computed
+        .get_through_not_compilable()
+        .unwrap_or_else(|| computed.as_ref());
+    Some(through_duplicate_ref(through))
+}
+
+pub(crate) fn unwrap_local_reg_chain_ref<'a>(item: Unwrapped<'a>) -> Unwrapped<'a> {
+    let mut result: Unwrapped<'a> = item;
     loop {
-        let Some(reg) = item.as_any().downcast_ref::<LocalRegAvm2Item>() else {
-            break item;
+        let next = match &result {
+            Unwrapped::Borrowed(r) => reg_step(*r),
+            Unwrapped::Owned(rc) => match reg_step(&***rc) {
+                // An arena step was already taken; a borrowed
+                // endpoint cannot outlive the slot borrow, so
+                // materialize it (the documented
+                // clone-identity limitation).
+                Some(Unwrapped::Borrowed(b)) => {
+                    Some(Unwrapped::Owned(std::rc::Rc::new(b.clone_box())))
+                }
+                Some(Unwrapped::Owned(rc2)) => Some(Unwrapped::Owned(rc2)),
+                None => None,
+            },
         };
-        let Some(computed) = &reg.computed_value else {
-            break item;
-        };
-        let through = computed
-            .get_through_not_compilable()
-            .unwrap_or_else(|| computed.as_ref());
-        item = through_duplicate_ref(through);
+        match next {
+            Some(n) => result = n,
+            None => break,
+        }
     }
+    result
 }
 
 /// Whether two item references denote the same object
@@ -89,9 +143,9 @@ pub(crate) fn same_item_object(a: &dyn GraphTargetItem, b: &dyn GraphTargetItem)
 /// limitation).
 #[must_use]
 pub fn items_are_identical(this_item: &dyn GraphTargetItem, other: &dyn GraphTargetItem) -> bool {
-    let ti_name = unwrap_local_reg_chain_ref(this_item);
-    let ti_name2 = unwrap_local_reg_chain_ref(through_duplicate_ref(other));
-    same_item_object(ti_name, ti_name2)
+    let a = unwrap_local_reg_chain_ref(Unwrapped::Borrowed(this_item));
+    let b = unwrap_local_reg_chain_ref(through_duplicate_ref(other));
+    same_item_object(a.as_dyn(), b.as_dyn())
 }
 
 /// Whether the target must stay intact (Java

@@ -55,7 +55,11 @@ pub(super) fn seg_9_with_result(
     if set_temp.temp_index != dup.temp_index {
         return false;
     }
-    let Some(set_value) = set_temp.base().value.as_ref().map(|item| item.clone_box()) else {
+    let Some(set_value) = set_temp
+        .base()
+        .value
+        .map(crate::graph::item_arena::clone_id)
+    else {
         return false;
     };
     let Some((is_increment, operand)) = inc_dec(set_value.as_ref()) else {
@@ -166,7 +170,7 @@ pub(super) fn seg_10_with_result_air(
                 .get(*id)
                 .as_any()
                 .downcast_ref::<PushItem>()
-                .and_then(|push| push.base().value.as_ref().map(|item| item.clone_box()))
+                .and_then(|push| push.base().value.map(crate::graph::item_arena::clone_id))
                 .and_then(|item| {
                     item.as_any()
                         .downcast_ref::<DuplicateSourceItem>()
@@ -194,13 +198,17 @@ pub(super) fn seg_10_with_result_air(
     if set_temp.temp_index != dup.temp_index {
         return false;
     }
-    let Some(set_value) = set_temp.base().value.as_ref().map(|item| item.clone_box()) else {
+    let Some(set_value) = set_temp
+        .base()
+        .value
+        .map(crate::graph::item_arena::clone_id)
+    else {
         return false;
     };
     let Some(convert) = set_value.as_any().downcast_ref::<ConvertAvm2Item>() else {
         return false;
     };
-    let Some(operand) = convert.base().value.as_ref().map(|item| item.clone_box()) else {
+    let Some(operand) = convert.base().value.map(crate::graph::item_arena::clone_id) else {
         return false;
     };
     let ok = if let Some(get_lex) = operand.as_any().downcast_ref::<GetLexAvm2Item>() {
@@ -251,7 +259,7 @@ pub(super) fn seg_10_no_result_air(
     let Some(convert) = inner.as_any().downcast_ref::<ConvertAvm2Item>() else {
         return false;
     };
-    let Some(inner2) = convert.base().value.as_ref().map(|item| item.clone_box()) else {
+    let Some(inner2) = convert.base().value.map(crate::graph::item_arena::clone_id) else {
         return false;
     };
     let Some(get_prop) = inner2

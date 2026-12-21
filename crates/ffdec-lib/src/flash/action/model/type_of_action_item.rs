@@ -46,7 +46,7 @@ impl TypeOfActionItem {
                 instruction,
                 line_start_ins,
                 PRECEDENCE_UNARY,
-                Some(value),
+                Some(crate::graph::item_arena::alloc_current(value)),
             ),
         }
     }
@@ -58,12 +58,13 @@ impl TypeOfActionItem {
         clippy::expect_used,
         reason = "constructor always sets the wrapped value, as Java's super(value)"
     )]
-    pub fn value(&self) -> &dyn GraphTargetItem {
-        self.action_item
-            .base
-            .value
-            .as_deref()
-            .expect("value set by constructor")
+    pub fn value(&self) -> crate::graph::item_arena::ItemRc {
+        crate::graph::unit_arena::must_rc(
+            self.action_item
+                .base
+                .value
+                .expect("value set by constructor"),
+        )
     }
 
     /// Java static result (`EcmaScript.type` name).
@@ -109,7 +110,7 @@ impl GraphTargetItem for TypeOfActionItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.value());
+        visitor.visit(&**self.value());
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
@@ -147,14 +148,14 @@ impl GraphTargetItem for TypeOfActionItem {
         other
             .as_any()
             .downcast_ref::<TypeOfActionItem>()
-            .is_some_and(|other_item| self.value().item_equals(other_item.value()))
+            .is_some_and(|other_item| self.value().item_equals(&**other_item.value()))
     }
 
     fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
         other
             .as_any()
             .downcast_ref::<TypeOfActionItem>()
-            .is_some_and(|other_item| objects_value_equals(self.value(), other_item.value()))
+            .is_some_and(|other_item| objects_value_equals(&**self.value(), &**other_item.value()))
     }
 }
 
@@ -193,7 +194,7 @@ impl MBStringLengthActionItem {
                 instruction,
                 line_start_ins,
                 PRECEDENCE_PRIMARY,
-                Some(value),
+                Some(crate::graph::item_arena::alloc_current(value)),
             ),
         }
     }
@@ -205,12 +206,13 @@ impl MBStringLengthActionItem {
         clippy::expect_used,
         reason = "constructor always sets the wrapped value, as Java's super(value)"
     )]
-    pub fn value(&self) -> &dyn GraphTargetItem {
-        self.action_item
-            .base
-            .value
-            .as_deref()
-            .expect("value set by constructor")
+    pub fn value(&self) -> crate::graph::item_arena::ItemRc {
+        crate::graph::unit_arena::must_rc(
+            self.action_item
+                .base
+                .value
+                .expect("value set by constructor"),
+        )
     }
 }
 
@@ -236,7 +238,7 @@ impl GraphTargetItem for MBStringLengthActionItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.value());
+        visitor.visit(&**self.value());
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
@@ -273,14 +275,14 @@ impl GraphTargetItem for MBStringLengthActionItem {
         other
             .as_any()
             .downcast_ref::<MBStringLengthActionItem>()
-            .is_some_and(|other_item| self.value().item_equals(other_item.value()))
+            .is_some_and(|other_item| self.value().item_equals(&**other_item.value()))
     }
 
     fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
         other
             .as_any()
             .downcast_ref::<MBStringLengthActionItem>()
-            .is_some_and(|other_item| objects_value_equals(self.value(), other_item.value()))
+            .is_some_and(|other_item| objects_value_equals(&**self.value(), &**other_item.value()))
     }
 }
 

@@ -35,15 +35,13 @@ pub(super) fn inc_dec_inner(
         return inc
             .base()
             .value
-            .as_ref()
-            .map(|value| (true, value.clone_box()));
+            .map(|value| (true, crate::graph::item_arena::clone_id(value)));
     }
     if let Some(dec) = item.as_any().downcast_ref::<DecrementAvm2Item>() {
         return dec
             .base()
             .value
-            .as_ref()
-            .map(|value| (false, value.clone_box()));
+            .map(|value| (false, crate::graph::item_arena::clone_id(value)));
     }
     None
 }

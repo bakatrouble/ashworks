@@ -5,8 +5,6 @@
 //! `resolvePopsAfterExitIfs` moved to the IR in
 //! , `ir::final_passes` / `ir::resolve_pops`.)
 
-use std::rc::Rc;
-
 use crate::graph::block::{block_subs_mut, is_block_item};
 use crate::graph::graph::Graph;
 use crate::graph::graph_target_item::GraphTargetItem;
@@ -86,12 +84,12 @@ impl Graph {
             }
             return;
         }
-        let value_rc = arena.borrow().get(id).base().value.clone();
-        if let Some(rc) = value_rc {
-            let mut boxed = rc.clone_box();
+        let value_rc = arena.borrow().get(id).base().value;
+        if let Some(rc_id) = value_rc {
+            let mut boxed = crate::graph::item_arena::clone_id(rc_id);
             Self::mark_unpopped_pushes_box(&mut boxed);
             let mut arena = arena.borrow_mut();
-            arena.get_mut(id).base_mut().value = Some(Rc::from(boxed));
+            arena.get_mut(id).base_mut().value = Some(arena.alloc(boxed));
         }
     }
 
@@ -127,10 +125,10 @@ impl Graph {
             }
             return;
         }
-        if let Some(rc) = item.base_mut().value.take() {
-            let mut boxed = rc.clone_box();
+        if let Some(rc_id) = item.base_mut().value.take() {
+            let mut boxed = crate::graph::item_arena::clone_id(rc_id);
             Self::mark_unpopped_pushes_box(&mut boxed);
-            item.base_mut().value = Some(Rc::from(boxed));
+            item.base_mut().value = Some(crate::graph::item_arena::alloc_current(boxed));
         }
     }
 }

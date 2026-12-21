@@ -117,8 +117,7 @@ pub(super) fn handle_compound(
             && let Some(binary_value) = set_loc_val
                 .base()
                 .value
-                .as_ref()
-                .map(|item| item.clone_box())
+                .map(crate::graph::item_arena::clone_id)
             && is_compoundable_binary_op(binary_value.get_not_coerced().as_ref())
             && let Some((left, right, operator)) =
                 binary_op_sides(binary_value.get_not_coerced().as_ref())
@@ -135,8 +134,7 @@ pub(super) fn handle_compound(
                 multiname.name = set_loc_name
                     .base()
                     .value
-                    .as_ref()
-                    .map(|item| item.clone_box());
+                    .map(crate::graph::item_arena::clone_id);
                 result.set_compound_value(Some(right));
                 result.set_compound_operator(Some(operator));
                 ctx.output.pop();
@@ -212,8 +210,7 @@ pub(super) fn handle_compound(
                 .object
                 .base()
                 .value
-                .as_ref()
-                .map(|item| item.clone_box())
+                .map(crate::graph::item_arena::clone_id)
         {
             set_prop.object = object_value;
         }
@@ -227,8 +224,7 @@ pub(super) fn handle_compound(
                 .object
                 .base()
                 .value
-                .as_ref()
-                .map(|item| item.clone_box())
+                .map(crate::graph::item_arena::clone_id)
         {
             init_prop.object = object_value;
         }

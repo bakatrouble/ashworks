@@ -68,7 +68,10 @@ pub(super) fn fold_unsigned_local_post_update(
     if write.reg_index == loaded.reg_index {
         return false;
     }
-    let Some(write_value) = write.get_value() else {
+    let Some(write_value) = write
+        .get_value()
+        .and_then(crate::graph::item_arena::item_rc)
+    else {
         return false;
     };
     if write_value
@@ -79,7 +82,11 @@ pub(super) fn fold_unsigned_local_post_update(
     {
         return false;
     }
-    let Some(update) = write_value.base().value.as_deref() else {
+    let Some(update) = write_value
+        .base()
+        .value
+        .and_then(crate::graph::item_arena::item_rc)
+    else {
         return false;
     };
     let is_inc = update
@@ -93,7 +100,7 @@ pub(super) fn fold_unsigned_local_post_update(
     if !is_inc && !is_dec {
         return false;
     }
-    let Some(update_src) = typed_src_of(update) else {
+    let Some(update_src) = typed_src_of(&**update) else {
         return false;
     };
     let opcode = update_src.definition.code;
@@ -103,15 +110,15 @@ pub(super) fn fold_unsigned_local_post_update(
     let Some(saved) = update
         .base()
         .value
-        .as_deref()
-        .and_then(|item| item.as_any().downcast_ref::<SetLocalAvm2Item>())
+        .and_then(crate::graph::item_arena::item_rc)
+        .and_then(|rc| rc.as_any().downcast_ref::<SetLocalAvm2Item>().cloned())
     else {
         return false;
     };
     let saved_clone = saved.clone();
     let Some(saved_value) = saved_clone
         .get_value()
-        .map(crate::graph::graph_target_item::GraphTargetItem::clone_box)
+        .map(crate::graph::item_arena::clone_id)
     else {
         return false;
     };
@@ -133,12 +140,12 @@ pub(super) fn fold_unsigned_local_post_update(
     let Some(original) = saved_value
         .base()
         .value
-        .as_deref()
-        .and_then(|item| item.as_any().downcast_ref::<LocalRegAvm2Item>())
+        .and_then(crate::graph::item_arena::item_rc)
+        .and_then(|rc| rc.as_any().downcast_ref::<LocalRegAvm2Item>().cloned())
     else {
         return false;
     };
-    let original_clone = original.clone();
+    let original_clone = original;
     if original_clone.reg_index != write.reg_index
         || !is_uint(original_clone.return_type().as_ref())
         || write.get_src().is_none()

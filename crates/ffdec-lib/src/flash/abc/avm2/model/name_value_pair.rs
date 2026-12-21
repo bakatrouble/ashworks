@@ -49,7 +49,10 @@ impl NameValuePair {
     /// port `Rc<dyn GraphSourceItem>` cannot express;
     /// the source references themselves are preserved.
     #[must_use]
-    pub fn new(name: Box<dyn GraphTargetItem>, value: Option<Box<dyn GraphTargetItem>>) -> Self {
+    pub fn new(
+        name: Box<dyn GraphTargetItem>,
+        value: Option<crate::graph::item_arena::ItemId>,
+    ) -> Self {
         let src = name.base().src.clone();
         let line_start = name.base().line_start_item.clone();
         Self {
@@ -59,7 +62,7 @@ impl NameValuePair {
                     src,
                     line_start,
                     NOPRECEDENCE,
-                    value.map(std::rc::Rc::from),
+                    value,
                 ),
                 instruction: None,
                 line_start_ins: None,
@@ -70,8 +73,8 @@ impl NameValuePair {
 
     /// The pair value (Java base `value` field).
     #[must_use]
-    pub fn get_value(&self) -> Option<&dyn GraphTargetItem> {
-        self.avm2.base.value.as_deref()
+    pub fn get_value(&self) -> Option<crate::graph::item_arena::ItemId> {
+        self.avm2.base.value
     }
 
     /// Java `hashCode()` (`73`-based over the name;
@@ -106,8 +109,8 @@ impl GraphTargetItem for NameValuePair {
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.name.as_ref());
-        if let Some(value) = self.get_value() {
-            visitor.visit(value);
+        if let Some(value) = self.get_value().and_then(crate::graph::item_arena::item_rc) {
+            visitor.visit(&**value);
         }
     }
 
@@ -135,7 +138,8 @@ impl GraphTargetItem for NameValuePair {
                         type_item.type_eq(&crate::graph::type_item::TypeItem::string())
                     })
             })
-            .and_then(|convert| convert.get_value());
+            .and_then(super::convert_avm2_item::ConvertAvm2Item::get_value)
+            .and_then(crate::graph::item_arena::item_rc);
         let name_toks: String = match unwrapped {
             Some(inner) => inner.tokens(local_data).render_as3(),
             None => self.name.tokens(local_data).render_as3(),
@@ -145,7 +149,8 @@ impl GraphTargetItem for NameValuePair {
         } else {
             name_toks
         };
-        let value_toks: String = match self.get_value() {
+        let value_toks: String = match self.get_value().and_then(crate::graph::item_arena::item_rc)
+        {
             Some(value) if value.as_any().downcast_ref::<TernarOpItem>().is_some() => {
                 let value_toks = value.tokens(local_data).render_as3();
                 format!("({value_toks})")
@@ -158,9 +163,12 @@ impl GraphTargetItem for NameValuePair {
 
     fn has_side_effect(&self) -> bool {
         self.name.has_side_effect()
-            || self
-                .get_value()
-                .is_some_and(crate::graph::graph_target_item::GraphTargetItem::has_side_effect)
+            || self.get_value().is_some_and(|__value_id| {
+                crate::graph::item_arena::with_item(__value_id, |item| {
+                    crate::graph::graph_target_item::GraphTargetItem::has_side_effect(item)
+                })
+                .unwrap_or(false)
+            })
     }
 
     fn has_return_value(&self) -> bool {
@@ -187,7 +195,10 @@ impl GraphTargetItem for NameValuePair {
                 objects_value_equals(self.name.as_ref(), other_item.name.as_ref())
                     && match (self.get_value(), other_item.get_value()) {
                         (None, None) => true,
-                        (Some(a), Some(b)) => objects_value_equals(a, b),
+                        (Some(a), Some(b)) => objects_value_equals(
+                            &**crate::graph::unit_arena::must_rc(a),
+                            &**crate::graph::unit_arena::must_rc(b),
+                        ),
                         _ => false,
                     }
             })

@@ -155,7 +155,9 @@ fn convert_set_variable(ctx: &mut ConvertCtx<'_>, v: &SetVariableActionItem, lin
             )
         } else {
             (
-                v.base().value.as_deref().map(|x| convert_expr(ctx, x)),
+                v.base()
+                    .value
+                    .map(|x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(x))),
                 None,
             )
         };
@@ -172,11 +174,10 @@ fn convert_set_variable(ctx: &mut ConvertCtx<'_>, v: &SetVariableActionItem, lin
         );
     }
     let name = convert_expr(ctx, v.name.as_ref());
-    let value = v
-        .base()
-        .value
-        .as_deref()
-        .map_or_else(|| Expr::new(ExprKind::Empty), |x| convert_expr(ctx, x));
+    let value = v.base().value.map_or_else(
+        || Expr::new(ExprKind::Empty),
+        |x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(x)),
+    );
     call_name("set", vec![name, value], line)
 }
 

@@ -56,7 +56,7 @@ impl AlchemyStoreAvm2Item {
                 instruction,
                 line_start_ins,
                 crate::graph::graph_target_item::PRECEDENCE_PRIMARY,
-                Some(value),
+                Some(crate::graph::item_arena::alloc_current(value)),
             ),
             type_name,
             size,
@@ -66,8 +66,8 @@ impl AlchemyStoreAvm2Item {
 
     /// The stored value (Java base `value` field).
     #[must_use]
-    pub fn get_value(&self) -> Option<&dyn GraphTargetItem> {
-        self.avm2.base.value.as_deref()
+    pub fn get_value(&self) -> Option<crate::graph::item_arena::ItemId> {
+        self.avm2.base.value
     }
 
     /// Java `hashCode()` (`97`-based over type, size,
@@ -104,8 +104,8 @@ impl GraphTargetItem for AlchemyStoreAvm2Item {
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.ofs.as_ref());
-        if let Some(value) = self.get_value() {
-            visitor.visit(value);
+        if let Some(value) = self.get_value().and_then(crate::graph::item_arena::item_rc) {
+            visitor.visit(&**value);
         }
     }
 
@@ -114,9 +114,12 @@ impl GraphTargetItem for AlchemyStoreAvm2Item {
         if self.type_name == "f4" {
             type_size = "f32x4".to_string();
         }
-        let value_toks: String = self
-            .get_value()
-            .map_or_default(|value| value.tokens(local_data).render_as3());
+        let value_toks: String = self.get_value().map_or_default(|__value_id| {
+            crate::graph::item_arena::with_item(__value_id, |value| {
+                value.tokens(local_data).render_as3()
+            })
+            .unwrap_or_default()
+        });
         let name = format!("s{type_size}");
         ItemTokens::literal_as3(&format!(
             "{name}({value_toks},{})",
@@ -150,7 +153,10 @@ impl GraphTargetItem for AlchemyStoreAvm2Item {
                     && match (self.get_value(), other_item.get_value()) {
                         (None, None) => true,
                         (Some(a), Some(b)) => {
-                            crate::graph::graph_target_item::objects_value_equals(a, b)
+                            crate::graph::graph_target_item::objects_value_equals(
+                                &**crate::graph::unit_arena::must_rc(a),
+                                &**crate::graph::unit_arena::must_rc(b),
+                            )
                         }
                         _ => false,
                     }

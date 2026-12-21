@@ -15,24 +15,35 @@ use crate::ir::expr::{ExprKind, TypeExpr};
 use crate::ir::{Expr, ExprRef};
 
 /// Unwraps duplicate wrappers through the base value slot.
-pub(super) fn unwrap_dup_ref(mut item: &dyn GraphTargetItem) -> &dyn GraphTargetItem {
-    while let Some(value) = item.base().value.as_deref() {
+#[expect(clippy::expect_used, reason = "holder was just assigned above")]
+pub(super) fn unwrap_dup_ref(item: &dyn GraphTargetItem) -> crate::graph::item_arena::ItemRc {
+    let mut holder: Option<crate::graph::item_arena::ItemRc> = None;
+    let mut current: &dyn GraphTargetItem = item;
+    while let Some(rc) = current
+        .base()
+        .value
+        .and_then(crate::graph::item_arena::item_rc)
+    {
         // Only duplicate-family wrappers chain this way in
         // practice; base-value unwrapping matches
         // through_duplicate_ref for the temp wrappers.
-        if item.as_any().type_id()
+        if current.as_any().type_id()
             == std::any::TypeId::of::<crate::graph::model::duplicate_item::DuplicateItem>()
-            || item.as_any().type_id()
+            || current.as_any().type_id()
                 == std::any::TypeId::of::<
                     crate::graph::model::duplicate_source_item::DuplicateSourceItem,
                 >()
         {
-            item = value;
+            holder = Some(rc);
+            current = &***holder.as_ref().expect("just set");
         } else {
             break;
         }
     }
-    item
+    match holder.clone() {
+        Some(rc) => rc,
+        None => std::rc::Rc::new(current.clone_box()),
+    }
 }
 
 /// `formatProperty` empty-base detection (findproperty chain).

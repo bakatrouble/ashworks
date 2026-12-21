@@ -40,15 +40,15 @@ impl EscapeXElemAvm2Item {
                 instruction,
                 line_start_ins,
                 NOPRECEDENCE,
-                Some(expression),
+                Some(crate::graph::item_arena::alloc_current(expression)),
             ),
         }
     }
 
     /// The wrapped expression (Java base `value` field).
     #[must_use]
-    pub fn get_value(&self) -> Option<&dyn GraphTargetItem> {
-        self.avm2.base.value.as_deref()
+    pub fn get_value(&self) -> Option<crate::graph::item_arena::ItemId> {
+        self.avm2.base.value
     }
 
     /// Java `hashCode()` (constant 3).
@@ -80,9 +80,12 @@ impl GraphTargetItem for EscapeXElemAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let value_toks: String = self
-            .get_value()
-            .map_or_default(|value| value.tokens(local_data).render_as3());
+        let value_toks: String = self.get_value().map_or_default(|__value_id| {
+            crate::graph::item_arena::with_item(__value_id, |value| {
+                value.tokens(local_data).render_as3()
+            })
+            .unwrap_or_default()
+        });
         ItemTokens::literal_as3(&format!("{{{value_toks}}}"))
     }
 
@@ -104,18 +107,19 @@ impl GraphTargetItem for EscapeXElemAvm2Item {
         let other_value = other
             .as_any()
             .downcast_ref::<EscapeXElemAvm2Item>()
-            .and_then(|item| item.get_value())
-            .map(|value| value as &dyn GraphTargetItem)
+            .and_then(EscapeXElemAvm2Item::get_value)
             .or_else(|| {
                 other
                     .as_any()
                     .downcast_ref::<EscapeXAttrAvm2Item>()
-                    .and_then(|item| item.get_value())
-                    .map(|value| value as &dyn GraphTargetItem)
+                    .and_then(EscapeXAttrAvm2Item::get_value)
             });
         match (self.get_value(), other_value) {
             (None, None) => true,
-            (Some(a), Some(b)) => crate::graph::graph_target_item::objects_value_equals(a, b),
+            (Some(a), Some(b)) => crate::graph::graph_target_item::objects_value_equals(
+                &**crate::graph::unit_arena::must_rc(a),
+                &**crate::graph::unit_arena::must_rc(b),
+            ),
             _ => false,
         }
     }

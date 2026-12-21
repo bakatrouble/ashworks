@@ -28,9 +28,9 @@ use super::GraphTargetItem;
 pub(crate) fn first_part<T: GraphTargetItem + ?Sized>(
     item: &T,
 ) -> Option<crate::graph::graph_part::GraphPartRef> {
-    match &item.base().value {
-        Some(value) => value
-            .get_first_part()
+    match item.base().value {
+        Some(value_id) => crate::graph::item_arena::with_item(value_id, |v| v.get_first_part())
+            .flatten()
             .or_else(|| item.base().first_part.clone()),
         None => item.base().first_part.clone(),
     }
@@ -41,8 +41,12 @@ pub(crate) fn visit_children<T: GraphTargetItem + ?Sized>(
     item: &T,
     visitor: &mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
 ) {
-    if let Some(value) = &item.base().value {
-        visitor.visit(value.as_ref());
+    if let Some(rc) = item
+        .base()
+        .value
+        .and_then(crate::graph::item_arena::item_rc)
+    {
+        visitor.visit(&**rc);
     }
 }
 
@@ -147,7 +151,7 @@ pub(super) fn invert(
         item.base().dialect.clone(),
         src,
         item.base().line_start_item.clone(),
-        item.clone_box(),
+        crate::graph::item_arena::alloc_current(item.clone_box()),
     ))
 }
 

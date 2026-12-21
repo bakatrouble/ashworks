@@ -40,7 +40,7 @@ impl BitNotAvm2Item {
                 instruction.map(|ins| ins as Rc<dyn GraphSourceItem>),
                 line_start_ins.map(|ins| ins as Rc<dyn GraphSourceItem>),
                 PRECEDENCE_UNARY,
-                Some(value),
+                Some(crate::graph::item_arena::alloc_current(value)),
                 "~",
                 Some("int".to_string()),
             ),
@@ -85,7 +85,11 @@ impl GraphTargetItem for BitNotAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let value_toks: String = if let Some(value) = self.unary.get_value() {
+        let value_toks: String = if let Some(value) = self
+            .unary
+            .get_value()
+            .and_then(crate::graph::item_arena::item_rc)
+        {
             let hex = value
                     .as_any()
                     .downcast_ref::<crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item>()
@@ -119,7 +123,10 @@ impl GraphTargetItem for BitNotAvm2Item {
         reason = "Java (long)(double)/(int)(double) casts mirror EcmaScript numeric conversion"
     )]
     fn get_result(&self) -> Option<EcmaValue> {
-        let value = self.unary.get_value()?;
+        let value = self
+            .unary
+            .get_value()
+            .and_then(crate::graph::item_arena::item_rc)?;
         Some(EcmaValue::Number(
             !(value.get_result()?.to_number() as i64) as f64,
         ))
@@ -161,7 +168,7 @@ impl GraphTargetItem for BitNotAvm2Item {
 }
 
 impl UnaryOp for BitNotAvm2Item {
-    fn get_value(&self) -> Option<&dyn GraphTargetItem> {
+    fn get_value(&self) -> Option<crate::graph::item_arena::ItemId> {
         self.unary.get_value()
     }
 

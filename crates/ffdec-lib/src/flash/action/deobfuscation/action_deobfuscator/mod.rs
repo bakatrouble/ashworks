@@ -132,9 +132,13 @@ impl ActionDeobfuscator {
             first
                 .as_any()
                 .downcast_ref::<PushItem>()
-                .and_then(|push| push.value())
-                .and_then(|value| value.as_any().downcast_ref::<FalseItem>())
-                .is_some()
+                .and_then(PushItem::value)
+                .is_some_and(|vid| {
+                    crate::graph::item_arena::with_item(vid, |item| {
+                        item.as_any().downcast_ref::<FalseItem>().is_some()
+                    })
+                    .unwrap_or(false)
+                })
         });
         if is_false_push {
             tree.remove(0);

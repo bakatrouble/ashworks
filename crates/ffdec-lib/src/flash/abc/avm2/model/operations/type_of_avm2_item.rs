@@ -37,7 +37,7 @@ impl TypeOfAvm2Item {
                 instruction.map(|ins| ins as Rc<dyn GraphSourceItem>),
                 line_start_ins.map(|ins| ins as Rc<dyn GraphSourceItem>),
                 PRECEDENCE_UNARY,
-                Some(value),
+                Some(crate::graph::item_arena::alloc_current(value)),
                 "typeof ",
                 None,
             ),
@@ -89,19 +89,23 @@ impl GraphTargetItem for TypeOfAvm2Item {
         // Java dependency-set guard has no port trait
         // equivalent; delegates to the value as Java's
         // fallback does.
-        self.unary
-            .get_value()
-            .is_some_and(crate::graph::graph_target_item::GraphTargetItem::is_compile_time)
+        self.unary.get_value().is_some_and(|__value_id| {
+            crate::graph::item_arena::with_item(__value_id, |item| {
+                crate::graph::graph_target_item::GraphTargetItem::is_compile_time(item)
+            })
+            .unwrap_or(false)
+        })
     }
 
     fn get_result(&self) -> Option<EcmaValue> {
         // Java: EcmaScript.type(result) switch; a null
         // result types as NULL ("object"), mirrored here.
-        let text = match self
-            .unary
-            .get_value()
-            .and_then(crate::graph::graph_target_item::GraphTargetItem::get_result)
-        {
+        let text = match self.unary.get_value().and_then(|__value_id| {
+            crate::graph::item_arena::with_item(__value_id, |item| {
+                crate::graph::graph_target_item::GraphTargetItem::get_result(item)
+            })
+            .unwrap_or_default()
+        }) {
             Some(EcmaValue::Undefined) => "undefined",
             Some(EcmaValue::Bool(_)) => "Boolean",
             Some(EcmaValue::Number(_)) => "number",
@@ -147,7 +151,7 @@ impl GraphTargetItem for TypeOfAvm2Item {
 }
 
 impl UnaryOp for TypeOfAvm2Item {
-    fn get_value(&self) -> Option<&dyn GraphTargetItem> {
+    fn get_value(&self) -> Option<crate::graph::item_arena::ItemId> {
         self.unary.get_value()
     }
 

@@ -110,7 +110,7 @@ fn dup_stack_tail(ctx: &mut InsTranslateCtx, obj: &dyn GraphTargetItem, move_sta
         .stack
         .peek_rc()
         .as_ref()
-        .and_then(|peek| peek.base().value.as_ref().map(|value| value.clone_box()))
+        .and_then(|peek| peek.base().value.map(crate::graph::item_arena::clone_id))
     {
         ctx.stack.pop();
         ctx.stack.push(top_value);

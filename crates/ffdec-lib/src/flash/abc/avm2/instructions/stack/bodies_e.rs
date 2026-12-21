@@ -94,7 +94,7 @@ pub mod swap_ins {
                     Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
                     Some(ins_rc.clone()),
                     line_start.clone(),
-                    o2.clone_box(),
+                    crate::graph::item_arena::alloc_current(o2.clone_box()),
                     temp,
                     "swap",
                     1,
@@ -106,7 +106,7 @@ pub mod swap_ins {
                     Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
                     Some(ins_rc),
                     line_start,
-                    o2,
+                    crate::graph::item_arena::alloc_current(o2),
                     temp,
                 )),
                 crate::ir::Expr::at(

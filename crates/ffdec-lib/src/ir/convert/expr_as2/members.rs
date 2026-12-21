@@ -132,7 +132,7 @@ pub(super) fn convert_set_member(
             Some(Rc::from(op.as_str())),
         )
     } else {
-        (Some(convert_expr(ctx, v.value())), None)
+        (Some(convert_expr(ctx, &**v.value())), None)
     };
     Expr::at(
         ExprKind::Assign {

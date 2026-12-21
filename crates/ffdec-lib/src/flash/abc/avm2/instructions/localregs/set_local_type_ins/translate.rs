@@ -145,12 +145,9 @@ fn fold_inc_dec(
     if !is_target {
         return Fold::None;
     }
-    let Some(inner_value) = not_coerced
-        .base()
-        .value
-        .as_ref()
-        .map(|item| item.clone_box().get_not_coerced())
-    else {
+    let Some(inner_value) = not_coerced.base().value.and_then(|__value_id| {
+        crate::graph::item_arena::with_item(__value_id, |item| item.clone_box().get_not_coerced())
+    }) else {
         return Fold::None;
     };
     let inside = inner_value.get_through_duplicate();
@@ -170,11 +167,13 @@ fn fold_inc_dec(
         if let Some(top) = &peek_box {
             if objects_value_equals(top.as_ref(), inside_box.as_ref()) {
                 let popped = ctx.stack.pop().unwrap_or_else(|| top.clone_box());
-                let dup_arg = not_coerced
-                    .base()
-                    .value
-                    .as_ref()
-                    .map_or_else(|| value.clone_box(), |item| item.clone_box());
+                let dup_arg = not_coerced.base().value.map_or_else(
+                    || value.clone_box(),
+                    |__value_id| {
+                        crate::graph::item_arena::with_item(__value_id, |item| item.clone_box())
+                            .unwrap_or_else(|| value.clone_box())
+                    },
+                );
                 crate::graph::graph_target_item::helpers::check_dup(
                     ctx.stack,
                     ctx.output,
@@ -189,7 +188,7 @@ fn fold_inc_dec(
             } else {
                 top.as_any().downcast_ref::<DecrementAvm2Item>().is_some()
             };
-            let top_inner = top.base().value.as_ref().map(|item| item.clone_box());
+            let top_inner = top.base().value.map(crate::graph::item_arena::clone_id);
             if top_is_inc_dec
                 && top_inner
                     .as_ref()

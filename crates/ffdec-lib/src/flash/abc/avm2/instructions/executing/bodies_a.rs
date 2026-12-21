@@ -66,7 +66,7 @@ pub mod call_ins {
             if let Some(gp_object) = gp_object {
                 if let Some(dup) = gp_object.as_any().downcast_ref::<DuplicateItem>() {
                     let dup_temp = dup.temp_index;
-                    let dup_value = dup.base().value.as_ref().map(|value| value.clone_box());
+                    let dup_value = dup.base().value.map(crate::graph::item_arena::clone_id);
                     let receiver_through = receiver.get_through_duplicate();
                     let mut new_object = None;
                     if let Some(dup_value) = &dup_value
@@ -108,8 +108,7 @@ pub mod call_ins {
                     let set_local_value = set_local
                         .base()
                         .value
-                        .as_ref()
-                        .map(|value| value.clone_box());
+                        .map(crate::graph::item_arena::clone_id);
                     let receiver_reg = receiver
                         .as_any()
                         .downcast_ref::<LocalRegAvm2Item>()

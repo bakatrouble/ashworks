@@ -25,9 +25,16 @@ pub struct PushItem {
 impl PushItem {
     /// Constructs a push item over `value` (Java constructor).
     #[must_use]
-    pub fn new(value: Box<dyn GraphTargetItem>) -> Self {
-        let mut base = value.base().clone_without_value();
-        base.value = Some(std::rc::Rc::from(value));
+    #[expect(
+        clippy::expect_used,
+        reason = "the pushed value resolves in the unit arena"
+    )]
+    pub fn new(value: crate::graph::item_arena::ItemId) -> Self {
+        let mut base = crate::graph::item_arena::item_rc(value)
+            .expect("unit arena")
+            .base()
+            .clone_without_value();
+        base.value = Some(value);
         Self {
             base,
             as_comment: false,
@@ -37,8 +44,8 @@ impl PushItem {
 
     /// The pushed value (Java `value` field).
     #[must_use]
-    pub fn value(&self) -> Option<&dyn GraphTargetItem> {
-        self.base.value.as_deref()
+    pub fn value(&self) -> Option<crate::graph::item_arena::ItemId> {
+        self.base.value
     }
 }
 
@@ -51,9 +58,12 @@ impl SimpleValue for PushItem {
 impl PushItem {
     fn tokens_text(&self, local_data: &LocalData) -> String {
         // Java: value.appendTry(localData) in both branches.
-        let value_toks: String = self
-            .value()
-            .map_or_default(|value| value.tokens_try_with(local_data, "", false).into_as3());
+        let value_toks: String = self.value().map_or_default(|__value_id| {
+            crate::graph::item_arena::with_item(__value_id, |value| {
+                value.tokens_try_with(local_data, "", false).into_as3()
+            })
+            .unwrap_or_default()
+        });
         if self.as_comment {
             value_toks
         } else {
@@ -103,30 +113,53 @@ impl GraphTargetItem for PushItem {
     }
 
     fn get_not_coerced(&self) -> Box<dyn GraphTargetItem> {
-        self.value()
-            .map_or_else(|| self.clone_box(), |v| v.get_not_coerced())
+        self.value().map_or_else(
+            || self.clone_box(),
+            |__value_id| {
+                crate::graph::item_arena::with_item(__value_id, |v| v.get_not_coerced())
+                    .unwrap_or_else(|| self.clone_box())
+            },
+        )
     }
 
     fn get_not_coerced_no_dup(&self) -> Box<dyn GraphTargetItem> {
-        self.value()
-            .map_or_else(|| self.clone_box(), |v| v.get_not_coerced_no_dup())
+        self.value().map_or_else(
+            || self.clone_box(),
+            |__value_id| {
+                crate::graph::item_arena::with_item(__value_id, |v| v.get_not_coerced_no_dup())
+                    .unwrap_or_else(|| self.clone_box())
+            },
+        )
     }
 
     fn get_through_register(&self) -> Box<dyn GraphTargetItem> {
-        self.value()
-            .map_or_else(|| self.clone_box(), |v| v.get_through_register())
+        self.value().map_or_else(
+            || self.clone_box(),
+            |__value_id| {
+                crate::graph::item_arena::with_item(__value_id, |v| v.get_through_register())
+                    .unwrap_or_else(|| self.clone_box())
+            },
+        )
     }
 
     fn get_through_duplicate(&self) -> Box<dyn GraphTargetItem> {
-        self.value()
-            .map_or_else(|| self.clone_box(), |v| v.get_through_duplicate())
+        self.value().map_or_else(
+            || self.clone_box(),
+            |__value_id| {
+                crate::graph::item_arena::with_item(__value_id, |v| v.get_through_duplicate())
+                    .unwrap_or_else(|| self.clone_box())
+            },
+        )
     }
 
     fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
         // Java equals: value equality under Objects.equals.
         match other.as_any().downcast_ref::<PushItem>() {
-            Some(other_push) => match (self.value(), other_push.value()) {
-                (Some(a), Some(b)) => a.item_equals(b),
+            Some(other_push) => match (
+                self.value().and_then(crate::graph::item_arena::item_rc),
+                other_push.value(),
+            ) {
+                (Some(a), Some(b)) => a.item_equals(&**crate::graph::unit_arena::must_rc(b)),
                 (None, None) => true,
                 _ => false,
             },

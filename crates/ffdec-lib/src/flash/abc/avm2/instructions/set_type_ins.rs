@@ -60,7 +60,7 @@ pub fn handle_set_coerce(
         return value;
     }
     let convert_type = value.return_type();
-    let Some(inner) = value.base().value.as_ref().map(|item| item.clone_box()) else {
+    let Some(inner) = value.base().value.map(crate::graph::item_arena::clone_id) else {
         return value;
     };
     let inside_convert_type = inner.return_type();
@@ -95,15 +95,17 @@ pub fn get_number_type(item: &dyn GraphTargetItem) -> Box<dyn GraphTargetItem> {
 /// `result.value = ...` / `result.value.value = ...`).
 fn set_result_value(
     result: &mut dyn GraphTargetItem,
-    new_value: Rc<dyn GraphTargetItem>,
+    new_value: crate::graph::item_arena::ItemId,
     wrap_coerce: bool,
 ) {
     if !wrap_coerce {
         result.base_mut().value = Some(new_value);
         return;
     }
-    if let Some(inner) = result.base_mut().value_mut() {
-        inner.base_mut().value = Some(new_value);
+    if let Some(inner_id) = result.base_mut().value_mut() {
+        crate::graph::item_arena::with_item_mut(inner_id, |item| {
+            item.base_mut().value = Some(new_value);
+        });
     }
 }
 
@@ -130,7 +132,10 @@ pub fn handle_result(
         || value.as_any().downcast_ref::<ConvertAvm2Item>().is_some();
     // Java shares the operand reference; keep the `Rc`.
     let not_coerced_value: Rc<dyn GraphTargetItem> = if is_coerce_or_convert {
-        value.base().value.clone().unwrap_or_else(|| value.clone())
+        value.base().value.map_or_else(
+            || value.clone(),
+            |id| std::rc::Rc::from(crate::graph::item_arena::clone_id(id)),
+        )
     } else {
         value.clone()
     };
@@ -150,11 +155,11 @@ pub fn handle_result(
                 ) >= -1
             });
         if peek_matches {
-            let new_value: Rc<dyn GraphTargetItem> =
-                Rc::from(not_coerced_value.get_through_duplicate());
-            set_result_value(&mut *result, new_value.clone(), is_coerce_or_convert);
+            let new_value =
+                crate::graph::item_arena::alloc_current(not_coerced_value.get_through_duplicate());
+            set_result_value(&mut *result, new_value, is_coerce_or_convert);
 
-            if must_stay_intact2(new_value.as_ref())
+            if must_stay_intact2(&**crate::graph::unit_arena::must_rc(new_value))
                 && let Some(set_local) = result.as_any().downcast_ref::<SetLocalAvm2Item>()
             {
                 let set_local = set_local.clone();
@@ -165,7 +170,11 @@ pub fn handle_result(
                     None,
                     None,
                     set_local.reg_index,
-                    set_local.base().value.clone(),
+                    set_local
+                        .base()
+                        .value
+                        .and_then(crate::graph::item_arena::item_rc)
+                        .map(|rc| std::rc::Rc::from(rc.clone_box())),
                     set_local.type_item.as_ref().map(|item| item.clone_box()),
                 )));
                 return;
@@ -178,13 +187,12 @@ pub fn handle_result(
         }
 
         if let Some(dup) = not_coerced_value.as_any().downcast_ref::<DuplicateItem>() {
-            let inside_dup: Rc<dyn GraphTargetItem> = dup
-                .base()
-                .value
-                .clone()
-                .unwrap_or_else(|| not_coerced_value.clone());
+            let inside_dup: Rc<dyn GraphTargetItem> = dup.base().value.map_or_else(
+                || not_coerced_value.clone(),
+                |id| std::rc::Rc::from(crate::graph::item_arena::clone_id(id)),
+            );
             let intact = must_stay_intact1(
-                crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref(
+                &**crate::graph::graph_target_item::target_base::not_coerced_no_dup_ref(
                     inside_dup.as_ref(),
                 ),
             );
@@ -214,18 +222,22 @@ pub fn handle_result(
                         )
                     })
                 {
-                    current = current
-                        .base()
-                        .value
-                        .clone()
-                        .unwrap_or_else(|| current.clone());
+                    current = current.base().value.map_or_else(
+                        || current.clone(),
+                        |id| std::rc::Rc::from(crate::graph::item_arena::clone_id(id)),
+                    );
                     stack.pop();
                     num_dups += 1;
                 }
                 if is_coerce_or_convert {
-                    set_result_value(&mut *result, current.clone(), true);
+                    set_result_value(
+                        &mut *result,
+                        crate::graph::item_arena::alloc_current(current.clone_box()),
+                        true,
+                    );
                 } else {
-                    result.base_mut().value = Some(current.clone());
+                    result.base_mut().value =
+                        Some(crate::graph::item_arena::alloc_current(current.clone_box()));
                 }
                 if output.last().is_some_and(|id| {
                     crate::graph::item_arena::current_arena().is_some_and(|arena| {

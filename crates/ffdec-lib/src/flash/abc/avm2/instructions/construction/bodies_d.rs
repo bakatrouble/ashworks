@@ -112,7 +112,10 @@ pub mod new_object_ins {
                     }
                     _ => name_ir,
                 };
-                args.insert(0, NameValuePair::new(name, Some(value)));
+                args.insert(
+                    0,
+                    NameValuePair::new(name, Some(crate::graph::item_arena::alloc_current(value))),
+                );
                 pairs_ir.insert(
                     0,
                     crate::ir::ObjectPair {

@@ -112,7 +112,9 @@ impl GraphTargetDialect for Avm2GraphTargetDialect {
                     .map(|name| {
                         NameValuePair::new(
                             self.val_to_item(&EcmaValue::Str(name.clone())),
-                            Some(self.val_to_item(&object.get_attribute(name))),
+                            Some(crate::graph::item_arena::alloc_current(
+                                self.val_to_item(&object.get_attribute(name)),
+                            )),
                         )
                     })
                     .collect(),

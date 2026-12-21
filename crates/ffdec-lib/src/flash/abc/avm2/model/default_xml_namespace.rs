@@ -113,8 +113,8 @@ impl GraphTargetItem for DefaultXmlNamespace {
                 ) && match (&self.avm2.base.value, &other_item.avm2.base.value) {
                     (None, None) => true,
                     (Some(a), Some(b)) => crate::graph::graph_target_item::objects_value_equals(
-                        a.as_ref(),
-                        b.as_ref(),
+                        &**crate::graph::unit_arena::must_rc(*a),
+                        &**crate::graph::unit_arena::must_rc(*b),
                     ),
                     _ => false,
                 }

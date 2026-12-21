@@ -64,7 +64,7 @@ impl ActionItemBase {
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
         precedence: i32,
-        value: Option<Box<dyn GraphTargetItem>>,
+        value: Option<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             base: TargetBase::new(
@@ -72,7 +72,7 @@ impl ActionItemBase {
                 instruction,
                 line_start_ins,
                 precedence,
-                value.map(Rc::from),
+                value,
             ),
         }
     }

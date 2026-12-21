@@ -101,9 +101,12 @@ fn finish_move_cycles_preserve_values() {
                     .as_any()
                     .downcast_ref::<PushItem>()
                     .and_then(PushItem::value)
-                    .is_some_and(|value| {
-                        value.is_shared_carrier()
-                            && value.as_any().downcast_ref::<IntegerValueItem>().is_some()
+                    .is_some_and(|vid| {
+                        ffdec_lib::graph::item_arena::with_item(vid, |value| {
+                            value.is_shared_carrier()
+                                && value.as_any().downcast_ref::<IntegerValueItem>().is_some()
+                        })
+                        .unwrap_or(false)
                     })
             })
         }),
@@ -161,7 +164,7 @@ fn pop_from_output_creates_temporary_for_non_simple_push() {
         // segment, so Java reaches popFromOutput, which scans
         // back to the PushItem and temp-ifies its value.
         connected.push(ffdec_lib::ir::node::Node::from_legacy(Box::new(
-            PushItem::new(int(42)),
+            PushItem::new(ffdec_lib::graph::item_arena::alloc_current(int(42))),
         )));
         connected.push(ffdec_lib::ir::node::Node::from_legacy(int(9)));
     }
@@ -191,19 +194,23 @@ fn allow_swap_swaps_temp_value() {
             None,
             None,
             None,
-            int(1),
+            ffdec_lib::graph::item_arena::alloc_current(int(1)),
             5,
             "swap".to_string(),
             1,
         )),
-        Box::new(PushItem::new(int(2))),
-        Box::new(PushItem::new(Box::new(TemporaryItem::new(
-            None,
-            None,
-            None,
-            int(3),
-            5,
-        )))),
+        Box::new(PushItem::new(ffdec_lib::graph::item_arena::alloc_current(
+            int(2),
+        ))),
+        Box::new(PushItem::new(ffdec_lib::graph::item_arena::alloc_current(
+            Box::new(TemporaryItem::new(
+                None,
+                None,
+                None,
+                ffdec_lib::graph::item_arena::alloc_current(int(3)),
+                5,
+            )),
+        ))),
     ]);
     stack.allow_swap(&mut output);
     assert!(output.is_empty(), "three outputs consumed");

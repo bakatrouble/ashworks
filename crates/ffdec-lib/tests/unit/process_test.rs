@@ -176,7 +176,9 @@ fn fix_switch_end_drops_trailing_break() {
 #[test]
 fn process_sub_blk_replaces_push_value() {
     let _graph = Graph::new(None, None, Vec::new(), 0);
-    let push = PushItem::new(boxed(IntegerValueItem::new(None, None, None, 41)));
+    let push = PushItem::new(ffdec_lib::graph::item_arena::alloc_current(boxed(
+        IntegerValueItem::new(None, None, None, 41),
+    )));
     let mut if_item_box = if_item(vec![boxed(push)], vec![]);
     let replacement = IntegerValueItem::new(None, None, None, 7);
     let replaced = Graph::process_sub_blk(&mut if_item_box, Some(&replacement));
@@ -194,12 +196,17 @@ fn process_sub_blk_replaces_push_value() {
             .downcast_ref::<IntegerValueItem>()
             .is_some()
     );
-    let inner = arena
+    let inner_id = arena
         .borrow()
         .get(top_id)
         .base()
         .value
-        .clone()
         .expect("wrapped value");
-    assert!(inner.as_any().downcast_ref::<IntegerValueItem>().is_some());
+    assert!(
+        ffdec_lib::graph::item_arena::with_item(inner_id, |item| item
+            .as_any()
+            .downcast_ref::<IntegerValueItem>()
+            .is_some())
+        .unwrap_or(false)
+    );
 }

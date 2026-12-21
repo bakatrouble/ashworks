@@ -3,6 +3,8 @@
 
 use std::rc::Rc;
 
+use crate::graph::unit_arena::must_rc;
+
 use crate::flash::abc::avm2::model::clauses::declaration_avm2_item::DeclarationAvm2Item;
 use crate::flash::abc::avm2::model::clauses::for_each_in_avm2_item::ForEachInAvm2Item;
 use crate::flash::abc::avm2::model::clauses::for_in_avm2_item::ForInAvm2Item;
@@ -189,10 +191,10 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
         return vec![Stmt::Empty];
     }
     if let Some(v) = any.downcast_ref::<ReturnActionItem>() {
-        return vec![Stmt::Return(v.value().map(|x| convert_expr(ctx, x)))];
+        return vec![Stmt::Return(v.value().map(|x| convert_expr(ctx, &**x)))];
     }
     if let Some(v) = any.downcast_ref::<ThrowActionItem>() {
-        return vec![Stmt::Throw(convert_expr(ctx, v.value()))];
+        return vec![Stmt::Throw(convert_expr(ctx, &**v.value()))];
     }
     if let Some(v) = any.downcast_ref::<IfItem>() {
         return vec![super::stmt_if::convert_if(ctx, v)];
@@ -285,7 +287,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
         ))];
     }
     if let Some(v) = any.downcast_ref::<ReturnValueAvm2Item>() {
-        let value = v.get_value().map(|x| convert_expr(ctx, x));
+        let value = v.get_value().map(|x| convert_expr(ctx, &**must_rc(x)));
         return vec![Stmt::Return(value)];
     }
     if any.downcast_ref::<ReturnVoidAvm2Item>().is_some() {
@@ -294,21 +296,19 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
     if let Some(v) = any.downcast_ref::<ThrowAvm2Item>() {
         let value = v.get_value().map_or_else(
             || crate::ir::Expr::new(ExprKind::Empty),
-            |x| convert_expr(ctx, x),
+            |x| convert_expr(ctx, &**must_rc(x)),
         );
         return vec![Stmt::Throw(value)];
     }
     if let Some(v) = any.downcast_ref::<PushItem>() {
-        let value = v.value().map(|x| convert_expr(ctx, x));
+        let value = v.value().map(|x| convert_expr(ctx, &**must_rc(x)));
         return vec![Stmt::Push {
             value,
             as_comment: v.as_comment,
         }];
     }
     if let Some(v) = any.downcast_ref::<PopItem>() {
-        let value = v
-            .resolved_value
-            .map(|x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(x)));
+        let value = v.resolved_value.map(|x| convert_expr(ctx, &**must_rc(x)));
         return vec![Stmt::Pop(value, v.order)];
     }
     if any.downcast_ref::<EmptyCommand>().is_some() {
@@ -341,20 +341,20 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
         }];
     }
     if let Some(v) = any.downcast_ref::<SetTemporaryItem>() {
-        if let Some(value) = v.value() {
+        if let Some(value) = v.value().and_then(crate::graph::item_arena::item_rc) {
             if v.declaration {
                 let unwrapped =
-                    crate::graph::model::has_temp_index::unwrap_temp_chain(value, v.temp_index);
+                    crate::graph::model::has_temp_index::unwrap_temp_chain(&**value, v.temp_index);
                 let header = crate::ir::temp_walk::temp_decl_header(ctx.dialect, v.temp_index);
                 return vec![Stmt::TempDecl {
                     index: v.temp_index,
                     header,
-                    value: convert_expr(ctx, unwrapped),
+                    value: convert_expr(ctx, &**unwrapped),
                 }];
             }
             return vec![Stmt::TempAssign {
                 index: v.temp_index,
-                value: Some(convert_expr(ctx, value)),
+                value: Some(convert_expr(ctx, &**value)),
             }];
         }
         return vec![text_stmt(ctx, item, "SetTemporaryItem")];

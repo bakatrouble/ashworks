@@ -81,7 +81,7 @@ impl DefineLocalActionItem {
                 instruction,
                 line_start_ins,
                 PRECEDENCE_PRIMARY,
-                value,
+                value.map(crate::graph::item_arena::alloc_current),
             ),
             name,
             temp_register: -1,
@@ -90,8 +90,11 @@ impl DefineLocalActionItem {
 
     /// Optional assigned value (Java `value` field).
     #[must_use]
-    pub fn value(&self) -> Option<&dyn GraphTargetItem> {
-        self.action_item.base.value.as_deref()
+    pub fn value(&self) -> Option<crate::graph::item_arena::ItemRc> {
+        self.action_item
+            .base
+            .value
+            .and_then(crate::graph::item_arena::item_rc)
     }
 }
 
@@ -119,7 +122,7 @@ impl GraphTargetItem for DefineLocalActionItem {
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.name.as_ref());
         if let Some(value) = self.value() {
-            visitor.visit(value);
+            visitor.visit(&**value);
         }
     }
 
@@ -197,7 +200,7 @@ impl GraphTargetItem for DefineLocalActionItem {
             Some(other_item) => {
                 self.name.item_equals(other_item.name.as_ref())
                     && match (self.value(), other_item.value()) {
-                        (Some(left), Some(right)) => left.item_equals(right),
+                        (Some(left), Some(right)) => left.item_equals(&**right),
                         (None, None) => true,
                         _ => false,
                     }
@@ -211,7 +214,7 @@ impl GraphTargetItem for DefineLocalActionItem {
             Some(other_item) => {
                 objects_value_equals(self.name.as_ref(), other_item.name.as_ref())
                     && match (self.value(), other_item.value()) {
-                        (Some(left), Some(right)) => objects_value_equals(left, right),
+                        (Some(left), Some(right)) => objects_value_equals(&**left, &**right),
                         (None, None) => true,
                         _ => false,
                     }
@@ -257,7 +260,7 @@ impl SetTypeActionItem for DefineLocalActionItem {
     }
 
     fn set_value(&mut self, value: Box<dyn GraphTargetItem>) {
-        self.action_item.base.value = Some(std::rc::Rc::from(value));
+        self.action_item.base.value = Some(crate::graph::item_arena::alloc_current(value));
     }
 
     // Java throws UnsupportedOperationException here.

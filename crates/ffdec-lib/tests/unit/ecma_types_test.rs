@@ -146,7 +146,7 @@ fn new_object_and_array_producers() {
     let pairs = vec![
         NameValuePair::new(
             Box::new(StringAvm2Item::new(None, None, "a")),
-            Some(int_item(7)),
+            Some(ffdec_lib::graph::item_arena::alloc_current(int_item(7))),
         ),
         NameValuePair::new(Box::new(StringAvm2Item::new(None, None, "b")), None),
     ];

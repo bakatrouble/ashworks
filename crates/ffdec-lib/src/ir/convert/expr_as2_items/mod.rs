@@ -97,16 +97,19 @@ fn args(ctx: &mut ConvertCtx<'_>, items: &[Box<dyn GraphTargetItem>]) -> Vec<Exp
 fn unary_call(
     ctx: &mut ConvertCtx<'_>,
     name: &str,
-    value: &dyn GraphTargetItem,
+    value: &crate::graph::item_arena::ItemRc,
     line: i32,
 ) -> ExprRef {
-    call_name(name, vec![convert_expr(ctx, value)], line)
+    call_name(name, vec![convert_expr(ctx, &***value)], line)
 }
 
 macro_rules! unary_as2 {
     ($ctx:expr, $item:expr, $any:expr, $ty:ty, $name:expr, $label:expr) => {
         if let Some(v) = $any.downcast_ref::<$ty>() {
-            return Some(($label, unary_call($ctx, $name, v.value(), $item.get_line())));
+            return Some((
+                $label,
+                unary_call($ctx, $name, &v.value(), $item.get_line()),
+            ));
         }
     };
 }
@@ -114,7 +117,10 @@ macro_rules! unary_as2 {
 macro_rules! call_like_as2 {
     ($ctx:expr, $item:expr, $any:expr, $ty:ty, $name:expr, $label:expr) => {
         if let Some(v) = $any.downcast_ref::<$ty>() {
-            return Some(($label, unary_call($ctx, $name, v.value(), $item.get_line())));
+            return Some((
+                $label,
+                unary_call($ctx, $name, &v.value(), $item.get_line()),
+            ));
         }
     };
 }
@@ -245,7 +251,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         "RandomNumberActionItem"
     );
     if let Some(v) = any.downcast_ref::<TemporaryRegister>() {
-        return Some(("TemporaryRegister", convert_expr(ctx, v.value())));
+        return Some(("TemporaryRegister", convert_expr(ctx, &**v.value())));
     }
     call_like_as2!(ctx, item, any, EvalActionItem, "eval", "EvalActionItem");
     call_like_as2!(ctx, item, any, TraceActionItem, "trace", "TraceActionItem");

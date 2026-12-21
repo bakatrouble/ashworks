@@ -34,13 +34,28 @@ pub fn temp_index_of(item: &dyn GraphTargetItem) -> Option<i32> {
 /// Unwraps the `HasTempIndex` chain with the same temp index
 /// (Java `while ((val instanceof HasTempIndex) &&
 // HasTempIndex.getTempIndex() == tempIndex) val = val.value;`).
-pub fn unwrap_temp_chain(item: &dyn GraphTargetItem, temp_index: i32) -> &dyn GraphTargetItem {
-    let mut current = item;
+#[expect(clippy::expect_used, reason = "holder was just assigned above")]
+pub fn unwrap_temp_chain(
+    item: &dyn GraphTargetItem,
+    temp_index: i32,
+) -> crate::graph::item_arena::ItemRc {
+    let mut holder: Option<crate::graph::item_arena::ItemRc> = None;
+    let mut current: &dyn GraphTargetItem = item;
     while temp_index_of(current) == Some(temp_index) {
-        match current.base().value.as_deref() {
-            Some(value) => current = value,
+        match current
+            .base()
+            .value
+            .and_then(crate::graph::item_arena::item_rc)
+        {
+            Some(rc) => {
+                holder = Some(rc);
+                current = &***holder.as_ref().expect("just set");
+            }
             None => break,
         }
     }
-    current
+    match holder.clone() {
+        Some(rc) => rc,
+        None => std::rc::Rc::new(current.clone_box()),
+    }
 }

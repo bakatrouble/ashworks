@@ -39,7 +39,12 @@ fn not_item_boolean_elision_and_filter_coerce() {
         None,
         None,
         None,
-        Box::new(NotItem::new(None, None, None, value())),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(NotItem::new(
+            None,
+            None,
+            None,
+            ffdec_lib::graph::item_arena::alloc_current(value()),
+        ))),
     );
     let plain = not.tokens(&local_data).render_as3();
     assert!(

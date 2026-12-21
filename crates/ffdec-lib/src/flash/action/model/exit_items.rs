@@ -76,7 +76,7 @@ impl ReturnActionItem {
                 instruction,
                 line_start_ins,
                 PRECEDENCE_PRIMARY,
-                value,
+                value.map(crate::graph::item_arena::alloc_current),
             ),
         }
     }
@@ -84,8 +84,11 @@ impl ReturnActionItem {
     /// The returned value, when present (Java
     /// `value` field, nullable).
     #[must_use]
-    pub fn value(&self) -> Option<&dyn GraphTargetItem> {
-        self.action_item.base.value.as_deref()
+    pub fn value(&self) -> Option<crate::graph::item_arena::ItemRc> {
+        self.action_item
+            .base
+            .value
+            .and_then(crate::graph::item_arena::item_rc)
     }
 }
 
@@ -112,13 +115,13 @@ impl GraphTargetItem for ReturnActionItem {
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         if let Some(value) = self.value() {
-            visitor.visit(value);
+            visitor.visit(&**value);
         }
     }
 
     fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
         match self.value() {
-            Some(value) => base_needed_sources(self, &[value]),
+            Some(value) => base_needed_sources(self, &[&**value]),
             None => base_needed_sources(self, &[]),
         }
     }
@@ -156,7 +159,7 @@ impl GraphTargetItem for ReturnActionItem {
     fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
         match other.as_any().downcast_ref::<ReturnActionItem>() {
             Some(other_item) => match (self.value(), other_item.value()) {
-                (Some(left), Some(right)) => left.item_equals(right),
+                (Some(left), Some(right)) => left.item_equals(&**right),
                 (None, None) => true,
                 _ => false,
             },
@@ -167,7 +170,7 @@ impl GraphTargetItem for ReturnActionItem {
     fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
         match other.as_any().downcast_ref::<ReturnActionItem>() {
             Some(other_item) => match (self.value(), other_item.value()) {
-                (Some(left), Some(right)) => objects_value_equals(left, right),
+                (Some(left), Some(right)) => objects_value_equals(&**left, &**right),
                 (None, None) => true,
                 _ => false,
             },
@@ -213,7 +216,7 @@ impl ThrowActionItem {
                 instruction,
                 line_start_ins,
                 PRECEDENCE_PRIMARY,
-                Some(value),
+                Some(crate::graph::item_arena::alloc_current(value)),
             ),
         }
     }
@@ -225,12 +228,13 @@ impl ThrowActionItem {
         clippy::expect_used,
         reason = "constructor always sets the wrapped value, as Java's super(value)"
     )]
-    pub fn value(&self) -> &dyn GraphTargetItem {
-        self.action_item
-            .base
-            .value
-            .as_deref()
-            .expect("value set by constructor")
+    pub fn value(&self) -> crate::graph::item_arena::ItemRc {
+        crate::graph::unit_arena::must_rc(
+            self.action_item
+                .base
+                .value
+                .expect("value set by constructor"),
+        )
     }
 }
 
@@ -256,11 +260,11 @@ impl GraphTargetItem for ThrowActionItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.value());
+        visitor.visit(&**self.value());
     }
 
     fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
-        base_needed_sources(self, &[self.value()])
+        base_needed_sources(self, &[&**self.value()])
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
@@ -288,14 +292,14 @@ impl GraphTargetItem for ThrowActionItem {
 
     fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
         match other.as_any().downcast_ref::<ThrowActionItem>() {
-            Some(other_item) => self.value().item_equals(other_item.value()),
+            Some(other_item) => self.value().item_equals(&**other_item.value()),
             None => false,
         }
     }
 
     fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
         match other.as_any().downcast_ref::<ThrowActionItem>() {
-            Some(other_item) => objects_value_equals(self.value(), other_item.value()),
+            Some(other_item) => objects_value_equals(&**self.value(), &**other_item.value()),
             None => false,
         }
     }

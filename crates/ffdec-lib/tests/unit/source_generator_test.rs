@@ -265,7 +265,12 @@ fn namespace_item_core() {
 
 #[test]
 fn parenthesis_item_prints_and_delegates() {
-    let item = ParenthesisItem::new(None, None, None, Box::new(TrueItem::new(None, None, None)));
+    let item = ParenthesisItem::new(
+        None,
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(TrueItem::new(None, None, None))),
+    );
     assert!(item.has_return_value());
 
     let mut ld = local_data();
@@ -279,7 +284,7 @@ fn parenthesis_item_prints_and_delegates() {
 fn get_needed_sources_walks_value_and_more_src() {
     let stub = StubItem::rc(7);
     let inner = TrueItem::new(None, Some(stub.clone()), None);
-    let mut push = PushItem::new(Box::new(inner));
+    let mut push = PushItem::new(ffdec_lib::graph::item_arena::alloc_current(Box::new(inner)));
     push.set_pos(3);
     let needed = push.get_needed_sources();
     // src copied from value + value's own entry (pos default 0).
@@ -323,7 +328,9 @@ fn visit_recursively_and_all_sub_items() {
         None,
         None,
         None,
-        Box::new(PushItem::new(Box::new(TrueItem::new(None, None, None)))),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(PushItem::new(
+            ffdec_lib::graph::item_arena::alloc_current(Box::new(TrueItem::new(None, None, None))),
+        ))),
     );
     let mut visitor = TagVisitor { tags: Vec::new() };
     item.visit_recursively(&mut visitor);
@@ -337,13 +344,13 @@ fn visit_recursively_and_all_sub_items() {
         None,
         None,
         None,
-        Box::new(DuplicateItem::new(
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(DuplicateItem::new(
             None,
             None,
             None,
-            Box::new(TrueItem::new(None, None, None)),
+            ffdec_lib::graph::item_arena::alloc_current(Box::new(TrueItem::new(None, None, None))),
             0,
-        )),
+        ))),
     );
     let mut visitor = TagVisitor { tags: Vec::new() };
     dup.visit_recursively(&mut visitor);

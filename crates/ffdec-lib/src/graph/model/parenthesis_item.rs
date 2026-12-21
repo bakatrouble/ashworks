@@ -26,7 +26,7 @@ impl ParenthesisItem {
         dialect: Option<Rc<dyn GraphTargetDialect>>,
         src: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        value: Box<dyn GraphTargetItem>,
+        value: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self {
             base: TargetBase::new(
@@ -34,15 +34,15 @@ impl ParenthesisItem {
                 src,
                 line_start_ins,
                 PRECEDENCE_PRIMARY,
-                Some(Rc::from(value)),
+                Some(value),
             ),
         }
     }
 
     /// The wrapped value (Java `value` field).
     #[must_use]
-    pub fn value(&self) -> Option<&dyn GraphTargetItem> {
-        self.base.value.as_deref()
+    pub fn value(&self) -> Option<crate::graph::item_arena::ItemId> {
+        self.base.value
     }
 }
 
@@ -81,22 +81,22 @@ impl GraphTargetItem for ParenthesisItem {
         generator: &mut dyn SourceGenerator,
     ) -> Result<Vec<Rc<dyn GraphSourceItem>>, CompilationException> {
         // Java: return value.toSource(localData, generator).
-        match &self.base.value {
+        match self.base.value.and_then(crate::graph::item_arena::item_rc) {
             Some(value) => value.to_source(local_data, generator),
             None => Ok(Vec::new()),
         }
     }
 
     fn has_return_value(&self) -> bool {
-        self.base
-            .value
-            .as_ref()
-            .is_some_and(|value| value.has_return_value())
+        self.base.value.is_some_and(|__value_id| {
+            crate::graph::item_arena::with_item(__value_id, |value| value.has_return_value())
+                .unwrap_or(false)
+        })
     }
 
     fn return_type(&self) -> Box<dyn GraphTargetItem> {
         // Java: return value.returnType().
-        match &self.base.value {
+        match self.base.value.and_then(crate::graph::item_arena::item_rc) {
             Some(value) => value.return_type(),
             None => self.clone_box(),
         }

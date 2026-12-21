@@ -84,9 +84,9 @@ impl Avm2ItemBase {
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
         precedence: i32,
-        value: Option<Box<dyn GraphTargetItem>>,
+        value: Option<crate::graph::item_arena::ItemId>,
     ) -> Self {
-        Self::new_with_value_rc(instruction, line_start_ins, precedence, value.map(Rc::from))
+        Self::new_with_value_rc(instruction, line_start_ins, precedence, value)
     }
 
     /// Constructs with a shared wrapped value (Java
@@ -96,7 +96,7 @@ impl Avm2ItemBase {
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
         precedence: i32,
-        value: Option<Rc<dyn GraphTargetItem>>,
+        value: Option<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             base: TargetBase::new(

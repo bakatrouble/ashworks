@@ -197,14 +197,23 @@ fn unary_op_item_append() {
         None,
         None,
         2,
-        Some(Box::new(IntegerValueItem::new(None, None, None, 5))),
+        (Some(Box::new(IntegerValueItem::new(None, None, None, 5))))
+            .map(|b| ffdec_lib::graph::item_arena::alloc_current(b)),
         "-",
         None,
     );
     assert_eq!(render(&item), "-5");
     assert_eq!(GraphTargetItem::get_precedence(&item), 2);
     assert!(item.get_value().is_some());
-    let no_value = UnaryOpItemBase::new(None, None, None, 2, None, "-", None);
+    let no_value = UnaryOpItemBase::new(
+        None,
+        None,
+        None,
+        2,
+        (None).map(ffdec_lib::graph::item_arena::alloc_current),
+        "-",
+        None,
+    );
     assert_eq!(render(&no_value), "-null");
     assert!(!no_value.is_compile_time());
 }

@@ -44,15 +44,13 @@ pub(super) fn inc_dec(item: &dyn GraphTargetItem) -> Option<(bool, Box<dyn Graph
         return inc
             .base()
             .value
-            .as_ref()
-            .map(|value| (true, value.clone_box()));
+            .map(|value| (true, crate::graph::item_arena::clone_id(value)));
     }
     if let Some(dec) = item.as_any().downcast_ref::<DecrementAvm2Item>() {
         return dec
             .base()
             .value
-            .as_ref()
-            .map(|value| (false, value.clone_box()));
+            .map(|value| (false, crate::graph::item_arena::clone_id(value)));
     }
     None
 }
@@ -249,7 +247,11 @@ fn seg_dup_direct(
         return false;
     }
     ctx.output.pop();
-    if let Some(temp_value) = set_temp.base().value.as_ref().map(|item| item.clone_box()) {
+    if let Some(temp_value) = set_temp
+        .base()
+        .value
+        .map(crate::graph::item_arena::clone_id)
+    {
         get_prop.object = temp_value;
     }
     let (src, line) = typed_src_line(value);
@@ -285,7 +287,7 @@ fn seg_dup_convert(
     let Some(convert) = inner.as_any().downcast_ref::<ConvertAvm2Item>() else {
         return false;
     };
-    let Some(inner2) = convert.base().value.as_ref().map(|item| item.clone_box()) else {
+    let Some(inner2) = convert.base().value.map(crate::graph::item_arena::clone_id) else {
         return false;
     };
     let Some(mut get_prop) = inner2
@@ -318,7 +320,11 @@ fn seg_dup_convert(
         return false;
     }
     ctx.output.pop();
-    if let Some(temp_value) = set_temp.base().value.as_ref().map(|item| item.clone_box()) {
+    if let Some(temp_value) = set_temp
+        .base()
+        .value
+        .map(crate::graph::item_arena::clone_id)
+    {
         get_prop.object = temp_value;
     }
     let (src, line) = typed_src_line(value);
@@ -382,7 +388,6 @@ fn comma_name_dedup(ctx: &mut InsTranslateCtx, multiname: &mut FullMultinameAvm2
         multiname.name = set_local
             .base()
             .value
-            .as_ref()
-            .map(|value| value.clone_box());
+            .map(crate::graph::item_arena::clone_id);
     }
 }

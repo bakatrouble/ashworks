@@ -41,15 +41,13 @@ fn inc_dec(item: &dyn GraphTargetItem) -> Option<(bool, Box<dyn GraphTargetItem>
         return inc
             .base()
             .value
-            .as_ref()
-            .map(|value| (true, value.clone_box()));
+            .map(|value| (true, crate::graph::item_arena::clone_id(value)));
     }
     if let Some(dec) = item.as_any().downcast_ref::<DecrementAvm2Item>() {
         return dec
             .base()
             .value
-            .as_ref()
-            .map(|value| (false, value.clone_box()));
+            .map(|value| (false, crate::graph::item_arena::clone_id(value)));
     }
     None
 }
@@ -70,7 +68,7 @@ fn typed_src_line(
 }
 
 pub(super) fn set_local_value(item: &SetLocalAvm2Item) -> Option<Box<dyn GraphTargetItem>> {
-    item.base().value.as_ref().map(|value| value.clone_box())
+    item.base().value.map(crate::graph::item_arena::clone_id)
 }
 
 /// Clone-mutate primitive: returns the rewritten

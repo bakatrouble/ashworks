@@ -54,7 +54,7 @@ impl PreDecrementAvm2Item {
                 instruction.map(|ins| ins as Rc<dyn GraphSourceItem>),
                 line_start_ins.map(|ins| ins as Rc<dyn GraphSourceItem>),
                 PRECEDENCE_UNARY,
-                Some(value),
+                Some(crate::graph::item_arena::alloc_current(value)),
                 "--",
                 None,
             ),
@@ -75,7 +75,7 @@ impl PreDecrementAvm2Item {
 
     /// The decremented object (Java `getObject`).
     #[must_use]
-    pub fn get_object(&self) -> Option<&dyn GraphTargetItem> {
+    pub fn get_object(&self) -> Option<crate::graph::item_arena::ItemId> {
         self.unary.get_value()
     }
 }
@@ -148,7 +148,7 @@ impl GraphTargetItem for PreDecrementAvm2Item {
 }
 
 impl UnaryOp for PreDecrementAvm2Item {
-    fn get_value(&self) -> Option<&dyn GraphTargetItem> {
+    fn get_value(&self) -> Option<crate::graph::item_arena::ItemId> {
         self.unary.get_value()
     }
 
@@ -166,7 +166,7 @@ impl SimpleValue for PreDecrementAvm2Item {
 impl AssignmentAvm2Item for PreDecrementAvm2Item {
     fn get_object(&self) -> Box<dyn GraphTargetItem> {
         match self.get_object() {
-            Some(object) => object.clone_box(),
+            Some(object) => crate::graph::item_arena::clone_id(object),
             None => crate::graph::type_item::TypeItem::unbounded_boxed(),
         }
     }

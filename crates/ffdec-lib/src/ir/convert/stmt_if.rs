@@ -34,7 +34,7 @@ pub(super) fn convert_if(ctx: &mut ConvertCtx<'_>, v: &IfItem) -> Stmt {
                 .as_any()
                 .downcast_ref::<NotItem>()
                 .and_then(NotItem::get_original)
-                .map(crate::graph::graph_target_item::GraphTargetItem::clone_box)
+                .map(crate::graph::item_arena::clone_id)
         })
     } else {
         None

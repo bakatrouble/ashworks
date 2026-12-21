@@ -31,7 +31,7 @@ pub struct TargetBase {
     /// here keeps `dup <binop>` chains linear instead of
     /// deep-cloning the subtree per level. Mutations go through
     /// [`Self::value_mut`] (copy-on-write).
-    pub value: Option<Rc<dyn GraphTargetItem>>,
+    pub value: Option<crate::graph::item_arena::ItemId>,
     /// Recorded IR counterpart. Item clones
     /// share this immutable expression through its `Rc`.
     pub recorded_ir: Option<ExprRef>,
@@ -235,7 +235,7 @@ impl Clone for TargetBase {
             src: self.src.clone(),
             line_start_item: self.line_start_item.clone(),
             precedence: self.precedence,
-            value: self.value.clone(),
+            value: self.value,
             recorded_ir: self.recorded_ir.clone(),
             more_src: self
                 .more_src
@@ -298,7 +298,7 @@ impl TargetBase {
         src: Option<Rc<dyn GraphSourceItem>>,
         line_start_item: Option<Rc<dyn GraphSourceItem>>,
         precedence: i32,
-        value: Option<Rc<dyn GraphTargetItem>>,
+        value: Option<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             dialect,
@@ -317,18 +317,11 @@ impl TargetBase {
         }
     }
 
-    /// Mutable access to the wrapped value (Java field mutation
-    /// through the shared reference). Copy-on-write: when the
-    /// value is shared (e.g. the three `DupIns` temp wrappers over
-    /// one `Rc`, mirroring Java's single shared object), this
-    /// holder first receives a private clone so other holders are
-    /// unaffected.
-    pub fn value_mut(&mut self) -> Option<&mut (dyn GraphTargetItem + 'static)> {
-        let value = self.value.as_mut()?;
-        if Rc::get_mut(value).is_none() {
-            *value = Rc::from(value.clone_box());
-        }
-        Rc::get_mut(value)
+    /// The wrapped value id (Java field read). Mutation goes
+    /// through the arena (`get_mut`, copy-on-write on shared
+    /// slots), mirroring the old `Rc` COW semantics.
+    pub fn value_mut(&mut self) -> Option<crate::graph::item_arena::ItemId> {
+        self.value
     }
 
     /// Mutable highlight data, created on first use
@@ -383,12 +376,12 @@ impl std::fmt::Debug for TargetBase {
 /// Free function over `&dyn` because trait defaults
 /// cannot unsized-cast `self` (see `as_any_mut` note).
 #[must_use]
-pub fn not_coerced_no_dup_ref(item: &dyn GraphTargetItem) -> &dyn GraphTargetItem {
+pub fn not_coerced_no_dup_ref(item: &dyn GraphTargetItem) -> crate::graph::item_arena::ItemRc {
     use crate::graph::model::push_item::PushItem;
     if let Some(push) = item.as_any().downcast_ref::<PushItem>()
-        && let Some(value) = push.value()
+        && let Some(value) = push.value().and_then(crate::graph::item_arena::item_rc)
     {
-        return not_coerced_no_dup_ref(value);
+        return not_coerced_no_dup_ref(&**value);
     }
-    item
+    std::rc::Rc::new(item.clone_box())
 }

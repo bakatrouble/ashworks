@@ -159,14 +159,15 @@ pub(super) fn object_pair(ctx: &mut ConvertCtx<'_>, pair: &NameValuePair) -> Obj
                 .downcast_ref::<TypeItem>()
                 .is_some_and(|t| t.type_eq(&TypeItem::string()))
         })
-        .and_then(|convert| convert.get_value());
+        .and_then(crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item::get_value);
     let name = match unwrapped {
-        Some(inner) => convert_expr(ctx, inner),
+        Some(inner) => convert_expr(ctx, &**crate::graph::unit_arena::must_rc(inner)),
         None => convert_expr(ctx, pair.name.as_ref()),
     };
-    let value = pair
-        .get_value()
-        .map_or_else(|| Expr::new(ExprKind::Empty), |x| convert_expr(ctx, x));
+    let value = pair.get_value().map_or_else(
+        || Expr::new(ExprKind::Empty),
+        |x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(x)),
+    );
     ObjectPair {
         name,
         name_paren,

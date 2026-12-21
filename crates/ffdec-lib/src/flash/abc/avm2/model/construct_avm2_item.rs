@@ -195,7 +195,10 @@ impl GraphTargetItem for ConstructAvm2Item {
                         })
                     && match (&self.avm2.base.value, &other_item.avm2.base.value) {
                         (None, None) => true,
-                        (Some(a), Some(b)) => objects_value_equals(a.as_ref(), b.as_ref()),
+                        (Some(a), Some(b)) => objects_value_equals(
+                            &**crate::graph::unit_arena::must_rc(*a),
+                            &**crate::graph::unit_arena::must_rc(*b),
+                        ),
                         _ => false,
                     }
             })

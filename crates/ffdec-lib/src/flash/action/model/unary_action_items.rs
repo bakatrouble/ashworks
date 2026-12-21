@@ -59,7 +59,7 @@ macro_rules! unary_value_item {
                         instruction,
                         line_start_ins,
                         PRECEDENCE_PRIMARY,
-                        Some(value),
+                        Some(crate::graph::item_arena::alloc_current(value)),
                     ),
                 }
             }
@@ -67,12 +67,13 @@ macro_rules! unary_value_item {
             /// The operand (Java `value` field; always
             /// set by the constructor).
             #[must_use]
-            pub fn value(&self) -> &dyn GraphTargetItem {
-                self.action_item
-                    .base
-                    .value
-                    .as_deref()
-                    .expect("value set by constructor")
+            pub fn value(&self) -> crate::graph::item_arena::ItemRc {
+                crate::graph::unit_arena::must_rc(
+                    self.action_item
+                        .base
+                        .value
+                        .expect("value set by constructor"),
+                )
             }
         }
 
@@ -98,7 +99,7 @@ macro_rules! unary_value_item {
             }
 
             fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-                visitor.visit(self.value());
+                visitor.visit(&**self.value());
             }
 
             fn tokens(&self, local_data: &LocalData) -> ItemTokens {
@@ -112,7 +113,7 @@ macro_rules! unary_value_item {
             }
 
             fn is_compile_time(&self) -> bool {
-                ($ct)(self.value())
+                ($ct)(&**self.value())
             }
 
             fn get_result(&self) -> Option<EcmaValue> {
@@ -136,7 +137,7 @@ macro_rules! unary_value_item {
                 other
                     .as_any()
                     .downcast_ref::<$name>()
-                    .is_some_and(|other_item| self.value().item_equals(other_item.value()))
+                    .is_some_and(|other_item| self.value().item_equals(&**other_item.value()))
             }
 
             fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
@@ -144,7 +145,7 @@ macro_rules! unary_value_item {
                     .as_any()
                     .downcast_ref::<$name>()
                     .is_some_and(|other_item| {
-                        objects_value_equals(self.value(), other_item.value())
+                        objects_value_equals(&**self.value(), &**other_item.value())
                     })
             }
         }

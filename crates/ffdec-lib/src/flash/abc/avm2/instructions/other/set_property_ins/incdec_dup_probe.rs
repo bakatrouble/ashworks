@@ -31,7 +31,7 @@ pub(super) fn dup_chain_probe(ctx: &InsTranslateCtx) -> Option<DupChainHit> {
                 .get(*id)
                 .as_any()
                 .downcast_ref::<PushItem>()
-                .and_then(|push| push.base().value.as_ref().map(|item| item.clone_box()))
+                .and_then(|push| push.base().value.map(crate::graph::item_arena::clone_id))
                 .and_then(|value| {
                     value
                         .as_any()
@@ -59,8 +59,7 @@ pub(super) fn dup_chain_probe(ctx: &InsTranslateCtx) -> Option<DupChainHit> {
     let temp_value = set_temp
         .base()
         .value
-        .as_ref()
-        .map(|item| item.clone_box())?;
+        .map(crate::graph::item_arena::clone_id)?;
     let inc_item = set_local_value(&saved)?;
     Some((is_increment, inc_item, temp_value))
 }

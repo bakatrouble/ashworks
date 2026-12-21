@@ -80,7 +80,7 @@ impl StoreRegisterActionItem {
                 instruction,
                 line_start_ins,
                 PRECEDENCE_ASSIGNMENT,
-                Some(value),
+                Some(crate::graph::item_arena::alloc_current(value)),
             ),
             register,
             define,
@@ -98,12 +98,13 @@ impl StoreRegisterActionItem {
         clippy::expect_used,
         reason = "constructor always sets the wrapped value, as Java's super(value)"
     )]
-    pub fn value(&self) -> &dyn GraphTargetItem {
-        self.action_item
-            .base
-            .value
-            .as_deref()
-            .expect("value set by constructor")
+    pub fn value(&self) -> crate::graph::item_arena::ItemRc {
+        crate::graph::unit_arena::must_rc(
+            self.action_item
+                .base
+                .value
+                .expect("value set by constructor"),
+        )
     }
 }
 
@@ -129,7 +130,7 @@ impl GraphTargetItem for StoreRegisterActionItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.value());
+        visitor.visit(&**self.value());
         if let Some(compound) = &self.compound_value {
             visitor.visit(compound.as_ref());
         }
@@ -212,7 +213,8 @@ impl GraphTargetItem for StoreRegisterActionItem {
     fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
         match other.as_any().downcast_ref::<StoreRegisterActionItem>() {
             Some(other_item) => {
-                self.register == other_item.register && self.value().item_equals(other_item.value())
+                self.register == other_item.register
+                    && self.value().item_equals(&**other_item.value())
             }
             None => false,
         }
@@ -222,7 +224,7 @@ impl GraphTargetItem for StoreRegisterActionItem {
         match other.as_any().downcast_ref::<StoreRegisterActionItem>() {
             Some(other_item) => {
                 self.register == other_item.register
-                    && objects_value_equals(self.value(), other_item.value())
+                    && objects_value_equals(&**self.value(), &**other_item.value())
             }
             None => false,
         }
@@ -257,7 +259,7 @@ impl SetTypeActionItem for StoreRegisterActionItem {
     }
 
     fn set_value(&mut self, value: Box<dyn GraphTargetItem>) {
-        self.action_item.base.value = Some(std::rc::Rc::from(value));
+        self.action_item.base.value = Some(crate::graph::item_arena::alloc_current(value));
     }
 
     fn get_compound_value(&self) -> Option<&dyn GraphTargetItem> {

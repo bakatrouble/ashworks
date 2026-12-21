@@ -30,7 +30,7 @@ impl DuplicateSourceItem {
         dialect: Option<Rc<dyn GraphTargetDialect>>,
         src: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        value: Box<dyn GraphTargetItem>,
+        value: crate::graph::item_arena::ItemId,
         temp_index: i32,
     ) -> Self {
         Self {
@@ -39,7 +39,7 @@ impl DuplicateSourceItem {
                 src,
                 line_start_ins,
                 crate::graph::graph_target_item::PRECEDENCE_PRIMARY,
-                Some(Rc::from(value)),
+                Some(value),
             ),
             temp_index,
             declaration: false,
@@ -48,8 +48,8 @@ impl DuplicateSourceItem {
 
     /// The wrapped value (Java `value` field).
     #[must_use]
-    pub fn value(&self) -> Option<&dyn GraphTargetItem> {
-        self.base.value.as_deref()
+    pub fn value(&self) -> Option<crate::graph::item_arena::ItemId> {
+        self.base.value
     }
 }
 
@@ -62,26 +62,33 @@ impl HasTempIndex for DuplicateSourceItem {
 impl SimpleValue for DuplicateSourceItem {
     fn is_simple_value(&self) -> bool {
         // Java: value is SimpleValue && value.isSimpleValue()
-        self.value()
-            .is_some_and(super::super::simple_value::SimpleValue::is_simple_value)
+        self.value().is_some_and(|__value_id| {
+            crate::graph::item_arena::with_item(__value_id, |item| {
+                super::super::simple_value::SimpleValue::is_simple_value(item)
+            })
+            .unwrap_or(false)
+        })
     }
 }
 
 impl DuplicateSourceItem {
     fn tokens_text(&self, local_data: &LocalData) -> String {
         if self.temp_index == 0 {
-            let value_toks: String = self
-                .value()
-                .map_or_default(|value| value.tokens_try_with(local_data, "", false).into_as3());
+            let value_toks: String = self.value().map_or_default(|__value_id| {
+                crate::graph::item_arena::with_item(__value_id, |value| {
+                    value.tokens_try_with(local_data, "", false).into_as3()
+                })
+                .unwrap_or_default()
+            });
             return format!("§§dupsrc({value_toks})");
         }
-        if let Some(value) = self.value() {
+        if let Some(value) = self.value().and_then(crate::graph::item_arena::item_rc) {
             let val =
-                crate::graph::model::has_temp_index::unwrap_temp_chain(value, self.temp_index);
+                crate::graph::model::has_temp_index::unwrap_temp_chain(&**value, self.temp_index);
             if self.declaration {
                 if let Some(dialect) = &self.base.dialect {
                     return dialect
-                        .temporary_declaration_tokens(local_data, "", self.temp_index, val)
+                        .temporary_declaration_tokens(local_data, "", self.temp_index, &**val)
                         .into_as3();
                 }
                 return String::new();
@@ -120,35 +127,59 @@ impl GraphTargetItem for DuplicateSourceItem {
     }
 
     fn is_compile_time(&self) -> bool {
-        self.value()
-            .is_some_and(super::super::graph_target_item::GraphTargetItem::is_compile_time)
+        self.value().is_some_and(|__value_id| {
+            crate::graph::item_arena::with_item(__value_id, |item| {
+                super::super::graph_target_item::GraphTargetItem::is_compile_time(item)
+            })
+            .unwrap_or(false)
+        })
     }
 
     fn is_variable_computed(&self) -> bool {
-        self.value()
-            .is_some_and(super::super::graph_target_item::GraphTargetItem::is_variable_computed)
+        self.value().is_some_and(|__value_id| {
+            crate::graph::item_arena::with_item(__value_id, |item| {
+                super::super::graph_target_item::GraphTargetItem::is_variable_computed(item)
+            })
+            .unwrap_or(false)
+        })
     }
 
     fn has_side_effect(&self) -> bool {
-        self.value()
-            .is_some_and(super::super::graph_target_item::GraphTargetItem::has_side_effect)
+        self.value().is_some_and(|__value_id| {
+            crate::graph::item_arena::with_item(__value_id, |item| {
+                super::super::graph_target_item::GraphTargetItem::has_side_effect(item)
+            })
+            .unwrap_or(false)
+        })
     }
 
     fn get_result(&self) -> Option<crate::flash::EcmaValue> {
-        self.value()
-            .and_then(super::super::graph_target_item::GraphTargetItem::get_result)
+        self.value().and_then(|__value_id| {
+            crate::graph::item_arena::with_item(__value_id, |item| {
+                super::super::graph_target_item::GraphTargetItem::get_result(item)
+            })
+            .unwrap_or_default()
+        })
     }
 
     fn return_type(&self) -> Box<dyn GraphTargetItem> {
         self.value().map_or_else(
             crate::graph::type_item::TypeItem::unbounded_boxed,
-            |value| value.return_type(),
+            |__value_id| {
+                crate::graph::item_arena::with_item(__value_id, |value| value.return_type())
+                    .unwrap_or_else(crate::graph::type_item::TypeItem::unbounded_boxed)
+            },
         )
     }
 
     fn get_not_coerced(&self) -> Box<dyn GraphTargetItem> {
-        self.value()
-            .map_or_else(|| self.clone_box(), |value| value.get_not_coerced())
+        self.value().map_or_else(
+            || self.clone_box(),
+            |__value_id| {
+                crate::graph::item_arena::with_item(__value_id, |value| value.get_not_coerced())
+                    .unwrap_or_else(|| self.clone_box())
+            },
+        )
     }
 
     fn get_not_coerced_no_dup(&self) -> Box<dyn GraphTargetItem> {
@@ -156,13 +187,27 @@ impl GraphTargetItem for DuplicateSourceItem {
     }
 
     fn get_through_register(&self) -> Box<dyn GraphTargetItem> {
-        self.value()
-            .map_or_else(|| self.clone_box(), |value| value.get_through_register())
+        self.value().map_or_else(
+            || self.clone_box(),
+            |__value_id| {
+                crate::graph::item_arena::with_item(__value_id, |value| {
+                    value.get_through_register()
+                })
+                .unwrap_or_else(|| self.clone_box())
+            },
+        )
     }
 
     fn get_through_duplicate(&self) -> Box<dyn GraphTargetItem> {
-        self.value()
-            .map_or_else(|| self.clone_box(), |value| value.get_through_duplicate())
+        self.value().map_or_else(
+            || self.clone_box(),
+            |__value_id| {
+                crate::graph::item_arena::with_item(__value_id, |value| {
+                    value.get_through_duplicate()
+                })
+                .unwrap_or_else(|| self.clone_box())
+            },
+        )
     }
 
     fn simplify(&self, _implicit_coerce: &str) -> Box<dyn GraphTargetItem> {

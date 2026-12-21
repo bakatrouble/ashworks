@@ -112,7 +112,7 @@ impl InsBehavior for DupIns {
                         Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
                         Some(ins_rc.clone()),
                         line_start.clone(),
-                        value,
+                        crate::graph::item_arena::alloc_current(value),
                         temp,
                     )),
                     temp_ir(temp, value_ir, false, true, dup_line)
@@ -127,7 +127,7 @@ impl InsBehavior for DupIns {
                     Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
                     Some(ins_rc.clone()),
                     line_start.clone(),
-                    value.clone_box(),
+                    crate::graph::item_arena::alloc_current(value.clone_box()),
                     temp,
                     "dup",
                     2,
@@ -138,7 +138,7 @@ impl InsBehavior for DupIns {
                         Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
                         Some(ins_rc.clone()),
                         line_start.clone(),
-                        value.clone_box(),
+                        crate::graph::item_arena::alloc_current(value.clone_box()),
                         temp,
                     )),
                     crate::ir::Expr::at(
@@ -159,7 +159,7 @@ impl InsBehavior for DupIns {
                 Some(crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect::instance()),
                 Some(ins_rc),
                 line_start,
-                value,
+                crate::graph::item_arena::alloc_current(value),
                 temp_index,
             )),
             temp_ir(temp_index, value_ir, false, true, dup_line)

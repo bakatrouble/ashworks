@@ -59,7 +59,7 @@ fn convert_store_register(
         Some(PushValue::Undefined)
     );
     let (value, compound, compound_value) = if temporary {
-        (Some(convert_expr(ctx, v.value())), None, None)
+        (Some(convert_expr(ctx, &**v.value())), None, None)
     } else if let Some(op) = &v.compound_operator {
         (
             None,
@@ -69,7 +69,7 @@ fn convert_store_register(
                 .map(|x| convert_expr(ctx, x.as_ref())),
         )
     } else {
-        (Some(convert_expr(ctx, v.value())), None, None)
+        (Some(convert_expr(ctx, &**v.value())), None, None)
     };
     Expr::at(
         ExprKind::As2Store {
@@ -123,7 +123,7 @@ fn convert_define_local(ctx: &mut ConvertCtx<'_>, v: &DefineLocalActionItem, lin
             if undefined {
                 None
             } else {
-                Some(convert_expr(ctx, value))
+                Some(convert_expr(ctx, &**value))
             }
         }
     };

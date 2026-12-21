@@ -54,7 +54,7 @@ pub(super) fn make_all_commands_impl(
                     return None;
                 }
                 let st = temp.value();
-                if super::super::model::set_type_action_item::set_type_get_value(st).is_some() {
+                if super::super::model::set_type_action_item::set_type_get_value(&**st).is_some() {
                     Some(temp.get_reg_id())
                 } else {
                     None
@@ -89,17 +89,21 @@ pub(super) fn make_all_commands_impl(
                     && let Some(st_box) = temp.value_mut()
                 {
                     if let Some(mut value) =
-                        super::super::model::set_type_action_item::set_type_get_value(&*st_box)
+                        super::super::model::set_type_action_item::set_type_get_value(
+                            &**crate::graph::unit_arena::must_rc(st_box),
+                        )
                         && let Some(store) =
                             value.as_any_mut().downcast_mut::<StoreRegisterActionItem>()
                         && store.register.number == reg_id
                     {
                         store.temporary = false;
-                        super::super::model::set_type_action_item::set_type_set_value(
-                            st_box, value,
-                        );
+                        crate::graph::item_arena::with_item_mut(st_box, |item| {
+                            super::super::model::set_type_action_item::set_type_set_value(
+                                item, value,
+                            );
+                        });
                     }
-                    replacement = Some(st_box.clone_box());
+                    replacement = Some(crate::graph::item_arena::clone_id(st_box));
                 }
                 if replacement.is_some() {
                     vars.remove(&var_name);
@@ -159,7 +163,7 @@ pub(super) fn make_all_commands_stmt_impl(
                     return None;
                 }
                 let st = temp.value();
-                if super::super::model::set_type_action_item::set_type_get_value(st).is_some() {
+                if super::super::model::set_type_action_item::set_type_get_value(&**st).is_some() {
                     Some(temp.get_reg_id())
                 } else {
                     None
@@ -184,17 +188,21 @@ pub(super) fn make_all_commands_stmt_impl(
                     && let Some(st_box) = temp.value_mut()
                 {
                     if let Some(mut value) =
-                        super::super::model::set_type_action_item::set_type_get_value(&*st_box)
+                        super::super::model::set_type_action_item::set_type_get_value(
+                            &**crate::graph::unit_arena::must_rc(st_box),
+                        )
                         && let Some(store) =
                             value.as_any_mut().downcast_mut::<StoreRegisterActionItem>()
                         && store.register.number == reg_id
                     {
                         store.temporary = false;
-                        super::super::model::set_type_action_item::set_type_set_value(
-                            st_box, value,
-                        );
+                        crate::graph::item_arena::with_item_mut(st_box, |item| {
+                            super::super::model::set_type_action_item::set_type_set_value(
+                                item, value,
+                            );
+                        });
                     }
-                    replacement = Some(st_box.clone_box());
+                    replacement = Some(crate::graph::item_arena::clone_id(st_box));
                 }
                 if replacement.is_some() {
                     vars.remove(&var_name);

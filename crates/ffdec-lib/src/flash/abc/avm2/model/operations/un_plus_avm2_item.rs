@@ -37,7 +37,7 @@ impl UnPlusAvm2Item {
                 instruction.map(|ins| ins as Rc<dyn GraphSourceItem>),
                 line_start_ins.map(|ins| ins as Rc<dyn GraphSourceItem>),
                 PRECEDENCE_UNARY,
-                Some(value),
+                Some(crate::graph::item_arena::alloc_current(value)),
                 "+",
                 Some("Number".to_string()),
             ),
@@ -86,7 +86,10 @@ impl GraphTargetItem for UnPlusAvm2Item {
     }
 
     fn get_result(&self) -> Option<EcmaValue> {
-        let value = self.unary.get_value()?;
+        let value = self
+            .unary
+            .get_value()
+            .and_then(crate::graph::item_arena::item_rc)?;
         Some(EcmaValue::Number(value.get_result()?.to_number()))
     }
 
@@ -126,7 +129,7 @@ impl GraphTargetItem for UnPlusAvm2Item {
 }
 
 impl UnaryOp for UnPlusAvm2Item {
-    fn get_value(&self) -> Option<&dyn GraphTargetItem> {
+    fn get_value(&self) -> Option<crate::graph::item_arena::ItemId> {
         self.unary.get_value()
     }
 

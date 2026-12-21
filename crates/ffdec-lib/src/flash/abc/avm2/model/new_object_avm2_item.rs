@@ -113,9 +113,12 @@ impl GraphTargetItem for NewObjectAvm2Item {
     fn is_compile_time(&self) -> bool {
         self.pairs.iter().all(|pair| {
             pair.name.is_compile_time()
-                && pair
-                    .get_value()
-                    .is_some_and(crate::graph::graph_target_item::GraphTargetItem::is_compile_time)
+                && pair.get_value().is_some_and(|__value_id| {
+                    crate::graph::item_arena::with_item(__value_id, |item| {
+                        crate::graph::graph_target_item::GraphTargetItem::is_compile_time(item)
+                    })
+                    .unwrap_or(false)
+                })
         })
     }
 
@@ -138,7 +141,12 @@ impl GraphTargetItem for NewObjectAvm2Item {
                 .map_or_else(|| "null".to_string(), |value| value.to_string_value());
             let value = pair
                 .get_value()
-                .and_then(crate::graph::graph_target_item::GraphTargetItem::get_result)
+                .and_then(|__value_id| {
+                    crate::graph::item_arena::with_item(__value_id, |item| {
+                        crate::graph::graph_target_item::GraphTargetItem::get_result(item)
+                    })
+                    .unwrap_or_default()
+                })
                 .unwrap_or(EcmaValue::Null);
             attributes.insert(key, value);
         }

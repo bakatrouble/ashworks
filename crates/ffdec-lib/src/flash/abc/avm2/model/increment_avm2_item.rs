@@ -41,15 +41,15 @@ impl IncrementAvm2Item {
                 instruction,
                 line_start_ins,
                 PRECEDENCE_ADDITIVE,
-                object,
+                object.map(crate::graph::item_arena::alloc_current),
             ),
         }
     }
 
     /// The incremented object (Java base `value` field).
     #[must_use]
-    pub fn get_value(&self) -> Option<&dyn GraphTargetItem> {
-        self.avm2.base.value.as_deref()
+    pub fn get_value(&self) -> Option<crate::graph::item_arena::ItemId> {
+        self.avm2.base.value
     }
 
     /// Whether the integer variant (`increment_i`) is in
@@ -90,8 +90,8 @@ impl GraphTargetItem for IncrementAvm2Item {
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let integer = self.is_integer();
-        let value = self.get_value();
-        let value_type_is_int = value.is_some_and(|value| {
+        let value = self.get_value().and_then(crate::graph::item_arena::item_rc);
+        let value_type_is_int = value.as_ref().is_some_and(|value| {
             let return_type = value.return_type();
             return_type
                 .as_ref()
@@ -118,12 +118,18 @@ impl GraphTargetItem for IncrementAvm2Item {
     }
 
     fn is_compile_time(&self) -> bool {
-        self.get_value()
-            .is_some_and(crate::graph::graph_target_item::GraphTargetItem::is_compile_time)
+        self.get_value().is_some_and(|__value_id| {
+            crate::graph::item_arena::with_item(__value_id, |item| {
+                crate::graph::graph_target_item::GraphTargetItem::is_compile_time(item)
+            })
+            .unwrap_or(false)
+        })
     }
 
     fn get_result(&self) -> Option<EcmaValue> {
-        let value = self.get_value()?;
+        let value = self
+            .get_value()
+            .and_then(crate::graph::item_arena::item_rc)?;
         if self.is_integer() {
             let base = value.get_result()?.to_int32();
             Some(EcmaValue::Number(f64::from(base.wrapping_add(1))))
@@ -160,7 +166,10 @@ impl GraphTargetItem for IncrementAvm2Item {
                 self.is_integer() == other_item.is_integer()
                     && match (self.get_value(), other_item.get_value()) {
                         (None, None) => true,
-                        (Some(a), Some(b)) => objects_value_equals(a, b),
+                        (Some(a), Some(b)) => objects_value_equals(
+                            &**crate::graph::unit_arena::must_rc(a),
+                            &**crate::graph::unit_arena::must_rc(b),
+                        ),
                         _ => false,
                     }
             })

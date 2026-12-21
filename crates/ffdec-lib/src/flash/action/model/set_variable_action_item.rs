@@ -75,7 +75,7 @@ impl SetVariableActionItem {
                 instruction,
                 line_start_ins,
                 PRECEDENCE_ASSIGNMENT,
-                Some(value),
+                Some(crate::graph::item_arena::alloc_current(value)),
             ),
             name,
             compound_value: None,
@@ -94,12 +94,13 @@ impl SetVariableActionItem {
         clippy::expect_used,
         reason = "constructor always sets the wrapped value, as Java's super(value)"
     )]
-    pub fn value(&self) -> &dyn GraphTargetItem {
-        self.action_item
-            .base
-            .value
-            .as_deref()
-            .expect("value set by constructor")
+    pub fn value(&self) -> crate::graph::item_arena::ItemRc {
+        crate::graph::unit_arena::must_rc(
+            self.action_item
+                .base
+                .value
+                .expect("value set by constructor"),
+        )
     }
 
     fn result_needed(&self) -> bool {
@@ -143,8 +144,13 @@ impl GraphTargetItem for SetVariableActionItem {
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.name.as_ref());
-        if let Some(value) = &self.action_item.base.value {
-            visitor.visit(value.as_ref());
+        if let Some(value) = self
+            .action_item
+            .base
+            .value
+            .and_then(crate::graph::item_arena::item_rc)
+        {
+            visitor.visit(&**value);
         }
         if let Some(compound) = &self.compound_value {
             visitor.visit(compound.as_ref());
@@ -222,7 +228,7 @@ impl GraphTargetItem for SetVariableActionItem {
         match other.as_any().downcast_ref::<SetVariableActionItem>() {
             Some(other_item) => {
                 self.name.item_equals(other_item.name.as_ref())
-                    && self.value().item_equals(other_item.value())
+                    && self.value().item_equals(&**other_item.value())
             }
             None => false,
         }
@@ -232,7 +238,7 @@ impl GraphTargetItem for SetVariableActionItem {
         match other.as_any().downcast_ref::<SetVariableActionItem>() {
             Some(other_item) => {
                 objects_value_equals(self.name.as_ref(), other_item.name.as_ref())
-                    && objects_value_equals(self.value(), other_item.value())
+                    && objects_value_equals(&**self.value(), &**other_item.value())
             }
             None => false,
         }
@@ -271,7 +277,7 @@ impl SetTypeActionItem for SetVariableActionItem {
     }
 
     fn set_value(&mut self, value: Box<dyn GraphTargetItem>) {
-        self.action_item.base.value = Some(std::rc::Rc::from(value));
+        self.action_item.base.value = Some(crate::graph::item_arena::alloc_current(value));
     }
 
     fn get_compound_value(&self) -> Option<&dyn GraphTargetItem> {

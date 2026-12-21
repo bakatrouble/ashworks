@@ -89,7 +89,7 @@ impl InitPropertyAvm2Item {
                 instruction,
                 line_start_ins,
                 PRECEDENCE_ASSIGNMENT,
-                value,
+                value.map(crate::graph::item_arena::alloc_current),
             ),
             object,
             property_name,
@@ -105,8 +105,8 @@ impl InitPropertyAvm2Item {
     /// The assigned value (Java `getValue` / base
     /// `value` field).
     #[must_use]
-    pub fn get_value(&self) -> Option<&dyn GraphTargetItem> {
-        self.avm2.base.value.as_deref()
+    pub fn get_value(&self) -> Option<crate::graph::item_arena::ItemId> {
+        self.avm2.base.value
     }
 
     /// The corresponding get-property item (Java
@@ -196,8 +196,8 @@ impl GraphTargetItem for InitPropertyAvm2Item {
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.object.as_ref());
         visitor.visit(self.property_name.as_ref());
-        if let Some(value) = self.get_value() {
-            visitor.visit(value);
+        if let Some(value) = self.get_value().and_then(crate::graph::item_arena::item_rc) {
+            visitor.visit(&**value);
         }
         if let Some(compound_value) = &self.compound_value {
             visitor.visit(compound_value.as_ref());
@@ -220,9 +220,12 @@ impl GraphTargetItem for InitPropertyAvm2Item {
                 .map_or_default(|value| value.tokens(local_data).render_as3());
             format!(" {compound_operator}= {value_toks}")
         } else {
-            let value_toks: String = self
-                .get_value()
-                .map_or_default(|value| value.tokens(local_data).render_as3());
+            let value_toks: String = self.get_value().map_or_default(|__value_id| {
+                crate::graph::item_arena::with_item(__value_id, |value| {
+                    value.tokens(local_data).render_as3()
+                })
+                .unwrap_or_default()
+            });
             format!(" = {value_toks}")
         };
         ItemTokens::literal_as3(&format!("{head}{tail}"))
@@ -279,7 +282,7 @@ impl SetTypeAvm2Item for InitPropertyAvm2Item {
         self.get_object()
     }
 
-    fn get_value(&self) -> Option<&dyn GraphTargetItem> {
+    fn get_value(&self) -> Option<crate::graph::item_arena::ItemId> {
         self.get_value()
     }
 

@@ -59,7 +59,7 @@ pub fn fold_prefix_property_update(
     else {
         return false;
     };
-    let Some(update) = saved.base().value.as_ref().map(|item| item.clone_box()) else {
+    let Some(update) = saved.base().value.map(crate::graph::item_arena::clone_id) else {
         return false;
     };
     let (Some(saved_src), Some(loaded_src)) =
@@ -203,7 +203,7 @@ pub fn fold_postfix_property_update(
                 .get(*id)
                 .as_any()
                 .downcast_ref::<PushItem>()
-                .and_then(|push| push.base().value.as_ref().map(|item| item.clone_box()))
+                .and_then(|push| push.base().value.map(crate::graph::item_arena::clone_id))
         })
     });
     let Some(old_value) = old_box
@@ -224,7 +224,7 @@ pub fn fold_postfix_property_update(
     }) else {
         return false;
     };
-    let Some(update) = saved.base().value.as_ref().map(|item| item.clone_box()) else {
+    let Some(update) = saved.base().value.map(crate::graph::item_arena::clone_id) else {
         return false;
     };
     let (Some(saved_src), Some(loaded_src)) =
@@ -246,7 +246,10 @@ pub fn fold_postfix_property_update(
     let Some(duplicate) = inner.as_any().downcast_ref::<DuplicateItem>().cloned() else {
         return false;
     };
-    let Some(old_value_expression) = original.base().value.as_ref().map(|item| item.clone_box())
+    let Some(old_value_expression) = original
+        .base()
+        .value
+        .map(crate::graph::item_arena::clone_id)
     else {
         return false;
     };
@@ -262,8 +265,7 @@ pub fn fold_postfix_property_update(
         && let Some(inner_value) = property_expression
             .base()
             .value
-            .as_ref()
-            .map(|item| item.clone_box())
+            .map(crate::graph::item_arena::clone_id)
     {
         property_expression = inner_value;
     }

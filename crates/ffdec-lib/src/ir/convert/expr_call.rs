@@ -197,7 +197,9 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         let prefix = super_prefix(ctx, v.object.as_ref());
         let name = convert_expr(ctx, v.property_name.as_ref());
         let target = Expr::new(ExprKind::SuperMember { prefix, name });
-        let value = v.get_value().map(|x| convert_expr(ctx, x));
+        let value = v
+            .get_value()
+            .map(|x| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(x)));
         let compound = v.compound_operator.clone().map(|s| Rc::from(s.as_str()));
         let converted_value = if v.compound_operator.is_some() {
             v.compound_value

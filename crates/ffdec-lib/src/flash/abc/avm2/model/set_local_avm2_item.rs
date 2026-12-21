@@ -111,7 +111,7 @@ impl SetLocalAvm2Item {
                 instruction,
                 line_start_ins,
                 PRECEDENCE_ASSIGNMENT,
-                value,
+                value.map(|rc| crate::graph::item_arena::alloc_current(rc.clone_box())),
             ),
             reg_index,
             declaration: None,
@@ -127,8 +127,8 @@ impl SetLocalAvm2Item {
     /// The assigned value (Java `getValue` / base
     /// `value` field).
     #[must_use]
-    pub fn get_value(&self) -> Option<&dyn GraphTargetItem> {
-        self.avm2.base.value.as_deref()
+    pub fn get_value(&self) -> Option<crate::graph::item_arena::ItemId> {
+        self.avm2.base.value
     }
 
     /// The corresponding local-register item (Java
@@ -140,8 +140,11 @@ impl SetLocalAvm2Item {
             self.avm2.line_start_ins.clone(),
             self.reg_index,
             None,
-            self.get_value()
-                .map(crate::graph::graph_target_item::GraphTargetItem::return_type),
+            self.get_value().and_then(|__value_id| {
+                crate::graph::item_arena::with_item(__value_id, |item| {
+                    crate::graph::graph_target_item::GraphTargetItem::return_type(item)
+                })
+            }),
         ))
     }
 
@@ -210,8 +213,8 @@ impl GraphTargetItem for SetLocalAvm2Item {
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         // Java: super.visit (the base value), then the
         // compound value.
-        if let Some(value) = self.get_value() {
-            visitor.visit(value);
+        if let Some(value) = self.get_value().and_then(crate::graph::item_arena::item_rc) {
+            visitor.visit(&**value);
         }
         if let Some(compound_value) = &self.compound_value {
             visitor.visit(compound_value.as_ref());
@@ -238,7 +241,7 @@ impl GraphTargetItem for SetLocalAvm2Item {
         } else {
             let value_toks: String = self.get_value().map_or_default(|value| {
                 handle_set_coerce(
-                    value.clone_box(),
+                    crate::graph::item_arena::clone_id(value),
                     self.type_item.as_ref().map(|t| t.clone_box()),
                 )
                 .tokens_try_with(local_data, "", false)
@@ -289,7 +292,10 @@ impl GraphTargetItem for SetLocalAvm2Item {
                     && match (self.get_value(), other_item.get_value()) {
                         (None, None) => true,
                         (Some(a), Some(b)) => {
-                            crate::graph::graph_target_item::objects_value_equals(a, b)
+                            crate::graph::graph_target_item::objects_value_equals(
+                                &**crate::graph::unit_arena::must_rc(a),
+                                &**crate::graph::unit_arena::must_rc(b),
+                            )
                         }
                         _ => false,
                     }
@@ -318,7 +324,7 @@ impl SetTypeAvm2Item for SetLocalAvm2Item {
         self.get_object()
     }
 
-    fn get_value(&self) -> Option<&dyn GraphTargetItem> {
+    fn get_value(&self) -> Option<crate::graph::item_arena::ItemId> {
         self.get_value()
     }
 

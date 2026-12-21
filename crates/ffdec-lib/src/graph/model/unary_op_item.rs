@@ -39,18 +39,12 @@ impl UnaryOpItemBase {
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_item: Option<Rc<dyn GraphSourceItem>>,
         precedence: i32,
-        value: Option<Box<dyn GraphTargetItem>>,
+        value: Option<crate::graph::item_arena::ItemId>,
         operator: impl Into<String>,
         coerce: Option<String>,
     ) -> Self {
         Self {
-            base: TargetBase::new(
-                dialect,
-                instruction,
-                line_start_item,
-                precedence,
-                value.map(Rc::from),
-            ),
+            base: TargetBase::new(dialect, instruction, line_start_item, precedence, value),
             operator: operator.into(),
             coerce,
         }
@@ -69,8 +63,8 @@ impl UnaryOpItemBase {
 
     /// The value item, if any (Java `value` field).
     #[must_use]
-    pub fn value(&self) -> Option<&dyn GraphTargetItem> {
-        self.base.value.as_deref()
+    pub fn value(&self) -> Option<crate::graph::item_arena::ItemId> {
+        self.base.value
     }
 
     /// Java `appendTo`: operator, then the value parenthesized
@@ -88,16 +82,17 @@ impl UnaryOpItemBase {
     /// Unary-operation text.
     #[must_use]
     pub fn tokens_unary_text(&self, local_data: &LocalData) -> String {
-        let value_toks = if let Some(value) = &self.base.value {
-            let inner = value.tokens(local_data).into_as3();
-            if value.get_precedence() > self.base.precedence {
-                format!("({inner})")
+        let value_toks =
+            if let Some(value) = self.base.value.and_then(crate::graph::item_arena::item_rc) {
+                let inner = value.tokens(local_data).into_as3();
+                if value.get_precedence() > self.base.precedence {
+                    format!("({inner})")
+                } else {
+                    inner
+                }
             } else {
-                inner
-            }
-        } else {
-            "null".to_string()
-        };
+                "null".to_string()
+            };
         format!("{}{value_toks}", self.operator)
     }
 
@@ -105,8 +100,11 @@ impl UnaryOpItemBase {
     /// `item_equals`; Java compares the raw `value` fields).
     #[must_use]
     pub fn base_equals(&self, other: &UnaryOpItemBase) -> bool {
-        match (&self.base.value, &other.base.value) {
-            (Some(a), Some(b)) => a.item_equals(b.as_ref()),
+        match (
+            self.base.value.and_then(crate::graph::item_arena::item_rc),
+            other.base.value.and_then(crate::graph::item_arena::item_rc),
+        ) {
+            (Some(a), Some(b)) => a.item_equals(&**b),
             (None, None) => true,
             _ => false,
         }
@@ -115,8 +113,11 @@ impl UnaryOpItemBase {
     /// Java `valueEquals` for the base shape.
     #[must_use]
     pub fn base_value_equals(&self, other: &UnaryOpItemBase) -> bool {
-        match (&self.base.value, &other.base.value) {
-            (Some(a), Some(b)) => objects_value_equals(a.as_ref(), b.as_ref()),
+        match (
+            self.base.value.and_then(crate::graph::item_arena::item_rc),
+            other.base.value.and_then(crate::graph::item_arena::item_rc),
+        ) {
+            (Some(a), Some(b)) => objects_value_equals(&**a, &**b),
             (None, None) => true,
             _ => false,
         }
@@ -163,24 +164,26 @@ impl GraphTargetItem for UnaryOpItemBase {
     fn is_compile_time(&self) -> bool {
         // Java: value.isConvertedCompileTime(dependencies) after
         // adding value; structural recursion here (see binary_op_item).
-        self.base
-            .value
-            .as_ref()
-            .is_some_and(|value| value.is_converted_compile_time())
+        self.base.value.is_some_and(|__value_id| {
+            crate::graph::item_arena::with_item(__value_id, |value| {
+                value.is_converted_compile_time()
+            })
+            .unwrap_or(false)
+        })
     }
 
     fn is_variable_computed(&self) -> bool {
-        self.base
-            .value
-            .as_ref()
-            .is_some_and(|value| value.is_variable_computed())
+        self.base.value.is_some_and(|__value_id| {
+            crate::graph::item_arena::with_item(__value_id, |value| value.is_variable_computed())
+                .unwrap_or(false)
+        })
     }
 
     fn has_side_effect(&self) -> bool {
-        self.base
-            .value
-            .as_ref()
-            .is_some_and(|value| value.has_side_effect())
+        self.base.value.is_some_and(|__value_id| {
+            crate::graph::item_arena::with_item(__value_id, |value| value.has_side_effect())
+                .unwrap_or(false)
+        })
     }
 
     fn has_return_value(&self) -> bool {
@@ -198,9 +201,11 @@ impl GraphTargetItem for UnaryOpItemBase {
     fn simplify(&self, implicit_coerce: &str) -> Box<dyn GraphTargetItem> {
         // Java UnaryOpItem.simplify (see BinaryOpItemBase note).
         let mut cloned = self.clone();
-        if let Some(value) = &self.base.value {
-            cloned.base.value = Some(Rc::from(
-                value.simplify(self.coerce.as_deref().unwrap_or("")),
+        if let Some(value_id) = self.base.value
+            && let Some(rc) = crate::graph::item_arena::item_rc(value_id)
+        {
+            cloned.base.value = Some(crate::graph::item_arena::alloc_current(
+                rc.simplify(self.coerce.as_deref().unwrap_or("")),
             ));
         }
         crate::graph::graph_target_item::simplify_something(&cloned, implicit_coerce)
@@ -222,8 +227,8 @@ impl GraphTargetItem for UnaryOpItemBase {
 }
 
 impl UnaryOp for UnaryOpItemBase {
-    fn get_value(&self) -> Option<&dyn GraphTargetItem> {
-        self.base.value.as_deref()
+    fn get_value(&self) -> Option<crate::graph::item_arena::ItemId> {
+        self.base.value
     }
 
     fn get_precedence(&self) -> i32 {

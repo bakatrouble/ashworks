@@ -37,7 +37,7 @@ use crate::graph::model::local_data::LocalData;
 use crate::graph::type_item::TypeItem;
 
 pub(crate) use super::identity::{
-    same_item_object, through_duplicate_ref, unwrap_local_reg_chain_ref,
+    Unwrapped, same_item_object, through_duplicate_ref, unwrap_local_reg_chain_ref,
 };
 
 use super::{
@@ -172,6 +172,7 @@ pub fn format_property_tokens(
     null_condition: bool,
 ) -> ItemTokens {
     let mut empty = through_duplicate_ref(object)
+        .as_dyn()
         .as_any()
         .downcast_ref::<FindPropertyAvm2Item>()
         .is_some();
@@ -196,7 +197,9 @@ pub fn format_property_tokens(
     // side effect on a shared item and is not applied in
     // the port — see module doc).
     let mut effective_name: &dyn GraphTargetItem = property_name;
-    if let Some(fp) = through_duplicate_ref(object)
+    let unwrapped = through_duplicate_ref(object);
+    if let Some(fp) = unwrapped
+        .as_dyn()
         .as_any()
         .downcast_ref::<FindPropertyAvm2Item>()
         && fp
