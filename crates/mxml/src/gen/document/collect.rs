@@ -213,7 +213,7 @@ impl Codegen<'_> {
     /// The single `[SWF(...)]` metadata line (`buildSwfMetadata`,
     /// DocumentBuilder.java:914-939 over the `TreeMap` varmap:
     /// keys in natural order); `None` when no SWF attrs were authored.
-    pub(crate) fn swf_metadata_line(&self) -> Option<genco_lang_as3::Tokens> {
+    pub(crate) fn swf_metadata_line(&self) -> Option<super::super::Frag> {
         if self.swf_parts.is_empty() {
             return None;
         }
@@ -224,14 +224,7 @@ impl Codegen<'_> {
                 .unwrap_or_default()
                 .cmp(b.split('=').next().unwrap_or_default())
         });
-        let mut tokens = super::super::genco_render::raw("[SWF( ");
-        let part_tokens: Vec<genco_lang_as3::Tokens> = parts
-            .iter()
-            .map(|part| super::super::genco_render::raw(part))
-            .collect();
-        tokens.append(super::super::genco_render::join_tokens(&part_tokens, ", "));
-        tokens.append(")]");
-        Some(tokens)
+        Some(format!("[SWF( {})]", parts.join(", ")))
     }
 
     /// Seed the prefix map from the root element's `xmlns`
@@ -313,7 +306,7 @@ impl Codegen<'_> {
                     }
                 }
                 Node::Metadata { text, .. } => {
-                    self.metadata.push(super::super::genco_render::raw(text));
+                    self.metadata.push(text.clone());
                 }
                 Node::Style {
                     attributes,

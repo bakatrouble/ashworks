@@ -33,7 +33,7 @@ pub(crate) struct Codegen<'a> {
     pub(crate) root_class: String,
     pub(crate) interfaces: Vec<String>,
     /// Class-level metadata lines (`[Frame]`, `[SWF]`, `fx:Metadata`).
-    pub(crate) metadata: Vec<genco_lang_as3::Tokens>,
+    pub(crate) metadata: Vec<super::Frag>,
     /// Root `[SWF]` attribute fragments (`backgroundColor='…'`, …),
     /// emitted as one `[SWF(...)]` line before the metadata lines.
     pub(crate) swf_parts: Vec<String>,
@@ -57,21 +57,21 @@ pub(crate) struct Codegen<'a> {
     /// State lines (`currentState`, factories, `states` array) go to
     /// `states_lines` instead (emitted after the `// events` section,
     /// like `getStatesDeclaration`).
-    pub(crate) body: Vec<genco_lang_as3::Tokens>,
+    pub(crate) body: Vec<super::Frag>,
     /// Constructor `// events` lines for root event listeners.
-    pub(crate) root_events: Vec<genco_lang_as3::Tokens>,
+    pub(crate) root_events: Vec<super::Frag>,
     /// `getStatesDeclaration` lines (after `// events`, before the
     /// binding-execution loop).
-    pub(crate) states_lines: Vec<genco_lang_as3::Tokens>,
+    pub(crate) states_lines: Vec<super::Frag>,
     /// Root style initializers for the `moduleFactory` styleDeclaration
     /// guard (`emitComponentStyleSettings`).
-    pub(crate) root_style_inits: Vec<genco_lang_as3::Tokens>,
+    pub(crate) root_style_inits: Vec<super::Frag>,
     /// `TagN` counters by short type name (arrays, components, root).
     pub(crate) counters: BTreeMap<String, usize>,
     /// Supporting definitions + event methods in emission order.
     pub(crate) support: Vec<SupportEntry>,
     /// Declaration constructor calls, sorted by id at assembly.
-    pub(crate) decl_calls: BTreeMap<String, genco_lang_as3::Tokens>,
+    pub(crate) decl_calls: BTreeMap<String, super::Frag>,
     /// Declaration support entries, keyed by id (sorted at assembly).
     pub(crate) decl_defs: BTreeMap<String, Vec<SupportEntry>>,
     /// Halo `_documentDescriptor_` lines (built during the walk).
@@ -98,8 +98,7 @@ pub(crate) struct Codegen<'a> {
     /// (`basedOn`, …), from the pre-scan
     /// (`StatesModel.State.generateDefinitionBody`,
     /// StatesModel.java:1194-1211).
-    pub(crate) state_props:
-        std::collections::BTreeMap<String, Vec<(String, genco_lang_as3::Tokens)>>,
+    pub(crate) state_props: std::collections::BTreeMap<String, Vec<(String, super::Frag)>>,
     /// State-group name -> member state names, in first-appearance
     /// order (`DocumentInfo.addStateGroup`, DocumentInfo.java:310-322;
     /// expanded by `StatesModel.expandState`, StatesModel.java:591-606);
@@ -318,15 +317,12 @@ impl<'a> Codegen<'a> {
             })
             .collect()
     }
-    pub(crate) fn stmt(&mut self, line: genco_lang_as3::Tokens) {
+    pub(crate) fn stmt(&mut self, line: super::Frag) {
         self.body.push(line);
     }
 
     pub(crate) fn comment(&mut self, text: &str) {
-        let mut line = genco_lang_as3::Tokens::new();
-        line.append("// ");
-        line.append(text);
-        self.stmt(line);
+        self.stmt(format!("// {text}"));
     }
 }
 

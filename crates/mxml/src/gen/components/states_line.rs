@@ -7,36 +7,35 @@ impl super::super::Codegen<'_> {
     /// `AddItemsOverride.generateDefinitionBody`
     /// (StatesModel.java:1470-1569): destructionPolicy, itemsFactory,
     /// isStyle, destination, propertyName, position, relativeTo.
-    pub(super) fn add_items_init(spec: &StateSpecific) -> genco_lang_as3::Tokens {
-        use super::super::genco_render::{join_tokens, quoted, raw};
-        let mut fields: Vec<genco_lang_as3::Tokens> = Vec::new();
+    pub(super) fn add_items_init(spec: &StateSpecific) -> super::super::Frag {
+        use super::super::render::quoted;
+        let mut fields: Vec<super::super::Frag> = Vec::new();
         if spec.transient {
-            fields.push(raw("destructionPolicy: \"auto\""));
+            fields.push("destructionPolicy: \"auto\"".to_string());
         }
         let factory_name = format!("{}_factory", spec.symbol);
-        fields.push(genco::quote!(itemsFactory: $factory_name));
+        fields.push(format!("itemsFactory: {factory_name}"));
         if spec.is_style {
-            fields.push(raw("isStyle: true"));
+            fields.push("isStyle: true".to_string());
         }
         match &spec.destination {
-            Some(d) => fields.push(genco::quote!(destination: $(quoted(d)))),
-            None => fields.push(raw("destination: null")),
+            Some(d) => fields.push(format!("destination: {}", quoted(d))),
+            None => fields.push("destination: null".to_string()),
         }
         if let Some(property) = &spec.property_name {
-            fields.push(genco::quote!(propertyName: $(quoted(property))));
+            fields.push(format!("propertyName: {}", quoted(property)));
         }
-        fields.push(genco::quote!(position: $(quoted(&spec.position))));
+        fields.push(format!("position: {}", quoted(&spec.position)));
         if spec.position == "after" && !spec.relative_to.is_empty() {
-            let siblings: Vec<genco_lang_as3::Tokens> =
+            let siblings: Vec<super::super::Frag> =
                 spec.relative_to.iter().map(|id| quoted(id)).collect();
-            let mut field = super::super::genco_render::raw("relativeTo: ");
-            field.append(super::super::genco_render::array_tokens(&siblings));
-            fields.push(field);
+            fields.push(format!(
+                "relativeTo: {}",
+                super::super::render::array_tokens(&siblings)
+            ));
         }
-        let mut tokens = raw("new mx.states.AddItems().initializeFromObject({");
-        tokens.append(join_tokens(&fields, ", "));
-        tokens.append("})");
-        tokens
+        let joined = fields.join(", ");
+        format!("new mx.states.AddItems().initializeFromObject({{{joined}}})")
     }
 
     /// One `new State({…})` entry (`genStates`,
@@ -48,7 +47,7 @@ impl super::super::Codegen<'_> {
         &self,
         name: &str,
         binding_decls: &mut Vec<String>,
-    ) -> genco_lang_as3::Tokens {
+    ) -> super::super::Frag {
         let mut overrides = Vec::new();
         for spec in self.state_specifics.iter().rev() {
             if !spec
@@ -75,10 +74,10 @@ impl super::super::Codegen<'_> {
         // Other property initializers (e.g. `basedOn`) precede the
         // `stateGroups` field (StatesModel.java:1194-1227); the
         // `overrides` array is always written, empty included.
-        let mut parts: Vec<genco_lang_as3::Tokens> = Vec::new();
+        let mut parts: Vec<super::super::Frag> = Vec::new();
         if let Some(props) = self.state_props.get(name) {
             for (prop, value) in props {
-                parts.push(genco::quote!($prop: $value));
+                parts.push(format!("{prop}: {value}"));
             }
         }
         let groups = self.groups_for_state(name);
@@ -88,19 +87,16 @@ impl super::super::Codegen<'_> {
                 .map(|g| format!("\"{g}\""))
                 .collect::<Vec<_>>()
                 .join(", ");
-            parts.push(super::super::genco_render::raw(&format!(
-                "stateGroups: [{list}]"
-            )));
+            parts.push(format!("stateGroups: [{list}]"));
         }
-        let mut tokens = super::super::genco_render::raw("new State({name: ");
-        tokens.append(super::super::genco_render::quoted(name));
+        let mut tokens = format!("new State({{name: {}", super::super::render::quoted(name));
         if !parts.is_empty() {
-            tokens.append(", ");
-            tokens.append(super::super::genco_render::join_tokens(&parts, ", "));
+            tokens.push_str(", ");
+            tokens.push_str(&parts.join(", "));
         }
-        tokens.append(", overrides: [");
-        tokens.append(super::super::genco_render::join_tokens(&overrides, ", "));
-        tokens.append("]})");
+        tokens.push_str(", overrides: [");
+        tokens.push_str(&overrides.join(", "));
+        tokens.push_str("]})");
         tokens
     }
 }

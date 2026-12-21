@@ -89,12 +89,10 @@ impl Codegen<'_> {
                 && !is_binding_value(&attr.value)
                 && let Some(expr) = super::super::renderers::named_factory(self, &attr.value, line)?
             {
-                let expr = super::super::genco_render::render_line(&expr);
                 lines.push(format!("temp.itemRenderer = {expr};"));
                 continue;
             }
             if let Some((line, import, metadata)) = resource_assignment(&name, &attr.value) {
-                let metadata = super::super::genco_render::raw(&metadata);
                 self.import(&import);
                 if !self.metadata.contains(&metadata) {
                     // Java emits resource-bundle metadata ahead of the

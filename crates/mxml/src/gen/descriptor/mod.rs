@@ -171,15 +171,11 @@ impl Codegen<'_> {
             // entries for the MXML 2006 explicit-override syntax.
             let states = self.explicit_states.clone().unwrap_or_default();
             let joined = states.join(", ");
-            self.body.push(super::genco_render::raw(&format!(
-                "this.states = [{joined}];"
-            )));
+            self.body.push(format!("this.states = [{joined}];"));
             props.retain(|(key, value)| {
                 if key == "transitions" {
                     let value = value.clone();
-                    self.body.push(super::genco_render::raw(&format!(
-                        "this.transitions = {value};"
-                    )));
+                    self.body.push(format!("this.transitions = {value};"));
                     false
                 } else {
                     true
@@ -350,7 +346,6 @@ impl Codegen<'_> {
                 if let Some(expr) =
                     super::renderers::inline_factory_expr(self, children, owner_line)?
                 {
-                    let expr = super::genco_render::render_line(&expr);
                     if super::names::is_array_prop(local, info.as_ref()) {
                         let _ = self.next_num("Array");
                         return Ok(super::render::array_tokens(&[expr]));

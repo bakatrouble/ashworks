@@ -1,8 +1,6 @@
 //! Trailing class-body sections: `_StylesInit` and raw `Script` text.
 
-use genco::quote;
-
-use super::super::genco_render::{indented, quoted, raw, var_tokens};
+use super::super::render::{indented, quoted, var_tokens};
 use super::super::values::{StyleRule, parse_style_rules, style_namespaces};
 use super::super::{Codegen, Emitter};
 
@@ -12,29 +10,29 @@ impl Codegen<'_> {
     /// and an instance var; legacy embeds keep the reduced form.
     pub(super) fn emit_font_embeds(&self, e: &mut Emitter) {
         for embed in &self.font_embeds {
-            let mut meta = raw("[Embed(");
+            let mut meta = String::from("[Embed(");
             for (index, (key, value)) in embed.attrs.iter().enumerate() {
                 if index > 0 {
-                    meta.append(", ");
+                    meta.push_str(", ");
                 }
                 if embed.full_params {
                     // Reference full-params form: single-quoted raw values.
-                    meta.append(key.as_str());
-                    meta.append("='");
-                    meta.append(value.as_str());
-                    meta.append("'");
+                    meta.push_str(key);
+                    meta.push_str("='");
+                    meta.push_str(value);
+                    meta.push_str("'");
                 } else {
-                    meta.append(quote!($key=$(quoted(value))));
+                    meta.push_str(&format!("{key}={}", quoted(value)));
                 }
             }
-            meta.append(")]");
-            e.push_tokens(indented("    ", meta));
+            meta.push_str(")]");
+            e.push_line(&indented("    ", &meta));
             let modifiers = if embed.full_params {
                 "private"
             } else {
                 "private static"
             };
-            e.push_tokens(indented(
+            e.push_line(&indented(
                 "    ",
                 var_tokens(modifiers, &embed.prop, Some("Class"), None),
             ));
@@ -46,17 +44,17 @@ impl Codegen<'_> {
     /// plus a `private var <name>:Class|String` carrier declaration.
     pub(super) fn emit_attr_embeds(&self, e: &mut Emitter) {
         for embed in &self.attr_embeds {
-            let mut meta = raw("[Embed(");
+            let mut meta = String::from("[Embed(");
             for (index, (key, value)) in embed.attrs.iter().enumerate() {
                 if index > 0 {
-                    meta.append(", ");
+                    meta.push_str(", ");
                 }
-                meta.append(quote!($key=$(quoted(value))));
+                meta.push_str(&format!("{key}={}", quoted(value)));
             }
-            meta.append(")]");
-            e.push_tokens(indented("    ", meta));
+            meta.push_str(")]");
+            e.push_line(&indented("    ", &meta));
             let ty = if embed.str_type { "String" } else { "Class" };
-            e.push_tokens(indented(
+            e.push_line(&indented(
                 "    ",
                 var_tokens("private", &embed.prop, Some(ty), None),
             ));
@@ -99,51 +97,46 @@ impl Codegen<'_> {
         }
         let done_name = format!("_{class_name}_StylesInit_done");
         let done_ref = &done_name;
-        e.push_tokens(indented(
+        e.push_line(&indented(
             "    ",
-            quote!(mx_internal var $done_ref:Boolean = false;),
+            &format!("mx_internal var {done_ref}:Boolean = false;"),
         ));
         e.push_blank();
         let init_name = format!("_{class_name}_StylesInit");
-        e.push_tokens(indented(
+        e.push_line(&indented(
             "    ",
-            quote!(mx_internal function $init_name():void),
+            &format!("mx_internal function {init_name}():void"),
         ));
-        e.push_tokens(super::super::genco_render::open_brace("    "));
-        e.push_tokens(super::super::genco_render::indented(
+        e.push_line(&super::super::render::open_brace("    "));
+        e.push_line(&super::super::render::indented(
             "        ",
-            genco_lang_as3::CommentItem::tokens(
-                " only add our style defs to the style manager once",
-            ),
+            "//  only add our style defs to the style manager once",
         ));
-        e.push_tokens(indented("        ", quote!(if (mx_internal::$done_ref))));
-        e.push_tokens(super::super::genco_render::indented(
-            "            ",
-            genco::quote!(return;),
-        ));
-        e.push_tokens(super::super::genco_render::indented(
+        e.push_line(&indented(
             "        ",
-            genco::quote!(else),
+            &format!("if (mx_internal::{done_ref})"),
         ));
-        e.push_tokens(indented(
+        e.push_line(&super::super::render::indented("            ", "return;"));
+        e.push_line(&super::super::render::indented("        ", "else"));
+        e.push_line(&indented(
             "            ",
-            quote!(mx_internal::$done_ref = true;),
+            &format!("mx_internal::{done_ref} = true;"),
         ));
-        e.push_tokens(super::super::genco_render::raw("            "));
+        e.push_line("            ");
         for (local_name, local_ty) in [("style", "CSSStyleDeclaration"), ("effects", "Array")] {
-            e.push_tokens(indented(
+            e.push_line(&indented(
                 "        ",
                 var_tokens("", local_name, Some(local_ty), None),
             ));
         }
-        e.push_tokens(super::super::genco_render::raw("                    "));
+        e.push_line("                    ");
         e.push_blank();
         for (local_name, local_ty) in [
             ("conditions", "Array"),
             ("condition", "CSSCondition"),
             ("selector", "CSSSelector"),
         ] {
-            e.push_tokens(indented(
+            e.push_line(&indented(
                 "        ",
                 var_tokens("", local_name, Some(local_ty), None),
             ));
@@ -155,17 +148,17 @@ impl Codegen<'_> {
         // `info()["fonts"]` + `EmbeddedFontRegistry`.
         for style in &self.styles {
             if let Some(source) = &style.source {
-                e.push_tokens(indented(
+                e.push_line(&indented(
                     "        ",
-                    quote!(styleManager.loadStyleDeclarations($(quoted(source)));),
+                    &format!("styleManager.loadStyleDeclarations({});", quoted(source)),
                 ));
             }
         }
-        e.push_tokens(super::super::genco_render::indented(
+        e.push_line(&super::super::render::indented(
             "        ",
-            genco::quote!(styleManager.initProtoChainRoots();),
+            "styleManager.initProtoChainRoots();",
         ));
-        e.push_tokens(super::super::genco_render::close_brace("    "));
+        e.push_line(&super::super::render::close_brace("    "));
         let trailing = if after_bindings { 3 } else { 4 };
         for _ in 0..trailing {
             e.push_blank();
@@ -196,7 +189,7 @@ impl Codegen<'_> {
 pub(super) fn needs_styles_init(
     has_style_rules: bool,
     is_flex_application: bool,
-    _metadata: &[genco_lang_as3::Tokens],
+    _metadata: &[super::super::Frag],
 ) -> bool {
     // `MxmlDocument.getIsFlexApplication()` (:743): main document and a
     // container/simple-style component. Every visual main document takes
@@ -224,25 +217,19 @@ pub(super) fn emit_members(
             continue;
         }
         if info.inspectable || info.bindable {
-            e.push_tokens(super::super::genco_render::indented(
-                "    ",
-                genco::quote!([Inspectable]),
-            ));
+            e.push_line(&super::super::render::indented("    ", "[Inspectable]"));
         }
         if !info.auto || info.bindable {
-            e.push_tokens(super::super::genco_render::indented(
-                "    ",
-                genco::quote!([Bindable]),
-            ));
+            e.push_line(&super::super::render::indented("    ", "[Bindable]"));
         }
         if info.auto {
-            e.push_tokens(super::super::genco_render::doc_block(&[
+            e.push_line(&super::super::render::doc_block(&[
                 "/**",
                 " * @private",
                 " **/",
             ]));
         } else {
-            e.push_tokens(super::super::genco_render::doc_block(&[
+            e.push_line(&super::super::render::doc_block(&[
                 "\t/**",
                 " * @private",
                 " **/",
@@ -256,8 +243,8 @@ pub(super) fn emit_members(
         } else {
             info.ty.as_str()
         };
-        e.embed_tokens_compile_only(
-            indented("    ", var_tokens("public", name, Some(decl_ty), None)),
+        e.embed_line_compile_only(
+            &indented("    ", var_tokens("public", name, Some(decl_ty), None)),
             0,
         );
         e.push_blank();

@@ -300,28 +300,21 @@ impl<'a> InterfaceGen<'a> {
         let mut e = Emitter::new();
         let class_name = self.opts.class_name.clone();
         if self.opts.package.is_empty() {
-            {
-                let mut tokens = genco::quote!(package);
-                tokens.append(" ");
-                e.push_tokens(tokens);
-            }
+            e.push_line("package ");
         } else {
             let package = &self.opts.package;
-            e.push_tokens(genco::quote!(package $package));
+            e.push_line(&format!("package {package}"));
         }
-        e.push_tokens(super::genco_render::open_brace(""));
+        e.push_line(&super::render::open_brace(""));
         for import in &self.imports {
-            e.embed_tokens_compile_only(genco_lang_as3::ImportDirectiveItem::tokens(import), 0);
+            e.embed_line_compile_only(&super::render::import_line(import), 0);
         }
         e.push_blank();
         let (class_ref, super_ref) = (&class_name, &super_class);
-        e.embed_tokens(genco::quote!(public class $class_ref extends $super_ref), 0);
-        e.push_tokens(super::genco_render::open_brace(""));
-        let ctor = super::genco_render::empty_function_line("public", &class_name);
-        e.push_tokens(super::genco_render::indented(
-            "\t",
-            super::genco_render::raw(&ctor),
-        ));
+        e.embed_line(&format!("public class {class_ref} extends {super_ref}"), 0);
+        e.push_line(&super::render::open_brace(""));
+        let ctor = super::render::empty_function_line("public", &class_name);
+        e.push_line(&super::render::indented("\t", &ctor));
         e.push_blank();
         e.push_blank();
         for (id, ty) in &self.members {
@@ -338,15 +331,12 @@ impl<'a> InterfaceGen<'a> {
             // The reference imports member types without dots verbatim
             // (`import Object;`); dotted ones are already collected.
             if !ty.contains('.') {
-                e.embed_tokens_compile_only(genco_lang_as3::ImportDirectiveItem::tokens(ty), 0);
+                e.embed_line_compile_only(&super::render::import_line(ty), 0);
             }
-            e.push_tokens(super::genco_render::indented(
+            e.push_line(&super::render::indented("\t", "[Bindable]"));
+            e.push_line(&super::render::indented(
                 "\t",
-                genco::quote!([Bindable]),
-            ));
-            e.push_tokens(super::genco_render::indented(
-                "\t",
-                super::genco_render::var_tokens("public", id, Some(ty), None),
+                super::render::var_tokens("public", id, Some(ty), None),
             ));
         }
         e.push_blank();
@@ -356,18 +346,18 @@ impl<'a> InterfaceGen<'a> {
             ("_bindingsByDestination", "Object"),
             ("_bindingsBeginWithWord", "Object"),
         ] {
-            e.push_tokens(super::genco_render::indented(
+            e.push_line(&super::render::indented(
                 "\t",
-                super::genco_render::var_tokens("mx_internal", fixed_name, Some(fixed_ty), None),
+                super::render::var_tokens("mx_internal", fixed_name, Some(fixed_ty), None),
             ));
         }
         e.push_blank();
         if self.has_script {
             let include_path = format!("{class_name}.mxml:0,0");
-            e.push_tokens(genco_lang_as3::IncludeItem::tokens(&include_path));
+            e.push_line(&format!("include \"{include_path}\";"));
             e.push_blank();
         }
-        e.push_tokens(super::genco_render::punct_line("", "}}"));
+        e.push_line("}}");
         Ok(e.finish_code())
     }
 }

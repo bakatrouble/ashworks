@@ -42,20 +42,9 @@ impl Codegen<'_> {
         // just `itemRenderer` (`itemEditor` included). Scoped inline
         // values keep the plain assignment (recorded gap: no corpus
         // case exercises them).
-        let mut factory_lines: Vec<genco_lang_as3::Tokens> = Vec::new();
         if super::super::renderers::inline_factory_assignment(
-            self,
-            target,
-            &prop,
-            children,
-            &mut factory_lines,
-            tag.line,
+            self, target, &prop, children, lines, tag.line,
         )? {
-            lines.extend(
-                factory_lines
-                    .iter()
-                    .map(super::super::genco_render::render_line),
-            );
             return Ok(());
         }
         // DesignLayer children splice into the named element too

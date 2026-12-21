@@ -90,6 +90,35 @@ pub(crate) fn punct_line(indent: &str, text: &str) -> Frag {
     format!("{indent}{text}")
 }
 
+/// Doc-comment block fragment: the exact literal lines joined by
+/// newlines.
+pub(crate) fn doc_block(lines: &[&str]) -> Frag {
+    lines.join("\n")
+}
+
+/// `import {path};` fragment via an AST import directive.
+pub(crate) fn import_line(path: &str) -> Frag {
+    use ash_ast::as3::ast::{Import, ImportPath};
+    print_stmt(Stmt::new(StmtKind::Import(Import::new(ImportPath::parse(
+        path,
+    )))))
+}
+
+/// Render an empty-body function on one line (`{modifiers}
+/// function {name}() {}`).
+pub(crate) fn empty_function_line(modifiers: &str, name: &str) -> Frag {
+    let def = FunctionDef::new(Some(Symbol::intern(name)), FunctionSig::new(vec![], None))
+        .with_attrs(attrs_of(modifiers))
+        .with_body(vec![]);
+    let program = Program::new(Vec::new(), vec![Stmt::new(StmtKind::Function(def))]);
+    let mut options = print_options();
+    options.collapse_empty_blocks = true;
+    options.open_brace_new_line = false;
+    print_program(&program, &options)
+        .trim_end_matches('\n')
+        .to_string()
+}
+
 /// `result[{idx}] = new {callee}(this,` head-line fragment (the
 /// call stays open across continuation lines).
 pub(crate) fn binding_head(indent: &str, callee: &str, idx: usize) -> Frag {

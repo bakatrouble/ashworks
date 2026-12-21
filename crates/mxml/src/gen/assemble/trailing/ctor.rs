@@ -1,6 +1,6 @@
 //! Constructor emission split from `trailing` for the layout cap.
 
-use super::super::super::genco_render::indented;
+use super::super::super::render::{doc_block, indented, signature_tokens};
 use super::super::super::{Codegen, Emitter};
 use super::super::INDENT;
 
@@ -10,29 +10,19 @@ impl Codegen<'_> {
     /// calls, states), the `// events` section, and the initial
     /// `Binding.execute()` loop.
     pub(crate) fn emit_constructor(&mut self, e: &mut Emitter, class_name: &str, visual: bool) {
-        e.push_tokens(super::super::super::genco_render::doc_block(&[
-            "    /**",
-            "     * @private",
-            "     **/",
-        ]));
-        e.push_signature_tokens(indented(
+        e.push_line(&doc_block(&["    /**", "     * @private", "     **/"]));
+        e.push_line(&indented(
             "    ",
-            super::super::super::genco_render::signature_tokens("public", class_name, &[], None),
+            signature_tokens("public", class_name, &[], None),
         ));
-        e.push_tokens(super::super::super::genco_render::open_brace("    "));
-        e.push_tokens(super::super::super::genco_render::indented(
-            "        ",
-            genco::quote!(super();),
-        ));
+        e.push_line(&super::super::super::render::open_brace("    "));
+        e.push_line(&indented("        ", "super();"));
         e.push_blank();
         if visual && !self.opts.renderer {
             // `ClassDef.vm`: the document must be set before `initialize()`
             // because children can access their parent's document in
             // `executeBindings()`.
-            e.push_tokens(super::super::super::genco_render::indented(
-                "        ",
-                genco::quote!(mx_internal::_document = this;),
-            ));
+            e.push_line(&indented("        ", "mx_internal::_document = this;"));
             e.push_blank();
             e.push_blank();
         }
@@ -42,24 +32,18 @@ impl Codegen<'_> {
             e.push_blank();
             e.push_blank();
         }
-        e.push_tokens(super::super::super::genco_render::indented(
-            "        ",
-            genco_lang_as3::CommentItem::tokens("layer initializers"),
-        ));
+        e.push_line(&indented("        ", "// layer initializers"));
         for (line, mxml_line) in &self.layers.init_lines {
             // Layer initializer calls flush the DesignLayer
             // element's line (bin-SDK ABC probe, ctor first flush).
             let mxml_line = usize::try_from(*mxml_line).unwrap_or(0);
-            e.embed_tokens(indented("        ", line.clone()), mxml_line);
+            e.embed_line(&indented("        ", line), mxml_line);
         }
         e.push_blank();
-        e.push_tokens(super::super::super::genco_render::raw("       "));
-        e.push_tokens(super::super::super::genco_render::indented(
-            "        ",
-            genco_lang_as3::CommentItem::tokens("properties"),
-        ));
+        e.push_line("       ");
+        e.push_line(&indented("        ", "// properties"));
         for line in &self.body {
-            e.push_tokens(indented(INDENT, line.clone()));
+            e.push_line(&indented(INDENT, line));
         }
         // Declaration calls (`MxmlDocument.declarations` TreeMap
         // order): each maps to its declaring element's line
@@ -69,34 +53,28 @@ impl Codegen<'_> {
                 .members
                 .get(id)
                 .map_or(0, |member| usize::try_from(member.line).unwrap_or(0));
-            e.embed_tokens(indented(INDENT, call.clone()), mxml_line);
+            e.embed_line(&indented(INDENT, call), mxml_line);
         }
         e.push_blank();
         e.push_blank();
-        e.push_tokens(super::super::super::genco_render::indented(
-            "        ",
-            genco_lang_as3::CommentItem::tokens("events"),
-        ));
+        e.push_line(&indented("        ", "// events"));
         for line in &self.root_events {
-            e.push_tokens(indented(INDENT, line.clone()));
+            e.push_line(&indented(INDENT, line));
         }
         for line in &self.states_lines {
-            e.push_tokens(indented(INDENT, line.clone()));
+            e.push_line(&indented(INDENT, line));
         }
         if !self.bindings.is_empty() {
             for _ in 0..10 {
                 e.push_blank();
             }
-            e.push_tokens(super::super::super::genco_render::indented(
+            e.push_line(&indented(
                 "        ",
-                genco::quote!(for (var i:uint = 0; i < bindings.length; i++)),
+                "for (var i:uint = 0; i < bindings.length; i++)",
             ));
-            e.push_tokens(super::super::super::genco_render::open_brace("        "));
-            e.push_tokens(super::super::super::genco_render::indented(
-                "            ",
-                genco::quote!(Binding(bindings[i]).execute();),
-            ));
-            e.push_tokens(super::super::super::genco_render::close_brace("        "));
+            e.push_line(&super::super::super::render::open_brace("        "));
+            e.push_line(&indented("            ", "Binding(bindings[i]).execute();"));
+            e.push_line(&super::super::super::render::close_brace("        "));
             e.push_blank();
             e.push_blank();
         } else if self.is_2006 {
@@ -120,6 +98,6 @@ impl Codegen<'_> {
                 e.push_blank();
             }
         }
-        e.push_tokens(super::super::super::genco_render::close_brace("    "));
+        e.push_line(&super::super::super::render::close_brace("    "));
     }
 }

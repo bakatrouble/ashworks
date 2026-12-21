@@ -16,8 +16,6 @@
 //! any binding expression inside the data (destinations are
 //! `BindingExpression`s in Java, owned by the DataBinding phase).
 
-use genco::quote;
-
 use crate::dom::{Attribute, Node, Tag};
 
 use super::super::values::{is_binding_value, is_two_way_binding_expression, value_expr};
@@ -73,30 +71,34 @@ impl Codegen<'_> {
             ModelRoot::Root(root) => self.model_children(root, false),
             _ => (Vec::new(), Vec::new()),
         };
-        let mut body = vec![quote!(var temp : $OBJECT_PROXY = new $OBJECT_PROXY();)];
+        let mut body = vec![format!("var temp : {OBJECT_PROXY} = new {OBJECT_PROXY}();")];
         let mut body_lines = vec![line];
         for (name, expr, child_line) in &assigns {
-            body.push(quote!(temp.$name = $expr;));
+            body.push(format!("temp.{name} = {expr};"));
             body_lines.push(*child_line);
         }
         if let Some(id) = &id {
-            body.push(quote!($id = temp;));
+            body.push(format!("{id} = temp;"));
             body_lines.push(line);
-            body.push(quote!(mx.binding.BindingManager.executeBindings(this, $(super::super::genco_render::quoted(id)), $id);));
+            body.push(format!(
+                "mx.binding.BindingManager.executeBindings(this, {}, {id});",
+                super::super::render::quoted(id)
+            ));
             body_lines.push(line);
         }
-        body.push(super::super::genco_render::raw("return temp;"));
+        body.push("return temp;".to_string());
         body_lines.push(line);
         let mark = self.support.len();
         self.support.push(SupportEntry::Def(SupportDef {
             name: fname.clone(),
             ret: OBJECT_PROXY.to_string(),
-            body: super::super::genco_render::frag_lines(&body),
+            body,
             line,
             body_lines,
         }));
         self.support.extend(defs.into_iter().map(SupportEntry::Def));
-        self.decl_calls.insert(member.clone(), quote!($fname();));
+        self.decl_calls
+            .insert(member.clone(), format!("{fname}();"));
         let built: Vec<SupportEntry> = self.support.drain(mark..).collect();
         self.decl_defs.entry(member).or_default().extend(built);
         Ok(())
@@ -110,11 +112,11 @@ impl Codegen<'_> {
     /// `AbstractBuilder.java:420`; text leaves,
     /// `AnonymousObjectGraphBuilder.java:67`), so `strType` is false
     /// (`AbstractBuilder.java:173`) and the carrier is `:Class`.
-    fn model_value_expr(&mut self, value: &str) -> genco_lang_as3::Tokens {
-        self.attr_embed_expr(value, Some("Object")).map_or_else(
-            || super::super::genco_render::raw(&value_expr(value)),
-            |prop| super::super::genco_render::raw(&prop),
-        )
+    fn model_value_expr(&mut self, value: &str) -> super::super::Frag {
+        match self.attr_embed_expr(value, Some("Object")) {
+            Some(prop) => prop,
+            None => value_expr(value),
+        }
     }
 
     /// Dynamic properties of one model element
@@ -129,7 +131,7 @@ impl Codegen<'_> {
         &mut self,
         node: &Node,
         attrs_processed: bool,
-    ) -> (Vec<(String, genco_lang_as3::Tokens, u32)>, Vec<SupportDef>) {
+    ) -> (Vec<(String, super::super::Frag, u32)>, Vec<SupportDef>) {
         let Some((_, _, attrs, children)) = element_parts(node) else {
             return (Vec::new(), Vec::new());
         };
@@ -147,7 +149,7 @@ impl Codegen<'_> {
                 }
             }
         }
-        let mut assigns: Vec<(String, genco_lang_as3::Tokens, u32)> = Vec::new();
+        let mut assigns: Vec<(String, super::super::Frag, u32)> = Vec::new();
         let mut defs: Vec<SupportDef> = Vec::new();
         let node_line = element_parts(node).map_or(0, |(_, tag, _, _)| tag.line);
         if attrs_processed {
@@ -170,14 +172,14 @@ impl Codegen<'_> {
         }
         for name in array_order {
             if let Some((_, entries)) = arrays.iter().find(|(n, _)| *n == name) {
-                let mut joined = super::super::genco_render::raw("[");
+                let mut joined = String::from("[");
                 for (i, entry) in entries.iter().enumerate() {
                     if i > 0 {
-                        joined.append(", ");
+                        joined.push_str(", ");
                     }
-                    joined.append(entry.clone());
+                    joined.push_str(entry);
                 }
-                joined.append("]");
+                joined.push(']');
                 assigns.push((name, joined, node_line));
             }
         }
@@ -193,7 +195,7 @@ impl Codegen<'_> {
         &mut self,
         attrs: &[Attribute],
         elements: &[&Node],
-    ) -> Vec<(String, Vec<genco_lang_as3::Tokens>)> {
+    ) -> Vec<(String, Vec<super::super::Frag>)> {
         let mut counts: Vec<(String, usize)> = Vec::new();
         let mut bump = |name: &str| {
             if let Some(slot) = counts.iter_mut().find(|(n, _)| n == name) {
@@ -229,9 +231,9 @@ impl Codegen<'_> {
     fn model_child(
         &mut self,
         child: &Node,
-        arrays: &mut [(String, Vec<genco_lang_as3::Tokens>)],
+        arrays: &mut [(String, Vec<super::super::Frag>)],
         array_order: &mut Vec<String>,
-        assigns: &mut Vec<(String, genco_lang_as3::Tokens, u32)>,
+        assigns: &mut Vec<(String, super::super::Frag, u32)>,
         defs: &mut Vec<SupportDef>,
     ) {
         let Some((local, tag, _, _)) = element_parts(child) else {
@@ -256,9 +258,9 @@ impl Codegen<'_> {
     /// others are nested anonymous models with their own `_c`
     /// definition. Attributes on a text leaf build a `Primitive`
     /// whose properties the assignment rendering drops (`:91-101`).
-    fn model_value(&mut self, node: &Node, defs: &mut Vec<SupportDef>) -> genco_lang_as3::Tokens {
+    fn model_value(&mut self, node: &Node, defs: &mut Vec<SupportDef>) -> super::super::Frag {
         let Some((_, mtag, _, children)) = element_parts(node) else {
-            return super::super::genco_render::raw("null");
+            return "null".to_string();
         };
         let text: String = children
             .iter()
@@ -275,23 +277,23 @@ impl Codegen<'_> {
         let class_name = self.opts.class_name.clone();
         let fname = format!("_{class_name}_ObjectProxy{n}_c");
         let (assigns, subdefs) = self.model_children(node, true);
-        let mut body = vec![quote!(var temp : $OBJECT_PROXY = new $OBJECT_PROXY();)];
+        let mut body = vec![format!("var temp : {OBJECT_PROXY} = new {OBJECT_PROXY}();")];
         let mut body_lines = vec![mtag.line];
         for (name, expr, child_line) in &assigns {
-            body.push(quote!(temp.$name = $expr;));
+            body.push(format!("temp.{name} = {expr};"));
             body_lines.push(*child_line);
         }
-        body.push(super::super::genco_render::raw("return temp;"));
+        body.push("return temp;".to_string());
         body_lines.push(mtag.line);
         defs.push(SupportDef {
             name: fname.clone(),
             ret: OBJECT_PROXY.to_string(),
-            body: super::super::genco_render::frag_lines(&body),
+            body,
             line: mtag.line,
             body_lines,
         });
         defs.extend(subdefs);
-        quote!($fname())
+        format!("{fname}()")
     }
 }
 
@@ -306,14 +308,12 @@ impl Codegen<'_> {
         self.support.push(SupportEntry::Def(SupportDef {
             name: fname.clone(),
             ret: "Object".to_string(),
-            body: super::super::genco_render::frag_lines(&[
-                quote!($id = new Object();),
-                super::super::genco_render::raw("return null;"),
-            ]),
+            body: vec![format!("{id} = new Object();"), "return null;".to_string()],
             line,
             body_lines: Vec::new(),
         }));
-        self.decl_calls.insert(id.to_string(), quote!($fname();));
+        self.decl_calls
+            .insert(id.to_string(), format!("{fname}();"));
         if let Some(def) = self.support.pop() {
             self.decl_defs.entry(id.to_string()).or_default().push(def);
         }

@@ -1,8 +1,6 @@
 //! Class tail scaffolding: fixed `ClassDef.vm` blocks.
 
-use genco::quote;
-
-use super::genco_render::{indented, quoted, raw};
+use super::render::{doc_block, indented, quoted, signature_tokens, var_tokens};
 use super::values::StyleRule;
 use super::{Emitter, EventMethod};
 
@@ -26,29 +24,29 @@ fn emit_selector_chain(e: &mut Emitter, chain: &[ash_css::r#gen::SelectorNodeIr]
     // nodes build `[]` + pushes.
     for node in chain {
         if node.conditions.is_empty() {
-            e.push_tokens(super::genco_render::indented(
-                "        ",
-                genco::quote!(conditions = null;),
-            ));
+            e.push_line(&indented("        ", "conditions = null;"));
         } else {
-            e.push_tokens(super::genco_render::indented(
-                "        ",
-                genco::quote!(conditions = [];),
-            ));
+            e.push_line(&indented("        ", "conditions = [];"));
             for (kind, value) in &node.conditions {
-                e.push_tokens(indented(
+                e.push_line(&indented(
                     "        ",
-                    quote!(condition = new $(quoted("mx.styles"))::CSSCondition($(quoted(kind)), $(quoted(value)));),
+                    &format!(
+                        "condition = new {}::CSSCondition({}, {});",
+                        quoted("mx.styles"),
+                        quoted(kind),
+                        quoted(value)
+                    ),
                 ));
-                e.push_tokens(super::genco_render::indented(
-                    "        ",
-                    genco::quote!(conditions.push(condition);),
-                ));
+                e.push_line(&indented("        ", "conditions.push(condition);"));
             }
         }
-        e.push_tokens(indented(
+        e.push_line(&indented(
             "        ",
-            quote!(selector = new $(quoted("mx.styles"))::CSSSelector($(quoted(&node.value)), conditions, selector);),
+            &format!(
+                "selector = new {}::CSSSelector({}, conditions, selector);",
+                quoted("mx.styles"),
+                quoted(&node.value)
+            ),
         ));
     }
 }
@@ -59,23 +57,20 @@ fn emit_style_factory(e: &mut Emitter, rule: &StyleRule) {
     // hasProperties`, any non-empty block); properties emit in
     // source order (independent assignments).
     if rule.blocks.iter().any(|block| !block.props.is_empty()) {
-        e.push_tokens(super::genco_render::indented(
-            "        ",
-            genco::quote!(if (style.factory == null)),
-        ));
-        e.push_tokens(super::genco_render::open_brace("        "));
-        e.push_tokens(super::genco_render::indented(
-            "            ",
-            genco::quote!(style.factory = function():void),
-        ));
-        e.push_tokens(super::genco_render::open_brace("            "));
+        e.push_line(&indented("        ", "if (style.factory == null)"));
+        e.push_line(&super::render::open_brace("        "));
+        e.push_line(&indented("            ", "style.factory = function():void"));
+        e.push_line(&super::render::open_brace("            "));
         for block in &rule.blocks {
             let indent = if block.media.is_some() {
-                e.push_tokens(indented(
+                e.push_line(&indented(
                     "                ",
-                    quote!(if (styleManager.acceptMediaList($(quoted(block.media.as_deref().unwrap_or_default()))))),
+                    &format!(
+                        "if (styleManager.acceptMediaList({}",
+                        quoted(block.media.as_deref().unwrap_or_default())
+                    ),
                 ));
-                e.push_tokens(super::genco_render::open_brace("                "));
+                e.push_line(&super::render::open_brace("                "));
                 "                    "
             } else {
                 "                "
@@ -83,82 +78,80 @@ fn emit_style_factory(e: &mut Emitter, rule: &StyleRule) {
             for prop in ash_css::r#gen::source_ordered_props(&block.props) {
                 let name = &prop.name;
                 let value = &prop.value;
-                e.push_tokens(indented(indent, quote!(this.$name = $value;)));
+                e.push_line(&indented(indent, &format!("this.{name} = {value};")));
             }
             if block.media.is_some() {
-                e.push_tokens(super::genco_render::close_brace("                "));
+                e.push_line(&super::render::close_brace("                "));
             }
         }
-        e.push_tokens(super::genco_render::punct_line("            ", "};"));
-        e.push_tokens(super::genco_render::close_brace("        "));
+        e.push_line(&super::render::punct_line("            ", "};"));
+        e.push_line(&super::render::close_brace("        "));
     }
 }
 
 pub(crate) fn emit_style_rules(e: &mut Emitter, style_rules: &[StyleRule]) {
     for rule in style_rules {
-        e.push_tokens(super::genco_render::indented(
-            "        ",
-            genco::quote!(selector = null;),
-        ));
-        e.push_tokens(super::genco_render::indented(
-            "        ",
-            genco::quote!(conditions = null;),
-        ));
+        e.push_line(&indented("        ", "selector = null;"));
+        e.push_line(&indented("        ", "conditions = null;"));
         emit_selector_chain(e, &rule.chain);
-        let mut comment_line = raw("        // ");
-        comment_line.append(rule.selector_text.clone());
-        e.push_tokens(comment_line);
-        e.push_tokens(indented(
+        e.push_line(&format!("        // {}", rule.selector_text));
+        e.push_line(&indented(
             "        ",
-            quote!(style = styleManager.getStyleDeclaration($(quoted(&rule.selector_text)));),
+            &format!(
+                "style = styleManager.getStyleDeclaration({});",
+                quoted(&rule.selector_text)
+            ),
         ));
-        e.push_tokens(super::genco_render::indented(
-            "        ",
-            genco::quote!(if (!style)),
-        ));
-        e.push_tokens(super::genco_render::open_brace("        "));
-        e.push_tokens(super::genco_render::indented(
+        e.push_line(&indented("        ", "if (!style)"));
+        e.push_line(&super::render::open_brace("        "));
+        e.push_line(&indented(
             "            ",
-            genco::quote!(style = new $(super::genco_render::quoted("mx.styles"))::CSSStyleDeclaration(selector, styleManager);),
+            &format!(
+                "style = new {}::CSSStyleDeclaration(selector, styleManager);",
+                quoted("mx.styles")
+            ),
         ));
-        e.push_tokens(super::genco_render::close_brace("        "));
+        e.push_line(&super::render::close_brace("        "));
         emit_style_factory(e, rule);
         // Effect styles (`generateEffectsInitializer` +
         // `generateIfNullEffectsAndPushes`, :1566/:1650-1710).
         if rule.blocks.iter().any(|block| !block.effects.is_empty()) {
-            e.push_tokens(super::genco_render::indented(
+            e.push_line(&indented(
                 "        ",
-                genco::quote!(effects = style.mx_internal::effects;),
+                "effects = style.mx_internal::effects;",
             ));
-            e.push_tokens(super::genco_render::indented(
-                "        ",
-                genco::quote!(if (!effects)),
-            ));
-            e.push_tokens(super::genco_render::open_brace("        "));
-            e.push_tokens(super::genco_render::indented(
+            e.push_line(&indented("        ", "if (!effects)"));
+            e.push_line(&super::render::open_brace("        "));
+            e.push_line(&indented(
                 "            ",
-                genco::quote!(effects = style.mx_internal::effects = [];),
+                "effects = style.mx_internal::effects = [];",
             ));
-            e.push_tokens(super::genco_render::close_brace("        "));
+            e.push_line(&super::render::close_brace("        "));
             for block in &rule.blocks {
                 if block.effects.is_empty() {
                     continue;
                 }
                 let indent = if block.media.is_some() {
-                    e.push_tokens(indented(
+                    e.push_line(&indented(
                         "        ",
-                        quote!(if (styleManager.acceptMediaList($(quoted(block.media.as_deref().unwrap_or_default()))))),
+                        &format!(
+                            "if (styleManager.acceptMediaList({}",
+                            quoted(block.media.as_deref().unwrap_or_default())
+                        ),
                     ));
-                    e.push_tokens(super::genco_render::open_brace("        "));
+                    e.push_line(&super::render::open_brace("        "));
                     "            "
                 } else {
                     "        "
                 };
                 for effect in &block.effects {
-                    e.push_tokens(indented(indent, quote!(effects.push($(quoted(effect)));)));
+                    e.push_line(&indented(
+                        indent,
+                        &format!("effects.push({});", quoted(effect)),
+                    ));
                 }
                 if block.media.is_some() {
-                    e.push_tokens(super::genco_render::close_brace("        "));
+                    e.push_line(&super::render::close_brace("        "));
                 }
             }
         }
@@ -175,7 +168,7 @@ pub(crate) fn emit_style_rules(e: &mut Emitter, style_rules: &[StyleRule]) {
 pub(crate) fn emit_module(
     e: &mut Emitter,
     class_name: &str,
-    style_inits: &[genco_lang_as3::Tokens],
+    style_inits: &[super::Frag],
     renderer: bool,
     styles_init: bool,
 ) {
@@ -185,19 +178,15 @@ pub(crate) fn emit_module(
 pub(crate) fn emit_module_factory(
     e: &mut Emitter,
     class_name: &str,
-    style_inits: &[genco_lang_as3::Tokens],
+    style_inits: &[super::Frag],
     renderer: bool,
     styles_init: bool,
 ) {
     e.push_blank();
-    e.push_tokens(super::genco_render::doc_block(&[
-        "    /**",
-        "     * @private",
-        "     **/ ",
-    ]));
-    e.push_tokens(indented(
+    e.push_line(&doc_block(&["    /**", "     * @private", "     **/ "]));
+    e.push_line(&indented(
         "    ",
-        super::genco_render::var_tokens(
+        var_tokens(
             "private",
             "__moduleFactoryInitialized",
             Some("Boolean"),
@@ -205,7 +194,7 @@ pub(crate) fn emit_module_factory(
         ),
     ));
     e.push_blank();
-    e.push_tokens(super::genco_render::doc_block(&[
+    e.push_line(&doc_block(&[
         "    /**",
         "     * @private",
         "     * Override the module factory so we can defer setting style declarations",
@@ -213,72 +202,54 @@ pub(crate) fn emit_module_factory(
         "     * the style declaration will end up in the wrong style manager.",
         "     **/ ",
     ]));
-    e.push_signature_tokens(indented(
+    e.push_line(&indented(
         "    ",
-        super::genco_render::signature_tokens(
+        signature_tokens(
             "override public",
             "set moduleFactory",
             &[("factory", Some("IFlexModuleFactory"))],
             Some("void"),
         ),
     ));
-    e.push_tokens(super::genco_render::open_brace("    "));
-    e.push_tokens(super::genco_render::indented(
-        "        ",
-        genco::quote!(super.moduleFactory = factory;),
-    ));
-    e.push_tokens(super::genco_render::raw("        "));
-    e.push_tokens(super::genco_render::indented(
-        "        ",
-        genco::quote!(if (__moduleFactoryInitialized)),
-    ));
-    e.push_tokens(super::genco_render::indented(
-        "            ",
-        genco::quote!(return;),
-    ));
+    e.push_line(&super::render::open_brace("    "));
+    e.push_line(&indented("        ", "super.moduleFactory = factory;"));
+    e.push_line("        ");
+    e.push_line(&indented("        ", "if (__moduleFactoryInitialized)"));
+    e.push_line(&indented("            ", "return;"));
     e.push_blank();
-    e.push_tokens(super::genco_render::indented(
-        "        ",
-        genco::quote!(__moduleFactoryInitialized = true;),
-    ));
+    e.push_line(&indented("        ", "__moduleFactoryInitialized = true;"));
     e.push_blank();
     e.push_blank();
-    e.push_tokens(super::genco_render::indented(
-        "        ",
-        genco_lang_as3::CommentItem::tokens("our style settings"),
-    ));
+    e.push_line(&indented("        ", "// our style settings"));
     if style_inits.is_empty() {
         e.push_blank();
         e.push_blank();
     } else {
-        e.push_tokens(super::genco_render::indented(
-            "        ",
-            genco_lang_as3::CommentItem::tokens(" initialize component styles"),
-        ));
-        e.push_tokens(super::genco_render::indented(
-            "        ",
-            genco::quote!(if (!this.styleDeclaration)),
-        ));
-        e.push_tokens(super::genco_render::open_brace("        "));
+        e.push_line(&indented("        ", "//  initialize component styles"));
+        e.push_line(&indented("        ", "if (!this.styleDeclaration)"));
+        e.push_line(&super::render::open_brace("        "));
         // String-qualified for the plain-`Namespace` kind: Java's
         // `generateStyleDeclarationIfStatement`
         // (`ImplementationGenerator.java:2685-2686`) constructs via
         // `generateResolvedIdentifier` (see `emit_style_rules`).
-        e.push_tokens(super::genco_render::indented(
+        e.push_line(&indented(
             "            ",
-            genco::quote!(this.styleDeclaration = new $(super::genco_render::quoted("mx.styles"))::CSSStyleDeclaration(null, styleManager);),
+            &format!(
+                "this.styleDeclaration = new {}::CSSStyleDeclaration(null, styleManager);",
+                quoted("mx.styles")
+            ),
         ));
-        e.push_tokens(super::genco_render::close_brace("        "));
+        e.push_line(&super::render::close_brace("        "));
         e.push_blank();
-        e.push_tokens(super::genco_render::indented(
+        e.push_line(&indented(
             "        ",
-            genco::quote!(this.styleDeclaration.defaultFactory = function():void),
+            "this.styleDeclaration.defaultFactory = function():void",
         ));
-        e.push_tokens(super::genco_render::open_brace("        "));
+        e.push_line(&super::render::open_brace("        "));
         for init in style_inits {
-            e.push_tokens(indented("            ", init.clone()));
+            e.push_line(&indented("            ", init));
         }
-        e.push_tokens(super::genco_render::punct_line("        ", "};"));
+        e.push_line(&super::render::punct_line("        ", "};"));
         e.push_blank();
         e.push_blank();
     }
@@ -286,17 +257,14 @@ pub(crate) fn emit_module_factory(
     // `styleDefs.size() > 0 || isFlexApplication` condition that emits the
     // function (`ClassDefLib.vm:587`).
     if styles_init && !renderer {
-        e.push_tokens(super::genco_render::indented(
-            "        ",
-            genco_lang_as3::CommentItem::tokens("ambient styles"),
-        ));
+        e.push_line(&indented("        ", "// ambient styles"));
         let init_fn = format!("_{class_name}_StylesInit");
-        e.push_tokens(indented("        ", quote!(mx_internal::$init_fn();)));
+        e.push_line(&indented("        ", &format!("mx_internal::{init_fn}();")));
     }
     e.push_blank();
-    e.push_tokens(super::genco_render::raw("                         "));
-    e.push_tokens(super::genco_render::close_brace("    "));
-    e.push_tokens(super::genco_render::raw(" "));
+    e.push_line("                         ");
+    e.push_line(&super::render::close_brace("    "));
+    e.push_line(" ");
 }
 
 /// `initialize()` override: Halo roots install the document descriptor
@@ -304,20 +272,16 @@ pub(crate) fn emit_module_factory(
 /// chain up. No leading blank: the moduleFactory ` ` line (or the
 /// constructor `}` for non-module roots) precedes directly.
 pub(crate) fn emit_initialize(e: &mut Emitter, halo: bool) {
-    e.push_tokens(super::genco_render::doc_block(&[
-        "    /**",
-        "     * @private",
-        "     **/",
-    ]));
-    e.push_signature_tokens(indented(
+    e.push_line(&doc_block(&["    /**", "     * @private", "     **/"]));
+    e.push_line(&indented(
         "    ",
-        super::genco_render::signature_tokens("override public", "initialize", &[], Some("void")),
+        signature_tokens("override public", "initialize", &[], Some("void")),
     ));
-    e.push_tokens(super::genco_render::open_brace("    "));
+    e.push_line(&super::render::open_brace("    "));
     if halo {
-        e.push_tokens(super::genco_render::indented(
+        e.push_line(&indented(
             "        ",
-            genco::quote!(mx_internal::setDocumentDescriptor(_documentDescriptor_);),
+            "mx_internal::setDocumentDescriptor(_documentDescriptor_);",
         ));
         e.push_blank();
         e.push_blank();
@@ -325,23 +289,16 @@ pub(crate) fn emit_initialize(e: &mut Emitter, halo: bool) {
         e.push_blank();
         e.push_blank();
     }
-    e.push_tokens(super::genco_render::indented(
-        "        ",
-        genco::quote!(super.initialize();),
-    ));
-    e.push_tokens(super::genco_render::close_brace("    "));
+    e.push_line(&indented("        ", "super.initialize();"));
+    e.push_line(&super::render::close_brace("    "));
 }
 
 /// One event-handler method: `__id_event` (component) or
 /// `___Class_TagN_event` (root), with a col-0 `@private` JSDoc and the
 /// verbatim handler body.
 pub(crate) fn emit_event_method(e: &mut Emitter, method: &EventMethod) {
-    e.push_tokens(super::genco_render::doc_block(&[
-        "/**",
-        " * @private",
-        " **/",
-    ]));
-    let event_sig = super::genco_render::signature_tokens(
+    e.push_line(&doc_block(&["/**", " * @private", " **/"]));
+    let event_sig = signature_tokens(
         "public",
         &method.name,
         &[("event", Some(method.event_ty.as_str()))],
@@ -352,10 +309,10 @@ pub(crate) fn emit_event_method(e: &mut Emitter, method: &EventMethod) {
     // line): the entry flush, the body flush and the implicit-return
     // flush (closing-brace line) land there in the reference.
     let mxml_line = usize::try_from(method.line).unwrap_or(0);
-    e.embed_signature_tokens(event_sig, mxml_line);
+    e.embed_line(&event_sig, mxml_line);
     e.embed_text("{", mxml_line);
     for line in method.body.split('\n') {
-        e.embed_tokens(indented("\t", raw(line)), mxml_line);
+        e.embed_line(&indented("\t", line), mxml_line);
     }
     e.embed_text("}", mxml_line);
 }
@@ -370,19 +327,10 @@ pub(crate) fn emit_binding_vars(e: &mut Emitter) {
         ("_bindingsByDestination", "Object", "{}"),
         ("_bindingsBeginWithWord", "Object", "{}"),
     ] {
-        e.push_tokens(super::genco_render::doc_block(&[
-            "    /**",
-            "     * @private",
-            "     **/",
-        ]));
-        e.push_tokens(indented(
+        e.push_line(&doc_block(&["    /**", "     * @private", "     **/"]));
+        e.push_line(&indented(
             "    ",
-            super::genco_render::var_tokens(
-                "mx_internal",
-                fixed_name,
-                Some(fixed_ty),
-                Some(fixed_init),
-            ),
+            var_tokens("mx_internal", fixed_name, Some(fixed_ty), Some(fixed_init)),
         ));
     }
     e.push_blank();

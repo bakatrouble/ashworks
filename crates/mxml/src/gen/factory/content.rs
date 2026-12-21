@@ -85,18 +85,12 @@ impl Codegen<'_> {
             if !texts.is_empty() && items.is_empty() {
                 // Same default-property text rule as `emit_default_property_content` (`AbstractBuilder.java:754-759,949-955`).
                 let info = self.component_info_for(class);
-                let mut text_lines: Vec<genco_lang_as3::Tokens> = Vec::new();
                 super::super::explicit_states::emit_text_assignment(
-                    &mut text_lines,
+                    lines,
                     target,
                     class,
                     info.as_ref(),
                     &texts,
-                );
-                lines.extend(
-                    text_lines
-                        .iter()
-                        .map(super::super::genco_render::render_line),
                 );
                 return Ok(());
             }
@@ -232,13 +226,7 @@ impl Codegen<'_> {
                 lines.push(format!("{target}.mxmlContentFactory = new mx.core.DeferredInstanceFromFunction({fname});"));
             }
         } else {
-            let mut prop_lines: Vec<genco_lang_as3::Tokens> = Vec::new();
-            self.emit_default_property_content(&mut prop_lines, target, class, defaults, member)?;
-            lines.extend(
-                prop_lines
-                    .iter()
-                    .map(super::super::genco_render::render_line),
-            );
+            self.emit_default_property_content(lines, target, class, defaults, member)?;
         }
         Ok(())
     }

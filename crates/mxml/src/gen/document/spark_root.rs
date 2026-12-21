@@ -1,8 +1,6 @@
 //! Spark-root emission (`emit_spark_root`): split from `mod.rs`
 //! for the layout line cap.
 
-use genco::quote;
-
 use crate::dom::{Attribute, Node};
 
 use super::super::exprs::attr_value;
@@ -41,7 +39,7 @@ impl Codegen<'_> {
         // Named property values first (the builder buffers default
         // content last), then default content: both numbering and
         // definition order follow this split.
-        let mut named: Vec<genco_lang_as3::Tokens> = Vec::new();
+        let mut named: Vec<super::super::Frag> = Vec::new();
         for fc in super::super::flatten(children) {
             let child = fc.node;
             match child {
@@ -75,7 +73,7 @@ impl Codegen<'_> {
                     let mut lines = Vec::new();
                     let root_class = self.root_class.clone();
                     self.emit_named_into(&mut lines, "this", child, &root_class, None)?;
-                    named.extend(lines.iter().map(|l| super::super::genco_render::raw(l)));
+                    named.extend(lines);
                 }
                 _ => {}
             }
@@ -103,7 +101,7 @@ impl Codegen<'_> {
         } else {
             None
         };
-        let mut content: Vec<genco_lang_as3::Tokens> = Vec::new();
+        let mut content: Vec<super::super::Frag> = Vec::new();
         // Default-content siblings built so far, for `AddItems`
         // relative placement of root-level filtered children.
         let mut preceding: Vec<super::super::ContentSibling> = Vec::new();
@@ -192,14 +190,12 @@ impl Codegen<'_> {
                                 states: Vec::new(),
                             });
                         }
-                        content.push(super::super::genco_render::raw(&call));
+                        content.push(call);
                     }
                 }
                 _ => {
                     if !matches!(child, Node::Text(_)) {
-                        content.push(super::super::genco_render::raw(
-                            &self.inline_value(child, &fc.chain)?,
-                        ));
+                        content.push(self.inline_value(child, &fc.chain)?);
                     }
                 }
             }
@@ -209,17 +205,17 @@ impl Codegen<'_> {
                 .push(super::super::SupportEntry::Method(method));
         }
         if let Some((fname, mark)) = array_mark {
-            let call = super::super::genco_render::array_tokens(&content);
+            let call = super::super::render::array_tokens(&content);
             if !content.is_empty() {
                 self.support.insert(
                     mark,
                     super::super::SupportEntry::Def(super::super::SupportDef {
                         name: fname.clone(),
                         ret: "Array".to_string(),
-                        body: super::super::genco_render::frag_lines(&[
-                            quote!(var temp : Array = $call;),
-                            super::super::genco_render::raw("return temp;"),
-                        ]),
+                        body: vec![
+                            format!("var temp : Array = {call};"),
+                            "return temp;".to_string(),
+                        ],
                         // The synthetic root-content array anchors
                         // at the root tag's close line (bin-SDK ABC
                         // probe: `_ArrayN_c` flushes it per line).
@@ -227,7 +223,9 @@ impl Codegen<'_> {
                         body_lines: Vec::new(),
                     }),
                 );
-                self.root_props_push(quote!(this.mxmlContentFactory = new mx.core.DeferredInstanceFromFunction($fname);));
+                self.root_props_push(format!(
+                    "this.mxmlContentFactory = new mx.core.DeferredInstanceFromFunction({fname});"
+                ));
             }
             // An empty content array materializes nothing (the reserved
             // number stays unused); state-filtered children built during
@@ -237,11 +235,11 @@ impl Codegen<'_> {
             // each default-content child directly in the constructor
             // properties section, in document order.
             for call in &content {
-                self.root_props_push(quote!($call;));
+                self.root_props_push(format!("{call};"));
             }
         } else if !content.is_empty() {
-            let joined = super::super::genco_render::array_tokens(&content);
-            self.root_props_push(quote!(this.mxmlContent = $joined;));
+            let joined = super::super::render::array_tokens(&content);
+            self.root_props_push(format!("this.mxmlContent = {joined};"));
         }
         Ok(())
     }

@@ -1,7 +1,5 @@
 //! `Declarations` children: supporting functions plus sorted calls.
 
-use genco::quote;
-
 use super::declarations_xml::{fixup_xml_string, ser_xml_node};
 use crate::dom::Node;
 
@@ -37,7 +35,7 @@ impl Codegen<'_> {
                     .unwrap_or(&call_text)
                     .to_string();
                 let key = id.unwrap_or(fname);
-                self.decl_calls.insert(key.clone(), quote!($call;));
+                self.decl_calls.insert(key.clone(), format!("{call};"));
                 // Move the just-built definition into the per-id buffer.
                 // Declaration factories map exactly like visual-content
                 // factories in the reference AST mode (default;
@@ -77,7 +75,7 @@ impl Codegen<'_> {
                     .unwrap_or(&call_text)
                     .to_string();
                 let key = id.unwrap_or(fname);
-                self.decl_calls.insert(key.clone(), quote!($call;));
+                self.decl_calls.insert(key.clone(), format!("{call};"));
                 let built: Vec<super::super::SupportEntry> = self.support.drain(mark..).collect();
                 self.decl_defs.entry(key).or_default().extend(built);
                 Ok(())
@@ -105,7 +103,7 @@ impl Codegen<'_> {
                     .unwrap_or(&call_text)
                     .to_string();
                 let key = id.unwrap_or(fname);
-                self.decl_calls.insert(key.clone(), quote!($call;));
+                self.decl_calls.insert(key.clone(), format!("{call};"));
                 let built: Vec<super::super::SupportEntry> = self.support.drain(mark..).collect();
                 self.decl_defs.entry(key).or_default().extend(built);
                 Ok(())
@@ -137,14 +135,17 @@ impl Codegen<'_> {
                         ret: class.to_string(),
                         line: *line,
                         body_lines: Vec::new(),
-                        body: super::super::genco_render::frag_lines(&[
-                            quote!(var temp : $class = $expr;),
-                            quote!($id_ref = temp;),
-                            quote!(mx.binding.BindingManager.executeBindings(this, $(super::super::genco_render::quoted(&id)), $id_ref);),
-                            super::super::genco_render::raw("return temp;"),
-                        ]),
+                        body: vec![
+                            format!("var temp : {class} = {expr};"),
+                            format!("{id_ref} = temp;"),
+                            format!(
+                                "mx.binding.BindingManager.executeBindings(this, {}, {id_ref});",
+                                super::super::render::quoted(&id)
+                            ),
+                            "return temp;".to_string(),
+                        ],
                     }));
-                self.decl_calls.insert(id.clone(), quote!($fname();));
+                self.decl_calls.insert(id.clone(), format!("{fname}();"));
                 if let Some(def) = self.support.pop() {
                     self.decl_defs.entry(id).or_default().push(def);
                 }
@@ -277,7 +278,7 @@ impl Codegen<'_> {
         };
         let mark = self.support.len();
         let call = self.support_component(&tag, attributes, children, id, false, chain)?;
-        self.decl_calls.insert(key.clone(), quote!($call;));
+        self.decl_calls.insert(key.clone(), format!("{call};"));
         let built: Vec<super::super::SupportEntry> = self.support.drain(mark..).collect();
         self.decl_defs.entry(key).or_default().extend(built);
         Ok(())
@@ -334,20 +335,16 @@ impl Codegen<'_> {
         };
         let e4x = attr_value(attributes, "format").is_none_or(|f| f.eq_ignore_ascii_case("e4x"));
         let (ty, short, expr) = match (is_list, e4x) {
-            (true, _) => {
-                let mut tokens = super::super::genco_render::raw("<>");
-                tokens.append(serialized.as_str());
-                tokens.append("</>");
-                ("XMLList", "XMLList", tokens)
-            }
-            (false, true) => ("XML", "XML", super::super::genco_render::raw(&serialized)),
-            (false, false) => {
-                let mut tokens =
-                    super::super::genco_render::raw("mx.utils.XMLUtil.createXMLDocument(\"");
-                tokens.append(fixup_xml_string(&serialized).as_str());
-                tokens.append("\").firstChild");
-                ("flash.xml.XMLNode", "XMLNode", tokens)
-            }
+            (true, _) => ("XMLList", "XMLList", format!("<>{serialized}</>")),
+            (false, true) => ("XML", "XML", serialized.clone()),
+            (false, false) => (
+                "flash.xml.XMLNode",
+                "XMLNode",
+                format!(
+                    "mx.utils.XMLUtil.createXMLDocument(\"{}\").firstChild",
+                    fixup_xml_string(&serialized)
+                ),
+            ),
         };
         if !e4x && !is_list {
             self.import("flash.xml.XMLNode");
@@ -364,16 +361,20 @@ impl Codegen<'_> {
             .push(super::super::SupportEntry::Def(super::super::SupportDef {
                 name: fname.clone(),
                 ret: ty.to_string(),
-                body: super::super::genco_render::frag_lines(&[
-                    quote!(var temp : $ty = $expr;),
-                    quote!($id = temp;),
-                    quote!(mx.binding.BindingManager.executeBindings(this, $(super::super::genco_render::quoted(id)), $id);),
-                    super::super::genco_render::raw("return temp;"),
-                ]),
+                body: vec![
+                    format!("var temp : {ty} = {expr};"),
+                    format!("{id} = temp;"),
+                    format!(
+                        "mx.binding.BindingManager.executeBindings(this, {}, {id});",
+                        super::super::render::quoted(id)
+                    ),
+                    "return temp;".to_string(),
+                ],
                 line,
                 body_lines: Vec::new(),
             }));
-        self.decl_calls.insert(id.to_string(), quote!($fname();));
+        self.decl_calls
+            .insert(id.to_string(), format!("{fname}();"));
         if let Some(def) = self.support.pop() {
             self.decl_defs.entry(id.to_string()).or_default().push(def);
         }

@@ -92,9 +92,9 @@ impl Codegen<'_> {
         if !self.bindings.is_empty() {
             emit_binding_vars(&mut e);
         }
-        e.push_tokens(super::genco_render::close_brace(""));
+        e.push_line(&super::render::close_brace(""));
         e.push_blank();
-        e.push_tokens(super::genco_render::close_brace(""));
+        e.push_line(&super::render::close_brace(""));
         let (code, line_map) = e.finish();
         let watcher_chains = self.simple_watcher_chains();
         Generated {
@@ -157,38 +157,36 @@ impl Codegen<'_> {
     /// Package block, imports, metadata, class and members (`ClassDef.vm`).
     fn emit_package_head(&self, e: &mut Emitter, class_name: &str) {
         if self.opts.package.is_empty() {
-            {
-                let mut tokens = genco::quote!(package);
-                tokens.append(" ");
-                e.push_tokens(tokens);
-            }
+            e.push_line("package ");
         } else {
             let package = &self.opts.package;
-            e.push_tokens(genco::quote!(package $package));
+            e.push_line(&format!("package {package}"));
         }
-        e.push_tokens(super::genco_render::open_brace(""));
+        e.push_line(&super::render::open_brace(""));
         e.push_blank();
         for import in &self.imports {
             // Compile-error-only mapping, like ClassDef.vm's import loop.
-            e.embed_tokens_compile_only(genco_lang_as3::ImportDirectiveItem::tokens(import), 0);
+            e.embed_line_compile_only(&super::render::import_line(import), 0);
         }
         if !self.imports.is_empty() {
             // `[ResourceBundle]` occupies the leading metadata blank.
             e.push_blank();
-            if !self.metadata.first().is_some_and(|md| {
-                super::genco_render::render_line(md).starts_with("[ResourceBundle(")
-            }) {
+            if !self
+                .metadata
+                .first()
+                .is_some_and(|md| md.starts_with("[ResourceBundle("))
+            {
                 e.push_blank();
             }
         }
         for md in self.swf_metadata_line().iter().chain(&self.metadata) {
-            let text = super::genco_render::render_line(md);
+            let text = md.as_str();
             for line in text.split('\n') {
                 let trimmed = line.trim_end();
                 if trimmed.is_empty() {
                     continue;
                 }
-                e.embed_tokens(super::genco_render::raw(trimmed), 0);
+                e.embed_line(trimmed, 0);
             }
             // Fragment rhythm pinned from `mxmlc -keep` output: `[Frame]`
             // fragments carry a trailing blank line, `[SWF]` does not.
@@ -200,19 +198,19 @@ impl Codegen<'_> {
         let super_class = self.super_class.clone().unwrap_or_default();
         // `ClassDef.vm` keyword lines always break (4-space continuations).
         let (class_ref, super_ref) = (class_name, &super_class);
-        e.embed_tokens(genco::quote!(public class $class_ref), 0);
-        e.embed_tokens(
-            super::genco_render::indented("    ", genco::quote!(extends $super_ref)),
+        e.embed_line(&format!("public class {class_ref}"), 0);
+        e.embed_line(
+            &super::render::indented("    ", &format!("extends {super_ref}")),
             0,
         );
         if !self.interfaces.is_empty() {
             let implements = self.interfaces.join(", ");
-            e.embed_tokens(
-                super::genco_render::indented("    ", genco::quote!(implements $implements)),
+            e.embed_line(
+                &super::render::indented("    ", &format!("implements {implements}")),
                 0,
             );
         }
-        e.push_tokens(super::genco_render::open_brace(""));
+        e.push_line(&super::render::open_brace(""));
         e.push_blank();
         self::trailing::emit_members(
             e,
@@ -244,35 +242,32 @@ impl Codegen<'_> {
     fn emit_binding_support(&mut self, e: &mut Emitter, class_name: &str) {
         e.push_blank();
         e.push_blank();
-        e.push_tokens(super::genco_render::indented(
-            "    ",
-            genco_lang_as3::CommentItem::tokens(" binding mgmt"),
-        ));
+        e.push_line(&super::render::indented("    ", "//  binding mgmt"));
         self.emit_bindings_setup(e);
         e.push_blank();
         e.push_blank();
         if self.has_binding_tags || self.has_attr_two_way() {
             self.emit_binding_exprs(e);
         }
-        e.push_tokens(super::genco_render::doc_block(&[
+        e.push_line(&super::render::doc_block(&[
             "    /**",
             "     * @private",
             "     **/",
         ]));
-        e.push_signature_tokens(super::genco_render::indented(
+        e.push_line(&super::render::indented(
             "    ",
-            genco::quote!(public static function set watcherSetupUtil(watcherSetupUtil:IWatcherSetupUtil2):void),
+            "public static function set watcherSetupUtil(watcherSetupUtil:IWatcherSetupUtil2):void",
         ));
-        e.push_tokens(super::genco_render::open_brace("    "));
-        e.push_tokens(super::genco_render::indented(
+        e.push_line(&super::render::open_brace("    "));
+        e.push_line(&super::render::indented(
             "        ",
-            genco::quote!(($class_name)._watcherSetupUtil = watcherSetupUtil;),
+            &format!("({class_name})._watcherSetupUtil = watcherSetupUtil;"),
         ));
-        e.push_tokens(super::genco_render::close_brace("    "));
+        e.push_line(&super::render::close_brace("    "));
         e.push_blank();
-        e.push_tokens(super::genco_render::indented(
+        e.push_line(&super::render::indented(
             "    ",
-            genco::quote!(private static var _watcherSetupUtil:IWatcherSetupUtil2;),
+            "private static var _watcherSetupUtil:IWatcherSetupUtil2;",
         ));
         e.push_blank();
         e.push_blank();
@@ -296,11 +291,9 @@ impl Codegen<'_> {
         e.push_blank();
         e.push_blank();
         e.push_blank();
-        e.push_tokens(super::genco_render::indented(
+        e.push_line(&super::render::indented(
             "    ",
-            genco_lang_as3::CommentItem::tokens(
-                " supporting function definitions for properties, events, styles, effects",
-            ),
+            "//  supporting function definitions for properties, events, styles, effects",
         ));
         let mut entries: Vec<super::SupportEntry> = Vec::new();
         // DesignLayer creators lead the support stream (their

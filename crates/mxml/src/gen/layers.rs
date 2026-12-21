@@ -141,7 +141,7 @@ struct LayerModel {
 pub(crate) struct LayerState {
     models: BTreeMap<usize, LayerModel>,
     pub(crate) defs: Vec<SupportEntry>,
-    pub(crate) init_lines: Vec<(genco_lang_as3::Tokens, u32)>,
+    pub(crate) init_lines: Vec<(super::Frag, u32)>,
 }
 
 impl Codegen<'_> {
@@ -223,7 +223,7 @@ impl Codegen<'_> {
         }
         self.layers
             .init_lines
-            .push((genco::quote!($fname();), layer.line));
+            .push((format!("{fname}();"), layer.line));
         self.layers.models.insert(
             layer.key,
             LayerModel {
