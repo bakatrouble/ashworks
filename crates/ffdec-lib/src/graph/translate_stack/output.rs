@@ -6,6 +6,7 @@
 use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
 use crate::flash::abc::avm2::model::new_activation_avm2_item::NewActivationAvm2Item;
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ItemId;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::model::exit_item::is_exit_item;
@@ -31,7 +32,8 @@ impl TranslateStack {
         }
         self.heal_ir_alignment();
         self.ir_items.push(item.base().recorded_ir.clone());
-        self.items.push(item);
+        let id = self.arena.alloc(item);
+        self.items.push(id);
     }
 
     /// Java `pop()` full semantics.
@@ -81,7 +83,8 @@ impl TranslateStack {
             self.connected_stmt_output = Some(stmts);
             if !self.items.is_empty() {
                 let ir = self.ir_items.pop().flatten();
-                let item = self.items.pop()?;
+                let id = self.items.pop()?;
+                let item = self.arena.take_or_clone(id);
                 return Some((item, ir));
             }
         }
@@ -94,7 +97,8 @@ impl TranslateStack {
         }
         self.heal_ir_alignment();
         let ir = self.ir_items.pop().flatten();
-        let item = self.items.pop()?;
+        let id = self.items.pop()?;
+        let item = self.arena.take_or_clone(id);
         Some((item, ir))
     }
 
@@ -228,15 +232,17 @@ impl TranslateStack {
         }
 
         // Collect-then-splice: same order, one tail move.
-        let stack_items: Vec<Box<dyn GraphTargetItem>> = std::mem::take(&mut self.items);
-        let mut retained: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+        let stack_ids: Vec<ItemId> = std::mem::take(&mut self.items);
+        let mut retained: Vec<ItemId> = Vec::new();
         let mut wrapped: Vec<Box<dyn GraphTargetItem>> = Vec::new();
-        for item in stack_items {
-            if make_branch && is_branch_stack_resistant(item.as_ref()) {
-                retained.push(item);
+        for id in stack_ids {
+            let item = self.arena.get(id);
+            if make_branch && is_branch_stack_resistant(item) {
+                retained.push(id);
                 continue;
             }
             if item.as_any().downcast_ref::<PopItem>().is_none() {
+                let item = self.arena.take_or_clone(id);
                 wrapped.push(if is_exit {
                     item
                 } else {

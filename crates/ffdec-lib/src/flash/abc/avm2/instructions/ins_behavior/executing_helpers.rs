@@ -149,8 +149,7 @@ fn search_slot_name_inner(
             .downcast_ref::<FullMultinameAvm2Item>()
             .map_or(-1, |multiname| multiname.multiname_index);
         for item in ctx.local_scope_stack.items() {
-            let (found, real_obj) =
-                search_slot_name_inner(ctx, slot_index, item.as_ref(), name_index);
+            let (found, real_obj) = search_slot_name_inner(ctx, slot_index, item, name_index);
             if found.is_some() {
                 return (found, real_obj);
             }

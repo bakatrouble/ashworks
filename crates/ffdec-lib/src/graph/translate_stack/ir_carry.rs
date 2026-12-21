@@ -145,18 +145,17 @@ impl TranslateStack {
         if let Some(Some(ir)) = self.ir_items.last() {
             let ir = ir.clone();
             if let Some(top) = self.items.last() {
-                let top: &dyn GraphTargetItem = top.as_ref();
-                self.record_addr_for(top, &ir);
+                self.record_addr_for(self.arena.get(*top), &ir);
             }
             return Some(ir);
         }
-        let top = self.items.last()?;
+        let top = *self.items.last()?;
         let mut cctx = ConvertCtx::new(ld, dialect);
         cctx.gen_ns.clone_from(&self.ir_gen_ns);
         cctx.memo = Some(&mut self.ir_memo);
         cctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
         cctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
-        let converted = convert_expr(&mut cctx, top.as_ref());
+        let converted = convert_expr(&mut cctx, self.arena.get(top));
         self.ir_gen_ns.clone_from(&cctx.gen_ns);
         let dup_reads = std::mem::take(&mut cctx.report.dup_reads);
         let expr_addrs = std::mem::take(&mut cctx.report.expr_addrs);

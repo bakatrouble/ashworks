@@ -1,14 +1,18 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Arena storage for graph items (FLEX-396 layer 0).
+//! Arena storage for graph items (FLEX-396).
 //!
-//! One arena per decompile unit: items are allocated once and
-//! referenced by `ItemId` handles; containers hold ids instead of
-//! `Box<dyn GraphTargetItem>` trees. Duplication is explicit:
-//! `copy_subtree` (counted, budgetable) or `share` (same id).
-//! This layer is inert — no container uses it yet; the
-//! completeness scan counts remaining `Box<dyn …>` trees.
+//! Items are allocated once into an arena and referenced by
+//! `ItemId` handles; containers hold ids instead of
+//! `Box<dyn GraphTargetItem>` trees. Slots are
+//! `Rc<Box<dyn GraphTargetItem>>`: cloned arenas (translate
+//! stack snapshots) share slots until a write forces
+//! copy-on-write (`get_mut` uniquifies on demand). Duplication
+//! is explicit: `copy_subtree` (counted, budgetable) or `share`
+//! (same id). `take_or_clone` materializes an owned `Box` for
+//! legacy output lists during the migration.
 
 use std::cell::Cell;
+use std::rc::Rc;
 
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::GraphTargetItem;
@@ -48,9 +52,9 @@ pub const ARENA_COPY_BUDGET: u64 = 2_000_000;
 
 thread_local! {
     /// Arena items alive on this thread (insert adds 1,
-    /// arena drop subtracts its store length).
+    /// freeing the last Rc reference to a slot subtracts 1).
     static LIVE_ITEMS: Cell<u64> = const { Cell::new(0) };
-    /// Items materialized by `copy_subtree` on this thread
+    /// Items materialized by item copying on this thread
     /// (delta of the existing clone counter per copy).
     static COPIED_ITEMS: Cell<u64> = const { Cell::new(0) };
 }
@@ -61,7 +65,7 @@ pub fn live_items() -> u64 {
     LIVE_ITEMS.with(Cell::get)
 }
 
-/// Items materialized by `copy_subtree` on this thread.
+/// Items materialized by copying on this thread.
 #[must_use]
 pub fn copied_items() -> u64 {
     COPIED_ITEMS.with(Cell::get)
@@ -75,9 +79,14 @@ fn sub_live(delta: u64) {
     LIVE_ITEMS.with(|c| c.set(c.get().saturating_sub(delta)));
 }
 
+fn count_copied(before: u64) {
+    let delta = cloned_items().saturating_sub(before);
+    COPIED_ITEMS.with(|c| c.set(c.get().saturating_add(delta)));
+}
+
 /// Store of target items for one decompile unit.
 pub struct ItemArena {
-    items: Vec<Box<dyn GraphTargetItem>>,
+    items: Vec<Rc<Box<dyn GraphTargetItem>>>,
     nodes_created: u64,
 }
 
@@ -99,7 +108,7 @@ impl ItemArena {
         );
         #[allow(clippy::cast_possible_truncation, reason = "asserted above")]
         let id = ItemId(self.items.len() as u32);
-        self.items.push(item);
+        self.items.push(Rc::new(item));
         self.nodes_created += 1;
         add_live(1);
         id
@@ -108,13 +117,37 @@ impl ItemArena {
     /// Shared view of an item.
     #[must_use]
     pub fn get(&self, id: ItemId) -> &dyn GraphTargetItem {
-        &*self.items[id.raw() as usize]
+        &**self.items[id.raw() as usize]
     }
 
-    /// Exclusive view of an item (short borrow; callers must
-    /// not hold it across further arena calls).
+    /// Exclusive view of an item. Copy-on-write: a slot shared
+    /// with a cloned arena is uniquified by one counted deep
+    /// copy first, preserving snapshot isolation.
+    #[expect(clippy::expect_used, reason = "slot uniquified above")]
     pub fn get_mut(&mut self, id: ItemId) -> &mut dyn GraphTargetItem {
-        &mut *self.items[id.raw() as usize]
+        let index = id.raw() as usize;
+        if Rc::strong_count(&self.items[index]) != 1 || Rc::weak_count(&self.items[index]) != 0 {
+            let before = cloned_items();
+            let copied = self.items[index].clone_box();
+            count_copied(before);
+            self.replace_slot(index, copied);
+        }
+        &mut **Rc::get_mut(&mut self.items[index]).expect("arena slot uniquified above")
+    }
+
+    /// Replaces the item at `id` in place (same handle);
+    /// counts as a newly created node.
+    pub fn replace_in_place(&mut self, id: ItemId, item: Box<dyn GraphTargetItem>) {
+        self.replace_slot(id.raw() as usize, item);
+    }
+
+    fn replace_slot(&mut self, index: usize, item: Box<dyn GraphTargetItem>) {
+        let old = std::mem::replace(&mut self.items[index], Rc::new(item));
+        if Rc::strong_count(&old) == 1 {
+            sub_live(1);
+        }
+        add_live(1);
+        self.nodes_created += 1;
     }
 
     /// Number of items in the store.
@@ -146,11 +179,29 @@ impl ItemArena {
     /// arena under a fresh id (transitional `clone_box`; the
     /// counted `copied_items` delta feeds the copy budget).
     pub fn copy_subtree(&mut self, id: ItemId) -> ItemId {
-        let before = cloned_items();
-        let copied = self.items[id.raw() as usize].clone_box();
-        let delta = cloned_items().saturating_sub(before);
-        COPIED_ITEMS.with(|c| c.set(c.get().saturating_add(delta)));
+        let copied = self.take_or_clone(id);
         self.alloc(copied)
+    }
+
+    /// Materializes an owned deep copy of an item for legacy
+    /// `Box`-based output lists (counted like `copy_subtree`).
+    #[must_use]
+    pub fn take_or_clone(&self, id: ItemId) -> Box<dyn GraphTargetItem> {
+        let before = cloned_items();
+        let copied = self.get(id).clone_box();
+        count_copied(before);
+        copied
+    }
+}
+
+impl Clone for ItemArena {
+    /// Snapshot clone: shares every slot (`Rc` bump per item,
+    /// no deep copy); writes uniquify per slot (COW).
+    fn clone(&self) -> Self {
+        Self {
+            items: self.items.clone(),
+            nodes_created: self.nodes_created,
+        }
     }
 }
 
@@ -162,7 +213,11 @@ impl Default for ItemArena {
 
 impl Drop for ItemArena {
     fn drop(&mut self) {
-        sub_live(self.items.len() as u64);
+        for slot in &self.items {
+            if Rc::strong_count(slot) == 1 {
+                sub_live(1);
+            }
+        }
     }
 }
 

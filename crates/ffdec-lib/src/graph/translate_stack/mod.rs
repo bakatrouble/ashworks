@@ -42,13 +42,17 @@ use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph::cmd_list::CmdList;
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::{ItemArena, ItemId};
 use crate::graph::model::pop_item::PopItem;
 use crate::ir::eval::EvalCtx;
 use crate::ir::{ExprRef, node::Node};
 
 /// Stack for translation (Java `TranslateStack extends Stack`).
 pub struct TranslateStack {
-    items: Vec<Box<dyn GraphTargetItem>>,
+    /// Arena holding every stack item (stack-owned until
+    /// the unit-arena hoist; clones share slots COW-style).
+    arena: ItemArena,
+    items: Vec<ItemId>,
     /// IR counterparts aligned with `items` (dual-carry;
     /// index-aligned, healed on desync).
     pub ir_items: Vec<Option<ExprRef>>,
@@ -86,7 +90,7 @@ pub struct TranslateStack {
     pub do_no_push_items_to_output: bool,
     /// With/try ending does not end enclosing scope.
     pub preserve_stack_on_script_end: bool,
-    marks: HashMap<String, Box<dyn GraphTargetItem>>,
+    marks: HashMap<String, ItemId>,
     /// Size of the connected output when connected (Java
     /// `prevOutputSize`); set by `set_connected_output`.
     pub prev_output_size: usize,
@@ -98,9 +102,9 @@ pub struct TranslateStack {
 }
 
 impl Clone for TranslateStack {
-    /// Java `clone()`: stack items are shared in Java; here each
-    /// item is deep-cloned via `clone_box`, and `outputQueue` is
-    /// copied (Java copies that list too).
+    /// Java `clone()`: stack items are shared in Java; here
+    /// clones share arena slots (COW on write), restoring the
+    /// Java sharing the deep-clone port had lost.
     fn clone(&self) -> Self {
         crate::ir::counters::add_cloned(
             self.items.len()
@@ -113,7 +117,8 @@ impl Clone for TranslateStack {
                 + self.marks.len(),
         );
         Self {
-            items: self.items.iter().map(|item| item.clone_box()).collect(),
+            arena: self.arena.clone(),
+            items: self.items.clone(),
             ir_items: self.ir_items.clone(),
             ir_gen_ns: self.ir_gen_ns.clone(),
             ir_eval: EvalCtx::new(),
@@ -134,11 +139,7 @@ impl Clone for TranslateStack {
             empty_pop_count: self.empty_pop_count,
             do_no_push_items_to_output: self.do_no_push_items_to_output,
             preserve_stack_on_script_end: self.preserve_stack_on_script_end,
-            marks: self
-                .marks
-                .iter()
-                .map(|(name, item)| (name.clone(), item.clone_box()))
-                .collect(),
+            marks: self.marks.clone(),
             prev_output_size: self.prev_output_size,
             fallback_temp_index: self.fallback_temp_index,
             conversion_harvest: self.conversion_harvest.clone(),
@@ -164,6 +165,7 @@ impl TranslateStack {
     #[must_use]
     pub fn new(path: Option<String>) -> Self {
         Self {
+            arena: ItemArena::new(),
             items: Vec::new(),
             ir_items: Vec::new(),
             ir_gen_ns: HashMap::new(),
@@ -287,15 +289,13 @@ impl TranslateStack {
         if self.path.is_some() && (index >= self.items.len()) {
             return Some(self.get_pop());
         }
-        self.items.get(index).map(std::convert::AsRef::as_ref)
+        self.items.get(index).map(|id| self.arena.get(*id))
     }
 
     /// Mutable item at bottom-based index.
     pub fn get_mut(&mut self, index: usize) -> Option<&mut (dyn GraphTargetItem + '_)> {
-        match self.items.get_mut(index) {
-            Some(item) => Some(item.as_mut()),
-            None => None,
-        }
+        let id = *self.items.get(index)?;
+        Some(self.arena.get_mut(id))
     }
 
     /// Top item (Java `peek()`); empty with a path set returns the
@@ -305,15 +305,13 @@ impl TranslateStack {
         if self.path.is_some() && self.items.is_empty() {
             return Some(self.get_pop());
         }
-        self.items.last().map(std::convert::AsRef::as_ref)
+        self.items.last().map(|id| self.arena.get(*id))
     }
 
     /// Mutable top item.
     pub fn peek_mut(&mut self) -> Option<&mut (dyn GraphTargetItem + '_)> {
-        match self.items.last_mut() {
-            Some(item) => Some(item.as_mut()),
-            None => None,
-        }
+        let id = *self.items.last()?;
+        Some(self.arena.get_mut(id))
     }
 
     /// Item `index` from the top as Java `peek(int)` computes it:
@@ -334,7 +332,7 @@ impl TranslateStack {
     /// identical for those callers).
     #[must_use]
     pub fn peek_ref(&self) -> Option<&dyn GraphTargetItem> {
-        self.items.last().map(std::convert::AsRef::as_ref)
+        self.items.last().map(|id| self.arena.get(*id))
     }
 
     /// `peek_from_top` without fallback mutation (see
@@ -342,44 +340,45 @@ impl TranslateStack {
     #[must_use]
     pub fn peek_from_top_ref(&self, index: usize) -> Option<&dyn GraphTargetItem> {
         let position = self.items.len().checked_sub(index)?;
-        self.items.get(position).map(std::convert::AsRef::as_ref)
+        self.items.get(position).map(|id| self.arena.get(*id))
     }
 
     /// Sets a mark (Java `setMark`).
     pub fn set_mark(&mut self, name: impl Into<String>, value: Box<dyn GraphTargetItem>) {
-        self.marks.insert(name.into(), value);
+        let id = self.arena.alloc(value);
+        self.marks.insert(name.into(), id);
     }
 
     /// Gets a mark (Java `getMark`).
     #[must_use]
     pub fn get_mark(&self, name: &str) -> Option<&dyn GraphTargetItem> {
-        self.marks.get(name).map(std::convert::AsRef::as_ref)
+        self.marks.get(name).map(|id| self.arena.get(*id))
     }
 
     /// Mutable marked item (Java `getMark` returns the
     /// live item; overrides mutate it, e.g. hiding a
     /// dup-caused setlocal value).
-    pub fn get_mark_mut(&mut self, name: &str) -> Option<&mut (dyn GraphTargetItem + 'static)> {
-        self.marks.get_mut(name).map(|item| &mut **item)
+    pub fn get_mark_mut(&mut self, name: &str) -> Option<&mut dyn GraphTargetItem> {
+        let id = *self.marks.get(name)?;
+        Some(self.arena.get_mut(id))
     }
 
-    /// All items, bottom to top.
+    /// All items, bottom to top, as a materialized view
+    /// (transitional: layer 2 replaces it with ItemId access).
     #[must_use]
-    pub fn items(&self) -> &[Box<dyn GraphTargetItem>] {
-        &self.items
-    }
-
-    /// Mutable items, bottom to top.
-    pub fn items_mut(&mut self) -> &mut Vec<Box<dyn GraphTargetItem>> {
-        &mut self.items
+    pub fn items(&self) -> Vec<&dyn GraphTargetItem> {
+        self.items.iter().map(|id| self.arena.get(*id)).collect()
     }
 
     /// Java `TranslateStack.simplify`: simplify each
     /// stack item in place with no implicit coerce.
     pub fn simplify(&mut self) {
         self.heal_ir_alignment();
-        for (item, ir) in self.items.iter_mut().zip(self.ir_items.iter_mut()) {
-            *item = item.simplify("");
+        for pos in 0..self.items.len() {
+            let id = self.items[pos];
+            let simplified = self.arena.get(id).simplify("");
+            self.arena.replace_in_place(id, simplified);
+            let ir = &mut self.ir_items[pos];
             if let Some(expr) = ir {
                 *expr = crate::ir::simplify::simplify(expr, "", &mut self.ir_eval);
             }

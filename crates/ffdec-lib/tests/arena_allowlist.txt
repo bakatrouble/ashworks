@@ -248,7 +248,7 @@ clone_box|graph/graph_target_item/helpers.rs|3
 clone_box|graph/graph_target_item/mod.rs|12
 clone_box|graph/graph_target_item/simplify.rs|1
 clone_box|graph/graph_target_item/target_base.rs|1
-clone_box|graph/item_arena.rs|1
+clone_box|graph/item_arena.rs|2
 clone_box|graph/mark_item.rs|1
 clone_box|graph/model/any_item.rs|1
 clone_box|graph/model/binary_op_item.rs|3
@@ -288,7 +288,6 @@ clone_box|graph/model/unbounded_type_item.rs|2
 clone_box|graph/model/universal_loop_item.rs|1
 clone_box|graph/model/while_item.rs|6
 clone_box|graph/not_compile_time_item.rs|2
-clone_box|graph/translate_stack/mod.rs|2
 clone_box|graph/translate_stack/output_pop.rs|2
 clone_box|graph/translate_stack/snapshot.rs|1
 clone_box|graph/type_function_item.rs|2
@@ -824,12 +823,12 @@ dyn-target|graph/model/universal_loop_item.rs|10
 dyn-target|graph/model/while_item.rs|13
 dyn-target|graph/not_compile_time_item.rs|6
 dyn-target|graph/source_generator.rs|2
-dyn-target|graph/translate_stack/ir_carry.rs|4
-dyn-target|graph/translate_stack/mod.rs|16
-dyn-target|graph/translate_stack/output.rs|17
+dyn-target|graph/translate_stack/ir_carry.rs|3
+dyn-target|graph/translate_stack/mod.rs|13
+dyn-target|graph/translate_stack/output.rs|15
 dyn-target|graph/translate_stack/output_pop.rs|3
-dyn-target|graph/translate_stack/output_stmt.rs|6
-dyn-target|graph/translate_stack/snapshot.rs|1
+dyn-target|graph/translate_stack/output_stmt.rs|4
+dyn-target|graph/translate_stack/snapshot.rs|3
 dyn-target|graph/type_function_item.rs|5
 dyn-target|graph/type_item.rs|5
 dyn-target|ir/convert/capture.rs|7

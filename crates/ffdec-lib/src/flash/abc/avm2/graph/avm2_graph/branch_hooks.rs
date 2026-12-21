@@ -198,13 +198,13 @@ impl Avm2Graph {
 /// (Java `makeAllCommands` strip).
 fn strip_new_functions(stack: &mut TranslateStack) {
     let mut i = 0;
-    while i < stack.items().len() {
-        if stack.items()[i]
-            .as_any()
-            .downcast_ref::<NewFunctionAvm2Item>()
+    while i < stack.size() {
+        if stack
+            .item_at(i)
+            .and_then(|item| item.as_any().downcast_ref::<NewFunctionAvm2Item>())
             .is_some()
         {
-            stack.items_mut().remove(i);
+            stack.remove_item(i);
             continue;
         }
         i += 1;

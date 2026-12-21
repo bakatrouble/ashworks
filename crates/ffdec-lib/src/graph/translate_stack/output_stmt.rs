@@ -10,6 +10,7 @@ use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2I
 use crate::flash::abc::avm2::model::new_activation_avm2_item::NewActivationAvm2Item;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::ItemId;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::pop_item::PopItem;
 use crate::graph::model::script_end_item::ScriptEndItem;
@@ -111,22 +112,25 @@ impl TranslateStack {
         if clen > 0 && matches!(out[clen - 1], Stmt::Continue { .. }) {
             clen -= 1;
         }
-        let stack_items: Vec<Box<dyn GraphTargetItem>> = std::mem::take(&mut self.items);
+        let stack_ids: Vec<ItemId> = std::mem::take(&mut self.items);
         let stack_ir: Vec<Option<ExprRef>> = std::mem::take(&mut self.ir_items);
-        let mut retained: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+        let mut retained: Vec<ItemId> = Vec::new();
         let mut retained_ir: Vec<Option<ExprRef>> = Vec::new();
         let mut wrapped: Vec<Stmt> = Vec::new();
-        for (index, item) in stack_items.into_iter().enumerate() {
+        for (index, id) in stack_ids.into_iter().enumerate() {
             let ir = stack_ir.get(index).cloned().flatten();
-            if make_branch && is_branch_stack_resistant(item.as_ref()) {
+            let item = self.arena.get(id);
+            if make_branch && is_branch_stack_resistant(item) {
                 retained_ir.push(ir);
-                retained.push(item);
+                retained.push(id);
                 continue;
             }
             if item.as_any().downcast_ref::<PopItem>().is_none() {
-                let expr = match ir {
-                    Some(expr) => expr,
-                    None => self.convert_item_ir(item.as_ref(), ld, dialect),
+                let expr = if let Some(expr) = ir {
+                    expr
+                } else {
+                    let boxed = self.arena.take_or_clone(id);
+                    self.convert_item_ir(boxed.as_ref(), ld, dialect)
                 };
                 wrapped.push(if is_exit {
                     Stmt::Expr(expr)

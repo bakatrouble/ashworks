@@ -27,12 +27,29 @@ pub struct StackSnapshot {
 }
 
 impl super::TranslateStack {
+    /// Item at bottom-based index.
+    #[must_use]
+    pub fn item_at(&self, index: usize) -> Option<&dyn GraphTargetItem> {
+        self.items.get(index).map(|id| self.arena.get(*id))
+    }
+
+    /// Removes the item at `index` (Java list-removal shape
+    /// of the former `items_mut().remove(i)`), returning an
+    /// owned copy. Panics out of bounds like `Vec::remove`.
+    pub fn remove_item(&mut self, index: usize) -> Box<dyn GraphTargetItem> {
+        let id = self.items.remove(index);
+        self.arena.take_or_clone(id)
+    }
+
     /// Moves the `finishBlock` inputs out of the stack
     /// for the IR boundary drain (the stack is
     /// dead after the legacy translate phase ends).
     pub fn take_snapshot(&mut self) -> StackSnapshot {
         StackSnapshot {
-            items: std::mem::take(&mut self.items),
+            items: std::mem::take(&mut self.items)
+                .into_iter()
+                .map(|id| self.arena.take_or_clone(id))
+                .collect(),
             queue: std::mem::take(&mut self.output_queue),
             connected: self.connected_output.is_some(),
             do_no_push_items_to_output: self.do_no_push_items_to_output,
