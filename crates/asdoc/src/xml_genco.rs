@@ -1,8 +1,8 @@
 //! Shared-XML-printer rendering for migrated `toplevel.xml`
-//! surfaces: record open tags and CDATA tag wrappers. Bodies
-//! stay raw text (the CDATA breakout split and tag stream
-//! assembly are unchanged); only the tag scaffolding is
-//! tree-rendered.
+//! surfaces: record open/close tags, the document root, and
+//! CDATA tag wrappers. Record bodies stay raw text (the CDATA
+//! breakout split is unchanged, as adjacent CDATA nodes); only
+//! the tag scaffolding is tree-rendered.
 //!
 //! Enumerated deltas vs the manual shapes (DOM-equal):
 //! - trailing/double spaces before `>` normalize away
@@ -35,19 +35,32 @@ fn owned_attrs<'a>(attrs: &'a [(&'a str, String)]) -> Vec<(&'a str, &'a str)> {
 
 /// Render `<name attrs>body</name>` with a raw (unescaped)
 /// body fragment.
-fn render_element(name: &str, attrs: &[(&str, String)], body: &str) -> String {
+pub(super) fn render_element(name: &str, attrs: &[(&str, String)], body: &str) -> String {
+    render_children(name, attrs, vec![ash_print::xml::raw::<String>(body)])
+}
+
+fn render_children(
+    name: &str,
+    attrs: &[(&str, String)],
+    children: Vec<ash_ast::xml::XmlNode<String>>,
+) -> String {
     let options = options();
-    let node = ash_print::xml::element::<String>(
-        name,
-        &owned_attrs(attrs),
-        vec![ash_print::xml::raw::<String>(body)],
-        &options,
-    );
+    let node = ash_print::xml::element::<String>(name, &owned_attrs(attrs), children, &options);
     ash_print::xml::print_node_with_options(&node, &|_: &String| ash_doc_ir::Doc::empty(), &options)
         .render(&ash_doc_ir::RenderOptions {
             max_width: usize::MAX,
             ..ash_doc_ir::RenderOptions::default()
         })
+}
+
+/// Render just the close tag `</name>` (empty-body paired
+/// render with the open tag stripped).
+pub(super) fn close_tag(name: &str) -> String {
+    let rendered = render_element(name, &[], "");
+    match rendered.strip_prefix(&format!("<{name}>")) {
+        Some(close) => close.to_string(),
+        None => rendered,
+    }
 }
 
 /// Render just the open tag `<name attrs>` (empty-body paired
@@ -61,14 +74,31 @@ pub(super) fn open_tag(name: &str, attrs: &[(&str, String)]) -> String {
 }
 
 pub(crate) fn append_tag(out: &mut String, name: &str, value: &str) {
-    let body = format!("<![CDATA[{}]]>", cdata(value));
-    let rendered = render_element(name, &[], &body);
+    let rendered = render_children(name, &[], cdata_nodes(value));
     out.push('\n');
     out.push_str(&rendered);
 }
 
-fn cdata(value: &str) -> String {
-    value.replace("]]>", "]]]]><![CDATA[>")
+/// CDATA nodes for one value; an embedded `]]>` splits into
+/// adjacent CDATA sections exactly as the manual breakout did.
+fn cdata_nodes(value: &str) -> Vec<ash_ast::xml::XmlNode<String>> {
+    let pieces: Vec<&str> = value.split("]]>").collect();
+    let last = pieces.len() - 1;
+    pieces
+        .iter()
+        .enumerate()
+        .map(|(i, piece)| {
+            let mut text = String::new();
+            if i > 0 {
+                text.push('>');
+            }
+            text.push_str(piece);
+            if i < last {
+                text.push_str("]]");
+            }
+            ash_print::xml::cdata::<String>(&text)
+        })
+        .collect()
 }
 
 /// Reference `param_defaults`/`defaultValue` use the literal value:

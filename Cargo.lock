@@ -258,6 +258,7 @@ name = "ash-asdoc"
 version = "0.1.0"
 dependencies = [
  "ash-asc-parser",
+ "ash-ast",
  "ash-cli-kit",
  "ash-config",
  "ash-doc-ir",

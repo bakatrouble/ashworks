@@ -1,7 +1,3 @@
-#![expect(
-    clippy::format_push_string,
-    reason = "emitter assembly mirrors the reference Java StringBuilder appends"
-)]
 //! `toplevel.xml` emission, mirroring the reference intermediate
 //! (`TopLevelGenerator.java:57-548`):
 //!
@@ -47,7 +43,7 @@ pub fn emit_toplevel_xml(doc: &Document) -> String {
 /// Render `toplevel.xml` with the given reference-resolution context.
 #[must_use]
 pub fn emit_toplevel_xml_with(doc: &Document, ctx: &RefContext<'_>) -> String {
-    let mut out = String::from("<asdoc>\n");
+    let mut out = String::new();
     for pkg in &doc.packages {
         let mut package_rec_emitted = false;
         let has_pkg_doc = !pkg.doc.description.is_empty() || !pkg.doc.tags.is_empty();
@@ -66,8 +62,11 @@ pub fn emit_toplevel_xml_with(doc: &Document, ctx: &RefContext<'_>) -> String {
             emit_package_members(&mut out, ctx, pkg);
         }
     }
-    out.push_str("\n</asdoc>\n");
-    out
+    let body = format!("\n{out}\n");
+    format!(
+        "{}\n",
+        crate::xml_genco::render_element("asdoc", &[], &body)
+    )
 }
 
 fn package_member_fullname(pkg: &PackageDef, member: &Member) -> String {
@@ -85,7 +84,8 @@ fn emit_package(out: &mut String, pkg: &PackageDef) {
     out.push_str(&crate::xml_genco::open_tag("packageRec", &attrs));
     emit_description(out, &pkg.doc);
     emit_tags(out, &pkg.doc);
-    out.push_str("\n</packageRec>");
+    out.push('\n');
+    out.push_str(&crate::xml_genco::close_tag("packageRec"));
 }
 
 fn emit_type(out: &mut String, ctx: &RefContext<'_>, ty: &TypeDef) {
@@ -122,7 +122,8 @@ fn emit_type(out: &mut String, ctx: &RefContext<'_>, ty: &TypeDef) {
     emit_description(out, &ty.doc);
     emit_tags(out, &ty.doc);
     emit_metadata(out, &ty.metadata, &ty.fullname());
-    out.push_str(&format!("\n</{tag}>"));
+    out.push('\n');
+    out.push_str(&crate::xml_genco::close_tag(tag));
 }
 
 fn emit_type_members(out: &mut String, ctx: &RefContext<'_>, ty: &TypeDef) {
@@ -282,7 +283,8 @@ fn emit_method(
     emit_description(out, &member.doc);
     emit_tags(out, &member.doc);
     emit_metadata(out, &member.metadata, fullname);
-    out.push_str("\n</method>");
+    out.push('\n');
+    out.push_str(&crate::xml_genco::close_tag("method"));
 }
 
 fn emit_field(
@@ -311,7 +313,8 @@ fn emit_field(
     emit_description(out, &member.doc);
     emit_tags(out, &member.doc);
     emit_metadata(out, &member.metadata, fullname);
-    out.push_str("\n</field>");
+    out.push('\n');
+    out.push_str(&crate::xml_genco::close_tag("field"));
 }
 
 fn emit_description(out: &mut String, doc: &crate::model::DocComment) {

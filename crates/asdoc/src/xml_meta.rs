@@ -1,7 +1,3 @@
-#![expect(
-    clippy::format_push_string,
-    reason = "emitter assembly mirrors the reference Java StringBuilder appends"
-)]
 //! `<metadata>` block rendering for `toplevel.xml`
 //! (`TopLevelGenerator.emitMetadata`, `TopLevelGenerator.java:149-294`).
 //! Emits the generic argument sweep (`key='value'`); the reference's
@@ -56,7 +52,9 @@ pub(crate) fn emit_tags(out: &mut String, doc: &DocComment) {
 
 pub(crate) fn emit_metadata(out: &mut String, metadata: &[crate::model::Metadata], owner: &str) {
     for meta in metadata {
-        out.push_str("\n<metadata>\n\t");
+        out.push('\n');
+        out.push_str(&crate::xml_genco::open_tag("metadata", &[]));
+        out.push_str("\n\t");
         let mut attrs: Vec<(&str, String)> = vec![("owner", owner.to_string())];
         for arg in &meta.args {
             if let Some(key) = &arg.key {
@@ -66,6 +64,9 @@ pub(crate) fn emit_metadata(out: &mut String, metadata: &[crate::model::Metadata
             }
         }
         out.push_str(&crate::xml_genco::open_tag(&meta.name, &attrs));
-        out.push_str(&format!("\n\t</{}>\n</metadata>", meta.name));
+        out.push_str("\n\t");
+        out.push_str(&crate::xml_genco::close_tag(&meta.name));
+        out.push('\n');
+        out.push_str(&crate::xml_genco::close_tag("metadata"));
     }
 }
