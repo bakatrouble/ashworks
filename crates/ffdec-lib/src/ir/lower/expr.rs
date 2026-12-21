@@ -217,10 +217,6 @@ impl Lower<'_> {
         dot: bool,
         null_cond: bool,
     ) -> ast::Expr {
-        if null_cond {
-            // No optional-chaining form in the asc AST.
-            return self.raw_expr(expr);
-        }
         let Some(base) = base else {
             return names::name_expr(display).unwrap_or_else(|| Self::raw_text(display));
         };
@@ -237,10 +233,20 @@ impl Lower<'_> {
             return self.raw_expr(expr);
         }
         match names::member_selector(display, dot) {
-            Some(kind) => ast::Expr::spanless(ast::ExprKind::Member {
-                base: Box::new(self.base(base)),
-                selector: ast::Selector::spanless(kind),
-            }),
+            Some(kind) => {
+                // Null-conditional reads keep the `?.` guard as a
+                // selector wrapper (the token printer's `(true,
+                // true)` member form); the suffix form ignores it.
+                let kind = if null_cond && dot {
+                    ast::SelectorKind::NullCond(Box::new(kind))
+                } else {
+                    kind
+                };
+                ast::Expr::spanless(ast::ExprKind::Member {
+                    base: Box::new(self.base(base)),
+                    selector: ast::Selector::spanless(kind),
+                })
+            }
             None => self.raw_expr(expr),
         }
     }

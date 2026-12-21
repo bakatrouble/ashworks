@@ -5,7 +5,7 @@
 //! raw-text fallbacks at the call site.
 
 use ash_as2::tokens::Keyword;
-use ash_ast::as2::ast::Expr;
+use ash_ast::as2::ast::{ConstantKind, Expr, ExprKind};
 
 use crate::ir::lower::names::is_plain_segment;
 
@@ -69,4 +69,50 @@ pub fn member_field(base: Expr, display: &str) -> Option<Expr> {
         }
     }
     None
+}
+
+/// Append a null-conditional display text to `base` (`?.name`
+/// form, dotted chains continue as `Field`s): the first segment
+/// rides the `NullConditional` node, the rest are plain fields.
+/// `None` falls back to raw text at the call site.
+#[must_use]
+pub fn null_cond_field(base: Expr, display: &str) -> Option<Expr> {
+    let segments: Vec<&str> = display.split('.').collect();
+    if segments.is_empty() || !segments.iter().all(|seg| is_dot_segment(seg)) {
+        return None;
+    }
+    let mut iter = segments.into_iter();
+    let first = iter.next()?;
+    let mut expr = Expr::null_conditional(base, first);
+    for seg in iter {
+        expr = Expr::field(expr, seg);
+    }
+    Some(expr)
+}
+
+/// Splice a lowered name expression onto `base` as a dot chain
+/// (`base.name`, dotted names fold segment by segment). The
+/// name must be a plain identifier/string constant or a `Field`
+/// chain of them (the shapes `name_expr` produces). `None`
+/// falls back to raw text at the call site.
+#[must_use]
+pub fn field_over(base: Expr, name: Expr) -> Option<Expr> {
+    match name.value {
+        ExprKind::Constant(ConstantKind::Identifier(seg) | ConstantKind::String(seg))
+            if is_dot_segment(&seg) =>
+        {
+            Some(Expr::field(base, seg))
+        }
+        ExprKind::Field(object, field) => {
+            let ExprKind::Constant(ConstantKind::String(seg)) = field.value else {
+                return None;
+            };
+            if !is_dot_segment(&seg) {
+                return None;
+            }
+            let inner = field_over(base, *object)?;
+            Some(Expr::field(inner, seg))
+        }
+        _ => None,
+    }
 }

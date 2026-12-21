@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Call-family lowering: calls, constructs and the `§§`
-//! pseudo-calls, mirroring the token printer's callee/base
-//! wrapping rules. AS3-only shapes with no AS2 AST node
-//! (super forms, apply-type, descendants, filter) fall back
-//! to raw text.
+//! Call-family lowering: calls, constructs, super forms,
+//! apply-type/descendants/filter and the `§§` pseudo-calls,
+//! mirroring the token printer's callee/base wrapping rules.
 
 use ash_ast::as2::ast::{self as ast};
 
@@ -50,6 +48,10 @@ impl Lower<'_> {
     }
 
     /// Call/construct/pseudo-call family dispatch.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "exhaustive call-family dispatch table kept in one match"
+    )]
     pub(super) fn call_family(&self, expr: &ExprRef) -> ast::Expr {
         match &expr.kind {
             ExprKind::Call { callee, args, .. } => {
@@ -120,10 +122,58 @@ impl Lower<'_> {
             }
             ExprKind::Swap => Self::pseudo("§§swap", Vec::new()),
             ExprKind::Pop(resolved, _) => self.pop_expr(resolved.as_ref()),
-            // Super forms, apply-type, descendants and filter
-            // have no AS2 AST node.
+            ExprKind::SuperMember { prefix, name } => self
+                .super_field(prefix.as_ref(), name)
+                .unwrap_or_else(|| self.raw_expr(expr)),
+            ExprKind::SuperCall { prefix, name, args } => {
+                match self.super_field(prefix.as_ref(), name) {
+                    Some(callee) => ast::Expr::call(callee, self.args(args)),
+                    None => self.raw_expr(expr),
+                }
+            }
+            ExprKind::SuperConstruct { prefix, args } => {
+                ast::Expr::call(self.super_base(prefix.as_ref()), self.args(args))
+            }
+            ExprKind::ApplyType { object, params } => {
+                if params.is_empty() {
+                    self.expr(object)
+                } else {
+                    let params = params
+                        .iter()
+                        .map(|p| {
+                            if matches!(p.kind, ExprKind::Lit(crate::ir::Lit::Null)) {
+                                ast::Expr::ident("*")
+                            } else {
+                                self.expr(p)
+                            }
+                        })
+                        .collect();
+                    ast::Expr::apply_type(self.expr(object), params)
+                }
+            }
+            ExprKind::Descendants { object, name } => {
+                ast::Expr::descendants(self.base(object), self.expr(name))
+            }
+            ExprKind::Filter { object, predicate } => {
+                ast::Expr::filter(self.expr(object), self.expr(predicate))
+            }
             _ => self.raw_expr(expr),
         }
+    }
+
+    /// `super` receiver (behind an optional prefix the token
+    /// printer prints before `super`: `prefix.super`).
+    fn super_base(&self, prefix: Option<&ExprRef>) -> ast::Expr {
+        match prefix {
+            Some(prefix) => ast::Expr::field(self.expr(prefix), "super"),
+            None => ast::Expr::ident("super"),
+        }
+    }
+
+    /// `super.name` callee/target with the name spliced as a dot
+    /// chain; `None` (raw fallback) for non-plain name shapes.
+    fn super_field(&self, prefix: Option<&ExprRef>, name: &ExprRef) -> Option<ast::Expr> {
+        names::field_over(self.super_base(prefix), self.expr(name))
     }
 
     /// `(getDefinitionByName(name))` construct (qualified

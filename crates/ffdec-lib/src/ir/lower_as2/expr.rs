@@ -218,10 +218,6 @@ impl Lower<'_> {
         null_cond: bool,
         name: Option<&ExprRef>,
     ) -> ast::Expr {
-        if null_cond {
-            // No optional-chaining form in the AS2 AST.
-            return self.raw_expr(expr);
-        }
         let Some(base) = base else {
             return names::name_expr(display).unwrap_or_else(|| Self::raw_text(display));
         };
@@ -243,6 +239,12 @@ impl Lower<'_> {
                 );
             }
             return self.raw_expr(expr);
+        }
+        if null_cond {
+            match names::null_cond_field(self.base(base), display) {
+                Some(field) => return field,
+                None => return self.raw_expr(expr),
+            }
         }
         match names::member_field(self.base(base), display) {
             Some(field) => field,

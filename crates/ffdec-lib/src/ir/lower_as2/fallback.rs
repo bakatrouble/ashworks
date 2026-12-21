@@ -1,17 +1,19 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Composed raw-text fallbacks for IR constructs with no
-//! AS2 AST node (optional chaining, `??`, `as`/`is`/`in`
-//! binary forms, super/apply-type/descendants/filter,
-//! declared forms in expression position, parenthesized-key
-//! literals, and the other shapes the token printer rendered
-//! as flat text). Each builder reproduces the old token
-//! printer's text for its construct over lowered children.
+//! Composed raw-text fallbacks for the remaining IR constructs
+//! with no AS2 AST node (declared forms in expression position,
+//! parenthesized-key literals, and the other shapes the token
+//! printer rendered as flat text). Each builder reproduces the
+//! old token printer's text for its construct over lowered
+//! children. (Optional chaining, `??`, `as`/`is`/`in`, super,
+//! apply-type, descendants and filter lowered structurally in
+//! slices 6+ and no longer reach this module except for
+//! non-plain member displays.)
 
 use super::Lower;
 use super::flow::ast_expr_source;
 use super::{Body, ExprKind, ExprRef, Stmt};
 use crate::ir::Dialect;
-use crate::ir::shape::{self, Prec, WrapSide};
+use crate::ir::shape::{Prec, WrapSide};
 use crate::ir::temp_walk::temp_decl_header;
 use crate::ir::tokens::{Printer, set_value_inner};
 use crate::ir::{BinOp, TypeExpr};
@@ -199,17 +201,6 @@ impl Lower<'_> {
                     .collect();
                 format!("{{{}}}", parts.join(", "))
             }
-            ExprKind::Binary {
-                op, left, right, ..
-            } => {
-                let prec = shape::binop_prec(*op);
-                format!(
-                    "{} {} {}",
-                    self.wrapped_src(left, prec, WrapSide::Left),
-                    op.text(),
-                    self.wrapped_src(right, prec, WrapSide::Right)
-                )
-            }
             ExprKind::CallMethod {
                 receiver,
                 method,
@@ -224,54 +215,6 @@ impl Lower<'_> {
                     .join(", ")
             ),
             ExprKind::New { callee, .. } => format!("new {}", self.src(callee)),
-            ExprKind::SuperMember { prefix, name } => super_text(
-                prefix.as_ref().map(|p| self.src(p)),
-                &format!("super.{}", self.src(name)),
-            ),
-            ExprKind::SuperCall { prefix, name, args } => super_text(
-                prefix.as_ref().map(|p| self.src(p)),
-                &format!(
-                    "super.{}({})",
-                    self.src(name),
-                    args.iter()
-                        .map(|a| self.src(a))
-                        .collect::<Vec<_>>()
-                        .join(", ")
-                ),
-            ),
-            ExprKind::SuperConstruct { prefix, args } => super_text(
-                prefix.as_ref().map(|p| self.src(p)),
-                &format!(
-                    "super({})",
-                    args.iter()
-                        .map(|a| self.src(a))
-                        .collect::<Vec<_>>()
-                        .join(", ")
-                ),
-            ),
-            ExprKind::ApplyType { object, params } => {
-                if params.is_empty() {
-                    self.src(object)
-                } else {
-                    let parts: Vec<String> = params
-                        .iter()
-                        .map(|p| {
-                            if matches!(p.kind, ExprKind::Lit(crate::ir::Lit::Null)) {
-                                "*".to_string()
-                            } else {
-                                self.src(p)
-                            }
-                        })
-                        .collect();
-                    format!("{}.<{}>", self.src(object), parts.join(", "))
-                }
-            }
-            ExprKind::Descendants { object, name } => {
-                format!("{}..{}", self.base_src(object), self.src(name))
-            }
-            ExprKind::Filter { object, predicate } => {
-                format!("{}.({})", self.src(object), self.src(predicate))
-            }
             ExprKind::Temp {
                 index,
                 value,
@@ -322,13 +265,5 @@ impl Lower<'_> {
             ExprKind::As2StrictMode { .. } => "#strict".to_string(),
             _ => super::expr_source(self.ctx(), expr),
         }
-    }
-}
-
-/// `prefix.tail` when a receiver prefix exists, else `tail`.
-fn super_text(prefix: Option<String>, tail: &str) -> String {
-    match prefix {
-        Some(prefix) => format!("{prefix}.{tail}"),
-        None => tail.to_string(),
     }
 }

@@ -12,10 +12,9 @@ use crate::ir::shape::{self, Prec, WrapSide};
 use crate::ir::tokens::{display_convert, needs_coerce};
 use crate::ir::{BinOp, ExprKind, ExprRef, TypeExpr, UnOp};
 
-/// Symbolic AS2 binary operator for an IR operator (the
-/// `as`/`is`/`in`/`??` flavours have no AS2 AST form).
-fn binop(op: BinOp) -> Option<BinaryOperator> {
-    Some(match op {
+/// Symbolic AS2 binary operator for an IR operator.
+fn binop(op: BinOp) -> BinaryOperator {
+    match op {
         BinOp::Add => BinaryOperator::Add,
         BinOp::StringAdd => BinaryOperator::StringAdd,
         BinOp::Sub => BinaryOperator::Sub,
@@ -41,8 +40,11 @@ fn binop(op: BinOp) -> Option<BinaryOperator> {
         BinOp::As2And => BinaryOperator::BooleanAnd,
         BinOp::As2Or => BinaryOperator::BooleanOr,
         BinOp::InstanceOf => BinaryOperator::InstanceOf,
-        BinOp::In | BinOp::As | BinOp::Is | BinOp::NullCoalesce => return None,
-    })
+        BinOp::In => BinaryOperator::In,
+        BinOp::As => BinaryOperator::As,
+        BinOp::Is => BinaryOperator::Is,
+        BinOp::NullCoalesce => BinaryOperator::NullCoalesce,
+    }
 }
 
 impl Lower<'_> {
@@ -106,20 +108,17 @@ impl Lower<'_> {
     /// Binary operation.
     pub(super) fn binary(
         &self,
-        expr: &ExprRef,
+        _expr: &ExprRef,
         op: BinOp,
         left: &ExprRef,
         right: &ExprRef,
     ) -> ast::Expr {
         let prec = shape::binop_prec(op);
-        match binop(op) {
-            Some(op) => ast::Expr::binary(
-                op,
-                self.wrapped(left, prec, WrapSide::Left),
-                self.wrapped(right, prec, WrapSide::Right),
-            ),
-            None => self.raw_expr(expr),
-        }
+        ast::Expr::binary(
+            binop(op),
+            self.wrapped(left, prec, WrapSide::Left),
+            self.wrapped(right, prec, WrapSide::Right),
+        )
     }
 
     /// Unary operation.

@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use ffdec_lib::ir::lower_as2::body_source;
 use ffdec_lib::ir::names::PrintCtx;
-use ffdec_lib::ir::{BinOp, Body, Dialect, Expr, ExprKind, ExprRef, Stmt, UnOp};
+use ffdec_lib::ir::{BinOp, Body, Dialect, Expr, ExprKind, ExprRef, Lit, Stmt, UnOp};
 
 fn ctx() -> PrintCtx {
     let mut ctx = PrintCtx::empty();
@@ -183,4 +183,91 @@ fn lower_as2_operator_forms_match() {
             expected,
         );
     }
+}
+
+#[test]
+fn lower_as2_slice6_forms_match() {
+    let ctx = ctx();
+    let bin = |op: BinOp| {
+        vec![Stmt::Expr(Expr::new(ExprKind::Binary {
+            op,
+            left: ident("a"),
+            right: ident("b"),
+            coerce_left: None,
+            coerce_right: None,
+        }))]
+    };
+    for (op, expected) in [
+        (BinOp::In, "a in b;"),
+        (BinOp::As, "a as b;"),
+        (BinOp::Is, "a is b;"),
+        (BinOp::NullCoalesce, "a ?? b;"),
+    ] {
+        assert_body_matches(&ctx, bin(op), expected);
+    }
+    let expr_stmt = |kind: ExprKind| vec![Stmt::Expr(Expr::new(kind))];
+    assert_body_matches(
+        &ctx,
+        expr_stmt(ExprKind::Member {
+            base: Some(ident("obj")),
+            display: Rc::from("name"),
+            dot: true,
+            null_cond: true,
+            eval_name: None,
+            ty: None,
+            call_type: None,
+            name: None,
+            namespace: None,
+        }),
+        "obj?.name;",
+    );
+    assert_body_matches(
+        &ctx,
+        expr_stmt(ExprKind::SuperMember {
+            prefix: None,
+            name: ident("init"),
+        }),
+        "super.init;",
+    );
+    assert_body_matches(
+        &ctx,
+        expr_stmt(ExprKind::SuperCall {
+            prefix: Some(ident("p")),
+            name: ident("init"),
+            args: vec![],
+        }),
+        "p.super.init();",
+    );
+    assert_body_matches(
+        &ctx,
+        expr_stmt(ExprKind::SuperConstruct {
+            prefix: None,
+            args: vec![ident("a")],
+        }),
+        "super(a);",
+    );
+    assert_body_matches(
+        &ctx,
+        expr_stmt(ExprKind::ApplyType {
+            object: ident("Vector"),
+            params: vec![ident("int"), Expr::new(ExprKind::Lit(Lit::Null))],
+        }),
+        "Vector.<int, *>;",
+    );
+    assert_body_matches(
+        &ctx,
+        expr_stmt(ExprKind::Descendants {
+            object: ident("xml"),
+            name: ident("item"),
+        }),
+        "xml..item;",
+    );
+    assert_body_matches(
+        &ctx,
+        expr_stmt(ExprKind::Filter {
+            object: ident("xml"),
+            predicate: ident("ok"),
+        }),
+        "xml.(ok);",
+    );
 }

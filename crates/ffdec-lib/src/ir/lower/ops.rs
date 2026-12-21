@@ -38,10 +38,10 @@ fn binop(op: BinOp) -> Option<ast::BinOp> {
         BinOp::And => ast::BinOp::And,
         BinOp::Or => ast::BinOp::Or,
         BinOp::In => ast::BinOp::In,
+        BinOp::NullCoalesce => ast::BinOp::NullCoalesce,
         BinOp::StringAdd
         | BinOp::As2And
         | BinOp::As2Or
-        | BinOp::NullCoalesce
         | BinOp::As
         | BinOp::Is
         | BinOp::InstanceOf => return None,
