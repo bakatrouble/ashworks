@@ -34,6 +34,7 @@ pub mod graph_target_item;
 pub mod graph_target_recursive_visitor_interface;
 pub mod graph_target_visitor_interface;
 pub mod ignore_edges_prev_next_walker;
+pub mod item_arena;
 pub mod item_tokens;
 pub mod loop_;
 pub mod loop_detector;
