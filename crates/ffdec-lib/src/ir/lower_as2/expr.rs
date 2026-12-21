@@ -2,6 +2,7 @@
 //! Expression lowering dispatch.
 
 use ash_ast::as2::ast::{self as ast};
+use ash_ast::as2::span::{Span, Spanned};
 
 use super::Lower;
 use super::names;
@@ -12,6 +13,10 @@ impl Lower<'_> {
     /// Lower an IR expression to a spanless AS2 expression.
     /// Constructs without a structural mapping render through
     /// the token printer into raw text.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "exhaustive ExprKind dispatch table kept in one match"
+    )]
     pub(crate) fn expr(&self, expr: &ExprRef) -> ast::Expr {
         match &expr.kind {
             ExprKind::Lit(lit) => values::lit_expr(lit),
@@ -37,11 +42,32 @@ impl Lower<'_> {
             | ExprKind::GetLex { display, .. }
             | ExprKind::Slot { display, .. }
             | ExprKind::FunctionRef { display, .. }
-            | ExprKind::Exception { display, .. }
-            | ExprKind::NameExpr { text: display, .. } => {
+            | ExprKind::Exception { display, .. } => {
                 names::name_expr(display).unwrap_or_else(|| Self::raw_text(display))
             }
+            ExprKind::NameExpr { text, .. } => {
+                names::name_expr(text).unwrap_or_else(|| Self::raw_text(text))
+            }
             ExprKind::Global => ast::Expr::ident("global"),
+            ExprKind::Member {
+                base,
+                display,
+                dot,
+                null_cond,
+                name,
+                ..
+            } => self.member(
+                expr,
+                base.as_ref(),
+                display,
+                *dot,
+                *null_cond,
+                name.as_ref(),
+            ),
+            ExprKind::Index { base, index } => Spanned::new(
+                Span::default(),
+                ast::ExprKind::Field(Box::new(self.base(base)), Box::new(self.expr(index))),
+            ),
             ExprKind::GetVariable { name, .. } => self.expr(name),
             ExprKind::Temp {
                 index,
@@ -57,10 +83,122 @@ impl Lower<'_> {
             ExprKind::Temp {
                 index, set: false, ..
             } => ast::Expr::ident(format!("_temp_{index}")),
-            ExprKind::Paren(inner) => Self::paren(self.expr(inner)),
+            ExprKind::Call { .. }
+            | ExprKind::CallMethod { .. }
+            | ExprKind::New { .. }
+            | ExprKind::GetDefByName { .. }
+            | ExprKind::SuperMember { .. }
+            | ExprKind::SuperCall { .. }
+            | ExprKind::SuperConstruct { .. }
+            | ExprKind::FindProperty { .. }
+            | ExprKind::ApplyType { .. }
+            | ExprKind::Descendants { .. }
+            | ExprKind::Next { .. }
+            | ExprKind::HasNext { .. }
+            | ExprKind::CheckFilter { .. }
+            | ExprKind::Filter { .. }
+            | ExprKind::Swap
+            | ExprKind::Pop(..) => self.call_family(expr),
+            ExprKind::Paren(inner) => {
+                if let ExprKind::Comma(items) = &inner.kind {
+                    // The comma's own group is the parenthesis.
+                    self.comma(items)
+                } else {
+                    Self::paren(self.expr(inner))
+                }
+            }
             ExprKind::Empty => Self::raw_text(""),
             ExprKind::Default => ast::Expr::ident("default"),
             ExprKind::Opaque { rendered, .. } => Self::raw_text(rendered),
+            ExprKind::Binary {
+                op, left, right, ..
+            } => self.binary(expr, *op, left, right),
+            ExprKind::Unary { op, operand, .. } => self.unary(*op, operand),
+            ExprKind::Assign {
+                target,
+                value,
+                compound,
+                ty,
+                declared_ty,
+                ..
+            } => {
+                if declared_ty.is_some() {
+                    // `var name:ty = …` has no expression form.
+                    self.raw_expr(expr)
+                } else {
+                    self.assign(target, value.as_ref(), compound.as_deref(), ty.as_ref())
+                        .unwrap_or_else(|| self.raw_expr(expr))
+                }
+            }
+            ExprKind::AssignLocal {
+                reg,
+                value,
+                compound_op,
+                compound_value,
+                ty,
+                hide_value,
+                declared_ty,
+            } => {
+                if declared_ty.is_some() {
+                    self.raw_expr(expr)
+                } else {
+                    self.assign_local(
+                        *reg,
+                        value.as_ref(),
+                        compound_op
+                            .as_deref()
+                            .map(|op| (op, compound_value.as_ref())),
+                        ty.as_ref(),
+                        *hide_value,
+                    )
+                    .unwrap_or_else(|| self.raw_expr(expr))
+                }
+            }
+            ExprKind::Conditional { cond, then_, else_ } => self.conditional(cond, then_, else_),
+            ExprKind::Comma(items) => self.comma(items),
+            ExprKind::Coerce {
+                value,
+                ty,
+                display_downcast,
+            } => self.coerced(value, ty, true, *display_downcast),
+            ExprKind::Convert { value, ty } => self.coerced(value, ty, false, false),
+            ExprKind::ArrayLit(values) => {
+                if values.iter().any(|v| matches!(v.kind, ExprKind::Empty)) {
+                    self.raw_expr(expr)
+                } else {
+                    Spanned::new(
+                        Span::default(),
+                        ast::ExprKind::InitArray(values.iter().map(|v| self.expr(v)).collect()),
+                    )
+                }
+            }
+            ExprKind::ObjectLit(pairs) => self.object(expr, pairs),
+            ExprKind::Delete { target } => Spanned::new(
+                Span::default(),
+                ast::ExprKind::Delete(Box::new(self.expr(target))),
+            ),
+            ExprKind::IncAmt {
+                value,
+                increment,
+                integer,
+                value_is_int,
+            } => self.inc_amt(value, *increment, *integer, *value_is_int),
+            ExprKind::Temp {
+                index,
+                value,
+                set: true,
+                declaration: false,
+                ..
+            } => ast::Expr::binary(
+                ast::BinaryOperator::Assign,
+                ast::Expr::ident(format!("_temp_{index}")),
+                value
+                    .as_ref()
+                    .map_or_else(|| ast::Expr::raw_text(String::new()), |v| self.expr(v)),
+            ),
+            ExprKind::As2Store { .. }
+            | ExprKind::As2Function { .. }
+            | ExprKind::As2StrictMode { .. } => self.as2_expr(expr),
             _ => self.raw_expr(expr),
         }
     }
@@ -68,5 +206,47 @@ impl Lower<'_> {
     /// Raw-text expression for verbatim `text`.
     fn raw_text(text: &str) -> ast::Expr {
         ast::Expr::raw_text(text.to_string())
+    }
+
+    /// Member read lowering (base/display/dot/null-cond forms).
+    fn member(
+        &self,
+        expr: &ExprRef,
+        base: Option<&ExprRef>,
+        display: &str,
+        dot: bool,
+        null_cond: bool,
+        name: Option<&ExprRef>,
+    ) -> ast::Expr {
+        if null_cond {
+            // No optional-chaining form in the AS2 AST.
+            return self.raw_expr(expr);
+        }
+        let Some(base) = base else {
+            return names::name_expr(display).unwrap_or_else(|| Self::raw_text(display));
+        };
+        if !dot {
+            if let Some(name_expr) = name {
+                return Spanned::new(
+                    Span::default(),
+                    ast::ExprKind::Field(Box::new(self.base(base)), Box::new(self.expr(name_expr))),
+                );
+            }
+            if let Some(inner) = display
+                .strip_prefix('[')
+                .and_then(|rest| rest.strip_suffix(']'))
+                && let Some(inner_expr) = names::name_expr(inner)
+            {
+                return Spanned::new(
+                    Span::default(),
+                    ast::ExprKind::Field(Box::new(self.base(base)), Box::new(inner_expr)),
+                );
+            }
+            return self.raw_expr(expr);
+        }
+        match names::member_field(self.base(base), display) {
+            Some(field) => field,
+            None => self.raw_expr(expr),
+        }
     }
 }

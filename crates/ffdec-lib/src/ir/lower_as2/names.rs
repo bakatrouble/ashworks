@@ -53,7 +53,6 @@ pub fn name_expr(text: &str) -> Option<Expr> {
 /// Append a member display text to `base` as a `Field` chain
 /// (`.name` form): plain segment or dotted chain (`a.b`).
 /// `None` falls back to raw text at the call site.
-#[expect(dead_code, reason = "used by the constructs slice")]
 #[must_use]
 pub fn member_field(base: Expr, display: &str) -> Option<Expr> {
     if is_dot_segment(display) {

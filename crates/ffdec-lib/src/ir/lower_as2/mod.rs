@@ -63,14 +63,12 @@ impl<'a> Lower<'a> {
     /// Whether the printer parenthesizes `child` at
     /// `parent_prec` on `side`. Comma expressions never add a
     /// second pair (their raw-text form carries the group).
-    #[expect(dead_code, reason = "used by the constructs slice")]
     fn wrap_needed(child: &ExprRef, parent_prec: Prec, side: WrapSide) -> bool {
         shape::wraps(child, parent_prec, side) && !matches!(child.kind, ExprKind::Comma(_))
     }
 
     /// Wrap `lowered` in `Parenthesis` when the IR child wraps
     /// at `parent_prec` on `side` (the token printer's rule).
-    #[expect(dead_code, reason = "used by the constructs slice")]
     fn wrap_lowered(
         child: &ExprRef,
         lowered: ast::Expr,
@@ -85,7 +83,6 @@ impl<'a> Lower<'a> {
     }
 
     /// Lowered child, parenthesized when the printer wraps it.
-    #[expect(dead_code, reason = "used by the constructs slice")]
     fn wrapped(&self, child: &ExprRef, parent_prec: Prec, side: WrapSide) -> ast::Expr {
         let lowered = self.expr(child);
         Self::wrap_lowered(child, lowered, parent_prec, side)
@@ -93,7 +90,6 @@ impl<'a> Lower<'a> {
 
     /// Lowered member/call/index base: parenthesized when not
     /// primary (integer literals included, `1.x` is not `(1).x`).
-    #[expect(dead_code, reason = "used by the constructs slice")]
     fn base(&self, base: &ExprRef) -> ast::Expr {
         let lowered = self.expr(base);
         if (Self::wrap_needed(base, Prec::Primary, WrapSide::Operand)
@@ -108,7 +104,6 @@ impl<'a> Lower<'a> {
 
     /// Declared-type text shortened against the context's
     /// fully-qualified names (shared token-printer decision).
-    #[expect(dead_code, reason = "used by the constructs slice")]
     fn declared_type_text(&self, ty: &TypeExpr) -> String {
         Printer::<As3>::new(self.ctx).declared_type_text(ty)
     }
