@@ -234,6 +234,7 @@ version = "0.1.0"
 dependencies = [
  "ash-ast",
  "ash-ids",
+ "ash-xml",
  "chumsky",
  "logos",
  "serde",
@@ -714,6 +715,14 @@ dependencies = [
  "rusty_mp3",
  "swf",
  "usvg",
+]
+
+[[package]]
+name = "ash-xml"
+version = "0.1.0"
+dependencies = [
+ "ash-ast",
+ "thiserror",
 ]
 
 [[package]]

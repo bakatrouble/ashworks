@@ -12,7 +12,8 @@
 //! of text and attribute values happens here, mirroring the runtime
 //! `XML()` value.
 
-use super::xml::{XmlCode, XmlOpen, XmlScanError, decode_xml_text, line_col_at, range_at};
+use crate::decode::decode_with;
+use crate::scan::{XmlCode, XmlOpen, XmlScanError, XmlScanOptions, line_col_at, range_at};
 use ash_ast::xml::{XmlAttr, XmlAttrValue, XmlName, XmlNode, XmlQName};
 
 /// Build one hole from an embedded `{…}` source (the callback maps
@@ -50,13 +51,14 @@ pub(crate) fn scan_xml_open<H>(
     mut pos: usize,
     mark: &mut usize,
     holes: &mut dyn FnMut(XmlCode) -> H,
+    options: XmlScanOptions,
 ) -> Result<OpenTag<H>, XmlOpen> {
     let bad = XmlOpen::Bad;
     pos += 1; // `<`
     skip_xml_ws(src, &mut pos);
     let mut attrs: Vec<XmlAttr<H>> = Vec::new();
     let name: XmlName<H>;
-    if src.get(pos..pos + 1) == Some("{") {
+    if options.embedded_holes && src.get(pos..pos + 1) == Some("{") {
         let (code, end) = scan_embedded(src, pos, mark).map_err(bad)?;
         name = XmlName::Computed(make_hole(src, code, pos + 1, holes));
         pos = end;
@@ -89,7 +91,7 @@ pub(crate) fn scan_xml_open<H>(
         if pos >= src.len() {
             return Err(XmlOpen::Bad(XmlScanError::UnterminatedLiteral { at: pos }));
         }
-        if src.get(pos..pos + 1) == Some("{") {
+        if options.embedded_holes && src.get(pos..pos + 1) == Some("{") {
             // Bare `{…}` in tag position (mirrors `XMLTagContent`'s
             // `{ Expression }` alternative).
             let at = pos;
@@ -119,12 +121,12 @@ pub(crate) fn scan_xml_open<H>(
                 let (inner, end) = scan_quoted(src, pos, q).map_err(bad)?;
                 *mark = pos;
                 value = Some(XmlAttrValue::Quoted {
-                    decoded: decode_xml_text(&inner),
+                    decoded: decode_with(&inner, options),
                     quote,
                 });
                 attr_end = end;
                 pos = end;
-            } else if src.get(pos..pos + 1) == Some("{") {
+            } else if options.embedded_holes && src.get(pos..pos + 1) == Some("{") {
                 // `name={expr}` (mirrors `parseXMLAttribute` wrapping the
                 // value in `[[ToXMLAttrString]]`, added by a later pass).
                 let (code, end) = scan_embedded(src, pos, mark).map_err(bad)?;
@@ -264,6 +266,7 @@ fn scan_quoted(src: &str, start: usize, quote: &str) -> Result<(String, usize), 
 pub(crate) fn scan_markup_node<H>(
     src: &str,
     pos: usize,
+    options: XmlScanOptions,
 ) -> Result<Option<(XmlNode<H>, usize)>, XmlScanError> {
     for (open, close) in [("<!--", "-->"), ("<![CDATA[", "]]>"), ("<?", "?>")] {
         if src.get(pos..pos + open.len()) == Some(open) {
@@ -283,9 +286,42 @@ pub(crate) fn scan_markup_node<H>(
         }
     }
     if src.get(pos..pos + 2) == Some("<!") {
+        if options.declarations {
+            let (inner, end) = scan_decl(src, pos)?;
+            let span = range_at(src, pos, end);
+            return Ok(Some((XmlNode::Decl { text: inner, span }, end)));
+        }
         return Err(XmlScanError::Syntax { at: pos });
     }
     Ok(None)
+}
+
+/// A `<!…>` declaration (e.g. `<!DOCTYPE …>` without the brackets):
+/// inner text verbatim. The scan respects quoted strings and an
+/// internal subset `[ … ]`, whose nested `>` do not close it.
+fn scan_decl(src: &str, pos: usize) -> Result<(String, usize), XmlScanError> {
+    let mut at = pos + 2;
+    let mut depth = 0u32;
+    let mut quote: Option<char> = None;
+    while let Some(ch) = src.get(at..).and_then(|rest| rest.chars().next()) {
+        if let Some(q) = quote {
+            if ch == q {
+                quote = None;
+            }
+        } else {
+            match ch {
+                '"' | '\'' => quote = Some(ch),
+                '[' => depth += 1,
+                ']' => depth = depth.saturating_sub(1),
+                '>' if depth == 0 => {
+                    return Ok((src[pos + 2..at].to_string(), at + 1));
+                }
+                _ => {}
+            }
+        }
+        at += ch.len_utf8();
+    }
+    Err(XmlScanError::Syntax { at: pos })
 }
 
 /// A top-level `<!--…-->`, `<![CDATA[…]]>`, or `<?…?>` literal node
@@ -293,8 +329,9 @@ pub(crate) fn scan_markup_node<H>(
 pub(crate) fn scan_xml_markup_decl<H>(
     src: &str,
     start: usize,
+    options: XmlScanOptions,
 ) -> Result<Option<(XmlNode<H>, usize)>, XmlScanError> {
-    scan_markup_node(src, start)
+    scan_markup_node(src, start, options)
 }
 
 fn find_from(src: &str, from: usize, needle: &str) -> Option<usize> {

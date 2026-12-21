@@ -2,8 +2,9 @@
 //! and its matching-shaped close tag, building the shared XML
 //! tree's children (split from `xml_scan` for the layout cap).
 
-use super::xml::{XmlCode, XmlOpen, XmlScanError, decode_xml_text, range_at};
-use super::xml_scan::{
+use crate::decode::decode_with;
+use crate::scan::{XmlCode, XmlOpen, XmlScanError, XmlScanOptions, range_at};
+use crate::tag::{
     make_hole, scan_embedded, scan_markup_node, scan_xml_name, scan_xml_open, skip_xml_ws,
 };
 use ash_ast::xml::{XmlElement, XmlName, XmlNode, XmlQName};
@@ -29,9 +30,15 @@ impl TextRun {
         self.text.push(ch);
     }
 
-    fn flush<H>(&mut self, children: &mut Vec<XmlNode<H>>, src: &str, end: usize) {
+    fn flush<H>(
+        &mut self,
+        children: &mut Vec<XmlNode<H>>,
+        src: &str,
+        end: usize,
+        options: XmlScanOptions,
+    ) {
         if let Some(start) = self.start.take().filter(|_| !self.text.is_empty()) {
-            let decoded = decode_xml_text(&self.text);
+            let decoded = decode_with(&self.text, options);
             self.text.clear();
             children.push(XmlNode::Text {
                 decoded,
@@ -82,11 +89,12 @@ fn scan_close_tag<H>(
     holes: &mut dyn FnMut(XmlCode) -> H,
     children: &mut Vec<XmlNode<H>>,
     run: &mut TextRun,
+    options: XmlScanOptions,
 ) -> Result<Option<Content<H>>, XmlScanError> {
     if src.get(*pos..*pos + 2) != Some("</") {
         return Ok(None);
     }
-    run.flush(children, src, *pos);
+    run.flush(children, src, *pos, options);
     *mark = *pos;
     *pos += 2;
     skip_xml_ws(src, pos);
@@ -100,7 +108,7 @@ fn scan_close_tag<H>(
             closed: true,
         }));
     }
-    let close_name = if src.get(*pos..*pos + 1) == Some("{") {
+    let close_name = if options.embedded_holes && src.get(*pos..*pos + 1) == Some("{") {
         let (code, end) = scan_embedded(src, *pos, mark)?;
         let hole = make_hole(src, code, *pos + 1, holes);
         *pos = end;
@@ -139,6 +147,7 @@ pub(crate) fn scan_xml_content<H>(
     mark: &mut usize,
     depth: u32,
     holes: &mut dyn FnMut(XmlCode) -> H,
+    options: XmlScanOptions,
 ) -> Result<Content<H>, XmlScanError> {
     if depth > MAX_XML_DEPTH {
         return Err(XmlScanError::NestingTooDeep { at: pos });
@@ -146,12 +155,13 @@ pub(crate) fn scan_xml_content<H>(
     let mut children: Vec<XmlNode<H>> = Vec::new();
     let mut run = TextRun::new();
     loop {
-        if let Some(content) = scan_close_tag(src, &mut pos, mark, holes, &mut children, &mut run)?
+        if let Some(content) =
+            scan_close_tag(src, &mut pos, mark, holes, &mut children, &mut run, options)?
         {
             return Ok(content);
         }
-        if let Some((node, end)) = scan_markup_node(src, pos)? {
-            run.flush(&mut children, src, pos);
+        if let Some((node, end)) = scan_markup_node(src, pos, options)? {
+            run.flush(&mut children, src, pos, options);
             children.push(node);
             pos = end;
             continue;
@@ -160,9 +170,9 @@ pub(crate) fn scan_xml_content<H>(
             // A nested `<` always opens an element here (bare `<` must be
             // `&lt;` in XML); an open-tag failure is malformed, not a
             // fallback.
-            run.flush(&mut children, src, pos);
+            run.flush(&mut children, src, pos, options);
             let element_start = pos;
-            let open = scan_xml_open(src, pos, mark, holes).map_err(|e| match e {
+            let open = scan_xml_open(src, pos, mark, holes, options).map_err(|e| match e {
                 XmlOpen::NotXml => XmlScanError::InvalidName { at: pos },
                 XmlOpen::Bad(msg) => msg,
             })?;
@@ -178,7 +188,7 @@ pub(crate) fn scan_xml_content<H>(
                     span: range_at(src, element_start, pos),
                 })));
             } else {
-                let content = scan_xml_content(src, open.end, mark, depth + 1, holes)?;
+                let content = scan_xml_content(src, open.end, mark, depth + 1, holes, options)?;
                 let recovered =
                     names_recovered(&open.name, content.close_name.as_ref(), content.closed);
                 pos = content.end;
@@ -194,9 +204,9 @@ pub(crate) fn scan_xml_content<H>(
             }
             continue;
         }
-        if src.get(pos..pos + 1) == Some("{") {
+        if options.embedded_holes && src.get(pos..pos + 1) == Some("{") {
             let (code, end) = scan_embedded(src, pos, mark)?;
-            run.flush(&mut children, src, pos);
+            run.flush(&mut children, src, pos, options);
             children.push(XmlNode::Hole(make_hole(src, code, pos + 1, holes)));
             pos = end;
             continue;
@@ -204,7 +214,7 @@ pub(crate) fn scan_xml_content<H>(
         if pos >= src.len() {
             // Not an error here: `parseXMLElement` reports
             // `kError_Lexical_NoMatchingTag` at `positionOfMark`.
-            run.flush(&mut children, src, pos);
+            run.flush(&mut children, src, pos, options);
             return Ok(Content {
                 children,
                 close_name: None,
@@ -213,7 +223,7 @@ pub(crate) fn scan_xml_content<H>(
             });
         }
         let Some(ch) = src.get(pos..).and_then(|s| s.chars().next()) else {
-            run.flush(&mut children, src, pos);
+            run.flush(&mut children, src, pos, options);
             return Ok(Content {
                 children,
                 close_name: None,
