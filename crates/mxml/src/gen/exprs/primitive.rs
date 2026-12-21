@@ -3,6 +3,7 @@
 use crate::dom::{Attribute, PrimitiveKind};
 
 use super::super::Codegen;
+use super::super::Frag;
 
 impl Codegen<'_> {
     /// `parsePrimitive` leaves → AS3 literals: the typed
@@ -19,7 +20,7 @@ impl Codegen<'_> {
         text: &str,
         attributes: &[Attribute],
         line: u32,
-    ) -> genco_lang_as3::Tokens {
+    ) -> Frag {
         let _ = attributes;
         let t = text.trim();
         let ty = super::primitive_type(kind);
@@ -50,28 +51,28 @@ impl Codegen<'_> {
                     }
                 }
                 match kind {
-                    PrimitiveKind::String => super::super::genco_render::quoted(t),
+                    PrimitiveKind::String => super::super::render::quoted(t),
                     PrimitiveKind::Number | PrimitiveKind::Int | PrimitiveKind::UInt => {
                         if t.is_empty() {
-                            super::super::genco_render::raw("0")
+                            super::super::render::raw("0")
                         } else {
-                            super::super::genco_render::raw(t)
+                            super::super::render::raw(t)
                         }
                     }
                     PrimitiveKind::Boolean => {
                         if t.is_empty() {
-                            super::super::genco_render::raw("false")
+                            super::super::render::raw("false")
                         } else {
-                            super::super::genco_render::raw(t)
+                            super::super::render::raw(t)
                         }
                     }
                     PrimitiveKind::Class => {
                         if t.contains('.') {
                             self.import(t);
                         }
-                        super::super::genco_render::raw(t)
+                        super::super::render::raw(t)
                     }
-                    PrimitiveKind::Function => super::super::genco_render::raw(t),
+                    PrimitiveKind::Function => super::super::render::raw(t),
                 }
             }
         }

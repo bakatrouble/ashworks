@@ -26,8 +26,8 @@ impl Codegen<'_> {
         if class == "mx.rpc.soap.mxml.Operation" {
             for child in defaults.iter().map(|fc| fc.node) {
                 if let Node::Request { children, .. } = child {
-                    let (mut stmts, expr) = self.object_value(&[], children)?;
-                    lines.append(&mut stmts);
+                    let (stmts, expr) = self.object_value(&[], children)?;
+                    lines.extend(stmts.iter().map(|s| super::super::genco_render::raw(s)));
                     lines.push(quote!($target.request = $expr;));
                 }
             }
@@ -36,8 +36,8 @@ impl Codegen<'_> {
         if class == "mx.rpc.remoting.mxml.Operation" {
             for child in defaults.iter().map(|fc| fc.node) {
                 if let Node::Arguments { children, .. } = child {
-                    let (mut stmts, expr) = self.object_value(&[], children)?;
-                    lines.append(&mut stmts);
+                    let (stmts, expr) = self.object_value(&[], children)?;
+                    lines.extend(stmts.iter().map(|s| super::super::genco_render::raw(s)));
                     lines.push(quote!($target.arguments = $expr;));
                     // The builder registers `argumentNames` as an
                     // `Array` model (`RemoteObjectBuilder.java:174-176`),

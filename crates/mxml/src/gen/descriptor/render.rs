@@ -56,7 +56,7 @@ impl Codegen<'_> {
                 }
             }
             let (prop, expr) = prop_assignment(&attr.name, &attr.value, info, fxg);
-            props.push((prop, expr));
+            props.push((prop, super::super::genco_render::raw(&expr)));
         }
         props.extend(named.iter().cloned());
         if props.is_empty() && child_descs.is_empty() {

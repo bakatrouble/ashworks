@@ -37,14 +37,6 @@ fn options() -> genco_lang_as3::FormatOptions {
     }
 }
 
-/// Render a whole token stream (the `Emitter` buffer):
-/// lines are raw-newline terminated inside the stream, so the
-/// output ends with a newline when any line was pushed.
-/// Formatting failure yields an empty string.
-pub(crate) fn render_output(tokens: &Tokens) -> String {
-    options().format(tokens).unwrap_or_default()
-}
-
 /// Render tokens to text (no trailing newline added beyond what
 /// the tokens carry). Formatting failure yields an empty string.
 pub(crate) fn render_line(tokens: &Tokens) -> String {

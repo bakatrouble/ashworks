@@ -96,8 +96,13 @@ impl Codegen<'_> {
         let declared = super::exprs::declared_states(children);
         for decl in &declared {
             if !decl.props.is_empty() {
-                self.state_props
-                    .insert(decl.name.clone(), decl.props.clone());
+                self.state_props.insert(
+                    decl.name.clone(),
+                    decl.props
+                        .iter()
+                        .map(|(k, v)| (k.clone(), super::genco_render::raw(v)))
+                        .collect(),
+                );
             }
             // `DocumentInfo.addStateGroup` (DocumentInfo.java:310-322).
             for group in &decl.groups {

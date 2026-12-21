@@ -56,6 +56,8 @@ mod exprs;
 mod factory;
 mod font_embed;
 pub(crate) mod genco_render;
+pub(crate) mod render;
+pub(crate) use render::Frag;
 pub mod header;
 pub mod interface;
 mod layers;

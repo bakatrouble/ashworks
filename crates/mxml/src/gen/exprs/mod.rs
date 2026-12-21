@@ -4,6 +4,7 @@ use crate::dom::{Attribute, Node, PrimitiveKind};
 
 mod primitive;
 
+use super::Frag;
 use super::manifest::{EVENT_ATTRS, is_component_ns};
 use super::values::{escape_as3_string, is_binding_value, value_expr};
 use super::{Codegen, GenError};
@@ -14,9 +15,9 @@ impl Codegen<'_> {
         &mut self,
         attributes: &[Attribute],
         children: &[Node],
-    ) -> Result<(Vec<genco_lang_as3::Tokens>, genco_lang_as3::Tokens), GenError> {
+    ) -> Result<(Vec<Frag>, Frag), GenError> {
         let mut stmts = Vec::new();
-        let mut pairs: Vec<(String, genco_lang_as3::Tokens)> = Vec::new();
+        let mut pairs: Vec<(String, Frag)> = Vec::new();
         for attr in attributes {
             if self.is_id_attr(attr) {
                 continue;
@@ -33,10 +34,7 @@ impl Codegen<'_> {
             // property type is `Object`, `AbstractBuilder.java:420`).
             let expr = self
                 .attr_embed_expr(&attr.value, Some("Object"))
-                .map_or_else(
-                    || value_expr(&attr.value),
-                    |prop| super::genco_render::raw(&prop),
-                );
+                .map_or_else(|| value_expr(&attr.value), |prop| super::render::raw(&prop));
             pairs.push((attr.name.clone(), expr));
         }
         for child in children {
@@ -91,7 +89,7 @@ impl Codegen<'_> {
                 _ => {
                     let kind = node_kind(child);
                     if matches!(kind, "Array" | "XML" | "XMLList" | "Model" | "Vector") {
-                        let v = self.inline_value(child, &[])?;
+                        let v = super::genco_render::render_line(&self.inline_value(child, &[])?);
                         push_pair(&mut pairs, kind.to_string(), v);
                     } else {
                         return Err(GenError::Unsupported {
@@ -102,20 +100,15 @@ impl Codegen<'_> {
                 }
             }
         }
-        let mut lit = super::genco_render::raw("{");
-        lit.append(super::genco_render::join_tokens(
+        let mut lit = super::render::raw("{");
+        lit.push_str(&super::render::join_tokens(
             &pairs
                 .iter()
-                .map(|(k, v)| {
-                    let mut part = super::genco_render::raw(k.as_str());
-                    part.append(": ");
-                    part.append(v.clone());
-                    part
-                })
+                .map(|(k, v)| format!("{k}: {v}"))
                 .collect::<Vec<_>>(),
             ", ",
         ));
-        lit.append("}");
+        lit.push('}');
         Ok((stmts, lit))
     }
 
@@ -124,7 +117,7 @@ impl Codegen<'_> {
         &mut self,
         attributes: &[Attribute],
         children: &[Node],
-    ) -> Result<(Vec<genco_lang_as3::Tokens>, genco_lang_as3::Tokens), GenError> {
+    ) -> Result<(Vec<Frag>, Frag), GenError> {
         let elements: Vec<&Node> = children
             .iter()
             .filter(|c| !matches!(c, Node::Text(_)))
@@ -141,7 +134,7 @@ impl Codegen<'_> {
                 // `TextParser.parse`, `TextParser.java:201-208`).
                 let expr = self
                     .attr_embed_expr(t, Some("Object"))
-                    .map_or_else(|| value_expr(t), |prop| super::genco_render::raw(&prop));
+                    .map_or_else(|| value_expr(t), |prop| super::render::raw(&prop));
                 Ok((Vec::new(), expr))
             }
             // A single typed primitive child (`<fx:b><fx:String>2
@@ -164,19 +157,24 @@ impl Codegen<'_> {
             // grandchildren are values, array-coerced when several.
             ([head, ..], _) if attributes.is_empty() && anon_free => {
                 if elements.len() == 1 && text.is_none() {
-                    Ok((Vec::new(), self.inline_value(head, &[])?))
+                    Ok((
+                        Vec::new(),
+                        super::genco_render::render_line(&self.inline_value(head, &[])?),
+                    ))
                 } else {
-                    let mut items: Vec<genco_lang_as3::Tokens> = Vec::new();
+                    let mut items: Vec<Frag> = Vec::new();
                     for c in children {
                         match c {
                             Node::Text(t) if !t.trim().is_empty() => {
                                 items.push(value_expr(t.trim()));
                             }
                             Node::Text(_) => {}
-                            other => items.push(self.inline_value(other, &[])?),
+                            other => items.push(super::genco_render::render_line(
+                                &self.inline_value(other, &[])?,
+                            )),
                         }
                     }
-                    Ok((Vec::new(), super::genco_render::array_tokens(&items)))
+                    Ok((Vec::new(), super::render::array_tokens(&items)))
                 }
             }
             _ => self.object_value(attributes, children),
@@ -193,7 +191,7 @@ pub(crate) struct StateDecl {
     /// StatesModel.java:1194-1211): every attribute except `name`,
     /// `stateGroups`, `overrides`, `id`, and event attributes
     /// (event initializers are a separate iterator, ibid.:1316-1319).
-    pub(crate) props: Vec<(String, genco_lang_as3::Tokens)>,
+    pub(crate) props: Vec<(String, Frag)>,
     /// `stateGroups=` memberships (`InterfaceCompiler.java:1618-1624`
     /// via `TextParser.parseStringList`).
     pub(crate) groups: Vec<String>,
@@ -332,21 +330,16 @@ pub(crate) fn node_kind(node: &Node) -> &'static str {
     }
 }
 
-fn push_pair(
-    pairs: &mut Vec<(String, genco_lang_as3::Tokens)>,
-    key: String,
-    value: genco_lang_as3::Tokens,
-) {
+fn push_pair(pairs: &mut Vec<(String, Frag)>, key: String, value: Frag) {
     if let Some(existing) = pairs.iter_mut().find(|(k, _)| *k == key) {
         // Duplicate keys fold into an array literal (text surgery on
         // the rendered fragment; the common path is a plain push).
-        let old_text = super::genco_render::render_line(&existing.1);
-        let value_text = super::genco_render::render_line(&value);
+        let old_text = existing.1.clone();
         existing.1 = if old_text.starts_with('[') {
             let len = old_text.len();
-            super::genco_render::raw(&format!("{}, {value_text}]", &old_text[..len - 1]))
+            format!("{}, {value}]", &old_text[..len - 1])
         } else {
-            super::genco_render::raw(&format!("[{old_text}, {value_text}]"))
+            format!("[{old_text}, {value}]")
         };
     } else {
         pairs.push((key, value));

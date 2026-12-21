@@ -197,7 +197,7 @@ impl Codegen<'_> {
                 let dest_root = if root == "temp" { "temp" } else { root };
                 if let Some(source) = super::super::values::compose_binding_source(&attr.value) {
                     self.push_attr_binding(
-                        source,
+                        super::super::genco_render::raw(&source),
                         genco::quote!($dest_root.$name_ref),
                         false,
                         line,
@@ -205,7 +205,12 @@ impl Codegen<'_> {
                     continue;
                 }
                 for (source, tw) in extract_binding_sources(&attr.value) {
-                    self.push_attr_binding(source, genco::quote!($dest_root.$name_ref), tw, line);
+                    self.push_attr_binding(
+                        super::super::genco_render::raw(&source),
+                        genco::quote!($dest_root.$name_ref),
+                        tw,
+                        line,
+                    );
                 }
                 continue;
             }

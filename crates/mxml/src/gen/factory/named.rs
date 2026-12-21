@@ -85,7 +85,14 @@ impl Codegen<'_> {
                             info.as_ref(),
                             self.is_fxg,
                         );
-                        self.emit_named_value(lines, target, &name, &expr, scoped.as_ref(), member);
+                        self.emit_named_value(
+                            lines,
+                            target,
+                            &name,
+                            &super::super::genco_render::raw(&expr),
+                            scoped.as_ref(),
+                            member,
+                        );
                     }
                 }
             }

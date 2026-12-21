@@ -61,6 +61,10 @@ impl Emitter {
 
     /// [`Emitter::push_line`] for a legacy genco token fragment
     /// (rendered eagerly with the shared options).
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "call sites build owned token lines; rendering borrows internally"
+    )]
     pub(crate) fn push_tokens(&mut self, tokens: genco_lang_as3::Tokens) {
         let rendered = super::genco_render::render_line(&tokens);
         self.push_line(&rendered);
@@ -127,6 +131,10 @@ impl Emitter {
     }
 
     /// [`Emitter::embed_line`] for a legacy genco token fragment.
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "call sites build owned token lines; rendering borrows internally"
+    )]
     pub(crate) fn embed_tokens(&mut self, tokens: genco_lang_as3::Tokens, mxml_line: usize) {
         let rendered = super::genco_render::render_line(&tokens);
         self.embed_line(&rendered, mxml_line);
@@ -134,6 +142,10 @@ impl Emitter {
 
     /// [`Emitter::embed_line_compile_only`] for a legacy genco
     /// token fragment.
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "call sites build owned token lines; rendering borrows internally"
+    )]
     pub(crate) fn embed_tokens_compile_only(
         &mut self,
         tokens: genco_lang_as3::Tokens,

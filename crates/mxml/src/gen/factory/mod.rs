@@ -159,9 +159,9 @@ impl Codegen<'_> {
                 body_lines: Vec::new(),
             }));
         let (body, named_spans, methods) = if class == "Object" {
-            let (mut stmts, lit) = self.object_value(attributes, children)?;
-            let mut lines = Vec::new();
-            lines.append(&mut stmts);
+            let (stmts, lit) = self.object_value(attributes, children)?;
+            let mut lines: Vec<genco_lang_as3::Tokens> =
+                stmts.iter().map(|s| super::genco_render::raw(s)).collect();
             lines.push(quote!(var temp : Object = $lit;));
             if let Some(name) = &member {
                 lines.push(quote!($name = temp;));

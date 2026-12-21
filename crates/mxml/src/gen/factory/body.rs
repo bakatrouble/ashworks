@@ -95,6 +95,8 @@ impl Codegen<'_> {
                 continue;
             }
             if let Some((line, import, metadata)) = resource_assignment(&name, &attr.value) {
+                let line = super::super::genco_render::raw(&line);
+                let metadata = super::super::genco_render::raw(&metadata);
                 self.import(&import);
                 if !self.metadata.contains(&metadata) {
                     // Java emits resource-bundle metadata ahead of the
@@ -151,10 +153,8 @@ impl Codegen<'_> {
                 continue;
             }
             let expr = style_value_expr(&name, &attr.value, info, self.is_fxg);
-            if super::super::values::accepts_class_ref(ty)
-                && super::super::genco_render::render_line(&expr) == attr.value.trim()
-            {
-                let expr_text = super::super::genco_render::render_line(&expr);
+            if super::super::values::accepts_class_ref(ty) && expr == attr.value.trim() {
+                let expr_text = expr.clone();
                 self.imports.insert(expr_text.clone());
                 if !self.class_refs.contains(&expr_text) {
                     self.class_refs.push(expr_text);

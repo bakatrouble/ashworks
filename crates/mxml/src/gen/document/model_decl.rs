@@ -112,7 +112,7 @@ impl Codegen<'_> {
     /// (`AbstractBuilder.java:173`) and the carrier is `:Class`.
     fn model_value_expr(&mut self, value: &str) -> genco_lang_as3::Tokens {
         self.attr_embed_expr(value, Some("Object")).map_or_else(
-            || value_expr(value),
+            || super::super::genco_render::raw(&value_expr(value)),
             |prop| super::super::genco_render::raw(&prop),
         )
     }

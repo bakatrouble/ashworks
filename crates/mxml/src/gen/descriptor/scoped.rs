@@ -102,7 +102,7 @@ impl Codegen<'_> {
                 if let Some(source) = compose_binding_source(&attr.value) {
                     let attr_name = &attr.name;
                     self.bindings.push(PendingBinding {
-                        source,
+                        source: super::super::genco_render::raw(&source),
                         dest: quote!($name.$attr_name),
                         explicit_setter: false,
                         two_way: TwoWayDest::None,
@@ -112,7 +112,7 @@ impl Codegen<'_> {
                     for (source, tw) in extract_binding_sources(&attr.value) {
                         let attr_name = &attr.name;
                         self.bindings.push(PendingBinding {
-                            source,
+                            source: super::super::genco_render::raw(&source),
                             dest: quote!($name.$attr_name),
                             explicit_setter: false,
                             two_way: if tw {

@@ -59,8 +59,8 @@ impl Codegen<'_> {
         {
             for fc in &defaults {
                 if let Node::Request { children, .. } = fc.node {
-                    let (mut stmts, expr) = self.object_value(&[], children)?;
-                    lines.append(&mut stmts);
+                    let (stmts, expr) = self.object_value(&[], children)?;
+                    lines.extend(stmts.iter().map(|s| super::super::genco_render::raw(s)));
                     lines.push(quote!($target.request = $expr;));
                 }
             }
@@ -261,7 +261,7 @@ impl Codegen<'_> {
                     // id'd ones 25 and 26).
                     let _ = self.next_num("Object");
                     let (_, lit) = self.object_value(attributes, children)?;
-                    return Ok(lit);
+                    return Ok(super::super::genco_render::raw(&lit));
                 }
                 let id = self.id_value(attributes);
                 self.support_component(tag, attributes, children, id, false, chain)
@@ -292,14 +292,16 @@ impl Codegen<'_> {
                 ..
             } => {
                 let (_, lit) = self.object_value(attributes, children)?;
-                Ok(lit)
+                Ok(super::super::genco_render::raw(&lit))
             }
             Node::Primitive {
                 kind,
                 attributes,
                 text,
                 line,
-            } => Ok(self.primitive_expr(*kind, text, attributes, *line)),
+            } => Ok(super::super::genco_render::raw(
+                &self.primitive_expr(*kind, text, attributes, *line),
+            )),
             Node::Text(t) => Ok(super::super::genco_render::quoted(t.trim())),
             Node::Binding { .. } => Err(GenError::Unsupported {
                 element: "Binding".to_string(),

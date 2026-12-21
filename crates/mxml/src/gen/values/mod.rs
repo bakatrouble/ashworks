@@ -1,5 +1,6 @@
 //! Attribute values, bindings, and `fx:Style` rule parsing.
 
+use super::Frag;
 use super::model::ComponentInfo;
 use super::names::{color_value, is_color_prop, percent_prop};
 
@@ -42,12 +43,12 @@ pub(crate) fn escape_as3_string(s: &str) -> String {
 /// rejection at `TextParser.java:611-719`), else the raw text as a
 /// string; `#RRGGBB` reads as a hex integer through
 /// `Integer.decode`).
-pub(crate) fn value_expr(value: &str) -> genco_lang_as3::Tokens {
+pub(crate) fn value_expr(value: &str) -> Frag {
     match parse_typed_value(value, "*", TextFlags::default()) {
         Ok(parsed) => parsed.format_for("*"),
         // `parseObject` always yields a value (its fallthrough is
         // the raw text), so this only guards future dispatch edits.
-        Err(_) => super::genco_render::quoted(value),
+        Err(_) => super::render::quoted(value),
     }
 }
 
@@ -116,7 +117,7 @@ fn dispatch_render(
     ty: &str,
     info: Option<&ComponentInfo>,
     fxg: bool,
-) -> Option<(Option<String>, genco_lang_as3::Tokens)> {
+) -> Option<(Option<String>, Frag)> {
     let (percent_name, allow_pct) = match info.and_then(|i| i.properties.get(name)) {
         Some(prop) if prop.percent_proxy => (
             prop.percent_proxy_name.clone(),
@@ -133,10 +134,9 @@ fn dispatch_render(
     match parse_typed_value(value, ty, flags) {
         // `AbstractBuilder.processPropertyText` swaps to the
         // `[PercentProxy]` property (`AbstractBuilder.java:380-383`).
-        Ok(ParsedValue::Percentage(f)) => Some((
-            percent_name,
-            super::genco_render::raw(&java_double_to_string(f)),
-        )),
+        Ok(ParsedValue::Percentage(f)) => {
+            Some((percent_name, super::render::raw(&java_double_to_string(f))))
+        }
         Ok(parsed) => Some((None, parsed.format_for(ty))),
         Err(_) => None,
     }
@@ -152,7 +152,7 @@ pub(crate) fn style_value_expr(
     value: &str,
     info: Option<&ComponentInfo>,
     fxg: bool,
-) -> genco_lang_as3::Tokens {
+) -> Frag {
     if let Some(ty) = info
         .and_then(|info| info.styles.get(name))
         .cloned()
@@ -162,7 +162,7 @@ pub(crate) fn style_value_expr(
         return expr;
     }
     if is_bare_ref_attr(name, info) && !value.trim().is_empty() {
-        return super::genco_render::raw(value.trim());
+        return super::render::raw(value.trim());
     }
     value_expr(value)
 }
@@ -176,14 +176,14 @@ pub(crate) fn prop_assignment(
     value: &str,
     info: Option<&ComponentInfo>,
     fxg: bool,
-) -> (String, genco_lang_as3::Tokens) {
+) -> (String, Frag) {
     if let Some((target, expr)) = percent_prop(prop, value, info) {
-        return (target, super::genco_render::raw(&expr));
+        return (target, super::render::raw(&expr));
     }
     if is_color_prop(prop, info)
         && let Some(n) = color_value(value)
     {
-        return (prop.to_string(), super::genco_render::raw(&n));
+        return (prop.to_string(), super::render::raw(&n));
     }
     if let Some(ty) = resolved_value_type(prop, info)
         && let Some((target, expr)) = dispatch_render(prop, value, &ty, info, fxg)
@@ -214,15 +214,16 @@ pub(crate) fn resource_bundle_key(value: &str) -> Option<(String, String)> {
 
 /// Lower one `@Resource` property into its assignment line, import and
 /// document-level metadata entry (in that order).
-pub(crate) fn resource_assignment(
-    prop: &str,
-    value: &str,
-) -> Option<(genco_lang_as3::Tokens, String, genco_lang_as3::Tokens)> {
+pub(crate) fn resource_assignment(prop: &str, value: &str) -> Option<(Frag, String, Frag)> {
     let (bundle, key) = resource_bundle_key(value)?;
     Some((
-        genco::quote!(temp.$prop = ResourceManager.getInstance().getString($(super::genco_render::quoted(&bundle)), $(super::genco_render::quoted(&key)));),
+        format!(
+            "temp.{prop} = ResourceManager.getInstance().getString({}, {});",
+            super::render::quoted(&bundle),
+            super::render::quoted(&key)
+        ),
         "mx.resources.ResourceManager".to_string(),
-        super::genco_render::raw(&format!("[ResourceBundle(\"{bundle}\")]")),
+        format!("[ResourceBundle(\"{bundle}\")]"),
     ))
 }
 
@@ -232,7 +233,7 @@ pub(crate) fn resource_assignment(
 /// `StringUtils.findClosingToken` nesting counts), returned without
 /// braces, trimmed, non-empty, each flagged when the span is
 /// two-way (`@{…}`).
-pub(crate) fn extract_binding_sources(value: &str) -> Vec<(genco_lang_as3::Tokens, bool)> {
+pub(crate) fn extract_binding_sources(value: &str) -> Vec<(Frag, bool)> {
     let mut out = Vec::new();
     let mut rest = value;
     while let Some(l) = find_nth_unescaped(b'{', 1, rest) {
@@ -242,7 +243,7 @@ pub(crate) fn extract_binding_sources(value: &str) -> Vec<(genco_lang_as3::Token
         };
         let src = rest[l + 1..r].trim();
         if !src.is_empty() {
-            out.push((super::genco_render::raw(src), two_way));
+            out.push((super::render::raw(src), two_way));
         }
         rest = &rest[r + 1..];
     }
@@ -259,8 +260,8 @@ pub(crate) fn extract_binding_sources(value: &str) -> Vec<(genco_lang_as3::Token
 /// (:338-342). `None` keeps the per-span collection for a bare
 /// single span (no literal text), two-way spans, and literals
 /// containing backslash escapes.
-pub(crate) fn compose_binding_source(value: &str) -> Option<genco_lang_as3::Tokens> {
-    let mut parts: Vec<genco_lang_as3::Tokens> = Vec::new();
+pub(crate) fn compose_binding_source(value: &str) -> Option<Frag> {
+    let mut parts: Vec<Frag> = Vec::new();
     let mut exprs = 0usize;
     let mut has_literal = false;
     let mut rest = value;
@@ -278,18 +279,18 @@ pub(crate) fn compose_binding_source(value: &str) -> Option<genco_lang_as3::Toke
         if exprs == 1 {
             // Lead run: dropped when whitespace-only.
             if !literal.trim().is_empty() {
-                parts.push(super::genco_render::quoted(literal));
+                parts.push(super::render::quoted(literal));
                 has_literal = true;
             }
         } else if !literal.is_empty() {
             // Middle run between spans: appended unconditionally.
-            parts.push(super::genco_render::quoted(literal));
+            parts.push(super::render::quoted(literal));
             has_literal = true;
         }
         parts.push(if src.is_empty() {
-            super::genco_render::raw("('')")
+            super::render::raw("('')")
         } else {
-            genco::quote!(($src))
+            format!("({src})")
         });
         rest = &rest[r + 1..];
     }
@@ -302,19 +303,19 @@ pub(crate) fn compose_binding_source(value: &str) -> Option<genco_lang_as3::Toke
         }
         // Tail run: dropped when whitespace-only.
         if !rest.trim().is_empty() {
-            parts.push(super::genco_render::quoted(rest));
+            parts.push(super::render::quoted(rest));
             has_literal = true;
         }
     }
     if exprs < 2 && !has_literal {
         return None;
     }
-    let mut joined = genco_lang_as3::Tokens::new();
+    let mut joined = String::new();
     for (i, part) in parts.into_iter().enumerate() {
         if i > 0 {
-            joined.append(" + ");
+            joined.push_str(" + ");
         }
-        joined.append(part);
+        joined.push_str(&part);
     }
     Some(joined)
 }
