@@ -171,11 +171,12 @@ pub fn parameter_xml(
     definition: &ComponentDefinition,
     values: &BTreeMap<String, String>,
 ) -> String {
-    use std::fmt::Write as _;
-    let mut out = String::from("   ");
+    use ash_ast::xml::XmlNode;
+    use ash_print::xml::{XmlPrintOptions, element, empty_element, print_nodes};
+    let options = XmlPrintOptions::standalone();
+    let mut nodes: Vec<XmlNode<String>> = Vec::new();
     for parameter in &definition.parameters {
-        let _ = write!(out, "<property id=\"{}\">", escape_attr(&parameter.id));
-        out.push_str("<Inspectable");
+        let mut attrs: Vec<(&str, &str)> = Vec::new();
         for (key, value) in &parameter.attributes {
             let resolved = if key == "defaultValue" {
                 values
@@ -184,20 +185,22 @@ pub fn parameter_xml(
             } else {
                 value
             };
-            let _ = write!(out, " {}=\"{}\"", escape_attr(key), escape_attr(resolved));
+            attrs.push((key.as_str(), resolved.as_str()));
         }
-        out.push_str("/></property>");
+        nodes.push(element(
+            "property",
+            &[("id", parameter.id.as_str())],
+            vec![empty_element("Inspectable", &attrs, &options)],
+            &options,
+        ));
     }
-    out.push('\n');
-    out
-}
-
-fn escape_attr(value: &str) -> String {
-    value
-        .replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
+    let rendered = print_nodes(&nodes, &|_: &String| ash_doc_ir::Doc::empty(), &options).render(
+        &ash_doc_ir::RenderOptions {
+            max_width: usize::MAX,
+            ..ash_doc_ir::RenderOptions::default()
+        },
+    );
+    format!("   {rendered}\n")
 }
 
 /// Typed component parameters for a definition

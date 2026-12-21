@@ -1504,6 +1504,7 @@ dependencies = [
  "ash-as2",
  "ash-asc-parser",
  "ash-ast",
+ "ash-doc-ir",
  "ash-driver",
  "ash-ids",
  "ash-media",

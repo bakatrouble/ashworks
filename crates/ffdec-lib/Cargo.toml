@@ -21,6 +21,7 @@ ash-abc-core = { workspace = true }
 ash-asc-parser = { workspace = true }
 ash-as2 = { workspace = true }
 ash-ast = { workspace = true }
+ash-doc-ir = { workspace = true }
 ash-print = { workspace = true }
 ash-ids = { workspace = true }
 ash-xfl = { workspace = true }
