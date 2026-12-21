@@ -314,8 +314,7 @@ impl TranslateStack {
             let rc = self.arena.borrow().get_rc(id);
             let simplified = rc.simplify("", id);
             if simplified != id {
-                let simplified_box = self.arena.borrow_mut().take_box(simplified);
-                self.arena.borrow_mut().replace_in_place(id, simplified_box);
+                self.arena.borrow_mut().share_into(id, simplified);
             }
             let ir = &mut self.ir_items[pos];
             if let Some(expr) = ir {

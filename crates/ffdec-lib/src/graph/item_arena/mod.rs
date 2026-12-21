@@ -140,6 +140,26 @@ impl ItemArena {
         self.replace_slot(id.raw() as usize, item);
     }
 
+    /// Shares `src`'s slot handle into `dst` (no copy;
+    /// Java reference assignment into the slot).
+    #[expect(
+        clippy::expect_used,
+        reason = "arena ids are valid and never reused after take_box"
+    )]
+    pub fn share_into(&mut self, dst: ItemId, src: ItemId) {
+        let rc = self.items[src.raw() as usize]
+            .clone()
+            .expect("arena slot taken");
+        let old = self.items[dst.raw() as usize]
+            .replace(rc)
+            .expect("arena slot present");
+        if Rc::strong_count(&old) == 1 {
+            sub_live(1);
+        }
+        add_live(1);
+        self.nodes_created += 1;
+    }
+
     #[expect(
         clippy::expect_used,
         reason = "arena ids are valid and never reused after take_box"

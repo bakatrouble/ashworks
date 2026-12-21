@@ -38,7 +38,7 @@ pub fn get_url2(
     let target_string = pop_required(stack);
     let url_string = pop_required(stack);
     // `_levelN` target detection.
-    let mut num: Option<Box<dyn GraphTargetItem>> = None;
+    let mut num: Option<crate::graph::item_arena::ItemId> = None;
     if crate::graph::item_arena::with_item(target_string, |item| item.is_compile_time())
         .unwrap_or_default()
         && let Some(EcmaValue::Str(tar)) =
@@ -47,9 +47,9 @@ pub fn get_url2(
         && let Some(rest) = tar.strip_prefix("_level")
         && let Ok(level) = rest.parse::<i64>()
     {
-        num = Some(Box::new(DirectValueActionItem::new_value(PushValue::Int(
-            level,
-        ))));
+        num = Some(crate::graph::item_arena::alloc_current(Box::new(
+            DirectValueActionItem::new_value(PushValue::Int(level)),
+        )));
     }
     if num.is_none()
         && let Some(add) = crate::graph::unit_arena::must_rc(target_string)
@@ -66,21 +66,13 @@ pub fn get_url2(
             .unwrap_or_default()
         && tar == "_level"
     {
-        num = Some(crate::graph::item_arena::clone_id(
-            add.binary_base().right_side,
-        ));
+        num = Some(add.binary_base().right_side);
     }
     let method = action.send_vars_method;
     if action.load_variables_flag {
         if let Some(level) = num {
             stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-                LoadVariablesNumActionItem::new(
-                    src,
-                    line,
-                    url_string,
-                    crate::graph::item_arena::alloc_current(level),
-                    method,
-                ),
+                LoadVariablesNumActionItem::new(src, line, url_string, level, method),
             )));
         } else {
             stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
@@ -111,18 +103,14 @@ pub fn get_url2(
     if let Some(level) = num {
         if scheme.do_unload {
             stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-                UnLoadMovieNumActionItem::new(
-                    src,
-                    line,
-                    crate::graph::item_arena::alloc_current(level),
-                ),
+                UnLoadMovieNumActionItem::new(src, line, level),
             )));
         } else if scheme.do_print {
             stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
                 PrintNumActionItem::new(
                     src,
                     line,
-                    crate::graph::item_arena::alloc_current(level),
+                    level,
                     scheme.print_type.unwrap_or_else(|| {
                         crate::graph::item_arena::alloc_current(Box::new(
                             DirectValueActionItem::new_value(PushValue::Null),
@@ -135,7 +123,7 @@ pub fn get_url2(
                 PrintAsBitmapNumActionItem::new(
                     src,
                     line,
-                    crate::graph::item_arena::alloc_current(level),
+                    level,
                     scheme.print_type.unwrap_or_else(|| {
                         crate::graph::item_arena::alloc_current(Box::new(
                             DirectValueActionItem::new_value(PushValue::Null),
@@ -145,13 +133,7 @@ pub fn get_url2(
             )));
         } else {
             stack.add_to_output(crate::graph::item_arena::alloc_current(Box::new(
-                LoadMovieNumActionItem::new(
-                    src,
-                    line,
-                    url_string,
-                    crate::graph::item_arena::alloc_current(level),
-                    method,
-                ),
+                LoadMovieNumActionItem::new(src, line, url_string, level, method),
             )));
         }
     } else if scheme.do_print {
@@ -213,11 +195,11 @@ fn url_scheme(url_string: crate::graph::item_arena::ItemId) -> UrlScheme {
 
     let url_rc = crate::graph::unit_arena::must_rc(url_string);
     let url_string_item = &**url_rc;
-    let replace_url = |item: Box<dyn GraphTargetItem>| {
+    let replace_url = |item: crate::graph::item_arena::ItemId| {
         crate::graph::item_arena::current_arena()
             .expect("unit arena installed")
             .borrow_mut()
-            .replace_in_place(url_string, item);
+            .share_into(url_string, item);
     };
     let mut scheme = UrlScheme {
         print_type: None,
@@ -242,9 +224,9 @@ fn url_scheme(url_string: crate::graph::item_arena::ItemId) -> UrlScheme {
             )));
             scheme.do_print_bitmap = true;
         } else if let Some(rest) = url.strip_prefix("FSCommand:") {
-            replace_url(Box::new(DirectValueActionItem::new_value(PushValue::Str(
-                rest.to_string(),
-            ))));
+            replace_url(crate::graph::item_arena::alloc_current(Box::new(
+                DirectValueActionItem::new_value(PushValue::Str(rest.to_string())),
+            )));
             scheme.do_fscommand = true;
         } else if url == "print:" {
             scheme.print_type = Some(crate::graph::item_arena::alloc_current(Box::new(
@@ -274,17 +256,19 @@ fn url_scheme(url_string: crate::graph::item_arena::ItemId) -> UrlScheme {
             "print:#" => {
                 scheme.print_type = Some(add.binary_base().right_side);
                 scheme.do_print = true;
-                replace_url(Box::new(DirectValueActionItem::new_value(PushValue::Null)));
+                replace_url(crate::graph::item_arena::alloc_current(Box::new(
+                    DirectValueActionItem::new_value(PushValue::Null),
+                )));
             }
             "printasbitmap:#" => {
                 scheme.print_type = Some(add.binary_base().right_side);
                 scheme.do_print_bitmap = true;
-                replace_url(Box::new(DirectValueActionItem::new_value(PushValue::Null)));
+                replace_url(crate::graph::item_arena::alloc_current(Box::new(
+                    DirectValueActionItem::new_value(PushValue::Null),
+                )));
             }
             "FSCommand:" => {
-                replace_url(crate::graph::item_arena::clone_id(
-                    add.binary_base().right_side,
-                ));
+                replace_url(add.binary_base().right_side);
                 scheme.do_fscommand = true;
             }
             _ => {}

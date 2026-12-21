@@ -180,9 +180,8 @@ impl Graph {
                 match expr_id {
                     Some(expr_id) => {
                         let expr_rc = arena.borrow().get_rc(expr_id);
-                        let inverted = expr_rc.invert(None, expr_id);
-                        let inverted_box = crate::graph::item_arena::clone_id(inverted);
-                        arena.borrow_mut().alloc(inverted_box)
+
+                        expr_rc.invert(None, expr_id)
                     }
                     None => return,
                 }
@@ -234,9 +233,8 @@ impl Graph {
                     match expr_id {
                         Some(expr_id) => {
                             let expr_rc = arena.borrow().get_rc(expr_id);
-                            let inverted = expr_rc.invert(None, expr_id);
-                            let inverted_box = crate::graph::item_arena::clone_id(inverted);
-                            arena.borrow_mut().alloc(inverted_box)
+
+                            expr_rc.invert(None, expr_id)
                         }
                         None => return,
                     }
@@ -292,9 +290,8 @@ impl Graph {
                     match expr_id {
                         Some(expr_id) => {
                             let expr_rc = arena.borrow().get_rc(expr_id);
-                            let inverted = expr_rc.invert(None, expr_id);
-                            let inverted_box = crate::graph::item_arena::clone_id(inverted);
-                            arena.borrow_mut().alloc(inverted_box)
+
+                            expr_rc.invert(None, expr_id)
                         }
                         None => return,
                     }

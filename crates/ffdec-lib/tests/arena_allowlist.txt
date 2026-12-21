@@ -454,7 +454,6 @@ dyn-target|flash/action/model/unsupported_action_item.rs|1
 dyn-target|flash/action/parser/script/variable_action_item.rs|1
 dyn-target|flash/action/swf4/translate/property.rs|2
 dyn-target|flash/action/swf4/translate/push.rs|2
-dyn-target|flash/action/swf4/translate/url2.rs|2
 dyn-target|flash/action/swf4/translate/vars.rs|3
 dyn-target|flash/action/swf5/translate/vars.rs|1
 dyn-target|flash/action/swf5/translate/vars_inner.rs|1
@@ -463,7 +462,6 @@ dyn-target|flash/source_generator_local_data.rs|1
 dyn-target|graph/block.rs|6
 dyn-target|graph/graph/graph_to_string.rs|1
 dyn-target|graph/graph/handle_loop_tail.rs|1
-dyn-target|graph/graph/pops_temporaries.rs|1
 dyn-target|graph/graph/process_ifs.rs|6
 dyn-target|graph/graph/process_switches.rs|2
 dyn-target|graph/graph/search_helpers.rs|9
