@@ -20,7 +20,7 @@ pub const USAGE: &str = "\
 ashworks inspect — read-only SWF inspection/diff tool
 
 Usage:
-  ashworks inspect dump <file.swf> [--tags] [--abc] [--abc-symbolic] [--disasm] [--json]
+  ashworks inspect dump <file.swf> [--tags] [--abc] [--abc-symbolic] [--disasm] [--disasm-stats] [--json]
       List the tag stream (code, length, key payload fields) and,
       for DoABC/DoAbc2, an ABC header summary plus per-method body
       sizes keyed by unit/method/body. With no section flag both
@@ -30,7 +30,9 @@ Usage:
       instead of the summary. --disasm prints objdump-style
       listings of every ABC unit and AVM1 action stream instead
       (address, raw bytes, mnemonic + resolved operands).
-      --json prints the full structured dump.
+      --disasm-stats appends per-instruction stack/scope stats
+      in the disassembly section. --json prints the full
+      structured dump.
 
   ashworks inspect diff <a.swf> <b.swf> [--json]
       Semantic comparison. Volatile fields are canonicalized

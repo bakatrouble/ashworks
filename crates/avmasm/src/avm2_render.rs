@@ -8,7 +8,7 @@ use std::fmt::Write as _;
 use swf::avm2::types::{AbcFile, MethodBody};
 
 /// Render one method body as objdump-style listing lines.
-pub(crate) fn render_body(abc: &AbcFile, body: &MethodBody) -> String {
+pub(crate) fn render_body(abc: &AbcFile, body: &MethodBody, opts: crate::RenderOptions) -> String {
     let pool = &abc.constant_pool;
     let method_name = crate::pool_text::idx_usize(body.method.as_u30())
         .and_then(|i| abc.methods.get(i))
@@ -29,6 +29,9 @@ pub(crate) fn render_body(abc: &AbcFile, body: &MethodBody) -> String {
     }
     s.push('\n');
     let (insns, tail) = decode(&body.code);
+    let stats = opts
+        .stats
+        .then(|| crate::stats::walk(&insns, body, &abc.constant_pool));
     let addrs: HashSet<usize> = insns.iter().map(|ins| ins.addr).collect();
     let mut labels: HashSet<usize> = HashSet::new();
     for ins in &insns {
@@ -51,13 +54,22 @@ pub(crate) fn render_body(abc: &AbcFile, body: &MethodBody) -> String {
             }
         }
     }
-    for ins in &insns {
+    for (idx, ins) in insns.iter().enumerate() {
         if labels.contains(&ins.addr) {
             let _ = writeln!(s, "ofs{:04x}:", ins.addr);
         }
         let cell = crate::format_bytes_cell(&body.code[ins.addr..ins.addr + ins.width]);
         let item = insn_item(abc, ins, &addrs, body.code.len());
-        let _ = writeln!(s, "{:04x} {cell:<30} {}", ins.addr, item.render());
+        let _ = write!(s, "{:04x} {cell:<30} {}", ins.addr, item.render());
+        if let Some(stats) = &stats {
+            let st = &stats[idx];
+            let _ = write!(
+                s,
+                " {}:{}{:+},{}",
+                idx, st.stack_pos, st.delta, st.scope_pos
+            );
+        }
+        s.push('\n');
     }
     if labels.contains(&body.code.len()) {
         let _ = writeln!(s, "ofs{:04x}:", body.code.len());
@@ -81,7 +93,7 @@ pub(crate) fn render_body(abc: &AbcFile, body: &MethodBody) -> String {
 /// Render a whole ABC unit: header line, then every method body
 /// in file order.
 #[must_use]
-pub fn render_avm2_unit(abc: &AbcFile) -> String {
+pub fn render_avm2_unit(abc: &AbcFile, opts: &crate::RenderOptions) -> String {
     let mut s = format!(
         "abc {}.{} methods={} classes={} scripts={} bodies={}\n",
         abc.major_version,
@@ -92,16 +104,16 @@ pub fn render_avm2_unit(abc: &AbcFile) -> String {
         abc.method_bodies.len()
     );
     for body in &abc.method_bodies {
-        s.push_str(&render_body(abc, body));
+        s.push_str(&render_body(abc, body, *opts));
     }
     s
 }
 
 /// Parse ABC payload bytes and render the AVM2 disassembly.
 /// Malformed input is an `Err`, never a panic.
-pub fn render_avm2_bytes(data: &[u8]) -> Result<String, String> {
+pub fn render_avm2_bytes(data: &[u8], opts: &crate::RenderOptions) -> Result<String, String> {
     let abc = swf::avm2::read::Reader::new(data)
         .read()
         .map_err(|e| format!("ABC parse: {e:?}"))?;
-    Ok(render_avm2_unit(&abc))
+    Ok(render_avm2_unit(&abc, opts))
 }

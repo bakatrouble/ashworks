@@ -16,9 +16,19 @@ mod avm1;
 mod avm2;
 mod avm2_render;
 mod pool_text;
+mod stats;
 
 pub use avm1::render_avm1_actions;
 pub use avm2_render::{render_avm2_bytes, render_avm2_unit};
+
+/// Rendering options for the disassembly views.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct RenderOptions {
+    /// Append the per-instruction stats suffix
+    /// (` <index>:<stackpos><±delta>,<scopepos>`) computed by
+    /// the control-flow walk in `stats`.
+    pub stats: bool,
+}
 
 /// Raw-bytes cell for one listing line: `[` hex bytes `]`,
 /// truncated with `...` past 30 columns so long actions never

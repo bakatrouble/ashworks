@@ -7,7 +7,7 @@
 //! `ash-transplant-lib` consume this library directly.
 //!
 //! ```text
-//! ashworks inspect dump <file.swf|file.swc> [--tags] [--abc] [--abc-symbolic] [--disasm] [--json]
+//! ashworks inspect dump <file.swf|file.swc> [--tags] [--abc] [--abc-symbolic] [--disasm] [--disasm-stats] [--json]
 //! ashworks inspect diff <a.swf|a.swc> <b.swf|b.swc> [--json]
 //! ashworks inspect linked <report.xml> [--root <def>]...
 //! ashworks inspect linked <before.xml> <after.xml> [--root <def>]...

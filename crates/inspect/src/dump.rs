@@ -30,6 +30,9 @@ pub struct DumpOptions {
     pub tags: bool,
     /// ABC section kind (summary vs symbolic).
     pub abc: AbcSection,
+    /// Append per-instruction stack/scope stats in the
+    /// disassembly section (only affects `--disasm` text).
+    pub disasm_stats: bool,
     /// Print JSON instead of text.
     pub json: bool,
 }
@@ -41,6 +44,7 @@ impl DumpOptions {
         Self {
             tags: true,
             abc: AbcSection::Summary,
+            disasm_stats: false,
             json: false,
         }
     }
@@ -172,7 +176,12 @@ fn render_text(swf: &ParsedSwf, label: &str, options: DumpOptions) -> String {
     }
     match abc_section {
         AbcSection::Symbolic => out.push_str(&abc_symbolic_lines(swf)),
-        AbcSection::Disasm => out.push_str(&crate::dump_disasm::abc_disasm_lines(swf)),
+        AbcSection::Disasm => out.push_str(&crate::dump_disasm::abc_disasm_lines(
+            swf,
+            ash_avmasm::RenderOptions {
+                stats: options.disasm_stats,
+            },
+        )),
         AbcSection::Summary => out.push_str(&abc_lines(swf)),
         AbcSection::Off => {}
     }

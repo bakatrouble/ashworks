@@ -114,6 +114,7 @@ fn dump_text_sections() {
         DumpOptions {
             tags: true,
             abc: AbcSection::Off,
+            disasm_stats: false,
             json: false,
         },
     );
@@ -126,6 +127,7 @@ fn dump_text_sections() {
         DumpOptions {
             tags: false,
             abc: AbcSection::Summary,
+            disasm_stats: false,
             json: false,
         },
     );
@@ -142,6 +144,7 @@ fn dump_json_shape_and_escaping() {
         DumpOptions {
             tags: false,
             abc: AbcSection::Off,
+            disasm_stats: false,
             json: true,
         },
     );

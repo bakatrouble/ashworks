@@ -131,6 +131,10 @@ struct LeafFlags {
     /// wins over `--abc-symbolic`/`--abc`).
     #[arg(long = "disasm", action = clap::ArgAction::Count)]
     disasm: u8,
+    /// Append per-instruction stack/scope stats in the
+    /// disassembly section (only affects `--disasm` text).
+    #[arg(long = "disasm-stats", action = clap::ArgAction::Count)]
+    disasm_stats: u8,
     /// Print JSON instead of text.
     #[arg(long = "json", action = clap::ArgAction::Count)]
     json: u8,
@@ -160,6 +164,7 @@ impl Leaf {
             options: DumpOptions {
                 tags: self.flags.tags > 0,
                 abc,
+                disasm_stats: self.flags.disasm_stats > 0,
                 json: self.flags.json > 0,
             },
             help: self.flags.help > 0,

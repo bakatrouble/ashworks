@@ -9,12 +9,12 @@ use std::fmt::Write as _;
 /// plus one per top-level AVM1 action stream. A malformed unit
 /// renders an error line (never a panic, never aborts the rest
 /// of the dump), mirroring the symbolic section.
-pub(crate) fn abc_disasm_lines(swf: &ParsedSwf) -> String {
+pub(crate) fn abc_disasm_lines(swf: &ParsedSwf, opts: ash_avmasm::RenderOptions) -> String {
     let mut out = String::new();
     let units = swf.abc_units();
     let _ = writeln!(out, "abc_disasm_units: {}", units.len());
     for (_, reference) in units {
-        match ash_avmasm::render_avm2_bytes(&reference.data) {
+        match ash_avmasm::render_avm2_bytes(&reference.data, &opts) {
             Ok(text) => {
                 let _ = writeln!(
                     out,

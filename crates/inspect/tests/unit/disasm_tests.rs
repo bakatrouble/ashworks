@@ -87,6 +87,26 @@ fn disasm_includes_avm1_sections() {
 }
 
 #[test]
+fn disasm_stats_suffixes_only_with_flag() {
+    let good = temp_path("disasm-stats.swf");
+    fs::write(&good, rich_swf(&Variant::default())).unwrap();
+    let (code, out, err) = run_dump(&good, &["--disasm", "--disasm-stats"]);
+    assert_eq!(code, 0, "stderr: {err}");
+    assert!(out.contains("abc_disasm_units: 1"), "out:\n{out}");
+    assert!(out.contains(" 0:0"), "stats suffix present:\n{out}");
+    // Without the stats flag no suffixes.
+    let (code, out, err) = run_dump(&good, &["--disasm"]);
+    assert_eq!(code, 0, "stderr: {err}");
+    assert!(!out.contains(" 0:0"), "stats suffix leaked:\n{out}");
+    // Stats flag alone does not select the disasm section.
+    let (code, out, err) = run_dump(&good, &["--disasm-stats"]);
+    assert_eq!(code, 0, "stderr: {err}");
+    assert!(out.contains("abc0:body0:"), "summary default:\n{out}");
+    assert!(!out.contains("abc_disasm_units:"), "disasm leaked:\n{out}");
+    let _ = fs::remove_file(&good);
+}
+
+#[test]
 fn disasm_malformed_unit_renders_error_line_exit0() {
     let bad_variant = Variant {
         abc: vec![0xff, 0xff, 0xff],
