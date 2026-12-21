@@ -17,7 +17,7 @@ mod call;
 mod decl;
 mod expr;
 mod flow;
-mod names;
+pub(crate) mod names;
 mod ops;
 mod stmt;
 mod trait_decl;

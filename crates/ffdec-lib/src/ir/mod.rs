@@ -64,6 +64,7 @@ pub mod goto_expand;
 pub mod goto_ifs;
 pub mod goto_ifs2;
 pub mod lower;
+pub mod lower_as2;
 pub mod merge_conditionals;
 pub mod names;
 pub mod node;
