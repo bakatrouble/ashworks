@@ -14,6 +14,7 @@ swf = { workspace = true }
 
 [dev-dependencies]
 ash-inspect = { workspace = true }
+swf = { workspace = true }
 
 [[test]]
 name = "unit"

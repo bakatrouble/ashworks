@@ -12,10 +12,12 @@
 //! from `genco-lang-avmasm`, addresses/bytes are composed by the
 //! renderers in this crate.
 
+mod avm1;
 mod avm2;
 mod avm2_render;
 mod pool_text;
 
+pub use avm1::render_avm1_actions;
 pub use avm2_render::{render_avm2_bytes, render_avm2_unit};
 
 /// Raw-bytes cell for one listing line: `[` hex bytes `]`,

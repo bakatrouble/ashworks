@@ -1,5 +1,6 @@
 //! Unit tests for the `ash-avmasm` crate (one module per topic).
 
+mod avm1_tests;
 mod avm2_tests;
 
 /// Package dir at run time (`CARGO_MANIFEST_DIR` is set by cargo

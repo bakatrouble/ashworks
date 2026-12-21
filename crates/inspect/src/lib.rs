@@ -61,6 +61,7 @@ pub mod detail;
 pub mod diff;
 pub mod diff_render;
 pub mod dump;
+pub(crate) mod dump_disasm;
 pub mod error;
 pub mod json;
 pub mod model;

@@ -72,6 +72,21 @@ fn disasm_with_json_prints_json_like_other_flags() {
 }
 
 #[test]
+fn disasm_includes_avm1_sections() {
+    let path =
+        crate::manifest_dir().join("../../crates/as2/tests/fixtures/rascal-swf/try_catch.swf");
+    if !path.exists() {
+        return; // fixture not checked out next to the crate
+    }
+    let (code, out, err) = run_dump(&path, &["--disasm"]);
+    assert_eq!(code, 0, "stderr: {err}");
+    assert!(out.contains("avm1 tag#"), "avm1 section header:\n{out}");
+    assert!(out.contains("ConstantPool"), "avm1 pool line");
+    assert!(out.contains("Try {"), "avm1 try block");
+    assert!(out.contains("Catch \"e\" {"), "avm1 catch block");
+}
+
+#[test]
 fn disasm_malformed_unit_renders_error_line_exit0() {
     let bad_variant = Variant {
         abc: vec![0xff, 0xff, 0xff],
