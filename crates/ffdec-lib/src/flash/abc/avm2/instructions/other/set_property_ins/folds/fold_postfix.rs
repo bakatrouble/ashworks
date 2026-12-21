@@ -30,7 +30,9 @@ use super::super::fold_helpers::{inc_dec_inner, type_is, usages_contain_single};
 /// Java `foldPostfixPropertyUpdate`.
 #[expect(
     clippy::too_many_lines,
-    reason = "faithful port of the Java foldPostfixPropertyUpdate guard chain"
+    clippy::similar_names,
+    clippy::expect_used,
+    reason = "faithful port of the Java foldPostfixPropertyUpdate guard chain; unit arena installed by translate entry points"
 )]
 pub fn fold_postfix_property_update(
     ctx: &mut InsTranslateCtx,
@@ -82,18 +84,18 @@ pub fn fold_postfix_property_update(
                             .get(*id)
                             .as_any()
                             .downcast_ref::<PushItem>()
-                            .and_then(|push| {
-                                push.base().value.map(crate::graph::item_arena::clone_id)
-                            })
+                            .and_then(|push| push.base().value)
                     })
                 })
             }
         }
     };
-    let Some(old_value) = old_box
-        .as_ref()
-        .and_then(|item| item.as_any().downcast_ref::<DuplicateSourceItem>().cloned())
-    else {
+    let Some(old_value) = old_box.and_then(|old_id| {
+        crate::graph::unit_arena::must_rc(old_id)
+            .as_any()
+            .downcast_ref::<DuplicateSourceItem>()
+            .cloned()
+    }) else {
         return false;
     };
     let Some(saved) = ({
@@ -114,7 +116,7 @@ pub fn fold_postfix_property_update(
     }) else {
         return false;
     };
-    let Some(update) = saved.base().value.map(crate::graph::item_arena::clone_id) else {
+    let Some(update) = saved.base().value else {
         return false;
     };
     let (Some(saved_src), Some(loaded_src)) =
@@ -122,55 +124,56 @@ pub fn fold_postfix_property_update(
     else {
         return false;
     };
-    let Some(computed) = loaded
-        .computed_value
-        .as_ref()
-        .map(|item| crate::graph::item_arena::clone_id(*item))
-    else {
+    let Some(computed) = loaded.computed_value else {
         return false;
     };
     if saved.reg_index != loaded.reg_index
-        || !objects_value_equals(computed.as_ref(), update.as_ref())
-    {
-        return false;
-    }
-    let Some((is_increment, inner)) = inc_dec_inner(update.as_ref()) else {
-        return false;
-    };
-    let Some(duplicate) = inner.as_any().downcast_ref::<DuplicateItem>().cloned() else {
-        return false;
-    };
-    let Some(old_value_expression) = original
-        .base()
-        .value
-        .map(crate::graph::item_arena::clone_id)
-    else {
-        return false;
-    };
-    let mut property_expression = old_value_expression.clone_box();
-    if property_expression
-        .as_any()
-        .downcast_ref::<ConvertAvm2Item>()
-        .is_some()
-        && type_is(
-            &**crate::graph::unit_arena::must_rc(property_expression.return_type()),
-            &TypeItem::number(),
+        || !objects_value_equals(
+            &**crate::graph::unit_arena::must_rc(computed),
+            &**crate::graph::unit_arena::must_rc(update),
         )
-        && let Some(inner_value) = property_expression
-            .base()
-            .value
-            .map(crate::graph::item_arena::clone_id)
     {
-        property_expression = inner_value;
+        return false;
     }
-    let Some(property) = property_expression
+    let update_rc = crate::graph::unit_arena::must_rc(update);
+    let Some((is_increment, inner)) = inc_dec_inner(&**update_rc) else {
+        return false;
+    };
+    let inner_rc = crate::graph::unit_arena::must_rc(inner);
+    let Some(duplicate) = inner_rc.as_any().downcast_ref::<DuplicateItem>().cloned() else {
+        return false;
+    };
+    let Some(old_value_expression) = original.base().value else {
+        return false;
+    };
+    let mut property_expression = old_value_expression;
+    {
+        let pe_rc = crate::graph::unit_arena::must_rc(property_expression);
+        if pe_rc.as_any().downcast_ref::<ConvertAvm2Item>().is_some()
+            && type_is(
+                &**crate::graph::unit_arena::must_rc(
+                    crate::graph::item_arena::with_item(property_expression, |item| {
+                        item.return_type()
+                    })
+                    .expect("unit arena installed"),
+                ),
+                &TypeItem::number(),
+            )
+            && let Some(inner_value) = pe_rc.base().value
+        {
+            property_expression = inner_value;
+        }
+    }
+    let pe_rc = crate::graph::unit_arena::must_rc(property_expression);
+    let Some(property) = pe_rc
         .as_any()
         .downcast_ref::<GetPropertyAvm2Item>()
         .cloned()
     else {
         return false;
     };
-    let number_type = update.return_type();
+    let number_type = crate::graph::item_arena::with_item(update, |item| item.return_type())
+        .expect("unit arena installed");
     let integer_update = type_is(
         &**crate::graph::unit_arena::must_rc(number_type),
         &TypeItem::int(),
@@ -182,7 +185,10 @@ pub fn fold_postfix_property_update(
         &**crate::graph::unit_arena::must_rc(number_type),
         &TypeItem::number(),
     ) && type_is(
-        &**crate::graph::unit_arena::must_rc(old_value_expression.return_type()),
+        &**crate::graph::unit_arena::must_rc(
+            crate::graph::item_arena::with_item(old_value_expression, |item| item.return_type())
+                .expect("unit arena installed"),
+        ),
         &TypeItem::number(),
     );
     let object_matches = obj_local
@@ -197,16 +203,14 @@ pub fn fold_postfix_property_update(
     if duplicate.temp_index != original.temp_index
         || old_value.temp_index != original.temp_index
         || !objects_value_equals(
-            &**crate::graph::unit_arena::must_rc(duplicate.get_through_duplicate(
-                crate::graph::item_arena::alloc_current(duplicate.clone_box()),
-            )),
-            old_value_expression.as_ref(),
+            &**crate::graph::unit_arena::must_rc(duplicate.get_through_duplicate(inner)),
+            &**crate::graph::unit_arena::must_rc(old_value_expression),
         )
         || !objects_value_equals(
-            &**crate::graph::unit_arena::must_rc(old_value.get_through_duplicate(
-                crate::graph::item_arena::alloc_current(old_value.clone_box()),
-            )),
-            old_value_expression.as_ref(),
+            &**crate::graph::unit_arena::must_rc(
+                old_value.get_through_duplicate(old_box.expect("old value id present")),
+            ),
+            &**crate::graph::unit_arena::must_rc(old_value_expression),
         )
         || crate::graph::item_arena::with_item(property.object, |item| {
             item.as_any()
@@ -231,24 +235,24 @@ pub fn fold_postfix_property_update(
         ctx.output.pop();
     }
     ctx.stack.move_to_stack(ctx.output);
-    let update_src = update
+    let update_src = update_rc
         .as_any()
         .downcast_ref::<IncrementAvm2Item>()
         .map_or_else(
             || {
-                update
+                update_rc
                     .as_any()
                     .downcast_ref::<DecrementAvm2Item>()
                     .and_then(Avm2Item::typed_instruction)
             },
             crate::flash::abc::avm2::model::avm2_item::Avm2Item::typed_instruction,
         );
-    let update_line = update
+    let update_line = update_rc
         .as_any()
         .downcast_ref::<IncrementAvm2Item>()
         .map_or_else(
             || {
-                update
+                update_rc
                     .as_any()
                     .downcast_ref::<DecrementAvm2Item>()
                     .and_then(Avm2Item::typed_line_start)

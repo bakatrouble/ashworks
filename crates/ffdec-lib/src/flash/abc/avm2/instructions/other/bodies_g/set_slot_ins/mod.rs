@@ -77,7 +77,6 @@ impl InsBehavior for SetSlotIns {
 }
 
 /// Java `SetSlotIns.handleSetSlot`.
-#[expect(clippy::too_many_lines, reason = "faithful port of the Java handler")]
 pub fn handle_set_slot(
     ctx: &mut InsTranslateCtx,
     slot_index: i32,
@@ -119,24 +118,10 @@ pub fn handle_set_slot(
         }
     }
 
-    if fold_inc_dec_slot(
-        ctx,
-        &**crate::graph::unit_arena::must_rc(obj),
-        &**crate::graph::unit_arena::must_rc(value),
-        slot_index,
-        slot_name,
-        true,
-    ) {
+    if fold_inc_dec_slot(ctx, obj, value, slot_index, slot_name, true) {
         return;
     }
-    if fold_inc_dec_slot(
-        ctx,
-        &**crate::graph::unit_arena::must_rc(obj),
-        &**crate::graph::unit_arena::must_rc(value),
-        slot_index,
-        slot_name,
-        false,
-    ) {
+    if fold_inc_dec_slot(ctx, obj, value, slot_index, slot_name, false) {
         return;
     }
 

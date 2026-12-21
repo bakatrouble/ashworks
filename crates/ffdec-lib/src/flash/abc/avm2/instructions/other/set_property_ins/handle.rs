@@ -31,18 +31,14 @@ use super::handle_compound;
 use super::handle_dup::{seg_dup_convert, seg_dup_direct};
 use super::incdec_local::{LocalIncDec, try_local_reg_incdec};
 
-pub(super) fn inc_dec(item: &dyn GraphTargetItem) -> Option<(bool, Box<dyn GraphTargetItem>)> {
+pub(super) fn inc_dec(
+    item: &dyn GraphTargetItem,
+) -> Option<(bool, crate::graph::item_arena::ItemId)> {
     if let Some(inc) = item.as_any().downcast_ref::<IncrementAvm2Item>() {
-        return inc
-            .base()
-            .value
-            .map(|value| (true, crate::graph::item_arena::clone_id(value)));
+        return inc.base().value.map(|value| (true, value));
     }
     if let Some(dec) = item.as_any().downcast_ref::<DecrementAvm2Item>() {
-        return dec
-            .base()
-            .value
-            .map(|value| (false, crate::graph::item_arena::clone_id(value)));
+        return dec.base().value.map(|value| (false, value));
     }
     None
 }
@@ -117,18 +113,10 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
     // (Upstream commented block lines 572-683 not
     // ported: dead code.)
 
-    if seg_dup_direct(
-        ctx,
-        &**crate::graph::unit_arena::must_rc(value),
-        &**crate::graph::unit_arena::must_rc(obj),
-    ) {
+    if seg_dup_direct(ctx, value, obj) {
         return;
     }
-    if seg_dup_convert(
-        ctx,
-        &**crate::graph::unit_arena::must_rc(value),
-        &**crate::graph::unit_arena::must_rc(obj),
-    ) {
+    if seg_dup_convert(ctx, value, obj) {
         return;
     }
 

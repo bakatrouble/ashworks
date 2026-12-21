@@ -55,19 +55,17 @@ pub(super) fn seg_9_with_result(
     if set_temp.temp_index != dup.temp_index {
         return false;
     }
-    let Some(set_value) = set_temp
-        .base()
-        .value
-        .map(crate::graph::item_arena::clone_id)
+    let Some(set_value) = set_temp.base().value else {
+        return false;
+    };
+    let Some((is_increment, operand)) = inc_dec(&**crate::graph::unit_arena::must_rc(set_value))
     else {
         return false;
     };
-    let Some((is_increment, operand)) = inc_dec(set_value.as_ref()) else {
-        return false;
-    };
-    let ok = if let Some(get_lex) = operand.as_any().downcast_ref::<GetLexAvm2Item>() {
+    let operand_rc = crate::graph::unit_arena::must_rc(operand);
+    let ok = if let Some(get_lex) = operand_rc.as_any().downcast_ref::<GetLexAvm2Item>() {
         lex_matches(ctx, multiname_index, get_lex)
-    } else if let Some(get_prop) = operand.as_any().downcast_ref::<GetPropertyAvm2Item>() {
+    } else if let Some(get_prop) = operand_rc.as_any().downcast_ref::<GetPropertyAvm2Item>() {
         crate::graph::unit_arena::must_rc(get_prop.property_name)
             .as_any()
             .downcast_ref::<FullMultinameAvm2Item>()
@@ -81,14 +79,14 @@ pub(super) fn seg_9_with_result(
     ctx.output.pop();
     ctx.stack.pop();
     ctx.stack.move_to_stack(ctx.output);
-    let (src, line) = typed_src_line(set_value.as_ref());
+    let (src, line) = typed_src_line(&**crate::graph::unit_arena::must_rc(set_value));
     if is_increment {
         ctx.stack
             .push(crate::graph::item_arena::alloc_current(Box::new(
                 PreIncrementAvm2Item::new(
                     src,
                     line,
-                    crate::graph::item_arena::alloc_current(operand),
+                    operand,
                     Some(crate::graph::item_arena::alloc_current(Box::new(
                         TypeItem::number(),
                     ))),
@@ -100,7 +98,7 @@ pub(super) fn seg_9_with_result(
                 PreDecrementAvm2Item::new(
                     src,
                     line,
-                    crate::graph::item_arena::alloc_current(operand),
+                    operand,
                     Some(crate::graph::item_arena::alloc_current(Box::new(
                         TypeItem::number(),
                     ))),
@@ -119,7 +117,8 @@ pub(super) fn seg_9_no_result(
     let Some((is_increment, inner)) = inc_dec(value) else {
         return false;
     };
-    let Some(get_prop) = inner
+    let inner_rc = crate::graph::unit_arena::must_rc(inner);
+    let Some(get_prop) = inner_rc
         .as_any()
         .downcast_ref::<GetPropertyAvm2Item>()
         .cloned()
@@ -170,36 +169,32 @@ pub(super) fn seg_10_with_result_air(
     let Some((is_increment, inner)) = inc_dec(value) else {
         return false;
     };
-    let Some(dup) = inner.as_any().downcast_ref::<DuplicateItem>() else {
+    let inner_rc = crate::graph::unit_arena::must_rc(inner);
+    let Some(dup) = inner_rc.as_any().downcast_ref::<DuplicateItem>() else {
         return false;
     };
     if ctx.output.len() < 2 {
         return false;
     }
     let tail = ctx.output.len() - 1;
-    let Some(ds_temp) = ({
-        {
-            {
-                ctx.output.get(tail).and_then(|id| {
-                    crate::graph::item_arena::current_arena().and_then(|arena| {
-                        let arena = arena.borrow();
-                        arena
-                            .get(*id)
-                            .as_any()
-                            .downcast_ref::<PushItem>()
-                            .and_then(|push| {
-                                push.base().value.map(crate::graph::item_arena::clone_id)
-                            })
-                            .and_then(|item| {
-                                item.as_any()
-                                    .downcast_ref::<DuplicateSourceItem>()
-                                    .map(|ds| ds.temp_index)
-                            })
-                    })
-                })
-            }
-        }
-    }) else {
+    let Some(ds_temp) = ctx
+        .output
+        .get(tail)
+        .and_then(|id| {
+            crate::graph::item_arena::with_item(*id, |item| {
+                item.as_any()
+                    .downcast_ref::<PushItem>()
+                    .and_then(|push| push.base().value)
+            })
+            .flatten()
+        })
+        .and_then(|value_id| {
+            crate::graph::unit_arena::must_rc(value_id)
+                .as_any()
+                .downcast_ref::<DuplicateSourceItem>()
+                .map(|ds| ds.temp_index)
+        })
+    else {
         return false;
     };
     if ds_temp != dup.temp_index {
@@ -226,22 +221,20 @@ pub(super) fn seg_10_with_result_air(
     if set_temp.temp_index != dup.temp_index {
         return false;
     }
-    let Some(set_value) = set_temp
-        .base()
-        .value
-        .map(crate::graph::item_arena::clone_id)
-    else {
+    let Some(set_value) = set_temp.base().value else {
         return false;
     };
-    let Some(convert) = set_value.as_any().downcast_ref::<ConvertAvm2Item>() else {
+    let set_value_rc = crate::graph::unit_arena::must_rc(set_value);
+    let Some(convert) = set_value_rc.as_any().downcast_ref::<ConvertAvm2Item>() else {
         return false;
     };
-    let Some(operand) = convert.base().value.map(crate::graph::item_arena::clone_id) else {
+    let Some(operand) = convert.base().value else {
         return false;
     };
-    let ok = if let Some(get_lex) = operand.as_any().downcast_ref::<GetLexAvm2Item>() {
+    let operand_rc = crate::graph::unit_arena::must_rc(operand);
+    let ok = if let Some(get_lex) = operand_rc.as_any().downcast_ref::<GetLexAvm2Item>() {
         lex_matches(ctx, multiname_index, get_lex)
-    } else if let Some(get_prop) = operand.as_any().downcast_ref::<GetPropertyAvm2Item>() {
+    } else if let Some(get_prop) = operand_rc.as_any().downcast_ref::<GetPropertyAvm2Item>() {
         crate::graph::unit_arena::must_rc(get_prop.property_name)
             .as_any()
             .downcast_ref::<FullMultinameAvm2Item>()
@@ -262,7 +255,7 @@ pub(super) fn seg_10_with_result_air(
                 PostIncrementAvm2Item::new(
                     src,
                     line,
-                    crate::graph::item_arena::alloc_current(operand),
+                    operand,
                     Some(crate::graph::item_arena::alloc_current(Box::new(
                         TypeItem::number(),
                     ))),
@@ -274,7 +267,7 @@ pub(super) fn seg_10_with_result_air(
                 PostDecrementAvm2Item::new(
                     src,
                     line,
-                    crate::graph::item_arena::alloc_current(operand),
+                    operand,
                     Some(crate::graph::item_arena::alloc_current(Box::new(
                         TypeItem::number(),
                     ))),
@@ -285,6 +278,10 @@ pub(super) fn seg_10_with_result_air(
 }
 
 /// TestInc10 no result AIR.
+#[expect(
+    clippy::similar_names,
+    reason = "inner/inner2 ids and their slot handles kept parallel"
+)]
 pub(super) fn seg_10_no_result_air(
     ctx: &mut InsTranslateCtx,
     value: &dyn GraphTargetItem,
@@ -293,13 +290,15 @@ pub(super) fn seg_10_no_result_air(
     let Some((is_increment, inner)) = inc_dec(value) else {
         return false;
     };
-    let Some(convert) = inner.as_any().downcast_ref::<ConvertAvm2Item>() else {
+    let inner_rc = crate::graph::unit_arena::must_rc(inner);
+    let Some(convert) = inner_rc.as_any().downcast_ref::<ConvertAvm2Item>() else {
         return false;
     };
-    let Some(inner2) = convert.base().value.map(crate::graph::item_arena::clone_id) else {
+    let Some(inner2) = convert.base().value else {
         return false;
     };
-    let Some(get_prop) = inner2
+    let inner2_rc = crate::graph::unit_arena::must_rc(inner2);
+    let Some(get_prop) = inner2_rc
         .as_any()
         .downcast_ref::<GetPropertyAvm2Item>()
         .cloned()

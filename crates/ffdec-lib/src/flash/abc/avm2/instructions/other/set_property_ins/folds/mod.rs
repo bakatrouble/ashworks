@@ -25,7 +25,9 @@ use super::fold_helpers::{boxes_type_eq, inc_dec_inner, type_is, usages_contain_
 /// Java `foldPrefixPropertyUpdate`.
 #[expect(
     clippy::too_many_lines,
-    reason = "faithful port of the Java foldPrefixPropertyUpdate guard chain"
+    clippy::similar_names,
+    clippy::expect_used,
+    reason = "faithful port of the Java foldPrefixPropertyUpdate guard chain; unit arena installed by translate entry points"
 )]
 pub fn fold_prefix_property_update(
     ctx: &mut InsTranslateCtx,
@@ -52,7 +54,7 @@ pub fn fold_prefix_property_update(
     else {
         return false;
     };
-    let Some(update) = saved.base().value.map(crate::graph::item_arena::clone_id) else {
+    let Some(update) = saved.base().value else {
         return false;
     };
     let (Some(saved_src), Some(loaded_src)) =
@@ -60,28 +62,29 @@ pub fn fold_prefix_property_update(
     else {
         return false;
     };
-    let Some(computed) = loaded
-        .computed_value
-        .as_ref()
-        .map(|item| crate::graph::item_arena::clone_id(*item))
-    else {
+    let Some(computed) = loaded.computed_value else {
         return false;
     };
     if !saved.directly_caused_by_dup
         || saved.reg_index != loaded.reg_index
         || !objects_value_equals(
-            &**crate::graph::unit_arena::must_rc(computed.get_through_duplicate(
-                crate::graph::item_arena::alloc_current(computed.clone_box()),
-            )),
-            update.as_ref(),
+            &**crate::graph::unit_arena::must_rc(
+                crate::graph::item_arena::with_item(computed, |item| {
+                    item.get_through_duplicate(computed)
+                })
+                .expect("unit arena installed"),
+            ),
+            &**crate::graph::unit_arena::must_rc(update),
         )
     {
         return false;
     }
-    let Some((is_increment, inner)) = inc_dec_inner(update.as_ref()) else {
+    let update_rc = crate::graph::unit_arena::must_rc(update);
+    let Some((is_increment, inner)) = inc_dec_inner(&**update_rc) else {
         return false;
     };
-    let Some(property) = inner
+    let inner_rc = crate::graph::unit_arena::must_rc(inner);
+    let Some(property) = inner_rc
         .as_any()
         .downcast_ref::<GetPropertyAvm2Item>()
         .cloned()
@@ -90,7 +93,8 @@ pub fn fold_prefix_property_update(
     };
     // uint prefix updates keep a Number result on the
     // stack and coerce only the value stored back.
-    let number_type = update.return_type();
+    let number_type = crate::graph::item_arena::with_item(update, |item| item.return_type())
+        .expect("unit arena installed");
     let property_object_is_find = crate::graph::unit_arena::must_rc(property.object)
         .as_any()
         .downcast_ref::<FindPropertyAvm2Item>()
@@ -128,24 +132,24 @@ pub fn fold_prefix_property_update(
         return false;
     }
 
-    let update_src = update
+    let update_src = update_rc
         .as_any()
         .downcast_ref::<IncrementAvm2Item>()
         .map_or_else(
             || {
-                update
+                update_rc
                     .as_any()
                     .downcast_ref::<DecrementAvm2Item>()
                     .and_then(Avm2Item::typed_instruction)
             },
             crate::flash::abc::avm2::model::avm2_item::Avm2Item::typed_instruction,
         );
-    let update_line = update
+    let update_line = update_rc
         .as_any()
         .downcast_ref::<IncrementAvm2Item>()
         .map_or_else(
             || {
-                update
+                update_rc
                     .as_any()
                     .downcast_ref::<DecrementAvm2Item>()
                     .and_then(Avm2Item::typed_line_start)

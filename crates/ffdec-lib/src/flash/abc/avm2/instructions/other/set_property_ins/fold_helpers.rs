@@ -30,18 +30,12 @@ pub(super) fn type_is(item: &dyn GraphTargetItem, expected: &TypeItem) -> bool {
 
 pub(super) fn inc_dec_inner(
     item: &dyn GraphTargetItem,
-) -> Option<(bool, Box<dyn GraphTargetItem>)> {
+) -> Option<(bool, crate::graph::item_arena::ItemId)> {
     if let Some(inc) = item.as_any().downcast_ref::<IncrementAvm2Item>() {
-        return inc
-            .base()
-            .value
-            .map(|value| (true, crate::graph::item_arena::clone_id(value)));
+        return inc.base().value.map(|value| (true, value));
     }
     if let Some(dec) = item.as_any().downcast_ref::<DecrementAvm2Item>() {
-        return dec
-            .base()
-            .value
-            .map(|value| (false, crate::graph::item_arena::clone_id(value)));
+        return dec.base().value.map(|value| (false, value));
     }
     None
 }

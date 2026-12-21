@@ -18,15 +18,22 @@ use super::handle::{inc_dec, output_tail_set_temp, typed_src_line};
 
 /// TestIncDec5 no-result AIR (value is Inc/Dec of a
 /// GetProperty whose object duplicates `obj`).
+#[expect(
+    clippy::expect_used,
+    reason = "unit arena installed by translate entry points"
+)]
 pub(super) fn seg_dup_direct(
     ctx: &mut InsTranslateCtx,
-    value: &dyn GraphTargetItem,
-    obj: &dyn GraphTargetItem,
+    value: crate::graph::item_arena::ItemId,
+    obj: crate::graph::item_arena::ItemId,
 ) -> bool {
-    let Some((is_increment, inner)) = inc_dec(value) else {
+    let value_rc = crate::graph::unit_arena::must_rc(value);
+    let obj_rc = crate::graph::unit_arena::must_rc(obj);
+    let Some((is_increment, inner)) = inc_dec(&**value_rc) else {
         return false;
     };
-    let Some(mut get_prop) = inner
+    let inner_rc = crate::graph::unit_arena::must_rc(inner);
+    let Some(mut get_prop) = inner_rc
         .as_any()
         .downcast_ref::<GetPropertyAvm2Item>()
         .cloned()
@@ -40,13 +47,15 @@ pub(super) fn seg_dup_direct(
     else {
         return false;
     };
-    if obj.as_any().downcast_ref::<DuplicateSourceItem>().is_none()
+    if obj_rc
+        .as_any()
+        .downcast_ref::<DuplicateSourceItem>()
+        .is_none()
         || !objects_value_equals(
+            &**crate::graph::unit_arena::must_rc(dup.get_through_duplicate(get_prop.object)),
             &**crate::graph::unit_arena::must_rc(
-                dup.get_through_duplicate(crate::graph::item_arena::alloc_current(dup.clone_box())),
-            ),
-            &**crate::graph::unit_arena::must_rc(
-                obj.get_through_duplicate(crate::graph::item_arena::alloc_current(obj.clone_box())),
+                crate::graph::item_arena::with_item(obj, |item| item.get_through_duplicate(obj))
+                    .expect("unit arena installed"),
             ),
         )
     {
@@ -59,15 +68,11 @@ pub(super) fn seg_dup_direct(
         return false;
     }
     ctx.output.pop();
-    if let Some(temp_value) = set_temp
-        .base()
-        .value
-        .map(crate::graph::item_arena::clone_id)
-    {
-        get_prop.object = crate::graph::item_arena::alloc_current(temp_value);
+    if let Some(temp_value) = set_temp.base().value {
+        get_prop.object = temp_value;
     }
-    let (src, line) = typed_src_line(value);
-    let type_item = inner.return_type();
+    let (src, line) = typed_src_line(&**value_rc);
+    let type_item = inner_rc.return_type();
     if is_increment {
         ctx.stack.add_to_output(Box::new(PreIncrementAvm2Item::new(
             src,
@@ -88,21 +93,30 @@ pub(super) fn seg_dup_direct(
 
 /// TestIncDec6 no-result AIR (value is
 /// Inc/Dec(Convert(GetProperty(...)))).
+#[expect(
+    clippy::similar_names,
+    clippy::expect_used,
+    reason = "unit arena installed by translate entry points"
+)]
 pub(super) fn seg_dup_convert(
     ctx: &mut InsTranslateCtx,
-    value: &dyn GraphTargetItem,
-    obj: &dyn GraphTargetItem,
+    value: crate::graph::item_arena::ItemId,
+    obj: crate::graph::item_arena::ItemId,
 ) -> bool {
-    let Some((is_increment, inner)) = inc_dec(value) else {
+    let value_rc = crate::graph::unit_arena::must_rc(value);
+    let obj_rc = crate::graph::unit_arena::must_rc(obj);
+    let Some((is_increment, inner)) = inc_dec(&**value_rc) else {
         return false;
     };
-    let Some(convert) = inner.as_any().downcast_ref::<ConvertAvm2Item>() else {
+    let inner_rc = crate::graph::unit_arena::must_rc(inner);
+    let Some(convert) = inner_rc.as_any().downcast_ref::<ConvertAvm2Item>() else {
         return false;
     };
-    let Some(inner2) = convert.base().value.map(crate::graph::item_arena::clone_id) else {
+    let Some(inner2) = convert.base().value else {
         return false;
     };
-    let Some(mut get_prop) = inner2
+    let inner2_rc = crate::graph::unit_arena::must_rc(inner2);
+    let Some(mut get_prop) = inner2_rc
         .as_any()
         .downcast_ref::<GetPropertyAvm2Item>()
         .cloned()
@@ -116,13 +130,15 @@ pub(super) fn seg_dup_convert(
     else {
         return false;
     };
-    if obj.as_any().downcast_ref::<DuplicateSourceItem>().is_none()
+    if obj_rc
+        .as_any()
+        .downcast_ref::<DuplicateSourceItem>()
+        .is_none()
         || !objects_value_equals(
+            &**crate::graph::unit_arena::must_rc(dup.get_through_duplicate(get_prop.object)),
             &**crate::graph::unit_arena::must_rc(
-                dup.get_through_duplicate(crate::graph::item_arena::alloc_current(dup.clone_box())),
-            ),
-            &**crate::graph::unit_arena::must_rc(
-                obj.get_through_duplicate(crate::graph::item_arena::alloc_current(obj.clone_box())),
+                crate::graph::item_arena::with_item(obj, |item| item.get_through_duplicate(obj))
+                    .expect("unit arena installed"),
             ),
         )
     {
@@ -135,14 +151,10 @@ pub(super) fn seg_dup_convert(
         return false;
     }
     ctx.output.pop();
-    if let Some(temp_value) = set_temp
-        .base()
-        .value
-        .map(crate::graph::item_arena::clone_id)
-    {
-        get_prop.object = crate::graph::item_arena::alloc_current(temp_value);
+    if let Some(temp_value) = set_temp.base().value {
+        get_prop.object = temp_value;
     }
-    let (src, line) = typed_src_line(value);
+    let (src, line) = typed_src_line(&**value_rc);
     if is_increment {
         ctx.stack.add_to_output(Box::new(PostIncrementAvm2Item::new(
             src,

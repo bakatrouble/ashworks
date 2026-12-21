@@ -11,11 +11,8 @@ clone_box|flash/abc/avm2/instructions/localregs/set_local_type_ins/translate.rs|
 clone_box|flash/abc/avm2/instructions/other/bodies_b.rs|2
 clone_box|flash/abc/avm2/instructions/other/bodies_c.rs|1
 clone_box|flash/abc/avm2/instructions/other/bodies_d.rs|1
-clone_box|flash/abc/avm2/instructions/other/bodies_g/set_slot_ins/fold_slot.rs|4
+clone_box|flash/abc/avm2/instructions/other/bodies_g/set_slot_ins/fold_slot.rs|1
 clone_box|flash/abc/avm2/instructions/other/bodies_g/set_slot_ins/mod.rs|3
-clone_box|flash/abc/avm2/instructions/other/set_property_ins/folds/fold_postfix.rs|3
-clone_box|flash/abc/avm2/instructions/other/set_property_ins/folds/mod.rs|1
-clone_box|flash/abc/avm2/instructions/other/set_property_ins/handle_dup.rs|4
 clone_box|flash/abc/avm2/instructions/other/set_property_ins/init_vector.rs|1
 clone_box|flash/abc/avm2/instructions/set_type_ins.rs|3
 clone_box|flash/abc/avm2/model/alchemy_load_avm2_item.rs|1
@@ -293,7 +290,7 @@ dyn-target|flash/abc/avm2/instructions/localregs/get_local_type_ins/translate.rs
 dyn-target|flash/abc/avm2/instructions/other/bodies_c.rs|1
 dyn-target|flash/abc/avm2/instructions/other/bodies_d.rs|2
 dyn-target|flash/abc/avm2/instructions/other/bodies_f.rs|1
-dyn-target|flash/abc/avm2/instructions/other/bodies_g/set_slot_ins/fold_slot.rs|9
+dyn-target|flash/abc/avm2/instructions/other/bodies_g/set_slot_ins/fold_slot.rs|1
 dyn-target|flash/abc/avm2/instructions/other/bodies_g/set_slot_ins/mod.rs|1
 dyn-target|flash/abc/avm2/instructions/other/decimalsupport/behavior.rs|1
 dyn-target|flash/abc/avm2/instructions/other/decimalsupport/bodies_a.rs|4
@@ -303,11 +300,10 @@ dyn-target|flash/abc/avm2/instructions/other/deprecated/bodies_a.rs|4
 dyn-target|flash/abc/avm2/instructions/other/floatsupport/behavior.rs|1
 dyn-target|flash/abc/avm2/instructions/other/floatsupport/bodies_a.rs|2
 dyn-target|flash/abc/avm2/instructions/other/set_property_ins/behavior.rs|1
-dyn-target|flash/abc/avm2/instructions/other/set_property_ins/fold_helpers.rs|5
+dyn-target|flash/abc/avm2/instructions/other/set_property_ins/fold_helpers.rs|4
 dyn-target|flash/abc/avm2/instructions/other/set_property_ins/folds/fold_postfix.rs|2
 dyn-target|flash/abc/avm2/instructions/other/set_property_ins/folds/mod.rs|2
-dyn-target|flash/abc/avm2/instructions/other/set_property_ins/handle.rs|4
-dyn-target|flash/abc/avm2/instructions/other/set_property_ins/handle_dup.rs|4
+dyn-target|flash/abc/avm2/instructions/other/set_property_ins/handle.rs|3
 dyn-target|flash/abc/avm2/instructions/other/set_property_ins/incdec_air.rs|4
 dyn-target|flash/abc/avm2/instructions/other/set_property_ins/incdec_dup.rs|1
 dyn-target|flash/abc/avm2/instructions/other/set_property_ins/incdec_dup_probe.rs|2
