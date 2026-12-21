@@ -284,11 +284,9 @@ pub(super) fn scan_expr(expr: &Expr, hints: &mut SourceHints) {
             scan_expr(&iterator.object, hints);
             scan_expr(&iterator.index, hints);
         }
-        ExprKind::Xml { parts, .. } => {
-            for part in parts {
-                if let ash_asc_parser::ast::XmlPart::Expr(inner) = part {
-                    scan_expr(inner, hints);
-                }
+        ExprKind::Xml { root, .. } => {
+            for inner in root.holes() {
+                scan_expr(inner, hints);
             }
         }
         ExprKind::As { value, ty }

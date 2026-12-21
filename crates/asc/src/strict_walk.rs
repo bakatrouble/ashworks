@@ -5,7 +5,7 @@
 
 use std::collections::BTreeSet;
 
-use ash_asc_parser::ast::{Expr, ExprKind, FunctionDef, Stmt, StmtKind, XmlPart};
+use ash_asc_parser::ast::{Expr, ExprKind, FunctionDef, Stmt, StmtKind};
 
 use crate::compile::source_line;
 use crate::report::DiagRow;
@@ -244,11 +244,9 @@ pub(crate) fn walk_expr(
                 walk_expr(value, scopes, file, text, in_function, rows);
             }
         }
-        ExprKind::Xml { parts, .. } => {
-            for part in parts {
-                if let XmlPart::Expr(inner) = part {
-                    walk_expr(inner, scopes, file, text, in_function, rows);
-                }
+        ExprKind::Xml { root, .. } => {
+            for inner in root.holes() {
+                walk_expr(inner, scopes, file, text, in_function, rows);
             }
         }
         ExprKind::Vector { items, .. } => {

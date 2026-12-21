@@ -36,11 +36,9 @@ fn zero_expr(e: &mut A::Expr) {
                 zero_expr(arg);
             }
         }
-        A::ExprKind::Xml { parts, .. } => {
-            for part in parts {
-                if let A::XmlPart::Expr(inner) = part {
-                    zero_expr(inner);
-                }
+        A::ExprKind::Xml { root, .. } => {
+            for inner in root.holes_mut() {
+                zero_expr(inner);
             }
         }
         A::ExprKind::Vector { items, .. }

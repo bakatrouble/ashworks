@@ -183,7 +183,7 @@
 @512 16:9+1 Colon
 @513 16:10+3 Ident(Symbol("XML"))
 @517 16:14+1 Assign
-@519 16:16+15 Xml { segs: [Text("<a><b>1</b></a>")], is_list: false, no_match: None }
+@519 16:16+15 Xml { doc: XmlDoc { root: Element(XmlElement { name: Named(XmlQName { prefix: None, local: "a" }), attrs: [], children: [Element(XmlElement { name: Named(XmlQName { prefix: None, local: "b" }), attrs: [], children: [Text { decoded: "1", span: XmlRange }], self_closing: false, close_name: Some(Named(XmlQName { prefix: None, local: "b" })), recovered: false, span: XmlRange })], self_closing: false, close_name: Some(Named(XmlQName { prefix: None, local: "a" })), recovered: false, span: XmlRange }), span: XmlRange }, is_list: false, no_match: None }
 @534 16:31+1 Semi
 @536 17:1+5 Ident(Symbol("trace")) NL
 @541 17:6+1 LParen

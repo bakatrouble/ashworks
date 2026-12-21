@@ -198,11 +198,9 @@ impl<'ast> Visit<'ast> for PredicateProbe<'_> {
             A::ExprKind::Box(x)
             | A::ExprKind::ToObject(x)
             | A::ExprKind::Coerce { expr: x, .. } => self.visit_expr(x),
-            A::ExprKind::Xml { parts, .. } => {
-                for p in parts {
-                    if let A::XmlPart::Expr(x) = p {
-                        self.visit_expr(x);
-                    }
+            A::ExprKind::Xml { root, .. } => {
+                for x in root.holes() {
+                    self.visit_expr(x);
                 }
             }
             A::ExprKind::Null

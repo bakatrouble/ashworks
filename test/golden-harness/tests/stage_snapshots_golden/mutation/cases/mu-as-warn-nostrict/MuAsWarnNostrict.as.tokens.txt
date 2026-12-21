@@ -32,7 +32,7 @@
 @190 8:20+1 Colon
 @191 8:21+3 Ident(Symbol("XML"))
 @195 8:25+1 Assign
-@197 8:27+37 Xml { segs: [Text("<root><item id=\"1\">text</item></root>")], is_list: false, no_match: None }
+@197 8:27+37 Xml { doc: XmlDoc { root: Element(XmlElement { name: Named(XmlQName { prefix: None, local: "root" }), attrs: [], children: [Element(XmlElement { name: Named(XmlQName { prefix: None, local: "item" }), attrs: [XmlAttr { name: Named(XmlQName { prefix: None, local: "id" }), value: Some(Quoted { decoded: "1", quote: '"' }), span: XmlRange }], children: [Text { decoded: "text", span: XmlRange }], self_closing: false, close_name: Some(Named(XmlQName { prefix: None, local: "item" })), recovered: false, span: XmlRange })], self_closing: false, close_name: Some(Named(XmlQName { prefix: None, local: "root" })), recovered: false, span: XmlRange }), span: XmlRange }, is_list: false, no_match: None }
 @234 8:64+1 Semi
 @240 9:5+1 LBracket NL
 @241 9:6+11 Ident(Symbol("Inspectable"))

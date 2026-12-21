@@ -24,6 +24,10 @@ impl Printer<'_> {
         Doc::concat([leading, self.expr_inner(expr)])
     }
 
+    fn xml_expr(&self, root: &ash_ast::xml::XmlDoc<Box<Expr>>, is_list: bool) -> Doc {
+        crate::xml::print_doc(root, is_list, &|hole| self.expr_doc(hole))
+    }
+
     fn expr_inner(&self, expr: &Expr) -> Doc {
         match &expr.kind {
             ExprKind::Null => Doc::text("null"),
@@ -31,7 +35,7 @@ impl Printer<'_> {
             ExprKind::Number(raw) => Doc::text(if raw.is_empty() { "0" } else { raw.as_str() }),
             ExprKind::Str(value) => Doc::text(text::quoted(value)),
             ExprKind::Regex { pattern, flags } => Doc::text(format!("/{pattern}/{flags}")),
-            ExprKind::Xml { parts, is_list } => self.xml_doc(parts, *is_list),
+            ExprKind::Xml { root, is_list } => self.xml_expr(root, *is_list),
             ExprKind::Vector { ty, items } => Doc::concat([
                 Doc::text("new <"),
                 self.type_doc(ty),

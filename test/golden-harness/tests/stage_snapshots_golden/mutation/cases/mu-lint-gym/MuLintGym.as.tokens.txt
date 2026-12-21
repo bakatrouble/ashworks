@@ -51,7 +51,7 @@
 @194 7:20+1 Colon
 @195 7:21+3 Ident(Symbol("XML"))
 @199 7:25+1 Assign
-@201 7:27+26 Xml { segs: [Text("<r><i id=\"1\">t</i><e/></r>")], is_list: false, no_match: None }
+@201 7:27+26 Xml { doc: XmlDoc { root: Element(XmlElement { name: Named(XmlQName { prefix: None, local: "r" }), attrs: [], children: [Element(XmlElement { name: Named(XmlQName { prefix: None, local: "i" }), attrs: [XmlAttr { name: Named(XmlQName { prefix: None, local: "id" }), value: Some(Quoted { decoded: "1", quote: '"' }), span: XmlRange }], children: [Text { decoded: "t", span: XmlRange }], self_closing: false, close_name: Some(Named(XmlQName { prefix: None, local: "i" })), recovered: false, span: XmlRange }), Element(XmlElement { name: Named(XmlQName { prefix: None, local: "e" }), attrs: [], children: [], self_closing: true, close_name: None, recovered: false, span: XmlRange })], self_closing: false, close_name: Some(Named(XmlQName { prefix: None, local: "r" })), recovered: false, span: XmlRange }), span: XmlRange }, is_list: false, no_match: None }
 @227 7:53+1 Semi
 @233 8:5+1 LBracket NL
 @234 8:6+10 Ident(Symbol("Deprecated"))
@@ -178,7 +178,7 @@
 @659 21:15+1 Colon
 @660 21:16+3 Ident(Symbol("XML"))
 @664 21:20+1 Assign
-@666 21:22+4 Xml { segs: [Text("<r/>")], is_list: false, no_match: None }
+@666 21:22+4 Xml { doc: XmlDoc { root: Element(XmlElement { name: Named(XmlQName { prefix: None, local: "r" }), attrs: [], children: [], self_closing: true, close_name: None, recovered: false, span: XmlRange }), span: XmlRange }, is_list: false, no_match: None }
 @670 21:26+1 Semi
 @680 22:9+3 KwVar NL
 @684 22:13+1 Ident(Symbol("w"))

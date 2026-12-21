@@ -94,7 +94,41 @@ Program {
                                                         name: Symbol("doc"),
                                                         span: Span { offset: 191, len: 3, line: 7, column: 17 },
                                                         ty: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("XML"))] }), nullable: false, span: Span { offset: 195, len: 4, line: 7, column: 21 } }),
-                                                        init: Some(Expr { kind: Xml { parts: [Text("<r><i id=\"1\">t</i><e/></r>")], is_list: false }, span: Span { offset: 201, len: 26, line: 7, column: 27 } }),
+                                                        init: Some(
+                                                            Expr {
+                                                                kind: Xml {
+                                                                    root: XmlDoc {
+                                                                        root: Element(
+                                                                            XmlElement {
+                                                                                name: Named(XmlQName { prefix: None, local: "r" }),
+                                                                                attrs: [],
+                                                                                children: [
+                                                                                    Element(
+                                                                                        XmlElement {
+                                                                                            name: Named(XmlQName { prefix: None, local: "i" }),
+                                                                                            attrs: [XmlAttr { name: Named(XmlQName { prefix: None, local: "id" }), value: Some(Quoted { decoded: "1", quote: '"' }), span: XmlRange }],
+                                                                                            children: [Text { decoded: "t", span: XmlRange }],
+                                                                                            self_closing: false,
+                                                                                            close_name: Some(Named(XmlQName { prefix: None, local: "i" })),
+                                                                                            recovered: false,
+                                                                                            span: XmlRange,
+                                                                                        },
+                                                                                    ),
+                                                                                    Element(XmlElement { name: Named(XmlQName { prefix: None, local: "e" }), attrs: [], children: [], self_closing: true, close_name: None, recovered: false, span: XmlRange }),
+                                                                                ],
+                                                                                self_closing: false,
+                                                                                close_name: Some(Named(XmlQName { prefix: None, local: "r" })),
+                                                                                recovered: false,
+                                                                                span: XmlRange,
+                                                                            },
+                                                                        ),
+                                                                        span: XmlRange,
+                                                                    },
+                                                                    is_list: false,
+                                                                },
+                                                                span: Span { offset: 201, len: 26, line: 7, column: 27 },
+                                                            },
+                                                        ),
                                                     },
                                                 ],
                                                 span: Span { offset: 187, len: 3, line: 7, column: 13 },
@@ -329,7 +363,18 @@ Program {
                                                                             name: Symbol("ee"),
                                                                             span: Span { offset: 657, len: 2, line: 21, column: 13 },
                                                                             ty: Some(TypeRef { kind: Named(QNameRef { parts: [Segment(Symbol("XML"))] }), nullable: false, span: Span { offset: 660, len: 4, line: 21, column: 16 } }),
-                                                                            init: Some(Expr { kind: Xml { parts: [Text("<r/>")], is_list: false }, span: Span { offset: 666, len: 4, line: 21, column: 22 } }),
+                                                                            init: Some(
+                                                                                Expr {
+                                                                                    kind: Xml {
+                                                                                        root: XmlDoc {
+                                                                                            root: Element(XmlElement { name: Named(XmlQName { prefix: None, local: "r" }), attrs: [], children: [], self_closing: true, close_name: None, recovered: false, span: XmlRange }),
+                                                                                            span: XmlRange,
+                                                                                        },
+                                                                                        is_list: false,
+                                                                                    },
+                                                                                    span: Span { offset: 666, len: 4, line: 21, column: 22 },
+                                                                                },
+                                                                            ),
                                                                         },
                                                                     ],
                                                                     span: Span { offset: 653, len: 3, line: 21, column: 9 },

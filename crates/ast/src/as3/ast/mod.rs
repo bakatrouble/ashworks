@@ -22,7 +22,7 @@ pub mod ty;
 
 use ash_ids::NodeId;
 
-pub use expr::{AssignOp, BinOp, Expr, ExprKind, ObjectKey, UnOp, XmlPart};
+pub use expr::{AssignOp, BinOp, Expr, ExprKind, ObjectKey, UnOp};
 
 /// Node id of a node no parser numbering pass has reached (hand-built
 /// or lowered trees; parsed programs are numbered from 1 by

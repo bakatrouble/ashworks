@@ -125,6 +125,41 @@ impl VisitMut for ZeroSpans {
     fn visit_meta_data(&mut self, node: &mut MetaData) {
         zero(&mut node.span);
     }
+
+    fn visit_xml_doc(&mut self, node: &mut ash_ast::xml::XmlDoc<Box<Expr>>) {
+        node.span = ash_ast::xml::XmlRange::ZERO;
+        zero_xml(&mut node.root);
+        ash_asc_parser::visit::visit_mut::walk_xml_doc_mut(self, node);
+    }
+}
+
+fn zero_xml(node: &mut ash_ast::xml::XmlNode<Box<Expr>>) {
+    use ash_ast::xml::XmlNode;
+    match node {
+        XmlNode::Element(element) => {
+            element.span = ash_ast::xml::XmlRange::ZERO;
+            for attr in &mut element.attrs {
+                attr.span = ash_ast::xml::XmlRange::ZERO;
+            }
+            for child in &mut element.children {
+                zero_xml(child);
+            }
+        }
+        XmlNode::Fragment(fragment) => {
+            fragment.span = ash_ast::xml::XmlRange::ZERO;
+            for child in &mut fragment.children {
+                zero_xml(child);
+            }
+        }
+        XmlNode::Text { span, .. }
+        | XmlNode::CData { span, .. }
+        | XmlNode::Comment { span, .. }
+        | XmlNode::Pi { span, .. }
+        | XmlNode::Decl { span, .. } => {
+            *span = ash_ast::xml::XmlRange::ZERO;
+        }
+        XmlNode::Hole(_) => {}
+    }
 }
 
 /// The same tree with every span zeroed (ids already compare

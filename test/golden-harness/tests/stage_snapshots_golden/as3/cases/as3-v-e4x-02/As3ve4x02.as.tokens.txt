@@ -30,7 +30,7 @@
 @152 6:6+1 Colon
 @153 6:7+3 Ident(Symbol("XML"))
 @157 6:11+1 Assign
-@159 6:13+34 Xml { segs: [Text("<a xmlns=\"http://e/x\"><b>1</b></a>")], is_list: false, no_match: None }
+@159 6:13+34 Xml { doc: XmlDoc { root: Element(XmlElement { name: Named(XmlQName { prefix: None, local: "a" }), attrs: [XmlAttr { name: Named(XmlQName { prefix: None, local: "xmlns" }), value: Some(Quoted { decoded: "http://e/x", quote: '"' }), span: XmlRange }], children: [Element(XmlElement { name: Named(XmlQName { prefix: None, local: "b" }), attrs: [], children: [Text { decoded: "1", span: XmlRange }], self_closing: false, close_name: Some(Named(XmlQName { prefix: None, local: "b" })), recovered: false, span: XmlRange })], self_closing: false, close_name: Some(Named(XmlQName { prefix: None, local: "a" })), recovered: false, span: XmlRange }), span: XmlRange }, is_list: false, no_match: None }
 @193 6:47+1 Semi
 @195 7:1+5 Ident(Symbol("trace")) NL
 @200 7:6+1 LParen

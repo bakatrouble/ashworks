@@ -91,7 +91,7 @@
 @277 11:6+1 Colon
 @278 11:7+3 Ident(Symbol("XML"))
 @282 11:11+1 Assign
-@284 11:13+39 Xml { segs: [Text("<a><b id=\"1\">t1</b><b id=\"2\">t2</b></a>")], is_list: false, no_match: None }
+@284 11:13+39 Xml { doc: XmlDoc { root: Element(XmlElement { name: Named(XmlQName { prefix: None, local: "a" }), attrs: [], children: [Element(XmlElement { name: Named(XmlQName { prefix: None, local: "b" }), attrs: [XmlAttr { name: Named(XmlQName { prefix: None, local: "id" }), value: Some(Quoted { decoded: "1", quote: '"' }), span: XmlRange }], children: [Text { decoded: "t1", span: XmlRange }], self_closing: false, close_name: Some(Named(XmlQName { prefix: None, local: "b" })), recovered: false, span: XmlRange }), Element(XmlElement { name: Named(XmlQName { prefix: None, local: "b" }), attrs: [XmlAttr { name: Named(XmlQName { prefix: None, local: "id" }), value: Some(Quoted { decoded: "2", quote: '"' }), span: XmlRange }], children: [Text { decoded: "t2", span: XmlRange }], self_closing: false, close_name: Some(Named(XmlQName { prefix: None, local: "b" })), recovered: false, span: XmlRange })], self_closing: false, close_name: Some(Named(XmlQName { prefix: None, local: "a" })), recovered: false, span: XmlRange }), span: XmlRange }, is_list: false, no_match: None }
 @323 11:52+1 Semi
 @325 12:1+3 KwVar NL
 @329 12:5+2 Ident(Symbol("re"))

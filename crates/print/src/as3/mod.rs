@@ -36,7 +36,6 @@ mod flow;
 mod stmt;
 mod text;
 mod trivia;
-mod xml;
 
 use ash_asc_parser::ast::Program;
 use ash_asc_parser::trivia::TriviaTable;

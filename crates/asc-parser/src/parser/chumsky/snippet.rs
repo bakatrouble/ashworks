@@ -11,11 +11,12 @@
 
 use super::driver::{GRAMMARS, setup};
 use super::tokens::{Ctx, SpikeExtra, cursor_index};
-use crate::ast::{Expr, ExprKind, XmlPart};
+use crate::ast::{Expr, ExprKind};
 use crate::diag::AscCode;
 use crate::lexer::token::sat_u32;
-use crate::lexer::{Span, TokenKind, XmlMark, XmlSeg};
+use crate::lexer::{Span, TokenKind, XmlCode, XmlMark};
 use crate::parser::ParseError;
+use ash_ast::xml::XmlDoc;
 use chumsky::Parser as _;
 use chumsky::prelude::*;
 use std::cell::Cell;
@@ -82,41 +83,42 @@ pub(crate) fn parse_expr_snippet(
 /// at reference positions. An unterminated element reports
 /// `kError_Lexical_NoMatchingTag` at `positionOfMark` (`Parser.java:1242`).
 pub(crate) fn xml_kind(
-    segs: Vec<XmlSeg>,
+    doc: XmlDoc<XmlCode>,
     is_list: bool,
     no_match: Option<XmlMark>,
     ts: Span,
 ) -> Result<ExprKind, Vec<ParseError>> {
-    let mut parts = Vec::with_capacity(segs.len());
     let mut collected: Vec<ParseError> = Vec::new();
     let mut fatal: Option<ParseError> = None;
     let mut last_snippet_mark: Option<SnippetMark> = None;
-    for seg in segs {
-        match seg {
-            // `Raw` (comments/CDATA/PIs) stays verbatim in its own
-            // variant: entities in CDATA must not decode, and a
-            // printer must re-emit it unchanged (see `XmlPart::Raw`).
-            XmlSeg::Text(t) => parts.push(XmlPart::Text(t)),
-            XmlSeg::Raw(t) => parts.push(XmlPart::Raw(t)),
-            XmlSeg::Code {
-                text,
-                line,
-                column,
-                offset,
-            } => {
-                let (exprs, code_errors, mark) =
-                    parse_snippet_chain(&text, line, column, offset, &mut fatal);
-                collected.extend(code_errors);
-                if let Some(m) = mark {
-                    last_snippet_mark = Some(m);
-                }
-                for mut e in exprs {
-                    e.span = ts;
-                    parts.push(XmlPart::Expr(Box::new(e)));
-                }
-            }
+    // Map each scanned `{…}` source to an expression in document
+    // order (the snippet chain may recover several expressions from
+    // one source; they fold into one comma `Paren` hole).
+    let mut convert = |code: XmlCode| -> Box<Expr> {
+        let (mut exprs, code_errors, mark) =
+            parse_snippet_chain(&code.text, code.line, code.column, code.offset, &mut fatal);
+        collected.extend(code_errors);
+        if let Some(m) = mark {
+            last_snippet_mark = Some(m);
         }
-    }
+        for e in &mut exprs {
+            e.span = ts;
+        }
+        match exprs.len() {
+            0 => Box::new(Expr::new(
+                ExprKind::Null,
+                Span {
+                    offset: code.offset,
+                    len: 0,
+                    line: code.line,
+                    column: code.column,
+                },
+            )),
+            1 => Box::new(exprs.remove(0)),
+            _ => Box::new(Expr::new(ExprKind::Paren(exprs), ts)),
+        }
+    };
+    let root = doc.map(&mut convert);
     if let Some(m) = no_match {
         // `xmltext_state` never marks after this point
         // (`Scanner.java:1276-1312`), so the last snippet's `}` (where
@@ -130,7 +132,7 @@ pub(crate) fn xml_kind(
             code: AscCode::Uncoded,
         });
     }
-    let xml = ExprKind::Xml { parts, is_list };
+    let xml = ExprKind::Xml { root, is_list };
     if fatal.is_some() || !collected.is_empty() {
         // Fail-fast first diagnostic is the fatal snippet error when
         // present (mirrors `finish_xml_literal`); recovery surfaces

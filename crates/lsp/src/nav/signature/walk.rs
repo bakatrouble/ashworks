@@ -168,11 +168,9 @@ fn walk_children<'a>(expr: &'a Expr, cursor: usize, out: &mut Vec<CallSite<'a>>)
                 walk_expr(e, cursor, out);
             }
         }
-        ExprKind::Xml { parts, .. } => {
-            for part in parts {
-                if let ash_asc_parser::ast::XmlPart::Expr(e) = part {
-                    walk_expr(e, cursor, out);
-                }
+        ExprKind::Xml { root, .. } => {
+            for e in root.holes() {
+                walk_expr(e, cursor, out);
             }
         }
         ExprKind::Iterator(iter) => {

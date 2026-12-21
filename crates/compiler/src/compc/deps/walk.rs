@@ -114,11 +114,9 @@ pub(super) fn walk_expr(expr: &A::Expr, ctx: &Ctx, out: &mut Vec<Dependency>) {
         }
         A::ExprKind::Function(f) => function_deps(f, ctx, out),
         A::ExprKind::Qualified(q) => walk_qualified(q, ctx, out),
-        A::ExprKind::Xml { parts, .. } => {
-            for part in parts {
-                if let A::XmlPart::Expr(inner) = part {
-                    walk_expr(inner, ctx, out);
-                }
+        A::ExprKind::Xml { root, .. } => {
+            for inner in root.holes() {
+                walk_expr(inner, ctx, out);
             }
         }
         _ => {}

@@ -1,8 +1,9 @@
 //! Parser qualified-name / type / span tests (was `parser.rs` unit tests, part 3).
 
 use ash_asc_parser::ast::{
-    BinOp, Expr, ExprKind, InterfaceMember, Selector, SelectorKind, Stmt, StmtKind, UnOp, XmlPart,
+    BinOp, Expr, ExprKind, InterfaceMember, Selector, SelectorKind, Stmt, StmtKind, UnOp,
 };
+use ash_ast::xml::XmlNode;
 // Handwritten-parser oracle: this case pins a reference E4X diagnostic
 // cascade not yet ported to the Chumsky default.
 use ash_asc_parser::parser::parse;
@@ -249,16 +250,11 @@ fn e4x_entities_decode() {
     let Some(e) = &v.bindings[0].init else {
         panic!("expected init");
     };
-    let ExprKind::Xml { parts, .. } = &e.kind else {
+    let ExprKind::Xml { root, .. } = &e.kind else {
         panic!("expected XML");
     };
-    let text: String = parts
-        .iter()
-        .filter_map(|pt| match pt {
-            XmlPart::Text(t) => Some(t.clone()),
-            XmlPart::Raw(_) | XmlPart::Expr(_) => None,
-        })
-        .collect();
+    let mut text = String::new();
+    collect_text(&root.root, &mut text);
     assert!(text.contains("R & D <t> AB"), "decoded: {text}");
 }
 
@@ -276,27 +272,57 @@ fn e4x_cdata_comment_and_pi_stay_raw() {
     let Some(e) = &v.bindings[0].init else {
         panic!("expected init");
     };
-    let ExprKind::Xml { parts, .. } = &e.kind else {
+    let ExprKind::Xml { root, .. } = &e.kind else {
         panic!("expected XML");
     };
+    let mut texts = String::new();
+    collect_text(&root.root, &mut texts);
     assert!(
-        parts
-            .iter()
-            .any(|pt| matches!(pt, XmlPart::Raw(t) if t == "<![CDATA[<raw> &amp;]]>")),
-        "CDATA verbatim: {parts:?}"
+        has_node(
+            &root.root,
+            &|n| matches!(n, XmlNode::CData { text, .. } if text == "<raw> &amp;")
+        ),
+        "CDATA verbatim: {root:?}"
     );
     assert!(
-        parts
-            .iter()
-            .any(|pt| matches!(pt, XmlPart::Raw(t) if t == "<!-- c -->")),
-        "comment verbatim: {parts:?}"
+        has_node(
+            &root.root,
+            &|n| matches!(n, XmlNode::Comment { text, .. } if text == " c ")
+        ),
+        "comment verbatim: {root:?}"
     );
     assert!(
-        parts
-            .iter()
-            .any(|pt| matches!(pt, XmlPart::Text(t) if t.contains("plain & text"))),
-        "ordinary text decoded: {parts:?}"
+        texts.contains("plain & text"),
+        "ordinary text decoded: {texts}"
     );
+}
+
+fn collect_text(node: &XmlNode<Box<Expr>>, out: &mut String) {
+    match node {
+        XmlNode::Text { decoded, .. } => out.push_str(decoded),
+        XmlNode::Element(element) => {
+            for child in &element.children {
+                collect_text(child, out);
+            }
+        }
+        XmlNode::Fragment(fragment) => {
+            for child in &fragment.children {
+                collect_text(child, out);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn has_node(node: &XmlNode<Box<Expr>>, pred: &dyn Fn(&XmlNode<Box<Expr>>) -> bool) -> bool {
+    if pred(node) {
+        return true;
+    }
+    match node {
+        XmlNode::Element(element) => element.children.iter().any(|c| has_node(c, pred)),
+        XmlNode::Fragment(fragment) => fragment.children.iter().any(|c| has_node(c, pred)),
+        _ => false,
+    }
 }
 
 #[test]

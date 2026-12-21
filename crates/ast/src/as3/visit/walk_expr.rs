@@ -2,7 +2,8 @@
 //! explicitly, in source order.
 
 use super::Visit;
-use crate::as3::ast::{Expr, ExprKind, XmlPart};
+use crate::as3::ast::{Expr, ExprKind};
+use crate::xml::{XmlAttrValue, XmlDoc, XmlElement, XmlFragment, XmlName, XmlNode};
 
 /// Walk one expression: dispatch to the visitor's `visit_expr` is the
 /// caller's job; this matches the kind and visits every child.
@@ -27,10 +28,8 @@ pub fn walk_expr<'ast, V: Visit<'ast> + ?Sized>(v: &mut V, node: &'ast Expr) {
                 v.visit_expr(arg);
             }
         }
-        ExprKind::Xml { parts, .. } => {
-            for part in parts {
-                v.visit_xml_part(part);
-            }
+        ExprKind::Xml { root, .. } => {
+            v.visit_xml_doc(root);
         }
         ExprKind::Vector { ty, items } => {
             v.visit_type_ref(ty);
@@ -99,10 +98,58 @@ pub fn walk_expr<'ast, V: Visit<'ast> + ?Sized>(v: &mut V, node: &'ast Expr) {
     }
 }
 
-/// Walk one E4X literal part.
-pub fn walk_xml_part<'ast, V: Visit<'ast> + ?Sized>(v: &mut V, node: &'ast XmlPart) {
+/// Walk one E4X document: its root node.
+pub fn walk_xml_doc<'ast, V: Visit<'ast> + ?Sized>(v: &mut V, node: &'ast XmlDoc<Box<Expr>>) {
+    v.visit_xml_node(&node.root);
+}
+
+fn walk_xml_name<'ast, V: Visit<'ast> + ?Sized>(v: &mut V, name: &'ast XmlName<Box<Expr>>) {
+    if let XmlName::Computed(hole) = name {
+        v.visit_expr(hole);
+    }
+}
+
+fn walk_xml_element<'ast, V: Visit<'ast> + ?Sized>(
+    v: &mut V,
+    element: &'ast XmlElement<Box<Expr>>,
+) {
+    walk_xml_name(v, &element.name);
+    for attr in &element.attrs {
+        walk_xml_name(v, &attr.name);
+        if let Some(XmlAttrValue::Hole(hole)) = &attr.value {
+            v.visit_expr(hole);
+        }
+    }
+    for child in &element.children {
+        v.visit_xml_node(child);
+    }
+    if let Some(name) = &element.close_name {
+        walk_xml_name(v, name);
+    }
+}
+
+fn walk_xml_fragment<'ast, V: Visit<'ast> + ?Sized>(
+    v: &mut V,
+    fragment: &'ast XmlFragment<Box<Expr>>,
+) {
+    for child in &fragment.children {
+        v.visit_xml_node(child);
+    }
+    if let Some(name) = &fragment.close_name {
+        walk_xml_name(v, name);
+    }
+}
+
+/// Walk one E4X tree node: holes in document order.
+pub fn walk_xml_node<'ast, V: Visit<'ast> + ?Sized>(v: &mut V, node: &'ast XmlNode<Box<Expr>>) {
     match node {
-        XmlPart::Text(_) | XmlPart::Raw(_) => {}
-        XmlPart::Expr(expr) => v.visit_expr(expr),
+        XmlNode::Element(element) => walk_xml_element(v, element),
+        XmlNode::Fragment(fragment) => walk_xml_fragment(v, fragment),
+        XmlNode::Hole(hole) => v.visit_expr(hole),
+        XmlNode::Text { .. }
+        | XmlNode::CData { .. }
+        | XmlNode::Comment { .. }
+        | XmlNode::Pi { .. }
+        | XmlNode::Decl { .. } => {}
     }
 }

@@ -12,6 +12,7 @@ path = "src/lib.rs"
 serde = { workspace = true, features = ["derive"] }
 ash-abc-core = { workspace = true }
 ash-asc-parser = { workspace = true }
+ash-ast = { workspace = true }
 ash-asc-semantics = { workspace = true }
 ash-ids = { workspace = true }
 thiserror = { workspace = true }

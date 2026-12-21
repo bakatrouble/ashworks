@@ -1,8 +1,9 @@
 //! Token shapes and keyword tables (mirrors `Tokens.java`).
 
 pub use super::lit_span::LitSpan;
-use super::xml::{XmlMark, XmlSeg};
+use super::xml::{XmlCode, XmlMark};
 use crate::diag::AscCode;
+use ash_ast::xml::XmlDoc;
 use ash_ids::Symbol;
 use std::fmt;
 
@@ -36,7 +37,7 @@ pub enum TokenKind {
     /// so `/` inside markup never lexes as division). `segs` splits markup
     /// text from `{…}` embedded sources.
     Xml {
-        segs: Vec<XmlSeg>,
+        doc: XmlDoc<XmlCode>,
         is_list: bool,
         /// `kError_Lexical_NoMatchingTag` anchor at EOS (`Parser.java:1240-1244`).
         no_match: Option<XmlMark>,

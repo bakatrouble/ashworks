@@ -172,6 +172,7 @@ dependencies = [
  "ash-abc-core",
  "ash-asc-parser",
  "ash-asc-semantics",
+ "ash-ast",
  "ash-ids",
  "ash-swc",
  "golden-harness",

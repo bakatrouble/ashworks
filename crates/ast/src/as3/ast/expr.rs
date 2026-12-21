@@ -105,11 +105,12 @@ pub enum ExprKind {
         flags: String,
     },
     /// `<tag …>…</tag>` / `<></>`. Mirrors `LiteralXMLNode` (`list` becomes
-    /// markup text interleaved with `{…}` embeddings; `is_xmllist` becomes
-    /// `is_list`). Embedded expressions keep their source form — the later
-    /// pass wraps them in `[[ToXMLString]]`/`[[ToXMLAttrString]]` invokes.
+    /// the [`crate::xml::XmlDoc`] tree with `{…}` holes; `is_xmllist`
+    /// becomes `is_list`). Embedded expressions keep their source form —
+    /// the later pass wraps them in `[[ToXMLString]]`/`[[ToXMLAttrString]]`
+    /// invokes.
     Xml {
-        parts: Vec<XmlPart>,
+        root: crate::xml::XmlDoc<Box<Expr>>,
         is_list: bool,
     },
     /// `new <T>[…]`. Mirrors `LiteralVectorNode`.
@@ -248,25 +249,6 @@ pub enum ExprKind {
         value: Box<Expr>,
         ty: TypeRef,
     },
-}
-
-/// One piece of an E4X literal. Mirrors `LiteralXMLNode.list` (string
-/// parts interleaved with `[[ToXMLString]]`/`[[ToXMLAttrString]]`
-/// invokes, added by later passes).
-#[derive(Clone, Debug, PartialEq)]
-pub enum XmlPart {
-    /// Markup text with entities decoded (`&lt;` → `<`, …). A printer
-    /// re-encodes it on output.
-    Text(String),
-    /// Verbatim markup that must never be entity-decoded or
-    /// re-encoded: CDATA sections, comments, processing
-    /// instructions, and `<!…>` declarations, byte-for-byte as
-    /// written. A printer emits it unchanged; treating it as
-    /// decoded [`Text`](Self::Text) would corrupt `<`/`&` inside
-    /// CDATA on reprint.
-    Raw(String),
-    /// Embedded `{…}` expression.
-    Expr(Box<Expr>),
 }
 
 /// Assignment operators.

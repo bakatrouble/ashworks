@@ -188,7 +188,7 @@ pub fn render_tokens(src: &str) -> String {
     for error in &errors {
         let _ = writeln!(out, "! {error} {:?}", error.code);
     }
-    out
+    crate::stage_snapshot_kind::erase_xml_ranges(&out)
 }
 
 /// AST tier: numbered program pretty-`Debug` (scalar blocks
@@ -201,7 +201,7 @@ pub fn render_ast(src: &str) -> String {
             // parse_all already numbers; idempotent re-number keeps
             // the tier honest if dispatch ever stops numbering.
             ash_asc_parser::number_nodes(&mut program);
-            collapse_debug(&format!("{program:#?}"))
+            crate::stage_snapshot_kind::erase_xml_ranges(&collapse_debug(&format!("{program:#?}")))
         }
         Err(errors) => render_parse_errors(&errors),
     }

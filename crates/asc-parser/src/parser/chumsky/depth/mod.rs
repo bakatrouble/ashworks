@@ -4,7 +4,6 @@
 
 use crate::ast::{
     Expr, ExprKind, FunctionDef, InterfaceMember, SelectorKind, Stmt, StmtKind, TypeRef, VarDef,
-    XmlPart,
 };
 use crate::diag::AscCode;
 use crate::lexer::Span;
@@ -99,11 +98,10 @@ fn push_expr<'a>(stack: &mut Stack<'a>, e: &'a Expr, d: u32) {
         };
     }
     match &e.kind {
-        ExprKind::Xml { parts, .. } => {
-            for part in parts {
-                if let XmlPart::Expr(x) = part {
-                    push!(E(x));
-                }
+        ExprKind::Xml { root, .. } => {
+            for hole in root.holes() {
+                let x: &Expr = hole;
+                push!(E(x));
             }
         }
         ExprKind::Vector { ty, items } => {

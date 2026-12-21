@@ -35,11 +35,9 @@ impl CoerceVisitor<'_, '_> {
                     self.visit_expr(arg);
                 }
             }
-            ExprKind::Xml { parts, .. } => {
-                for part in parts {
-                    if let ash_asc_parser::ast::XmlPart::Expr(inner) = part {
-                        self.visit_expr(inner);
-                    }
+            ExprKind::Xml { root, .. } => {
+                for inner in root.holes() {
+                    self.visit_expr(inner);
                 }
             }
             ExprKind::Vector { items, .. } | ExprKind::Paren(items) | ExprKind::Array(items) => {

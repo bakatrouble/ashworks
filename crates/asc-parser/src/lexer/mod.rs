@@ -18,9 +18,12 @@ pub mod string;
 pub mod token;
 pub mod token_names;
 pub mod xml;
+pub(crate) mod xml_content;
 pub mod xml_scan;
 
 pub use gaps::{Gap, Segment};
 pub use scanner::{tokenize, tokenize_all, tokenize_all_with_trivia, tokenize_with_trivia};
 pub use token::{LexError, LitSpan, Span, Token, TokenKind};
-pub use xml::{XmlMark, XmlProbe, XmlScanError, XmlSeg, decode_xml_text, scan_xml};
+pub use xml::{
+    XmlCode, XmlMark, XmlProbe, XmlScanError, decode_xml_text, scan_xml, scan_xml_with_holes,
+};

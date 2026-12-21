@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use ash_asc_parser::ast::{BinOp, Expr, ExprKind, SelectorKind, TypeRef, UnOp, XmlPart};
+use ash_asc_parser::ast::{BinOp, Expr, ExprKind, SelectorKind, TypeRef, UnOp};
 
 use crate::constdefault::{LitTy, const_value};
 
@@ -212,11 +212,9 @@ fn collect_operand_coercions(
         ExprKind::Coerce { expr, .. } => {
             collect_operand_coercions(expr, src, locals, members, out);
         }
-        ExprKind::Xml { parts, .. } => {
-            for part in parts {
-                if let XmlPart::Expr(inner) = part {
-                    collect_operand_coercions(inner, src, locals, members, out);
-                }
+        ExprKind::Xml { root, .. } => {
+            for inner in root.holes() {
+                collect_operand_coercions(inner, src, locals, members, out);
             }
         }
         ExprKind::Qualified(q) => {

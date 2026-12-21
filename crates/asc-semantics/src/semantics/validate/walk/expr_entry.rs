@@ -38,11 +38,9 @@ impl Walker<'_, '_> {
                     self.visit_expr(a);
                 }
             }
-            ExprKind::Xml { parts, .. } => {
-                for p in parts {
-                    if let ash_asc_parser::ast::XmlPart::Expr(x) = p {
-                        self.visit_expr(x);
-                    }
+            ExprKind::Xml { root, .. } => {
+                for x in root.holes() {
+                    self.visit_expr(x);
                 }
             }
             ExprKind::Vector { items, .. } | ExprKind::Paren(items) => {

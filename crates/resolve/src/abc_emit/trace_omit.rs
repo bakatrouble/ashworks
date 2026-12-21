@@ -284,11 +284,9 @@ fn strip_expr(expr: &mut A::Expr, in_with: bool) {
         return;
     }
     match &mut expr.kind {
-        A::ExprKind::Xml { parts, .. } => {
-            for part in parts {
-                if let A::XmlPart::Expr(e) = part {
-                    strip_expr(e, false);
-                }
+        A::ExprKind::Xml { root, .. } => {
+            for e in root.holes_mut() {
+                strip_expr(e, false);
             }
         }
         A::ExprKind::Vector { items, .. }

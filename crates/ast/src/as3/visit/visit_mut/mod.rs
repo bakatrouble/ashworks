@@ -14,13 +14,13 @@ pub use walk_decl::{
     walk_param_mut, walk_qualified_mut, walk_selector_kind_mut, walk_selector_mut,
     walk_type_ref_mut, walk_var_binding_mut, walk_var_def_mut,
 };
-pub use walk_expr::{walk_expr_mut, walk_xml_part_mut};
+pub use walk_expr::{walk_expr_mut, walk_xml_doc_mut, walk_xml_node_mut};
 pub use walk_stmt::{walk_program_mut, walk_stmt_mut};
 
 use crate::as3::ast::{
     Case, Catch, ClassDef, Expr, ForInBinding, ForInit, FunctionDef, FunctionSig, Import,
     InterfaceDef, InterfaceMember, MetaData, Package, PackageItem, Param, Program, Qualified,
-    Selector, SelectorKind, Stmt, TypeRef, VarBinding, VarDef, XmlPart,
+    Selector, SelectorKind, Stmt, TypeRef, VarBinding, VarDef,
 };
 
 /// Mutable AST visitor. Override the `visit_*` methods you care
@@ -118,8 +118,12 @@ pub trait VisitMut {
     fn visit_meta_data(&mut self, node: &mut MetaData) {
         walk_meta_data_mut(self, node);
     }
-    /// Visit one E4X literal part.
-    fn visit_xml_part(&mut self, node: &mut XmlPart) {
-        walk_xml_part_mut(self, node);
+    /// Visit one E4X literal document.
+    fn visit_xml_doc(&mut self, node: &mut crate::xml::XmlDoc<Box<Expr>>) {
+        walk_xml_doc_mut(self, node);
+    }
+    /// Visit one E4X tree node.
+    fn visit_xml_node(&mut self, node: &mut crate::xml::XmlNode<Box<Expr>>) {
+        walk_xml_node_mut(self, node);
     }
 }

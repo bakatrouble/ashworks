@@ -24,7 +24,7 @@
 @116 5:6+1 Colon
 @117 5:7+3 Ident(Symbol("XML"))
 @121 5:11+1 Assign
-@123 5:13+15 Xml { segs: [Text("<a><b>1</b></a>")], is_list: false, no_match: None }
+@123 5:13+15 Xml { doc: XmlDoc { root: Element(XmlElement { name: Named(XmlQName { prefix: None, local: "a" }), attrs: [], children: [Element(XmlElement { name: Named(XmlQName { prefix: None, local: "b" }), attrs: [], children: [Text { decoded: "1", span: XmlRange }], self_closing: false, close_name: Some(Named(XmlQName { prefix: None, local: "b" })), recovered: false, span: XmlRange })], self_closing: false, close_name: Some(Named(XmlQName { prefix: None, local: "a" })), recovered: false, span: XmlRange }), span: XmlRange }, is_list: false, no_match: None }
 @138 5:28+1 Semi
 @140 6:1+6 KwDelete NL
 @147 6:8+1 Ident(Symbol("x"))
@@ -44,7 +44,7 @@
 @169 8:2+1 Dot
 @170 8:3+11 Ident(Symbol("appendChild"))
 @181 8:14+1 LParen
-@182 8:15+8 Xml { segs: [Text("<d>4</d>")], is_list: false, no_match: None }
+@182 8:15+8 Xml { doc: XmlDoc { root: Element(XmlElement { name: Named(XmlQName { prefix: None, local: "d" }), attrs: [], children: [Text { decoded: "4", span: XmlRange }], self_closing: false, close_name: Some(Named(XmlQName { prefix: None, local: "d" })), recovered: false, span: XmlRange }), span: XmlRange }, is_list: false, no_match: None }
 @190 8:23+1 RParen
 @191 8:24+1 Semi
 @193 9:1+5 Ident(Symbol("trace")) NL

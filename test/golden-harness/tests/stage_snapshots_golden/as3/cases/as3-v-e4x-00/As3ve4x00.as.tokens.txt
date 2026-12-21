@@ -24,7 +24,7 @@
 @114 5:6+1 Colon
 @115 5:7+3 Ident(Symbol("XML"))
 @119 5:11+1 Assign
-@121 5:13+39 Xml { segs: [Text("<a><b id=\"1\">hi</b><b id=\"2\">yo</b></a>")], is_list: false, no_match: None }
+@121 5:13+39 Xml { doc: XmlDoc { root: Element(XmlElement { name: Named(XmlQName { prefix: None, local: "a" }), attrs: [], children: [Element(XmlElement { name: Named(XmlQName { prefix: None, local: "b" }), attrs: [XmlAttr { name: Named(XmlQName { prefix: None, local: "id" }), value: Some(Quoted { decoded: "1", quote: '"' }), span: XmlRange }], children: [Text { decoded: "hi", span: XmlRange }], self_closing: false, close_name: Some(Named(XmlQName { prefix: None, local: "b" })), recovered: false, span: XmlRange }), Element(XmlElement { name: Named(XmlQName { prefix: None, local: "b" }), attrs: [XmlAttr { name: Named(XmlQName { prefix: None, local: "id" }), value: Some(Quoted { decoded: "2", quote: '"' }), span: XmlRange }], children: [Text { decoded: "yo", span: XmlRange }], self_closing: false, close_name: Some(Named(XmlQName { prefix: None, local: "b" })), recovered: false, span: XmlRange })], self_closing: false, close_name: Some(Named(XmlQName { prefix: None, local: "a" })), recovered: false, span: XmlRange }), span: XmlRange }, is_list: false, no_match: None }
 @160 5:52+1 Semi
 @162 6:1+5 Ident(Symbol("trace")) NL
 @167 6:6+1 LParen

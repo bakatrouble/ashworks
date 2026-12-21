@@ -8,19 +8,20 @@ use super::types::type_args;
 
 pub(crate) use super::qualified::{at_qualified_tail, member_text, qualified_tail};
 use crate::ast::{Expr, ExprKind, QNameRef, Qualified, TypeRef};
-use crate::lexer::{Span, Token, TokenKind, XmlMark, XmlSeg};
+use crate::lexer::{Span, Token, TokenKind, XmlCode, XmlMark};
+use ash_ast::xml::XmlDoc;
 use chumsky::prelude::*;
 
 /// Convert a lexed `Xml` token payload to `ExprKind::Xml`; `{…}`
 /// embeddings are converted by the Chumsky snippet chain
 /// (`super::snippet`), mirroring the reference recovery rules.
 fn xml_kind(
-    segs: Vec<XmlSeg>,
+    doc: XmlDoc<XmlCode>,
     is_list: bool,
     no_match: Option<XmlMark>,
     ts: Span,
 ) -> Result<ExprKind, Vec<crate::parser::ParseError>> {
-    super::snippet::xml_kind(segs, is_list, no_match, ts)
+    super::snippet::xml_kind(doc, is_list, no_match, ts)
 }
 
 /// Leaf kind for one token (mirrors `parse_primary`'s match arms).
@@ -83,12 +84,12 @@ fn leaf_primary<'a>(_ctx: &Ctx) -> BP<'a, Expr> {
             let span = extra.span();
             let start = tok.span;
             if let TokenKind::Xml {
-                segs,
+                doc,
                 is_list,
                 no_match,
             } = &tok.kind
             {
-                return match xml_kind(segs.clone(), *is_list, *no_match, start) {
+                return match xml_kind(doc.clone(), *is_list, *no_match, start) {
                     Ok(kind) => Ok((kind, start)),
                     Err(errs) => {
                         for e in errs {
@@ -99,7 +100,7 @@ fn leaf_primary<'a>(_ctx: &Ctx) -> BP<'a, Expr> {
                         }
                         Ok((
                             ExprKind::Xml {
-                                parts: Vec::new(),
+                                root: XmlDoc::empty_fragment(),
                                 is_list: *is_list,
                             },
                             start,

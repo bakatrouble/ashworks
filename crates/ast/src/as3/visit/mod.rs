@@ -27,7 +27,7 @@ pub use walk_decl::{
     walk_package, walk_package_item, walk_param, walk_qualified, walk_selector, walk_selector_kind,
     walk_type_ref, walk_var_binding, walk_var_def,
 };
-pub use walk_expr::{walk_expr, walk_xml_part};
+pub use walk_expr::{walk_expr, walk_xml_doc, walk_xml_node};
 pub use walk_stmt::{walk_program, walk_stmt};
 
 use crate::as3::ast::{
@@ -132,9 +132,13 @@ pub trait Visit<'ast> {
     fn visit_meta_data(&mut self, node: &'ast MetaData) {
         walk_meta_data(self, node);
     }
-    /// Visit one E4X literal part.
-    fn visit_xml_part(&mut self, node: &'ast crate::as3::ast::XmlPart) {
-        walk_xml_part(self, node);
+    /// Visit one E4X literal document.
+    fn visit_xml_doc(&mut self, node: &'ast crate::xml::XmlDoc<Box<Expr>>) {
+        walk_xml_doc(self, node);
+    }
+    /// Visit one E4X tree node.
+    fn visit_xml_node(&mut self, node: &'ast crate::xml::XmlNode<Box<Expr>>) {
+        walk_xml_node(self, node);
     }
 }
 

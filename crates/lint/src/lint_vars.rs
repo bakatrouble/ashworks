@@ -11,7 +11,7 @@ use crate::lint_checks::push_diag;
 use crate::lint_suppress::Suppressions;
 use ash_asc_parser::ast::{
     Expr, ExprKind, ForInBinding, ForInit, FunctionDef, InterfaceMember, SelectorKind, Stmt,
-    StmtKind, VarBinding, XmlPart,
+    StmtKind, VarBinding,
 };
 
 /// `vars-on-top` over one definition's body statements.
@@ -268,11 +268,9 @@ fn vars_expr(
             *after = true;
             vars_function(opts, out, suppressions, def, after);
         }
-        ExprKind::Xml { parts, .. } => {
-            for part in parts {
-                if let XmlPart::Expr(inner) = part {
-                    vars_expr(opts, out, suppressions, inner, after);
-                }
+        ExprKind::Xml { root, .. } => {
+            for inner in root.holes() {
+                vars_expr(opts, out, suppressions, inner, after);
             }
         }
         ExprKind::Vector { items, .. } | ExprKind::Array(items) | ExprKind::Paren(items) => {

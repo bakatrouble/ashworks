@@ -24,5 +24,5 @@
 @120 5:6+1 Colon
 @121 5:7+3 Ident(Symbol("XML"))
 @125 5:11+1 Assign
-@127 5:13+28 Xml { segs: [Text("<a><b></a>;\ntrace(x);\n}\n}\n}\n")], is_list: false, no_match: Some(XmlMark { offset: 136, line: 5, column: 22 }) }
+@127 5:13+28 Xml { doc: XmlDoc { root: Element(XmlElement { name: Named(XmlQName { prefix: None, local: "a" }), attrs: [], children: [Element(XmlElement { name: Named(XmlQName { prefix: None, local: "b" }), attrs: [], children: [], self_closing: false, close_name: Some(Named(XmlQName { prefix: None, local: "a" })), recovered: true, span: XmlRange }), Text { decoded: ";\ntrace(x);\n}\n}\n}\n", span: XmlRange }], self_closing: false, close_name: None, recovered: true, span: XmlRange }), span: XmlRange }, is_list: false, no_match: Some(XmlMark { offset: 136, line: 5, column: 22 }) }
 @155 10:1+0 Eof

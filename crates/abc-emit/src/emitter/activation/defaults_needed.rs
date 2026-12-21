@@ -148,11 +148,9 @@ pub(in super::super) fn act_defaults_needed(
             | A::ExprKind::Coerce { expr: x, .. } => {
                 collect_fn_value_refs_expr(x, fn_decls, out, false);
             }
-            A::ExprKind::Xml { parts, .. } => {
-                for p in parts {
-                    if let A::XmlPart::Expr(x) = p {
-                        collect_fn_value_refs_expr(x, fn_decls, out, false);
-                    }
+            A::ExprKind::Xml { root, .. } => {
+                for x in root.holes() {
+                    collect_fn_value_refs_expr(x, fn_decls, out, false);
                 }
             }
             A::ExprKind::Vector { items, .. } => {

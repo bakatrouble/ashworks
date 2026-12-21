@@ -46,7 +46,7 @@ impl Cursor<'_> {
         if c == '<' && !type_arrow && !matches!(self.prev, PrevClass::Div | PrevClass::Primary) {
             match scan_xml(self.src, start) {
                 Ok(XmlProbe::Xml {
-                    segs,
+                    doc,
                     is_list,
                     end,
                     no_match,
@@ -56,7 +56,7 @@ impl Cursor<'_> {
                     self.prev = PrevClass::Primary;
                     let tok = push_token(
                         TokenKind::Xml {
-                            segs,
+                            doc,
                             is_list,
                             no_match,
                         },

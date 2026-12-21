@@ -4,50 +4,87 @@
 //! the reference would scan in `start_state` (`Scanner.java:431`), because
 //! `error(int)` anchors at `positionOfMark()` (`Parser.java:287-290`) and
 //! `xmltext_state` never marks (`Scanner.java:1276-1312`).
+//!
+//! The scanners build the shared XML tree (`ash_ast::xml`) directly:
+//! `{…}` embedded sources become holes through the caller's callback
+//! (the lexer passes the source through as [`XmlCode`]; the parser
+//! maps each hole source to an expression). Entity/`\uXXXX` decoding
+//! of text and attribute values happens here, mirroring the runtime
+//! `XML()` value.
 
-use super::xml::{XmlOpen, XmlScanError, XmlSeg, line_col_at};
+use super::xml::{XmlCode, XmlOpen, XmlScanError, decode_xml_text, line_col_at, range_at};
+use ash_ast::xml::{XmlAttr, XmlAttrValue, XmlName, XmlNode, XmlQName};
 
-/// `<name attrs>` or `<name attrs/>` at `pos` (which holds `<`); shared
-/// buffers collect markup text and `{…}` sources. Returns the offset past
-/// `>` / `/>`, the open tag name (`None` for a computed `<{…}>` open tag),
-/// and whether it self-closed. Content scanning is the caller's job.
+/// Build one hole from an embedded `{…}` source (the callback maps
+/// the recorded source/position to the caller's hole payload).
+pub(crate) fn make_hole<H>(
+    src: &str,
+    code: String,
+    at: usize,
+    holes: &mut dyn FnMut(XmlCode) -> H,
+) -> H {
+    let (line, column) = line_col_at(src, at);
+    holes(XmlCode {
+        text: code,
+        line,
+        column,
+        offset: at,
+    })
+}
+
+/// One parsed open tag (`<name attrs>` / `<name attrs/>`).
+pub(crate) struct OpenTag<H> {
+    pub(crate) name: XmlName<H>,
+    pub(crate) attrs: Vec<XmlAttr<H>>,
+    pub(crate) self_closed: bool,
+    /// Offset just past `>` / `/>`.
+    pub(crate) end: usize,
+}
+
+/// `<name attrs>` or `<name attrs/>` at `pos` (which holds `<`).
 ///
 /// `NotXml`: no tag name at all — the caller falls back to `<` as an
 /// operator. `Bad`: a tag started but is malformed — a real error.
-pub(crate) fn scan_xml_open(
+pub(crate) fn scan_xml_open<H>(
     src: &str,
     mut pos: usize,
-    out: &mut Vec<XmlSeg>,
-    text: &mut String,
     mark: &mut usize,
-) -> Result<(usize, Option<String>, bool), XmlOpen> {
+    holes: &mut dyn FnMut(XmlCode) -> H,
+) -> Result<OpenTag<H>, XmlOpen> {
     let bad = XmlOpen::Bad;
     pos += 1; // `<`
     skip_xml_ws(src, &mut pos);
-    let mut open_name: Option<String> = None;
+    let mut attrs: Vec<XmlAttr<H>> = Vec::new();
+    let name: XmlName<H>;
     if src.get(pos..pos + 1) == Some("{") {
         let (code, end) = scan_embedded(src, pos, mark).map_err(bad)?;
-        push_code(src, out, text, code, pos + 1);
+        name = XmlName::Computed(make_hole(src, code, pos + 1, holes));
         pos = end;
     } else {
         let name_at = pos;
-        let name = scan_xml_name(src, &mut pos).map_err(|_| XmlOpen::NotXml)?;
+        let raw = scan_xml_name(src, &mut pos).map_err(|_| XmlOpen::NotXml)?;
         *mark = name_at;
-        text.push('<');
-        text.push_str(&name);
-        open_name = Some(name);
+        name = XmlName::Named(XmlQName::from_written(&raw));
     }
     loop {
         skip_xml_ws(src, &mut pos);
         if src.get(pos..pos + 2) == Some("/>") {
             *mark = pos;
-            text.push_str("/>");
-            return Ok((pos + 2, open_name, true));
+            return Ok(OpenTag {
+                name,
+                attrs,
+                self_closed: true,
+                end: pos + 2,
+            });
         }
         if src.get(pos..pos + 1) == Some(">") {
             *mark = pos;
-            text.push('>');
-            return Ok((pos + 1, open_name, false));
+            return Ok(OpenTag {
+                name,
+                attrs,
+                self_closed: false,
+                end: pos + 1,
+            });
         }
         if pos >= src.len() {
             return Err(XmlOpen::Bad(XmlScanError::UnterminatedLiteral { at: pos }));
@@ -55,35 +92,44 @@ pub(crate) fn scan_xml_open(
         if src.get(pos..pos + 1) == Some("{") {
             // Bare `{…}` in tag position (mirrors `XMLTagContent`'s
             // `{ Expression }` alternative).
+            let at = pos;
             let (code, end) = scan_embedded(src, pos, mark).map_err(bad)?;
-            push_code(src, out, text, code, pos + 1);
+            attrs.push(XmlAttr {
+                name: XmlName::Computed(make_hole(src, code, at + 1, holes)),
+                value: None,
+                span: range_at(src, at, end),
+            });
             pos = end;
             continue;
         }
         let attr_at = pos;
-        let attr = scan_xml_name(src, &mut pos)
+        let raw = scan_xml_name(src, &mut pos)
             .map_err(|_| XmlOpen::Bad(XmlScanError::ExpectedAttributeName { at: attr_at }))?;
         *mark = attr_at;
-        text.push(' ');
-        text.push_str(&attr);
+        let attr_name = XmlName::Named(XmlQName::from_written(&raw));
         skip_xml_ws(src, &mut pos);
+        let mut value = None;
+        let mut attr_end = pos;
         if src.get(pos..pos + 1) == Some("=") {
             *mark = pos;
-            text.push('=');
             pos += 1;
             skip_xml_ws(src, &mut pos);
             if let Some(q) = src.get(pos..pos + 1).filter(|s| *s == "'" || *s == "\"") {
-                let (lit, end) = scan_quoted(src, pos, q).map_err(bad)?;
+                let quote = q.chars().next().unwrap_or('"');
+                let (inner, end) = scan_quoted(src, pos, q).map_err(bad)?;
                 *mark = pos;
-                text.push_str(&lit);
+                value = Some(XmlAttrValue::Quoted {
+                    decoded: decode_xml_text(&inner),
+                    quote,
+                });
+                attr_end = end;
                 pos = end;
             } else if src.get(pos..pos + 1) == Some("{") {
                 // `name={expr}` (mirrors `parseXMLAttribute` wrapping the
                 // value in `[[ToXMLAttrString]]`, added by a later pass).
                 let (code, end) = scan_embedded(src, pos, mark).map_err(bad)?;
-                text.push('"');
-                push_code(src, out, text, code, pos + 1);
-                text.push('"');
+                value = Some(XmlAttrValue::Hole(make_hole(src, code, pos + 1, holes)));
+                attr_end = end;
                 pos = end;
             } else {
                 return Err(XmlOpen::Bad(XmlScanError::ExpectedAttributeValue {
@@ -91,162 +137,15 @@ pub(crate) fn scan_xml_open(
                 }));
             }
         }
+        attrs.push(XmlAttr {
+            name: attr_name,
+            value,
+            span: range_at(src, attr_at, attr_end),
+        });
     }
 }
 
-/// Record a `{…}` source with its absolute position so the parser can
-/// report snippet diagnostics where the reference does.
-fn push_code(src: &str, out: &mut Vec<XmlSeg>, text: &mut String, code: String, at: usize) {
-    flush_xml_text(out, text);
-    let (line, column) = line_col_at(src, at);
-    out.push(XmlSeg::Code {
-        text: code,
-        line,
-        column,
-        offset: at,
-    });
-}
-
-/// How the content scan finished (`Parser.java:1232-1260`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct ContentEnd {
-    pub(crate) pos: usize,
-    /// `true` when a `</…>` closed the element, `false` when EOS was
-    /// reached inside it (`kError_Lexical_NoMatchingTag`).
-    pub(crate) closed: bool,
-}
-
-/// Maximum nested-element depth in one XML literal (the content scanner
-/// recurses per element; 256 is far beyond real markup).
-const MAX_XML_DEPTH: u32 = 256;
-
-/// Element content up to its `</…>` (mirrors `parseXMLElementContent`,
-/// `Parser.java:1446-1493`); comments, CDATA, and processing instructions
-/// are kept as raw text. The close tag name is *not* compared with the open
-/// name: `parseXMLElement` (`Parser.java:1245-1259`) only matches token
-/// shapes and accepts whatever `XMLNAME` follows `</`. Reaching EOS inside
-/// the element is a normal return with `closed: false`, which the caller
-/// turns into `kError_Lexical_NoMatchingTag` at `positionOfMark`
-/// (`Parser.java:1240-1244`).
-pub(crate) fn scan_xml_content(
-    src: &str,
-    mut pos: usize,
-    out: &mut Vec<XmlSeg>,
-    text: &mut String,
-    mark: &mut usize,
-    depth: u32,
-) -> Result<ContentEnd, XmlScanError> {
-    if depth > MAX_XML_DEPTH {
-        return Err(XmlScanError::NestingTooDeep { at: pos });
-    }
-    loop {
-        if src.get(pos..pos + 2) == Some("</") {
-            *mark = pos;
-            pos += 2;
-            skip_xml_ws(src, &mut pos);
-            if src.get(pos..pos + 1) == Some(">") {
-                // `</>` — tolerated empty close (mirrors Java's
-                // `kError_MissingXMLTagName`-then-continue path).
-                return Ok(ContentEnd {
-                    pos: pos + 1,
-                    closed: true,
-                });
-            }
-            if src.get(pos..pos + 1) == Some("{") {
-                let (code, end) = scan_embedded(src, pos, mark)?;
-                push_code(src, out, text, code, pos + 1);
-                pos = end;
-            } else {
-                let name_at = pos;
-                let name = scan_xml_name(src, &mut pos)
-                    .map_err(|_| XmlScanError::ExpectedCloseTagName { at: name_at })?;
-                *mark = name_at;
-                text.push_str("</");
-                text.push_str(&name);
-            }
-            skip_xml_ws(src, &mut pos);
-            if src.get(pos..pos + 1) != Some(">") {
-                return Err(XmlScanError::ExpectedCloseTagEnd { at: pos });
-            }
-            // The close tag's `>` is markup text too (`</b>`).
-            *mark = pos;
-            text.push('>');
-            return Ok(ContentEnd {
-                pos: pos + 1,
-                closed: true,
-            });
-        }
-        if src.get(pos..pos + 4) == Some("<!--") {
-            let end = find_from(src, pos + 4, "-->").ok_or(XmlScanError::Syntax { at: pos })? + 3;
-            flush_xml_text(out, text);
-            out.push(XmlSeg::Raw(src[pos..end].to_string()));
-            pos = end;
-            continue;
-        }
-        if src.get(pos..pos + 9) == Some("<![CDATA[") {
-            // Unterminated markup sections are the plain lexical error
-            // (`kError_Lexical_SyntaxError`), probed against mxmlc.
-            let end = find_from(src, pos + 9, "]]>").ok_or(XmlScanError::Syntax { at: pos })? + 3;
-            flush_xml_text(out, text);
-            out.push(XmlSeg::Raw(src[pos..end].to_string()));
-            pos = end;
-            continue;
-        }
-        if src.get(pos..pos + 2) == Some("<?") {
-            let end = find_from(src, pos + 2, "?>").ok_or(XmlScanError::Syntax { at: pos })? + 2;
-            flush_xml_text(out, text);
-            out.push(XmlSeg::Raw(src[pos..end].to_string()));
-            pos = end;
-            continue;
-        }
-        if src.get(pos..pos + 2) == Some("<!") {
-            // Any other `<!…>` markup (DOCTYPE &c.) is not valid E4X
-            // content: the reference scanner reports the plain syntax
-            // error (probed).
-            return Err(XmlScanError::Syntax { at: pos });
-        }
-        if src.get(pos..pos + 1) == Some("<") {
-            // A nested `<` always opens an element here (bare `<` must be
-            // `&lt;` in XML); an open-tag failure is malformed, not a
-            // fallback.
-            let (after_open, _name, self_closed) = scan_xml_open(src, pos, out, text, mark)
-                .map_err(|e| match e {
-                    XmlOpen::NotXml => XmlScanError::InvalidName { at: pos },
-                    XmlOpen::Bad(msg) => msg,
-                })?;
-            pos = if self_closed {
-                after_open
-            } else {
-                scan_xml_content(src, after_open, out, text, mark, depth + 1)?.pos
-            };
-            continue;
-        }
-        if src.get(pos..pos + 1) == Some("{") {
-            let (code, end) = scan_embedded(src, pos, mark)?;
-            push_code(src, out, text, code, pos + 1);
-            pos = end;
-            continue;
-        }
-        if pos >= src.len() {
-            // Not an error here: `parseXMLElement` reports
-            // `kError_Lexical_NoMatchingTag` at `positionOfMark`.
-            return Ok(ContentEnd { pos, closed: false });
-        }
-        let Some(ch) = src.get(pos..).and_then(|s| s.chars().next()) else {
-            return Ok(ContentEnd { pos, closed: false });
-        };
-        text.push(ch);
-        pos += ch.len_utf8();
-    }
-}
-
-fn flush_xml_text(out: &mut Vec<XmlSeg>, text: &mut String) {
-    if !text.is_empty() {
-        out.push(XmlSeg::Text(std::mem::take(text)));
-    }
-}
-
-fn skip_xml_ws(src: &str, pos: &mut usize) {
+pub(crate) fn skip_xml_ws(src: &str, pos: &mut usize) {
     while let Some(c) = src.get(*pos..*pos + 1) {
         if matches!(c, " " | "\t" | "\r" | "\n") {
             *pos += 1;
@@ -262,7 +161,7 @@ fn is_xml_name_char(c: char) -> bool {
 
 /// `[A-Za-z_:][A-Za-z0-9:._-]*` (mirrors the `XMLNAME` rules sketched in
 /// `parseXMLName`; the scanner does not attempt the full XML name spec).
-fn scan_xml_name(src: &str, pos: &mut usize) -> Result<String, XmlScanError> {
+pub(crate) fn scan_xml_name(src: &str, pos: &mut usize) -> Result<String, XmlScanError> {
     let at = *pos;
     let mut name = String::new();
     while let Some(ch) = src.get(*pos..).and_then(|rest| rest.chars().next()) {
@@ -284,7 +183,7 @@ fn scan_xml_name(src: &str, pos: &mut usize) -> Result<String, XmlScanError> {
 /// just past the closing `}`. `mark` is advanced to that `}`, mirroring
 /// the last `start_state` token before `xmltext_state` resumes
 /// (`Scanner.java:1276-1312`).
-fn scan_embedded(
+pub(crate) fn scan_embedded(
     src: &str,
     start: usize,
     mark: &mut usize,
@@ -345,44 +244,57 @@ fn scan_embedded(
     Err(XmlScanError::UnterminatedEmbedded { at: start })
 }
 
-/// `"…"` / `'…'` including quotes, no escape processing (XML attributes use
-/// entities, kept raw for a later pass).
+/// Quoted attribute value: returns the inner text (quotes stripped)
+/// and the offset just past the closing quote. No escape processing
+/// (XML attributes use entities, decoded by the caller).
 fn scan_quoted(src: &str, start: usize, quote: &str) -> Result<(String, usize), XmlScanError> {
     let mut pos = start + 1;
     while let Some(ch) = src.get(pos..).and_then(|rest| rest.chars().next()) {
         pos += ch.len_utf8();
         if src.get(pos - ch.len_utf8()..pos) == Some(quote) {
-            return Ok((src[start..pos].to_string(), pos));
+            return Ok((src[start + 1..pos - 1].to_string(), pos));
         }
     }
     Err(XmlScanError::UnterminatedQuoted { at: start })
 }
 
-/// A top-level `<!--…-->`, `<![CDATA[…]]>`, `<?…?>`, or `<!…>` literal
-/// (each is a complete XML value). `Ok(None)` = not one of these.
-pub(crate) fn scan_xml_markup_decl(
+/// A `<!--…-->` / `<![CDATA[…]]>` / `<?…?>` node at `pos`, if one
+/// starts there. Any other `<!…>` is the plain syntax error (probed:
+/// not valid E4X content).
+pub(crate) fn scan_markup_node<H>(
     src: &str,
-    start: usize,
-) -> Result<Option<(XmlSeg, usize)>, XmlScanError> {
+    pos: usize,
+) -> Result<Option<(XmlNode<H>, usize)>, XmlScanError> {
     for (open, close) in [("<!--", "-->"), ("<![CDATA[", "]]>"), ("<?", "?>")] {
-        if src.get(start..start + open.len()) == Some(open) {
-            let Some(close_at) = find_from(src, start + open.len(), close) else {
-                // Unterminated markup sections are the plain lexical
-                // error (Java `kError_Lexical_SyntaxError`); the cursor
-                // swallows an unterminated comment to end of input like
-                // Java `skiperror(XML)`.
-                return Err(XmlScanError::Syntax { at: start });
+        if src.get(pos..pos + open.len()) == Some(open) {
+            let inner_start = pos + open.len();
+            let Some(close_at) = find_from(src, inner_start, close) else {
+                return Err(XmlScanError::Syntax { at: pos });
             };
             let end = close_at + close.len();
-            return Ok(Some((XmlSeg::Raw(src[start..end].to_string()), end)));
+            let inner = src[inner_start..close_at].to_string();
+            let span = range_at(src, pos, end);
+            let node = match open {
+                "<!--" => XmlNode::Comment { text: inner, span },
+                "<![CDATA[" => XmlNode::CData { text: inner, span },
+                _ => XmlNode::Pi { text: inner, span },
+            };
+            return Ok(Some((node, end)));
         }
     }
-    if src.get(start..start + 2) == Some("<!") {
-        // `<!--` / `<![CDATA[` are handled above; any other `<!…>`
-        // markup is a plain syntax error in an XML literal (probed).
-        return Err(XmlScanError::Syntax { at: start });
+    if src.get(pos..pos + 2) == Some("<!") {
+        return Err(XmlScanError::Syntax { at: pos });
     }
     Ok(None)
+}
+
+/// A top-level `<!--…-->`, `<![CDATA[…]]>`, or `<?…?>` literal node
+/// (each is a complete XML value). `Ok(None)` = not one of these.
+pub(crate) fn scan_xml_markup_decl<H>(
+    src: &str,
+    start: usize,
+) -> Result<Option<(XmlNode<H>, usize)>, XmlScanError> {
+    scan_markup_node(src, start)
 }
 
 fn find_from(src: &str, from: usize, needle: &str) -> Option<usize> {

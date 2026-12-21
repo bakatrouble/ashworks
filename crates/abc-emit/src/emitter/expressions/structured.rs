@@ -9,6 +9,7 @@ use ash_abc_core::op::{
     OP_GETPROPERTY, OP_GETSLOT, OP_NEWFUNCTION, OP_PUSHSTRING, OP_SETPROPERTY,
 };
 use ash_asc_parser::ast as A;
+use ash_ast::xml::{XmlAttrValue, XmlElement, XmlName, XmlNode};
 
 impl super::super::Emitter<'_> {
     /// Enclosing-class object load (`Main` as a value, or as a member
@@ -35,10 +36,14 @@ impl super::super::Emitter<'_> {
     }
 
     /// XML literal: class lookup, part pushes, `+` folds and construction.
+    /// The tree flattens back to the scanner's old part sequence
+    /// (decoded markup text runs, verbatim CDATA/comment/PI runs,
+    /// `{…}` holes with element-context escaping) so the emitted
+    /// constants are unchanged.
     pub(super) fn gen_xml_value(
         &mut self,
         fr: &mut Frame,
-        parts: &[A::XmlPart],
+        root: &ash_ast::xml::XmlDoc<Box<A::Expr>>,
         is_list: bool,
     ) -> Result<()> {
         let cls = if is_list { "XMLList" } else { "XML" };
@@ -47,18 +52,17 @@ impl super::super::Emitter<'_> {
         // it (not `constructprop`): `findpropstrict; getproperty; …; construct`.
         fr.op1(OP_FINDPROPSTRICT, qn, 1);
         fr.op1(OP_GETPROPERTY, qn, 0);
+        let mut flat = XmlFlat::default();
+        flat.node(&root.root);
+        flat.flush();
         let mut n = 0u32;
-        for part in parts {
+        for part in &mut flat.parts {
             match part {
-                // `Raw` markup (CDATA/comments/PIs) reaches the XML
-                // value verbatim, exactly as its source text — the
-                // decoded-text path and the verbatim path push the
-                // same string constant here.
-                A::XmlPart::Text(t) | A::XmlPart::Raw(t) => {
+                XmlSeg::Text(t) => {
                     let i = self.pool.string(t);
                     fr.op1(OP_PUSHSTRING, i, 1);
                 }
-                A::XmlPart::Expr(x) => {
+                XmlSeg::Expr(x) => {
                     self.gen_value(fr, x)?;
                     // Element context escaping (attribute embeddings
                     // share the flat part list; see module docs).
@@ -217,6 +221,138 @@ impl super::super::Emitter<'_> {
             // (`getglobalscope; getslot`), never a name lookup.
         } else {
             self.gen_bare_load(fr, name);
+        }
+    }
+}
+
+/// One flattened XML-literal segment in the scanner's old part
+/// order: decoded markup text or an embedded expression.
+enum XmlSeg<'a> {
+    Text(String),
+    Expr(&'a A::Expr),
+}
+
+/// Rebuilds the pre-tree part sequence from an XML tree: markup
+/// accumulates into one text run flushed at holes and verbatim
+/// (CDATA/comment/PI/declaration) nodes, exactly where the old
+/// segment scanner flushed its buffer. Computed names and empty
+/// closes contribute no markup text (the scanner dropped them);
+/// a quoted attribute hole keeps the scanner's synthetic quotes.
+#[derive(Default)]
+struct XmlFlat<'a> {
+    text: String,
+    parts: Vec<XmlSeg<'a>>,
+}
+
+impl<'a> XmlFlat<'a> {
+    fn flush(&mut self) {
+        if !self.text.is_empty() {
+            self.parts
+                .push(XmlSeg::Text(std::mem::take(&mut self.text)));
+        }
+    }
+
+    fn raw(&mut self, text: String) {
+        self.flush();
+        self.parts.push(XmlSeg::Text(text));
+    }
+
+    fn hole(&mut self, expr: &'a A::Expr) {
+        self.flush();
+        self.parts.push(XmlSeg::Expr(expr));
+    }
+
+    fn name(&mut self, name: &'a XmlName<Box<A::Expr>>, open: bool) {
+        match name {
+            XmlName::Named(qname) => {
+                if open {
+                    self.text.push('<');
+                }
+                self.text.push_str(&qname.written());
+            }
+            XmlName::Computed(expr) => self.hole(expr),
+            XmlName::Empty => {
+                if open {
+                    self.text.push('<');
+                }
+            }
+        }
+    }
+
+    fn element(&mut self, element: &'a XmlElement<Box<A::Expr>>) {
+        self.name(&element.name, true);
+        for attr in &element.attrs {
+            match &attr.name {
+                XmlName::Computed(expr) => self.hole(expr),
+                XmlName::Empty => {}
+                XmlName::Named(qname) => {
+                    self.text.push(' ');
+                    self.text.push_str(&qname.written());
+                    match &attr.value {
+                        None => {}
+                        Some(XmlAttrValue::Quoted { decoded, quote }) => {
+                            self.text.push('=');
+                            self.text.push(*quote);
+                            self.text.push_str(decoded);
+                            self.text.push(*quote);
+                        }
+                        Some(XmlAttrValue::Hole(expr)) => {
+                            self.text.push_str("=\"");
+                            self.hole(expr);
+                            self.text.push('"');
+                        }
+                    }
+                }
+            }
+        }
+        if element.self_closing {
+            self.text.push_str("/>");
+            return;
+        }
+        self.text.push('>');
+        for child in &element.children {
+            self.node(child);
+        }
+        match &element.close_name {
+            Some(XmlName::Named(qname)) => {
+                self.text.push_str("</");
+                self.text.push_str(&qname.written());
+                self.text.push('>');
+            }
+            Some(XmlName::Computed(expr)) => {
+                self.hole(expr);
+                self.text.push('>');
+            }
+            Some(XmlName::Empty) | None => {}
+        }
+    }
+
+    fn node(&mut self, node: &'a XmlNode<Box<A::Expr>>) {
+        match node {
+            XmlNode::Element(element) => self.element(element),
+            XmlNode::Fragment(fragment) => {
+                for child in &fragment.children {
+                    self.node(child);
+                }
+                match &fragment.close_name {
+                    Some(XmlName::Named(qname)) => {
+                        self.text.push_str("</");
+                        self.text.push_str(&qname.written());
+                        self.text.push('>');
+                    }
+                    Some(XmlName::Computed(expr)) => {
+                        self.hole(expr);
+                        self.text.push('>');
+                    }
+                    Some(XmlName::Empty) | None => {}
+                }
+            }
+            XmlNode::Text { decoded, .. } => self.text.push_str(decoded),
+            XmlNode::CData { text, .. } => self.raw(format!("<![CDATA[{text}]]>")),
+            XmlNode::Comment { text, .. } => self.raw(format!("<!--{text}-->")),
+            XmlNode::Pi { text, .. } => self.raw(format!("<?{text}?>")),
+            XmlNode::Decl { text, .. } => self.raw(format!("<!{text}>")),
+            XmlNode::Hole(expr) => self.hole(expr),
         }
     }
 }

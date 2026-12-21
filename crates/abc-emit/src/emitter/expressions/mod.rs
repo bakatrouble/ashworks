@@ -64,7 +64,7 @@ impl super::Emitter<'_> {
                     fr.op1(OP_CONSTRUCT, 2, -2);
                 }
             }
-            A::ExprKind::Xml { parts, is_list } => self.gen_xml_value(fr, parts, *is_list)?,
+            A::ExprKind::Xml { root, is_list } => self.gen_xml_value(fr, root, *is_list)?,
             A::ExprKind::Vector { ty, items } => self.gen_vector_value(fr, ty, items)?,
             A::ExprKind::Box(x) => self.gen_value(fr, x)?,
             A::ExprKind::Coerce { expr, target } => {

@@ -14,7 +14,6 @@ struct BranchProbe {
 impl<'ast> Visit<'ast> for BranchProbe {
     #[expect(
         clippy::match_same_arms,
-        clippy::cognitive_complexity,
         reason = "per-kind child iteration; arms differ in destructure only"
     )]
     fn visit_expr(&mut self, e: &'ast A::Expr) {
@@ -91,11 +90,9 @@ impl<'ast> Visit<'ast> for BranchProbe {
             A::ExprKind::Box(x)
             | A::ExprKind::ToObject(x)
             | A::ExprKind::Coerce { expr: x, .. } => self.visit_expr(x),
-            A::ExprKind::Xml { parts, .. } => {
-                for p in parts {
-                    if let A::XmlPart::Expr(x) = p {
-                        self.visit_expr(x);
-                    }
+            A::ExprKind::Xml { root, .. } => {
+                for x in root.holes() {
+                    self.visit_expr(x);
                 }
             }
             A::ExprKind::Null
@@ -193,11 +190,9 @@ impl<'ast> Visit<'ast> for FilterProbe {
             A::ExprKind::Box(x)
             | A::ExprKind::ToObject(x)
             | A::ExprKind::Coerce { expr: x, .. } => self.visit_expr(x),
-            A::ExprKind::Xml { parts, .. } => {
-                for p in parts {
-                    if let A::XmlPart::Expr(x) = p {
-                        self.visit_expr(x);
-                    }
+            A::ExprKind::Xml { root, .. } => {
+                for x in root.holes() {
+                    self.visit_expr(x);
                 }
             }
             A::ExprKind::Null

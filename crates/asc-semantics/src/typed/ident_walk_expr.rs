@@ -123,11 +123,9 @@ impl Walker {
             | A::ExprKind::Coerce { expr: x, .. } => {
                 self.walk_expr(x);
             }
-            A::ExprKind::Xml { parts, .. } => {
-                for p in parts {
-                    if let A::XmlPart::Expr(x) = p {
-                        self.walk_expr(x);
-                    }
+            A::ExprKind::Xml { root, .. } => {
+                for x in root.holes() {
+                    self.walk_expr(x);
                 }
             }
         }

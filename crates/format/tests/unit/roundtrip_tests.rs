@@ -12,21 +12,30 @@ use ash_format::{FormatOptions, format_source};
 use ash_lint::FormatError;
 use std::path::{Path, PathBuf};
 
-/// Erase `Span { offset: …, len: …, line: …, column: … }` payloads so
-/// two parses of differently-laid-out sources compare by structure.
+/// Erase `Span { offset: …, len: …, line: …, column: … }` and
+/// `XmlRange { start: …, … }` payloads so two parses of
+/// differently-laid-out sources compare by structure.
 fn normalize_spans(debug: &str) -> String {
-    let mut out = String::with_capacity(debug.len());
-    let mut rest = debug;
-    while let Some(idx) = rest.find("Span {") {
-        out.push_str(&rest[..idx]);
-        out.push_str("Span");
-        let Some(end) = rest[idx..].find('}') else {
-            return out;
-        };
-        rest = &rest[idx + end + 1..];
+    fn erase_once(text: &str, marker: &str, label: &str) -> String {
+        let mut out = String::with_capacity(text.len());
+        let mut rest = text;
+        while let Some(idx) = rest.find(marker) {
+            out.push_str(&rest[..idx]);
+            out.push_str(label);
+            let Some(end) = rest[idx..].find('}') else {
+                out.push_str(&rest[idx + marker.len()..]);
+                return out;
+            };
+            rest = &rest[idx + end + 1..];
+        }
+        out.push_str(rest);
+        out
     }
-    out.push_str(rest);
-    out
+    erase_once(
+        &erase_once(debug, "Span {", "Span"),
+        "XmlRange {",
+        "XmlRange",
+    )
 }
 
 fn corpus_files() -> Vec<PathBuf> {

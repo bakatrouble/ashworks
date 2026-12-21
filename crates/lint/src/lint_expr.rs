@@ -36,9 +36,9 @@ impl AstLinter<'_> {
                     self.visit_expr(arg);
                 }
             }
-            ExprKind::Xml { parts, .. } => {
-                for part in parts {
-                    self.visit_xml_part(part);
+            ExprKind::Xml { root, .. } => {
+                for hole in root.holes() {
+                    self.visit_expr(hole);
                 }
             }
             ExprKind::Vector { items, .. } | ExprKind::Array(items) | ExprKind::Paren(items) => {

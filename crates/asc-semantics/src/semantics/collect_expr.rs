@@ -5,9 +5,7 @@ use super::core::{Receiver, Resolver, Use, UseKind};
 use super::super_context::SuperPos;
 use super::symbols::{ItemInfo, ScopeId};
 use super::util::classes_and_interfaces;
-use ash_asc_parser::ast::{
-    Expr, ExprKind, Selector, SelectorKind, Stmt, StmtKind, TypeRef, XmlPart,
-};
+use ash_asc_parser::ast::{Expr, ExprKind, Selector, SelectorKind, Stmt, StmtKind, TypeRef};
 
 impl CollectVisitor<'_> {
     #[expect(
@@ -36,11 +34,9 @@ impl CollectVisitor<'_> {
                 }
             }
             ExprKind::Super => self.resolver.note_super_expr(file, scope, expr),
-            ExprKind::Xml { parts, .. } => {
-                for p in parts {
-                    if let XmlPart::Expr(e) = p {
-                        self.collect_expr(e);
-                    }
+            ExprKind::Xml { root, .. } => {
+                for e in root.holes() {
+                    self.collect_expr(e);
                 }
             }
             ExprKind::Vector { ty, items } => {

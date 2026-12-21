@@ -308,11 +308,9 @@ fn expr(e: &A::Expr, out: &mut HashSet<QName>) {
         A::ExprKind::Box(x) | A::ExprKind::ToObject(x) | A::ExprKind::Coerce { expr: x, .. } => {
             expr(x, out);
         }
-        A::ExprKind::Xml { parts, .. } => {
-            for p in parts {
-                if let A::XmlPart::Expr(x) = p {
-                    expr(x, out);
-                }
+        A::ExprKind::Xml { root, .. } => {
+            for x in root.holes() {
+                expr(x, out);
             }
         }
         _ => {}

@@ -3,7 +3,7 @@
 //! time constant.` per parameter at the initializer
 //! node's Java position (see `news` module docs).
 
-use ash_asc_parser::ast::{Expr, ExprKind, Selector, SelectorKind, TypeRef, XmlPart};
+use ash_asc_parser::ast::{Expr, ExprKind, Selector, SelectorKind, TypeRef};
 
 use crate::constdefault::{
     has_unknown_const_binary, has_unknown_const_unary, incompatible_message,
@@ -187,11 +187,9 @@ fn collect_fn_spans(expr: &Expr, out: &mut Vec<(usize, usize)>) {
             collect_fn_spans(value, out);
         }
         ExprKind::Coerce { expr, .. } => collect_fn_spans(expr, out),
-        ExprKind::Xml { parts, .. } => {
-            for part in parts {
-                if let XmlPart::Expr(inner) = part {
-                    collect_fn_spans(inner, out);
-                }
+        ExprKind::Xml { root, .. } => {
+            for inner in root.holes() {
+                collect_fn_spans(inner, out);
             }
         }
         ExprKind::Qualified(q) => {
@@ -268,9 +266,7 @@ fn contains_bare_trace(expr: &Expr) -> bool {
             contains_bare_trace(target) || contains_bare_trace(value)
         }
         ExprKind::Coerce { expr, .. } => contains_bare_trace(expr),
-        ExprKind::Xml { parts, .. } => parts
-            .iter()
-            .any(|part| matches!(part, XmlPart::Expr(inner) if contains_bare_trace(inner))),
+        ExprKind::Xml { root, .. } => root.holes().any(|inner| contains_bare_trace(inner)),
         ExprKind::Qualified(q) => q
             .computed
             .as_ref()

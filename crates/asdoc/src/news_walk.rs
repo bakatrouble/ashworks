@@ -170,9 +170,9 @@ impl<'ast> ash_asc_parser::visit::Visit<'ast> for NewsWalker<'_> {
             ExprKind::Coerce { expr, .. } => {
                 self.visit_expr(expr);
             }
-            ExprKind::Xml { parts, .. } => {
-                for part in parts {
-                    self.visit_xml_part(part);
+            ExprKind::Xml { root, .. } => {
+                for hole in root.holes() {
+                    self.visit_expr(hole);
                 }
             }
             ExprKind::Qualified(q) => {

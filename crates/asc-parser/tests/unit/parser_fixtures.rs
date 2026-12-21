@@ -2,10 +2,10 @@
 
 use ash_asc_parser::ast::{
     AssignOp, BinOp, BinaryDef, Expr, ExprKind, Iterator, PackageItem, PragmaArg, Stmt, StmtKind,
-    XmlPart,
 };
 use ash_asc_parser::lexer::Span;
 use ash_asc_parser::parser::parse;
+use ash_ast::xml::{XmlName, XmlNode};
 
 /// Test helper: an expression with a dummy span.
 fn e(kind: ExprKind) -> Expr {
@@ -184,23 +184,17 @@ fn fixture_xml_parses() {
     let Some(expr) = &xml_var.bindings[0].init else {
         panic!("expected init");
     };
-    let ExprKind::Xml { parts, is_list } = &expr.kind else {
+    let ExprKind::Xml { root, is_list } = &expr.kind else {
         panic!("expected XML literal");
     };
     assert!(!is_list);
-    // Markup text plus `{url}` / `{name}` embeddings.
-    assert!(
-        parts
-            .iter()
-            .any(|pt| matches!(pt, XmlPart::Text(t) if t.contains("<a")))
-    );
-    assert_eq!(
-        parts
-            .iter()
-            .filter(|pt| matches!(pt, XmlPart::Expr(_)))
-            .count(),
-        2
-    );
+    // An `<a>` element tree plus `{url}` / `{name}` embeddings.
+    assert!(matches!(
+        &root.root,
+        XmlNode::Element(element)
+            if matches!(&element.name, XmlName::Named(qname) if qname.written() == "a")
+    ));
+    assert_eq!(root.holes().count(), 2);
     let StmtKind::Var(list) = &body[1].kind else {
         panic!("expected var");
     };
