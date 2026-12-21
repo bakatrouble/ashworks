@@ -3,18 +3,16 @@
 //! `DOMDocument.xml`, `LIBRARY/*.xml` and
 //! loose-folder writers over the shared model
 //! (element/frame emission lives in `write`).
-//! Emission is genco-xml tokens (see
+//! Emission is printer documents (see
 //! `write_tokens`).
 
 use std::path::Path;
-
-use genco_lang_xml::Tokens;
 
 use crate::error::XflError;
 use crate::model::{DomDocument, MediaKind, SymbolItem, SymbolType};
 use crate::write::{fmt_num, timeline_xml};
 use crate::write_tokens::{
-    attrs_excluding, attrs_of, container, empty, pair, push_opt, raw, render,
+    Tokens, attrs_excluding, attrs_of, blank, concat, container, empty, pair, push_opt, raw, render,
 };
 
 const XML_DECL: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
@@ -31,7 +29,7 @@ fn folder_xml(folder: &crate::model::LibraryFolder) -> Tokens {
 
 fn media_xml(document: &DomDocument) -> Tokens {
     if document.media.is_empty() {
-        return Tokens::new();
+        return blank();
     }
     let items: Vec<Tokens> = document
         .media
@@ -70,7 +68,7 @@ fn media_xml(document: &DomDocument) -> Tokens {
 
 fn fonts_xml(document: &DomDocument) -> Tokens {
     if document.fonts.is_empty() {
-        return Tokens::new();
+        return blank();
     }
     let fonts: Vec<Tokens> = document
         .fonts
@@ -109,8 +107,10 @@ pub fn document_to_xml(document: &DomDocument) -> String {
     }
     parts.push(media_xml(document));
     parts.push(fonts_xml(document));
-    let mut tokens = raw(XML_DECL.to_string());
-    tokens.append(container("DOMDocument", &attrs, &parts));
+    let tokens = concat(&[
+        raw(XML_DECL.to_string()),
+        container("DOMDocument", &attrs, &parts),
+    ]);
     let mut out = render(&tokens);
     out.push('\n');
     out
@@ -186,8 +186,7 @@ pub fn symbol_to_xml(symbol: &SymbolItem) -> String {
         }
         container("DOMSymbolItem", &attrs, &parts)
     };
-    let mut tokens = raw(XML_DECL.to_string());
-    tokens.append(body_tokens);
+    let tokens = concat(&[raw(XML_DECL.to_string()), body_tokens]);
     let mut out = render(&tokens);
     out.push('\n');
     out

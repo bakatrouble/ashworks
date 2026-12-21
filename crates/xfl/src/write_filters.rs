@@ -2,9 +2,7 @@
 //! `<filters>` emission for timeline
 //! elements (FFDec `convertFilter`,
 //! `XFLConverter.java:1555-1691`). Emission
-//! is genco-xml tokens (see `write_tokens`).
-
-use genco_lang_xml::Tokens;
+//! is printer documents (see `write_tokens`).
 
 use crate::filters::{
     AdjustColorData, BevelData, BlurData, DropShadowData, FilterEntry, FilterKind, GlowData,
@@ -12,7 +10,7 @@ use crate::filters::{
 };
 use crate::model::RawAttrs;
 use crate::write::fmt_num;
-use crate::write_tokens::{attrs_of, container, empty};
+use crate::write_tokens::{Tokens, attrs_of, blank, container, empty};
 
 fn bool_attr(attrs: &mut RawAttrs, name: &str, value: bool) {
     if value && !attrs.contains_key(name) {
@@ -180,7 +178,7 @@ fn filter_entry_xml(entry: &FilterEntry) -> Tokens {
 /// `convertFilter`, `XFLConverter.java:1555-1691`).
 pub(crate) fn filters_xml(filters: &[FilterEntry]) -> Tokens {
     if filters.is_empty() {
-        return Tokens::new();
+        return blank();
     }
     let entries: Vec<Tokens> = filters.iter().map(filter_entry_xml).collect();
     container("filters", &[], &entries)

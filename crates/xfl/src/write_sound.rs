@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Frame sound-envelope emission (split from `write`
-//! for the file-size cap). Emission is genco-xml
-//! tokens (see `write_tokens`).
-
-use genco_lang_xml::Tokens;
+//! for the file-size cap). Emission is printer
+//! documents (see `write_tokens`).
 
 use crate::model::Frame;
-use crate::write_tokens::{Attr, container, empty, pair};
+use crate::write_tokens::{Attr, Tokens, blank, container, empty, pair};
 
 /// Envelope numbers are integral 44.1 kHz marks / levels
 /// (Java `Long.toString` / `Integer.toString`); fractional
@@ -28,7 +26,7 @@ fn envelope_number(value: f64) -> String {
 /// points carry 44.1 kHz marks + 0..=32768 levels.
 pub(crate) fn sound_envelope_xml(frame: &Frame) -> Tokens {
     if frame.sound_envelope.is_empty() {
-        return Tokens::new();
+        return blank();
     }
     let points: Vec<Tokens> = frame
         .sound_envelope

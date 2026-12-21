@@ -5,14 +5,12 @@
 //! TimeMaps, metadata/Settings, and property
 //! containers (`Basic_Motion`, `Transformation`,
 //! `Colors`, `Filters`) grouped by property id.
-//! Emission is genco-xml tokens (see
+//! Emission is printer documents (see
 //! `write_tokens`).
-
-use genco_lang_xml::Tokens;
 
 use crate::model::RawAttrs;
 use crate::motion_object::{MotionObject, MotionProperty};
-use crate::write_tokens::{Attr, attrs_of, container, empty, pair};
+use crate::write_tokens::{Attr, Tokens, attrs_of, blank, container, empty, pair};
 
 #[expect(
     clippy::float_cmp,
@@ -89,7 +87,7 @@ fn property_xml(prop: &MotionProperty) -> Tokens {
 
 fn container_of(id: &str, props: &[&MotionProperty]) -> Tokens {
     if props.is_empty() {
-        return Tokens::new();
+        return blank();
     }
     let children: Vec<Tokens> = props.iter().map(|prop| property_xml(prop)).collect();
     container("PropertyContainer", &[pair("id", id)], &children)

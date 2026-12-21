@@ -705,7 +705,8 @@ dependencies = [
 name = "ash-xfl"
 version = "0.1.0"
 dependencies = [
- "genco-lang-xml",
+ "ash-doc-ir",
+ "ash-print",
  "rayon",
  "roxmltree",
  "thiserror",

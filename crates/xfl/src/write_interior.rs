@@ -7,16 +7,16 @@
 //! (`convertFillStyle`/`convertLineStyle1`/
 //! `convertLineStyle2`/`convertShapeEdges` in
 //! `XFLConverter.java:388-687`) onto the
-//! shared model. Emission is genco-xml tokens
+//! shared model. Emission is printer documents
 //! (see `write_tokens`).
-
-use genco_lang_xml::Tokens;
 
 use crate::model::{
     EdgeSegment, FillKind, GradientEntry, RawAttrs, ShapeInterior, TextData, TextRun,
 };
 use crate::write::{fmt_num, matrix_xml};
-use crate::write_tokens::{attrs_of, container, element, empty, pair, push_opt, text};
+use crate::write_tokens::{
+    Tokens, attrs_of, blank, container, element, empty, pair, push_opt, text,
+};
 
 fn merged(raw: &RawAttrs, typed: &[(&str, Option<String>)]) -> RawAttrs {
     let mut out = raw.clone();
@@ -103,7 +103,7 @@ pub(crate) fn paint_xml(fill: &FillKind) -> Tokens {
             }
             match matrix {
                 Some(matrix) => container("BitmapFill", &attrs, &[matrix_xml(matrix)]),
-                None => element("BitmapFill", &attrs, &Tokens::new()),
+                None => element("BitmapFill", &attrs, &blank()),
             }
         }
         FillKind::Unknown(name) if !name.is_empty() => empty(name, &[]),
@@ -269,7 +269,7 @@ fn text_run_attrs(run: &TextRun) -> RawAttrs {
 /// `XFLConverter.java:5549-5913`).
 pub(crate) fn text_data_xml(text: &TextData) -> Tokens {
     if text.runs.is_empty() {
-        return Tokens::new();
+        return blank();
     }
     let runs: Vec<Tokens> = text.runs.iter().map(text_run_xml).collect();
     container("textRuns", &[], &runs)

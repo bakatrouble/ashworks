@@ -14,7 +14,7 @@
 use crate::error::XflError;
 use crate::model::RawAttrs;
 use crate::timeline::{attr, child, children_named, local, raw_attrs};
-use crate::write_tokens::{attrs_of, container, element, pair, raw, render, text};
+use crate::write_tokens::{Tokens, attrs_of, concat, container, element, pair, raw, render, text};
 use roxmltree::Node;
 use std::collections::BTreeMap;
 
@@ -220,8 +220,8 @@ pub fn parse_publish_settings(text: &str, entry: &str) -> Result<PublishSettings
     Ok(PublishSettings { profiles })
 }
 
-fn section_xml(tag: &str, section_raw: &BTreeMap<String, String>) -> genco_lang_xml::Tokens {
-    let children: Vec<genco_lang_xml::Tokens> = section_raw
+fn section_xml(tag: &str, section_raw: &BTreeMap<String, String>) -> Tokens {
+    let children: Vec<Tokens> = section_raw
         .iter()
         .map(|(name, value)| element(name, &[], &text(value)))
         .collect();
@@ -237,7 +237,7 @@ fn section_xml(tag: &str, section_raw: &BTreeMap<String, String>) -> genco_lang_
 /// PNG/JPEG/RNWK sections — are not emitted).
 #[must_use]
 pub fn publish_settings_to_xml(settings: &PublishSettings) -> String {
-    let profiles: Vec<genco_lang_xml::Tokens> = settings
+    let profiles: Vec<Tokens> = settings
         .profiles
         .iter()
         .map(|profile| {
@@ -250,7 +250,7 @@ pub fn publish_settings_to_xml(settings: &PublishSettings) -> String {
             if profile.current && !profile.raw_attrs.contains_key("current") {
                 attrs.push(pair("current", "true"));
             }
-            let mut parts: Vec<genco_lang_xml::Tokens> = Vec::new();
+            let mut parts: Vec<Tokens> = Vec::new();
             if let Some(format) = &profile.format {
                 parts.push(section_xml("PublishFormatProperties", &format.raw));
             }
@@ -263,8 +263,10 @@ pub fn publish_settings_to_xml(settings: &PublishSettings) -> String {
             container("flash_profile", &attrs, &parts)
         })
         .collect();
-    let mut tokens = raw("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n".to_string());
-    tokens.append(container("flash_profiles", &[], &profiles));
+    let tokens = concat(&[
+        raw("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n".to_string()),
+        container("flash_profiles", &[], &profiles),
+    ]);
     let mut out = render(&tokens);
     out.push('\n');
     out

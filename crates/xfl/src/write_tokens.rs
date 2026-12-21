@@ -1,35 +1,47 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Shared genco-xml emission primitives for the
-//! XFL writers (the `write*` modules and
-//! `publish`): every element is a genco-xml
-//! `Element`/`EmptyElement` formatted with the
-//! default style (double-quoted attributes, no
-//! space before `/>`). Element-only bodies
-//! ([`container`], [`indented_body`]) are
-//! pretty-printed through genco's indent/push
-//! tokens at a 2-space indent (see [`render`]);
+//! Shared XML emission primitives for the XFL
+//! writers (the `write*` modules and `publish`):
+//! every element is built with the shared printer
+//! in its standalone style (double-quoted
+//! attributes, no space before `/>`). Element-only
+//! bodies ([`container`], [`indented_body`]) are
+//! pretty-printed through document indent/hardline
+//! layout at a 2-space indent (see [`render`]);
 //! text, mixed and CDATA bodies ([`element`],
 //! [`text`], [`cdata_element`]) stay inline so
 //! whitespace-significant content is preserved
-//! byte-for-byte, except where
-//! genco-xml's escaping differs benignly from
-//! the old hand-rolled escapers: `'` in an
-//! attribute value now emits raw instead of
-//! `&#x27;`, and `\r` in text emits as `&#xD;`
-//! instead of a raw CR (which XML line-end
-//! normalization would read back as `\n`); both
-//! parse to the same value. Attribute values
+//! byte-for-byte, except where the printer's
+//! escaping differs benignly from the old
+//! hand-rolled escapers: `'` in an attribute value
+//! emits raw instead of `&#x27;`, and `\r` in text
+//! emits as `&#xD;` instead of a raw CR (which XML
+//! line-end normalization would read back as `\n`);
+//! both parse to the same value. Attribute values
 //! and text are pre-filtered to XML-1.0-valid
-//! characters, preserving the old escapers'
-//! drop-invalid behavior (genco-xml itself
-//! emits characters verbatim).
+//! characters, preserving the old escapers' drop-
+//! invalid behavior (the printer itself emits
+//! characters verbatim).
 
 use std::borrow::Cow;
 
-use genco_lang_xml::{Element, EmptyElement, FormatOptions, OwnedAttribute, Text, Tokens};
+use ash_doc_ir::{Doc, RenderOptions};
+use ash_print::xml::{XmlPrintOptions, element_doc, empty_element_doc, raw_doc, text_doc};
+
+/// One composed XML document fragment (the writer
+/// layer's token type).
+pub(crate) type Tokens = Doc;
+
+/// The empty fragment (no output).
+pub(crate) fn blank() -> Tokens {
+    Doc::empty()
+}
+
+fn options() -> XmlPrintOptions {
+    XmlPrintOptions::standalone()
+}
 
 /// One owned `(name, value)` attribute pair;
-/// values are passed unescaped (genco-xml
+/// values are passed unescaped (the printer
 /// escapes them on emit).
 pub(crate) type Attr = (String, String);
 
@@ -79,93 +91,73 @@ pub(crate) fn attrs_of(raw: &crate::model::RawAttrs) -> Vec<Attr> {
     attrs_excluding(raw, &[])
 }
 
-fn owned(attrs: &[Attr]) -> Vec<OwnedAttribute> {
+fn attr_refs(attrs: &[Attr]) -> Vec<(&str, &str)> {
     attrs
         .iter()
-        .map(|(name, value)| OwnedAttribute {
-            name: name.clone(),
-            value: value.clone(),
-        })
+        .map(|(name, value)| (name.as_str(), value.as_str()))
         .collect()
 }
 
-/// Self-closing element (`<name …/>`) as tokens.
+/// Self-closing element (`<name …/>`).
 pub(crate) fn empty(name: &str, attrs: &[Attr]) -> Tokens {
-    let mut tokens = Tokens::new();
-    tokens.append(EmptyElement {
-        name: name.to_string(),
-        attributes: owned(attrs),
-    });
-    tokens
+    empty_element_doc(name, &attr_refs(attrs), &options())
 }
 
-/// Paired element with the given body tokens
+/// Paired element with the given body
 /// (always `<name>…</name>`, even when empty).
 pub(crate) fn element(name: &str, attrs: &[Attr], body: &Tokens) -> Tokens {
-    let mut tokens = Tokens::new();
-    tokens.append(Element {
-        name: name.to_string(),
-        attributes: owned(attrs),
-        body: body.clone(),
-    });
-    tokens
+    element_doc(name, &attr_refs(attrs), body.clone(), &options())
 }
 
-/// Element-only body with one child per line
-/// (genco indent/push tokens): each part sits
-/// on its own indented line and the closing
-/// tag returns to the parent level. An
-/// all-empty parts list yields an empty body
+/// Element-only body with one child per line:
+/// each part sits on its own indented line and
+/// the closing tag returns to the parent level.
+/// An all-empty parts list yields an empty body
 /// (paired `<name></name>`), matching the
 /// previous compact shape; empty parts among
-/// real ones emit nothing (a push with no
-/// following token is suppressed by genco).
-/// Callers must only pass element tokens:
-/// text/CDATA parts belong in [`element`]
-/// bodies, which stay inline.
+/// real ones emit nothing. Callers must only
+/// pass element fragments: text/CDATA parts
+/// belong in [`element`] bodies, which stay
+/// inline.
 pub(crate) fn indented_body(parts: &[Tokens]) -> Tokens {
-    if parts.iter().all(Tokens::is_empty) {
-        return Tokens::new();
+    let parts: Vec<Tokens> = parts
+        .iter()
+        .filter(|part| !part.is_empty())
+        .cloned()
+        .collect();
+    if parts.is_empty() {
+        return Doc::empty();
     }
-    let mut body = Tokens::new();
-    body.indent();
+    let mut inner = Vec::with_capacity(parts.len() * 2);
     for part in parts {
-        body.push();
-        body.append(part.clone());
+        inner.push(Doc::hardline());
+        inner.push(part);
     }
-    body.push();
-    body.unindent();
-    body
+    Doc::concat([Doc::indent(Doc::concat(inner)), Doc::hardline()])
 }
 
 /// Paired element whose body is the
 /// concatenation of `children`, one element
 /// per indented line (see [`indented_body`]).
-/// `children` must be element tokens only.
+/// `children` must be element fragments only.
 pub(crate) fn container(name: &str, attrs: &[Attr], children: &[Tokens]) -> Tokens {
     element(name, attrs, &indented_body(children))
 }
 
-/// Concatenate token streams.
+/// Concatenate fragments.
 pub(crate) fn concat(parts: &[Tokens]) -> Tokens {
-    let mut body = Tokens::new();
-    for part in parts {
-        body.append(part.clone());
-    }
-    body
+    Doc::concat(parts.iter().cloned())
 }
 
 /// Escaped character data.
 pub(crate) fn text(value: &str) -> Tokens {
-    Text::tokens(&xml_safe(value))
+    text_doc(&xml_safe(value), &options())
 }
 
 /// Raw markup fragment (XML declaration, CDATA
 /// sections): trusted, already-escaped source.
 pub(crate) fn raw(markup: String) -> Tokens {
-    let mut tokens = Tokens::new();
-    tokens.append(markup);
-    tokens
+    raw_doc(&markup)
 }
 
 /// `<name><![CDATA[…]]></name>`; embedded
@@ -176,20 +168,15 @@ pub(crate) fn cdata_element(name: &str, content: &str) -> Tokens {
     element(name, &[], &raw(format!("<![CDATA[{safe}]]>")))
 }
 
-/// Format tokens with the default genco-xml
+/// Render fragments with the default standalone
 /// style (no trailing newline added) at a
 /// 2-space indent for the stream's indent
-/// tokens, matching the other generated XML
-/// (SWC catalog, link report). The genco
-/// default width (4) is unchanged; this
-/// render opts into 2 for XFL files only.
+/// levels, matching the other generated XML
+/// (SWC catalog, link report).
 pub(crate) fn render(tokens: &Tokens) -> String {
-    // In-memory `String` writer: formatting
-    // cannot fail on IO.
-    FormatOptions {
-        indent_size: 2,
-        ..FormatOptions::default()
-    }
-    .format(tokens)
-    .unwrap_or_default()
+    tokens.render(&RenderOptions {
+        indent_width: 2,
+        max_width: usize::MAX,
+        ..RenderOptions::default()
+    })
 }

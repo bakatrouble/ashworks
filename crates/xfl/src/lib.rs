@@ -6,7 +6,7 @@
 //! timelines, media, and `bin/*.dat` payloads. The [`write`] module
 //! serializes the model back to XFL/XML (documents, timelines,
 //! layers, frames, effects, motion, sound, publish settings) as
-//! genco-xml tokens. Lowering XFL documents to SWF is a separate
+//! printer documents. Lowering XFL documents to SWF is a separate
 //! concern owned by `flex-xfl-compile`.
 //!
 //! Schema surface (Adobe XFL): stage attributes with Animate

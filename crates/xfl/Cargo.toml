@@ -9,7 +9,8 @@ license.workspace = true
 path = "src/lib.rs"
 
 [dependencies]
-genco-lang-xml = { workspace = true }
+ash-doc-ir = { workspace = true }
+ash-print = { workspace = true }
 rayon = { workspace = true }
 roxmltree = { workspace = true }
 thiserror = { workspace = true }

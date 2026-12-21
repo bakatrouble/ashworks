@@ -5,15 +5,13 @@
 //! reader; emitted subset covers documents,
 //! timelines, layers, frames, and instance elements
 //! (unknown kinds round-trip by local name). Emission
-//! is genco-xml tokens (see `write_tokens`).
-
-use genco_lang_xml::Tokens;
+//! is printer documents (see `write_tokens`).
 
 use crate::model::{
     ElementKind, Frame, InstanceColor, Layer, LayerType, Matrix2d, Timeline, TimelineElement,
 };
 use crate::write_tokens::{
-    Attr, attrs_excluding, attrs_of, cdata_element, concat, container, element, empty,
+    Attr, Tokens, attrs_excluding, attrs_of, cdata_element, concat, container, element, empty,
     indented_body, pair, push_opt, text,
 };
 
