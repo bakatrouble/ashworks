@@ -105,30 +105,30 @@ pub fn store_register(
             value
                 .as_any()
                 .downcast_ref::<IncrementActionItem>()
-                .map(|item| item.object.clone_box())
+                .map(|item| crate::graph::item_arena::clone_id(item.object))
         } else {
             value
                 .as_any()
                 .downcast_ref::<DecrementActionItem>()
-                .map(|item| item.object.clone_box())
+                .map(|item| crate::graph::item_arena::clone_id(item.object))
         };
         if let Some(operand) = operand
             && stack
                 .peek_ref_rc()
-                .is_some_and(|top| top.value_equals(operand.as_ref()))
+                .is_some_and(|top| top.value_equals(&std::rc::Rc::new(operand.clone_box())))
         {
             stack.pop();
             if increment {
                 stack.push(Box::new(PostIncrementActionItem::new(
                     src.clone(),
                     line.clone(),
-                    operand,
+                    crate::graph::item_arena::alloc_current(operand),
                 )));
             } else {
                 stack.push(Box::new(PostDecrementActionItem::new(
                     src.clone(),
                     line.clone(),
-                    operand,
+                    crate::graph::item_arena::alloc_current(operand),
                 )));
             }
             stack.push(Box::new(AnyItem::new()));
@@ -151,10 +151,11 @@ pub fn store_register(
         define,
     );
     // Compound detection (left side is this register).
-    let inside = value.get_not_coerced_no_dup();
-    if crate::graph::model::compoundable_binary_op::is_compoundable_binary_op(inside.as_ref())
+    let inside =
+        value.get_not_coerced_no_dup(crate::graph::item_arena::alloc_current(value.clone_box()));
+    if crate::graph::model::compoundable_binary_op::is_compoundable_binary_op(&**crate::graph::unit_arena::must_rc(inside))
         && let Some((left, right, operator)) =
-            crate::graph::model::compoundable_binary_op::binary_op_sides(inside.as_ref())
+            crate::graph::model::compoundable_binary_op::binary_op_sides(&**crate::graph::unit_arena::must_rc(inside))
         && left
             .as_any()
             .downcast_ref::<DirectValueActionItem>()

@@ -177,37 +177,61 @@ impl GeActionItem {
 }
 
 impl LogicalOpItem for LtActionItem {
-    fn invert(&self, _src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
-        crate::graph::item_arena::clone_id(self.invert_item())
+    fn invert(
+        &self,
+        _src: Option<Rc<dyn GraphSourceItem>>,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        self.invert_item()
     }
 }
 
 impl LogicalOpItem for GtActionItem {
-    fn invert(&self, _src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
-        crate::graph::item_arena::clone_id(self.invert_item())
+    fn invert(
+        &self,
+        _src: Option<Rc<dyn GraphSourceItem>>,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        self.invert_item()
     }
 }
 
 impl LogicalOpItem for LeActionItem {
-    fn invert(&self, _src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
-        crate::graph::item_arena::clone_id(self.invert_item())
+    fn invert(
+        &self,
+        _src: Option<Rc<dyn GraphSourceItem>>,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        self.invert_item()
     }
 }
 
 impl Inverted for LeActionItem {
-    fn invert(&self, _src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
-        crate::graph::item_arena::clone_id(self.invert_item())
+    fn invert(
+        &self,
+        _src: Option<Rc<dyn GraphSourceItem>>,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        self.invert_item()
     }
 }
 
 impl LogicalOpItem for GeActionItem {
-    fn invert(&self, _src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
-        crate::graph::item_arena::clone_id(self.invert_item())
+    fn invert(
+        &self,
+        _src: Option<Rc<dyn GraphSourceItem>>,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        self.invert_item()
     }
 }
 
 impl Inverted for GeActionItem {
-    fn invert(&self, _src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
-        crate::graph::item_arena::clone_id(self.invert_item())
+    fn invert(
+        &self,
+        _src: Option<Rc<dyn GraphSourceItem>>,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        self.invert_item()
     }
 }

@@ -50,12 +50,12 @@ impl GraphTargetItem for TestItem {
         true
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        self.clone_box()
+    fn return_type(&self) -> ItemId {
+        ffdec_lib::graph::item_arena::alloc_current(self.clone_box())
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable(&self, self_id: ItemId) -> Option<ItemId> {
+        Some(self_id)
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {

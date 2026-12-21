@@ -95,8 +95,11 @@ impl GraphTargetItem for CallSuperAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -108,10 +111,10 @@ impl GraphTargetItem for CallSuperAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(&**crate::graph::unit_arena::must_rc(self.receiver));
-        visitor.visit(&**crate::graph::unit_arena::must_rc(self.multiname));
+        visitor.visit(self.receiver);
+        visitor.visit(self.multiname);
         for argument in &self.arguments {
-            visitor.visit(&**crate::graph::unit_arena::must_rc(*argument));
+            visitor.visit(*argument);
         }
     }
 
@@ -121,7 +124,7 @@ impl GraphTargetItem for CallSuperAvm2Item {
         })
         .unwrap_or_default();
         let receiver_is_find_prop = crate::graph::item_arena::with_item(self.receiver, |item| {
-            item.get_through_duplicate()
+            crate::graph::unit_arena::must_rc(item.get_through_duplicate(self.receiver))
                 .as_any()
                 .downcast_ref::<FindPropertyAvm2Item>()
                 .is_some()
@@ -161,8 +164,8 @@ impl GraphTargetItem for CallSuperAvm2Item {
         false
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        TypeItem::unbounded_boxed()
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
     }
 
     fn needs_semicolon(&self) -> bool {
@@ -173,7 +176,7 @@ impl GraphTargetItem for CallSuperAvm2Item {
         Box::new(self.clone())
     }
 
-    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<CallSuperAvm2Item>()

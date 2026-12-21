@@ -103,8 +103,11 @@ impl GraphTargetItem for TemporaryRegister {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -116,7 +119,9 @@ impl GraphTargetItem for TemporaryRegister {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(&**self.value());
+        if let Some(value_id) = self.base().value {
+            visitor.visit(value_id);
+        }
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
@@ -131,9 +136,9 @@ impl GraphTargetItem for TemporaryRegister {
         self.value().has_return_value()
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
         // Java default (base class) return type.
-        TypeItem::unbounded_boxed()
+        crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {

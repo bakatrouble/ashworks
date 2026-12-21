@@ -69,7 +69,9 @@ fn next_name_value_printing_and_intact() {
             None, None, 1, None, None,
         ))),
     );
-    assert!(next_name.item_equals(&same));
+    assert!(next_name.item_equals(&std::rc::Rc::new(
+        Box::new(same.clone()) as Box<dyn GraphTargetItem>
+    )));
 }
 
 #[test]
@@ -82,9 +84,13 @@ fn get_lex_and_descendants_printing() {
     assert_eq!(get_lex.get_raw_property_name(), "com.example.myProp");
     assert_eq!(render(&get_lex, &local_data), "myProp");
     let same_lex = GetLexAvm2Item::new(None, None, 1, &constants, None, None, false, &used);
-    assert!(get_lex.item_equals(&same_lex));
+    assert!(get_lex.item_equals(&std::rc::Rc::new(
+        Box::new(same_lex.clone()) as Box<dyn GraphTargetItem>
+    )));
     let other_lex = GetLexAvm2Item::new(None, None, 2, &constants, None, None, false, &used);
-    assert!(!get_lex.item_equals(&other_lex));
+    assert!(!get_lex.item_equals(&std::rc::Rc::new(
+        Box::new(other_lex.clone()) as Box<dyn GraphTargetItem>
+    )));
 
     let descendants = GetDescendantsAvm2Item::new(
         None,
@@ -156,8 +162,8 @@ fn get_property_paths() {
     );
     assert!(nan_item.is_compile_time());
     let return_type = nan_item.return_type();
-    let type_item = return_type
-        .as_ref()
+    let type_item_rc = ffdec_lib::graph::unit_arena::must_rc(return_type);
+    let type_item = type_item_rc
         .as_any()
         .downcast_ref::<TypeItem>()
         .expect("Number type item");
@@ -193,8 +199,8 @@ fn set_and_init_property_paths() {
     assert!(set_property.has_side_effect());
     // Untyped assignment yields the value's return type.
     let set_return = set_property.return_type();
-    let set_type = set_return
-        .as_ref()
+    let set_type_rc = ffdec_lib::graph::unit_arena::must_rc(set_return);
+    let set_type = set_type_rc
         .as_any()
         .downcast_ref::<TypeItem>()
         .expect("int type item");
@@ -221,7 +227,7 @@ fn set_and_init_property_paths() {
         ffdec_lib::graph::item_arena::alloc_current(Box::new(LocalRegAvm2Item::new(
             None, None, 1, None, None,
         ))),
-        make_full(),
+        ffdec_lib::graph::item_arena::alloc_current(make_full()),
         Some(ffdec_lib::graph::item_arena::alloc_current(Box::new(
             StringAvm2Item::new(None, None, "hi".to_string()),
         ))),
@@ -233,10 +239,9 @@ fn set_and_init_property_paths() {
         render(&init_property, &local_data),
         "_loc1_.myProp = \"hi\""
     );
-    let init_return = init_property.return_type();
+    let init_return_rc = ffdec_lib::graph::unit_arena::must_rc(init_property.return_type());
     assert!(
-        init_return
-            .as_ref()
+        init_return_rc
             .as_any()
             .downcast_ref::<UnboundedTypeItem>()
             .is_some()

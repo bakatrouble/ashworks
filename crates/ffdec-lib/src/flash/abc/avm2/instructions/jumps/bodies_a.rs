@@ -134,7 +134,10 @@ pub mod if_false_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let (v1, _v1_ir) = ctx.pop_entry_required();
             let ins_rc: Rc<dyn GraphSourceItem> = ctx.ins_rc();
-            ctx.stack.push(v1.invert(Some(ins_rc)));
+            ctx.stack.push(crate::graph::item_arena::clone_id(v1.invert(
+                Some(ins_rc),
+                crate::graph::item_arena::alloc_current(v1.clone_box()),
+            )));
         }
 
         fn execute(

@@ -28,7 +28,7 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
             unary_call(
                 ctx,
                 "unloadMovie",
-                &std::rc::Rc::new(v.target_string.clone_box()),
+                &std::rc::Rc::new(crate::graph::item_arena::clone_id(v.target_string)),
                 line,
             ),
         ));
@@ -39,7 +39,7 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
             unary_call(
                 ctx,
                 "unloadMovieNum",
-                &std::rc::Rc::new(v.num.clone_box()),
+                &std::rc::Rc::new(crate::graph::item_arena::clone_id(v.num)),
                 line,
             ),
         ));
@@ -242,7 +242,7 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
             Expr::at(
                 ExprKind::Binary {
                     op: crate::ir::ops::BinOp::Add,
-                    left: convert_expr(ctx, v.object.as_ref()),
+                    left: convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.object)),
                     right: int_expr(1, line),
                     coerce_left: None,
                     coerce_right: None,
@@ -257,7 +257,7 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
             Expr::at(
                 ExprKind::Binary {
                     op: crate::ir::ops::BinOp::Sub,
-                    left: convert_expr(ctx, v.object.as_ref()),
+                    left: convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.object)),
                     right: int_expr(1, line),
                     coerce_left: None,
                     coerce_right: None,
@@ -272,7 +272,7 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
             Expr::at(
                 ExprKind::Unary {
                     op: UnOp::PostInc,
-                    operand: convert_expr(ctx, v.object.as_ref()),
+                    operand: convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.object)),
                     ty: None,
                 },
                 line,
@@ -285,7 +285,7 @@ pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
             Expr::at(
                 ExprKind::Unary {
                     op: UnOp::PostDec,
-                    operand: convert_expr(ctx, v.object.as_ref()),
+                    operand: convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.object)),
                     ty: None,
                 },
                 line,

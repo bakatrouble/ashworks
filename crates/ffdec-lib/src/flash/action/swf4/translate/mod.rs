@@ -105,7 +105,10 @@ pub fn translate_simple(
         SimpleKind::Unary => simple::unary(&src, &line, action, stack),
         SimpleKind::Not => {
             let operand = pop_required(stack);
-            stack.push(operand.invert(src));
+            stack.push(crate::graph::item_arena::clone_id(operand.invert(
+                src,
+                crate::graph::item_arena::alloc_current(operand.clone_box()),
+            )));
         }
         SimpleKind::Extract3 => simple::extract3(src, line, action, stack),
         SimpleKind::GetTime => {

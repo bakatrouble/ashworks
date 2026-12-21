@@ -63,8 +63,11 @@ impl GraphTargetItem for ParenthesisItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -94,11 +97,11 @@ impl GraphTargetItem for ParenthesisItem {
         })
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
         // Java: return value.returnType().
         match self.base.value.and_then(crate::graph::item_arena::item_rc) {
             Some(value) => value.return_type(),
-            None => self.clone_box(),
+            None => crate::graph::item_arena::alloc_current(self.clone_box()),
         }
     }
 

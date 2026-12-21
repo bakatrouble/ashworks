@@ -150,8 +150,11 @@ impl GraphTargetItem for DoWhileItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -166,17 +169,17 @@ impl GraphTargetItem for DoWhileItem {
         if let Some(commands) = &self.commands
             && let Some(arena) = current_arena()
         {
-            let arena = arena.borrow();
+            let _arena = arena.borrow();
             for id in commands {
-                visitor.visit(arena.get(*id));
+                visitor.visit(*id);
             }
         }
         if let Some(expression) = &self.expression
             && let Some(arena) = current_arena()
         {
-            let arena = arena.borrow();
+            let _arena = arena.borrow();
             for id in expression {
-                visitor.visit(arena.get(*id));
+                visitor.visit(*id);
             }
         }
     }
@@ -185,9 +188,9 @@ impl GraphTargetItem for DoWhileItem {
         if let Some(expression) = &self.expression
             && let Some(arena) = current_arena()
         {
-            let arena = arena.borrow();
+            let _arena = arena.borrow();
             for id in expression {
-                visitor.visit(arena.get(*id));
+                visitor.visit(*id);
             }
         }
     }
@@ -196,8 +199,8 @@ impl GraphTargetItem for DoWhileItem {
         false
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        TypeItem::unbounded_boxed()
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {

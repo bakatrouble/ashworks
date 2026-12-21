@@ -82,8 +82,11 @@ impl GraphTargetItem for ToBooleanActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -95,7 +98,9 @@ impl GraphTargetItem for ToBooleanActionItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(&**self.value());
+        if let Some(value_id) = self.base().value {
+            visitor.visit(value_id);
+        }
     }
 
     fn get_needed_sources(&self) -> Vec<crate::graph::graph_source_item_pos::GraphSourceItemPos> {
@@ -131,22 +136,29 @@ impl GraphTargetItem for ToBooleanActionItem {
         true
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(TypeItem::boolean())
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(Box::new(TypeItem::boolean()))
     }
 
-    fn invert(&self, src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
+    fn invert(
+        &self,
+        src: Option<Rc<dyn GraphSourceItem>>,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
         let value = self.value().clone_box();
         if crate::graph::graph::handle_loop_tail::is_logical_op_item(value.as_ref()) {
             let value_src = value.base().src.clone();
-            value.invert(value_src)
+            value.invert(
+                value_src,
+                crate::graph::item_arena::alloc_current(value.clone_box()),
+            )
         } else {
-            Box::new(NotItem::new(
+            crate::graph::item_arena::alloc_current(Box::new(NotItem::new(
                 Some(ActionGraphTargetDialect::instance()),
                 src,
                 self.base().line_start_item.clone(),
                 crate::graph::item_arena::alloc_current(value),
-            ))
+            )))
         }
     }
 
@@ -154,14 +166,14 @@ impl GraphTargetItem for ToBooleanActionItem {
         Box::new(self.clone())
     }
 
-    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<ToBooleanActionItem>()
-            .is_some_and(|other_item| self.value().item_equals(&**other_item.value()))
+            .is_some_and(|other_item| self.value().item_equals(&other_item.value()))
     }
 
-    fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<ToBooleanActionItem>()

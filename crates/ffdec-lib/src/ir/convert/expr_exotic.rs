@@ -159,9 +159,11 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
 }
 
 pub(super) fn object_pair(ctx: &mut ConvertCtx<'_>, pair: &NameValuePair) -> ObjectPair {
-    let not_coerced = crate::graph::item_arena::with_item(pair.name, |item| item.get_not_coerced())
-        .unwrap_or_else(|| crate::graph::item_arena::clone_id(pair.name));
-    let any = not_coerced.as_any();
+    let not_coerced =
+        crate::graph::item_arena::with_item(pair.name, |item| item.get_not_coerced(pair.name))
+            .unwrap_or(pair.name);
+    let not_coerced_rc = crate::graph::unit_arena::must_rc(not_coerced);
+    let any = not_coerced_rc.as_any();
     let name_paren = any.downcast_ref::<StringAvm2Item>().is_none()
         && any.downcast_ref::<IntegerValueAvm2Item>().is_none()
         && any.downcast_ref::<DoubleValueAvm2Item>().is_none();

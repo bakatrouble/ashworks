@@ -141,8 +141,8 @@ macro_rules! two_operand_as2 {
                 call_name(
                     $name,
                     vec![
-                        convert_expr($ctx, v.$a.as_ref()),
-                        convert_expr($ctx, v.$b.as_ref()),
+                        convert_expr($ctx, &**crate::graph::unit_arena::must_rc(v.$a)),
+                        convert_expr($ctx, &**crate::graph::unit_arena::must_rc(v.$b)),
                     ],
                     $item.get_line(),
                 ),

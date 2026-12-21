@@ -86,8 +86,11 @@ impl GraphTargetItem for HasNextAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -99,11 +102,11 @@ impl GraphTargetItem for HasNextAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        if let Some(index) = &self.index {
-            visitor.visit(&**crate::graph::unit_arena::must_rc(*index));
+        if let Some(index) = self.index {
+            visitor.visit(index);
         }
-        if let Some(obj) = &self.obj {
-            visitor.visit(&**crate::graph::unit_arena::must_rc(*obj));
+        if let Some(obj) = self.obj {
+            visitor.visit(obj);
         }
     }
 
@@ -133,15 +136,15 @@ impl GraphTargetItem for HasNextAvm2Item {
         true
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(TypeItem::boolean())
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(Box::new(TypeItem::boolean()))
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
         Box::new(self.clone())
     }
 
-    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<HasNextAvm2Item>()

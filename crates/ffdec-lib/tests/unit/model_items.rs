@@ -51,17 +51,41 @@ fn true_false_items() {
     assert_eq!(f.get_result(), Some(EcmaValue::Bool(false)));
     assert_eq!(t.return_type().to_string_via_append(), "Boolean");
     // Java equals: same-class instances are equal.
-    assert!(t.item_equals(&TrueItem::new(None, None, None)));
-    assert!(!t.item_equals(&f));
+    assert!(t.item_equals(&std::rc::Rc::new(
+        Box::new(TrueItem::new(None, None, None)) as Box<dyn GraphTargetItem>
+    )));
+    assert!(!t.item_equals(&std::rc::Rc::new(
+        Box::new(f.clone()) as Box<dyn GraphTargetItem>
+    )));
     // Java invert: TrueItem -> FalseItem (dialect/src carried).
-    let inverted = LogicalOpItem::invert(&t, None);
-    assert_eq!(render(inverted.as_ref()), "false");
-    let inverted_back = GraphTargetItem::invert(&f, None);
-    assert_eq!(render(inverted_back.as_ref()), "true");
+    let inverted = LogicalOpItem::invert(
+        &t,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(t.clone_box()),
+    );
+    assert_eq!(
+        render(&**ffdec_lib::graph::unit_arena::must_rc(inverted)),
+        "false"
+    );
+    let inverted_back = GraphTargetItem::invert(
+        &f,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(f.clone_box()),
+    );
+    assert_eq!(
+        render(&**ffdec_lib::graph::unit_arena::must_rc(inverted_back)),
+        "true"
+    );
 }
 
 trait ToStringViaAppend {
     fn to_string_via_append(&self) -> String;
+}
+
+impl ToStringViaAppend for ffdec_lib::graph::item_arena::ItemId {
+    fn to_string_via_append(&self) -> String {
+        render(&**ffdec_lib::graph::unit_arena::must_rc(*self))
+    }
 }
 
 impl ToStringViaAppend for Box<dyn GraphTargetItem> {
@@ -78,8 +102,12 @@ fn integer_value_item() {
     assert_eq!(item.get_result(), Some(EcmaValue::Number(42.0)));
     assert_eq!(item.int_value(), 42);
     assert_eq!(item.hash_code(), 83 * 3 + 42);
-    assert!(item.item_equals(&IntegerValueItem::new(None, None, None, 42)));
-    assert!(!item.item_equals(&IntegerValueItem::new(None, None, None, 1)));
+    assert!(item.item_equals(&std::rc::Rc::new(
+        Box::new(IntegerValueItem::new(None, None, None, 42)) as Box<dyn GraphTargetItem>
+    )));
+    assert!(!item.item_equals(&std::rc::Rc::new(
+        Box::new(IntegerValueItem::new(None, None, None, 1)) as Box<dyn GraphTargetItem>
+    )));
 }
 
 #[test]
@@ -229,10 +257,6 @@ fn type_item_basics() {
     assert_eq!(render(&t), "Foo");
     assert!(t.type_eq(&TypeItem::from_name(Some("com.example.Foo#1"))));
     assert!(!t.type_eq(&TypeItem::from_name(Some("com.example.Bar#1"))));
-    assert_eq!(
-        TypeItem::unbounded_boxed()
-            .return_type()
-            .to_string_via_append(),
-        "*"
-    );
+    let unbounded = TypeItem::unbounded_boxed();
+    assert_eq!(unbounded.return_type().to_string_via_append(), "*");
 }

@@ -150,8 +150,11 @@ impl GraphTargetItem for InitVectorAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -163,9 +166,9 @@ impl GraphTargetItem for InitVectorAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(&**crate::graph::unit_arena::must_rc(self.subtype));
+        visitor.visit(self.subtype);
         for argument in &self.arguments {
-            visitor.visit(&**crate::graph::unit_arena::must_rc(*argument));
+            visitor.visit(*argument);
         }
     }
 
@@ -191,14 +194,16 @@ impl GraphTargetItem for InitVectorAvm2Item {
         true
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(super::apply_type_avm2_item::ApplyTypeAvm2Item::new(
-            None,
-            None,
-            crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_chain(
-                Self::vector_fqn(),
-            ))),
-            vec![self.subtype],
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(Box::new(
+            super::apply_type_avm2_item::ApplyTypeAvm2Item::new(
+                None,
+                None,
+                crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_chain(
+                    Self::vector_fqn(),
+                ))),
+                vec![self.subtype],
+            ),
         ))
     }
 
@@ -206,7 +211,7 @@ impl GraphTargetItem for InitVectorAvm2Item {
         Box::new(self.clone())
     }
 
-    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<InitVectorAvm2Item>()

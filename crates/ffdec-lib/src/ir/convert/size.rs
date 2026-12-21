@@ -72,8 +72,9 @@ impl Counter {
 }
 
 impl GraphTargetVisitorInterface for Counter {
-    fn visit(&mut self, item: &dyn GraphTargetItem) -> bool {
-        self.add(item);
+    fn visit(&mut self, item: crate::graph::item_arena::ItemId) -> bool {
+        let item_rc = crate::graph::unit_arena::must_rc(item);
+        self.add(&**item_rc);
         self.count <= self.cap
     }
 }

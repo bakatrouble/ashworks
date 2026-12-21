@@ -182,8 +182,11 @@ impl GraphTargetItem for SetPropertyAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -195,13 +198,13 @@ impl GraphTargetItem for SetPropertyAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(&**crate::graph::unit_arena::must_rc(self.object));
-        visitor.visit(&**crate::graph::unit_arena::must_rc(self.property_name));
-        if let Some(value) = self.get_value().and_then(crate::graph::item_arena::item_rc) {
-            visitor.visit(&**value);
+        visitor.visit(self.object);
+        visitor.visit(self.property_name);
+        if let Some(value) = self.get_value() {
+            visitor.visit(value);
         }
-        if let Some(compound_value) = &self.compound_value {
-            visitor.visit(&**crate::graph::unit_arena::must_rc(*compound_value));
+        if let Some(compound_value) = self.compound_value {
+            visitor.visit(compound_value);
         }
     }
 
@@ -246,7 +249,7 @@ impl GraphTargetItem for SetPropertyAvm2Item {
         false
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
         // An assignment expression to an untyped property
         // yields the right-hand value.
         if self.compound_operator.is_none()
@@ -260,8 +263,8 @@ impl GraphTargetItem for SetPropertyAvm2Item {
             return value.return_type();
         }
         match &self.type_item {
-            Some(type_item) => crate::graph::item_arena::clone_id(*type_item),
-            None => TypeItem::unbounded_boxed(),
+            Some(type_item) => *type_item,
+            None => crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed()),
         }
     }
 

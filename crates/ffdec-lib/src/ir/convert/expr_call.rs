@@ -178,7 +178,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
     }
     if let Some(v) = any.downcast_ref::<GetSuperAvm2Item>() {
         let prefix = super_prefix(ctx, &**crate::graph::unit_arena::must_rc(v.object));
-        let name = convert_expr(ctx, v.property_name.as_ref());
+        let name = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.property_name));
         return Some((
             "GetSuperAvm2Item",
             lit(ExprKind::SuperMember { prefix, name }, item),
@@ -208,7 +208,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
     }
     if let Some(v) = any.downcast_ref::<SetSuperAvm2Item>() {
         let prefix = super_prefix(ctx, &**crate::graph::unit_arena::must_rc(v.object));
-        let name = convert_expr(ctx, v.property_name.as_ref());
+        let name = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.property_name));
         let target = Expr::new(ExprKind::SuperMember { prefix, name });
         let value = v
             .get_value()

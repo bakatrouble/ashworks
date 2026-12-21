@@ -111,18 +111,23 @@ impl GraphTargetItem for NotCompileTimeItem {
         self.object.as_ref().is_some_and(|o| o.has_return_value())
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        TypeItem::unbounded_boxed()
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
         Box::new(self.clone())
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+    fn get_through_not_compilable<'a>(
+        &self,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
         // Java: null object -> null; else object's through-item.
-        self.object
-            .as_deref()
-            .and_then(|object| object.get_through_not_compilable())
+        self.object.as_deref().and_then(|object| {
+            object.get_through_not_compilable(crate::graph::item_arena::alloc_current(
+                object.clone_box(),
+            ))
+        })
     }
 }

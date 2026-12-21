@@ -106,8 +106,11 @@ fn dag_alias_clone_shares_computed_value() {
 
     // One level down, both operands are registers over the
     // same shared computed allocation.
-    let through = root_reg.get_through_register();
-    let add = through
+    let through = root_reg.get_through_register(ffdec_lib::graph::item_arena::alloc_current(
+        root_reg.clone_box(),
+    ));
+    let through_rc = ffdec_lib::graph::unit_arena::must_rc(through);
+    let add = through_rc
         .as_any()
         .downcast_ref::<AddAvm2Item>()
         .expect("computed value is the Add");
@@ -134,13 +137,24 @@ fn dag_alias_simplify_and_through_paths_complete() {
     // the register is not compile-time, so the result is
     // the register itself. Pre-fix this deep-cloned the
     // whole unfolded tree.
-    let simplified = root.simplify("");
-    assert_eq!(as_reg(simplified.as_ref()).reg_index, LEVELS);
+    let simplified = root.simplify(
+        "",
+        ffdec_lib::graph::item_arena::alloc_current(root.clone_box()),
+    );
+    assert_eq!(
+        as_reg(&**ffdec_lib::graph::unit_arena::must_rc(simplified)).reg_index,
+        LEVELS
+    );
 
     // `getNotCoercedNoDup` default (`this` in Java) and a
     // plain clone both stay at the root register.
     assert_eq!(
-        as_reg(root.get_not_coerced_no_dup().as_ref()).reg_index,
+        as_reg(&**ffdec_lib::graph::unit_arena::must_rc(
+            root.get_not_coerced_no_dup(ffdec_lib::graph::item_arena::alloc_current(
+                root.clone_box()
+            ))
+        ))
+        .reg_index,
         LEVELS
     );
     assert_eq!(as_reg(root.clone_box().as_ref()).reg_index, LEVELS);

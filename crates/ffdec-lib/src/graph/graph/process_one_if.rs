@@ -179,8 +179,10 @@ impl Graph {
                     .map(|ifi| ifi.expression);
                 match expr_id {
                     Some(expr_id) => {
-                        let inverted = arena.borrow().get(expr_id).invert(None);
-                        arena.borrow_mut().alloc(inverted)
+                        let expr_rc = arena.borrow().get_rc(expr_id);
+                        let inverted = expr_rc.invert(None, expr_id);
+                        let inverted_box = crate::graph::item_arena::clone_id(inverted);
+                        arena.borrow_mut().alloc(inverted_box)
                     }
                     None => return,
                 }
@@ -231,8 +233,10 @@ impl Graph {
                         .map(|ifi| ifi.expression);
                     match expr_id {
                         Some(expr_id) => {
-                            let inverted = arena.borrow().get(expr_id).invert(None);
-                            arena.borrow_mut().alloc(inverted)
+                            let expr_rc = arena.borrow().get_rc(expr_id);
+                            let inverted = expr_rc.invert(None, expr_id);
+                            let inverted_box = crate::graph::item_arena::clone_id(inverted);
+                            arena.borrow_mut().alloc(inverted_box)
                         }
                         None => return,
                     }
@@ -287,8 +291,10 @@ impl Graph {
                         .map(|ifi| ifi.expression);
                     match expr_id {
                         Some(expr_id) => {
-                            let inverted = arena.borrow().get(expr_id).invert(None);
-                            arena.borrow_mut().alloc(inverted)
+                            let expr_rc = arena.borrow().get_rc(expr_id);
+                            let inverted = expr_rc.invert(None, expr_id);
+                            let inverted_box = crate::graph::item_arena::clone_id(inverted);
+                            arena.borrow_mut().alloc(inverted_box)
                         }
                         None => return,
                     }

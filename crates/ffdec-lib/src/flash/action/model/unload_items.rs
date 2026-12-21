@@ -49,14 +49,14 @@ macro_rules! single_operand {
         pub struct $name {
             action_item: ActionItemBase,
             /// Operand (Java field).
-            pub $field: Box<dyn GraphTargetItem>,
+            pub $field: crate::graph::item_arena::ItemId,
         }
 
         impl Clone for $name {
             fn clone(&self) -> Self {
                 Self {
                     action_item: self.action_item.clone(),
-                    $field: self.$field.clone_box(),
+                    $field: self.$field,
                 }
             }
         }
@@ -67,7 +67,7 @@ macro_rules! single_operand {
             pub fn new(
                 instruction: Option<Rc<dyn GraphSourceItem>>,
                 line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-                value: Box<dyn GraphTargetItem>,
+                value: crate::graph::item_arena::ItemId,
             ) -> Self {
                 Self {
                     action_item: ActionItemBase::with_precedence(
@@ -89,8 +89,11 @@ macro_rules! single_operand {
                 self
             }
 
-            fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-                Some(self)
+            fn get_through_not_compilable(
+                &self,
+                self_id: crate::graph::item_arena::ItemId,
+            ) -> Option<crate::graph::item_arena::ItemId> {
+                Some(self_id)
             }
 
             fn base(&self) -> &TargetBase {
@@ -102,18 +105,22 @@ macro_rules! single_operand {
             }
 
             fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-                visitor.visit(self.$field.as_ref());
+                visitor.visit(self.$field);
             }
 
             fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
-                needed(self, &[self.$field.as_ref()])
+                needed(self, &[&**crate::graph::unit_arena::must_rc(self.$field)])
             }
 
             fn tokens(&self, local_data: &LocalData) -> ItemTokens {
                 // Whole-template build lives in the shared
                 // helper (quote! interpolation is unavailable
                 // inside macro_rules on stable).
-                let args = [self.$field.tokens(local_data).render_as2()];
+                let args = [crate::graph::item_arena::with_item(self.$field, |item| {
+                    item.tokens(local_data)
+                })
+                .unwrap_or_default()
+                .render_as2()];
                 ItemTokens::literal_as2(
                     &(crate::flash::action::model::action_item::call_tokens($printed, &args)),
                 )
@@ -127,26 +134,30 @@ macro_rules! single_operand {
                 false
             }
 
-            fn return_type(&self) -> Box<dyn GraphTargetItem> {
-                TypeItem::unbounded_boxed()
+            fn return_type(&self) -> crate::graph::item_arena::ItemId {
+                crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
             }
 
             fn clone_box(&self) -> Box<dyn GraphTargetItem> {
                 Box::new(self.clone())
             }
 
-            fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+            fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
                 match other.as_any().downcast_ref::<$name>() {
-                    Some(other_item) => self.$field.item_equals(other_item.$field.as_ref()),
+                    Some(other_item) => crate::graph::item_arena::with_item(self.$field, |item| {
+                        item.item_equals(&crate::graph::unit_arena::must_rc(other_item.$field))
+                    })
+                    .unwrap_or_default(),
                     None => false,
                 }
             }
 
-            fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+            fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
                 match other.as_any().downcast_ref::<$name>() {
-                    Some(other_item) => {
-                        objects_value_equals(self.$field.as_ref(), other_item.$field.as_ref())
-                    }
+                    Some(other_item) => objects_value_equals(
+                        &**crate::graph::unit_arena::must_rc(self.$field),
+                        &**crate::graph::unit_arena::must_rc(other_item.$field),
+                    ),
                     None => false,
                 }
             }

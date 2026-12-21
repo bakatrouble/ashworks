@@ -281,14 +281,16 @@ pub(crate) fn convert_trimmed(
 /// `collectTempReads` / nested-set-temporary walks over
 /// `visitChildren`).
 pub(in crate::ir::convert) fn collect_captured_temps(
-    item: &dyn GraphTargetItem,
+    item: crate::graph::item_arena::ItemId,
 ) -> (Vec<i32>, Vec<i32>) {
     struct Collector {
         reads: Vec<i32>,
         defs: Vec<i32>,
     }
     impl crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface for Collector {
-        fn visit(&mut self, visited: &dyn GraphTargetItem) -> bool {
+        fn visit(&mut self, visited: crate::graph::item_arena::ItemId) -> bool {
+            let visited_rc = crate::graph::unit_arena::must_rc(visited);
+            let visited = &**visited_rc;
             if let Some(st) = visited
                 .as_any()
                 .downcast_ref::<crate::graph::model::set_temporary_item::SetTemporaryItem>(

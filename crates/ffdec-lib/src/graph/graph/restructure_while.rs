@@ -141,8 +141,10 @@ impl Graph {
 
             // New condition from the if expression.
             let expr_id = if plan.invert_cond {
-                let inverted = arena.borrow().get(plan.if_expression).invert(None);
-                arena.borrow_mut().alloc(inverted)
+                let expr_rc = arena.borrow().get_rc(plan.if_expression);
+                let inverted = expr_rc.invert(None, plan.if_expression);
+                let inverted_box = crate::graph::item_arena::clone_id(inverted);
+                arena.borrow_mut().alloc(inverted_box)
             } else {
                 plan.if_expression
             };

@@ -93,7 +93,11 @@ impl SimpleValue for NotItem {
 }
 
 impl LogicalOpItem for NotItem {
-    fn invert(&self, _src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
+    fn invert(
+        &self,
+        _src: Option<Rc<dyn GraphSourceItem>>,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
         // Java invert(src):
         // - value is NotItem -> return the inner item (!!x -> !x is
         //   handled by returning value.value through the inner Not)
@@ -105,29 +109,42 @@ impl LogicalOpItem for NotItem {
             if value_item.as_any().downcast_ref::<NotItem>().is_some() {
                 // Java: `return value;` — the inner NotItem itself
                 // (!!x inverted is !x).
-                return value_item.clone_box();
+                return crate::graph::item_arena::alloc_current(value_item.clone_box());
             }
             let is_duplicate = value_item
                 .as_any()
                 .downcast_ref::<DuplicateItem>()
                 .is_some();
-            if !value_item.return_type().item_equals(&TypeItem::boolean()) && !is_duplicate {
-                return Box::new(NotItem::new(
+            if !crate::graph::item_arena::with_item(value_item.return_type(), |item| {
+                item.item_equals(&std::rc::Rc::new(
+                    Box::new(TypeItem::boolean()) as Box<dyn GraphTargetItem>
+                ))
+            })
+            .unwrap_or_default()
+                && !is_duplicate
+            {
+                return crate::graph::item_arena::alloc_current(Box::new(NotItem::new(
                     self.unary.base().dialect.clone(),
                     None,
                     None,
-                    crate::graph::item_arena::alloc_current(self.clone_box()),
-                ));
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                        self_id,
+                    )),
+                )));
             }
-            return value_item.clone_box();
+            return crate::graph::item_arena::alloc_current(value_item.clone_box());
         }
-        self.clone_box()
+        self_id
     }
 }
 
 impl Inverted for NotItem {
-    fn invert(&self, src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
-        <Self as LogicalOpItem>::invert(self, src)
+    fn invert(
+        &self,
+        src: Option<Rc<dyn GraphSourceItem>>,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        <Self as LogicalOpItem>::invert(self, src, self_id)
     }
 }
 
@@ -140,8 +157,11 @@ impl GraphTargetItem for NotItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -236,16 +256,20 @@ impl GraphTargetItem for NotItem {
         true
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(TypeItem::boolean())
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(Box::new(TypeItem::boolean()))
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
         Box::new(self.clone())
     }
 
-    fn invert(&self, src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
-        <Self as LogicalOpItem>::invert(self, src)
+    fn invert(
+        &self,
+        src: Option<Rc<dyn GraphSourceItem>>,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        <Self as LogicalOpItem>::invert(self, src, self_id)
     }
 }
 

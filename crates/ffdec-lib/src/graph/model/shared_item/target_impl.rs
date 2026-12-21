@@ -1,18 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Shared (`Rc`-held) graph target item carrier.
-//!
-//! Java items are references: pushing an existing item
-//! onto the translate stack aliases it. This carrier
-//! wraps the `Rc` already stored for wrapped values
-//! (`TargetBase.value`) and delegates every trait
-//! operation to the pointee (`as_any` forwards, so
-//! downcasts keep working); `clone_box` is shallow.
-//!
-//! Mutation goes copy-on-write, mirroring
-//! `TargetBase::value_mut`: while the `Rc` is unique
-//! the pointee mutates in place; when shared, a
-//! materialized clone (`spare`) takes over mutations
-//! for this carrier only.
+//! `GraphTargetItem`/`SimpleValue` delegation for
+//! `SharedItem` (split for the <400-line layout limit).
 
 use std::any::Any;
 use std::rc::Rc;
@@ -22,70 +10,7 @@ use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 
-/// `Rc`-shared item carrier (see module doc).
-pub struct SharedItem {
-    inner: Rc<dyn GraphTargetItem>,
-    spare: Option<Box<dyn GraphTargetItem>>,
-}
-
-impl SharedItem {
-    /// Wraps an already-`Rc`-shared item, flattening
-    /// carrier-of-carrier chains (each wrap would
-    /// otherwise add a delegation level).
-    #[must_use]
-    pub fn new(inner: Rc<dyn GraphTargetItem>) -> Self {
-        if let Some(flat) = inner.shared_inner_rc() {
-            return Self {
-                inner: flat,
-                spare: None,
-            };
-        }
-        Self { inner, spare: None }
-    }
-
-    /// The effective item (materialized spare when a
-    /// mutation diverged this carrier, else the pointee).
-    fn effective(&self) -> &(dyn GraphTargetItem + 'static) {
-        if let Some(spare) = self.spare.as_deref() {
-            spare
-        } else {
-            &*self.inner
-        }
-    }
-
-    /// Mutable effective item (copy-on-write; see module doc).
-    #[expect(
-        clippy::expect_used,
-        reason = "unique Rc or spare present by construction (see above)"
-    )]
-    fn effective_mut(&mut self) -> &mut (dyn GraphTargetItem + 'static) {
-        if self.spare.is_none() && Rc::get_mut(&mut self.inner).is_none() {
-            self.spare = Some(self.inner.clone_box());
-        }
-        if let Some(spare) = self.spare.as_mut() {
-            return &mut **spare;
-        }
-        Rc::get_mut(&mut self.inner).expect("unique or spare present")
-    }
-}
-
-impl Clone for SharedItem {
-    fn clone(&self) -> Self {
-        Self {
-            inner: self.inner.clone(),
-            spare: self.spare.as_ref().map(|spare| spare.clone_box()),
-        }
-    }
-}
-
-impl std::fmt::Debug for SharedItem {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("SharedItem")
-            .field("inner", &self.inner)
-            .field("spare", &self.spare)
-            .finish()
-    }
-}
+use super::SharedItem;
 
 impl GraphTargetItem for SharedItem {
     fn is_shared_carrier(&self) -> bool {
@@ -124,7 +49,7 @@ impl GraphTargetItem for SharedItem {
         self.effective().has_return_value()
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
         self.effective().return_type()
     }
 
@@ -139,8 +64,14 @@ impl GraphTargetItem for SharedItem {
         }
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        self.effective().get_through_not_compilable()
+    fn get_through_not_compilable<'a>(
+        &self,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        self.effective()
+            .get_through_not_compilable(crate::graph::item_arena::alloc_current(
+                self.effective().clone_box(),
+            ))
     }
 
     fn has_side_effect(&self) -> bool {
@@ -151,11 +82,11 @@ impl GraphTargetItem for SharedItem {
         self.effective().get_first_part()
     }
 
-    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         self.effective().item_equals(other)
     }
 
-    fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         self.effective().value_equals(other)
     }
 
@@ -261,20 +192,44 @@ impl GraphTargetItem for SharedItem {
         self.effective().visit_children_no_block(visitor);
     }
 
-    fn get_not_coerced(&self) -> Box<dyn GraphTargetItem> {
-        self.effective().get_not_coerced()
+    fn get_not_coerced(
+        &self,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        self.effective()
+            .get_not_coerced(crate::graph::item_arena::alloc_current(
+                self.effective().clone_box(),
+            ))
     }
 
-    fn get_not_coerced_no_dup(&self) -> Box<dyn GraphTargetItem> {
-        self.effective().get_not_coerced_no_dup()
+    fn get_not_coerced_no_dup(
+        &self,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        self.effective()
+            .get_not_coerced_no_dup(crate::graph::item_arena::alloc_current(
+                self.effective().clone_box(),
+            ))
     }
 
-    fn get_through_register(&self) -> Box<dyn GraphTargetItem> {
-        self.effective().get_through_register()
+    fn get_through_register(
+        &self,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        self.effective()
+            .get_through_register(crate::graph::item_arena::alloc_current(
+                self.effective().clone_box(),
+            ))
     }
 
-    fn get_through_duplicate(&self) -> Box<dyn GraphTargetItem> {
-        self.effective().get_through_duplicate()
+    fn get_through_duplicate(
+        &self,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        self.effective()
+            .get_through_duplicate(crate::graph::item_arena::alloc_current(
+                self.effective().clone_box(),
+            ))
     }
 
     fn tokens_no_parenthesis(
@@ -330,12 +285,23 @@ impl GraphTargetItem for SharedItem {
     fn invert(
         &self,
         src: Option<Rc<dyn crate::graph::graph_source_item::GraphSourceItem>>,
-    ) -> Box<dyn GraphTargetItem> {
-        self.effective().invert(src)
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        self.effective().invert(
+            src,
+            crate::graph::item_arena::alloc_current(self.effective().clone_box()),
+        )
     }
 
-    fn simplify(&self, implicit_coerce: &str) -> Box<dyn GraphTargetItem> {
-        self.effective().simplify(implicit_coerce)
+    fn simplify(
+        &self,
+        implicit_coerce: &str,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        self.effective().simplify(
+            implicit_coerce,
+            crate::graph::item_arena::alloc_current(self.effective().clone_box()),
+        )
     }
 
     fn visit_recursively(
@@ -352,11 +318,11 @@ impl GraphTargetItem for SharedItem {
         self.effective().visit_recursively_no_block(visitor);
     }
 
-    fn get_all_sub_items(&self) -> Vec<Box<dyn GraphTargetItem>> {
+    fn get_all_sub_items(&self) -> Vec<crate::graph::item_arena::ItemId> {
         self.effective().get_all_sub_items()
     }
 
-    fn get_all_sub_items_recursively(&self) -> Vec<Box<dyn GraphTargetItem>> {
+    fn get_all_sub_items_recursively(&self) -> Vec<crate::graph::item_arena::ItemId> {
         self.effective().get_all_sub_items_recursively()
     }
 

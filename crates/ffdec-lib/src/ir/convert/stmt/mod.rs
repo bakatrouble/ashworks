@@ -200,13 +200,14 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
         }];
     }
     if let Some(v) = any.downcast_ref::<BlockItem>() {
-        return vec![Stmt::Block(convert_list(
-            ctx,
-            &v.commands
-                .iter()
-                .map(std::convert::AsRef::as_ref)
-                .collect::<Vec<_>>(),
-        ))];
+        let rcs: Vec<crate::graph::item_arena::ItemRc> = v
+            .commands
+            .iter()
+            .map(|id| crate::graph::unit_arena::must_rc(*id))
+            .collect();
+        let refs: Vec<&dyn crate::graph::graph_target_item::GraphTargetItem> =
+            rcs.iter().map(|rc| &***rc).collect();
+        return vec![Stmt::Block(convert_list(ctx, &refs))];
     }
     if let Some(v) = any.downcast_ref::<ReturnValueAvm2Item>() {
         let value = v.get_value().map(|x| convert_expr(ctx, &**must_rc(x)));
@@ -254,8 +255,7 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
     if let Some(decl) = any.downcast_ref::<DeclarationAvm2Item>() {
         let rendered = ctx.render_text(item);
         ctx.report.name_captured += 1;
-        let (reads, defs) =
-            collect_captured_temps(&**crate::graph::unit_arena::must_rc(decl.assignment));
+        let (reads, defs) = collect_captured_temps(decl.assignment);
         return vec![Stmt::CapturedDecl {
             text: Rc::from(rendered.as_str()),
             semi: item.needs_semicolon(),

@@ -181,9 +181,11 @@ pub fn format_property_tokens(
         && let Some(computed) = &reg.computed_value
     {
         let through = computed
-            .get_through_not_compilable()
-            .unwrap_or_else(|| computed.as_ref());
-        if through
+            .get_through_not_compilable(crate::graph::item_arena::alloc_current(
+                computed.clone_box(),
+            ))
+            .unwrap_or_else(|| crate::graph::item_arena::alloc_current(computed.clone_box()));
+        if crate::graph::unit_arena::must_rc(through)
             .as_any()
             .downcast_ref::<FindPropertyAvm2Item>()
             .is_some()
@@ -363,7 +365,12 @@ pub fn format_property_tokens(
                 String::new()
             };
         let full_toks = full
-            .tokens_full(local_data, true, Some(return_type.as_ref()), is_static)
+            .tokens_full(
+                local_data,
+                true,
+                Some(&**crate::graph::unit_arena::must_rc(return_type)),
+                is_static,
+            )
             .render_as3();
         let head: String = head.unwrap_or_default();
         return ItemTokens::literal_as3(&format!("{head}{operator_toks}{full_toks}"));

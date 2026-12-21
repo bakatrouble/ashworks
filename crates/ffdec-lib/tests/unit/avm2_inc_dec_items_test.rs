@@ -52,8 +52,8 @@ fn increment_decrement_printing_and_results() {
         Some(ffdec_lib::graph::item_arena::alloc_current(int_item(5))),
     );
     let float_type = float_increment.return_type();
-    let float_type_item = float_type
-        .as_ref()
+    let float_type_item_rc = ffdec_lib::graph::unit_arena::must_rc(float_type);
+    let float_type_item = float_type_item_rc
         .as_any()
         .downcast_ref::<TypeItem>()
         .expect("number type item");
@@ -92,6 +92,12 @@ fn post_and_local_inc_dec_printing() {
 
     let dec_local = DecLocalAvm2Item::new(None, None, 3, None);
     assert_eq!(render(&dec_local, &local_data), "_loc3_--");
-    assert!(inc_local.item_equals(&IncLocalAvm2Item::new(None, None, 3, None)));
-    assert!(!inc_local.item_equals(&dec_local));
+    assert!(
+        inc_local.item_equals(&std::rc::Rc::new(
+            Box::new(IncLocalAvm2Item::new(None, None, 3, None)) as Box<dyn GraphTargetItem>
+        ))
+    );
+    assert!(!inc_local.item_equals(&std::rc::Rc::new(
+        Box::new(dec_local.clone()) as Box<dyn GraphTargetItem>
+    )));
 }

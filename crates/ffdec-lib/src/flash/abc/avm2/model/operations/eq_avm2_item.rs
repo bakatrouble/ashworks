@@ -88,8 +88,11 @@ impl GraphTargetItem for EqAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -138,8 +141,8 @@ impl GraphTargetItem for EqAvm2Item {
         true
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(TypeItem::boolean())
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(Box::new(TypeItem::boolean()))
     }
 
     fn needs_semicolon(&self) -> bool {
@@ -150,22 +153,26 @@ impl GraphTargetItem for EqAvm2Item {
         Box::new(self.clone())
     }
 
-    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<EqAvm2Item>()
             .is_some_and(|other_item| self.bin.base_equals(&other_item.bin))
     }
 
-    fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<EqAvm2Item>()
             .is_some_and(|other_item| self.bin.base_value_equals(&other_item.bin))
     }
 
-    fn invert(&self, _src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
-        <Self as LogicalOpItem>::invert(self, None)
+    fn invert(
+        &self,
+        _src: Option<Rc<dyn GraphSourceItem>>,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        <Self as LogicalOpItem>::invert(self, None, self_id)
     }
 }
 
@@ -217,7 +224,11 @@ impl IfCondition for EqAvm2Item {
 }
 
 impl LogicalOpItem for EqAvm2Item {
-    fn invert(&self, _src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
+    fn invert(
+        &self,
+        _src: Option<Rc<dyn GraphSourceItem>>,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
         let other_bin = BinaryOpItemBase::new(
             Some(Avm2GraphTargetDialect::instance()),
             self.bin.base().src.clone(),
@@ -229,7 +240,7 @@ impl LogicalOpItem for EqAvm2Item {
             None,
             None,
         );
-        Box::new(NeqAvm2Item::with_binary_base(other_bin))
+        crate::graph::item_arena::alloc_current(Box::new(NeqAvm2Item::with_binary_base(other_bin)))
     }
 }
 impl EqualsTypeItem for EqAvm2Item {}

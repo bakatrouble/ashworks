@@ -100,8 +100,14 @@ fn cc_to_boolean_translate_prints_and_results() {
     assert_eq!(top.get_result(), Some(EcmaValue::Bool(true)));
     assert!(top.as_any().downcast_ref::<ToBooleanActionItem>().is_some());
     // Java invert builds NotItem over the operand.
-    let inverted = top.invert(None);
-    assert_eq!(render(inverted.as_ref()), "!5");
+    let inverted = top.invert(
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(top.clone_box()),
+    );
+    assert_eq!(
+        render(&**ffdec_lib::graph::unit_arena::must_rc(inverted)),
+        "!5"
+    );
 }
 
 #[test]

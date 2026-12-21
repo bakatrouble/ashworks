@@ -12,7 +12,7 @@ use super::{
 pub fn has_children(item: &dyn GraphTargetItem) -> bool {
     struct Count(usize);
     impl crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface for Count {
-        fn visit(&mut self, _item: &dyn GraphTargetItem) -> bool {
+        fn visit(&mut self, _item: crate::graph::item_arena::ItemId) -> bool {
             self.0 += 1;
             true
         }

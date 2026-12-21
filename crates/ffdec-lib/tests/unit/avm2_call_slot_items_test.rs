@@ -127,7 +127,7 @@ fn super_family_printing() {
         None,
         None,
         ffdec_lib::graph::item_arena::alloc_current(this_item()),
-        full_name(),
+        ffdec_lib::graph::item_arena::alloc_current(full_name()),
         None,
         None,
         false,
@@ -141,15 +141,15 @@ fn super_family_printing() {
             IntegerValueAvm2Item::new(None, None, 9),
         ))),
         ffdec_lib::graph::item_arena::alloc_current(this_item()),
-        full_name(),
+        ffdec_lib::graph::item_arena::alloc_current(full_name()),
         None,
         None,
         false,
     );
     assert_eq!(render(&set_super, &local_data), "super.myProp = 9");
     let set_return = set_super.return_type();
-    let set_type = set_return
-        .as_ref()
+    let set_type_rc = ffdec_lib::graph::unit_arena::must_rc(set_return);
+    let set_type = set_type_rc
         .as_any()
         .downcast_ref::<TypeItem>()
         .expect("int type item");

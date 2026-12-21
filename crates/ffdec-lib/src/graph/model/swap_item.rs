@@ -47,8 +47,11 @@ impl GraphTargetItem for SwapItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -63,8 +66,8 @@ impl GraphTargetItem for SwapItem {
         false
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        TypeItem::unbounded_boxed()
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
     }
 
     fn get_result(&self) -> Option<EcmaValue> {

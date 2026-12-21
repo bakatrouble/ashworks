@@ -52,14 +52,14 @@ macro_rules! unary_value_item {
             pub fn new(
                 instruction: Option<Rc<dyn GraphSourceItem>>,
                 line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-                value: Box<dyn GraphTargetItem>,
+                value: crate::graph::item_arena::ItemId,
             ) -> Self {
                 Self {
                     action_item: ActionItemBase::with_value(
                         instruction,
                         line_start_ins,
                         PRECEDENCE_PRIMARY,
-                        Some(crate::graph::item_arena::alloc_current(value)),
+                        Some(value),
                     ),
                 }
             }
@@ -86,8 +86,11 @@ macro_rules! unary_value_item {
                 self
             }
 
-            fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-                Some(self)
+            fn get_through_not_compilable(
+                &self,
+                self_id: crate::graph::item_arena::ItemId,
+            ) -> Option<crate::graph::item_arena::ItemId> {
+                Some(self_id)
             }
 
             fn base(&self) -> &TargetBase {
@@ -99,7 +102,9 @@ macro_rules! unary_value_item {
             }
 
             fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-                visitor.visit(&**self.value());
+                if let Some(value_id) = self.base().value {
+                    visitor.visit(value_id);
+                }
             }
 
             fn tokens(&self, local_data: &LocalData) -> ItemTokens {
@@ -125,22 +130,22 @@ macro_rules! unary_value_item {
                 true
             }
 
-            fn return_type(&self) -> Box<dyn GraphTargetItem> {
-                TypeItem::unbounded_boxed()
+            fn return_type(&self) -> crate::graph::item_arena::ItemId {
+                crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
             }
 
             fn clone_box(&self) -> Box<dyn GraphTargetItem> {
                 Box::new(self.clone())
             }
 
-            fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+            fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
                 other
                     .as_any()
                     .downcast_ref::<$name>()
-                    .is_some_and(|other_item| self.value().item_equals(&**other_item.value()))
+                    .is_some_and(|other_item| self.value().item_equals(&other_item.value()))
             }
 
-            fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+            fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
                 other
                     .as_any()
                     .downcast_ref::<$name>()

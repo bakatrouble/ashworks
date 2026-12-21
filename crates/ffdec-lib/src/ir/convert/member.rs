@@ -57,8 +57,10 @@ fn base_is_empty_chain(object: &dyn GraphTargetItem) -> bool {
     }
     if let Some(reg) = object.as_any().downcast_ref::<LocalRegAvm2Item>()
         && let Some(computed) = &reg.computed_value
-        && let Some(through) = computed.get_through_not_compilable()
-        && through
+        && let Some(through) = computed.get_through_not_compilable(
+            crate::graph::item_arena::alloc_current(computed.clone_box()),
+        )
+        && crate::graph::unit_arena::must_rc(through)
             .as_any()
             .downcast_ref::<FindPropertyAvm2Item>()
             .is_some()
@@ -202,8 +204,13 @@ pub(super) fn convert_member_like(
     let display = {
         let mut ld = ctx.ld().clone();
         ld.generated_namespaces = Some(ctx.gen_ns.clone());
-        full.tokens_full(&ld, true, Some(parent_type.as_ref()), false)
-            .render_as3()
+        full.tokens_full(
+            &ld,
+            true,
+            Some(&**crate::graph::unit_arena::must_rc(parent_type)),
+            false,
+        )
+        .render_as3()
     };
     ctx.report.name_captured += 1;
     let dot = !(full.name.is_some() && full.namespace.is_none() && !is_attribute);

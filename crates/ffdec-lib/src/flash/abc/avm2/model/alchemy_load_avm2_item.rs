@@ -84,8 +84,11 @@ impl GraphTargetItem for AlchemyLoadAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -97,7 +100,7 @@ impl GraphTargetItem for AlchemyLoadAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(&**crate::graph::unit_arena::must_rc(self.ofs));
+        visitor.visit(self.ofs);
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
@@ -118,12 +121,14 @@ impl GraphTargetItem for AlchemyLoadAvm2Item {
         true
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
         match self.type_name.as_str() {
-            "i" => Box::new(TypeItem::int()),
-            "f" => Box::new(TypeItem::number()),
-            "f4" => Box::new(TypeItem::from_name(Some("float4"))),
-            _ => TypeItem::unbounded_boxed(),
+            "i" => crate::graph::item_arena::alloc_current(Box::new(TypeItem::int())),
+            "f" => crate::graph::item_arena::alloc_current(Box::new(TypeItem::number())),
+            "f4" => crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_name(Some(
+                "float4",
+            )))),
+            _ => crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed()),
         }
     }
 
@@ -131,7 +136,7 @@ impl GraphTargetItem for AlchemyLoadAvm2Item {
         Box::new(self.clone())
     }
 
-    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<AlchemyLoadAvm2Item>()

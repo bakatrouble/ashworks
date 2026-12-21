@@ -64,8 +64,11 @@ impl GraphTargetItem for ReturnValueAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -94,8 +97,8 @@ impl GraphTargetItem for ReturnValueAvm2Item {
         false
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        TypeItem::unbounded_boxed()
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
     }
 
     fn needs_semicolon(&self) -> bool {
@@ -106,7 +109,7 @@ impl GraphTargetItem for ReturnValueAvm2Item {
         Box::new(self.clone())
     }
 
-    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match (
             self.get_value(),
             other

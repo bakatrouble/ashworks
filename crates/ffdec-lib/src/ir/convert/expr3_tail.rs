@@ -43,7 +43,19 @@ pub(super) fn convert_family_tail(
         let pairs = v
             .pairs
             .iter()
-            .map(|pair| super::expr_exotic::object_pair(ctx, pair))
+            .map(|pair| {
+                let pair_rc = crate::graph::unit_arena::must_rc(*pair);
+                #[expect(
+                    clippy::expect_used,
+                    reason = "pairs hold NameValuePair items by construction"
+                )]
+                let pair = pair_rc
+                    .as_any()
+                    .downcast_ref::<crate::flash::abc::avm2::model::name_value_pair::NameValuePair>(
+                    )
+                    .expect("pairs hold NameValuePair items");
+                super::expr_exotic::object_pair(ctx, pair)
+            })
             .collect();
         return Some((
             "NewObjectAvm2Item",
@@ -107,7 +119,7 @@ fn inc_amt(
 ) -> ExprRef {
     let value_is_int = value.is_some_and(|__value_id| {
         crate::graph::item_arena::with_item(__value_id, |x| {
-            x.return_type()
+            crate::graph::unit_arena::must_rc(x.return_type())
                 .as_any()
                 .downcast_ref::<TypeItem>()
                 .is_some_and(|t| t.type_eq(&TypeItem::int()))

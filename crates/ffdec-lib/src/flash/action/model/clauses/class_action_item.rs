@@ -230,8 +230,11 @@ impl GraphTargetItem for ClassActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -244,24 +247,24 @@ impl GraphTargetItem for ClassActionItem {
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         if let Some(arena) = current_arena() {
-            let arena = arena.borrow();
-            visitor.visit(arena.get(self.class_name));
+            let _arena = arena.borrow();
+            visitor.visit(self.class_name);
             if let Some(extends_op) = &self.extends_op {
-                visitor.visit(arena.get(*extends_op));
+                visitor.visit(*extends_op);
             }
         }
         if let Some(arena) = current_arena() {
-            let arena = arena.borrow();
+            let _arena = arena.borrow();
             for id in &self.implements_op {
-                visitor.visit(arena.get(*id));
+                visitor.visit(*id);
             }
         }
         if let Some(arena) = current_arena() {
-            let arena = arena.borrow();
+            let _arena = arena.borrow();
             for (key, value) in &self.traits {
-                visitor.visit(arena.get(*key));
+                visitor.visit(*key);
                 if let Some(value_id) = value {
-                    visitor.visit(arena.get(*value_id));
+                    visitor.visit(*value_id);
                 }
             }
         }
@@ -301,8 +304,8 @@ impl GraphTargetItem for ClassActionItem {
         false
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        TypeItem::unbounded_boxed()
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {

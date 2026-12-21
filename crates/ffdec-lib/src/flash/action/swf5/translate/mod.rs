@@ -38,9 +38,13 @@ pub const MAX_UNKNOWN_ARGUMENTS: i64 = 65536;
 /// read as long (0 for non-direct items).
 #[must_use]
 pub fn pop_long(stack: &mut TranslateStack) -> i64 {
-    let item = pop_required(stack).get_through_duplicate();
-    if item.as_any().downcast_ref::<crate::flash::action::model::direct_value_action_item::DirectValueActionItem>().is_some() {
-        return item.get_as_long();
+    let item_box = pop_required(stack);
+    let item_id = crate::graph::item_arena::alloc_current(item_box);
+    let item =
+        crate::graph::item_arena::with_item(item_id, |item| item.get_through_duplicate(item_id))
+            .unwrap_or(item_id);
+    if crate::graph::unit_arena::must_rc(item).as_any().downcast_ref::<crate::flash::action::model::direct_value_action_item::DirectValueActionItem>().is_some() {
+        return crate::graph::item_arena::with_item(item, |item| item.get_as_long()).unwrap_or_default();
     }
     0
 }

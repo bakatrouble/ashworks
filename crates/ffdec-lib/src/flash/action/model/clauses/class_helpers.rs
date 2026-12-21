@@ -33,7 +33,7 @@ pub(super) fn detect_uninitialized_vars(
         ret.push(member.object_name);
     }
     for sub in item.get_all_sub_items() {
-        detect_uninitialized_vars(sub.as_ref(), ret);
+        detect_uninitialized_vars(&**crate::graph::unit_arena::must_rc(sub), ret);
     }
 }
 

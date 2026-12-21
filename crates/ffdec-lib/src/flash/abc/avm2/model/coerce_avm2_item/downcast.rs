@@ -39,10 +39,17 @@ pub(crate) fn is_downcast(
     let Some(target_item) = type_item.as_any().downcast_ref::<TypeItem>() else {
         return false;
     };
-    let not_coerced = value.get_not_coerced();
-    if not_coerced.as_any().downcast_ref::<OrItem>().is_some()
-        || not_coerced.as_any().downcast_ref::<AndItem>().is_some()
-        || not_coerced
+    let not_coerced =
+        value.get_not_coerced(crate::graph::item_arena::alloc_current(value.clone_box()));
+    if crate::graph::unit_arena::must_rc(not_coerced)
+        .as_any()
+        .downcast_ref::<OrItem>()
+        .is_some()
+        || crate::graph::unit_arena::must_rc(not_coerced)
+            .as_any()
+            .downcast_ref::<AndItem>()
+            .is_some()
+        || crate::graph::unit_arena::must_rc(not_coerced)
             .as_any()
             .downcast_ref::<TernarOpItem>()
             .is_some()

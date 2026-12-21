@@ -293,7 +293,7 @@ impl Action for ActionSetTarget2 {
             crate::flash::action::model::SetTarget2ActionItem::new(
                 super::translate::src_of(self),
                 super::translate::line_of(local_data),
-                operand,
+                crate::graph::item_arena::alloc_current(operand),
             ),
         ));
     }

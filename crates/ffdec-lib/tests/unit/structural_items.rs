@@ -135,7 +135,10 @@ fn ternar_return_type_rules() {
     );
     let return_type = ternar.return_type();
     assert!(
-        return_type.item_equals(&TypeItem::number()),
+        ffdec_lib::graph::item_arena::with_item(return_type, |item| item.item_equals(
+            &std::rc::Rc::new(Box::new(TypeItem::number()) as Box<dyn GraphTargetItem>)
+        ))
+        .unwrap_or_default(),
         "number types unify to Number"
     );
 
@@ -147,12 +150,26 @@ fn ternar_return_type_rules() {
         id(Box::new(TypeItem::boolean())),
         id(Box::new(TypeItem::boolean())),
     );
-    assert!(ternar_bool.return_type().item_equals(&TypeItem::boolean()));
+    assert!(
+        ffdec_lib::graph::item_arena::with_item(ternar_bool.return_type(), |item| item
+            .item_equals(&std::rc::Rc::new(
+                Box::new(TypeItem::boolean()) as Box<dyn GraphTargetItem>
+            )))
+        .unwrap_or_default()
+    );
 }
 
 #[test]
 fn comma_push_pop_temp_items() {
-    let comma = CommaExpressionItem::new(None, None, None, vec![int(1), int(2)]);
+    let comma = CommaExpressionItem::new(
+        None,
+        None,
+        None,
+        vec![
+            ffdec_lib::graph::item_arena::alloc_current(int(1)),
+            ffdec_lib::graph::item_arena::alloc_current(int(2)),
+        ],
+    );
     assert!(!comma.has_return_value());
 
     let push = PushItem::new(ffdec_lib::graph::item_arena::alloc_current(int(3)));
@@ -224,8 +241,15 @@ fn not_item_invert_and_script_end() {
         None,
         ffdec_lib::graph::item_arena::alloc_current(Box::new(not_true.clone())),
     );
-    let inverted = GraphTargetItem::invert(&double_not, None);
-    assert_eq!(render(inverted.as_ref()), "!true");
+    let inverted = GraphTargetItem::invert(
+        &double_not,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(double_not.clone_box()),
+    );
+    assert_eq!(
+        render(&**ffdec_lib::graph::unit_arena::must_rc(inverted)),
+        "!true"
+    );
 
     let end = ScriptEndItem::new(None);
     assert_eq!(render(&end), "return;");

@@ -110,8 +110,11 @@ impl GraphTargetItem for CallAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -123,10 +126,10 @@ impl GraphTargetItem for CallAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(&**crate::graph::unit_arena::must_rc(self.receiver));
-        visitor.visit(&**crate::graph::unit_arena::must_rc(self.function));
+        visitor.visit(self.receiver);
+        visitor.visit(self.function);
         for argument in &self.arguments {
-            visitor.visit(&**crate::graph::unit_arena::must_rc(*argument));
+            visitor.visit(*argument);
         }
     }
 
@@ -215,26 +218,30 @@ impl GraphTargetItem for CallAvm2Item {
         true
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
         let function_rc = crate::graph::unit_arena::must_rc(self.function);
         let function_any = function_rc.as_any();
         if let Some(get_property) = function_any.downcast_ref::<GetPropertyAvm2Item>() {
-            return get_property
-                .call_type
-                .as_ref()
-                .map_or_else(TypeItem::unbounded_boxed, |item| {
-                    crate::graph::item_arena::clone_id(*item)
-                });
+            return crate::graph::item_arena::alloc_current(
+                get_property
+                    .call_type
+                    .as_ref()
+                    .map_or_else(TypeItem::unbounded_boxed, |item| {
+                        crate::graph::item_arena::clone_id(*item)
+                    }),
+            );
         }
         if let Some(get_lex) = function_any.downcast_ref::<GetLexAvm2Item>() {
-            return get_lex
-                .call_type
-                .as_ref()
-                .map_or_else(TypeItem::unbounded_boxed, |item| {
-                    crate::graph::item_arena::clone_id(*item)
-                });
+            return crate::graph::item_arena::alloc_current(
+                get_lex
+                    .call_type
+                    .as_ref()
+                    .map_or_else(TypeItem::unbounded_boxed, |item| {
+                        crate::graph::item_arena::clone_id(*item)
+                    }),
+            );
         }
-        TypeItem::unbounded_boxed()
+        crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
     }
 
     fn needs_semicolon(&self) -> bool {
@@ -245,7 +252,7 @@ impl GraphTargetItem for CallAvm2Item {
         Box::new(self.clone())
     }
 
-    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<CallAvm2Item>()

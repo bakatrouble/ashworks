@@ -112,7 +112,7 @@ pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
         if let Some(registered) = ctx.local_reg_types.get(&reg_id) {
             registered.clone_box()
         } else if let Some(computed) = &computed_value {
-            computed.return_type()
+            crate::graph::item_arena::clone_id(computed.return_type())
         } else {
             TypeItem::unbounded_boxed()
         };
@@ -185,16 +185,20 @@ pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
 /// single use) preceded by `PushItem`.
 fn splice_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
     let Some(set_local) = ({
-        ctx.output.last().and_then(|id| {
-            crate::graph::item_arena::current_arena().and_then(|arena| {
-                arena
-                    .borrow()
-                    .get(*id)
-                    .as_any()
-                    .downcast_ref::<SetLocalAvm2Item>()
-                    .cloned()
-            })
-        })
+        {
+            {
+                ctx.output.last().and_then(|id| {
+                    crate::graph::item_arena::current_arena().and_then(|arena| {
+                        arena
+                            .borrow()
+                            .get(*id)
+                            .as_any()
+                            .downcast_ref::<SetLocalAvm2Item>()
+                            .cloned()
+                    })
+                })
+            }
+        }
     }) else {
         return false;
     };
@@ -215,16 +219,20 @@ fn splice_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
     }
     if ctx.output.len() < 2
         || !{
-            ctx.output.get(ctx.output.len() - 2).is_some_and(|id| {
-                crate::graph::item_arena::current_arena().is_some_and(|arena| {
-                    arena
-                        .borrow()
-                        .get(*id)
-                        .as_any()
-                        .downcast_ref::<PushItem>()
-                        .is_some()
-                })
-            })
+            {
+                {
+                    ctx.output.get(ctx.output.len() - 2).is_some_and(|id| {
+                        crate::graph::item_arena::current_arena().is_some_and(|arena| {
+                            arena
+                                .borrow()
+                                .get(*id)
+                                .as_any()
+                                .downcast_ref::<PushItem>()
+                                .is_some()
+                        })
+                    })
+                }
+            }
         }
     {
         return false;

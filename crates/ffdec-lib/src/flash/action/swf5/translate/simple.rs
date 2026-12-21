@@ -130,7 +130,7 @@ pub fn unary(
                 stack.push(Box::new(<$item>::new(
                     src.clone(),
                     line.clone(),
-                    operand.clone_box(),
+                    crate::graph::item_arena::alloc_current(operand.clone_box()),
                 )));
             }
         };

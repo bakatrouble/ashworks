@@ -71,7 +71,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         let items = v
             .commands
             .iter()
-            .map(|c| convert_expr(ctx, c.as_ref()))
+            .map(|c| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*c)))
             .collect();
         return Some((
             "CommaExpressionItem",

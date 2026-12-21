@@ -191,8 +191,11 @@ impl GraphTargetItem for VariableActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -205,10 +208,10 @@ impl GraphTargetItem for VariableActionItem {
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         if let Some(store) = &self.store_value {
-            visitor.visit(store.as_ref());
+            visitor.visit(crate::graph::item_arena::alloc_current(store.clone_box()));
         }
         if let Some(boxed) = &self.boxed_value {
-            visitor.visit(boxed.as_ref());
+            visitor.visit(crate::graph::item_arena::alloc_current(boxed.clone_box()));
         }
     }
 
@@ -228,8 +231,8 @@ impl GraphTargetItem for VariableActionItem {
         self.definition
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        TypeItem::unbounded_boxed()
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {

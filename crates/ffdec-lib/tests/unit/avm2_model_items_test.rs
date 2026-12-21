@@ -102,8 +102,11 @@ fn local_reg_naming_and_through_register() {
         Some(ffdec_lib::graph::item_arena::alloc_current(computed)),
         None,
     );
-    let through = reg2.get_through_register();
-    assert!(through.as_any().downcast_ref::<NullAvm2Item>().is_some());
+    let through = reg2.get_through_register(ffdec_lib::graph::item_arena::alloc_current(
+        reg2.clone_box(),
+    ));
+    let through_rc = ffdec_lib::graph::unit_arena::must_rc(through);
+    assert!(through_rc.as_any().downcast_ref::<NullAvm2Item>().is_some());
     assert_eq!(reg2.get_result(), Some(EcmaValue::Null));
 
     let mut names: HashMap<i32, String> = HashMap::new();

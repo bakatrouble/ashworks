@@ -104,17 +104,23 @@ pub mod get_slot_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let slot_index = ctx.operand(0);
             let (obj_in_reg, _obj_in_reg_ir) = ctx.pop_entry_required();
-            let mut obj = obj_in_reg.get_through_register();
-            let (slot_name, real_obj) = search_slot_name(ctx, slot_index, obj.as_ref());
+            let mut obj = obj_in_reg.get_through_register(crate::graph::item_arena::alloc_current(
+                obj_in_reg.clone_box(),
+            ));
+            let (slot_name, real_obj) =
+                search_slot_name(ctx, slot_index, &**crate::graph::unit_arena::must_rc(obj));
             if let Some(real_obj) = real_obj {
-                obj = real_obj;
+                obj = crate::graph::item_arena::alloc_current(real_obj);
             }
-            let slot_type = slot_type_of(ctx, slot_index, obj.as_ref());
+            let slot_type =
+                slot_type_of(ctx, slot_index, &**crate::graph::unit_arena::must_rc(obj));
             ctx.stack.push_auto(
                 Box::new(GetSlotAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    crate::graph::item_arena::alloc_current(obj),
+                    crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                        obj,
+                    )),
                     crate::graph::item_arena::alloc_current(obj_in_reg),
                     slot_index,
                     slot_name,
@@ -185,7 +191,7 @@ pub mod get_super_ins {
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     crate::graph::item_arena::alloc_current(obj),
-                    Box::new(multiname),
+                    crate::graph::item_arena::alloc_current(Box::new(multiname)),
                     Some(crate::graph::item_arena::alloc_current(
                         resolution.type_item,
                     )),

@@ -22,8 +22,9 @@ pub(super) fn init_vector_segment(
     obj: &dyn GraphTargetItem,
     value: &dyn GraphTargetItem,
 ) -> bool {
-    let through = obj.get_through_duplicate();
-    let Some(mut construct) = through
+    let through =
+        obj.get_through_duplicate(crate::graph::item_arena::alloc_current(obj.clone_box()));
+    let Some(mut construct) = crate::graph::unit_arena::must_rc(through)
         .as_any()
         .downcast_ref::<ConstructAvm2Item>()
         .cloned()
@@ -88,8 +89,12 @@ fn dup_stack_tail(ctx: &mut InsTranslateCtx, obj: &dyn GraphTargetItem, move_sta
             .downcast_ref::<DuplicateSourceItem>()
             .is_some()
             && objects_value_equals(
-                peek.get_through_duplicate().as_ref(),
-                obj.get_through_duplicate().as_ref(),
+                &**crate::graph::unit_arena::must_rc(peek.get_through_duplicate(
+                    crate::graph::item_arena::alloc_current(peek.clone_box()),
+                )),
+                &**crate::graph::unit_arena::must_rc(obj.get_through_duplicate(
+                    crate::graph::item_arena::alloc_current(obj.clone_box()),
+                )),
             )
     });
     if !peek_is_dup_source {

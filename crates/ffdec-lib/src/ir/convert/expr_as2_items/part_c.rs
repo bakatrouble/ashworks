@@ -29,8 +29,8 @@ pub(super) fn convert_family_c(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
                 "substring",
                 vec![
                     convert_expr(ctx, &**v.value()),
-                    convert_expr(ctx, v.index.as_ref()),
-                    convert_expr(ctx, v.count.as_ref()),
+                    convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.index)),
+                    convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.count)),
                 ],
                 line,
             ),
@@ -43,8 +43,8 @@ pub(super) fn convert_family_c(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
                 "mbsubstring",
                 vec![
                     convert_expr(ctx, &**v.value()),
-                    convert_expr(ctx, v.index.as_ref()),
-                    convert_expr(ctx, v.count.as_ref()),
+                    convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.index)),
+                    convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.count)),
                 ],
                 line,
             ),
@@ -110,7 +110,7 @@ pub(super) fn convert_family_c(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
             unary_call(
                 ctx,
                 "tellTarget",
-                &std::rc::Rc::new(v.target.clone_box()),
+                &std::rc::Rc::new(crate::graph::item_arena::clone_id(v.target)),
                 line,
             ),
         ));
@@ -128,8 +128,8 @@ pub(super) fn convert_family_c(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
             load_like(
                 ctx,
                 "getURL",
-                v.url_string.as_ref(),
-                v.target_string.as_ref(),
+                &**crate::graph::unit_arena::must_rc(v.url_string),
+                &**crate::graph::unit_arena::must_rc(v.target_string),
                 v.method,
                 line,
             ),
@@ -141,8 +141,8 @@ pub(super) fn convert_family_c(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
             load_like(
                 ctx,
                 "loadMovie",
-                v.url_string.as_ref(),
-                v.target_string.as_ref(),
+                &**crate::graph::unit_arena::must_rc(v.url_string),
+                &**crate::graph::unit_arena::must_rc(v.target_string),
                 v.method,
                 line,
             ),
@@ -154,8 +154,8 @@ pub(super) fn convert_family_c(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
             load_like(
                 ctx,
                 "loadMovieNum",
-                v.url_string.as_ref(),
-                v.num.as_ref(),
+                &**crate::graph::unit_arena::must_rc(v.url_string),
+                &**crate::graph::unit_arena::must_rc(v.num),
                 v.method,
                 line,
             ),
@@ -167,8 +167,8 @@ pub(super) fn convert_family_c(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
             load_like(
                 ctx,
                 "loadVariables",
-                v.url_string.as_ref(),
-                v.target_string.as_ref(),
+                &**crate::graph::unit_arena::must_rc(v.url_string),
+                &**crate::graph::unit_arena::must_rc(v.target_string),
                 v.method,
                 line,
             ),
@@ -180,8 +180,8 @@ pub(super) fn convert_family_c(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetI
             load_like(
                 ctx,
                 "loadVariablesNum",
-                v.url_string.as_ref(),
-                v.num.as_ref(),
+                &**crate::graph::unit_arena::must_rc(v.url_string),
+                &**crate::graph::unit_arena::must_rc(v.num),
                 v.method,
                 line,
             ),

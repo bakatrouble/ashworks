@@ -41,12 +41,8 @@ pub(crate) fn visit_children<T: GraphTargetItem + ?Sized>(
     item: &T,
     visitor: &mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
 ) {
-    if let Some(rc) = item
-        .base()
-        .value
-        .and_then(crate::graph::item_arena::item_rc)
-    {
-        visitor.visit(&**rc);
+    if let Some(value_id) = item.base().value {
+        visitor.visit(value_id);
     }
 }
 
@@ -79,11 +75,11 @@ fn needs_coerce<T: GraphTargetItem + ?Sized>(
 ) -> bool {
     !implicit_coerce.is_empty() && local_data.abc.is_some() && {
         let return_type = target.return_type();
-        let unbounded = return_type
+        let unbounded = crate::graph::unit_arena::must_rc(return_type)
             .as_any()
             .downcast_ref::<UnboundedTypeItem>()
             .is_some();
-        let return_type_str = return_type_name(return_type.as_ref());
+        let return_type_str = return_type_name(&**crate::graph::unit_arena::must_rc(return_type));
         !(unbounded
             || implicit_coerce == return_type_str
             || (NUMBER_TYPES.contains(&implicit_coerce)
@@ -128,8 +124,14 @@ pub(crate) fn try_with_tokens<T: GraphTargetItem + ?Sized>(
     let simplified: Option<Box<dyn GraphTargetItem>> =
         if !implicit_coerce.is_empty() && crate::flash::configuration::simplify_expressions() {
             Some(match &wrapped {
-                Some(wrapped_item) => wrapped_item.simplify(implicit_coerce),
-                None => target.simplify(implicit_coerce),
+                Some(wrapped_item) => crate::graph::item_arena::clone_id(wrapped_item.simplify(
+                    implicit_coerce,
+                    crate::graph::item_arena::alloc_current(wrapped_item.clone_box()),
+                )),
+                None => crate::graph::item_arena::clone_id(target.simplify(
+                    implicit_coerce,
+                    crate::graph::item_arena::alloc_current(target.clone_box()),
+                )),
             })
         } else {
             None
@@ -145,16 +147,16 @@ pub(crate) fn try_with_tokens<T: GraphTargetItem + ?Sized>(
 
 /// Invert default (Java `invert`, wrap in
 /// `NotItem`).
-pub(super) fn invert(
-    item: &dyn GraphTargetItem,
+pub(super) fn invert<T: GraphTargetItem + ?Sized>(
+    item: &T,
     src: Option<Rc<dyn GraphSourceItem>>,
-) -> Box<dyn GraphTargetItem> {
-    Box::new(NotItem::new(
+) -> crate::graph::item_arena::ItemId {
+    crate::graph::item_arena::alloc_current(Box::new(NotItem::new(
         item.base().dialect.clone(),
         src,
         item.base().line_start_item.clone(),
         crate::graph::item_arena::alloc_current(item.clone_box()),
-    ))
+    )))
 }
 
 /// `toSourceIgnoreReturnValue` default (Java:

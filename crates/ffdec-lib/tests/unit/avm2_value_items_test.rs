@@ -46,7 +46,10 @@ fn float_decimal_value_items() {
     assert_eq!(render(&float_item, &local_data), "1.5f");
     assert_eq!(float_item.get_result(), Some(EcmaValue::Number(1.5)));
     assert_eq!(
-        render(float_item.return_type().as_ref(), &local_data),
+        render(
+            &**ffdec_lib::graph::unit_arena::must_rc(float_item.return_type()),
+            &local_data
+        ),
         "float"
     );
     assert!(float_item.is_compile_time());
@@ -60,7 +63,13 @@ fn float_decimal_value_items() {
 
     let float4 = Float4ValueAvm2Item::new(None, None, [1.0, 2.0, 3.0, 4.0]);
     assert_eq!(render(&float4, &local_data), "float4(1f,2f,3f,4f)");
-    assert_eq!(render(float4.return_type().as_ref(), &local_data), "Number");
+    assert_eq!(
+        render(
+            &**ffdec_lib::graph::unit_arena::must_rc(float4.return_type()),
+            &local_data
+        ),
+        "Number"
+    );
 
     let decimal = DecimalValueAvm2Item::new(
         None,
@@ -71,7 +80,10 @@ fn float_decimal_value_items() {
     );
     assert_eq!(render(&decimal, &local_data), "1.5m");
     assert_eq!(
-        render(decimal.return_type().as_ref(), &local_data),
+        render(
+            &**ffdec_lib::graph::unit_arena::must_rc(decimal.return_type()),
+            &local_data
+        ),
         "Number"
     );
     assert!(decimal.is_compile_time());
@@ -90,7 +102,13 @@ fn alchemy_items() {
         32,
     );
     assert_eq!(render(&load, &local_data), "li32(5)");
-    assert_eq!(render(load.return_type().as_ref(), &local_data), "int");
+    assert_eq!(
+        render(
+            &**ffdec_lib::graph::unit_arena::must_rc(load.return_type()),
+            &local_data
+        ),
+        "int"
+    );
 
     let load_f4 = AlchemyLoadAvm2Item::new(
         None,
@@ -101,7 +119,10 @@ fn alchemy_items() {
     );
     assert_eq!(render(&load_f4, &local_data), "lf32x4(5)");
     assert_eq!(
-        render(load_f4.return_type().as_ref(), &local_data),
+        render(
+            &**ffdec_lib::graph::unit_arena::must_rc(load_f4.return_type()),
+            &local_data
+        ),
         "float4"
     );
 
@@ -113,7 +134,10 @@ fn alchemy_items() {
     );
     assert_eq!(render(&sign_extend, &local_data), "si8(3)");
     assert_eq!(
-        render(sign_extend.return_type().as_ref(), &local_data),
+        render(
+            &**ffdec_lib::graph::unit_arena::must_rc(sign_extend.return_type()),
+            &local_data
+        ),
         "int"
     );
 
@@ -144,7 +168,10 @@ fn init_vector_item() {
         ],
     );
     assert_eq!(render(&init_vector, &local_data), "<int>[1,2]");
-    let return_type_text = render(init_vector.return_type().as_ref(), &local_data);
+    let return_type_text = render(
+        &**ffdec_lib::graph::unit_arena::must_rc(init_vector.return_type()),
+        &local_data,
+    );
     assert!(
         return_type_text.contains("Vector"),
         "got: {return_type_text}"
@@ -199,7 +226,13 @@ fn xml_items() {
         ))],
     );
     assert_eq!(render(&single, &local_data), "<a>text</a>");
-    assert_eq!(render(single.return_type().as_ref(), &local_data), "XML");
+    assert_eq!(
+        render(
+            &**ffdec_lib::graph::unit_arena::must_rc(single.return_type()),
+            &local_data
+        ),
+        "XML"
+    );
 
     let multi = XmlAvm2Item::new(
         None,
@@ -242,7 +275,10 @@ fn regexp_items() {
     assert_eq!(render(&literal, &local_data), "/a\\/b/i");
     assert!(literal.is_compile_time());
     assert_eq!(
-        render(literal.return_type().as_ref(), &local_data),
+        render(
+            &**ffdec_lib::graph::unit_arena::must_rc(literal.return_type()),
+            &local_data
+        ),
         "RegExp"
     );
 

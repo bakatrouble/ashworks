@@ -75,8 +75,11 @@ impl GraphTargetItem for NewArrayAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -89,7 +92,7 @@ impl GraphTargetItem for NewArrayAvm2Item {
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         for value in &self.values {
-            visitor.visit(&**crate::graph::unit_arena::must_rc(*value));
+            visitor.visit(*value);
         }
     }
 
@@ -138,28 +141,32 @@ impl GraphTargetItem for NewArrayAvm2Item {
         true
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(TypeItem::from_chain(
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_chain(
             crate::graph::dotted_chain::DottedChain::array(),
-        ))
+        )))
     }
 
     fn needs_semicolon(&self) -> bool {
         true
     }
 
-    fn simplify(&self, implicit_coerce: &str) -> Box<dyn GraphTargetItem> {
+    fn simplify(
+        &self,
+        implicit_coerce: &str,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
         if implicit_coerce.is_empty() {
-            return self.clone_box();
+            return self_id;
         }
-        GraphTargetItem::simplify(self, implicit_coerce)
+        GraphTargetItem::simplify(self, implicit_coerce, self_id)
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
         Box::new(self.clone())
     }
 
-    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<NewArrayAvm2Item>()

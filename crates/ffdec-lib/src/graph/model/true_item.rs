@@ -43,13 +43,19 @@ impl SimpleValue for TrueItem {
 }
 
 impl LogicalOpItem for TrueItem {
-    fn invert(&self, _src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
+    fn invert(
+        &self,
+        _src: Option<Rc<dyn GraphSourceItem>>,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
         // Java: new FalseItem(dialect, getSrc(), getLineStartItem())
         // — the invert() argument is unused.
-        Box::new(crate::graph::model::false_item::FalseItem::new(
-            self.base.dialect.clone(),
-            self.base.src.clone(),
-            self.base.line_start_item.clone(),
+        crate::graph::item_arena::alloc_current(Box::new(
+            crate::graph::model::false_item::FalseItem::new(
+                self.base.dialect.clone(),
+                self.base.src.clone(),
+                self.base.line_start_item.clone(),
+            ),
         ))
     }
 }
@@ -73,8 +79,11 @@ impl GraphTargetItem for TrueItem {
     fn as_any(&self) -> &dyn Any {
         self
     }
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
     fn base(&self) -> &TargetBase {
         &self.base
@@ -98,18 +107,22 @@ impl GraphTargetItem for TrueItem {
     fn has_return_value(&self) -> bool {
         true
     }
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(TypeItem::boolean())
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(Box::new(TypeItem::boolean()))
     }
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
         Box::new(self.clone())
     }
-    fn invert(&self, src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
+    fn invert(
+        &self,
+        src: Option<Rc<dyn GraphSourceItem>>,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
         // Java: the LogicalOpItem invert override also serves as
         // GraphTargetItem.invert for this class.
-        <Self as LogicalOpItem>::invert(self, src)
+        <Self as LogicalOpItem>::invert(self, src, self_id)
     }
-    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         // Java equals: any instance of the same class.
         other.as_any().downcast_ref::<TrueItem>().is_some()
     }

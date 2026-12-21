@@ -64,16 +64,20 @@ pub(super) fn typed_src_line(
 
 pub(super) fn output_tail_set_temp(ctx: &InsTranslateCtx) -> Option<SetTemporaryItem> {
     {
-        ctx.output.last().and_then(|id| {
-            crate::graph::item_arena::current_arena().and_then(|arena| {
-                arena
-                    .borrow()
-                    .get(*id)
-                    .as_any()
-                    .downcast_ref::<SetTemporaryItem>()
-                    .cloned()
-            })
-        })
+        {
+            {
+                ctx.output.last().and_then(|id| {
+                    crate::graph::item_arena::current_arena().and_then(|arena| {
+                        arena
+                            .borrow()
+                            .get(*id)
+                            .as_any()
+                            .downcast_ref::<SetTemporaryItem>()
+                            .cloned()
+                    })
+                })
+            }
+        }
     }
 }
 
@@ -154,7 +158,7 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
             crate::graph::item_arena::alloc_current(obj.clone_box()),
-            Box::new(multiname.clone()),
+            crate::graph::item_arena::alloc_current(Box::new(multiname.clone())),
             Some(crate::graph::item_arena::alloc_current(value.clone_box())),
             Some(crate::graph::item_arena::alloc_current(
                 resolution.type_item.clone_box(),
@@ -226,11 +230,11 @@ fn comma_name_dedup(ctx: &mut InsTranslateCtx, multiname: &mut FullMultinameAvm2
         return;
     }
     let (Some(set_local), Some(local_reg)) = (
-        comma.commands[0]
+        crate::graph::unit_arena::must_rc(comma.commands[0])
             .as_any()
             .downcast_ref::<SetLocalAvm2Item>()
             .cloned(),
-        comma.commands[1]
+        crate::graph::unit_arena::must_rc(comma.commands[1])
             .as_any()
             .downcast_ref::<LocalRegAvm2Item>()
             .cloned(),

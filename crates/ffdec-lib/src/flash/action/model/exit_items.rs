@@ -101,8 +101,11 @@ impl GraphTargetItem for ReturnActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -114,8 +117,8 @@ impl GraphTargetItem for ReturnActionItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        if let Some(value) = self.value() {
-            visitor.visit(&**value);
+        if let Some(value_id) = self.base().value {
+            visitor.visit(value_id);
         }
     }
 
@@ -148,18 +151,18 @@ impl GraphTargetItem for ReturnActionItem {
         false
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        TypeItem::unbounded_boxed()
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
         Box::new(self.clone())
     }
 
-    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<ReturnActionItem>() {
             Some(other_item) => match (self.value(), other_item.value()) {
-                (Some(left), Some(right)) => left.item_equals(&**right),
+                (Some(left), Some(right)) => left.item_equals(&right),
                 (None, None) => true,
                 _ => false,
             },
@@ -167,7 +170,7 @@ impl GraphTargetItem for ReturnActionItem {
         }
     }
 
-    fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<ReturnActionItem>() {
             Some(other_item) => match (self.value(), other_item.value()) {
                 (Some(left), Some(right)) => objects_value_equals(&**left, &**right),
@@ -249,8 +252,11 @@ impl GraphTargetItem for ThrowActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -262,7 +268,9 @@ impl GraphTargetItem for ThrowActionItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(&**self.value());
+        if let Some(value_id) = self.base().value {
+            visitor.visit(value_id);
+        }
     }
 
     fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
@@ -284,22 +292,22 @@ impl GraphTargetItem for ThrowActionItem {
         false
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        TypeItem::unbounded_boxed()
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
         Box::new(self.clone())
     }
 
-    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<ThrowActionItem>() {
-            Some(other_item) => self.value().item_equals(&**other_item.value()),
+            Some(other_item) => self.value().item_equals(&other_item.value()),
             None => false,
         }
     }
 
-    fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<ThrowActionItem>() {
             Some(other_item) => objects_value_equals(&**self.value(), &**other_item.value()),
             None => false,

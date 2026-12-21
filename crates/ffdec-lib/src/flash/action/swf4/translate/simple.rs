@@ -137,7 +137,7 @@ pub fn unary(
                 stack.push(Box::new(<$item>::new(
                     src.clone(),
                     line.clone(),
-                    operand.clone_box(),
+                    crate::graph::item_arena::alloc_current(operand.clone_box()),
                 )));
             }
         };
@@ -204,7 +204,11 @@ pub fn extract3(
         .is_some()
     {
         stack.push(Box::new(StringExtractActionItem::new(
-            src, line, value, index, count,
+            src,
+            line,
+            value,
+            crate::graph::item_arena::alloc_current(index),
+            crate::graph::item_arena::alloc_current(count),
         )));
     } else if action
         .as_any()
@@ -212,7 +216,11 @@ pub fn extract3(
         .is_some()
     {
         stack.push(Box::new(MBStringExtractActionItem::new(
-            src, line, value, index, count,
+            src,
+            line,
+            value,
+            crate::graph::item_arena::alloc_current(index),
+            crate::graph::item_arena::alloc_current(count),
         )));
     }
 }

@@ -154,7 +154,10 @@ pub mod if_true_ins {
     impl IfTypeIns for IfTrueIns {
         fn translate_inverted(&self, ctx: &mut InsTranslateCtx) {
             let (v1, _v1_ir) = ctx.pop_entry_required();
-            ctx.stack.push(v1.invert(None));
+            ctx.stack.push(crate::graph::item_arena::clone_id(v1.invert(
+                None,
+                crate::graph::item_arena::alloc_current(v1.clone_box()),
+            )));
         }
     }
 }

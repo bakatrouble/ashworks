@@ -102,8 +102,11 @@ impl GraphTargetItem for WithAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -115,14 +118,14 @@ impl GraphTargetItem for WithAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(&**crate::graph::unit_arena::must_rc(self.scope));
+        visitor.visit(self.scope);
         for item in &self.items {
-            visitor.visit(&**crate::graph::unit_arena::must_rc(*item));
+            visitor.visit(*item);
         }
     }
 
     fn visit_children_no_block(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(&**crate::graph::unit_arena::must_rc(self.scope));
+        visitor.visit(self.scope);
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
@@ -149,8 +152,8 @@ impl GraphTargetItem for WithAvm2Item {
         false
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        TypeItem::unbounded_boxed()
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
     }
 
     fn needs_semicolon(&self) -> bool {
@@ -161,7 +164,7 @@ impl GraphTargetItem for WithAvm2Item {
         Box::new(self.clone())
     }
 
-    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<WithAvm2Item>()

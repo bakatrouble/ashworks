@@ -157,7 +157,14 @@ fn new_object_and_array_producers() {
             None,
         ),
     ];
-    let new_object = NewObjectAvm2Item::new(None, None, pairs);
+    let new_object = NewObjectAvm2Item::new(
+        None,
+        None,
+        pairs
+            .into_iter()
+            .map(|pair| ffdec_lib::graph::item_arena::alloc_current(Box::new(pair)))
+            .collect(),
+    );
     match new_object.get_result() {
         Some(EcmaValue::Object(object)) => {
             assert_eq!(object.get_attribute("a"), EcmaValue::Number(7.0));

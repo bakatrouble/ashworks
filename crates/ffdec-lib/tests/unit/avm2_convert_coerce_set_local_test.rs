@@ -139,7 +139,10 @@ fn coerce_display_suppression_results_and_return_type() {
         ffdec_lib::graph::item_arena::alloc_current(type_box(TypeItem::from_name(Some("Foo")))),
     );
     let return_type = by_name.return_type();
-    let name = render(return_type.as_ref(), &local_data);
+    let name = render(
+        &**ffdec_lib::graph::unit_arena::must_rc(return_type),
+        &local_data,
+    );
     assert_eq!(name, "Foo");
 }
 

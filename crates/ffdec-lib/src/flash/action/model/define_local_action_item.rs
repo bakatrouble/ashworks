@@ -107,8 +107,11 @@ impl GraphTargetItem for DefineLocalActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -120,9 +123,9 @@ impl GraphTargetItem for DefineLocalActionItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(&**crate::graph::unit_arena::must_rc(self.name));
-        if let Some(value) = self.value() {
-            visitor.visit(&**value);
+        visitor.visit(self.name);
+        if let Some(value_id) = self.base().value {
+            visitor.visit(value_id);
         }
     }
 
@@ -189,23 +192,23 @@ impl GraphTargetItem for DefineLocalActionItem {
         false
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        TypeItem::unbounded_boxed()
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
         Box::new(self.clone())
     }
 
-    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<DefineLocalActionItem>() {
             Some(other_item) => {
                 crate::graph::item_arena::with_item(self.name, |item| {
-                    item.item_equals(&**crate::graph::unit_arena::must_rc(other_item.name))
+                    item.item_equals(&crate::graph::unit_arena::must_rc(other_item.name))
                 })
                 .unwrap_or_default()
                     && match (self.value(), other_item.value()) {
-                        (Some(left), Some(right)) => left.item_equals(&**right),
+                        (Some(left), Some(right)) => left.item_equals(&right),
                         (None, None) => true,
                         _ => false,
                     }
@@ -214,7 +217,7 @@ impl GraphTargetItem for DefineLocalActionItem {
         }
     }
 
-    fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<DefineLocalActionItem>() {
             Some(other_item) => {
                 objects_value_equals(

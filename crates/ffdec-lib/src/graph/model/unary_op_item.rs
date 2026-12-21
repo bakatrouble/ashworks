@@ -104,7 +104,7 @@ impl UnaryOpItemBase {
             self.base.value.and_then(crate::graph::item_arena::item_rc),
             other.base.value.and_then(crate::graph::item_arena::item_rc),
         ) {
-            (Some(a), Some(b)) => a.item_equals(&**b),
+            (Some(a), Some(b)) => a.item_equals(&b),
             (None, None) => true,
             _ => false,
         }
@@ -145,8 +145,11 @@ impl GraphTargetItem for UnaryOpItemBase {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -190,35 +193,44 @@ impl GraphTargetItem for UnaryOpItemBase {
         true
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        crate::graph::type_item::TypeItem::unbounded_boxed()
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(crate::graph::type_item::TypeItem::unbounded_boxed())
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
         Box::new(self.clone())
     }
 
-    fn simplify(&self, implicit_coerce: &str) -> Box<dyn GraphTargetItem> {
+    fn simplify(
+        &self,
+        implicit_coerce: &str,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
         // Java UnaryOpItem.simplify (see BinaryOpItemBase note).
         let mut cloned = self.clone();
         if let Some(value_id) = self.base.value
             && let Some(rc) = crate::graph::item_arena::item_rc(value_id)
         {
             cloned.base.value = Some(crate::graph::item_arena::alloc_current(
-                rc.simplify(self.coerce.as_deref().unwrap_or("")),
+                crate::graph::item_arena::clone_id(rc.simplify(
+                    self.coerce.as_deref().unwrap_or(""),
+                    crate::graph::item_arena::alloc_current(rc.clone_box()),
+                )),
             ));
         }
-        crate::graph::graph_target_item::simplify_something(&cloned, implicit_coerce)
+        crate::graph::item_arena::alloc_current(
+            crate::graph::graph_target_item::simplify_something(&cloned, implicit_coerce),
+        )
     }
 
-    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<UnaryOpItemBase>() {
             Some(other_base) => self.base_equals(other_base),
             None => false,
         }
     }
 
-    fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<UnaryOpItemBase>() {
             Some(other_base) => self.base_value_equals(other_base),
             None => false,

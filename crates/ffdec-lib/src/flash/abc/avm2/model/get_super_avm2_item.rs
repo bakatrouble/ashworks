@@ -20,7 +20,6 @@ use crate::graph::type_item::TypeItem;
 
 use super::avm2_item::{Avm2Item, Avm2ItemBase, objects_hash_code, render_item_empty};
 use super::find_property_avm2_item::FindPropertyAvm2Item;
-use super::full_multiname_avm2_item::FullMultinameAvm2Item;
 
 /// Get-super item (Java `GetSuperAVM2Item`).
 #[derive(Debug)]
@@ -30,7 +29,7 @@ pub struct GetSuperAvm2Item {
     pub object: crate::graph::item_arena::ItemId,
     /// Property name (Java `propertyName`, typed
     /// `FullMultinameAVM2Item` in Java).
-    pub property_name: Box<FullMultinameAvm2Item>,
+    pub property_name: crate::graph::item_arena::ItemId,
     /// Declared type (Java `type`).
     pub type_item: Option<crate::graph::item_arena::ItemId>,
     /// Call type (Java `callType`).
@@ -44,7 +43,7 @@ impl Clone for GetSuperAvm2Item {
         Self {
             avm2: self.avm2.clone(),
             object: self.object,
-            property_name: self.property_name.clone(),
+            property_name: self.property_name,
             type_item: self.type_item,
             call_type: self.call_type,
             is_static: self.is_static,
@@ -59,7 +58,7 @@ impl GetSuperAvm2Item {
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
         object: crate::graph::item_arena::ItemId,
-        property_name: Box<FullMultinameAvm2Item>,
+        property_name: crate::graph::item_arena::ItemId,
         type_item: Option<crate::graph::item_arena::ItemId>,
         call_type: Option<crate::graph::item_arena::ItemId>,
         is_static: bool,
@@ -82,7 +81,10 @@ impl GetSuperAvm2Item {
         let mut hash = 3;
         hash =
             29 * hash + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.object)));
-        hash = 29 * hash + objects_hash_code(Some(self.property_name.as_ref()));
+        hash = 29 * hash
+            + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(
+                self.property_name,
+            )));
         hash
     }
 }
@@ -96,8 +98,11 @@ impl GraphTargetItem for GetSuperAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -109,14 +114,17 @@ impl GraphTargetItem for GetSuperAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(&**crate::graph::unit_arena::must_rc(self.object));
-        visitor.visit(self.property_name.as_ref());
+        visitor.visit(self.object);
+        visitor.visit(self.property_name);
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let property_toks = self.property_name.tokens(local_data).render_as3();
+        let property_toks =
+            crate::graph::item_arena::with_item(self.property_name, |item| item.tokens(local_data))
+                .unwrap_or_default()
+                .render_as3();
         let object_is_find_prop = crate::graph::item_arena::with_item(self.object, |item| {
-            item.get_through_duplicate()
+            crate::graph::unit_arena::must_rc(item.get_through_duplicate(self.object))
                 .as_any()
                 .downcast_ref::<FindPropertyAvm2Item>()
                 .is_some()
@@ -142,10 +150,10 @@ impl GraphTargetItem for GetSuperAvm2Item {
         true
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
         match &self.type_item {
-            Some(type_item) => crate::graph::item_arena::clone_id(*type_item),
-            None => TypeItem::unbounded_boxed(),
+            Some(type_item) => *type_item,
+            None => crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed()),
         }
     }
 
@@ -157,7 +165,7 @@ impl GraphTargetItem for GetSuperAvm2Item {
         Box::new(self.clone())
     }
 
-    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<GetSuperAvm2Item>()
@@ -166,8 +174,8 @@ impl GraphTargetItem for GetSuperAvm2Item {
                     &**crate::graph::unit_arena::must_rc(self.object),
                     &**crate::graph::unit_arena::must_rc(other_item.object),
                 ) && objects_value_equals(
-                    self.property_name.as_ref(),
-                    other_item.property_name.as_ref(),
+                    &**crate::graph::unit_arena::must_rc(self.property_name),
+                    &**crate::graph::unit_arena::must_rc(other_item.property_name),
                 )
             })
     }

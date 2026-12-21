@@ -54,13 +54,25 @@ fn nan_and_dnan_items() {
     assert_eq!(render(&nan, &local_data), "NaN");
     assert!(nan.is_simple_value());
     assert!(nan.has_return_value());
-    assert_eq!(render(nan.return_type().as_ref(), &local_data), "Number");
+    assert_eq!(
+        render(
+            &**ffdec_lib::graph::unit_arena::must_rc(nan.return_type()),
+            &local_data
+        ),
+        "Number"
+    );
     assert_eq!(nan.java_hash_code(), 3);
 
     let dnan = DNanAvm2Item::new(None, None);
     assert_eq!(render(&dnan, &local_data), "NaN");
     assert!(dnan.is_simple_value());
-    assert_eq!(render(dnan.return_type().as_ref(), &local_data), "decimal");
+    assert_eq!(
+        render(
+            &**ffdec_lib::graph::unit_arena::must_rc(dnan.return_type()),
+            &local_data
+        ),
+        "decimal"
+    );
 }
 
 #[test]
@@ -70,7 +82,13 @@ fn global_invalid_unparsed_items() {
 
     let global = GlobalAvm2Item::new(None, None);
     assert_eq!(render(&global, &local_data), "global");
-    assert_eq!(render(global.return_type().as_ref(), &local_data), "global");
+    assert_eq!(
+        render(
+            &**ffdec_lib::graph::unit_arena::must_rc(global.return_type()),
+            &local_data
+        ),
+        "global"
+    );
     assert!(global.has_return_value());
     // Java GlobalAVM2Item.getResult: ObjectType
     // displaying "global" (landed 6e-108).
@@ -97,7 +115,13 @@ fn namespace_and_finddef_items() {
 
     let pkg = NameSpaceAvm2Item::new(None, None, 1);
     assert_eq!(render(&pkg, &local_data), "new Namespace(\"com.example\")");
-    assert_eq!(render(pkg.return_type().as_ref(), &local_data), "Namespace");
+    assert_eq!(
+        render(
+            &**ffdec_lib::graph::unit_arena::must_rc(pkg.return_type()),
+            &local_data
+        ),
+        "Namespace"
+    );
 
     let find_def = FindDefAvm2Item::new(None, None, 1);
     assert_eq!(render(&find_def, &local_data), "com.example");
@@ -140,7 +164,10 @@ fn checkfilter_hasnext_in_items() {
     );
     assert_eq!(render(&has_next, &local_data), "§§hasnext(5,1)");
     assert_eq!(
-        render(has_next.return_type().as_ref(), &local_data),
+        render(
+            &**ffdec_lib::graph::unit_arena::must_rc(has_next.return_type()),
+            &local_data
+        ),
         "Boolean"
     );
 
@@ -224,8 +251,8 @@ fn escape_and_null_coalesce_items() {
     // Java cross-class equals: same wrapped value.
     let attr_dyn: &dyn GraphTargetItem = &attr;
     let elem_dyn: &dyn GraphTargetItem = &elem;
-    assert!(attr_dyn.item_equals(elem_dyn));
-    assert!(elem_dyn.item_equals(attr_dyn));
+    assert!(attr_dyn.item_equals(&std::rc::Rc::new(elem_dyn.clone_box())));
+    assert!(elem_dyn.item_equals(&std::rc::Rc::new(attr_dyn.clone_box())));
 
     let coalesce = NullCoalesceAvm2Item::new(
         None,
@@ -236,7 +263,13 @@ fn escape_and_null_coalesce_items() {
     assert_eq!(render(&coalesce, &local_data), "1 ?? 2");
     assert_eq!(coalesce.get_operator(), "??");
     assert!(coalesce.get_operator_instruction().is_empty());
-    assert_eq!(render(coalesce.return_type().as_ref(), &local_data), "int");
+    assert_eq!(
+        render(
+            &**ffdec_lib::graph::unit_arena::must_rc(coalesce.return_type()),
+            &local_data
+        ),
+        "int"
+    );
 }
 
 #[test]

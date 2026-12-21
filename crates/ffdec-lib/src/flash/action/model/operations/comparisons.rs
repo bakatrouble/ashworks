@@ -191,13 +191,21 @@ impl StrictNeqActionItem {
 macro_rules! impl_invert {
     ($name:ty) => {
         impl LogicalOpItem for $name {
-            fn invert(&self, _src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
-                crate::graph::item_arena::clone_id(self.invert_item())
+            fn invert(
+                &self,
+                _src: Option<Rc<dyn GraphSourceItem>>,
+                _self_id: crate::graph::item_arena::ItemId,
+            ) -> crate::graph::item_arena::ItemId {
+                self.invert_item()
             }
         }
         impl Inverted for $name {
-            fn invert(&self, _src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
-                crate::graph::item_arena::clone_id(self.invert_item())
+            fn invert(
+                &self,
+                _src: Option<Rc<dyn GraphSourceItem>>,
+                _self_id: crate::graph::item_arena::ItemId,
+            ) -> crate::graph::item_arena::ItemId {
+                self.invert_item()
             }
         }
     };
@@ -207,20 +215,32 @@ impl_invert!(StrictEqActionItem);
 impl_invert!(StrictNeqActionItem);
 
 impl LogicalOpItem for EqActionItem {
-    fn invert(&self, _src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
-        crate::graph::item_arena::clone_id(self.invert_item())
+    fn invert(
+        &self,
+        _src: Option<Rc<dyn GraphSourceItem>>,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        self.invert_item()
     }
 }
 
 impl LogicalOpItem for NeqActionItem {
-    fn invert(&self, _src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
-        crate::graph::item_arena::clone_id(self.invert_item())
+    fn invert(
+        &self,
+        _src: Option<Rc<dyn GraphSourceItem>>,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        self.invert_item()
     }
 }
 
 impl Inverted for NeqActionItem {
-    fn invert(&self, _src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
-        crate::graph::item_arena::clone_id(self.invert_item())
+    fn invert(
+        &self,
+        _src: Option<Rc<dyn GraphSourceItem>>,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        self.invert_item()
     }
 }
 

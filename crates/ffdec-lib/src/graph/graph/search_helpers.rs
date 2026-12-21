@@ -21,8 +21,9 @@ struct SearchFlag<'a, F: Fn(&dyn GraphTargetItem) -> bool> {
 }
 
 impl<F: Fn(&dyn GraphTargetItem) -> bool> GraphTargetVisitorInterface for SearchFlag<'_, F> {
-    fn visit(&mut self, item: &dyn GraphTargetItem) -> bool {
-        if (self.pred)(item) {
+    fn visit(&mut self, item: crate::graph::item_arena::ItemId) -> bool {
+        let item_rc = crate::graph::unit_arena::must_rc(item);
+        if (self.pred)(&**item_rc) {
             *self.found = true;
             false
         } else {

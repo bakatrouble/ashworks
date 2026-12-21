@@ -33,7 +33,7 @@ fn opt_item_equals(
 ) -> bool {
     match (a, b) {
         (Some(left), Some(right)) => crate::graph::item_arena::with_item(left, |l| {
-            crate::graph::item_arena::with_item(right, |r| l.item_equals(r)).unwrap_or_default()
+            l.item_equals(&crate::graph::unit_arena::must_rc(right))
         })
         .unwrap_or_default(),
         (None, None) => true,
@@ -140,8 +140,11 @@ impl GraphTargetItem for StartDragActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -153,9 +156,9 @@ impl GraphTargetItem for StartDragActionItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(&**crate::graph::unit_arena::must_rc(self.target));
-        visitor.visit(&**crate::graph::unit_arena::must_rc(self.lock_center));
-        visitor.visit(&**crate::graph::unit_arena::must_rc(self.constrain));
+        visitor.visit(self.target);
+        visitor.visit(self.lock_center);
+        visitor.visit(self.constrain);
         if self.x1.is_some() {
             for item in [
                 self.x1.as_ref(),
@@ -166,7 +169,7 @@ impl GraphTargetItem for StartDragActionItem {
             .into_iter()
             .flatten()
             {
-                visitor.visit(&**crate::graph::unit_arena::must_rc(*item));
+                visitor.visit(*item);
             }
         }
     }
@@ -265,29 +268,27 @@ impl GraphTargetItem for StartDragActionItem {
         false
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        TypeItem::unbounded_boxed()
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
         Box::new(self.clone())
     }
 
-    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<StartDragActionItem>() {
             Some(other_item) => {
                 crate::graph::item_arena::with_item(self.target, |item| {
-                    item.item_equals(&**crate::graph::unit_arena::must_rc(other_item.target))
+                    item.item_equals(&crate::graph::unit_arena::must_rc(other_item.target))
                 })
                 .unwrap_or_default()
                     && crate::graph::item_arena::with_item(self.lock_center, |item| {
-                        item.item_equals(&**crate::graph::unit_arena::must_rc(
-                            other_item.lock_center,
-                        ))
+                        item.item_equals(&crate::graph::unit_arena::must_rc(other_item.lock_center))
                     })
                     .unwrap_or_default()
                     && crate::graph::item_arena::with_item(self.constrain, |item| {
-                        item.item_equals(&**crate::graph::unit_arena::must_rc(other_item.constrain))
+                        item.item_equals(&crate::graph::unit_arena::must_rc(other_item.constrain))
                     })
                     .unwrap_or_default()
                     && opt_item_equals(self.x1, other_item.x1)
@@ -299,7 +300,7 @@ impl GraphTargetItem for StartDragActionItem {
         }
     }
 
-    fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<StartDragActionItem>() {
             Some(other_item) => {
                 objects_value_equals(

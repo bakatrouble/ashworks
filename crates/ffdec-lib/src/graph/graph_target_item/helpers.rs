@@ -10,7 +10,8 @@ use crate::graph::item_arena::ItemId;
 /// Java `GraphTargetItem.objectsValueEquals` for two items
 /// (null handling at call sites via `Option`).
 pub fn objects_value_equals(a: &dyn GraphTargetItem, b: &dyn GraphTargetItem) -> bool {
-    a.value_equals(b)
+    let b_rc = std::rc::Rc::new(b.clone_box());
+    a.value_equals(&b_rc)
 }
 
 /// Whether two item references denote the same object
@@ -126,12 +127,6 @@ pub fn check_dup2(
     temp
 }
 
-/// Identity key of a target item (Java `LinkedIdentityHashSet`
-/// membership): the data pointer of the trait object.
-fn item_data_key(item: &dyn GraphTargetItem) -> usize {
-    std::ptr::addr_of!(*item).cast::<()>() as usize
-}
-
 /// Visitor adapter for `visit_recursively` (Java anonymous
 /// `AbstractGraphTargetVisitor` in `visitRecursively`).
 struct RecursiveRec<'a> {
@@ -142,10 +137,10 @@ struct RecursiveRec<'a> {
 impl crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface
     for RecursiveRec<'_>
 {
-    fn visit(&mut self, item: &dyn GraphTargetItem) -> bool {
-        let key = item_data_key(item);
+    fn visit(&mut self, item: crate::graph::item_arena::ItemId) -> bool {
+        let key = item.0 as usize;
         if self.visited.insert(key) && self.visitor.visit(item) {
-            item.visit_children(self);
+            crate::graph::unit_arena::must_rc(item).visit_children(self);
         }
         true
     }
@@ -154,8 +149,8 @@ impl crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface
 /// Java final `visitRecursively`: `this` itself is not offered to
 /// the visitor (only descendants, via `visit`); an item is
 /// recursed into only when the visitor returns true.
-pub fn visit_recursively(
-    item: &dyn GraphTargetItem,
+pub fn visit_recursively<T: GraphTargetItem + ?Sized>(
+    item: &T,
     visitor: &mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
 ) {
     let mut rec = RecursiveRec {
@@ -170,22 +165,22 @@ pub fn visit_recursively(
 struct NoBlockRec<'a> {
     visitor: &'a mut dyn crate::graph::graph_target_recursive_visitor_interface::GraphTargetRecursiveVisitorInterface,
     visited: std::collections::HashSet<usize, crate::graph::fast_hasher::FastBuildHasher>,
-    stack: Vec<Box<dyn GraphTargetItem>>,
+    stack: Vec<crate::graph::item_arena::ItemId>,
     uses_parent_stack: bool,
 }
 
 impl crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface for NoBlockRec<'_> {
-    fn visit(&mut self, item: &dyn GraphTargetItem) -> bool {
-        let key = item_data_key(item);
+    fn visit(&mut self, item: crate::graph::item_arena::ItemId) -> bool {
+        let key = item.0 as usize;
         if self.visited.insert(key) {
             if self.uses_parent_stack {
                 self.visitor.visit(item, &self.stack);
-                self.stack.push(item.clone_box());
-                item.visit_children_no_block(self);
+                self.stack.push(item);
+                crate::graph::unit_arena::must_rc(item).visit_children_no_block(self);
                 self.stack.pop();
             } else {
                 self.visitor.visit(item, &[]);
-                item.visit_children_no_block(self);
+                crate::graph::unit_arena::must_rc(item).visit_children_no_block(self);
             }
         }
         true
@@ -204,7 +199,7 @@ pub fn visit_recursively_no_block(
         visitor,
         visited: crate::graph::fast_hasher::fast_hash_set(),
         stack: if uses_parent_stack {
-            vec![item.clone_box()]
+            vec![crate::graph::item_arena::alloc_current(item.clone_box())]
         } else {
             Vec::new()
         },
@@ -215,11 +210,13 @@ pub fn visit_recursively_no_block(
 
 /// Java `getAllSubItems`: every item `visit` reaches, clones
 /// collected in visit order (duplicates kept, as Java's list).
-pub fn get_all_sub_items(item: &dyn GraphTargetItem) -> Vec<Box<dyn GraphTargetItem>> {
-    struct Collect(Vec<Box<dyn GraphTargetItem>>);
+pub fn get_all_sub_items<T: GraphTargetItem + ?Sized>(
+    item: &T,
+) -> Vec<crate::graph::item_arena::ItemId> {
+    struct Collect(Vec<crate::graph::item_arena::ItemId>);
     impl crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface for Collect {
-        fn visit(&mut self, visited: &dyn GraphTargetItem) -> bool {
-            self.0.push(visited.clone_box());
+        fn visit(&mut self, visited: crate::graph::item_arena::ItemId) -> bool {
+            self.0.push(visited);
             true
         }
     }
@@ -230,11 +227,13 @@ pub fn get_all_sub_items(item: &dyn GraphTargetItem) -> Vec<Box<dyn GraphTargetI
 
 /// Java `getAllSubItemsRecursively`: identity-deduplicated
 /// descendants in first-visit order (Java `Set`).
-pub fn get_all_sub_items_recursively(item: &dyn GraphTargetItem) -> Vec<Box<dyn GraphTargetItem>> {
-    struct Collect(Vec<Box<dyn GraphTargetItem>>);
+pub fn get_all_sub_items_recursively<T: GraphTargetItem + ?Sized>(
+    item: &T,
+) -> Vec<crate::graph::item_arena::ItemId> {
+    struct Collect(Vec<crate::graph::item_arena::ItemId>);
     impl crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface for Collect {
-        fn visit(&mut self, visited: &dyn GraphTargetItem) -> bool {
-            self.0.push(visited.clone_box());
+        fn visit(&mut self, visited: crate::graph::item_arena::ItemId) -> bool {
+            self.0.push(visited);
             true
         }
     }

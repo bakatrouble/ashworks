@@ -98,8 +98,11 @@ impl GraphTargetItem for CoerceAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -111,9 +114,9 @@ impl GraphTargetItem for CoerceAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(&**crate::graph::unit_arena::must_rc(self.type_obj));
-        if let Some(value) = self.get_value().and_then(crate::graph::item_arena::item_rc) {
-            visitor.visit(&**value);
+        visitor.visit(self.type_obj);
+        if let Some(value) = self.get_value() {
+            visitor.visit(value);
         }
     }
 
@@ -127,38 +130,51 @@ impl GraphTargetItem for CoerceAvm2Item {
         let type_name = render_item_empty(&**crate::graph::unit_arena::must_rc(self.type_obj));
         match type_name.as_str() {
             "Boolean" => {
-                display_coerce = !return_type_is(value_return_type.as_ref(), &TypeItem::boolean());
+                display_coerce = !return_type_is(
+                    &**crate::graph::unit_arena::must_rc(value_return_type),
+                    &TypeItem::boolean(),
+                );
             }
             "Number" => {
-                display_coerce = !return_type_is(value_return_type.as_ref(), &TypeItem::int())
-                    && !return_type_is(value_return_type.as_ref(), &TypeItem::number())
-                    && !return_type_is(
-                        value_return_type.as_ref(),
-                        &TypeItem::from_name(Some("uint")),
-                    );
+                display_coerce = !return_type_is(
+                    &**crate::graph::unit_arena::must_rc(value_return_type),
+                    &TypeItem::int(),
+                ) && !return_type_is(
+                    &**crate::graph::unit_arena::must_rc(value_return_type),
+                    &TypeItem::number(),
+                ) && !return_type_is(
+                    &**crate::graph::unit_arena::must_rc(value_return_type),
+                    &TypeItem::from_name(Some("uint")),
+                );
             }
             "float" => {
-                display_coerce = !return_type_is(value_return_type.as_ref(), &TypeItem::int())
-                    && !return_type_is(
-                        value_return_type.as_ref(),
-                        &TypeItem::from_name(Some("float")),
-                    )
-                    && !return_type_is(
-                        value_return_type.as_ref(),
-                        &TypeItem::from_name(Some("uint")),
-                    );
+                display_coerce = !return_type_is(
+                    &**crate::graph::unit_arena::must_rc(value_return_type),
+                    &TypeItem::int(),
+                ) && !return_type_is(
+                    &**crate::graph::unit_arena::must_rc(value_return_type),
+                    &TypeItem::from_name(Some("float")),
+                ) && !return_type_is(
+                    &**crate::graph::unit_arena::must_rc(value_return_type),
+                    &TypeItem::from_name(Some("uint")),
+                );
             }
             "int" => {
-                display_coerce = !return_type_is(value_return_type.as_ref(), &TypeItem::int());
+                display_coerce = !return_type_is(
+                    &**crate::graph::unit_arena::must_rc(value_return_type),
+                    &TypeItem::int(),
+                );
             }
             "uint" => {
-                if return_type_is(value_return_type.as_ref(), &TypeItem::int())
-                    && let Some(int_value) = value.as_any().downcast_ref::<IntegerValueAvm2Item>()
+                if return_type_is(
+                    &**crate::graph::unit_arena::must_rc(value_return_type),
+                    &TypeItem::int(),
+                ) && let Some(int_value) = value.as_any().downcast_ref::<IntegerValueAvm2Item>()
                 {
                     display_coerce = int_value.value < 0;
                 } else {
                     display_coerce = !return_type_is(
-                        value_return_type.as_ref(),
+                        &**crate::graph::unit_arena::must_rc(value_return_type),
                         &TypeItem::from_name(Some("uint")),
                     );
                 }
@@ -169,7 +185,7 @@ impl GraphTargetItem for CoerceAvm2Item {
                 display_coerce = downcast::is_downcast(
                     local_data.abc_index.as_deref(),
                     &**value,
-                    value_return_type.as_ref(),
+                    &**crate::graph::unit_arena::must_rc(value_return_type),
                     &**crate::graph::unit_arena::must_rc(self.type_obj),
                     local_data.abc.as_ref(),
                 );
@@ -189,17 +205,26 @@ impl GraphTargetItem for CoerceAvm2Item {
         ItemTokens::literal_as3(&(body))
     }
 
-    fn get_not_coerced(&self) -> Box<dyn GraphTargetItem> {
+    fn get_not_coerced(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
         match self.get_value().and_then(crate::graph::item_arena::item_rc) {
-            Some(value) => value.get_not_coerced(),
-            None => self.clone_box(),
+            Some(value) => {
+                value.get_not_coerced(crate::graph::item_arena::alloc_current(value.clone_box()))
+            }
+            None => self_id,
         }
     }
 
-    fn get_not_coerced_no_dup(&self) -> Box<dyn GraphTargetItem> {
+    fn get_not_coerced_no_dup(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
         match self.get_value().and_then(crate::graph::item_arena::item_rc) {
-            Some(value) => value.get_not_coerced_no_dup(),
-            None => self.clone_box(),
+            Some(value) => value
+                .get_not_coerced_no_dup(crate::graph::item_arena::alloc_current(value.clone_box())),
+            None => self_id,
         }
     }
 
@@ -239,17 +264,17 @@ impl GraphTargetItem for CoerceAvm2Item {
         true
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
         let type_rc = crate::graph::unit_arena::must_rc(self.type_obj);
         let any = type_rc.as_any();
         if any.downcast_ref::<UnboundedTypeItem>().is_some()
             || any.downcast_ref::<ApplyTypeAvm2Item>().is_some()
             || any.downcast_ref::<TypeItem>().is_some()
         {
-            return crate::graph::item_arena::clone_id(self.type_obj);
+            return self.type_obj;
         }
-        Box::new(TypeItem::from_name(Some(&render_item_empty(
-            &**crate::graph::unit_arena::must_rc(self.type_obj),
+        crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_name(Some(
+            &render_item_empty(&**crate::graph::unit_arena::must_rc(self.type_obj)),
         ))))
     }
 
@@ -261,7 +286,7 @@ impl GraphTargetItem for CoerceAvm2Item {
         Box::new(self.clone())
     }
 
-    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<CoerceAvm2Item>()

@@ -214,8 +214,8 @@ fn unary_and_relational_items() {
         "_loc1_ instanceof _loc2_"
     );
     let instance_type = instance_of.return_type();
-    let bool_type = instance_type
-        .as_ref()
+    let bool_type_rc = ffdec_lib::graph::unit_arena::must_rc(instance_type);
+    let bool_type = bool_type_rc
         .as_any()
         .downcast_ref::<TypeItem>()
         .expect("boolean type item");
@@ -228,8 +228,8 @@ fn unary_and_relational_items() {
         ffdec_lib::graph::item_arena::alloc_current(int_item(0)),
     );
     let as_return = as_type.return_type();
-    let as_type_item = as_return
-        .as_ref()
+    let as_type_item_rc = ffdec_lib::graph::unit_arena::must_rc(as_return);
+    let as_type_item = as_type_item_rc
         .as_any()
         .downcast_ref::<TypeItem>()
         .expect("int type item");
@@ -264,8 +264,17 @@ fn comparison_results_invert_and_if_definitions() {
     assert_eq!(eq.get_result(), Some(EcmaValue::Bool(true)));
     assert_eq!(eq.get_if_definition(), 0x13);
     assert_eq!(eq.get_if_not_definition(), 0x14);
-    let inverted = eq.invert(None);
-    assert_eq!(render(inverted.as_ref(), &local_data), "1 != 1");
+    let inverted = eq.invert(
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(eq.clone_box()),
+    );
+    assert_eq!(
+        render(
+            &**ffdec_lib::graph::unit_arena::must_rc(inverted),
+            &local_data
+        ),
+        "1 != 1"
+    );
 
     let loose = EqAvm2Item::new(
         None,
@@ -319,8 +328,15 @@ fn comparison_results_invert_and_if_definitions() {
         ffdec_lib::graph::item_arena::alloc_current(int_item(2)),
     );
     assert_eq!(ge.get_result(), Some(EcmaValue::Bool(false)));
-    let ge_inverted = ge.invert(None);
-    assert_eq!(ge_inverted.get_result(), Some(EcmaValue::Bool(true)));
+    let ge_inverted = ge.invert(
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(ge.clone_box()),
+    );
+    assert_eq!(
+        ffdec_lib::graph::item_arena::with_item(ge_inverted, |item| item.get_result())
+            .unwrap_or_default(),
+        Some(EcmaValue::Bool(true))
+    );
 }
 
 #[test]

@@ -107,8 +107,11 @@ impl GraphTargetItem for PopItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -120,11 +123,8 @@ impl GraphTargetItem for PopItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        if let Some(resolved) = self
-            .resolved_value
-            .and_then(crate::graph::item_arena::item_rc)
-        {
-            visitor.visit(&**resolved);
+        if let Some(resolved) = self.resolved_value {
+            visitor.visit(resolved);
         }
     }
 
@@ -139,10 +139,14 @@ impl GraphTargetItem for PopItem {
         true
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        self.resolved_value
-            .and_then(crate::graph::item_arena::item_rc)
-            .map_or_else(TypeItem::unbounded_boxed, |resolved| resolved.return_type())
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(
+            self.resolved_value
+                .and_then(crate::graph::item_arena::item_rc)
+                .map_or_else(TypeItem::unbounded_boxed, |resolved| {
+                    crate::graph::item_arena::clone_id(resolved.return_type())
+                }),
+        )
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {

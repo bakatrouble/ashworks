@@ -57,9 +57,9 @@ macro_rules! load_like {
         pub struct $name {
             action_item: ActionItemBase,
             /// URL operand (Java `urlString`).
-            pub url_string: Box<dyn GraphTargetItem>,
+            pub url_string: crate::graph::item_arena::ItemId,
             /// Second operand (Java field).
-            pub $second: Box<dyn GraphTargetItem>,
+            pub $second: crate::graph::item_arena::ItemId,
             /// Send method 0/1/2 (Java `method` /
             /// `sendVarsMethod`).
             pub method: i32,
@@ -69,8 +69,8 @@ macro_rules! load_like {
             fn clone(&self) -> Self {
                 Self {
                     action_item: self.action_item.clone(),
-                    url_string: self.url_string.clone_box(),
-                    $second: self.$second.clone_box(),
+                    url_string: self.url_string,
+                    $second: self.$second,
                     method: self.method,
                 }
             }
@@ -82,8 +82,8 @@ macro_rules! load_like {
             pub fn new(
                 instruction: Option<Rc<dyn GraphSourceItem>>,
                 line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-                url_string: Box<dyn GraphTargetItem>,
-                second: Box<dyn GraphTargetItem>,
+                url_string: crate::graph::item_arena::ItemId,
+                second: crate::graph::item_arena::ItemId,
                 method: i32,
             ) -> Self {
                 Self {
@@ -108,8 +108,11 @@ macro_rules! load_like {
                 self
             }
 
-            fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-                Some(self)
+            fn get_through_not_compilable(
+                &self,
+                self_id: crate::graph::item_arena::ItemId,
+            ) -> Option<crate::graph::item_arena::ItemId> {
+                Some(self_id)
             }
 
             fn base(&self) -> &TargetBase {
@@ -121,12 +124,18 @@ macro_rules! load_like {
             }
 
             fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-                visitor.visit(self.url_string.as_ref());
-                visitor.visit(self.$second.as_ref());
+                visitor.visit(self.url_string);
+                visitor.visit(self.$second);
             }
 
             fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
-                needed(self, &[self.url_string.as_ref(), self.$second.as_ref()])
+                needed(
+                    self,
+                    &[
+                        &**crate::graph::unit_arena::must_rc(self.url_string),
+                        &**crate::graph::unit_arena::must_rc(self.$second),
+                    ],
+                )
             }
 
             fn tokens(&self, local_data: &LocalData) -> ItemTokens {
@@ -134,8 +143,16 @@ macro_rules! load_like {
                 // helper (quote! interpolation is unavailable
                 // inside macro_rules on stable).
                 let args = [
-                    self.url_string.tokens(local_data).render_as2(),
-                    self.$second.tokens(local_data).render_as2(),
+                    crate::graph::item_arena::with_item(self.url_string, |item| {
+                        item.tokens(local_data)
+                    })
+                    .unwrap_or_default()
+                    .render_as2(),
+                    crate::graph::item_arena::with_item(self.$second, |item| {
+                        item.tokens(local_data)
+                    })
+                    .unwrap_or_default()
+                    .render_as2(),
                 ];
                 ItemTokens::literal_as2(
                     &(crate::flash::action::model::action_item::call_suffix_tokens(
@@ -154,34 +171,44 @@ macro_rules! load_like {
                 false
             }
 
-            fn return_type(&self) -> Box<dyn GraphTargetItem> {
-                TypeItem::unbounded_boxed()
+            fn return_type(&self) -> crate::graph::item_arena::ItemId {
+                crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
             }
 
             fn clone_box(&self) -> Box<dyn GraphTargetItem> {
                 Box::new(self.clone())
             }
 
-            fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+            fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
                 match other.as_any().downcast_ref::<$name>() {
                     Some(other_item) => {
-                        self.url_string.item_equals(other_item.url_string.as_ref())
-                            && self.$second.item_equals(other_item.$second.as_ref())
+                        crate::graph::item_arena::with_item(self.url_string, |item| {
+                            item.item_equals(&crate::graph::unit_arena::must_rc(
+                                other_item.url_string,
+                            ))
+                        })
+                        .unwrap_or_default()
+                            && crate::graph::item_arena::with_item(self.$second, |item| {
+                                item.item_equals(&crate::graph::unit_arena::must_rc(
+                                    other_item.$second,
+                                ))
+                            })
+                            .unwrap_or_default()
                             && self.method == other_item.method
                     }
                     None => false,
                 }
             }
 
-            fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+            fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
                 match other.as_any().downcast_ref::<$name>() {
                     Some(other_item) => {
                         objects_value_equals(
-                            self.url_string.as_ref(),
-                            other_item.url_string.as_ref(),
+                            &**crate::graph::unit_arena::must_rc(self.url_string),
+                            &**crate::graph::unit_arena::must_rc(other_item.url_string),
                         ) && objects_value_equals(
-                            self.$second.as_ref(),
-                            other_item.$second.as_ref(),
+                            &**crate::graph::unit_arena::must_rc(self.$second),
+                            &**crate::graph::unit_arena::must_rc(other_item.$second),
                         ) && self.method == other_item.method
                     }
                     None => false,

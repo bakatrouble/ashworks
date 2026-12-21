@@ -64,15 +64,22 @@ pub fn handle_set_coerce(
         return value;
     };
     let inside_convert_type = inner.return_type();
-    if type_equals(type_item.as_ref(), convert_type.as_ref())
-        && is_unbounded(inside_convert_type.as_ref())
+    if type_equals(
+        type_item.as_ref(),
+        &**crate::graph::unit_arena::must_rc(convert_type),
+    ) && is_unbounded(&**crate::graph::unit_arena::must_rc(inside_convert_type))
         && !is_unbounded(type_item.as_ref())
     {
         return inner;
     }
     let is_int_or_uint = type_equals(type_item.as_ref(), &TypeItem::int())
         || type_equals(type_item.as_ref(), &TypeItem::uint());
-    if is_int_or_uint && type_equals(inside_convert_type.as_ref(), &TypeItem::number()) {
+    if is_int_or_uint
+        && type_equals(
+            &**crate::graph::unit_arena::must_rc(inside_convert_type),
+            &TypeItem::number(),
+        )
+    {
         return inner;
     }
     value
@@ -155,8 +162,11 @@ pub fn handle_result(
                 ) >= -1
             });
         if peek_matches {
-            let new_value =
-                crate::graph::item_arena::alloc_current(not_coerced_value.get_through_duplicate());
+            let new_value = crate::graph::item_arena::alloc_current(
+                crate::graph::item_arena::clone_id(not_coerced_value.get_through_duplicate(
+                    crate::graph::item_arena::alloc_current(not_coerced_value.clone_box()),
+                )),
+            );
             set_result_value(&mut *result, new_value, is_coerce_or_convert);
 
             if must_stay_intact2(&**crate::graph::unit_arena::must_rc(new_value))
@@ -202,8 +212,12 @@ pub fn handle_result(
             );
             let peek_same = stack.peek_rc().is_some_and(|peek| {
                 objects_value_equals(
-                    peek.get_through_duplicate().as_ref(),
-                    inside_dup.get_through_duplicate().as_ref(),
+                    &**crate::graph::unit_arena::must_rc(peek.get_through_duplicate(
+                        crate::graph::item_arena::alloc_current(peek.clone_box()),
+                    )),
+                    &**crate::graph::unit_arena::must_rc(inside_dup.get_through_duplicate(
+                        crate::graph::item_arena::alloc_current(inside_dup.clone_box()),
+                    )),
                 )
             });
             if !intact
@@ -221,8 +235,12 @@ pub fn handle_result(
                     && !stack.is_empty()
                     && stack.peek_rc().is_some_and(|peek| {
                         objects_value_equals(
-                            peek.get_through_duplicate().as_ref(),
-                            current.get_through_duplicate().as_ref(),
+                            &**crate::graph::unit_arena::must_rc(peek.get_through_duplicate(
+                                crate::graph::item_arena::alloc_current(peek.clone_box()),
+                            )),
+                            &**crate::graph::unit_arena::must_rc(current.get_through_duplicate(
+                                crate::graph::item_arena::alloc_current(current.clone_box()),
+                            )),
                         )
                     })
                 {
@@ -257,15 +275,18 @@ pub fn handle_result(
                 }
                 stack.add_to_output(result);
                 for _ in 0..num_dups {
-                    let reg_type = local_reg_types
-                        .get(&reg_id)
-                        .map_or_else(|| current.return_type(), |t| t.clone_box());
+                    let reg_type = local_reg_types.get(&reg_id).map_or_else(
+                        || current.return_type(),
+                        |t| crate::graph::item_arena::alloc_current(t.clone_box()),
+                    );
                     stack.push(Box::new(LocalRegAvm2Item::new_rc(
                         None,
                         line_start.clone(),
                         reg_id,
                         Some(current.clone()),
-                        Some(crate::graph::item_arena::alloc_current(reg_type)),
+                        Some(crate::graph::item_arena::alloc_current(
+                            crate::graph::item_arena::clone_id(reg_type),
+                        )),
                     )));
                 }
                 return;

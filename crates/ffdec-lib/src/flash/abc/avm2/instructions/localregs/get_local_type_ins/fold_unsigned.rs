@@ -54,16 +54,20 @@ pub(super) fn fold_unsigned_local_post_update(
     loaded: &LocalRegAvm2Item,
 ) -> bool {
     let Some(write) = ({
-        ctx.output.last().and_then(|id| {
-            crate::graph::item_arena::current_arena().and_then(|arena| {
-                arena
-                    .borrow()
-                    .get(*id)
-                    .as_any()
-                    .downcast_ref::<SetLocalAvm2Item>()
-                    .cloned()
-            })
-        })
+        {
+            {
+                ctx.output.last().and_then(|id| {
+                    crate::graph::item_arena::current_arena().and_then(|arena| {
+                        arena
+                            .borrow()
+                            .get(*id)
+                            .as_any()
+                            .downcast_ref::<SetLocalAvm2Item>()
+                            .cloned()
+                    })
+                })
+            }
+        }
     }) else {
         return false;
     };
@@ -80,7 +84,9 @@ pub(super) fn fold_unsigned_local_post_update(
         .as_any()
         .downcast_ref::<ConvertAvm2Item>()
         .is_none()
-        || !is_uint(write_value.return_type().as_ref())
+        || !is_uint(&**crate::graph::unit_arena::must_rc(
+            write_value.return_type(),
+        ))
     {
         return false;
     }
@@ -135,7 +141,9 @@ pub(super) fn fold_unsigned_local_post_update(
             .as_any()
             .downcast_ref::<ConvertAvm2Item>()
             .is_none()
-        || !is_uint(saved_value.return_type().as_ref())
+        || !is_uint(&**crate::graph::unit_arena::must_rc(
+            saved_value.return_type(),
+        ))
     {
         return false;
     }
@@ -149,7 +157,9 @@ pub(super) fn fold_unsigned_local_post_update(
     };
     let original_clone = original;
     if original_clone.reg_index != write.reg_index
-        || !is_uint(original_clone.return_type().as_ref())
+        || !is_uint(&**crate::graph::unit_arena::must_rc(
+            original_clone.return_type(),
+        ))
         || write.get_src().is_none()
     {
         return false;

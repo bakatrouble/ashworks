@@ -21,14 +21,14 @@ use crate::graph::type_item::TypeItem;
 pub struct BlockItem {
     base: TargetBase,
     /// Commands (Java `commands`, package-private in Java).
-    pub commands: Vec<Box<dyn GraphTargetItem>>,
+    pub commands: Vec<crate::graph::item_arena::ItemId>,
 }
 
 impl Clone for BlockItem {
     fn clone(&self) -> Self {
         Self {
             base: self.base.clone(),
-            commands: self.commands.iter().map(|item| item.clone_box()).collect(),
+            commands: self.commands.clone(),
         }
     }
 }
@@ -40,7 +40,7 @@ impl BlockItem {
         dialect: Option<Rc<dyn GraphTargetDialect>>,
         src: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        commands: Vec<Box<dyn GraphTargetItem>>,
+        commands: Vec<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             base: TargetBase::new(dialect, src, line_start_ins, PRECEDENCE_PRIMARY, None),
@@ -66,8 +66,11 @@ impl GraphTargetItem for BlockItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -79,15 +82,15 @@ impl GraphTargetItem for BlockItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit_all_boxes(&self.commands);
+        visitor.visit_all(&self.commands);
     }
 
     fn has_return_value(&self) -> bool {
         false
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        TypeItem::unbounded_boxed()
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {

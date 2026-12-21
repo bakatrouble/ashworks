@@ -106,7 +106,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
             ctx,
             item,
             &**crate::graph::unit_arena::must_rc(v.object),
-            v.property_name.as_ref(),
+            &**crate::graph::unit_arena::must_rc(v.property_name),
             false,
             v.type_item
                 .and_then(crate::graph::item_arena::item_rc)
@@ -326,7 +326,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
             crate::flash::abc::avm2::model::coerce_avm2_item::downcast::is_downcast(
                 ctx.ld().abc_index.as_deref(),
                 &**x,
-                ret.as_ref(),
+                &**crate::graph::unit_arena::must_rc(ret),
                 &**crate::graph::unit_arena::must_rc(v.type_obj),
                 ctx.ld().abc.as_ref(),
             )

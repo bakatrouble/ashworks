@@ -136,30 +136,30 @@ pub fn handle_set_member(
             value
                 .as_any()
                 .downcast_ref::<IncrementActionItem>()
-                .map(|item| item.object.clone_box())
+                .map(|item| crate::graph::item_arena::clone_id(item.object))
         } else {
             value
                 .as_any()
                 .downcast_ref::<DecrementActionItem>()
-                .map(|item| item.object.clone_box())
+                .map(|item| crate::graph::item_arena::clone_id(item.object))
         };
         if let Some(operand) = operand
             && stack
                 .peek_ref_rc()
-                .is_some_and(|top| top.value_equals(operand.as_ref()))
+                .is_some_and(|top| top.value_equals(&std::rc::Rc::new(operand.clone_box())))
         {
             stack.pop();
             if increment {
                 stack.push(Box::new(PostIncrementActionItem::new(
                     src.clone(),
                     line.clone(),
-                    operand,
+                    crate::graph::item_arena::alloc_current(operand),
                 )));
             } else {
                 stack.push(Box::new(PostDecrementActionItem::new(
                     src.clone(),
                     line.clone(),
-                    operand,
+                    crate::graph::item_arena::alloc_current(operand),
                 )));
             }
             if setter {
@@ -201,12 +201,16 @@ pub fn set_member(
     stack.finish_block(output);
     stack.allow_swap(output);
     stack.move_to_stack(output);
-    let value = pop_required(stack).get_through_duplicate();
+    let value_box = pop_required(stack);
+    let value_id = crate::graph::item_arena::alloc_current(value_box);
+    let value =
+        crate::graph::item_arena::with_item(value_id, |item| item.get_through_duplicate(value_id))
+            .unwrap_or(value_id);
     let member_name = pop_required(stack);
     let object = pop_required(stack);
     handle_set_member(
         false,
-        value.as_ref(),
+        &**crate::graph::unit_arena::must_rc(value),
         member_name.as_ref(),
         object.as_ref(),
         src,

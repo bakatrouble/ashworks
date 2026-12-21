@@ -5,15 +5,17 @@
 //! `visit_all` carries the final
 //! `AbstractGraphTargetRecursiveVisitor` body as the trait
 //! default. Java's `Stack<GraphTargetItem>` parent stack is a
-//! `Vec<Box<dyn GraphTargetItem>>` here (bottom..top).
-
-use crate::graph::graph_target_item::GraphTargetItem;
+//! `Vec<ItemId>` here (bottom..top).
 
 /// Recursive graph target visitor interface (Java
 /// `GraphTargetRecursiveVisitorInterface`).
 pub trait GraphTargetRecursiveVisitorInterface {
     /// Visits an item with its parent stack (Java `visit`).
-    fn visit(&mut self, item: &dyn GraphTargetItem, parent_stack: &[Box<dyn GraphTargetItem>]);
+    fn visit(
+        &mut self,
+        item: crate::graph::item_arena::ItemId,
+        parent_stack: &[crate::graph::item_arena::ItemId],
+    );
 
     /// Whether [`Self::visit`] reads the parent stack. When false the
     /// traversal adapter does not clone ancestor items onto a stack
@@ -27,11 +29,11 @@ pub trait GraphTargetRecursiveVisitorInterface {
     /// there).
     fn visit_all(
         &mut self,
-        items: &[Box<dyn GraphTargetItem>],
-        parent_stack: &[Box<dyn GraphTargetItem>],
+        items: &[crate::graph::item_arena::ItemId],
+        parent_stack: &[crate::graph::item_arena::ItemId],
     ) {
         for item in items {
-            self.visit(item.as_ref(), parent_stack);
+            self.visit(*item, parent_stack);
         }
     }
 }

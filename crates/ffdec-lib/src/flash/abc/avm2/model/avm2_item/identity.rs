@@ -95,10 +95,18 @@ pub(crate) fn through_duplicate_ref(item: &dyn GraphTargetItem) -> Unwrapped<'_>
 fn reg_step(current: &dyn GraphTargetItem) -> Option<Unwrapped<'_>> {
     let reg = current.as_any().downcast_ref::<LocalRegAvm2Item>()?;
     let computed = reg.computed_value.as_ref()?;
-    let through = computed
-        .get_through_not_compilable()
-        .unwrap_or_else(|| computed.as_ref());
-    Some(through_duplicate_ref(through))
+    let surrogate = crate::graph::item_arena::alloc_current(computed.clone_box());
+    match computed.get_through_not_compilable(surrogate) {
+        None => Some(through_duplicate_ref(computed.as_ref())),
+        Some(through) if through == surrogate => Some(through_duplicate_ref(computed.as_ref())),
+        Some(through) => {
+            let through_rc = crate::graph::unit_arena::must_rc(through);
+            match through_duplicate_ref(&**through_rc) {
+                Unwrapped::Borrowed(b) => Some(Unwrapped::Owned(std::rc::Rc::new(b.clone_box()))),
+                Unwrapped::Owned(rc) => Some(Unwrapped::Owned(rc)),
+            }
+        }
+    }
 }
 
 pub(crate) fn unwrap_local_reg_chain_ref<'a>(item: Unwrapped<'a>) -> Unwrapped<'a> {
@@ -155,9 +163,9 @@ pub fn items_are_identical(this_item: &dyn GraphTargetItem, other: &dyn GraphTar
 pub fn must_stay_intact1(target: &dyn GraphTargetItem) -> bool {
     use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
 
-    let uncoerced = target.get_not_coerced();
-    uncoerced
-        .as_ref()
+    let uncoerced =
+        target.get_not_coerced(crate::graph::item_arena::alloc_current(target.clone_box()));
+    crate::graph::unit_arena::must_rc(uncoerced)
         .as_any()
         .downcast_ref::<ExceptionAvm2Item>()
         .is_some()
@@ -171,8 +179,10 @@ pub fn must_stay_intact2(target: &dyn GraphTargetItem) -> bool {
     use crate::flash::abc::avm2::model::next_name_avm2_item::NextNameAvm2Item;
     use crate::flash::abc::avm2::model::next_value_avm2_item::NextValueAvm2Item;
 
-    let uncoerced = target.get_not_coerced();
-    let any = uncoerced.as_ref().as_any();
+    let uncoerced =
+        target.get_not_coerced(crate::graph::item_arena::alloc_current(target.clone_box()));
+    let uncoerced_rc = crate::graph::unit_arena::must_rc(uncoerced);
+    let any = uncoerced_rc.as_any();
     any.downcast_ref::<NextValueAvm2Item>().is_some()
         || any.downcast_ref::<NextNameAvm2Item>().is_some()
 }

@@ -48,12 +48,11 @@ impl As2ClassMemberScope {
         names.extend(function.param_names.iter().cloned());
         names.extend(function.reg_names.values().cloned());
         let mut visitor = ShadowVisitor { names: &mut names };
-        if let Some(arena) = crate::graph::item_arena::current_arena() {
-            let arena = arena.borrow();
-            for id in &function.actions {
-                let action = arena.get(*id);
-                if visitor.visit(action) {
-                    visit_recursively(action, &mut visitor);
+        if crate::graph::item_arena::current_arena().is_some() {
+            for id in function.actions.clone() {
+                let action_rc = crate::graph::unit_arena::must_rc(id);
+                if visitor.visit(id) {
+                    visit_recursively(&**action_rc, &mut visitor);
                 }
             }
         }
@@ -133,7 +132,9 @@ struct ShadowVisitor<'a> {
 }
 
 impl GraphTargetVisitorInterface for ShadowVisitor<'_> {
-    fn visit(&mut self, item: &dyn GraphTargetItem) -> bool {
+    fn visit(&mut self, item: crate::graph::item_arena::ItemId) -> bool {
+        let item_rc = crate::graph::unit_arena::must_rc(item);
+        let item = &**item_rc;
         if let Some(inner) = item.as_any().downcast_ref::<FunctionActionItem>() {
             self.names.insert(inner.function_name.clone());
             return false;

@@ -91,8 +91,11 @@ impl GraphTargetItem for GetPropertyActionItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -104,7 +107,7 @@ impl GraphTargetItem for GetPropertyActionItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(&**crate::graph::unit_arena::must_rc(self.target));
+        visitor.visit(self.target);
     }
 
     fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
@@ -143,20 +146,20 @@ impl GraphTargetItem for GetPropertyActionItem {
         true
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        TypeItem::unbounded_boxed()
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
         Box::new(self.clone())
     }
 
-    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<GetPropertyActionItem>() {
             Some(other_item) => {
                 self.property_index == other_item.property_index
                     && crate::graph::item_arena::with_item(self.target, |item| {
-                        item.item_equals(&**crate::graph::unit_arena::must_rc(other_item.target))
+                        item.item_equals(&crate::graph::unit_arena::must_rc(other_item.target))
                     })
                     .unwrap_or_default()
             }
@@ -164,7 +167,7 @@ impl GraphTargetItem for GetPropertyActionItem {
         }
     }
 
-    fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<GetPropertyActionItem>() {
             Some(other_item) => {
                 self.property_index == other_item.property_index

@@ -85,8 +85,11 @@ impl GraphTargetItem for TemporaryItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -147,57 +150,81 @@ impl GraphTargetItem for TemporaryItem {
         })
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        self.value().map_or_else(
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(self.value().map_or_else(
             crate::graph::type_item::TypeItem::unbounded_boxed,
             |__value_id| {
-                crate::graph::item_arena::with_item(__value_id, |value| value.return_type())
-                    .unwrap_or_else(crate::graph::type_item::TypeItem::unbounded_boxed)
+                crate::graph::item_arena::clone_id(
+                    crate::graph::item_arena::with_item(__value_id, |value| value.return_type())
+                        .unwrap_or_else(|| {
+                            crate::graph::item_arena::alloc_current(
+                                crate::graph::type_item::TypeItem::unbounded_boxed(),
+                            )
+                        }),
+                )
             },
-        )
+        ))
     }
 
-    fn get_not_coerced(&self) -> Box<dyn GraphTargetItem> {
+    fn get_not_coerced(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
         self.value().map_or_else(
-            || self.clone_box(),
-            |__value_id| {
-                crate::graph::item_arena::with_item(__value_id, |value| value.get_not_coerced())
-                    .unwrap_or_else(|| self.clone_box())
-            },
-        )
-    }
-
-    fn get_not_coerced_no_dup(&self) -> Box<dyn GraphTargetItem> {
-        self.clone_box()
-    }
-
-    fn get_through_register(&self) -> Box<dyn GraphTargetItem> {
-        self.value().map_or_else(
-            || self.clone_box(),
+            || self_id,
             |__value_id| {
                 crate::graph::item_arena::with_item(__value_id, |value| {
-                    value.get_through_register()
+                    value.get_not_coerced(__value_id)
                 })
-                .unwrap_or_else(|| self.clone_box())
+                .unwrap_or(self_id)
             },
         )
     }
 
-    fn get_through_duplicate(&self) -> Box<dyn GraphTargetItem> {
+    fn get_not_coerced_no_dup(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        self_id
+    }
+
+    fn get_through_register(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
         self.value().map_or_else(
-            || self.clone_box(),
+            || self_id,
             |__value_id| {
                 crate::graph::item_arena::with_item(__value_id, |value| {
-                    value.get_through_duplicate()
+                    value.get_through_register(__value_id)
                 })
-                .unwrap_or_else(|| self.clone_box())
+                .unwrap_or(self_id)
             },
         )
     }
 
-    fn simplify(&self, _implicit_coerce: &str) -> Box<dyn GraphTargetItem> {
+    fn get_through_duplicate(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        self.value().map_or_else(
+            || self_id,
+            |__value_id| {
+                crate::graph::item_arena::with_item(__value_id, |value| {
+                    value.get_through_duplicate(__value_id)
+                })
+                .unwrap_or(self_id)
+            },
+        )
+    }
+
+    fn simplify(
+        &self,
+        _implicit_coerce: &str,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
         // Java simplify() returns this.
-        self.clone_box()
+        self_id
     }
 
     fn has_return_value(&self) -> bool {

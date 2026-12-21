@@ -176,12 +176,16 @@ impl BinaryOpItemBase {
     #[must_use]
     pub fn base_equals(&self, other: &BinaryOpItemBase) -> bool {
         crate::graph::item_arena::with_item(self.left_side, |l| {
-            crate::graph::item_arena::with_item(other.left_side, |r| l.item_equals(r))
+            crate::graph::item_arena::with_item(other.left_side, |_r| {
+                l.item_equals(&crate::graph::unit_arena::must_rc(other.left_side))
+            })
         })
         .flatten()
         .unwrap_or(false)
             && crate::graph::item_arena::with_item(self.right_side, |l| {
-                crate::graph::item_arena::with_item(other.right_side, |r| l.item_equals(r))
+                crate::graph::item_arena::with_item(other.right_side, |_r| {
+                    l.item_equals(&crate::graph::unit_arena::must_rc(other.right_side))
+                })
             })
             .flatten()
             .unwrap_or(false)
@@ -233,8 +237,11 @@ impl GraphTargetItem for BinaryOpItemBase {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -250,12 +257,8 @@ impl GraphTargetItem for BinaryOpItemBase {
         &self,
         visitor: &mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
     ) {
-        if let Some(rc) = crate::graph::item_arena::item_rc(self.left_side) {
-            visitor.visit(&**rc);
-        }
-        if let Some(rc) = crate::graph::item_arena::item_rc(self.right_side) {
-            visitor.visit(&**rc);
-        }
+        visitor.visit(self.left_side);
+        visitor.visit(self.right_side);
     }
 
     fn tokens(&self, local_data: &LocalData) -> crate::graph::item_tokens::ItemTokens {
@@ -299,15 +302,19 @@ impl GraphTargetItem for BinaryOpItemBase {
         true
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        crate::graph::type_item::TypeItem::unbounded_boxed()
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(crate::graph::type_item::TypeItem::unbounded_boxed())
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
         Box::new(self.clone())
     }
 
-    fn simplify(&self, implicit_coerce: &str) -> Box<dyn GraphTargetItem> {
+    fn simplify(
+        &self,
+        implicit_coerce: &str,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
         // Java BinaryOpItem.simplify: clone, simplify sides with
         // the operand coerces, keep `this` when unchanged, then
         // simplifySomething. Rust ownership cannot return `self`
@@ -316,25 +323,33 @@ impl GraphTargetItem for BinaryOpItemBase {
         let mut cloned = self.clone();
         if let Some(rc) = crate::graph::item_arena::item_rc(self.left_side) {
             cloned.left_side = crate::graph::item_arena::alloc_current(
-                rc.simplify(self.coerce_left.as_deref().unwrap_or("")),
+                crate::graph::item_arena::clone_id(rc.simplify(
+                    self.coerce_left.as_deref().unwrap_or(""),
+                    crate::graph::item_arena::alloc_current(rc.clone_box()),
+                )),
             );
         }
         if let Some(rc) = crate::graph::item_arena::item_rc(self.right_side) {
             cloned.right_side = crate::graph::item_arena::alloc_current(
-                rc.simplify(self.coerce_right.as_deref().unwrap_or("")),
+                crate::graph::item_arena::clone_id(rc.simplify(
+                    self.coerce_right.as_deref().unwrap_or(""),
+                    crate::graph::item_arena::alloc_current(rc.clone_box()),
+                )),
             );
         }
-        crate::graph::graph_target_item::simplify_something(&cloned, implicit_coerce)
+        crate::graph::item_arena::alloc_current(
+            crate::graph::graph_target_item::simplify_something(&cloned, implicit_coerce),
+        )
     }
 
-    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<BinaryOpItemBase>() {
             Some(other_base) => self.base_equals(other_base),
             None => false,
         }
     }
 
-    fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<BinaryOpItemBase>() {
             Some(other_base) => self.base_value_equals(other_base),
             None => false,

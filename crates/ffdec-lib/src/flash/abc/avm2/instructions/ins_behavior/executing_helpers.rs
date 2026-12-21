@@ -134,7 +134,12 @@ fn search_slot_name_inner(
     if let Some(comma) = any.downcast_ref::<CommaExpressionItem>()
         && let Some(last) = comma.commands.last()
     {
-        return search_slot_name_inner(ctx, slot_index, last.as_ref(), multi_name_index);
+        return search_slot_name_inner(
+            ctx,
+            slot_index,
+            &**crate::graph::unit_arena::must_rc(*last),
+            multi_name_index,
+        );
     }
     if let Some(exception) = any.downcast_ref::<ExceptionAvm2Item>() {
         let name_index = i32::try_from(exception.exception.type_name).unwrap_or(i32::MAX);
@@ -327,16 +332,20 @@ pub fn unwrap_temporary_find_property(
     };
     for index in (0..ctx.output.len()).rev() {
         let matches = {
-            ctx.output.get(index).is_some_and(|id| {
-                crate::graph::item_arena::current_arena().is_some_and(|arena| {
-                    arena
-                        .borrow()
-                        .get(*id)
-                        .as_any()
-                        .downcast_ref::<SetTemporaryItem>()
-                        .is_some_and(|st| st.temp_index == temp_index)
-                })
-            })
+            {
+                {
+                    ctx.output.get(index).is_some_and(|id| {
+                        crate::graph::item_arena::current_arena().is_some_and(|arena| {
+                            arena
+                                .borrow()
+                                .get(*id)
+                                .as_any()
+                                .downcast_ref::<SetTemporaryItem>()
+                                .is_some_and(|st| st.temp_index == temp_index)
+                        })
+                    })
+                }
+            }
         };
         if matches {
             ctx.output.remove(index);

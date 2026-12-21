@@ -28,7 +28,7 @@ use super::name_value_pair::NameValuePair;
 pub struct NewObjectAvm2Item {
     avm2: Avm2ItemBase,
     /// Name-value pairs (Java `pairs`).
-    pub pairs: Vec<NameValuePair>,
+    pub pairs: Vec<crate::graph::item_arena::ItemId>,
 }
 
 impl Clone for NewObjectAvm2Item {
@@ -46,7 +46,7 @@ impl NewObjectAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        pairs: Vec<NameValuePair>,
+        pairs: Vec<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
@@ -59,10 +59,15 @@ impl NewObjectAvm2Item {
     /// `avm2_item`).
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
-        let pairs_hash: i32 = self
-            .pairs
-            .iter()
-            .fold(1, |acc, pair| 31 * acc + pair.java_hash_code());
+        let pairs_hash: i32 = self.pairs.iter().fold(1, |acc, pair| {
+            31 * acc
+                + crate::graph::item_arena::with_item(*pair, |item| {
+                    item.as_any()
+                        .downcast_ref::<NameValuePair>()
+                        .map_or(0, super::name_value_pair::NameValuePair::java_hash_code)
+                })
+                .unwrap_or_default()
+        });
         67 * 3 + pairs_hash
     }
 }
@@ -76,8 +81,11 @@ impl GraphTargetItem for NewObjectAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -90,7 +98,7 @@ impl GraphTargetItem for NewObjectAvm2Item {
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         for pair in &self.pairs {
-            visitor.visit(pair);
+            visitor.visit(*pair);
         }
     }
 
@@ -101,7 +109,11 @@ impl GraphTargetItem for NewObjectAvm2Item {
         let pairs_toks: Vec<String> = self
             .pairs
             .iter()
-            .map(|pair| pair.tokens(local_data).render_as3())
+            .map(|pair| {
+                crate::graph::item_arena::with_item(*pair, |item| item.tokens(local_data))
+                    .unwrap_or_default()
+                    .render_as3()
+            })
             .collect();
         if single_line {
             ItemTokens::literal_as3(&format!("{{{}}}", pairs_toks.join(",")))
@@ -112,6 +124,10 @@ impl GraphTargetItem for NewObjectAvm2Item {
 
     fn is_compile_time(&self) -> bool {
         self.pairs.iter().all(|pair| {
+            let pair_rc = crate::graph::unit_arena::must_rc(*pair);
+            let Some(pair) = pair_rc.as_any().downcast_ref::<NameValuePair>() else {
+                return false;
+            };
             crate::graph::item_arena::with_item(pair.name, |item| item.is_compile_time())
                 .unwrap_or_default()
                 && pair.get_value().is_some_and(|__value_id| {
@@ -124,9 +140,10 @@ impl GraphTargetItem for NewObjectAvm2Item {
     }
 
     fn has_side_effect(&self) -> bool {
-        self.pairs
-            .iter()
-            .any(crate::graph::graph_target_item::GraphTargetItem::has_side_effect)
+        self.pairs.iter().any(|pair| {
+            crate::graph::item_arena::with_item(*pair, |item| item.has_side_effect())
+                .unwrap_or_default()
+        })
     }
 
     fn get_result(&self) -> Option<EcmaValue> {
@@ -136,6 +153,10 @@ impl GraphTargetItem for NewObjectAvm2Item {
         // result stores Null (Java HashMap null value).
         let mut attributes = std::collections::HashMap::new();
         for pair in &self.pairs {
+            let pair_rc = crate::graph::unit_arena::must_rc(*pair);
+            let Some(pair) = pair_rc.as_any().downcast_ref::<NameValuePair>() else {
+                continue;
+            };
             let key = crate::graph::item_arena::with_item(pair.name, |item| item.get_result())
                 .unwrap_or_default()
                 .map_or_else(|| "null".to_string(), |value| value.to_string_value());
@@ -157,28 +178,32 @@ impl GraphTargetItem for NewObjectAvm2Item {
         true
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(TypeItem::from_chain(
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_chain(
             crate::graph::dotted_chain::DottedChain::object(),
-        ))
+        )))
     }
 
     fn needs_semicolon(&self) -> bool {
         true
     }
 
-    fn simplify(&self, implicit_coerce: &str) -> Box<dyn GraphTargetItem> {
+    fn simplify(
+        &self,
+        implicit_coerce: &str,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
         if implicit_coerce.is_empty() {
-            return self.clone_box();
+            return self_id;
         }
-        GraphTargetItem::simplify(self, implicit_coerce)
+        GraphTargetItem::simplify(self, implicit_coerce, self_id)
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
         Box::new(self.clone())
     }
 
-    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<NewObjectAvm2Item>()
@@ -188,7 +213,12 @@ impl GraphTargetItem for NewObjectAvm2Item {
                         .pairs
                         .iter()
                         .zip(other_item.pairs.iter())
-                        .all(|(pair, other_pair)| objects_value_equals(pair, other_pair))
+                        .all(|(pair, other_pair)| {
+                            objects_value_equals(
+                                &**crate::graph::unit_arena::must_rc(*pair),
+                                &**crate::graph::unit_arena::must_rc(*other_pair),
+                            )
+                        })
             })
     }
 }

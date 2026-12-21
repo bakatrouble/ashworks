@@ -51,7 +51,7 @@ pub mod set_super_ins {
                 ctx.line_start_instruction.clone(),
                 Some(crate::graph::item_arena::alloc_current(value.clone_box())),
                 crate::graph::item_arena::alloc_current(obj.clone_box()),
-                Box::new(multiname.clone()),
+                crate::graph::item_arena::alloc_current(Box::new(multiname.clone())),
                 Some(crate::graph::item_arena::alloc_current(
                     resolution.type_item.clone_box(),
                 )),
@@ -68,18 +68,26 @@ pub mod set_super_ins {
                 && !multiname.has_side_effect()
                 && let Some((left, right, operator)) = binary_op_sides(&**not_coerced)
             {
-                let left_not_coerced = left.get_not_coerced();
-                if let Some(get_super) =
-                    left_not_coerced.as_any().downcast_ref::<GetSuperAvm2Item>()
+                let left_not_coerced =
+                    left.get_not_coerced(crate::graph::item_arena::alloc_current(left.clone_box()));
+                if let Some(get_super) = crate::graph::unit_arena::must_rc(left_not_coerced)
+                    .as_any()
+                    .downcast_ref::<GetSuperAvm2Item>()
                     && objects_value_equals(
-                        obj.get_through_duplicate().as_ref(),
-                        crate::graph::item_arena::with_item(get_super.object, |item| {
-                            item.get_through_duplicate()
-                        })
-                        .unwrap_or_else(|| crate::graph::item_arena::clone_id(get_super.object))
-                        .as_ref(),
+                        &**crate::graph::unit_arena::must_rc(obj.get_through_duplicate(
+                            crate::graph::item_arena::alloc_current(obj.clone_box()),
+                        )),
+                        &**crate::graph::unit_arena::must_rc(
+                            crate::graph::item_arena::with_item(get_super.object, |item| {
+                                item.get_through_duplicate(get_super.object)
+                            })
+                            .unwrap_or(get_super.object),
+                        ),
                     )
-                    && objects_value_equals(&multiname, &*get_super.property_name)
+                    && objects_value_equals(
+                        &multiname,
+                        &**crate::graph::unit_arena::must_rc(get_super.property_name),
+                    )
                 {
                     result.set_compound_value(Some(crate::graph::item_arena::alloc_current(right)));
                     result.set_compound_operator(Some(operator));

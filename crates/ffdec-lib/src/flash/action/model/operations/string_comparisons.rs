@@ -176,8 +176,12 @@ macro_rules! string_invert {
             }
         }
         impl Inverted for $name {
-            fn invert(&self, _src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
-                self.invert_item()
+            fn invert(
+                &self,
+                _src: Option<Rc<dyn GraphSourceItem>>,
+                _self_id: crate::graph::item_arena::ItemId,
+            ) -> crate::graph::item_arena::ItemId {
+                crate::graph::item_arena::alloc_current(self.invert_item())
             }
         }
     };

@@ -33,16 +33,20 @@ use super::typed_src_of;
 )]
 pub(super) fn splice_set_property(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
     let Some(set_prop_clone) = ({
-        ctx.output.last().and_then(|id| {
-            crate::graph::item_arena::current_arena().and_then(|arena| {
-                arena
-                    .borrow()
-                    .get(*id)
-                    .as_any()
-                    .downcast_ref::<SetPropertyAvm2Item>()
-                    .cloned()
-            })
-        })
+        {
+            {
+                ctx.output.last().and_then(|id| {
+                    crate::graph::item_arena::current_arena().and_then(|arena| {
+                        arena
+                            .borrow()
+                            .get(*id)
+                            .as_any()
+                            .downcast_ref::<SetPropertyAvm2Item>()
+                            .cloned()
+                    })
+                })
+            }
+        }
     }) else {
         return false;
     };
@@ -131,17 +135,21 @@ pub(super) fn splice_set_property(ctx: &mut InsTranslateCtx, reg_id: i32) -> boo
         return false;
     }
     let Some(temp_value) = ({
-        ctx.output.get(ctx.output.len() - 2).and_then(|id| {
-            crate::graph::item_arena::current_arena().and_then(|arena| {
-                let arena = arena.borrow();
-                arena
-                    .get(*id)
-                    .as_any()
-                    .downcast_ref::<SetTemporaryItem>()
-                    .filter(|st| st.temp_index == dup_temp)
-                    .and_then(|st| st.base().value.map(crate::graph::item_arena::clone_id))
-            })
-        })
+        {
+            {
+                ctx.output.get(ctx.output.len() - 2).and_then(|id| {
+                    crate::graph::item_arena::current_arena().and_then(|arena| {
+                        let arena = arena.borrow();
+                        arena
+                            .get(*id)
+                            .as_any()
+                            .downcast_ref::<SetTemporaryItem>()
+                            .filter(|st| st.temp_index == dup_temp)
+                            .and_then(|st| st.base().value.map(crate::graph::item_arena::clone_id))
+                    })
+                })
+            }
+        }
     }) else {
         return false;
     };
@@ -197,13 +205,17 @@ pub(super) fn splice_set_property(ctx: &mut InsTranslateCtx, reg_id: i32) -> boo
 )]
 pub(super) fn splice_chained(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
     let Some(set_type_pos) = ({
-        ctx.output.iter().rposition(|id| {
-            crate::graph::item_arena::current_arena().is_some_and(|arena| {
-                crate::flash::abc::avm2::model::set_type_avm2_item::is_set_type_item(
-                    arena.borrow().get(*id),
-                )
-            })
-        })
+        {
+            {
+                ctx.output.iter().rposition(|id| {
+                    crate::graph::item_arena::current_arena().is_some_and(|arena| {
+                        crate::flash::abc::avm2::model::set_type_avm2_item::is_set_type_item(
+                            arena.borrow().get(*id),
+                        )
+                    })
+                })
+            }
+        }
     }) else {
         return false;
     };
@@ -278,21 +290,27 @@ pub(super) fn splice_chained(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
                 && ds_temp == dup_temp
                 && ctx.output.len() >= 2
                 && let Some(temp_value) = {
-                    ctx.output
-                        .get(ctx.output.len().saturating_sub(2))
-                        .and_then(|id| {
-                            crate::graph::item_arena::current_arena().and_then(|arena| {
-                                let arena = arena.borrow();
-                                arena
-                                    .get(*id)
-                                    .as_any()
-                                    .downcast_ref::<SetTemporaryItem>()
-                                    .filter(|st| st.temp_index == dup_temp)
-                                    .and_then(|st| {
-                                        st.base().value.map(crate::graph::item_arena::clone_id)
+                    {
+                        {
+                            ctx.output
+                                .get(ctx.output.len().saturating_sub(2))
+                                .and_then(|id| {
+                                    crate::graph::item_arena::current_arena().and_then(|arena| {
+                                        let arena = arena.borrow();
+                                        arena
+                                            .get(*id)
+                                            .as_any()
+                                            .downcast_ref::<SetTemporaryItem>()
+                                            .filter(|st| st.temp_index == dup_temp)
+                                            .and_then(|st| {
+                                                st.base()
+                                                    .value
+                                                    .map(crate::graph::item_arena::clone_id)
+                                            })
                                     })
-                            })
-                        })
+                                })
+                        }
+                    }
                 }
             {
                 get_prop_clone.object = crate::graph::item_arena::alloc_current(temp_value);

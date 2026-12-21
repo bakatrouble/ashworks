@@ -118,40 +118,49 @@ pub(super) fn kill_action(
                     && usages.as_ref().is_some_and(|usages| usages.len() == 1)))
             && let Some(value) = set_loc.base().value.map(crate::graph::item_arena::clone_id)
         {
-            let not_coerced = value.get_not_coerced();
-            let increment = not_coerced
+            let not_coerced =
+                value.get_not_coerced(crate::graph::item_arena::alloc_current(value.clone_box()));
+            let increment = crate::graph::unit_arena::must_rc(not_coerced)
                 .as_any()
                 .downcast_ref::<IncrementAvm2Item>()
                 .is_some();
-            let decrement = not_coerced
+            let decrement = crate::graph::unit_arena::must_rc(not_coerced)
                 .as_any()
                 .downcast_ref::<DecrementAvm2Item>()
                 .is_some();
             let inside = if increment || decrement {
-                not_coerced.base().value.and_then(|__value_id| {
-                    crate::graph::item_arena::with_item(__value_id, |item| item.get_not_coerced())
-                })
+                crate::graph::item_arena::with_item(not_coerced, |item| item.base().value)
+                    .unwrap_or_default()
+                    .and_then(|__value_id| {
+                        crate::graph::item_arena::with_item(__value_id, |item| {
+                            item.get_not_coerced(__value_id)
+                        })
+                    })
             } else {
                 None
             };
             if let Some(inside) = inside
-                && let Some(get_slot) = inside.as_any().downcast_ref::<GetSlotAvm2Item>()
+                && let Some(get_slot) = crate::graph::unit_arena::must_rc(inside)
+                    .as_any()
+                    .downcast_ref::<GetSlotAvm2Item>()
                 && get_slot.slot_index == set_slot.slot_index
                 && !crate::graph::item_arena::with_item(set_slot.scope, |item| {
                     item.has_side_effect()
                 })
                 .unwrap_or_default()
                 && objects_value_equals(
-                    crate::graph::item_arena::with_item(get_slot.scope, |item| {
-                        item.get_through_register()
-                    })
-                    .unwrap_or_else(|| crate::graph::item_arena::clone_id(get_slot.scope))
-                    .as_ref(),
-                    crate::graph::item_arena::with_item(set_slot.scope, |item| {
-                        item.get_through_register()
-                    })
-                    .unwrap_or_else(|| crate::graph::item_arena::clone_id(set_slot.scope))
-                    .as_ref(),
+                    &**crate::graph::unit_arena::must_rc(
+                        crate::graph::item_arena::with_item(get_slot.scope, |item| {
+                            item.get_through_register(get_slot.scope)
+                        })
+                        .unwrap_or(get_slot.scope),
+                    ),
+                    &**crate::graph::unit_arena::must_rc(
+                        crate::graph::item_arena::with_item(set_slot.scope, |item| {
+                            item.get_through_register(set_slot.scope)
+                        })
+                        .unwrap_or(set_slot.scope),
+                    ),
                 )
             {
                 let type_item = get_number_type(value.as_ref());
@@ -166,35 +175,47 @@ pub(super) fn kill_action(
                         params.stack.push(Box::new(PreIncrementAvm2Item::new(
                             src,
                             line,
-                            crate::graph::item_arena::alloc_current(inside),
+                            crate::graph::item_arena::alloc_current(
+                                crate::graph::item_arena::clone_id(inside),
+                            ),
                             Some(crate::graph::item_arena::alloc_current(type_item)),
                         )));
                     } else {
                         params.stack.push(Box::new(PreDecrementAvm2Item::new(
                             src,
                             line,
-                            crate::graph::item_arena::alloc_current(inside),
+                            crate::graph::item_arena::alloc_current(
+                                crate::graph::item_arena::clone_id(inside),
+                            ),
                             Some(crate::graph::item_arena::alloc_current(type_item)),
                         )));
                     }
                 } else if increment {
-                    params.output.push(params.stack.alloc_item(Box::new(
-                        PostIncrementAvm2Item::new(
-                            src,
-                            line,
-                            crate::graph::item_arena::alloc_current(inside),
-                            Some(crate::graph::item_arena::alloc_current(type_item)),
-                        ),
-                    )));
+                    {
+                        params.output.push(params.stack.alloc_item(Box::new(
+                            PostIncrementAvm2Item::new(
+                                src,
+                                line,
+                                crate::graph::item_arena::alloc_current(
+                                    crate::graph::item_arena::clone_id(inside),
+                                ),
+                                Some(crate::graph::item_arena::alloc_current(type_item)),
+                            ),
+                        )));
+                    };
                 } else {
-                    params.output.push(params.stack.alloc_item(Box::new(
-                        PostDecrementAvm2Item::new(
-                            src,
-                            line,
-                            crate::graph::item_arena::alloc_current(inside),
-                            Some(crate::graph::item_arena::alloc_current(type_item)),
-                        ),
-                    )));
+                    {
+                        params.output.push(params.stack.alloc_item(Box::new(
+                            PostDecrementAvm2Item::new(
+                                src,
+                                line,
+                                crate::graph::item_arena::alloc_current(
+                                    crate::graph::item_arena::clone_id(inside),
+                                ),
+                                Some(crate::graph::item_arena::alloc_current(type_item)),
+                            ),
+                        )));
+                    };
                 }
                 return Ok(KillAction::HandledSkip1);
             }

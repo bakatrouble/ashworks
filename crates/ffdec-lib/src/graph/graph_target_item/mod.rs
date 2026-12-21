@@ -43,12 +43,12 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     }
 
     /// Java `equals` (default: identity).
-    fn item_equals(&self, _other: &dyn GraphTargetItem) -> bool {
+    fn item_equals(&self, _other: &crate::graph::item_arena::ItemRc) -> bool {
         false
     }
 
     /// Java `valueEquals` (default delegates to `equals`).
-    fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         self.item_equals(other)
     }
 
@@ -112,7 +112,7 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     fn has_return_value(&self) -> bool;
 
     /// Return type of this item (Java abstract `returnType`).
-    fn return_type(&self) -> Box<dyn GraphTargetItem>;
+    fn return_type(&self) -> crate::graph::item_arena::ItemId;
 
     /// Deep copy (Java `clone()`); every item type implements it.
     fn clone_box(&self) -> Box<dyn GraphTargetItem>;
@@ -213,7 +213,10 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     }
 
     /// Through non-compilable (default `this`).
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)>;
+    fn get_through_not_compilable(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId>;
 
     /// Source line (Java `getLine()`).
     fn get_line(&self) -> i32 {
@@ -242,33 +245,53 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     }
 
     /// Item not coerced (Java `getNotCoerced()`, default this).
-    fn get_not_coerced(&self) -> Box<dyn GraphTargetItem> {
-        self.clone_box()
+    fn get_not_coerced(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        self_id
     }
 
     /// Item not coerced, no dup (default this).
-    fn get_not_coerced_no_dup(&self) -> Box<dyn GraphTargetItem> {
-        self.clone_box()
+    fn get_not_coerced_no_dup(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        self_id
     }
 
     /// Through register (Java `getThroughRegister()`, default this).
-    fn get_through_register(&self) -> Box<dyn GraphTargetItem> {
-        self.clone_box()
+    fn get_through_register(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        self_id
     }
 
     /// Through duplicate (Java `getThroughDuplicate()`, default this).
-    fn get_through_duplicate(&self) -> Box<dyn GraphTargetItem> {
-        self.clone_box()
+    fn get_through_duplicate(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        self_id
     }
 
     /// Invert (Java `invert`, default wraps in `NotItem`).
-    fn invert(&self, src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
-        defaults::invert(self.clone_box().as_ref(), src)
+    fn invert(
+        &self,
+        src: Option<Rc<dyn GraphSourceItem>>,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        defaults::invert(self, src)
     }
 
     /// Simplify (Java `simplify(String)`).
-    fn simplify(&self, implicit_coerce: &str) -> Box<dyn GraphTargetItem> {
-        simplify_owned(self.clone_box(), implicit_coerce)
+    fn simplify(
+        &self,
+        implicit_coerce: &str,
+        _self_id: crate::graph::item_arena::ItemId,
+    ) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(simplify_owned(self.clone_box(), implicit_coerce))
     }
 
     /// Recursive visit (Java `visitRecursively`).
@@ -288,13 +311,13 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     }
 
     /// All direct sub items (Java `getAllSubItems`).
-    fn get_all_sub_items(&self) -> Vec<Box<dyn GraphTargetItem>> {
-        helpers::get_all_sub_items(&*self.clone_box())
+    fn get_all_sub_items(&self) -> Vec<crate::graph::item_arena::ItemId> {
+        helpers::get_all_sub_items(self)
     }
 
     /// All sub items recursively, identity-deduplicated.
-    fn get_all_sub_items_recursively(&self) -> Vec<Box<dyn GraphTargetItem>> {
-        helpers::get_all_sub_items_recursively(&*self.clone_box())
+    fn get_all_sub_items_recursively(&self) -> Vec<crate::graph::item_arena::ItemId> {
+        helpers::get_all_sub_items_recursively(self)
     }
 
     /// Low-level source conversion (Java `toSource`, empty).

@@ -114,14 +114,14 @@ impl GraphTargetDialect for Avm2GraphTargetDialect {
                 object
                     .get_attribute_names()
                     .map(|name| {
-                        NameValuePair::new(
+                        crate::graph::item_arena::alloc_current(Box::new(NameValuePair::new(
                             crate::graph::item_arena::alloc_current(
                                 self.val_to_item(&EcmaValue::Str(name.clone())),
                             ),
                             Some(crate::graph::item_arena::alloc_current(
                                 self.val_to_item(&object.get_attribute(name)),
                             )),
-                        )
+                        )))
                     })
                     .collect(),
             )),

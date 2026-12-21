@@ -42,8 +42,12 @@ pub(super) fn seg_dup_direct(
     };
     if obj.as_any().downcast_ref::<DuplicateSourceItem>().is_none()
         || !objects_value_equals(
-            dup.get_through_duplicate().as_ref(),
-            obj.get_through_duplicate().as_ref(),
+            &**crate::graph::unit_arena::must_rc(
+                dup.get_through_duplicate(crate::graph::item_arena::alloc_current(dup.clone_box())),
+            ),
+            &**crate::graph::unit_arena::must_rc(
+                obj.get_through_duplicate(crate::graph::item_arena::alloc_current(obj.clone_box())),
+            ),
         )
     {
         return false;
@@ -69,14 +73,18 @@ pub(super) fn seg_dup_direct(
             src,
             line,
             crate::graph::item_arena::alloc_current(Box::new(get_prop)),
-            Some(crate::graph::item_arena::alloc_current(type_item)),
+            Some(crate::graph::item_arena::alloc_current(
+                crate::graph::item_arena::clone_id(type_item),
+            )),
         )));
     } else {
         ctx.stack.add_to_output(Box::new(PreDecrementAvm2Item::new(
             src,
             line,
             crate::graph::item_arena::alloc_current(Box::new(get_prop)),
-            Some(crate::graph::item_arena::alloc_current(type_item)),
+            Some(crate::graph::item_arena::alloc_current(
+                crate::graph::item_arena::clone_id(type_item),
+            )),
         )));
     }
     true
@@ -114,8 +122,12 @@ pub(super) fn seg_dup_convert(
     };
     if obj.as_any().downcast_ref::<DuplicateSourceItem>().is_none()
         || !objects_value_equals(
-            dup.get_through_duplicate().as_ref(),
-            obj.get_through_duplicate().as_ref(),
+            &**crate::graph::unit_arena::must_rc(
+                dup.get_through_duplicate(crate::graph::item_arena::alloc_current(dup.clone_box())),
+            ),
+            &**crate::graph::unit_arena::must_rc(
+                obj.get_through_duplicate(crate::graph::item_arena::alloc_current(obj.clone_box())),
+            ),
         )
     {
         return false;

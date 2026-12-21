@@ -94,8 +94,11 @@ impl GraphTargetItem for TernarOpItem {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -107,51 +110,61 @@ impl GraphTargetItem for TernarOpItem {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        if let Some(rc) = crate::graph::item_arena::item_rc(self.expression) {
-            visitor.visit(&**rc);
-        }
-        if let Some(rc) = crate::graph::item_arena::item_rc(self.on_true) {
-            visitor.visit(&**rc);
-        }
-        if let Some(rc) = crate::graph::item_arena::item_rc(self.on_false) {
-            visitor.visit(&**rc);
-        }
+        visitor.visit(self.expression);
+        visitor.visit(self.on_true);
+        visitor.visit(self.on_false);
     }
 
     fn has_return_value(&self) -> bool {
         true
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
         let on_true_type = crate::graph::item_arena::with_item(self.on_true, |t| t.return_type())
-            .unwrap_or_else(TypeItem::unbounded_boxed);
+            .unwrap_or_else(
+                || crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed()),
+            );
         let on_false_type = crate::graph::item_arena::with_item(self.on_false, |t| t.return_type())
-            .unwrap_or_else(TypeItem::unbounded_boxed);
-        if on_true_type.item_equals(on_false_type.as_ref()) {
+            .unwrap_or_else(
+                || crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed()),
+            );
+        if crate::graph::item_arena::with_item(on_true_type, |item| {
+            item.item_equals(&crate::graph::unit_arena::must_rc(on_false_type))
+        })
+        .unwrap_or_default()
+        {
             return on_true_type;
         }
         let numeric = |item: &dyn GraphTargetItem| {
-            item.item_equals(&TypeItem::number())
-                || item.item_equals(&TypeItem::int())
-                || item.item_equals(&TypeItem::uint())
+            item.item_equals(&std::rc::Rc::new(
+                Box::new(TypeItem::number()) as Box<dyn GraphTargetItem>
+            )) || item.item_equals(&std::rc::Rc::new(
+                Box::new(TypeItem::int()) as Box<dyn GraphTargetItem>
+            )) || item.item_equals(&std::rc::Rc::new(
+                Box::new(TypeItem::uint()) as Box<dyn GraphTargetItem>
+            ))
         };
-        if numeric(on_true_type.as_ref()) && numeric(on_false_type.as_ref()) {
-            return Box::new(TypeItem::number());
+        if numeric(&**crate::graph::unit_arena::must_rc(on_true_type))
+            && numeric(&**crate::graph::unit_arena::must_rc(on_false_type))
+        {
+            return crate::graph::item_arena::alloc_current(Box::new(TypeItem::number()));
         }
-        Box::new(TypeItem::unknown())
+        crate::graph::item_arena::alloc_current(Box::new(TypeItem::unknown()))
     }
 
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
         Box::new(self.clone())
     }
 
-    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         match other.as_any().downcast_ref::<TernarOpItem>() {
             Some(other_item) => {
                 let eq = |a: crate::graph::item_arena::ItemId,
                           b: crate::graph::item_arena::ItemId| {
                     crate::graph::item_arena::with_item(a, |ai| {
-                        crate::graph::item_arena::with_item(b, |bi| ai.item_equals(bi))
+                        crate::graph::item_arena::with_item(b, |_bi| {
+                            ai.item_equals(&crate::graph::unit_arena::must_rc(b))
+                        })
                     })
                     .flatten()
                     .unwrap_or(false)

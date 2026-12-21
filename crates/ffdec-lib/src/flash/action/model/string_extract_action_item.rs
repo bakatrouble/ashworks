@@ -58,9 +58,9 @@ macro_rules! string_extract_item {
         pub struct $name {
             action_item: ActionItemBase,
             /// Start index, 1-based (Java `index`).
-            pub index: Box<dyn GraphTargetItem>,
+            pub index: crate::graph::item_arena::ItemId,
             /// Character count (Java `count`).
-            pub count: Box<dyn GraphTargetItem>,
+            pub count: crate::graph::item_arena::ItemId,
         }
 
         impl $name {
@@ -72,8 +72,8 @@ macro_rules! string_extract_item {
                 instruction: Option<Rc<dyn GraphSourceItem>>,
                 line_start_ins: Option<Rc<dyn GraphSourceItem>>,
                 value: Box<dyn GraphTargetItem>,
-                index: Box<dyn GraphTargetItem>,
-                count: Box<dyn GraphTargetItem>,
+                index: crate::graph::item_arena::ItemId,
+                count: crate::graph::item_arena::ItemId,
             ) -> Self {
                 Self {
                     action_item: ActionItemBase::with_value(
@@ -104,8 +104,8 @@ macro_rules! string_extract_item {
             fn clone(&self) -> Self {
                 Self {
                     action_item: self.action_item.clone(),
-                    index: self.index.clone_box(),
-                    count: self.count.clone_box(),
+                    index: self.index,
+                    count: self.count,
                 }
             }
         }
@@ -119,8 +119,11 @@ macro_rules! string_extract_item {
                 self
             }
 
-            fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-                Some(self)
+            fn get_through_not_compilable(
+                &self,
+                self_id: crate::graph::item_arena::ItemId,
+            ) -> Option<crate::graph::item_arena::ItemId> {
+                Some(self_id)
             }
 
             fn base(&self) -> &TargetBase {
@@ -132,9 +135,11 @@ macro_rules! string_extract_item {
             }
 
             fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-                visitor.visit(&**self.value());
-                visitor.visit(self.index.as_ref());
-                visitor.visit(self.count.as_ref());
+                if let Some(value_id) = self.base().value {
+                    visitor.visit(value_id);
+                }
+                visitor.visit(self.index);
+                visitor.visit(self.count);
             }
 
             fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
@@ -151,8 +156,18 @@ macro_rules! string_extract_item {
                         .map(|pos| GraphSourceItemPos::new(pos.item.clone(), pos.pos)),
                 );
                 ret.extend(self.value().get_needed_sources());
-                ret.extend(self.index.get_needed_sources());
-                ret.extend(self.count.get_needed_sources());
+                ret.extend(
+                    crate::graph::item_arena::with_item(self.index, |item| {
+                        item.get_needed_sources()
+                    })
+                    .unwrap_or_default(),
+                );
+                ret.extend(
+                    crate::graph::item_arena::with_item(self.count, |item| {
+                        item.get_needed_sources()
+                    })
+                    .unwrap_or_default(),
+                );
                 ret
             }
 
@@ -162,8 +177,12 @@ macro_rules! string_extract_item {
                 // inside macro_rules on stable).
                 let args = [
                     self.value().tokens(local_data).render_as2(),
-                    self.index.tokens(local_data).render_as2(),
-                    self.count.tokens(local_data).render_as2(),
+                    crate::graph::item_arena::with_item(self.index, |item| item.tokens(local_data))
+                        .unwrap_or_default()
+                        .render_as2(),
+                    crate::graph::item_arena::with_item(self.count, |item| item.tokens(local_data))
+                        .unwrap_or_default()
+                        .render_as2(),
                 ];
                 ItemTokens::literal_as2(
                     &(crate::flash::action::model::action_item::call_tokens($printed, &args)),
@@ -172,8 +191,12 @@ macro_rules! string_extract_item {
 
             fn get_result(&self) -> Option<EcmaValue> {
                 let value = self.value().get_result()?;
-                let index = self.index.get_result()?;
-                let count = self.count.get_result()?;
+                let index =
+                    crate::graph::item_arena::with_item(self.index, |item| item.get_result())
+                        .unwrap_or_default()?;
+                let count =
+                    crate::graph::item_arena::with_item(self.count, |item| item.get_result())
+                        .unwrap_or_default()?;
                 Some(substring_result(&value, &index, &count))
             }
 
@@ -181,31 +204,47 @@ macro_rules! string_extract_item {
                 true
             }
 
-            fn return_type(&self) -> Box<dyn GraphTargetItem> {
-                TypeItem::unbounded_boxed()
+            fn return_type(&self) -> crate::graph::item_arena::ItemId {
+                crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
             }
 
             fn clone_box(&self) -> Box<dyn GraphTargetItem> {
                 Box::new(self.clone())
             }
 
-            fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+            fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
                 match other.as_any().downcast_ref::<$name>() {
                     Some(other_item) => {
-                        self.value().item_equals(&**other_item.value())
-                            && self.index.item_equals(other_item.index.as_ref())
-                            && self.count.item_equals(other_item.count.as_ref())
+                        self.value().item_equals(&other_item.value())
+                            && crate::graph::item_arena::with_item(self.index, |item| {
+                                item.item_equals(&crate::graph::unit_arena::must_rc(
+                                    other_item.index,
+                                ))
+                            })
+                            .unwrap_or_default()
+                            && crate::graph::item_arena::with_item(self.count, |item| {
+                                item.item_equals(&crate::graph::unit_arena::must_rc(
+                                    other_item.count,
+                                ))
+                            })
+                            .unwrap_or_default()
                     }
                     None => false,
                 }
             }
 
-            fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+            fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
                 match other.as_any().downcast_ref::<$name>() {
                     Some(other_item) => {
                         objects_value_equals(&**self.value(), &**other_item.value())
-                            && objects_value_equals(self.index.as_ref(), other_item.index.as_ref())
-                            && objects_value_equals(self.count.as_ref(), other_item.count.as_ref())
+                            && objects_value_equals(
+                                &**crate::graph::unit_arena::must_rc(self.index),
+                                &**crate::graph::unit_arena::must_rc(other_item.index),
+                            )
+                            && objects_value_equals(
+                                &**crate::graph::unit_arena::must_rc(self.count),
+                                &**crate::graph::unit_arena::must_rc(other_item.count),
+                            )
                     }
                     None => false,
                 }

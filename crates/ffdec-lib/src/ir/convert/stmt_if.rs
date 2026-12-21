@@ -20,7 +20,8 @@ pub(super) fn convert_if(ctx: &mut ConvertCtx<'_>, v: &IfItem) -> Stmt {
     let unwrap_not = v.on_true.is_empty() && v.on_false.is_empty();
     let arena_cell = crate::graph::item_arena::current_arena();
     let inverted: Option<Box<dyn GraphTargetItem>> = if swap {
-        crate::graph::item_arena::with_item(v.expression, |item| item.invert(None))
+        crate::graph::item_arena::with_item(v.expression, |item| item.invert(None, v.expression))
+            .map(crate::graph::item_arena::clone_id)
     } else {
         None
     };

@@ -189,7 +189,11 @@ fn new_array_and_object_printing() {
         ))),
         Some(ffdec_lib::graph::item_arena::alloc_current(int_item(1))),
     );
-    let new_object = NewObjectAvm2Item::new(None, None, vec![pair]);
+    let new_object = NewObjectAvm2Item::new(
+        None,
+        None,
+        vec![ffdec_lib::graph::item_arena::alloc_current(Box::new(pair))],
+    );
     assert_eq!(render(&new_object, &local_data), "{\"a\":1}");
     assert!(new_object.is_compile_time());
 }
@@ -211,7 +215,9 @@ fn return_and_throw_items() {
     let return_void = ReturnVoidAvm2Item::new(None, None);
     assert_eq!(render(&return_void, &local_data), "return");
     assert!(is_exit_item(&return_void));
-    assert!(return_void.item_equals(&ReturnVoidAvm2Item::new(None, None)));
+    assert!(return_void.item_equals(&std::rc::Rc::new(
+        Box::new(ReturnVoidAvm2Item::new(None, None)) as Box<dyn GraphTargetItem>
+    )));
 
     let throw = ThrowAvm2Item::new(
         None,

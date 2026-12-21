@@ -151,6 +151,10 @@ pub(super) fn seg_9_no_result(
 }
 
 /// TestInc10 with result AIR.
+#[expect(
+    clippy::too_many_lines,
+    reason = "faithful port of the Java AIR segment"
+)]
 pub(super) fn seg_10_with_result_air(
     ctx: &mut InsTranslateCtx,
     value: &dyn GraphTargetItem,
@@ -168,21 +172,27 @@ pub(super) fn seg_10_with_result_air(
     }
     let tail = ctx.output.len() - 1;
     let Some(ds_temp) = ({
-        ctx.output.get(tail).and_then(|id| {
-            crate::graph::item_arena::current_arena().and_then(|arena| {
-                let arena = arena.borrow();
-                arena
-                    .get(*id)
-                    .as_any()
-                    .downcast_ref::<PushItem>()
-                    .and_then(|push| push.base().value.map(crate::graph::item_arena::clone_id))
-                    .and_then(|item| {
-                        item.as_any()
-                            .downcast_ref::<DuplicateSourceItem>()
-                            .map(|ds| ds.temp_index)
+        {
+            {
+                ctx.output.get(tail).and_then(|id| {
+                    crate::graph::item_arena::current_arena().and_then(|arena| {
+                        let arena = arena.borrow();
+                        arena
+                            .get(*id)
+                            .as_any()
+                            .downcast_ref::<PushItem>()
+                            .and_then(|push| {
+                                push.base().value.map(crate::graph::item_arena::clone_id)
+                            })
+                            .and_then(|item| {
+                                item.as_any()
+                                    .downcast_ref::<DuplicateSourceItem>()
+                                    .map(|ds| ds.temp_index)
+                            })
                     })
-            })
-        })
+                })
+            }
+        }
     }) else {
         return false;
     };
@@ -190,16 +200,20 @@ pub(super) fn seg_10_with_result_air(
         return false;
     }
     let Some(set_temp) = ({
-        ctx.output.get(tail - 1).and_then(|id| {
-            crate::graph::item_arena::current_arena().and_then(|arena| {
-                arena
-                    .borrow()
-                    .get(*id)
-                    .as_any()
-                    .downcast_ref::<SetTemporaryItem>()
-                    .cloned()
-            })
-        })
+        {
+            {
+                ctx.output.get(tail - 1).and_then(|id| {
+                    crate::graph::item_arena::current_arena().and_then(|arena| {
+                        arena
+                            .borrow()
+                            .get(*id)
+                            .as_any()
+                            .downcast_ref::<SetTemporaryItem>()
+                            .cloned()
+                    })
+                })
+            }
+        }
     }) else {
         return false;
     };

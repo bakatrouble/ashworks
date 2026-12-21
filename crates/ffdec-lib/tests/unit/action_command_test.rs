@@ -164,8 +164,12 @@ fn as2_load_print_fscommand_items() {
     let get_url2 = GetURL2ActionItem::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::clone_id(str_value("u")),
-        ffdec_lib::graph::item_arena::clone_id(str_value("t")),
+        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
+            str_value("u"),
+        )),
+        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
+            str_value("t"),
+        )),
         1,
     );
     assert_eq!(render(&get_url2), "getURL(\"u\",\"t\",\"GET\")");
@@ -173,8 +177,12 @@ fn as2_load_print_fscommand_items() {
     let load = LoadMovieActionItem::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::clone_id(str_value("u")),
-        ffdec_lib::graph::item_arena::clone_id(str_value("t")),
+        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
+            str_value("u"),
+        )),
+        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
+            str_value("t"),
+        )),
         2,
     );
     assert_eq!(render(&load), "loadMovie(\"u\",\"t\",\"POST\")");
@@ -182,15 +190,21 @@ fn as2_load_print_fscommand_items() {
     let unload = UnLoadMovieNumActionItem::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::clone_id(int_value(1)),
+        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
+            int_value(1),
+        )),
     );
     assert_eq!(render(&unload), "unloadMovieNum(1)");
 
     let print = PrintActionItem::new(
         None,
         None,
-        ffdec_lib::graph::item_arena::clone_id(str_value("mc")),
-        ffdec_lib::graph::item_arena::clone_id(str_value("bb")),
+        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
+            str_value("mc"),
+        )),
+        ffdec_lib::graph::item_arena::alloc_current(ffdec_lib::graph::item_arena::clone_id(
+            str_value("bb"),
+        )),
     );
     assert_eq!(render(&print), "print(\"mc\",\"bb\")");
 

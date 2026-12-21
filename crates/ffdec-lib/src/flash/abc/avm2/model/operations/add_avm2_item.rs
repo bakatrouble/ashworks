@@ -75,8 +75,11 @@ impl GraphTargetItem for AddAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -183,22 +186,32 @@ impl GraphTargetItem for AddAvm2Item {
         true
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
         let left_type =
             crate::graph::item_arena::with_item(self.binary_base().left_side, |i| i.return_type())
-                .unwrap_or_else(crate::graph::type_item::TypeItem::unbounded_boxed);
+                .unwrap_or_else(|| {
+                    crate::graph::item_arena::alloc_current(
+                        crate::graph::type_item::TypeItem::unbounded_boxed(),
+                    )
+                });
         let right_type =
             crate::graph::item_arena::with_item(self.binary_base().right_side, |i| i.return_type())
-                .unwrap_or_else(crate::graph::type_item::TypeItem::unbounded_boxed);
+                .unwrap_or_else(|| {
+                    crate::graph::item_arena::alloc_current(
+                        crate::graph::type_item::TypeItem::unbounded_boxed(),
+                    )
+                });
         let is_string = |item: &dyn GraphTargetItem| {
             item.as_any()
                 .downcast_ref::<TypeItem>()
                 .is_some_and(|type_item| type_item.type_eq(&TypeItem::string()))
         };
-        if is_string(left_type.as_ref()) || is_string(right_type.as_ref()) {
-            return Box::new(TypeItem::string());
+        if is_string(&**crate::graph::unit_arena::must_rc(left_type))
+            || is_string(&**crate::graph::unit_arena::must_rc(right_type))
+        {
+            return crate::graph::item_arena::alloc_current(Box::new(TypeItem::string()));
         }
-        Box::new(TypeItem::number())
+        crate::graph::item_arena::alloc_current(Box::new(TypeItem::number()))
     }
 
     fn needs_semicolon(&self) -> bool {
@@ -209,14 +222,14 @@ impl GraphTargetItem for AddAvm2Item {
         Box::new(self.clone())
     }
 
-    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<AddAvm2Item>()
             .is_some_and(|other_item| self.binary_base().base_equals(other_item.binary_base()))
     }
 
-    fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<AddAvm2Item>()

@@ -34,21 +34,10 @@ use super::{
 
 const EXECUTION_LIMIT: i32 = 30000;
 
-fn pop_definition()
--> Option<crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition> {
-    crate::flash::abc::avm2::instructions::instruction_set_at(op::Pop).cloned()
-}
+mod helpers;
 
-pub(super) fn pop_instruction(address: i64) -> Option<Avm2Instruction> {
-    Some(Avm2Instruction::new(address, pop_definition()?, Vec::new()))
-}
-
-fn contains_inline(inline_ins: &[Avm2Instruction], ins: &Avm2Instruction) -> bool {
-    inline_ins.iter().any(|candidate| {
-        candidate.get_address() == ins.get_address()
-            && candidate.definition.code == ins.definition.code
-    })
-}
+use helpers::contains_inline;
+pub(super) use helpers::pop_instruction;
 
 #[expect(
     clippy::too_many_arguments,
@@ -136,15 +125,23 @@ pub fn execute_instructions(
         if def_code == op::Dup
             && let Some((top, top_ir)) = stack.pop_entry_impl()
         {
-            let simplified = top.simplify("");
+            let simplified =
+                top.simplify("", crate::graph::item_arena::alloc_current(top.clone_box()));
             // IR twin: simplify the recorded IR (shared,
             // no tree clone), converting on demand only
             // when the entry carried none.
             let simplified_ir = match top_ir {
                 Some(ir) => crate::ir::simplify::simplify(&ir, "", &mut stack.ir_eval),
-                None => convert_stack_item(&mut stack, local_data, simplified.as_ref()),
+                None => convert_stack_item(
+                    &mut stack,
+                    local_data,
+                    &**crate::graph::unit_arena::must_rc(simplified),
+                ),
             };
-            stack.push_ir(simplified, simplified_ir);
+            stack.push_ir(
+                crate::graph::item_arena::clone_id(simplified),
+                simplified_ir,
+            );
         }
 
         if def_code == op::Pop && !stack.is_empty() {
@@ -257,12 +254,18 @@ pub fn execute_instructions(
             if dup_ok || plain_ok {
                 let reg_id = register_id(&ins);
                 if let Some(value) = registers.get_cloned(reg_id) {
-                    let not_coerced = value.get_not_coerced();
+                    let not_coerced = value.get_not_coerced(
+                        crate::graph::item_arena::alloc_current(value.clone_box()),
+                    );
                     // Record conversion once here; every
                     // later substitution shares this IR.
-                    let ir = convert_stack_item(&mut stack, local_data, not_coerced.as_ref());
+                    let ir = convert_stack_item(
+                        &mut stack,
+                        local_data,
+                        &**crate::graph::unit_arena::must_rc(not_coerced),
+                    );
                     static_reg_ir.insert(reg_id, ir);
-                    static_regs.insert(reg_id, not_coerced);
+                    static_regs.insert(reg_id, crate::graph::item_arena::clone_id(not_coerced));
                 }
                 if let Some(pop) = pop_instruction(ins.get_address()) {
                     replacements.put(idx_usize, pop);

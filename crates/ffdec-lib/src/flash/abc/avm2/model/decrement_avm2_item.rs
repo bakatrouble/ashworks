@@ -73,8 +73,11 @@ impl GraphTargetItem for DecrementAvm2Item {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -90,8 +93,7 @@ impl GraphTargetItem for DecrementAvm2Item {
         let value = self.get_value().and_then(crate::graph::item_arena::item_rc);
         let value_type_is_int = value.as_ref().is_some_and(|value| {
             let return_type = value.return_type();
-            return_type
-                .as_ref()
+            crate::graph::unit_arena::must_rc(return_type)
                 .as_any()
                 .downcast_ref::<TypeItem>()
                 .is_some_and(|type_item| type_item.type_eq(&TypeItem::int()))
@@ -139,11 +141,11 @@ impl GraphTargetItem for DecrementAvm2Item {
         true
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
         if self.is_integer() {
-            Box::new(TypeItem::int())
+            crate::graph::item_arena::alloc_current(Box::new(TypeItem::int()))
         } else {
-            Box::new(TypeItem::number())
+            crate::graph::item_arena::alloc_current(Box::new(TypeItem::number()))
         }
     }
 
@@ -155,7 +157,7 @@ impl GraphTargetItem for DecrementAvm2Item {
         Box::new(self.clone())
     }
 
-    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<DecrementAvm2Item>()

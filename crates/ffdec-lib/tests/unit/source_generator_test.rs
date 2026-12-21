@@ -305,7 +305,9 @@ struct TagVisitor {
 }
 
 impl GraphTargetVisitorInterface for TagVisitor {
-    fn visit(&mut self, item: &dyn GraphTargetItem) -> bool {
+    fn visit(&mut self, item: ffdec_lib::graph::item_arena::ItemId) -> bool {
+        let item_rc = ffdec_lib::graph::unit_arena::must_rc(item);
+        let item = &**item_rc;
         let tag = if item.as_any().downcast_ref::<PushItem>().is_some() {
             "push"
         } else if item.as_any().downcast_ref::<TrueItem>().is_some() {

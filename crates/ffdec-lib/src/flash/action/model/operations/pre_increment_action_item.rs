@@ -77,8 +77,11 @@ macro_rules! pre_op_item {
                 self
             }
 
-            fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-                Some(self)
+            fn get_through_not_compilable(
+                &self,
+                self_id: crate::graph::item_arena::ItemId,
+            ) -> Option<crate::graph::item_arena::ItemId> {
+                Some(self_id)
             }
 
             fn base(&self) -> &TargetBase {
@@ -126,14 +129,14 @@ macro_rules! pre_op_item {
                 true
             }
 
-            fn return_type(&self) -> Box<dyn GraphTargetItem> {
+            fn return_type(&self) -> crate::graph::item_arena::ItemId {
                 match self
                     .unary
                     .value()
                     .and_then(crate::graph::item_arena::item_rc)
                 {
                     Some(value) => value.return_type(),
-                    None => TypeItem::unbounded_boxed(),
+                    None => crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed()),
                 }
             }
 
@@ -141,14 +144,14 @@ macro_rules! pre_op_item {
                 Box::new(self.clone())
             }
 
-            fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+            fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
                 other
                     .as_any()
                     .downcast_ref::<$name>()
                     .is_some_and(|other_item| self.unary.base_equals(&other_item.unary))
             }
 
-            fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+            fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
                 other
                     .as_any()
                     .downcast_ref::<$name>()

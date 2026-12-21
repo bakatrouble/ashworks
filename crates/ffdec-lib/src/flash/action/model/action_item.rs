@@ -193,7 +193,7 @@ pub fn items_list_equals(
     a.len() == b.len()
         && a.iter().zip(b.iter()).all(|(left, right)| {
             crate::graph::item_arena::with_item(*left, |l| {
-                l.item_equals(&**crate::graph::unit_arena::must_rc(*right))
+                l.item_equals(&crate::graph::unit_arena::must_rc(*right))
             })
             .unwrap_or_default()
         })

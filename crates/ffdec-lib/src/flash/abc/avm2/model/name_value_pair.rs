@@ -98,8 +98,11 @@ impl GraphTargetItem for NameValuePair {
         self
     }
 
-    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
-        Some(self)
+    fn get_through_not_compilable<'a>(
+        &self,
+        self_id: crate::graph::item_arena::ItemId,
+    ) -> Option<crate::graph::item_arena::ItemId> {
+        Some(self_id)
     }
 
     fn base(&self) -> &TargetBase {
@@ -111,22 +114,21 @@ impl GraphTargetItem for NameValuePair {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(&**crate::graph::unit_arena::must_rc(self.name));
-        if let Some(value) = self.get_value().and_then(crate::graph::item_arena::item_rc) {
-            visitor.visit(&**value);
+        visitor.visit(self.name);
+        if let Some(value) = self.get_value() {
+            visitor.visit(value);
         }
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let not_coerced =
-            crate::graph::item_arena::with_item(self.name, |item| item.get_not_coerced())
-                .unwrap_or_else(|| crate::graph::item_arena::clone_id(self.name));
-        let needs_parents = not_coerced
-            .as_ref()
+            crate::graph::item_arena::with_item(self.name, |item| item.get_not_coerced(self.name))
+                .unwrap_or(self.name);
+        let needs_parents = crate::graph::unit_arena::must_rc(not_coerced)
             .as_any()
             .downcast_ref::<StringAvm2Item>()
             .is_none()
-            && !is_number_value(not_coerced.as_ref());
+            && !is_number_value(&**crate::graph::unit_arena::must_rc(not_coerced));
         // Java NameValuePair.appendTo (:63-66): a
         // ConvertAVM2Item name typed STRING unwraps to
         // its inner value before printing.
@@ -182,8 +184,8 @@ impl GraphTargetItem for NameValuePair {
         true
     }
 
-    fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        TypeItem::unbounded_boxed()
+    fn return_type(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(TypeItem::unbounded_boxed())
     }
 
     fn needs_semicolon(&self) -> bool {
@@ -194,7 +196,7 @@ impl GraphTargetItem for NameValuePair {
         Box::new(self.clone())
     }
 
-    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+    fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<NameValuePair>()

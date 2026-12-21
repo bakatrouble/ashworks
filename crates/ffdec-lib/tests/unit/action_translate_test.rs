@@ -163,7 +163,11 @@ fn swf4_translate_set_variable_and_postincrement() {
         )),
     ));
     stack.push(ffdec_lib::graph::item_arena::clone_id(str_value("x")));
-    stack.push(Box::new(IncrementActionItem::new(None, None, get_var)));
+    stack.push(Box::new(IncrementActionItem::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(get_var),
+    )));
     run(&ActionSetVariable::new(), &mut stack, &mut output);
     assert_eq!(output.len(), 1);
     assert!(

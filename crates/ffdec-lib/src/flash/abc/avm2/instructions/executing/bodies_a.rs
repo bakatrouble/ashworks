@@ -67,31 +67,43 @@ pub mod call_ins {
                 if let Some(dup) = gp_object.as_any().downcast_ref::<DuplicateItem>() {
                     let dup_temp = dup.temp_index;
                     let dup_value = dup.base().value.map(crate::graph::item_arena::clone_id);
-                    let receiver_through = receiver.get_through_duplicate();
+                    let receiver_through = receiver.get_through_duplicate(
+                        crate::graph::item_arena::alloc_current(receiver.clone_box()),
+                    );
                     let mut new_object = None;
                     if let Some(dup_value) = &dup_value
-                        && objects_value_equals(dup_value.as_ref(), receiver_through.as_ref())
+                        && objects_value_equals(
+                            dup_value.as_ref(),
+                            &**crate::graph::unit_arena::must_rc(receiver_through),
+                        )
                     {
-                        new_object = Some(receiver_through.clone_box());
+                        new_object = Some(crate::graph::item_arena::clone_id(receiver_through));
                     }
                     if receiver
                         .as_any()
                         .downcast_ref::<DuplicateSourceItem>()
                         .is_some()
                     {
-                        receiver = receiver.get_through_duplicate();
+                        receiver =
+                            crate::graph::item_arena::clone_id(receiver.get_through_duplicate(
+                                crate::graph::item_arena::alloc_current(receiver.clone_box()),
+                            ));
                     }
                     let tail_is_set_temp = {
-                        ctx.output.last().is_some_and(|id| {
-                            crate::graph::item_arena::current_arena().is_some_and(|arena| {
-                                arena
-                                    .borrow()
-                                    .get(*id)
-                                    .as_any()
-                                    .downcast_ref::<SetTemporaryItem>()
-                                    .is_some_and(|st| st.temp_index == dup_temp)
-                            })
-                        })
+                        {
+                            {
+                                ctx.output.last().is_some_and(|id| {
+                                    crate::graph::item_arena::current_arena().is_some_and(|arena| {
+                                        arena
+                                            .borrow()
+                                            .get(*id)
+                                            .as_any()
+                                            .downcast_ref::<SetTemporaryItem>()
+                                            .is_some_and(|st| st.temp_index == dup_temp)
+                                    })
+                                })
+                            }
+                        }
                     };
                     if tail_is_set_temp {
                         ctx.output.pop();

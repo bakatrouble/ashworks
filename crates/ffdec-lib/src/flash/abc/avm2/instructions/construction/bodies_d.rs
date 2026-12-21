@@ -59,7 +59,7 @@ pub mod new_object_ins {
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let arg_count = ctx.checked_arg_count(ctx.operand(0));
-            let mut args: Vec<NameValuePair> = Vec::new();
+            let mut args: Vec<crate::graph::item_arena::ItemId> = Vec::new();
             let mut pairs_ir: Vec<crate::ir::ObjectPair> = Vec::new();
             for _ in 0..arg_count.max(0) {
                 // No PopItems in this loop (upstream comment).
@@ -90,8 +90,10 @@ pub mod new_object_ins {
                 // NameValuePair paren rule (name_value_pair.rs):
                 // parens unless the not-coerced name is a
                 // string/number literal item.
-                let not_coerced = name.get_not_coerced();
-                let nc_any = not_coerced.as_any();
+                let not_coerced =
+                    name.get_not_coerced(crate::graph::item_arena::alloc_current(name.clone_box()));
+                let nc_rc = crate::graph::unit_arena::must_rc(not_coerced);
+                let nc_any = nc_rc.as_any();
                 let name_paren = nc_any
                     .downcast_ref::<crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item>()
                     .is_none()
@@ -114,10 +116,10 @@ pub mod new_object_ins {
                 };
                 args.insert(
                     0,
-                    NameValuePair::new(
+                    crate::graph::item_arena::alloc_current(Box::new(NameValuePair::new(
                         crate::graph::item_arena::alloc_current(name),
                         Some(crate::graph::item_arena::alloc_current(value)),
-                    ),
+                    ))),
                 );
                 pairs_ir.insert(
                     0,
