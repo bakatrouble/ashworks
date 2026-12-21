@@ -58,6 +58,12 @@ impl Lower<'_> {
                 null_cond,
                 ..
             } => self.member(expr, base.as_ref(), display, *dot, *null_cond),
+            ExprKind::Index { base, index } => ast::Expr::spanless(ast::ExprKind::Member {
+                base: Box::new(self.base(base)),
+                selector: ast::Selector::spanless(ast::SelectorKind::Computed(Box::new(
+                    self.expr(index),
+                ))),
+            }),
             ExprKind::GetVariable { name, .. } => self.expr(name),
             ExprKind::Temp {
                 index,
@@ -101,6 +107,13 @@ impl Lower<'_> {
                     args: value.iter().map(|v| self.try_expr(v, "", false)).collect(),
                 })
             }
+            // Dup-source read at a nonzero temp index prints as the
+            // plain temp identifier (token printer `temp` else arm).
+            ExprKind::Temp {
+                index, set: false, ..
+            } => ast::Expr::spanless(ast::ExprKind::Ident(Symbol::intern(&format!(
+                "_temp_{index}"
+            )))),
             ExprKind::Paren(inner) => {
                 if let ExprKind::Comma(items) = &inner.kind {
                     // The comma's own Paren is the group.
