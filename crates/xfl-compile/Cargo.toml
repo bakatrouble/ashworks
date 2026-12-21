@@ -9,7 +9,10 @@ license.workspace = true
 path = "src/lib.rs"
 
 [dependencies]
+ash-ast = { workspace = true }
+ash-doc-ir = { workspace = true }
 ash-media = { workspace = true }
+ash-print = { workspace = true }
 ash-xfl = { workspace = true }
 swf = { workspace = true }
 usvg = { workspace = true }

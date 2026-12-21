@@ -15,7 +15,6 @@
 
 use crate::xfl_sprite::Lowerer;
 use std::collections::{BTreeSet, HashMap};
-use std::fmt::Write as _;
 use usvg::fontdb::{Family, Query, Stretch, Style, Weight};
 
 /// Cache key: authored face, style flags, exact charset.
@@ -173,12 +172,12 @@ pub(crate) fn fmt_points(value: f64) -> String {
     }
 }
 
-/// `<textformat>` open tag for a run's nonzero
+/// `<textformat>` attributes for a run's nonzero
 /// indent/leftMargin/rightMargin raw attrs (points;
 /// TLF TextFieldHtmlExporter form, LTR mapping:
-/// leftMargin/rightMargin/indent). Empty when all
+/// leftmargin/rightmargin/indent). Empty when all
 /// zero/absent; malformed or non-finite gates.
-pub(crate) fn textformat_open_tag(run: &ash_xfl::TextRun) -> Option<String> {
+pub(crate) fn textformat_attrs(run: &ash_xfl::TextRun) -> Option<Vec<(String, String)>> {
     let margin = |name: &str| -> Option<f64> {
         match run.raw_attrs.get(name) {
             None => Some(0.0),
@@ -190,17 +189,13 @@ pub(crate) fn textformat_open_tag(run: &ash_xfl::TextRun) -> Option<String> {
         ("rightmargin", margin("rightMargin")?),
         ("indent", margin("indent")?),
     ];
-    let mut tag = String::new();
-    if margins.iter().any(|(_, v)| *v != 0.0) {
-        tag.push_str("<textformat");
-        for (name, value) in margins {
-            if value != 0.0 {
-                let _ = write!(tag, " {name}=\"{}\"", fmt_points(value));
-            }
-        }
-        tag.push('>');
-    }
-    Some(tag)
+    Some(
+        margins
+            .into_iter()
+            .filter(|(_, value)| *value != 0.0)
+            .map(|(name, value)| (name.to_string(), fmt_points(value)))
+            .collect(),
+    )
 }
 
 /// Merge run charsets per (face, style) into embed keys.

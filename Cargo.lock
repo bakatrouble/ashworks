@@ -739,7 +739,10 @@ dependencies = [
 name = "ash-xfl-compile"
 version = "0.1.0"
 dependencies = [
+ "ash-ast",
+ "ash-doc-ir",
  "ash-media",
+ "ash-print",
  "ash-xfl",
  "flate2",
  "image",

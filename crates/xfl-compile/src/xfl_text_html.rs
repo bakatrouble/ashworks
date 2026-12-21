@@ -7,38 +7,72 @@
 //! wraps absolute: HTML fields default non-bold/
 //! non-italic/non-underlined and tags scope to their
 //! contents, so lesser styles encode by omission.
+//!
+//! The fragment is the Flash HTML subset (well-formed:
+//! every tag closed, attribute values quoted), built as
+//! an XML tree and rendered through the shared printer.
+//! Compared with the former hand-built strings, values
+//! that were interpolated raw (face, color, align) are
+//! now attribute-escaped by the printer; parsed values
+//! are unchanged.
 
-use std::fmt::Write as _;
+use ash_ast::xml::XmlNode;
+use ash_print::xml::{XmlPrintOptions, element, print_nodes, text};
 
-fn escape_xml(text: &str) -> String {
-    text.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
+/// One paragraph under construction: alignment,
+/// textformat attributes, segment nodes.
+type Paragraph = (String, Vec<(String, String)>, Vec<XmlNode<String>>);
+
+fn options() -> XmlPrintOptions {
+    XmlPrintOptions::standalone()
 }
 
-/// Attribute-value escaping for anchor href/target.
-fn escape_attr(text: &str) -> String {
-    escape_xml(text).replace('"', "&quot;")
+fn render(nodes: &[XmlNode<String>]) -> String {
+    print_nodes(nodes, &|_: &String| ash_doc_ir::Doc::empty(), &options()).render(
+        &ash_doc_ir::RenderOptions {
+            max_width: usize::MAX,
+            ..ash_doc_ir::RenderOptions::default()
+        },
+    )
 }
 
-/// Opening `<a>` tag for a run's url/target raw attrs
+fn attr_refs(attrs: &[(String, String)]) -> Vec<(&str, &str)> {
+    attrs
+        .iter()
+        .map(|(name, value)| (name.as_str(), value.as_str()))
+        .collect()
+}
+
+/// Anchor attributes for a run's url/target raw attrs
 /// (FFDec writes these run attrs from `<a href target>`;
 /// TLF importer defaults a missing target to `_self`, so
 /// an absent target emits no attribute). Empty = no anchor.
-fn anchor_open_tag(run: &ash_xfl::TextRun) -> String {
-    let url = run.raw_attrs.get("url").filter(|v| !v.is_empty());
-    let target = run.raw_attrs.get("target").filter(|v| !v.is_empty());
-    if url.is_none() && target.is_none() {
-        return String::new();
-    }
-    let mut tag = String::from("<a");
-    for (name, value) in [("href", url), ("target", target)] {
-        if let Some(value) = value {
-            let _ = write!(tag, " {name}=\"{}\"", escape_attr(value));
+fn anchor_attrs(run: &ash_xfl::TextRun) -> Vec<(String, String)> {
+    let mut attrs = Vec::new();
+    for (name, key) in [("href", "url"), ("target", "target")] {
+        if let Some(value) = run.raw_attrs.get(key).filter(|v| !v.is_empty()) {
+            attrs.push((name.to_string(), value.clone()));
         }
     }
-    tag.push('>');
-    tag
+    attrs
+}
+
+/// `<font>` attributes for one run (landed defaults:
+/// letterSpacing 0, kerning 1; size from `size` else
+/// `bitmapSize`/20, color default `#000000`).
+fn font_attrs(run: &ash_xfl::TextRun, face: &str) -> Vec<(String, String)> {
+    let size = run
+        .size
+        .or_else(|| run.bitmap_size.map(|bitmap| bitmap / 20.0))
+        .map_or_else(String::new, crate::xfl_static_text::fmt_points);
+    let color = run.fill_color.as_deref().unwrap_or("#000000");
+    vec![
+        ("face".to_string(), face.to_string()),
+        ("size".to_string(), size),
+        ("color".to_string(), color.to_string()),
+        ("letterSpacing".to_string(), "0.000000".to_string()),
+        ("kerning".to_string(), "1".to_string()),
+    ]
 }
 
 /// Effective (bold, italic) for one run under landed
@@ -53,28 +87,34 @@ pub(crate) fn effective_style(run: &ash_xfl::TextRun, face: &str) -> (bool, bool
     )
 }
 
-/// Underline open/close tags for a run (single-run
-/// serializer; multi-run carries the flag in wraps).
-fn underline_tags(run: &ash_xfl::TextRun) -> (&'static str, &'static str) {
-    if crate::xfl_static_text::run_flag(run, "underline") {
-        ("<u>", "</u>")
+/// Wrap `node` in a `<textformat>` element when the run
+/// carries nonzero margin attributes.
+fn wrap_textformat(
+    node: XmlNode<String>,
+    textformat_attrs: &[(String, String)],
+    options: &XmlPrintOptions,
+) -> XmlNode<String> {
+    if textformat_attrs.is_empty() {
+        node
     } else {
-        ("", "")
+        element(
+            "textformat",
+            &attr_refs(textformat_attrs),
+            vec![node],
+            options,
+        )
     }
 }
 
-/// Opening `<font>` tag for one run (landed defaults:
-/// letterSpacing 0, kerning 1; size from `size` else
-/// `bitmapSize`/20, color default `#000000`).
-fn font_open_tag(run: &ash_xfl::TextRun, face: &str) -> String {
-    let size = run
-        .size
-        .or_else(|| run.bitmap_size.map(|bitmap| bitmap / 20.0))
-        .map_or_else(String::new, crate::xfl_static_text::fmt_points);
-    let color = run.fill_color.as_deref().unwrap_or("#000000");
-    format!(
-        "<font face=\"{face}\" size=\"{size}\" color=\"{color}\" letterSpacing=\"0.000000\" kerning=\"1\">"
-    )
+/// One `<p>` node for a paragraph: empty paragraphs are
+/// `<p align="…"></p>`; content paragraphs wrap a
+/// `<font>` with letterSpacing/kerning defaults.
+fn paragraph_node(
+    align: &str,
+    segments: Vec<XmlNode<String>>,
+    options: &XmlPrintOptions,
+) -> XmlNode<String> {
+    element("p", &[("align", align)], segments, options)
 }
 
 /// Flash initial-text HTML for a single run, one `<p>` per
@@ -84,71 +124,70 @@ fn font_open_tag(run: &ash_xfl::TextRun, face: &str) -> String {
 /// an empty centered paragraph before the text paragraph.
 pub(crate) fn initial_text<'a>(
     align: &str,
-    textformat: &str,
+    textformat_attrs: &[(String, String)],
     run: &'a ash_xfl::TextRun,
     face: &str,
 ) -> &'a str {
-    let close = if textformat.is_empty() {
-        ""
-    } else {
-        "</textformat>"
-    };
+    let options = options();
     let normalized = run.characters.replace("\r\n", "\n").replace('\r', "\n");
-    let paragraphs: Vec<String> = normalized
+    let anchor = anchor_attrs(run);
+    let underline = crate::xfl_static_text::run_flag(run, "underline");
+    let paragraphs: Vec<XmlNode<String>> = normalized
         .split('\n')
         .map(|paragraph| {
-            if paragraph.is_empty() {
-                format!("{textformat}<p align=\"{align}\"></p>{close}")
+            let node = if paragraph.is_empty() {
+                paragraph_node(align, Vec::new(), &options)
             } else {
-                let escaped = escape_xml(paragraph);
-                let anchor = anchor_open_tag(run);
-                let close_anchor = if anchor.is_empty() { "" } else { "</a>" };
-                let (u_open, u_close) = underline_tags(run);
-                format!(
-                    "{textformat}<p align=\"{align}\">{}{anchor}{u_open}{escaped}{u_close}{close_anchor}</font></p>{close}",
-                    font_open_tag(run, face)
-                )
-            }
+                let mut inner = text(paragraph);
+                if underline {
+                    inner = element("u", &[], vec![inner], &options);
+                }
+                if !anchor.is_empty() {
+                    inner = element("a", &attr_refs(&anchor), vec![inner], &options);
+                }
+                let font = element(
+                    "font",
+                    &attr_refs(&font_attrs(run, face)),
+                    vec![inner],
+                    &options,
+                );
+                paragraph_node(align, vec![font], &options)
+            };
+            wrap_textformat(node, textformat_attrs, &options)
         })
         .collect();
-    Box::leak(paragraphs.concat().into_boxed_str())
+    Box::leak(render(&paragraphs).into_boxed_str())
 }
 
 /// One run segment: <font> (+ <a>) with absolute
 /// <b>/<i>/<u> wraps (TLF exporter nesting order).
-fn segment_for(
+fn segment_node(
     run: &ash_xfl::TextRun,
     display: &str,
     piece: &str,
     (wrap_bold, wrap_italic, wrap_underline): (bool, bool, bool),
-) -> String {
-    let mut segment = font_open_tag(run, display);
-    let anchor = anchor_open_tag(run);
-    segment.push_str(&anchor);
-    for (on, tag) in [
-        (wrap_bold, "<b>"),
-        (wrap_italic, "<i>"),
-        (wrap_underline, "<u>"),
-    ] {
-        if on {
-            segment.push_str(tag);
-        }
+    options: &XmlPrintOptions,
+) -> XmlNode<String> {
+    let mut inner = text(piece);
+    if wrap_underline {
+        inner = element("u", &[], vec![inner], options);
     }
-    segment.push_str(&escape_xml(piece));
-    for (on, tag) in [
-        (wrap_underline, "</u>"),
-        (wrap_italic, "</i>"),
-        (wrap_bold, "</b>"),
-    ] {
-        if on {
-            segment.push_str(tag);
-        }
+    if wrap_italic {
+        inner = element("i", &[], vec![inner], options);
     }
+    if wrap_bold {
+        inner = element("b", &[], vec![inner], options);
+    }
+    let anchor = anchor_attrs(run);
     if !anchor.is_empty() {
-        segment.push_str("</a>");
+        inner = element("a", &attr_refs(&anchor), vec![inner], options);
     }
-    segment.push_str("</font>");
-    segment
+    element(
+        "font",
+        &attr_refs(&font_attrs(run, display)),
+        vec![inner],
+        options,
+    )
 }
 
 /// Paragraph-aware initial HTML for multi-run dynamic
@@ -162,7 +201,8 @@ pub(crate) fn multi_run_html(
     displays: &[&str],
     wraps: &[(bool, bool, bool)],
 ) -> String {
-    let mut paragraphs: Vec<(String, String, Vec<String>)> = Vec::new();
+    let options = options();
+    let mut paragraphs: Vec<Paragraph> = Vec::new();
     for ((run, display), &(wrap_bold, wrap_italic, wrap_underline)) in
         data.runs.iter().zip(displays).zip(wraps)
     {
@@ -170,37 +210,31 @@ pub(crate) fn multi_run_html(
         let normalized = run.characters.replace("\r\n", "\n").replace('\r', "\n");
         for (i, piece) in normalized.split('\n').enumerate() {
             if i > 0 || paragraphs.is_empty() {
-                let textformat =
-                    crate::xfl_static_text::textformat_open_tag(run).unwrap_or_default();
-                paragraphs.push((align.to_string(), textformat, Vec::new()));
+                let textformat_attrs =
+                    crate::xfl_static_text::textformat_attrs(run).unwrap_or_default();
+                paragraphs.push((align.to_string(), textformat_attrs, Vec::new()));
             }
             if piece.is_empty() {
                 continue;
             }
-            let segment = segment_for(
+            let segment = segment_node(
                 run,
                 display,
                 piece,
                 (wrap_bold, wrap_italic, wrap_underline),
+                &options,
             );
             if let Some((_, _, segments)) = paragraphs.last_mut() {
                 segments.push(segment);
             }
         }
     }
-    let mut html = String::new();
-    for (align, textformat, segments) in &paragraphs {
-        html.push_str(textformat);
-        html.push_str("<p align=\"");
-        html.push_str(align);
-        html.push_str("\">");
-        for segment in segments {
-            html.push_str(segment);
-        }
-        html.push_str("</p>");
-        if !textformat.is_empty() {
-            html.push_str("</textformat>");
-        }
-    }
-    html
+    let roots: Vec<XmlNode<String>> = paragraphs
+        .iter()
+        .map(|(align, textformat_attrs, segments)| {
+            let node = paragraph_node(align, segments.clone(), &options);
+            wrap_textformat(node, textformat_attrs, &options)
+        })
+        .collect();
+    render(&roots)
 }

@@ -121,7 +121,7 @@ impl<'a> Lowerer<'a> {
         }
         let run = &data.runs[0];
         let align = crate::xfl_static_text::dynamic_align(run)?;
-        let textformat = crate::xfl_static_text::textformat_open_tag(run)?;
+        let textformat = crate::xfl_static_text::textformat_attrs(run)?;
         let (font_id, display_face) = self.resolve_field_font(run)?;
         let initial = initial_text(align, &textformat, run, display_face);
         self.emit_edit_text(data, run, font_id, initial)
@@ -189,7 +189,7 @@ impl<'a> Lowerer<'a> {
             let (bold, italic) = effective_style(run, face);
             if face.is_empty()
                 || crate::xfl_static_text::dynamic_align(run).is_none()
-                || crate::xfl_static_text::textformat_open_tag(run).is_none()
+                || crate::xfl_static_text::textformat_attrs(run).is_none()
             {
                 return None;
             }
