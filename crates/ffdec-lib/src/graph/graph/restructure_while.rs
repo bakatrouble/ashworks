@@ -28,7 +28,7 @@ impl Graph {
     ) {
         let mut i = 0;
         while i < list.len() {
-            let Some(plan) = Self::while_restructure_plan(list[i].as_ref()) else {
+            let Some(mut plan) = Self::while_restructure_plan(list[i].as_ref()) else {
                 i += 1;
                 continue;
             };
@@ -38,10 +38,27 @@ impl Graph {
                 i += 1;
                 continue;
             }
+            // The while item must carry commands below; check
+            // by reference first so the trailing split-off
+            // cannot lose items on the skip paths.
+            let has_commands = list[i]
+                .as_any()
+                .downcast_ref::<WhileItem>()
+                .and_then(|whi| whi.commands.as_ref())
+                .is_some();
+            if !has_commands {
+                i += 1;
+                continue;
+            }
             // Trailing statements after the while (only on the
             // break path), minus trailing outer continues.
-            let mut after: Vec<Box<dyn GraphTargetItem>> =
-                list[i + 1..].iter().map(|item| item.clone_box()).collect();
+            // Moved out of the list (the list is truncated to
+            // the while below, as in Java) instead of
+            // deep-cloned: cloning the trailing list per
+            // restructured while multiplied clone work on
+            // nested-loop bodies (gdb-sampled clone storm in
+            // `restructure_while_true_continue_outer`).
+            let mut after: Vec<Box<dyn GraphTargetItem>> = list.split_off(i + 1);
             while after.last().is_some_and(|last| {
                 last.as_any()
                     .downcast_ref::<ContinueItem>()
@@ -59,20 +76,14 @@ impl Graph {
                 i += 1;
                 continue;
             };
-            if let Some(outer_continuation) = &plan.outer_continuation {
-                *commands = plan
-                    .body_from_if
-                    .as_ref()
-                    .map_or_default(|items| items.iter().map(|item| item.clone_box()).collect());
-                let _ = outer_continuation;
+            if plan.outer_continuation.is_some() {
+                *commands = plan.body_from_if.take().unwrap_or_default();
             } else {
                 if !commands.is_empty() {
                     commands.remove(0);
                 }
-                if let Some(body_from_if) = &plan.body_from_if {
-                    let cloned: Vec<Box<dyn GraphTargetItem>> =
-                        body_from_if.iter().map(|item| item.clone_box()).collect();
-                    for (offset, item) in cloned.into_iter().enumerate() {
+                if let Some(body_from_if) = plan.body_from_if.take() {
+                    for (offset, item) in body_from_if.into_iter().enumerate() {
                         commands.insert(offset, item);
                     }
                 }
@@ -92,7 +103,7 @@ impl Graph {
             let expr = if plan.invert_cond {
                 plan.if_expression.invert(None)
             } else {
-                plan.if_expression.clone_box()
+                plan.if_expression
             };
             let Some(whi) = list[i].as_any_mut().downcast_mut::<WhileItem>() else {
                 i += 1;
@@ -101,10 +112,8 @@ impl Graph {
             whi.expression = Some(vec![expr]);
 
             list.truncate(i + 1);
-            if let Some(outer_continuation) = &plan.outer_continuation {
-                for item in outer_continuation.iter().map(|item| item.clone_box()) {
-                    list.push(item);
-                }
+            if let Some(outer_continuation) = plan.outer_continuation.take() {
+                list.extend(outer_continuation);
             }
             i += 1;
         }
@@ -122,7 +131,11 @@ impl Graph {
         if commands.is_empty() {
             return None;
         }
-        let ifi = commands[0].as_any().downcast_ref::<IfItem>()?.clone();
+        // By reference: the plan clones only the branch items
+        // and expression it keeps (`body_from_if` /
+        // `if_expression`); cloning the whole `IfItem` first
+        // deep-cloned both branches for nothing.
+        let ifi = commands[0].as_any().downcast_ref::<IfItem>()?;
         let mut outer_loop_id: Option<i64> = None;
         let mut invert_cond = false;
         let mut body_from_if: Option<Vec<Box<dyn GraphTargetItem>>> = None;
