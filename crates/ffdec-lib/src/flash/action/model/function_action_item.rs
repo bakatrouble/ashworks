@@ -17,6 +17,7 @@ use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -75,14 +76,10 @@ pub struct FunctionActionItem {
     /// First parameter register (Java `regStart`).
     pub reg_start: i32,
     variables: Vec<Box<dyn GraphTargetItem>>,
-    /// Inner functions (Java `innerFunctions`). `Rc`-shared
-    /// on clone like Java's list reference: the entries
-    /// mirror nested functions already present in `actions`,
-    /// so deep-cloning them here doubles the clone size per
-    /// nesting level (measured: 3.8M-clone / 59 GB burst on
-    /// one corpus body, gdb-sampled in
-    /// `FunctionActionItem::clone`).
-    inner_functions: std::rc::Rc<Vec<FunctionActionItem>>,
+    /// Inner functions (Java `innerFunctions`): arena ids
+    /// of nested functions in `actions` (O(1) id copy on
+    /// clone; deep clone measured 59 GB on one corpus body).
+    inner_functions: Vec<ItemId>,
     /// Parameter positions (Java `paramPositions`).
     pub param_positions: Vec<i32>,
     /// Parameter registers (Java `paramRegisters`).
@@ -132,7 +129,7 @@ impl FunctionActionItem {
             has_eval: false,
             reg_start: 0,
             variables: Vec::new(),
-            inner_functions: std::rc::Rc::new(Vec::new()),
+            inner_functions: Vec::new(),
             param_positions: Vec::new(),
             param_registers: None,
         }
@@ -154,7 +151,7 @@ impl FunctionActionItem {
         constants: Vec<String>,
         reg_start: i32,
         variables: Vec<Box<dyn GraphTargetItem>>,
-        inner_functions: Vec<FunctionActionItem>,
+        inner_functions: Vec<ItemId>,
         has_eval: bool,
         param_positions: Vec<i32>,
         param_registers: Option<Vec<i32>>,
@@ -176,7 +173,7 @@ impl FunctionActionItem {
             has_eval,
             reg_start,
             variables,
-            inner_functions: std::rc::Rc::new(inner_functions),
+            inner_functions,
             param_positions,
             param_registers,
         }
@@ -187,10 +184,15 @@ impl FunctionActionItem {
     #[must_use]
     pub fn inner_functions_from(
         functions: &std::collections::HashMap<String, Box<dyn GraphTargetItem>>,
-    ) -> Vec<FunctionActionItem> {
+    ) -> Vec<ItemId> {
+        let Some(arena) = current_arena() else {
+            return Vec::new();
+        };
+        let mut arena = arena.borrow_mut();
         functions
             .values()
             .filter_map(|value| value.as_any().downcast_ref::<FunctionActionItem>().cloned())
+            .map(|inner| arena.alloc(Box::new(inner)))
             .collect()
     }
 
@@ -207,7 +209,7 @@ impl FunctionActionItem {
 
     /// Inner functions (Java `getInnerFunctions`).
     #[must_use]
-    pub fn get_inner_functions(&self) -> &[FunctionActionItem] {
+    pub fn get_inner_functions(&self) -> &[ItemId] {
         &self.inner_functions
     }
 

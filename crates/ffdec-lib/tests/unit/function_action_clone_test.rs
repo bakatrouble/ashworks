@@ -4,17 +4,19 @@
 //! mirror into both `actions` and `inner_functions`, so a
 //! deep clone of `inner_functions` doubles the clone size
 //! per nesting level and blows up exponentially; the list
-//! is `Rc`-shared on clone like Java's list reference).
+//! now holds arena ids, copied in O(1) on clone).
 
 use std::collections::HashMap;
 
 use ffdec_lib::flash::action::model::function_action_item::FunctionActionItem;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_arena::ItemArena;
 
 /// One nesting level shaped like the translate build:
 /// `child` appears in `actions` and (cloned at build time,
 /// as `inner_functions_from` does) in `inner_functions`.
-fn level(child: &FunctionActionItem) -> FunctionActionItem {
+fn level(arena: &mut ItemArena, child: &FunctionActionItem) -> FunctionActionItem {
+    let inner = arena.alloc(Box::new(child.clone()));
     FunctionActionItem::new(
         None,
         None,
@@ -25,7 +27,7 @@ fn level(child: &FunctionActionItem) -> FunctionActionItem {
         Vec::new(),
         0,
         Vec::new(),
-        vec![child.clone()],
+        vec![inner],
         false,
         Vec::new(),
         None,
@@ -34,18 +36,16 @@ fn level(child: &FunctionActionItem) -> FunctionActionItem {
 
 #[test]
 fn function_clone_shares_inner_functions() {
+    let mut arena = ItemArena::new();
     let mut item = FunctionActionItem::new_empty();
     item.function_name = "leaf".to_string();
     for _ in 0..24 {
-        item = level(&item);
+        item = level(&mut arena, &item);
     }
     let cloned = item.clone();
-    // The inner-function list is shared, not re-cloned:
-    // same backing allocation before and after the clone.
-    assert_eq!(
-        cloned.get_inner_functions().as_ptr(),
-        item.get_inner_functions().as_ptr()
-    );
+    // Inner-function ids are copied, never re-cloned:
+    // identical id list before and after the clone.
+    assert_eq!(cloned.get_inner_functions(), item.get_inner_functions());
     assert_eq!(cloned.get_inner_functions().len(), 1);
     assert_eq!(cloned.actions.len(), 1);
 }
