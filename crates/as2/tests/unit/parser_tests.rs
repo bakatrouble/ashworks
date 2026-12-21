@@ -3,7 +3,7 @@
 //! timeline handlers — design §7). Parity on upstream samples is
 //! covered by `parity_tests`.
 
-use ash_as2::ast::{ClassMember, ClassMemberAttribute, StatementKind};
+use ash_as2::ast::{BinaryOperator, ClassMember, ClassMemberAttribute, ExprKind, StatementKind};
 use ash_as2::span::FileId;
 
 fn parse_ok(src: &str) -> Vec<ash_as2::ast::Statement> {
@@ -106,4 +106,30 @@ fn broken_statement_recovers_with_diagnostics() {
     let diags = result.expect_err("broken statement must produce diagnostics");
     assert!(!diags.is_empty());
     assert!(diags.iter().any(|d| d.message.contains("expected")));
+}
+
+#[test]
+fn parses_slice6_forms() {
+    let expr_of = |src: &str| match &parse_ok(src)[0].value {
+        StatementKind::Expr(e) => e.value.clone(),
+        other => panic!("expected Expr stmt, got {other:?}"),
+    };
+    assert!(matches!(
+        expr_of("a?.b;\n"),
+        ExprKind::NullConditional { .. }
+    ));
+    assert!(matches!(expr_of("a..b;\n"), ExprKind::Descendants { .. }));
+    assert!(matches!(expr_of("a.(b);\n"), ExprKind::Filter { .. }));
+    assert!(matches!(expr_of("a.<b, *>;\n"), ExprKind::ApplyType { .. }));
+    for (src, want) in [
+        ("a in b;\n", BinaryOperator::In),
+        ("a as b;\n", BinaryOperator::As),
+        ("a is b;\n", BinaryOperator::Is),
+        ("a ?? b;\n", BinaryOperator::NullCoalesce),
+    ] {
+        assert!(
+            matches!(expr_of(src), ExprKind::BinaryOperator(op, ..) if op == want),
+            "{src} did not parse as {want:?}"
+        );
+    }
 }

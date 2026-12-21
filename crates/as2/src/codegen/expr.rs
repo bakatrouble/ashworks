@@ -70,6 +70,38 @@ pub fn gen_expr(
             let access = VariableAccess::for_expr(context, builder, expr);
             access.get_value(builder);
         }
+        ExprKind::NullConditional { base, name } => {
+            // `base == null ? undefined : base.name` on the stack:
+            // dup + loose-equal-to-null test guards the GetMember.
+            let end_label = context.create_label();
+            let null_label = context.create_label();
+            gen_expr(context, builder, base, false);
+            builder.action(Action::PushDuplicate);
+            builder.push(crate::pcode::PushValue::Null);
+            builder.action(Action::Equals2);
+            builder.action(Action::If(null_label.clone()));
+            gen_expr(context, builder, name, false);
+            builder.action(Action::GetMember);
+            builder.action(Action::Jump(end_label.clone()));
+            builder.mark_label(null_label);
+            builder.action(Action::Pop);
+            builder.push(crate::pcode::PushValue::Undefined);
+            builder.mark_label(end_label);
+        }
+        ExprKind::ApplyType { object, .. } => {
+            // Type application has no AVM1 runtime effect.
+            gen_expr(context, builder, object, false);
+        }
+        ExprKind::Descendants { object, name } => {
+            // No E4X descendants axis in AVM1: plain member read.
+            gen_expr(context, builder, object, false);
+            gen_expr(context, builder, name, false);
+            builder.action(Action::GetMember);
+        }
+        ExprKind::Filter { object, .. } => {
+            // No E4X filter opcode in AVM1: the object passes through.
+            gen_expr(context, builder, object, false);
+        }
         ExprKind::TypeOf(expr) => {
             gen_expr(context, builder, expr, false);
             builder.action(Action::TypeOf);

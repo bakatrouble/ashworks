@@ -63,6 +63,33 @@ impl Printer<'_> {
                 self.paren_list("[", "]", items.iter().map(|e| self.expr_doc(e)).collect())
             }
             ExprKind::Field(object, field) => self.field_doc(object, field),
+            ExprKind::NullConditional { base, name } => match dot_field_name(name) {
+                Some(field) => Doc::concat([self.expr_doc(base), Doc::text(format!("?.{field}"))]),
+                None => Doc::concat([
+                    self.expr_doc(base),
+                    Doc::text("?.["),
+                    self.expr_doc(name),
+                    Doc::text("]"),
+                ]),
+            },
+            ExprKind::ApplyType { object, params } => Doc::concat([
+                self.expr_doc(object),
+                Doc::text(".<"),
+                Doc::join(
+                    &Doc::text(self.options.comma_text()),
+                    params.iter().map(|p| self.expr_doc(p)),
+                ),
+                Doc::text(">"),
+            ]),
+            ExprKind::Descendants { object, name } => {
+                Doc::concat([self.expr_doc(object), Doc::text(".."), self.expr_doc(name)])
+            }
+            ExprKind::Filter { object, predicate } => Doc::concat([
+                self.expr_doc(object),
+                Doc::text(".("),
+                self.expr_doc(predicate),
+                Doc::text(")"),
+            ]),
             ExprKind::TypeOf(inner) => Doc::concat([Doc::text("typeof "), self.expr_doc(inner)]),
             ExprKind::Delete(inner) => Doc::concat([Doc::text("delete "), self.expr_doc(inner)]),
             ExprKind::Void(inner) => Doc::concat([Doc::text("void "), self.expr_doc(inner)]),
@@ -244,17 +271,18 @@ fn precedence(op: BinaryOperator) -> u8 {
         | BinaryOperator::BitShiftLeftAssign
         | BinaryOperator::BitShiftRightAssign
         | BinaryOperator::BitShiftRightUnsignedAssign => 0,
+        BinaryOperator::NullCoalesce => 1,
         BinaryOperator::LogicalOr
         | BinaryOperator::LogicalAnd
         | BinaryOperator::BooleanAnd
-        | BinaryOperator::BooleanOr => 1,
-        BinaryOperator::BitAnd | BinaryOperator::BitOr | BinaryOperator::BitXor => 2,
+        | BinaryOperator::BooleanOr => 2,
+        BinaryOperator::BitAnd | BinaryOperator::BitOr | BinaryOperator::BitXor => 3,
         BinaryOperator::Equal
         | BinaryOperator::StrictEqual
         | BinaryOperator::NotEqual
         | BinaryOperator::StrictNotEqual
         | BinaryOperator::StringEqual
-        | BinaryOperator::StringNotEqual => 3,
+        | BinaryOperator::StringNotEqual => 4,
         BinaryOperator::LessThan
         | BinaryOperator::LessThanEqual
         | BinaryOperator::GreaterThan
@@ -263,12 +291,15 @@ fn precedence(op: BinaryOperator) -> u8 {
         | BinaryOperator::StringGreaterThan
         | BinaryOperator::StringGreaterThanEqual
         | BinaryOperator::StringLessThanEqual
-        | BinaryOperator::InstanceOf => 4,
+        | BinaryOperator::InstanceOf
+        | BinaryOperator::In
+        | BinaryOperator::As
+        | BinaryOperator::Is => 5,
         BinaryOperator::BitShiftLeft
         | BinaryOperator::BitShiftRight
-        | BinaryOperator::BitShiftRightUnsigned => 5,
-        BinaryOperator::Add | BinaryOperator::Sub | BinaryOperator::StringAdd => 6,
-        BinaryOperator::Multiply | BinaryOperator::Divide | BinaryOperator::Modulo => 7,
+        | BinaryOperator::BitShiftRightUnsigned => 6,
+        BinaryOperator::Add | BinaryOperator::Sub | BinaryOperator::StringAdd => 7,
+        BinaryOperator::Multiply | BinaryOperator::Divide | BinaryOperator::Modulo => 8,
     }
 }
 
@@ -310,8 +341,12 @@ fn operator_text(op: BinaryOperator) -> &'static str {
         BinaryOperator::GreaterThanEqual => ">=",
         BinaryOperator::LogicalAnd => "&&",
         BinaryOperator::LogicalOr => "||",
+        BinaryOperator::NullCoalesce => "??",
         // Word operators handled by `keyword_text` above.
-        BinaryOperator::InstanceOf
+        BinaryOperator::In
+        | BinaryOperator::As
+        | BinaryOperator::Is
+        | BinaryOperator::InstanceOf
         | BinaryOperator::StringEqual
         | BinaryOperator::StringGreaterThan
         | BinaryOperator::StringGreaterThanEqual

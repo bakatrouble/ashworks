@@ -75,6 +75,55 @@ impl Spanned<ExprKind> {
         )
     }
 
+    /// `base?.name` optional-chaining access (`name` follows the
+    /// [`Self::field`] child convention).
+    #[must_use]
+    pub fn null_conditional(base: Expr, name: impl Into<String>) -> Self {
+        Self::new(
+            Span::default(),
+            ExprKind::NullConditional {
+                base: Box::new(base),
+                name: Box::new(Self::string(name)),
+            },
+        )
+    }
+
+    /// `object.<params>` type application.
+    #[must_use]
+    pub fn apply_type(object: Expr, params: Vec<Expr>) -> Self {
+        Self::new(
+            Span::default(),
+            ExprKind::ApplyType {
+                object: Box::new(object),
+                params,
+            },
+        )
+    }
+
+    /// `object..name` descendants access.
+    #[must_use]
+    pub fn descendants(object: Expr, name: Expr) -> Self {
+        Self::new(
+            Span::default(),
+            ExprKind::Descendants {
+                object: Box::new(object),
+                name: Box::new(name),
+            },
+        )
+    }
+
+    /// `object.(predicate)` E4X filter.
+    #[must_use]
+    pub fn filter(object: Expr, predicate: Expr) -> Self {
+        Self::new(
+            Span::default(),
+            ExprKind::Filter {
+                object: Box::new(object),
+                predicate: Box::new(predicate),
+            },
+        )
+    }
+
     #[must_use]
     pub fn binary(op: BinaryOperator, left: Expr, right: Expr) -> Self {
         Self::new(

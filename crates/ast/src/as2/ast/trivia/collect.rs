@@ -197,6 +197,22 @@ fn collect_expr(expr: &Expr, out: &mut Vec<Pair>) {
             collect_expr(object, out);
             collect_expr(field, out);
         }
+        ExprKind::NullConditional { base, name } => {
+            collect_expr(base, out);
+            collect_expr(name, out);
+        }
+        ExprKind::ApplyType { object, params } => {
+            collect_expr(object, out);
+            collect_exprs(params, out);
+        }
+        ExprKind::Descendants { object, name }
+        | ExprKind::Filter {
+            object,
+            predicate: name,
+        } => {
+            collect_expr(object, out);
+            collect_expr(name, out);
+        }
         ExprKind::Function(function) => collect_statements(&function.body, out),
         ExprKind::SetVariable(name, value) => {
             collect_expr(name, out);

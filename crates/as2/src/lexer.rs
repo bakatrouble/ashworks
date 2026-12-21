@@ -142,6 +142,8 @@ enum RawToken {
     OpLogicalAnd,
     #[token("||")]
     OpLogicalOr,
+    #[token("??")]
+    OpNullCoalesce,
     #[token("+")]
     OpAdd,
     #[token("=")]
@@ -382,6 +384,7 @@ fn operator_of(token: RawToken) -> Option<Operator> {
         RawToken::OpLogicalAnd => Operator::LogicalAnd,
         RawToken::OpLogicalOr => Operator::LogicalOr,
         RawToken::OpLogicalNot => Operator::LogicalNot,
+        RawToken::OpNullCoalesce => Operator::NullCoalesce,
         _ => return None,
     })
 }

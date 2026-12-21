@@ -318,6 +318,7 @@ pub enum Operator {
     LogicalAnd,
     LogicalOr,
     LogicalNot,
+    NullCoalesce,
 }
 
 impl Operator {
@@ -361,6 +362,7 @@ impl Operator {
             Operator::LessThan => "<",
             Operator::GreaterThan => ">",
             Operator::LogicalNot => "!",
+            Operator::NullCoalesce => "??",
         }
     }
 }

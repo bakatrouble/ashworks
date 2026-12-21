@@ -105,6 +105,43 @@ fn keyword_operators_from_values() {
 }
 
 #[test]
+fn slice6_nodes_print() {
+    let document = expr_document(ExprKind::NullConditional {
+        base: Box::new(Expr::ident("obj")),
+        name: Box::new(Expr::string("prop")),
+    });
+    assert_eq!(print(&document), "obj?.prop;\n");
+    let document = expr_document(ExprKind::ApplyType {
+        object: Box::new(Expr::ident("Vector")),
+        params: vec![Expr::ident("String"), Expr::ident("*")],
+    });
+    assert_eq!(print(&document), "Vector.<String, *>;\n");
+    let document = expr_document(ExprKind::Descendants {
+        object: Box::new(Expr::ident("xml")),
+        name: Box::new(Expr::ident("item")),
+    });
+    assert_eq!(print(&document), "xml..item;\n");
+    let document = expr_document(ExprKind::Filter {
+        object: Box::new(Expr::ident("xml")),
+        predicate: Box::new(Expr::ident("ok")),
+    });
+    assert_eq!(print(&document), "xml.(ok);\n");
+    for (op, expected) in [
+        (BinaryOperator::In, "a in b;\n"),
+        (BinaryOperator::As, "a as b;\n"),
+        (BinaryOperator::Is, "a is b;\n"),
+        (BinaryOperator::NullCoalesce, "a ?? b;\n"),
+    ] {
+        let document = expr_document(ExprKind::BinaryOperator(
+            op,
+            Box::new(Expr::ident("a")),
+            Box::new(Expr::ident("b")),
+        ));
+        assert_eq!(print(&document), expected);
+    }
+}
+
+#[test]
 fn labels_and_field_helpers() {
     let document = stmt_document(StatementKind::Labeled {
         label: "loop1".to_string(),

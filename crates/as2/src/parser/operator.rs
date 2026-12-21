@@ -35,6 +35,7 @@ pub(crate) fn binary_operator_for_keyword(keyword: Keyword) -> Option<BinaryOper
         Keyword::And => BinaryOperator::BooleanAnd,
         Keyword::Or => BinaryOperator::BooleanOr,
         Keyword::Add => BinaryOperator::StringAdd,
+        Keyword::In => BinaryOperator::In,
         _ => return None,
     })
 }
@@ -79,7 +80,10 @@ fn precedence(op: BinaryOperator) -> OperatorPrecedence {
         | BinaryOperator::StringGreaterThan
         | BinaryOperator::StringGreaterThanEqual
         | BinaryOperator::StringLessThanEqual
-        | BinaryOperator::InstanceOf => OperatorPrecedence::Comparison,
+        | BinaryOperator::InstanceOf
+        | BinaryOperator::In
+        | BinaryOperator::As
+        | BinaryOperator::Is => OperatorPrecedence::Comparison,
         BinaryOperator::Equal
         | BinaryOperator::StrictEqual
         | BinaryOperator::NotEqual
@@ -92,7 +96,8 @@ fn precedence(op: BinaryOperator) -> OperatorPrecedence {
         BinaryOperator::LogicalOr
         | BinaryOperator::LogicalAnd
         | BinaryOperator::BooleanAnd
-        | BinaryOperator::BooleanOr => OperatorPrecedence::Logic,
+        | BinaryOperator::BooleanOr
+        | BinaryOperator::NullCoalesce => OperatorPrecedence::Logic,
         BinaryOperator::Assign
         | BinaryOperator::AddAssign
         | BinaryOperator::SubAssign
@@ -210,6 +215,7 @@ pub fn from_operator_token(operator: Operator) -> Option<BinaryOperator> {
         Operator::GreaterThanEqual => BinaryOperator::GreaterThanEqual,
         Operator::LogicalAnd => BinaryOperator::LogicalAnd,
         Operator::LogicalOr => BinaryOperator::LogicalOr,
+        Operator::NullCoalesce => BinaryOperator::NullCoalesce,
         _ => return None,
     })
 }

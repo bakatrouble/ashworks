@@ -27,6 +27,10 @@ pub(crate) fn first_char(expr: &Expr) -> Option<char> {
         ExprKind::InitObject(_) => Some('{'),
         ExprKind::InitArray(_) => Some('['),
         ExprKind::Field(object, _) => first_char(object),
+        ExprKind::NullConditional { base, .. }
+        | ExprKind::ApplyType { object: base, .. }
+        | ExprKind::Descendants { object: base, .. }
+        | ExprKind::Filter { object: base, .. } => first_char(base),
         ExprKind::TypeOf(_) => Some('t'),
         ExprKind::Delete(_) => Some('d'),
         ExprKind::Void(_) => Some('v'),
@@ -62,6 +66,7 @@ pub(crate) fn last_char(expr: &Expr) -> Option<char> {
         | ExprKind::Parenthesis(_)
         | ExprKind::GetVariable(_)
         | ExprKind::SetVariable(_, _)
+        | ExprKind::Filter { .. }
         | ExprKind::PseudoCall { .. } => Some(')'),
         ExprKind::BinaryOperator(_, _, right) => last_char(right),
         ExprKind::UnaryOperator(op, operand) => match op {
@@ -76,6 +81,12 @@ pub(crate) fn last_char(expr: &Expr) -> Option<char> {
             Some(name) => name.chars().last(),
             None => Some(']'),
         },
+        ExprKind::NullConditional { name, .. } => match dot_field_name(name) {
+            Some(field) => field.chars().last(),
+            None => Some(']'),
+        },
+        ExprKind::ApplyType { .. } => Some('>'),
+        ExprKind::Descendants { name, .. } => last_char(name),
         ExprKind::TypeOf(inner) | ExprKind::Delete(inner) | ExprKind::Void(inner) => {
             last_char(inner)
         }

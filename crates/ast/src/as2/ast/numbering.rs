@@ -228,6 +228,22 @@ impl Numberer {
                 self.expr(object);
                 self.expr(field);
             }
+            ExprKind::NullConditional { base, name } => {
+                self.expr(base);
+                self.expr(name);
+            }
+            ExprKind::ApplyType { object, params } => {
+                self.expr(object);
+                self.exprs(params);
+            }
+            ExprKind::Descendants { object, name }
+            | ExprKind::Filter {
+                object,
+                predicate: name,
+            } => {
+                self.expr(object);
+                self.expr(name);
+            }
             ExprKind::Function(function) => self.function(function),
             ExprKind::SetVariable(name, value) => {
                 self.expr(name);

@@ -45,6 +45,20 @@ enum Step<'a> {
         name: Spanned<&'a str>,
         dot_span: Span,
     },
+    NullCondField {
+        name: Spanned<&'a str>,
+        dot_span: Span,
+    },
+    Descendants {
+        name: Spanned<&'a str>,
+        dot_span: Span,
+    },
+    Filter {
+        predicate: Expr,
+    },
+    ApplyType {
+        params: Vec<Expr>,
+    },
     Index {
         name: Expr,
         open_span: Span,
@@ -67,6 +81,10 @@ fn can_postfix(kind: &ExprKind) -> bool {
 /// returns after rotating; anything parsed after them belongs to
 /// the already-consumed right-hand expression, so trailing steps
 /// here are an internal inconsistency — surfaced loudly).
+#[expect(
+    clippy::too_many_lines,
+    reason = "exhaustive suffix-step fold kept in one match"
+)]
 fn fold_steps(
     mut prior: Expr,
     steps: Vec<Step<'_>>,
@@ -108,6 +126,51 @@ fn fold_steps(
                     ),
                 );
             }
+            Step::NullCondField { name, dot_span } => {
+                prior = Expr::new(
+                    Span::encompassing(dot_span, name.span),
+                    ExprKind::NullConditional {
+                        base: Box::new(prior),
+                        name: Box::new(Expr::new(
+                            name.span,
+                            ExprKind::Constant(ConstantKind::String(name.value.to_owned())),
+                        )),
+                    },
+                );
+            }
+            Step::Descendants { name, dot_span } => {
+                prior = Expr::new(
+                    Span::encompassing(dot_span, name.span),
+                    ExprKind::Descendants {
+                        object: Box::new(prior),
+                        name: Box::new(Expr::new(
+                            name.span,
+                            ExprKind::Constant(ConstantKind::String(name.value.to_owned())),
+                        )),
+                    },
+                );
+            }
+            Step::Filter { predicate } => {
+                let span = Span::encompassing(prior.span, predicate.span);
+                prior = Expr::new(
+                    span,
+                    ExprKind::Filter {
+                        object: Box::new(prior),
+                        predicate: Box::new(predicate),
+                    },
+                );
+            }
+            Step::ApplyType { params } => {
+                let span = params.last().map_or(prior.span, |p| p.span);
+                let span = Span::encompassing(prior.span, span);
+                prior = Expr::new(
+                    span,
+                    ExprKind::ApplyType {
+                        object: Box::new(prior),
+                        params,
+                    },
+                );
+            }
             Step::Index {
                 name,
                 open_span,
@@ -146,6 +209,10 @@ fn fold_steps(
 /// One suffix step (upstream `expr_next` arms, minus the
 /// binary-operator arm's failure case which becomes step failure
 /// and stops the repetition — the enclosing context reports).
+#[expect(
+    clippy::too_many_lines,
+    reason = "exhaustive suffix-step parser table kept in one place"
+)]
 fn step_parser<'a>(expr: BP<'a, Expr>) -> BP<'a, Step<'a>> {
     let call = tok(TokenKind::OpenParen)
         .ignore_then(expr_list(expr.clone()))
@@ -188,6 +255,16 @@ fn step_parser<'a>(expr: BP<'a, Expr>) -> BP<'a, Step<'a>> {
                 {
                     return Ok(op);
                 }
+                // Contextual keyword operators (decompiler-emitted
+                // spellings): `as`/`is` stay plain identifiers
+                // elsewhere, so variable/member uses keep working.
+                if t.kind == TokenKind::Identifier {
+                    match t.raw {
+                        "as" => return Ok(BinaryOperator::As),
+                        "is" => return Ok(BinaryOperator::Is),
+                        _ => {}
+                    }
+                }
                 Err(Rich::custom(span, "expected keyword operator"))
             }),
         )
@@ -200,6 +277,42 @@ fn step_parser<'a>(expr: BP<'a, Expr>) -> BP<'a, Step<'a>> {
             name: Spanned::new(name.span, name.raw),
             dot_span: dot.span,
         })
+        .boxed();
+    let null_cond_field = tok(TokenKind::Question)
+        .ignore_then(tok(TokenKind::Period))
+        .then(ident_tok())
+        .map(|(dot, name)| Step::NullCondField {
+            name: Spanned::new(name.span, name.raw),
+            dot_span: dot.span,
+        })
+        .boxed();
+    let descendants = tok(TokenKind::Period)
+        .ignore_then(tok(TokenKind::Period))
+        .then(ident_tok())
+        .map(|(_second, name)| Step::Descendants {
+            name: Spanned::new(name.span, name.raw),
+            dot_span: name.span,
+        })
+        .boxed();
+    let filter = tok(TokenKind::Period)
+        .ignore_then(tok(TokenKind::OpenParen))
+        .ignore_then(expr.clone())
+        .then(tok(TokenKind::CloseParen))
+        .map(|(predicate, _close)| Step::Filter { predicate })
+        .boxed();
+    let star_param = tok(TokenKind::Operator(Operator::Multiply))
+        .map(|t| {
+            Expr::new(
+                t.span,
+                ExprKind::Constant(ConstantKind::Identifier("*".to_string())),
+            )
+        })
+        .boxed();
+    let apply_type = tok(TokenKind::Period)
+        .ignore_then(tok(TokenKind::Operator(Operator::LessThan)))
+        .ignore_then(expr_list(star_param.or(expr.clone()).boxed()))
+        .then(tok(TokenKind::Operator(Operator::GreaterThan)))
+        .map(|(params, _close)| Step::ApplyType { params })
         .boxed();
     let ternary = tok(TokenKind::Question)
         .ignore_then(expr.clone())
@@ -220,6 +333,10 @@ fn step_parser<'a>(expr: BP<'a, Expr>) -> BP<'a, Step<'a>> {
         .or(postfix_dec)
         .or(binary)
         .or(keyword_binary)
+        .or(descendants)
+        .or(filter)
+        .or(apply_type)
+        .or(null_cond_field)
         .or(field_dot)
         .or(ternary)
         .or(index)

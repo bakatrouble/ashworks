@@ -18,6 +18,7 @@ pub mod build;
 pub mod debug;
 pub mod literal;
 pub mod numbering;
+pub mod operators;
 pub mod trivia;
 
 pub use literal::{FloatLit, IntLit};
@@ -56,6 +57,32 @@ pub enum ExprKind {
     InitObject(Vec<(String, Expr)>),
     InitArray(Vec<Expr>),
     Field(Box<Expr>, Box<Expr>),
+    /// Optional chaining (`base?.name`): the `name` child follows
+    /// the `Field` convention (string constant for the dot form).
+    /// Decompiler-emitted (ffdec null-conditional member); the
+    /// parser also accepts the `?.name` spelling.
+    NullConditional {
+        base: Box<Expr>,
+        name: Box<Expr>,
+    },
+    /// Type application (`object.<Params>`, E4X/AS3 form carried
+    /// through for decompiled bodies). Hand-built by lowering;
+    /// the parser accepts the `.<…>` spelling.
+    ApplyType {
+        object: Box<Expr>,
+        params: Vec<Expr>,
+    },
+    /// Descendants access (`object..name`, E4X form). The `name`
+    /// child is the full lowered selector expression.
+    Descendants {
+        object: Box<Expr>,
+        name: Box<Expr>,
+    },
+    /// E4X filter (`object.(predicate)`).
+    Filter {
+        object: Box<Expr>,
+        predicate: Box<Expr>,
+    },
     TypeOf(Box<Expr>),
     Delete(Box<Expr>),
     Void(Box<Expr>),
@@ -107,90 +134,7 @@ impl ConstantKind {
     }
 }
 
-#[derive(Debug, Clone, Copy, Serialize, PartialEq)]
-pub enum BinaryOperator {
-    Add,
-    Assign,
-    AddAssign,
-    Sub,
-    SubAssign,
-    Divide,
-    DivideAssign,
-    Multiply,
-    MultiplyAssign,
-    Modulo,
-    ModuloAssign,
-    BitAnd,
-    BitAndAssign,
-    BitOr,
-    BitOrAssign,
-    BitXor,
-    BitXorAssign,
-    BitShiftLeft,
-    BitShiftLeftAssign,
-    BitShiftRight,
-    BitShiftRightAssign,
-    BitShiftRightUnsigned,
-    BitShiftRightUnsignedAssign,
-    Equal,
-    StrictEqual,
-    NotEqual,
-    StrictNotEqual,
-    LessThan,
-    LessThanEqual,
-    GreaterThan,
-    GreaterThanEqual,
-    LogicalAnd,
-    LogicalOr,
-    InstanceOf,
-    StringEqual,
-    StringGreaterThan,
-    StringGreaterThanEqual,
-    StringLessThan,
-    StringLessThanEqual,
-    StringNotEqual,
-    BooleanAnd,
-    BooleanOr,
-    StringAdd,
-}
-
-impl BinaryOperator {
-    /// Keyword spelling for operators with no symbolic form
-    /// (`a eq b`, `a add b`, …), for a printer; `None` for operators
-    /// printed symbolically.
-    #[must_use]
-    pub const fn keyword_text(self) -> Option<&'static str> {
-        Some(match self {
-            Self::InstanceOf => "instanceof",
-            Self::StringEqual => "eq",
-            Self::StringGreaterThan => "gt",
-            Self::StringGreaterThanEqual => "ge",
-            Self::StringLessThan => "lt",
-            Self::StringLessThanEqual => "le",
-            Self::StringNotEqual => "ne",
-            Self::BooleanAnd => "and",
-            Self::BooleanOr => "or",
-            Self::StringAdd => "add",
-            _ => return None,
-        })
-    }
-}
-
-#[derive(Debug, Clone, Copy, Serialize, PartialEq)]
-pub enum UnaryOperator {
-    Sub,
-    Add,
-    BitNot,
-    Increment(Affix),
-    Decrement(Affix),
-    LogicalNot,
-}
-
-#[derive(Debug, Clone, Copy, Serialize, PartialEq)]
-pub enum Affix {
-    Postfix,
-    Prefix,
-}
+pub use operators::{Affix, BinaryOperator, UnaryOperator};
 
 #[derive(Clone, Serialize, PartialEq)]
 pub enum StatementKind {

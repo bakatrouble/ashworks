@@ -225,7 +225,9 @@ pub(super) fn gen_binary_op(
             gen_expr(context, builder, right, false);
             builder.mark_label(end_label);
         }
-        BinaryOperator::InstanceOf => trivial(context, builder, Action::InstanceOf),
+        BinaryOperator::InstanceOf | BinaryOperator::Is => {
+            trivial(context, builder, Action::InstanceOf);
+        }
         BinaryOperator::StringEqual => trivial(context, builder, Action::StringEquals),
         BinaryOperator::StringGreaterThan => trivial(context, builder, Action::StringGreater),
         BinaryOperator::StringGreaterThanEqual => {
@@ -244,6 +246,34 @@ pub(super) fn gen_binary_op(
         BinaryOperator::BooleanAnd => trivial(context, builder, Action::And),
         BinaryOperator::BooleanOr => trivial(context, builder, Action::Or),
         BinaryOperator::StringAdd => trivial(context, builder, Action::StringAdd),
+        BinaryOperator::As => {
+            // Cast test with no AVM1 opcode: evaluate both sides
+            // for effects, keep the left value.
+            gen_expr(context, builder, left, false);
+            gen_expr(context, builder, right, false);
+            builder.action(Action::Pop);
+        }
+        BinaryOperator::In => {
+            // No `in` opcode in AVM1 (for-in handles its own
+            // enumeration): evaluate both sides, yield false.
+            gen_expr(context, builder, left, false);
+            builder.action(Action::Pop);
+            gen_expr(context, builder, right, false);
+            builder.action(Action::Pop);
+            builder.push(false);
+        }
+        BinaryOperator::NullCoalesce => {
+            let end_label = context.create_label();
+            gen_expr(context, builder, left, false);
+            builder.action(Action::PushDuplicate);
+            builder.push(crate::pcode::PushValue::Null);
+            builder.action(Action::Equals2);
+            builder.action(Action::Not);
+            builder.action(Action::If(end_label.clone()));
+            builder.action(Action::Pop);
+            gen_expr(context, builder, right, false);
+            builder.mark_label(end_label);
+        }
     }
 }
 

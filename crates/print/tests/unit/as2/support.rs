@@ -110,6 +110,24 @@ fn zero_expr(expr: &mut Expr) {
             zero_expr(object);
             zero_expr(field);
         }
+        ash_as2::ast::ExprKind::NullConditional { base, name } => {
+            zero_expr(base);
+            zero_expr(name);
+        }
+        ash_as2::ast::ExprKind::ApplyType { object, params } => {
+            zero_expr(object);
+            for param in params {
+                zero_expr(param);
+            }
+        }
+        ash_as2::ast::ExprKind::Descendants { object, name } => {
+            zero_expr(object);
+            zero_expr(name);
+        }
+        ash_as2::ast::ExprKind::Filter { object, predicate } => {
+            zero_expr(object);
+            zero_expr(predicate);
+        }
         ash_as2::ast::ExprKind::Function(function) => zero_function(function),
         ash_as2::ast::ExprKind::SetVariable(name, value) => {
             zero_expr(name);

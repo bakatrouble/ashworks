@@ -51,6 +51,28 @@ pub enum ExprKind {
     InitObject(Vec<(String, Expr)>),
     InitArray(Vec<Expr>),
     Field(Box<Expr>, Box<Expr>),
+    /// Optional chaining (`base?.name`); see the AST node.
+    NullConditional {
+        base: Box<Expr>,
+        name: Box<Expr>,
+    },
+    /// Type application (`object.<Params>`); runtime no-op in AVM1.
+    ApplyType {
+        object: Box<Expr>,
+        params: Vec<Expr>,
+    },
+    /// Descendants access (`object..name`); codegen approximates
+    /// with a plain member read (no E4X axis in AVM1).
+    Descendants {
+        object: Box<Expr>,
+        name: Box<Expr>,
+    },
+    /// E4X filter (`object.(predicate)`); codegen evaluates the
+    /// object and leaves it (no filter opcode in AVM1).
+    Filter {
+        object: Box<Expr>,
+        predicate: Box<Expr>,
+    },
     TypeOf(Box<Expr>),
     Delete(Box<Expr>),
     Void(Box<Expr>),

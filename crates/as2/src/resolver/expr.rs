@@ -38,6 +38,10 @@ fn resolve_constant(constant: &ast::ConstantKind) -> hir::ConstantKind {
     }
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "exhaustive AST-to-HIR expr resolution kept in one match"
+)]
 pub(super) fn resolve_expr(context: &mut ModuleContext, input: &ast::Expr) -> hir::Expr {
     let span = input.span;
     let result = match &input.value {
@@ -135,6 +139,25 @@ pub(super) fn resolve_expr(context: &mut ModuleContext, input: &ast::Expr) -> hi
             resolve_expr_box(context, name),
             resolve_expr_box(context, value),
         ),
+        ast::ExprKind::NullConditional { base, name } => hir::ExprKind::NullConditional {
+            base: resolve_expr_box(context, base),
+            name: resolve_expr_box(context, name),
+        },
+        ast::ExprKind::ApplyType { object, params } => hir::ExprKind::ApplyType {
+            object: resolve_expr_box(context, object),
+            params: params
+                .iter()
+                .map(|expr| resolve_expr(context, expr))
+                .collect(),
+        },
+        ast::ExprKind::Descendants { object, name } => hir::ExprKind::Descendants {
+            object: resolve_expr_box(context, object),
+            name: resolve_expr_box(context, name),
+        },
+        ast::ExprKind::Filter { object, predicate } => hir::ExprKind::Filter {
+            object: resolve_expr_box(context, object),
+            predicate: resolve_expr_box(context, predicate),
+        },
     };
     hir::Expr::new(input.span, result)
 }

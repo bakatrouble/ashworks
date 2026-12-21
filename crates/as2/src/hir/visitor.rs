@@ -175,6 +175,10 @@ fn walk_substring<V: MutVisitor + ?Sized>(visitor: &mut V, value: &mut ExprKind)
     visitor.visit_expr(length);
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "exhaustive HIR expr walk kept in one match"
+)]
 pub fn walk_expr<V: MutVisitor + ?Sized>(visitor: &mut V, expr: &mut Expr) {
     match &mut expr.value {
         ExprKind::Call { name, args } | ExprKind::New { name, args } => {
@@ -244,6 +248,20 @@ pub fn walk_expr<V: MutVisitor + ?Sized>(visitor: &mut V, expr: &mut Expr) {
         ExprKind::Field(parent, child) => {
             visitor.visit_expr(parent);
             visitor.visit_expr(child);
+        }
+        ExprKind::NullConditional { base, name } | ExprKind::Descendants { object: base, name } => {
+            visitor.visit_expr(base);
+            visitor.visit_expr(name);
+        }
+        ExprKind::ApplyType { object, params } => {
+            visitor.visit_expr(object);
+            for param in params {
+                visitor.visit_expr(param);
+            }
+        }
+        ExprKind::Filter { object, predicate } => {
+            visitor.visit_expr(object);
+            visitor.visit_expr(predicate);
         }
         ExprKind::Function(function) => {
             visitor.visit_function(function);
