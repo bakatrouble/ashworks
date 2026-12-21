@@ -87,7 +87,7 @@ pub(super) fn handle_container(
             let container_actions: SharedActions = Rc::new(RefCell::new(
                 complete.borrow()[range_start_usize..range_end_usize]
                     .iter()
-                    .map(|item| item.clone_box())
+                    .map(|item| item.clone_action())
                     .collect(),
             ));
             let variables2 = prepare_variables(is_define_function, &source.variables);

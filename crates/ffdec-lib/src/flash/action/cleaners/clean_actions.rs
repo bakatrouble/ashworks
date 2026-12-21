@@ -127,7 +127,7 @@ pub fn actions_to_tree(
     let cleaned = {
         let code = params.code.borrow();
         cripple_actions_class_header(clean_actions_for_decompilation(
-            code.iter().map(|action| action.clone_box()).collect(),
+            code.iter().map(|action| action.clone_action()).collect(),
             params.version,
             &params.path,
             &params.charset,
@@ -142,7 +142,7 @@ pub fn actions_to_tree(
         let complete_cleaned = cleaned_cell
             .borrow()
             .iter()
-            .map(|action| action.clone_box())
+            .map(|action| action.clone_action())
             .collect();
         cleaned_params.complete_code = Some(Rc::new(RefCell::new(complete_cleaned))
             as crate::flash::action::action_graph_source::SharedActions);

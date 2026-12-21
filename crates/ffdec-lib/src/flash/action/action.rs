@@ -100,13 +100,13 @@ pub trait Action: GraphSourceItem {
     /// Deep clone as a trait object (Java shares the
     /// object reference; the port clones, see the crate's
     /// clone-identity notes).
-    fn clone_box(&self) -> Box<dyn Action>;
+    fn clone_action(&self) -> Box<dyn Action>;
 
     /// Deep clone as a shared source item (Java returns
     /// the shared action object from `GraphSource.get`;
     /// the port clones, as with `clone_box`).
     fn clone_rc(&self) -> crate::graph::item_arena::SourceId {
-        let boxed: Rc<dyn Action> = Rc::from(self.clone_box());
+        let boxed: Rc<dyn Action> = Rc::from(self.clone_action());
         crate::graph::unit_arena::alloc_source_current(boxed)
     }
 

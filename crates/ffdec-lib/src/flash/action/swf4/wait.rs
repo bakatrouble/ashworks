@@ -51,7 +51,7 @@ impl Clone for ActionWaitForFrame2 {
         Self {
             base: self.base.clone(),
             skip_count: self.skip_count,
-            skipped: self.skipped.iter().map(|a| a.clone_box()).collect(),
+            skipped: self.skipped.iter().map(|a| a.clone_action()).collect(),
             swf_version: self.swf_version,
         }
     }
@@ -96,7 +96,7 @@ impl Action for ActionWaitForFrame2 {
         &mut self.base
     }
 
-    fn clone_box(&self) -> Box<dyn Action> {
+    fn clone_action(&self) -> Box<dyn Action> {
         Box::new(self.clone())
     }
 

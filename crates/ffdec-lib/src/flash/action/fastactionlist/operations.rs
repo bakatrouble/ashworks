@@ -220,7 +220,7 @@ impl FastActionList {
             actions: self
                 .live_indices()
                 .iter()
-                .map(|index| self.items[*index].action.clone_box())
+                .map(|index| self.items[*index].action.clone_action())
                 .collect(),
             charset: self.get_charset().to_string(),
             version: self.version,
@@ -286,7 +286,7 @@ impl FastActionList {
                 if Some(current) == self.first || Some(current) == after_store {
                     break;
                 }
-                store.push(self.items[current].action.clone_box());
+                store.push(self.items[current].action.clone_action());
                 current = self.items[current].next;
             }
             set_action_store(self.items[index].action.as_mut(), store);

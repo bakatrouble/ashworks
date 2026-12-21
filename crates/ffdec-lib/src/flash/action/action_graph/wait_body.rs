@@ -82,7 +82,7 @@ pub(crate) fn translate_wait_body(
         variables: variables.clone(),
         functions: functions.clone(),
         code: Rc::new(RefCell::new(
-            skipped.iter().map(|a| a.clone_box()).collect(),
+            skipped.iter().map(|a| a.clone_action()).collect(),
         )),
         version,
         static_operation,

@@ -65,7 +65,7 @@ impl Action for ActionGoToLabel {
         &mut self.base
     }
 
-    fn clone_box(&self) -> Box<dyn Action> {
+    fn clone_action(&self) -> Box<dyn Action> {
         Box::new(self.clone())
     }
 
@@ -130,7 +130,7 @@ impl Action for ActionSetTarget {
         &mut self.base
     }
 
-    fn clone_box(&self) -> Box<dyn Action> {
+    fn clone_action(&self) -> Box<dyn Action> {
         Box::new(self.clone())
     }
 
@@ -191,7 +191,7 @@ impl Clone for ActionWaitForFrame {
             base: self.base.clone(),
             frame: self.frame,
             skip_count: self.skip_count,
-            skipped: self.skipped.iter().map(|a| a.clone_box()).collect(),
+            skipped: self.skipped.iter().map(|a| a.clone_action()).collect(),
             swf_version: self.swf_version,
         }
     }
@@ -226,7 +226,7 @@ impl Action for ActionWaitForFrame {
         &mut self.base
     }
 
-    fn clone_box(&self) -> Box<dyn Action> {
+    fn clone_action(&self) -> Box<dyn Action> {
         Box::new(self.clone())
     }
 

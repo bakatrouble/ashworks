@@ -308,7 +308,7 @@ impl ActionGraph {
                     let shared: SharedActions = std::rc::Rc::new(RefCell::new(
                         borrowed_complete[start_index..end_index]
                             .iter()
-                            .map(|item| item.clone_box())
+                            .map(|item| item.clone_action())
                             .collect(),
                     ));
                     let (subgraph, subgraph_state) = Self::make_graph(

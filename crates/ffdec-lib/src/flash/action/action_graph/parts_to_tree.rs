@@ -209,7 +209,7 @@ pub fn actions_part_to_tree(
             let action_box = {
                 let borrowed = source_actions.borrow();
                 let index = usize::try_from(ip).unwrap_or(usize::MAX);
-                borrowed.get(index).map(|action| action.clone_box())
+                borrowed.get(index).map(|action| action.clone_action())
             };
             if let Some(action_box) = action_box {
                 let mut guard = inner_cell.borrow_mut();
@@ -261,7 +261,7 @@ fn fill_action_store(actions: &SharedActions, ip: i32) {
             .iter()
             .skip(index + 1)
             .take(count)
-            .map(|item| item.clone_box())
+            .map(|item| item.clone_action())
             .collect()
     };
     let mut borrowed = actions.borrow_mut();

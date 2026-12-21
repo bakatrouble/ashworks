@@ -81,7 +81,7 @@ impl Action for ActionWith {
         &mut self.base
     }
 
-    fn clone_box(&self) -> Box<dyn Action> {
+    fn clone_action(&self) -> Box<dyn Action> {
         Box::new(self.clone())
     }
 

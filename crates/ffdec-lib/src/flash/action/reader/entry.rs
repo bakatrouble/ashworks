@@ -156,7 +156,7 @@ fn insert_entry_jump(list: &mut ActionList, entry_address: i64) {
             .map(std::convert::AsRef::as_ref)
             .collect();
         refs.push(&jump);
-        let boxed_refs: Vec<ActionBox> = refs.iter().map(|a| (*a).clone_box()).collect();
+        let boxed_refs: Vec<ActionBox> = refs.iter().map(|a| (*a).clone_action()).collect();
         get_jumps(&boxed_refs)
     };
     let mut vec_jumps: Vec<Option<usize>> = vec![None; temp_len + 1];

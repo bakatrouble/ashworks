@@ -136,7 +136,7 @@ impl FastActionList {
     pub fn to_action_vec(&self) -> Vec<Box<dyn Action>> {
         self.live_indices()
             .iter()
-            .map(|index| self.items[*index].action.clone_box())
+            .map(|index| self.items[*index].action.clone_action())
             .collect()
     }
 }

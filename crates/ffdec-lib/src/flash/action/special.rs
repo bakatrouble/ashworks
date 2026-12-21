@@ -65,7 +65,7 @@ impl Action for ActionEnd {
         &mut self.base
     }
 
-    fn clone_box(&self) -> Box<dyn Action> {
+    fn clone_action(&self) -> Box<dyn Action> {
         Box::new(self.clone())
     }
 
@@ -133,7 +133,7 @@ impl Action for ActionNop {
         &mut self.base
     }
 
-    fn clone_box(&self) -> Box<dyn Action> {
+    fn clone_action(&self) -> Box<dyn Action> {
         Box::new(self.clone())
     }
 
@@ -200,7 +200,7 @@ impl Action for ActionUnknown {
         &mut self.base
     }
 
-    fn clone_box(&self) -> Box<dyn Action> {
+    fn clone_action(&self) -> Box<dyn Action> {
         Box::new(self.clone())
     }
 
@@ -252,7 +252,7 @@ impl Action for ActionDeobfuscateJump {
         self.jump.action_base_mut()
     }
 
-    fn clone_box(&self) -> Box<dyn Action> {
+    fn clone_action(&self) -> Box<dyn Action> {
         Box::new(self.clone())
     }
 
@@ -319,7 +319,7 @@ impl Action for ActionDeobfuscatePop {
         &mut self.base
     }
 
-    fn clone_box(&self) -> Box<dyn Action> {
+    fn clone_action(&self) -> Box<dyn Action> {
         Box::new(self.clone())
     }
 

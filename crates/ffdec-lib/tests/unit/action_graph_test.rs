@@ -184,7 +184,7 @@ fn second_pass_context_labels_and_keys() {
     let key_a = ActionSecondPassContext::get_key(&code, 0, "p");
     let key_b = ActionSecondPassContext::get_key(&code, 0, "p");
     assert_eq!(key_a, key_b);
-    let first = code.borrow()[0].clone_box();
+    let first = code.borrow()[0].clone_action();
     let first_rc: std::rc::Rc<dyn ffdec_lib::flash::action::Action> = std::rc::Rc::from(first);
     let first_id = ffdec_lib::graph::unit_arena::alloc_source_current(first_rc);
     let label_a = context.register_external_label(first_id);

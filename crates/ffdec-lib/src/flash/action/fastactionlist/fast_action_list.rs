@@ -58,7 +58,7 @@ impl FastActionList {
             version: actions.version,
         };
         for action in &actions.actions {
-            list.insert_item_after(None, action.clone_box());
+            list.insert_item_after(None, action.clone_action());
         }
         list.size = actions.actions.len();
         list.init_container_last_actions(actions);

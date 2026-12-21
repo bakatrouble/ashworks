@@ -233,8 +233,8 @@ pub fn add_action(
     let end_address = actions[actions.len() - 1].get_address();
 
     let lasts = get_container_lasts(actions);
-    let mut temp: Vec<ActionBox> = actions.iter().map(|a| a.clone_box()).collect();
-    temp.push(action.clone_box());
+    let mut temp: Vec<ActionBox> = actions.iter().map(|a| a.clone_action()).collect();
+    temp.push(action.clone_action());
     let appended = temp.len() - 1;
     let temp_jumps = get_jumps(&temp);
 

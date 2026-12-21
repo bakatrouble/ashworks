@@ -237,7 +237,7 @@ fn update_action_stores(actions: &mut [ActionBox], jumps: &[Option<usize>]) {
             if Some(next) == target_after_store {
                 break;
             }
-            store.push(actions[next].clone_box());
+            store.push(actions[next].clone_action());
             current = next;
         }
         let any = actions[index].as_any_mut();
