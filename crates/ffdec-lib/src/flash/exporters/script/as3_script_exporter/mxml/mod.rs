@@ -25,7 +25,6 @@
 //!   was meant (:169-176, same outcome there).
 
 use std::collections::HashSet;
-use std::fmt::Write as _;
 
 use ash_abc_core::structured::Trait;
 
@@ -187,6 +186,34 @@ pub(super) fn get_tag_name(
     format!("{ns}:{parent_name}")
 }
 
+/// One generated MXML element string via the shared XML
+/// printer: `None` body renders the spaced self-closing
+/// shape (`<name … />`, the reference dump shape), a
+/// `Some` body rides as a raw fragment between paired
+/// tags. Attribute values are printer-escaped.
+/// The assembled document is then re-indented by
+/// [`xml_pretty::pretty_format_xml`], which preserves
+/// start-tag contents verbatim.
+pub(super) fn render_element(name: &str, attrs: &[(String, String)], body: Option<&str>) -> String {
+    use ash_print::xml::{XmlPrintOptions, element, empty_element, print_node_with_options, raw};
+    let mut options = XmlPrintOptions::standalone();
+    options.empty_element_space = true;
+    let attr_refs: Vec<(&str, &str)> = attrs
+        .iter()
+        .map(|(attr_name, value)| (attr_name.as_str(), value.as_str()))
+        .collect();
+    let node = match body {
+        None => empty_element::<String>(name, &attr_refs, &options),
+        Some(inner) => element::<String>(name, &attr_refs, vec![raw(inner)], &options),
+    };
+    print_node_with_options(&node, &|_: &String| ash_doc_ir::Doc::empty(), &options).render(
+        &ash_doc_ir::RenderOptions {
+            max_width: usize::MAX,
+            ..ash_doc_ir::RenderOptions::default()
+        },
+    )
+}
+
 /// MXML for one method's constructed object (Java
 #[must_use]
 #[expect(
@@ -230,7 +257,7 @@ pub fn generate_mxml(
         };
         let super_index = i32::try_from(instance.super_name).unwrap_or(i32::MAX);
         let tag_name = get_tag_name(pack, super_index, super_index, &mut namespaces);
-        let mut tag_prop = String::new();
+        let mut tag_prop: Vec<(String, String)> = Vec::new();
         let mut tag_content = String::new();
         let items = convert_for_mxml(
             abc_index,
@@ -267,11 +294,9 @@ pub fn generate_mxml(
             };
             if let Some((_receiver, Some(call_name), _args)) = crate::ir::query::call_parts(val) {
                 let subtag = get_tag_name_named(pack, super_index, &prop_name, &mut namespaces);
-                tag_content.push('<');
-                tag_content.push_str(&subtag);
-                tag_content.push('>');
+                let mut inner = String::new();
                 for matched in matching_method_traits_by_name(pack, class_index, &call_name) {
-                    tag_content.push_str(&handle_mxml_method(
+                    inner.push_str(&handle_mxml_method(
                         swf_version,
                         abc_index,
                         &mut namespaces,
@@ -281,9 +306,7 @@ pub fn generate_mxml(
                         deobfuscation_mode,
                     ));
                 }
-                tag_content.push_str("</");
-                tag_content.push_str(&subtag);
-                tag_content.push('>');
+                tag_content.push_str(&render_element(&subtag, &[], Some(&inner)));
             } else if let crate::ir::ExprKind::New { callee, args } = &val.kind {
                 if let crate::ir::ExprKind::Member { display, .. } = &callee.kind {
                     let qualified = display.replace("::", ".");
@@ -310,28 +333,28 @@ pub fn generate_mxml(
                     }
                 }
             } else {
-                let _ = write!(
-                    tag_prop,
-                    " {prop_name}=\"{}\"",
-                    ecma_to_string(crate::ir::query::const_ecma_value(val))
-                );
+                tag_prop.push((
+                    prop_name.clone(),
+                    ecma_to_string(crate::ir::query::const_ecma_value(val)),
+                ));
             }
         }
-        out.push('<');
-        out.push_str(&tag_name);
-        for (ns, uri) in &namespaces {
-            let _ = write!(out, " xmlns:{ns}=\"{uri}\"");
+        let mut attrs: Vec<(String, String)> = namespaces
+            .iter()
+            .map(|(ns, uri)| (format!("xmlns:{ns}"), uri.clone()))
+            .collect();
+        if !tag_content.is_empty() {
+            attrs.extend(tag_prop.iter().cloned());
         }
-        if tag_content.is_empty() {
-            out.push_str(" />");
-        } else {
-            out.push_str(&tag_prop);
-            out.push('>');
-            out.push_str(&tag_content);
-            out.push_str("</");
-            out.push_str(&tag_name);
-            out.push('>');
-        }
+        out.push_str(&render_element(
+            &tag_name,
+            &attrs,
+            if tag_content.is_empty() {
+                None
+            } else {
+                Some(&tag_content)
+            },
+        ));
     }
     let hdr = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n";
     format!("{hdr}{}", pretty_format_xml(&out, 5))

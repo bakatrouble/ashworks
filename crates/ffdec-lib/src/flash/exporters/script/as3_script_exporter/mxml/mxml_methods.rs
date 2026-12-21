@@ -5,8 +5,6 @@
 //! `handleMxmlArrMethod` (:213-251) over the
 //! converted method bodies (IR form).
 
-use std::fmt::Write as _;
-
 use ash_abc_core::structured::Trait;
 
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
@@ -86,7 +84,7 @@ pub(super) fn handle_mxml_method(
         return out;
     };
     let tag_name = get_tag_name_for_member(callee, namespaces);
-    let mut props = String::new();
+    let mut props: Vec<(String, String)> = Vec::new();
     let mut tag_content = String::new();
     for item in items.stmts.iter().skip(1) {
         let Some((target, val, init_property)) = stmt_assign_parts(item) else {
@@ -125,25 +123,21 @@ pub(super) fn handle_mxml_method(
         } else if matches!(val.kind, ExprKind::New { .. }) {
             // Java: //??? (no-op)
         } else {
-            let _ = write!(
-                props,
-                " {prop_name}=\"{}\"",
-                ecma_to_string(query::const_ecma_value(val))
-            );
+            props.push((
+                prop_name.clone(),
+                ecma_to_string(query::const_ecma_value(val)),
+            ));
         }
     }
-    out.push('<');
-    out.push_str(&tag_name);
-    out.push_str(&props);
-    if tag_content.is_empty() {
-        out.push_str(" />");
-    } else {
-        out.push('>');
-        out.push_str(&tag_content);
-        out.push_str("</");
-        out.push_str(&tag_name);
-        out.push('>');
-    }
+    out.push_str(&super::render_element(
+        &tag_name,
+        &props,
+        if tag_content.is_empty() {
+            None
+        } else {
+            Some(&tag_content)
+        },
+    ));
     out
 }
 
