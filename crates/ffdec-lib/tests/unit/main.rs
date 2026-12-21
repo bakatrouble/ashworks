@@ -101,6 +101,7 @@ mod exporters_shape_test;
 mod fast_action_list_test;
 mod final_process_test;
 mod foundations;
+mod function_action_clone_test;
 mod gfx_font_type_test;
 mod gfx_write_test;
 mod graph_oob_regression_test;

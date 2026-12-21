@@ -73,7 +73,14 @@ pub struct FunctionActionItem {
     /// First parameter register (Java `regStart`).
     pub reg_start: i32,
     variables: Vec<Box<dyn GraphTargetItem>>,
-    inner_functions: Vec<FunctionActionItem>,
+    /// Inner functions (Java `innerFunctions`). `Rc`-shared
+    /// on clone like Java's list reference: the entries
+    /// mirror nested functions already present in `actions`,
+    /// so deep-cloning them here doubles the clone size per
+    /// nesting level (measured: 3.8M-clone / 59 GB burst on
+    /// one corpus body, gdb-sampled in
+    /// `FunctionActionItem::clone`).
+    inner_functions: std::rc::Rc<Vec<FunctionActionItem>>,
     /// Parameter positions (Java `paramPositions`).
     pub param_positions: Vec<i32>,
     /// Parameter registers (Java `paramRegisters`).
@@ -123,7 +130,7 @@ impl FunctionActionItem {
             has_eval: false,
             reg_start: 0,
             variables: Vec::new(),
-            inner_functions: Vec::new(),
+            inner_functions: std::rc::Rc::new(Vec::new()),
             param_positions: Vec::new(),
             param_registers: None,
         }
@@ -167,7 +174,7 @@ impl FunctionActionItem {
             has_eval,
             reg_start,
             variables,
-            inner_functions,
+            inner_functions: std::rc::Rc::new(inner_functions),
             param_positions,
             param_registers,
         }
