@@ -1,18 +1,14 @@
 //! Explicit-id and legacy chain emission for WatcherSetupUtil
 //! (`WatcherSetupUtil.vm` `writeWatcher`/`writeWatcherBottom`),
-//! built as genco-as3 tokens.
+//! built as AST statements.
 
 use std::collections::HashMap;
 
-use genco::quote;
-use genco_lang_as3::{FunctionItem, ImportDirectiveItem, ReturnItem};
+use ash_ast::as3::ast::{Expr, Import, ImportPath, Stmt, StmtKind};
 
-use super::super::genco_render::{Tokens, quoted, raw, seq};
-use super::segments::{
-    ae_expr, bindings_array, classpw_node_line, fr_node_line, repcomp_node_line, seg_base,
-    seg_events, seg_explicit_id, seg_is_classpw, seg_is_fr, seg_is_repcomp, seg_is_repitem,
-    seg_is_static, seg_is_suppressed, seg_root_class, seg_static,
-};
+use super::super::emit::{assign, call_stmt, ident, index_expr, member};
+use super::nodes::{ExplicitNode, explicit_node, legacy_watch_node};
+use super::segments::{seg_base, seg_explicit_id, seg_is_fr, seg_is_suppressed, seg_root_class};
 
 /// One emitted root tree: binding id, root segment, and nodes as
 /// `(watcher id, parent watcher id, segment)`.
@@ -51,16 +47,6 @@ fn chain_groups(ordered: Vec<&(usize, Vec<String>)>) -> Vec<ChainGroup> {
     groups
 }
 
-/// One explicit-id watcher node: Java watcher id, parent node
-/// index, base segment (explicit `:id` suffix stripped), and the
-/// binding ids listening on it in encounter order.
-struct ExplicitNode {
-    id: usize,
-    parent: Option<usize>,
-    seg: String,
-    bids: Vec<usize>,
-}
-
 /// Merge explicit-id chains into watcher nodes by id (shared
 /// roots/children keep their first id and accumulate listeners),
 /// returning nodes plus root node indices in encounter order.
@@ -97,13 +83,64 @@ fn explicit_nodes(chains: &[&(usize, Vec<String>)]) -> (Vec<ExplicitNode>, Vec<u
     (nodes, roots)
 }
 
+fn watchers_slot(id: usize) -> Expr {
+    index_expr(ident("watchers"), Expr::number(id.to_string()))
+}
+
+fn import_stmt(class: &str) -> Stmt {
+    Stmt::new(StmtKind::Import(Import::new(ImportPath::parse(class))))
+}
+
+fn bottoms_for(
+    out: &mut Vec<Stmt>,
+    root_id: usize,
+    root_seg: &str,
+    members: &[(usize, usize, String)],
+) {
+    if seg_is_suppressed(root_seg) {
+        // Suppressed root: no bottom instructions.
+    } else if let Some(class) = seg_root_class(root_seg) {
+        out.push(import_stmt(&class));
+        out.push(call_stmt(
+            member(watchers_slot(root_id), "updateParent"),
+            vec![Expr::dotted(&class)],
+        ));
+    } else {
+        out.push(call_stmt(
+            member(watchers_slot(root_id), "updateParent"),
+            vec![ident("target")],
+        ));
+    }
+    for &(id, parent, ref seg) in members.iter().skip(1) {
+        if seg_is_suppressed(seg) {
+            continue;
+        }
+        if seg_is_fr(seg) {
+            out.push(assign(
+                member(watchers_slot(id), "parentWatcher"),
+                watchers_slot(parent),
+            ));
+        }
+        if seg.starts_with('[') {
+            out.push(assign(
+                member(watchers_slot(id), "arrayWatcher"),
+                watchers_slot(parent),
+            ));
+        }
+        out.push(call_stmt(
+            member(watchers_slot(parent), "addChild"),
+            vec![watchers_slot(id)],
+        ));
+    }
+}
+
 /// `writeWatcher` + `writeWatcherBottom` for explicit-id chains:
 /// roots in creation (encounter) order, constructions per root tree
 /// in creation (id) order, then bottoms per root. Root order is
 /// not behavioral (watchers are registered by id in the `watchers`
 /// array), so encounter order replaces the reference `HashMap`
 /// bucket walk.
-pub(super) fn explicit_chains_tokens(chains: &[&(usize, Vec<String>)], main_class: &str) -> Tokens {
+pub(super) fn explicit_chains(chains: &[&(usize, Vec<String>)], main_class: &str) -> Vec<Stmt> {
     let (nodes, roots) = explicit_nodes(chains);
     let mut groups: HashMap<usize, Vec<usize>> = HashMap::new();
     for ni in 0..nodes.len() {
@@ -119,135 +156,47 @@ pub(super) fn explicit_chains_tokens(chains: &[&(usize, Vec<String>)], main_clas
         members.sort_by_key(|&ni| nodes[ni].id);
         ordered_groups.push(members);
     }
-    let mut out: Vec<Tokens> = Vec::new();
+    let mut out: Vec<Stmt> = Vec::new();
     for members in &ordered_groups {
         for &ni in members {
             let parent_id = nodes[ni].parent.map(|p| nodes[p].id);
-            if let Some(line) = explicit_node_tokens(&nodes[ni], parent_id, main_class) {
+            if let Some(line) = explicit_node(&nodes[ni], parent_id, main_class) {
                 out.push(line);
             }
         }
     }
     for (members, ri) in ordered_groups.iter().zip(&roots) {
         let root = &nodes[*ri];
-        if seg_is_suppressed(&root.seg) {
-            // Suppressed root: no bottom instructions (template
-            // `writeWatcherBottom` writes only its comment).
-        } else if let Some(class) = seg_root_class(&root.seg) {
-            // Root carrying a class name (static leaf, classed FR,
-            // class-rooted PW): import + reparent to the class
-            // (`WatcherSetupUtil.vm:93-95`).
-            let rid = root.id;
-            out.push(ImportDirectiveItem::tokens(&class));
-            out.push(quote!(watchers[$rid].updateParent($class);));
-        } else {
-            let rid = root.id;
-            out.push(quote!(watchers[$rid].updateParent(target);));
-        }
-        for &ni in members.iter().skip(1) {
-            let node = &nodes[ni];
-            if seg_is_suppressed(&node.seg) {
+        // Rebuild (id, parent, seg) triples for the shared bottoms.
+        let triples: Vec<(usize, usize, String)> = members
+            .iter()
+            .map(|&ni| {
+                let node = &nodes[ni];
+                let parent = node.parent.map_or(node.id, |p| nodes[p].id);
+                (node.id, parent, node.seg.clone())
+            })
+            .collect();
+        // Suppressed members skip inside bottoms_for; parent links
+        // for suppressed parents also skip there via member check
+        // on the segment only (template checks both) -- explicit
+        // chains additionally skip when the parent is suppressed.
+        let mut filtered: Vec<(usize, usize, String)> = Vec::new();
+        for (index, triple) in triples.iter().enumerate() {
+            if index == 0 {
+                filtered.push(triple.clone());
                 continue;
             }
-            let parent = &nodes[node.parent.unwrap_or(ni)];
-            if seg_is_suppressed(&parent.seg) {
-                continue;
+            let parent_seg_suppressed = triples
+                .iter()
+                .find(|(pid, _, _)| *pid == triple.1)
+                .is_some_and(|(_, _, seg)| seg_is_suppressed(seg));
+            if !parent_seg_suppressed {
+                filtered.push(triple.clone());
             }
-            let parent_id = parent.id;
-            let nid = node.id;
-            if seg_is_fr(&node.seg) {
-                // `writeEvaluationWatcherPart` (`WatcherSetupUtil.vm:61-66,73-75`).
-                out.push(quote!(watchers[$nid].parentWatcher = watchers[$parent_id];));
-            }
-            if node.seg.starts_with('[') {
-                out.push(quote!(watchers[$nid].arrayWatcher = watchers[$parent_id];));
-            }
-            out.push(quote!(watchers[$parent_id].addChild(watchers[$nid]);));
         }
+        bottoms_for(&mut out, root.id, &root.seg, &filtered);
     }
-    seq(&out)
-}
-
-/// One explicit-id watcher construction line.
-fn explicit_node_tokens(
-    node: &ExplicitNode,
-    parent_id: Option<usize>,
-    main_class: &str,
-) -> Option<Tokens> {
-    // Suppressed watchers write no construction (their id is only
-    // consumed, `PropertyWatcher.java:98-101`).
-    if seg_is_suppressed(&node.seg) {
-        return None;
-    }
-    let id = node.id;
-    if seg_is_repcomp(&node.seg) {
-        return repcomp_node_line(id, &node.seg, &node.bids);
-    }
-    if seg_is_repitem(&node.seg) {
-        // `writeRepeaterItemWatcher` (`WatcherSetupUtil.vm:150-152`).
-        let parent = parent_id.unwrap_or(0);
-        return Some(
-            quote!(watchers[$id] = new mx.binding.RepeaterItemWatcher(watchers[$parent]);),
-        );
-    }
-    if seg_is_fr(&node.seg) {
-        return fr_node_line(
-            id,
-            &node.seg,
-            node.bids.first().copied().unwrap_or(0),
-            node.parent.is_some(),
-        );
-    }
-    if seg_is_classpw(&node.seg) {
-        return classpw_node_line(id, &node.seg, &node.bids, node.parent.is_some(), main_class);
-    }
-    if seg_is_static(&node.seg) {
-        let (class, name, events) = seg_static(&node.seg)?;
-        // `WatcherSetupUtil.vm:133-141`: the static getter is
-        // passed only with no parent and no (other) class name —
-        // a document-class static (`class == main_class`) keeps it.
-        let getter: Tokens =
-            if node.parent.is_some() || class.as_deref().is_some_and(|c| c != main_class) {
-                quote!(null)
-            } else {
-                quote!(staticPropertyGetter)
-            };
-        let name = quoted(&name);
-        let listeners = bindings_array(&node.bids);
-        return Some(
-            quote!(watchers[$id] = new mx.binding.StaticPropertyWatcher($name, $events, $listeners, $getter);),
-        );
-    }
-    if let Some(expr) = node.seg.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
-        let anon = FunctionItem::tokens(
-            "",
-            "",
-            &[],
-            Some("*"),
-            &ReturnItem::tokens(Some(&raw(&ae_expr(expr)))),
-        );
-        let listeners = bindings_array(&node.bids);
-        return Some(
-            quote!(watchers[$id] = new mx.binding.ArrayElementWatcher(target, $anon, $listeners);),
-        );
-    }
-    if node.seg.split_once('@').is_some_and(|(_, ev)| ev == "xml") {
-        let name = node.seg.split('@').next().unwrap_or("");
-        let name = quoted(name);
-        let listeners = bindings_array(&node.bids);
-        return Some(quote!(watchers[$id] = new mx.binding.XMLWatcher($name, $listeners);));
-    }
-    let (name, events) = seg_events(&node.seg);
-    let getter: Tokens = if node.parent.is_none() {
-        quote!(propertyGetter)
-    } else {
-        quote!(null)
-    };
-    let name = quoted(&name);
-    let listeners = bindings_array(&node.bids);
-    Some(
-        quote!(watchers[$id] = new mx.binding.PropertyWatcher($name, $events, $listeners, $getter);),
-    )
+    out
 }
 
 /// `writeWatcher` + `writeWatcherBottom` for property chains: one
@@ -256,7 +205,7 @@ fn explicit_node_tokens(
 /// per-root bottoms. Roots emit in creation (encounter) order —
 /// not behavioral (watchers register by id), replacing the
 /// reference `HashMap` bucket walk over root names.
-pub(super) fn property_chains_tokens(chains: &[(usize, Vec<String>)], main_class: &str) -> Tokens {
+pub(super) fn property_chains(chains: &[(usize, Vec<String>)], main_class: &str) -> Vec<Stmt> {
     let chains: Vec<&(usize, Vec<String>)> = chains
         .iter()
         .filter(|(_, chain)| !chain.is_empty())
@@ -266,112 +215,21 @@ pub(super) fn property_chains_tokens(chains: &[(usize, Vec<String>)], main_class
             .iter()
             .all(|(_, chain)| chain.iter().all(|s| seg_explicit_id(s).is_some()))
     {
-        return explicit_chains_tokens(&chains, main_class);
+        return explicit_chains(&chains, main_class);
     }
     let groups = chain_groups(chains);
-    let mut out: Vec<Tokens> = Vec::new();
+    let mut out: Vec<Stmt> = Vec::new();
     for (bid, _, nodes) in &groups {
         for (pos, (id, parent, seg)) in nodes.iter().enumerate() {
-            if let Some(line) = legacy_watch_node_tokens(*bid, pos, *id, *parent, seg, main_class) {
+            if let Some(line) = legacy_watch_node(*bid, pos, *id, *parent, seg, main_class) {
                 out.push(line);
             }
         }
     }
     for (_, _, nodes) in &groups {
         if let Some((&(root, _, ref root_seg), _)) = nodes.split_first() {
-            if seg_is_suppressed(root_seg) {
-                // Suppressed root: no bottom instructions.
-            } else if let Some(class) = seg_root_class(root_seg) {
-                out.push(ImportDirectiveItem::tokens(&class));
-                out.push(quote!(watchers[$root].updateParent($class);));
-            } else {
-                out.push(quote!(watchers[$root].updateParent(target);));
-            }
-        }
-        for &(id, parent, ref seg) in nodes.iter().skip(1) {
-            if seg_is_suppressed(seg) {
-                continue;
-            }
-            if seg_is_fr(seg) {
-                out.push(quote!(watchers[$id].parentWatcher = watchers[$parent];));
-            }
-            if seg.starts_with('[') {
-                out.push(quote!(watchers[$id].arrayWatcher = watchers[$parent];));
-            }
-            out.push(quote!(watchers[$parent].addChild(watchers[$id]);));
+            bottoms_for(&mut out, root, root_seg, nodes);
         }
     }
-    seq(&out)
-}
-
-/// One legacy (sequential-id) watcher construction line.
-fn legacy_watch_node_tokens(
-    bid: usize,
-    pos: usize,
-    id: usize,
-    parent: usize,
-    seg: &str,
-    main_class: &str,
-) -> Option<Tokens> {
-    if seg_is_suppressed(seg) {
-        return None;
-    }
-    if seg_is_repcomp(seg) {
-        return repcomp_node_line(id, seg, &[bid]);
-    }
-    if seg_is_repitem(seg) {
-        return Some(
-            quote!(watchers[$id] = new mx.binding.RepeaterItemWatcher(watchers[$parent]);),
-        );
-    }
-    if seg_is_fr(seg) {
-        return fr_node_line(id, seg, bid, pos > 0);
-    }
-    if seg_is_classpw(seg) {
-        return classpw_node_line(id, seg, &[bid], pos > 0, main_class);
-    }
-    if seg_is_static(seg) {
-        let (class, name, events) = seg_static(seg)?;
-        let getter: Tokens =
-            if pos == 0 && (class.is_none() || class.as_deref() == Some(main_class)) {
-                quote!(staticPropertyGetter)
-            } else {
-                quote!(null)
-            };
-        let name = quoted(&name);
-        let listeners = bindings_array(&[bid]);
-        return Some(
-            quote!(watchers[$id] = new mx.binding.StaticPropertyWatcher($name, $events, $listeners, $getter);),
-        );
-    }
-    if let Some(expr) = seg.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
-        let anon = FunctionItem::tokens(
-            "",
-            "",
-            &[],
-            Some("*"),
-            &ReturnItem::tokens(Some(&raw(&ae_expr(expr)))),
-        );
-        let listeners = bindings_array(&[bid]);
-        return Some(
-            quote!(watchers[$id] = new mx.binding.ArrayElementWatcher(target, $anon, $listeners);),
-        );
-    }
-    if seg.split_once('@').is_some_and(|(_, ev)| ev == "xml") {
-        let name = seg.split('@').next().unwrap_or("");
-        let name = quoted(name);
-        let listeners = bindings_array(&[bid]);
-        return Some(quote!(watchers[$id] = new mx.binding.XMLWatcher($name, $listeners);));
-    }
-    let (name, events) = seg_events(seg);
-    let getter: Tokens = if pos == 0 {
-        quote!(propertyGetter)
-    } else {
-        quote!(null)
-    };
-    let name = quoted(&name);
-    let listeners = bindings_array(&[bid]);
-    Some(
-        quote!(watchers[$id] = new mx.binding.PropertyWatcher($name, $events, $listeners, $getter);),
-    )
+    out
 }

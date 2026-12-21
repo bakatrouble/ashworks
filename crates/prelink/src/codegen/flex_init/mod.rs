@@ -1,130 +1,27 @@
 //! The `_<Main>_FlexInit` mixin class (`PreLink.codegenFlexInit` port),
-//! built as genco-as3 tokens.
+//! built as ASTs.
 
-use genco::quote;
-use genco_lang_as3::{
-    ArrayItem, BlockItem, ClassItem, CommentItem, ExpressionStatementItem, ForItem, FunctionItem,
-    IfItem, ImportDirectiveItem, MetadataItem, Parameter, SuperCallItem, TryItem, VariableItem,
+use ash_ast::as3::ast::{
+    BinOp, Catch, Expr, ExprKind, ForInit, MetaItem, Package, PackageItem, Param, Program, Stmt,
+    StmtKind, TypeRef, UnOp, VarBinding, VarDef,
+};
+use ash_ids::Symbol;
+
+use super::emit::{
+    assign, bin_op, call_stmt, class_stmt, comment_stmt, dotted, expr_stmt, fn_stmt, ident,
+    if_block, index_expr, member, metadata, quoted, render_program, super_call, var_stmt,
 };
 
-use super::genco_render::{Tokens, blank_line, line, quoted, seq};
-
+mod consts;
 mod services;
+
+pub use consts::{
+    DEFAULT_ACCESSIBILITY, DEFAULT_EFFECT_TRIGGERS, DEFAULT_INHERITING_STYLES,
+    DEFAULT_REMOTE_ALIASES,
+};
 
 pub use services::{ServicesConfig, services_block, services_harvest_roots};
 use services::{services_imports, services_refs, services_xml_init};
-
-/// `EffectManager` triggers every application's `_FlexInit` registers
-/// (reference `codegenFlexInit`, measured on the 4.16.1 SDK output).
-pub const DEFAULT_EFFECT_TRIGGERS: &[(&str, &str)] = &[
-    ("addedEffect", "added"),
-    ("creationCompleteEffect", "creationComplete"),
-    ("focusInEffect", "focusIn"),
-    ("focusOutEffect", "focusOut"),
-    ("hideEffect", "hide"),
-    ("mouseDownEffect", "mouseDown"),
-    ("mouseUpEffect", "mouseUp"),
-    ("moveEffect", "move"),
-    ("removedEffect", "removed"),
-    ("resizeEffect", "resize"),
-    ("rollOutEffect", "rollOut"),
-    ("rollOverEffect", "rollOver"),
-    ("showEffect", "show"),
-];
-
-/// Accessibility implementation classes an application registers
-/// (`accessible=true`, the SDK default).
-pub const DEFAULT_ACCESSIBILITY: &[&str] = &["mx.accessibility.UIComponentAccProps"];
-
-/// `[RemoteClass]`-style alias every application registers
-/// (`flex.messaging.io.ObjectProxy` → `mx.utils.ObjectProxy`).
-pub const DEFAULT_REMOTE_ALIASES: &[(&str, &str)] =
-    &[("mx.utils.ObjectProxy", "flex.messaging.io.ObjectProxy")];
-
-/// Inheriting style names the SDK's application `_FlexInit` registers, in
-/// the reference's emitted order (Java `HashMap` iteration order).
-pub const DEFAULT_INHERITING_STYLES: &[&str] = &[
-    "paragraphStartIndent",
-    "breakOpportunity",
-    "kerning",
-    "alternatingItemColors",
-    "wordSpacing",
-    "leading",
-    "fontAntiAliasType",
-    "containerBreakBefore",
-    "cffHinting",
-    "contentBackgroundAlpha",
-    "fontFamily",
-    "digitCase",
-    "containerBreakAfter",
-    "clearFloats",
-    "paragraphEndIndent",
-    "layoutDirection",
-    "ligatureLevel",
-    "downColor",
-    "dropShadowColor",
-    "fontWeight",
-    "interactionMode",
-    "dominantBaseline",
-    "textAlign",
-    "accentColor",
-    "justificationStyle",
-    "fontSharpness",
-    "whiteSpaceCollapse",
-    "contentBackgroundColor",
-    "textDecoration",
-    "fontLookup",
-    "fontStyle",
-    "columnBreakAfter",
-    "chromeColor",
-    "digitWidth",
-    "focusColor",
-    "themeColor",
-    "listAutoPadding",
-    "blockProgression",
-    "listStyleType",
-    "fontSize",
-    "columnBreakBefore",
-    "textAlignLast",
-    "trackingRight",
-    "fontGridFitType",
-    "paragraphSpaceAfter",
-    "showErrorSkin",
-    "errorColor",
-    "justificationRule",
-    "color",
-    "backgroundDisabledColor",
-    "textShadowColor",
-    "unfocusedTextSelectionColor",
-    "paragraphSpaceBefore",
-    "textIndent",
-    "textAlpha",
-    "locale",
-    "baselineShift",
-    "fontThickness",
-    "touchDelay",
-    "textShadowAlpha",
-    "renderingMode",
-    "textJustify",
-    "textRotation",
-    "tabStops",
-    "direction",
-    "firstBaselineOffset",
-    "lineThrough",
-    "symbolColor",
-    "focusedTextSelectionColor",
-    "letterSpacing",
-    "disabledColor",
-    "alignmentBaseline",
-    "trackingLeft",
-    "rollOverColor",
-    "listStylePosition",
-    "inactiveTextSelectionColor",
-    "lineHeight",
-    "leadingModel",
-    "showErrorTip",
-    "typographicCase",
-];
 
 /// Inputs to [`emit_flex_init`].
 #[derive(Debug, Clone, Default)]
@@ -162,12 +59,14 @@ pub struct FlexInitData {
 /// proves them silent (see module docs).
 #[must_use]
 pub fn emit_flex_init(data: &FlexInitData) -> String {
-    use super::genco_render::render;
-
-    // Package body is a BlockItem (not PackageItem imports) because
-    // the reference template interleaves `TextFieldFactory;` between
-    // imports; token order is preserved exactly.
-    let mut body = Tokens::new();
+    // Package imports interleave the bare `TextFieldFactory;`
+    // statement (reference template order preserved).
+    let mut items: Vec<PackageItem> = Vec::new();
+    let import = |items: &mut Vec<PackageItem>, name: &str| {
+        items.push(ash_ast::as3::ast::PackageItem::Import(
+            ash_ast::as3::ast::Import::new(ash_ast::as3::ast::ImportPath::parse(name)),
+        ));
+    };
     for name in [
         "flash.display.DisplayObject",
         "flash.utils.*",
@@ -176,24 +75,16 @@ pub fn emit_flex_init(data: &FlexInitData) -> String {
         "mx.events.Request",
         "mx.styles.StyleManagerImpl",
         "mx.managers.systemClasses.ChildManager",
+        "mx.core.TextFieldFactory",
     ] {
-        line(&mut body, ImportDirectiveItem::tokens(name));
+        import(&mut items, name);
     }
-    line(
-        &mut body,
-        ImportDirectiveItem::tokens("mx.core.TextFieldFactory"),
-    );
-    line(
-        &mut body,
-        ExpressionStatementItem::tokens(&quote!(TextFieldFactory)),
-    );
-    // No semicolon in the reference template (`import flash.system.*`).
-    line(
-        &mut body,
-        ImportDirectiveItem::tokens_unterminated("flash.system.*"),
-    );
+    items.push(PackageItem::Stmt(Box::new(expr_stmt(ident(
+        "TextFieldFactory",
+    )))));
+    import(&mut items, "flash.system.*");
     for class in &data.accessibility {
-        line(&mut body, ImportDirectiveItem::tokens(class));
+        import(&mut items, class);
     }
     if !data.remote_aliases.is_empty() {
         for name in [
@@ -202,46 +93,31 @@ pub fn emit_flex_init(data: &FlexInitData) -> String {
             "mx.managers.SystemManagerGlobals",
             "mx.resources.ResourceManager",
         ] {
-            line(&mut body, ImportDirectiveItem::tokens(name));
+            import(&mut items, name);
         }
     }
     for (class, _) in &data.remote_aliases {
-        line(&mut body, ImportDirectiveItem::tokens(class));
+        import(&mut items, class);
     }
     if !data.effect_triggers.is_empty() {
-        line(
-            &mut body,
-            ImportDirectiveItem::tokens("mx.effects.EffectManager"),
-        );
-        line(
-            &mut body,
-            ImportDirectiveItem::tokens("mx.core.mx_internal"),
-        );
+        import(&mut items, "mx.effects.EffectManager");
+        import(&mut items, "mx.core.mx_internal");
     }
-    for import in services_imports(data.services.as_ref()) {
-        let mut item = Tokens::new();
-        item.append(import);
-        line(&mut body, item);
+    for name in services_imports(data.services.as_ref()) {
+        import(&mut items, &name);
     }
 
     // Class members: constructor, static init, services refs.
-    let mut members = Tokens::new();
-    line(
-        &mut members,
-        FunctionItem::tokens(
-            "public",
-            &data.class_name,
-            &[],
-            None,
-            &ExpressionStatementItem::tokens(&SuperCallItem::tokens(&[])),
-        ),
-    );
-    blank_line(&mut members, init_function(data));
-    let refs = services_refs(data.services.as_ref());
-    if !refs.is_empty() {
-        blank_line(&mut members, refs);
-    }
-    let class = ClassItem::tokens("public", &data.class_name, None, &[], &members);
+    let mut members: Vec<Stmt> = vec![fn_stmt(
+        &data.class_name,
+        Vec::new(),
+        None,
+        &["public"],
+        Vec::new(),
+        vec![super_call(Vec::new())],
+    )];
+    members.push(init_function(data));
+    members.extend(services_refs(data.services.as_ref()));
 
     // `codegenResourceBundleMetadata(externalResourceBundleNames)`
     // (PreLink.java:891,2017-2032): sorted `[ResourceBundle]` lines,
@@ -253,129 +129,191 @@ pub fn emit_flex_init(data: &FlexInitData) -> String {
         .collect();
     externals.sort_unstable();
     externals.dedup();
-    let mut wrapped = MetadataItem::tokens("Mixin", &[], &class);
-    for bundle in externals.iter().rev() {
-        wrapped = MetadataItem::tokens("ResourceBundle", &[quoted(bundle)], &wrapped);
-    }
-    line(&mut body, wrapped);
-    render(&BlockItem::tokens("package", &body))
+    let mut class_metadata: Vec<ash_ast::as3::ast::MetaData> = externals
+        .iter()
+        .map(|bundle| {
+            metadata(
+                "ResourceBundle",
+                vec![MetaItem::positional(bundle.to_string())],
+            )
+        })
+        .collect();
+    class_metadata.push(metadata("Mixin", Vec::new()));
+    let class = class_stmt(
+        &data.class_name,
+        None,
+        &[],
+        &["public"],
+        class_metadata,
+        members,
+    );
+    items.push(PackageItem::Stmt(Box::new(class)));
+    let program = Program::new(vec![Package::new(None, items)], Vec::new());
+    render_program(&program)
 }
 
 /// The static `init()` body (`codegenFlexInit` wiring sequence).
-fn init_function(data: &FlexInitData) -> Tokens {
-    let mut body: Vec<Tokens> = vec![
-        ExpressionStatementItem::tokens(&quote!(new ChildManager(fbs))),
-        VariableItem::tokens("", false, "styleManager", Some("IStyleManager2"), None),
-        quote!(styleManager = new StyleManagerImpl(fbs);),
+fn init_function(data: &FlexInitData) -> Stmt {
+    let mut body: Vec<Stmt> = vec![
+        expr_stmt(Expr::spanless(ExprKind::New {
+            callee: Box::new(ident("ChildManager")),
+            args: vec![ident("fbs")],
+        })),
+        var_stmt(
+            "styleManager",
+            Some("IStyleManager2"),
+            None,
+            &[],
+            Vec::new(),
+        ),
+        assign(
+            ident("styleManager"),
+            Expr::spanless(ExprKind::New {
+                callee: Box::new(ident("StyleManagerImpl")),
+                args: vec![ident("fbs")],
+            }),
+        ),
     ];
     for (trigger, event) in &data.effect_triggers {
-        let trigger = quoted(trigger);
-        let event = quoted(event);
-        body.push(quote!(EffectManager.mx_internal::registerEffectTrigger($trigger, $event);));
+        body.push(call_stmt(
+            Expr::member_qualified(
+                ident("EffectManager"),
+                "mx_internal",
+                "registerEffectTrigger",
+            ),
+            vec![quoted(trigger), quoted(event)],
+        ));
     }
     if !data.accessibility.is_empty() {
-        body.push(CommentItem::tokens(
-            "trace(\"Flex accessibility startup: \" + Capabilities.hasAccessibility);",
+        body.push(comment_stmt(
+            "//trace(\"Flex accessibility startup: \" + Capabilities.hasAccessibility);",
         ));
-        let enables: Vec<Tokens> = data
+        let enables: Vec<Stmt> = data
             .accessibility
             .iter()
-            .map(|class| quote!($class.enableAccessibility();))
+            .map(|class| call_stmt(member(dotted(class), "enableAccessibility"), Vec::new()))
             .collect();
-        body.push(IfItem::tokens(
-            &quote!(Capabilities.hasAccessibility),
-            &seq(&enables),
-            None,
+        body.push(if_block(
+            member(ident("Capabilities"), "hasAccessibility"),
+            enables,
         ));
     }
     for (class, alias) in &data.remote_aliases {
-        body.push(remote_alias_block(data, class, alias));
+        body.extend(remote_alias_block(data, class, alias));
     }
     if !data.inheriting_styles.is_empty() {
-        let names: Vec<Tokens> = data.inheriting_styles.iter().map(|n| quoted(n)).collect();
-        body.push(VariableItem::tokens(
-            "",
-            false,
+        body.push(var_stmt(
             "styleNames",
             Some("Array"),
-            Some(&ArrayItem::tokens(&names)),
+            Some(Expr::spanless(ExprKind::Array(
+                data.inheriting_styles.iter().map(|n| quoted(n)).collect(),
+            ))),
+            &[],
+            Vec::new(),
         ));
-        body.push(ForItem::tokens(
-            &quote!(var i:int = 0),
-            &quote!(i < styleNames.length),
-            &quote!(i++),
-            &ExpressionStatementItem::tokens(&quote!(
-                styleManager.registerInheritingStyle(styleNames[i])
+        body.push(Stmt::new(StmtKind::For {
+            init: Some(ForInit::Var(VarDef::new(
+                false,
+                vec![
+                    VarBinding::new(Symbol::intern("i"))
+                        .with_type(Some(TypeRef::simple_spanless("int")))
+                        .with_init(Some(Expr::number("0"))),
+                ],
+            ))),
+            cond: Some(bin_op(
+                BinOp::Lt,
+                ident("i"),
+                member(ident("styleNames"), "length"),
             )),
-        ));
+            step: Some(Expr::spanless(ExprKind::Unary {
+                op: UnOp::PostInc,
+                operand: Box::new(ident("i")),
+            })),
+            body: Box::new(call_stmt(
+                member(ident("styleManager"), "registerInheritingStyle"),
+                vec![index_expr(ident("styleNames"), ident("i"))],
+            )),
+        }));
     }
     if let Some(xml_init) = services_xml_init(data.services.as_ref()) {
         body.push(xml_init);
     }
-    FunctionItem::tokens(
-        "public static",
+    fn_stmt(
         "init",
-        &[Parameter {
-            name: "fbs",
-            ty: Some("IFlexModuleFactory"),
-            default: None,
-        }],
+        vec![
+            Param::new(Symbol::intern("fbs"))
+                .with_type(Some(TypeRef::simple_spanless("IFlexModuleFactory"))),
+        ],
         Some("void"),
-        &seq(&body),
+        &["public", "static"],
+        Vec::new(),
+        body,
     )
 }
 
 /// Debug-only remote-alias leak trace (`codegenRemoteClassAliases`
 /// debug arm): present in both the try and catch bodies.
-fn debug_leak_trace(data: &FlexInitData, class: &str) -> Option<Tokens> {
+fn debug_leak_trace(data: &FlexInitData, class: &str) -> Option<Stmt> {
     if !data.debug {
         return None;
     }
-    let core = quoted("core");
-    let leak = quoted("remoteClassMemoryLeak");
-    let args = ArrayItem::tokens(&[
+    let args = Expr::spanless(ExprKind::Array(vec![
         quoted(class),
         quoted(&data.main_class),
         quoted(&data.class_name),
-    ]);
-    Some(IfItem::tokens(
-        &quote!(fbs != SystemManagerGlobals.topLevelSystemManagers[0]),
-        &quote!(trace(ResourceManager.getInstance().getString($core, $leak, $args));),
-        None,
+    ]));
+    let get_string = Expr::call(
+        member(
+            Expr::call(member(ident("ResourceManager"), "getInstance"), Vec::new()),
+            "getString",
+        ),
+        vec![quoted("core"), quoted("remoteClassMemoryLeak"), args],
+    );
+    Some(if_block(
+        bin_op(
+            BinOp::BangEq,
+            ident("fbs"),
+            index_expr(
+                member(ident("SystemManagerGlobals"), "topLevelSystemManagers"),
+                Expr::number("0"),
+            ),
+        ),
+        vec![call_stmt(ident("trace"), vec![get_string])],
     ))
 }
 
 /// One `[RemoteClass]` alias registration (`codegenRemoteClassAliases`):
 /// comment, guarded register in `try`, unconditional register in `catch`.
-fn remote_alias_block(data: &FlexInitData, class: &str, alias: &str) -> Tokens {
+fn remote_alias_block(data: &FlexInitData, class: &str, alias: &str) -> Vec<Stmt> {
     let register = |alias: &str, class: &str| {
-        let alias = quoted(alias);
-        quote!(flash.net.registerClassAlias($alias, $class);)
+        call_stmt(
+            dotted("flash.net.registerClassAlias"),
+            vec![quoted(alias), dotted(class)],
+        )
     };
-    let mut try_body: Vec<Tokens> = vec![register(alias, class)];
+    let mut try_body: Vec<Stmt> = vec![register(alias, class)];
     if let Some(trace) = debug_leak_trace(data, class) {
         try_body.push(trace);
     }
-    let guarded = IfItem::tokens(
-        &{
-            let alias = quoted(alias);
-            quote!(flash.net.getClassByAlias($alias) != $class)
-        },
-        &seq(&try_body),
-        None,
+    let guarded = if_block(
+        bin_op(
+            BinOp::BangEq,
+            Expr::call(dotted("flash.net.getClassByAlias"), vec![quoted(alias)]),
+            dotted(class),
+        ),
+        try_body,
     );
-    let mut catch_body: Vec<Tokens> = vec![register(alias, class)];
+    let mut catch_body: Vec<Stmt> = vec![register(alias, class)];
     if let Some(trace) = debug_leak_trace(data, class) {
         catch_body.push(trace);
     }
-    let try_stmt = TryItem::tokens(
-        &guarded,
-        &[genco_lang_as3::Catch {
-            name: "e",
-            ty: "Error",
-            body: &seq(&catch_body),
-        }],
-        None,
-    );
-    seq(&[CommentItem::tokens(class), try_stmt])
+    let try_stmt = Stmt::new(StmtKind::Try {
+        body: Box::new(Stmt::new(StmtKind::Block(vec![guarded]))),
+        catches: vec![Catch::new(
+            Param::new(Symbol::intern("e")).with_type(Some(TypeRef::simple_spanless("Error"))),
+            Box::new(Stmt::new(StmtKind::Block(catch_body))),
+        )],
+        finally: None,
+    });
+    vec![comment_stmt(&format!("//{class}")), try_stmt]
 }

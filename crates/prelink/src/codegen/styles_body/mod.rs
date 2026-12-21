@@ -19,8 +19,6 @@ mod merge;
 use merge::{block_rule, merge_declaration};
 use std::collections::{HashMap, HashSet};
 
-use super::genco_render::{Tokens, quoted, render};
-
 use ash_css::r#gen::{CodegenOptions, emit_style_def_class};
 use ash_css::model::{CssValue, Declaration, Rule, StyleSheet};
 use ash_css::selector::SelectorAst;
@@ -340,38 +338,40 @@ fn embed_value(
 
 /// Source of one generated embed class: an unbound `SpriteAsset` subclass
 /// carrying the resolved `[Embed(…)]` metadata (the SWC symbol binds at
-/// link time), built as genco-as3 tokens. The reference
+/// link time), built as an AST program. The reference
 /// `EmbedClass.vm` header (license comment) is not reproduced; the
-/// class/metadata token sequence is.
+/// class/metadata sequence is.
 fn embed_class_source(class: &str, embed_pairs: &[(&str, &str)]) -> String {
-    use genco_lang_as3::{
-        ClassItem, ExpressionStatementItem, FunctionItem, ImportDirectiveItem, MetadataItem,
-        PackageItem, SuperCallItem,
-    };
+    use ash_ast::as3::ast::MetaItem;
 
-    let args: Vec<Tokens> = embed_pairs
-        .iter()
-        .map(|(key, value)| {
-            let mut arg = Tokens::new();
-            arg.append((*key).to_string());
-            arg.append("=");
-            arg.append(quoted(value));
-            arg
-        })
-        .collect();
-    let ctor = FunctionItem::tokens(
-        "public",
+    use super::emit::{class_stmt, fn_stmt, metadata, package_program, render_program, super_call};
+
+    let ctor = fn_stmt(
         class,
-        &[],
+        Vec::new(),
         None,
-        &ExpressionStatementItem::tokens(&SuperCallItem::tokens(&[])),
+        &["public"],
+        Vec::new(),
+        vec![super_call(Vec::new())],
     );
-    let class_tokens = ClassItem::tokens("public", class, Some("mx.core.SpriteAsset"), &[], &ctor);
-    let with_embed = MetadataItem::tokens("Embed", &args, &class_tokens);
-    let body = MetadataItem::tokens("ExcludeClass", &[], &with_embed);
-    render(&PackageItem::tokens_with_directives(
-        "",
-        &[ImportDirectiveItem::new("mx.core.SpriteAsset")],
-        &body,
+    let items: Vec<MetaItem> = embed_pairs
+        .iter()
+        .map(|(key, value)| MetaItem::key_value(*key, value.to_string()))
+        .collect();
+    let sprite_class = class_stmt(
+        class,
+        Some("mx.core.SpriteAsset"),
+        &[],
+        &["public"],
+        vec![
+            metadata("ExcludeClass", Vec::new()),
+            metadata("Embed", items),
+        ],
+        vec![ctor],
+    );
+    render_program(&package_program(
+        None,
+        &["mx.core.SpriteAsset".to_string()],
+        vec![sprite_class],
     ))
 }

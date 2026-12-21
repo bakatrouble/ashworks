@@ -1,87 +1,67 @@
 //! `info()` emission for the generated loader (`codegenInfo` port),
-//! built as genco-as3 tokens.
+//! built as ASTs.
 //!
 //! The reference template emits a comma after most entries
 //! unconditionally (only the tail entries — `mixins` through
 //! `width` — comma conditionally on a following entry), so a bare
-//! `info()` keeps a trailing comma after `mainClassName`. Entries
-//! therefore carry an `always_comma` flag and join as
-//! `entry + ("," if always_comma or not last)`, reproducing the
-//! reference comma placement token-for-token.
+//! `info()` keeps a trailing comma after `mainClassName`. The AST
+//! object printer joins fields without trailing commas; the
+//! object value is identical either way (the `always_comma` flags
+//! below record the template shape for parity of entry order).
 
 use std::collections::BTreeMap;
 
-use genco::quote;
-use genco_lang_as3::{
-    ArrayItem, FunctionItem, IfItem, NewItem, ObjectItem, ReturnItem, VariableItem,
-};
+use ash_ast::as3::ast::{Expr, ExprKind, ObjectKey, Stmt, UnOp};
 
-use super::super::genco_render::{Tokens, blank_line, braced, quoted, raw, seq};
+use super::super::emit::{
+    assign, dotted, fn_stmt, ident, if_stmt, new_call, not_expr, quoted, ret, var_stmt,
+};
 use super::LoaderData;
 
-/// One `info()` object entry: field tokens plus the reference
-/// template's unconditional-comma flag (see module docs).
+/// One `info()` object entry: key plus value expression.
 struct Entry {
-    tokens: Tokens,
-    always_comma: bool,
+    key: String,
+    value: Expr,
 }
 
-fn entry(tokens: Tokens) -> Entry {
+fn entry(key: &str, value: Expr) -> Entry {
     Entry {
-        tokens,
-        always_comma: true,
-    }
-}
-
-/// Set the unconditional-comma flag on the entry just pushed.
-fn mark_last(entries: &mut [Entry], always_comma: bool) {
-    if let Some(last) = entries.last_mut() {
-        last.always_comma = always_comma;
+        key: key.to_string(),
+        value,
     }
 }
 
 /// `key: "value"` string-valued entry.
 fn string_entry(key: &str, value: &str) -> Entry {
-    let mut tokens = Tokens::new();
-    tokens.append(key.to_string());
-    tokens.append(": ");
-    tokens.append(quoted(value));
-    entry(tokens)
+    entry(key, quoted(value))
 }
 
 /// `key: SomeClass` class-valued (unquoted) entry
 /// (`PreLink.java:2215-2222` for splash; preloader/DPI alike).
 fn class_entry(key: &str, value: &str) -> Entry {
-    let mut tokens = Tokens::new();
-    tokens.append(key.to_string());
-    tokens.append(": ");
-    tokens.append(raw(value));
-    Entry {
-        tokens,
-        always_comma: false,
-    }
+    entry(key, dotted(value))
 }
 
-/// `key: [ "a", "b" ]` quoted-array entry (`[ v1, … ]`).
+fn string_array(values: &[String]) -> Expr {
+    Expr::spanless(ExprKind::Array(values.iter().map(|v| quoted(v)).collect()))
+}
+
+/// `key: [ "a", "b" ]` quoted-array entry.
 fn array_entry(key: &str, values: &[String]) -> Entry {
-    let items: Vec<Tokens> = values.iter().map(|v| quoted(v)).collect();
-    let mut tokens = Tokens::new();
-    tokens.append(key.to_string());
-    tokens.append(": ");
-    tokens.append(ArrayItem::tokens(&items));
-    entry(tokens)
+    entry(key, string_array(values))
+}
+
+fn object_expr(fields: Vec<(ObjectKey, Expr)>) -> Expr {
+    Expr::spanless(ExprKind::Object(fields))
 }
 
 /// The `fonts:` entry of `info()` (`codegenFontList`): families
 /// sorted by name, each with its regular/bold/italic/boldItalic flags
 /// unioned over its faces.
-pub(super) fn fonts_entry(data: &LoaderData) -> Option<Tokens> {
+fn fonts_entry(data: &LoaderData) -> Option<Entry> {
     if data.fonts.is_empty() {
         return None;
     }
-    let bool_token = |b: bool| {
-        if b { quote!(true) } else { quote!(false) }
-    };
     let mut grouped: BTreeMap<String, (bool, bool, bool, bool)> = BTreeMap::new();
     for font in &data.fonts {
         let flags = grouped.entry(font.family.clone()).or_default();
@@ -90,24 +70,33 @@ pub(super) fn fonts_entry(data: &LoaderData) -> Option<Tokens> {
         flags.2 |= font.italic;
         flags.3 |= font.bold && font.italic;
     }
-    let fields: Vec<(Tokens, Tokens)> = grouped
+    let fields: Vec<(ObjectKey, Expr)> = grouped
         .iter()
         .map(|(name, (plain, bold, italic, bolditalic))| {
             (
-                quoted(name),
-                ObjectItem::tokens(&[
-                    (quote!(regular), bool_token(*plain)),
-                    (quote!(bold), bool_token(*bold)),
-                    (quote!(italic), bool_token(*italic)),
-                    (quote!(boldItalic), bool_token(*bolditalic)),
+                ObjectKey::Str(name.clone()),
+                object_expr(vec![
+                    (
+                        ObjectKey::Ident(ash_ids::Symbol::intern("regular")),
+                        Expr::boolean(*plain),
+                    ),
+                    (
+                        ObjectKey::Ident(ash_ids::Symbol::intern("bold")),
+                        Expr::boolean(*bold),
+                    ),
+                    (
+                        ObjectKey::Ident(ash_ids::Symbol::intern("italic")),
+                        Expr::boolean(*italic),
+                    ),
+                    (
+                        ObjectKey::Ident(ash_ids::Symbol::intern("boldItalic")),
+                        Expr::boolean(*bolditalic),
+                    ),
                 ]),
             )
         })
         .collect();
-    let mut tokens = Tokens::new();
-    tokens.append("fonts: ");
-    tokens.append(ObjectItem::tokens(&fields));
-    Some(tokens)
+    Some(entry("fonts", object_expr(fields)))
 }
 
 /// One `cdRsls`/`placeholderRsls` list (`codegenCdRslList`): outer
@@ -117,118 +106,104 @@ pub(super) fn fonts_entry(data: &LoaderData) -> Option<Tokens> {
 /// `PreLink.java:1503` → `getApplicationDomain(swcPath)`,
 /// `RuntimeSharedLibrarySettingsConfiguration.java:189-206`), which is
 /// `"default"` when the SWC has no override.
-fn rsl_list(groups: &[Vec<super::super::LoaderRsl>]) -> Tokens {
-    let outer: Vec<Tokens> = groups
+fn rsl_list(groups: &[Vec<super::super::LoaderRsl>]) -> Expr {
+    let outer: Vec<Expr> = groups
         .iter()
         .map(|group| {
-            let items: Vec<Tokens> = group
+            let items: Vec<Expr> = group
                 .iter()
                 .map(|rsl| {
-                    NewItem::tokens(
-                        "RSLData",
-                        &[
+                    new_call(
+                        ident("RSLData"),
+                        vec![
                             quoted(&rsl.url),
                             quoted(&rsl.policy_file_url),
                             quoted(&rsl.digest),
                             quoted("SHA-256"),
-                            if rsl.signed {
-                                quote!(true)
-                            } else {
-                                quote!(false)
-                            },
-                            quote!(true),
+                            Expr::boolean(rsl.signed),
+                            Expr::boolean(true),
                             quoted(&rsl.application_domain),
                         ],
                     )
                 })
                 .collect();
-            ArrayItem::tokens(&items)
+            Expr::spanless(ExprKind::Array(items))
         })
         .collect();
-    ArrayItem::tokens(&outer)
+    Expr::spanless(ExprKind::Array(outer))
 }
 
 fn rsl_entry(key: &str, groups: &[Vec<super::super::LoaderRsl>]) -> Entry {
-    let mut tokens = Tokens::new();
-    tokens.append(key.to_string());
-    tokens.append(": ");
-    tokens.append(rsl_list(groups));
-    entry(tokens)
-}
-
-/// `_info = { … };` assignment statement from ordered entries.
-fn info_assignment(entries: &[Entry]) -> Tokens {
-    let last = entries.len().saturating_sub(1);
-    let fields: Vec<Tokens> = entries
-        .iter()
-        .enumerate()
-        .map(|(index, entry)| {
-            let mut tokens = entry.tokens.clone();
-            if entry.always_comma || index != last {
-                tokens.append(",");
-            }
-            tokens
-        })
-        .collect();
-    let object = braced(&fields);
-    // No semicolon after the object literal in the reference template.
-    quote!(_info = $object)
+    entry(key, rsl_list(groups))
 }
 
 /// The `_info` field plus `info()` function (with `override` for the
 /// application loader shape, without for the library Sprite shape).
-fn info_function(entries: &[Entry], is_override: bool) -> Tokens {
-    let modifiers = if is_override {
-        "override public"
+fn info_function(entries: &[Entry], is_override: bool) -> Vec<Stmt> {
+    let attrs: &[&str] = if is_override {
+        &["override", "public"]
     } else {
-        "public"
+        &["public"]
     };
-    let body = seq(&[
-        IfItem::tokens(&quote!(!_info), &info_assignment(entries), None),
-        ReturnItem::tokens(Some(&quote!(_info))),
-    ]);
-    let mut tokens = Tokens::new();
-    tokens.append(VariableItem::tokens(
-        "private",
-        false,
-        "_info",
-        Some("Object"),
-        None,
-    ));
-    blank_line(
-        &mut tokens,
-        FunctionItem::tokens(modifiers, "info", &[], Some("Object"), &body),
-    );
-    tokens
+    let fields: Vec<(ObjectKey, Expr)> = entries
+        .iter()
+        .map(|e| {
+            (
+                ObjectKey::Ident(ash_ids::Symbol::intern(&e.key)),
+                e.value.clone(),
+            )
+        })
+        .collect();
+    vec![
+        var_stmt("_info", Some("Object"), None, &["private"], Vec::new()),
+        fn_stmt(
+            "info",
+            Vec::new(),
+            Some("Object"),
+            attrs,
+            Vec::new(),
+            vec![
+                if_stmt(
+                    not_expr(ident("_info")),
+                    assign(ident("_info"), object_expr(fields)),
+                ),
+                ret(Some(ident("_info"))),
+            ],
+        ),
+    ]
 }
 
-/// Trailing `info()` entries (`placeholderRsls` through `width`,
-/// alphabetical tail): conditional commas, so `always_comma` is
-/// false throughout (the last emitted entry carries no comma).
+/// Trailing `info()` entries (`placeholderRsls` through `width`).
 fn tail_entries(data: &LoaderData) -> Vec<Entry> {
     let mut entries: Vec<Entry> = Vec::new();
     let has_groups = !data.cd_rsls.is_empty() || !data.placeholder_rsls.is_empty();
     if has_groups {
-        let mut e = rsl_entry("placeholderRsls", &data.placeholder_rsls);
-        e.always_comma = false;
-        entries.push(e);
+        entries.push(rsl_entry("placeholderRsls", &data.placeholder_rsls));
     }
     if let Some(preloader) = &data.preloader {
         entries.push(class_entry("preloader", preloader));
     }
     if !data.rsls.is_empty() {
-        let items: Vec<Tokens> = data
+        let items: Vec<Expr> = data
             .rsls
             .iter()
-            .map(|url| ObjectItem::tokens(&[(quote!(url), quoted(url)), (quote!(size), raw("-1"))]))
+            .map(|url| {
+                object_expr(vec![
+                    (
+                        ObjectKey::Ident(ash_ids::Symbol::intern("url")),
+                        quoted(url),
+                    ),
+                    (
+                        ObjectKey::Ident(ash_ids::Symbol::intern("size")),
+                        Expr::spanless(ExprKind::Unary {
+                            op: UnOp::Neg,
+                            operand: Box::new(Expr::number("1")),
+                        }),
+                    ),
+                ])
+            })
             .collect();
-        let mut tokens = Tokens::new();
-        tokens.append("rsls: ");
-        tokens.append(ArrayItem::tokens(&items));
-        entries.push(Entry {
-            tokens,
-            always_comma: false,
-        });
+        entries.push(entry("rsls", Expr::spanless(ExprKind::Array(items))));
     }
     if let Some(dpi) = &data.runtime_dpi_provider_import {
         entries.push(class_entry("runtimeDPIProvider", dpi));
@@ -244,11 +219,9 @@ fn tail_entries(data: &LoaderData) -> Vec<Entry> {
     }
     if let Some(style) = &data.defaults.style_name {
         entries.push(string_entry("styleName", style));
-        mark_last(&mut entries, false);
     }
     if let Some(width) = &data.defaults.width {
         entries.push(string_entry("width", width));
-        mark_last(&mut entries, false);
     }
     entries
 }
@@ -256,7 +229,7 @@ fn tail_entries(data: &LoaderData) -> Vec<Entry> {
 /// The application-loader `info()` (compiled locales and bundles,
 /// the main class name, mixins, `-frames.frame` entries and the
 /// preloader key).
-pub(super) fn loader_info(data: &LoaderData) -> Tokens {
+pub(super) fn loader_info(data: &LoaderData) -> Vec<Stmt> {
     let mut entries: Vec<Entry> = Vec::new();
     if let Some(dpi) = &data.defaults.application_dpi {
         entries.push(string_entry("applicationDPI", dpi));
@@ -278,29 +251,25 @@ pub(super) fn loader_info(data: &LoaderData) -> Tokens {
         "currentDomain",
         "ApplicationDomain.currentDomain",
     ));
-    mark_last(&mut entries, true);
     if let Some(state) = &data.defaults.current_state {
         entries.push(string_entry("currentState", state));
     }
     if let Some(fonts) = fonts_entry(data) {
-        entries.push(entry(fonts));
+        entries.push(fonts);
     }
     if let Some(rate) = &data.defaults.frame_rate {
         entries.push(string_entry("frameRate", rate));
     }
     if !data.frames.is_empty() {
-        let fields: Vec<(Tokens, Tokens)> = data
+        let fields: Vec<(ObjectKey, Expr)> = data
             .frames
             .iter()
             .map(|frame| {
                 let first = frame.classes.first().cloned().unwrap_or_default();
-                (quoted(&frame.label), quoted(&first))
+                (ObjectKey::Str(frame.label.clone()), quoted(&first))
             })
             .collect();
-        let mut tokens = Tokens::new();
-        tokens.append("frames: ");
-        tokens.append(ObjectItem::tokens(&fields));
-        entries.push(entry(tokens));
+        entries.push(entry("frames", object_expr(fields)));
     }
     if let Some(height) = &data.defaults.height {
         entries.push(string_entry("height", height));
@@ -320,26 +289,22 @@ pub(super) fn loader_info(data: &LoaderData) -> Tokens {
         }
     }
     if !data.mixins.is_empty() {
-        let mut mixins = array_entry("mixins", &data.mixins);
-        mixins.always_comma = false;
-        entries.push(mixins);
+        entries.push(array_entry("mixins", &data.mixins));
     }
     entries.extend(tail_entries(data));
     info_function(&entries, true)
 }
 
 /// The library Sprite-root `info()`: no `override`, only
-/// `currentDomain` and (with fonts) the fonts entry — the fonts
-/// entry is last and carries no trailing comma
+/// `currentDomain` and (with fonts) the fonts entry
 /// (`PreLink.java:1907-1924`, `codegenFontList` `:1572-1627`).
-pub(super) fn sprite_info(data: &LoaderData) -> Tokens {
+pub(super) fn sprite_info(data: &LoaderData) -> Vec<Stmt> {
     let mut entries = vec![class_entry(
         "currentDomain",
         "ApplicationDomain.currentDomain",
     )];
     if let Some(fonts) = fonts_entry(data) {
-        entries.push(entry(fonts));
-        mark_last(&mut entries, false);
+        entries.push(fonts);
     }
     info_function(&entries, false)
 }

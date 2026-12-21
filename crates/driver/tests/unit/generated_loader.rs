@@ -121,7 +121,7 @@ fn sprite_factory_shape_matches_library_ref() {
     let code = emit_loader(&data);
     assert!(parses(&code), "{code}");
     assert!(
-        code.starts_with("package\n{\nimport flash.events.Event\n"),
+        code.starts_with("package\n{\nimport flash.events.Event;\n"),
         "{code}"
     );
     assert!(
@@ -141,7 +141,7 @@ fn sprite_factory_shape_matches_library_ref() {
         "{code}"
     );
     assert!(
-        code.contains("EmbeddedFontRegistry.registerFonts(info()[\"fonts\"], this)\n"),
+        code.contains("EmbeddedFontRegistry.registerFonts(info()[\"fonts\"], this)"),
         "{code}"
     );
     assert!(!code.contains("mainClassName: \""), "{code}");
@@ -158,7 +158,7 @@ fn sprite_factory_shape_matches_library_ref() {
 #[test]
 fn loader_event_import_library_with_fonts_only() {
     // Java codegenEventImport: library compiles with fonts emit a
-    // leading `import flash.events.Event` (no semicolon) before the
+    // leading `import flash.events.Event;` before the
     // fixed imports; app compiles and font-less libraries do not.
     let make = |is_library: bool, fonts: Vec<ash_mxml::r#gen::FontFaceInfo>| LoaderData {
         resource_bundles: Vec::new(),
@@ -190,7 +190,7 @@ fn loader_event_import_library_with_fonts_only() {
     };
     let lib_fonts = emit_loader(&make(true, vec![font.clone()]));
     assert!(
-        lib_fonts.contains("import flash.events.Event\nimport flash.display.LoaderInfo;\n"),
+        lib_fonts.contains("import flash.events.Event;\nimport flash.display.LoaderInfo;\n"),
         "{lib_fonts}"
     );
     let lib_bare = emit_loader(&make(true, Vec::new()));

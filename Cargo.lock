@@ -592,8 +592,6 @@ dependencies = [
  "ash-print",
  "ash-resolve",
  "ash-swc",
- "genco",
- "genco-lang-as3",
  "rayon",
 ]
 

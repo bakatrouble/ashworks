@@ -1,17 +1,18 @@
 //! The `_<Main>WatcherSetupUtil` class (`WatcherSetupUtil.vm` port),
-//! built as genco-as3 tokens.
+//! built as ASTs.
 
-use genco::quote;
-use genco_lang_as3::{
-    ClassItem, ExpressionStatementItem, FunctionItem, IfItem, ImportDirectiveItem, MetadataItem,
-    NewItem, PackageItem, Parameter, ReturnItem, SuperCallItem, VariableItem,
-};
+use ash_ast::as3::ast::{BinOp, Expr, Import, ImportPath, Param, Stmt, StmtKind, TypeRef};
+use ash_ids::Symbol;
 
 mod chains;
+mod nodes;
 mod segments;
 
-use super::genco_render::{Tokens, blank_line, line, quoted, render, seq};
-use chains::property_chains_tokens;
+use super::emit::{
+    assign, bin_op, class_stmt, expr_stmt, fn_stmt, ident, if_stmt, member, metadata, new_call,
+    package_program, quoted, render_program, ret, super_call, var_stmt,
+};
+use chains::property_chains;
 
 /// Inputs to [`emit_watcher_setup_util`].
 #[derive(Debug, Clone)]
@@ -37,94 +38,74 @@ pub struct WatcherData {
 #[must_use]
 pub fn emit_watcher_setup_util(data: &WatcherData) -> String {
     let imports = watcher_imports(data.chains.is_some());
-
     let main_class = data.main_class.as_str();
     let class_name = data.class_name.as_str();
-    let mut members = Tokens::new();
-    line(
-        &mut members,
-        FunctionItem::tokens(
-            "public",
+    let members: Vec<Stmt> = vec![
+        fn_stmt(
             class_name,
-            &[],
+            Vec::new(),
             None,
-            &ExpressionStatementItem::tokens(&SuperCallItem::tokens(&[])),
+            &["public"],
+            Vec::new(),
+            vec![super_call(Vec::new())],
         ),
-    );
-    blank_line(
-        &mut members,
-        FunctionItem::tokens(
-            "public static",
+        fn_stmt(
             "init",
-            &[Parameter {
-                name: "fbs",
-                ty: Some("IFlexModuleFactory"),
-                default: None,
-            }],
-            Some("void"),
-            &seq(&[
-                ImportDirectiveItem::tokens(main_class),
-                quote!(($main_class).watcherSetupUtil = new $class_name();),
-            ]),
-        ),
-    );
-    let setup_body = setup_body_tokens(data, main_class);
-    blank_line(
-        &mut members,
-        FunctionItem::tokens(
-            "public",
-            "setup",
-            &[
-                Parameter {
-                    name: "target",
-                    ty: Some("Object"),
-                    default: None,
-                },
-                Parameter {
-                    name: "propertyGetter",
-                    ty: Some("Function"),
-                    default: None,
-                },
-                Parameter {
-                    name: "staticPropertyGetter",
-                    ty: Some("Function"),
-                    default: None,
-                },
-                Parameter {
-                    name: "bindings",
-                    ty: Some("Array"),
-                    default: None,
-                },
-                Parameter {
-                    name: "watchers",
-                    ty: Some("Array"),
-                    default: None,
-                },
+            vec![
+                Param::new(Symbol::intern("fbs"))
+                    .with_type(Some(TypeRef::simple_spanless("IFlexModuleFactory"))),
             ],
             Some("void"),
-            &setup_body,
+            &["public", "static"],
+            Vec::new(),
+            vec![
+                Stmt::new(StmtKind::Import(Import::new(ImportPath::parse(main_class)))),
+                assign(
+                    member(Expr::paren(Expr::dotted(main_class)), "watcherSetupUtil"),
+                    new_call(ident(class_name), Vec::new()),
+                ),
+            ],
         ),
-    );
-    let class = ClassItem::tokens(
-        "public",
+        fn_stmt(
+            "setup",
+            vec![
+                Param::new(Symbol::intern("target"))
+                    .with_type(Some(TypeRef::simple_spanless("Object"))),
+                Param::new(Symbol::intern("propertyGetter"))
+                    .with_type(Some(TypeRef::simple_spanless("Function"))),
+                Param::new(Symbol::intern("staticPropertyGetter"))
+                    .with_type(Some(TypeRef::simple_spanless("Function"))),
+                Param::new(Symbol::intern("bindings"))
+                    .with_type(Some(TypeRef::simple_spanless("Array"))),
+                Param::new(Symbol::intern("watchers"))
+                    .with_type(Some(TypeRef::simple_spanless("Array"))),
+            ],
+            Some("void"),
+            &["public"],
+            Vec::new(),
+            setup_body(data, main_class),
+        ),
+    ];
+    let class = class_stmt(
         class_name,
         None,
         &["mx.binding.IWatcherSetupUtil2"],
-        &members,
+        &["public"],
+        vec![metadata("ExcludeClass", Vec::new())],
+        members,
     );
-    let body = MetadataItem::tokens("ExcludeClass", &[], &class);
-    render(&PackageItem::tokens_with_directives("", &imports, &body))
+    render_program(&package_program(None, &imports, vec![class]))
 }
 
 /// `WatcherSetupUtil.vm` header imports, in template order (the
 /// extended watcher imports appear only with chains).
-fn watcher_imports(has_chains: bool) -> Vec<ImportDirectiveItem> {
-    let mut imports = vec![ImportDirectiveItem::new("mx.core.IFlexModuleFactory")];
+fn watcher_imports(has_chains: bool) -> Vec<String> {
+    let mut imports = vec!["mx.core.IFlexModuleFactory".to_string()];
     if has_chains {
-        imports.push(ImportDirectiveItem::new("mx.binding.ArrayElementWatcher"));
-        imports.push(ImportDirectiveItem::new("mx.binding.FunctionReturnWatcher"));
+        imports.push("mx.binding.ArrayElementWatcher".to_string());
+        imports.push("mx.binding.FunctionReturnWatcher".to_string());
     }
-    imports.push(ImportDirectiveItem::new("mx.binding.IWatcherSetupUtil2"));
+    imports.push("mx.binding.IWatcherSetupUtil2".to_string());
     if has_chains {
         for name in [
             "mx.binding.PropertyWatcher",
@@ -133,41 +114,53 @@ fn watcher_imports(has_chains: bool) -> Vec<ImportDirectiveItem> {
             "mx.binding.StaticPropertyWatcher",
             "mx.binding.XMLWatcher",
         ] {
-            imports.push(ImportDirectiveItem::new(name));
+            imports.push(name.to_string());
         }
     }
-    imports.push(ImportDirectiveItem::new("mx.binding.Watcher"));
+    imports.push("mx.binding.Watcher".to_string());
     imports
 }
 
 /// `setup()` body: template chain emission with chains, the
 /// skeleton guard sequence without.
-fn setup_body_tokens(data: &WatcherData, main_class: &str) -> Tokens {
+fn setup_body(data: &WatcherData, main_class: &str) -> Vec<Stmt> {
     if let Some(chains) = data.chains.as_deref() {
-        return property_chains_tokens(chains, main_class);
+        return property_chains(chains, main_class);
     }
-    seq(&[
-        ImportDirectiveItem::tokens("mx.binding.PropertyWatcher"),
-        IfItem::tokens(
-            &quote!(target == null || watchers == null),
-            &ReturnItem::tokens(None),
-            None,
+    vec![
+        Stmt::new(StmtKind::Import(Import::new(ImportPath::parse(
+            "mx.binding.PropertyWatcher",
+        )))),
+        if_stmt(
+            bin_op(
+                BinOp::Or,
+                bin_op(BinOp::EqEq, ident("target"), Expr::null()),
+                bin_op(BinOp::EqEq, ident("watchers"), Expr::null()),
+            ),
+            ret(None),
         ),
-        VariableItem::tokens(
-            "",
-            false,
+        var_stmt(
             "watcher",
             Some("PropertyWatcher"),
-            Some(&NewItem::tokens(
-                "PropertyWatcher",
-                &[quoted(""), quote!(null)],
+            Some(new_call(
+                ident("PropertyWatcher"),
+                vec![quoted(""), Expr::null()],
             )),
+            &[],
+            Vec::new(),
         ),
-        ExpressionStatementItem::tokens(&quote!(watchers.push(watcher))),
-        IfItem::tokens(
-            &quote!(bindings == null || propertyGetter == null),
-            &ReturnItem::tokens(None),
-            None,
+        expr_stmt(call_member_push()),
+        if_stmt(
+            bin_op(
+                BinOp::Or,
+                bin_op(BinOp::EqEq, ident("bindings"), Expr::null()),
+                bin_op(BinOp::EqEq, ident("propertyGetter"), Expr::null()),
+            ),
+            ret(None),
         ),
-    ])
+    ]
+}
+
+fn call_member_push() -> Expr {
+    Expr::call(member(ident("watchers"), "push"), vec![ident("watcher")])
 }

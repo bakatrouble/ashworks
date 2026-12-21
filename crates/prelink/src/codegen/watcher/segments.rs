@@ -1,12 +1,11 @@
 //! Segment parsing/formatting helpers for WatcherSetupUtil watchers.
 //!
-//! Construction lines are genco-as3 tokens; segment
+//! Construction lines are AST statements; segment
 //! decoding (ids, events, class names) is unchanged parsing.
 
-use genco::quote;
-use genco_lang_as3::{ArrayItem, FunctionItem, ObjectItem, ReturnItem};
+use ash_ast::as3::ast::{Expr, ExprKind, FunctionDef, FunctionSig, ObjectKey, Stmt, TypeRef};
 
-use super::super::genco_render::{Tokens, quoted, raw};
+use super::super::emit::{assign, ident, index_expr, new_call, quoted, ret};
 
 /// Explicit watcher id annotated on a segment (`name@ev:7`,
 /// `[expr]:3`); `None` for legacy unannotated segments.
@@ -126,7 +125,7 @@ pub(super) fn seg_is_repcomp(base: &str) -> bool {
 /// `watchRootProperty` class name for static/class-rooted
 /// creations (`:1558-1561`); its bottom is the class
 /// `updateParent` (`WatcherSetupUtil.vm:93-99`).
-pub(super) fn seg_repcomp(base: &str) -> Option<(String, Tokens, Option<String>)> {
+pub(super) fn seg_repcomp(base: &str) -> Option<(String, Expr, Option<String>)> {
     let rest = base.strip_prefix("~repComp~")?;
     let (name_events, class) = match rest.rsplit_once('~') {
         Some((left, class)) if !class.is_empty() && !left.contains('~') => {
@@ -138,21 +137,27 @@ pub(super) fn seg_repcomp(base: &str) -> Option<(String, Tokens, Option<String>)
     Some((name, events, class))
 }
 
-/// `[bindings[a], bindings[b]]` listener array tokens.
-pub(super) fn bindings_array(bids: &[usize]) -> Tokens {
-    let items: Vec<Tokens> = bids.iter().map(|&bid| quote!(bindings[$bid])).collect();
-    ArrayItem::tokens(&items)
+/// `[bindings[a], bindings[b]]` listener array expression.
+pub(super) fn bindings_array(bids: &[usize]) -> Expr {
+    Expr::spanless(ExprKind::Array(
+        bids.iter()
+            .map(|&bid| index_expr(ident("bindings"), Expr::number(bid.to_string())))
+            .collect(),
+    ))
 }
 
 /// `writeRepeaterComponentWatcher` construction line
 /// (`WatcherSetupUtil.vm:145-148`): always `propertyGetter`.
-pub(super) fn repcomp_node_line(id: usize, seg: &str, bids: &[usize]) -> Option<Tokens> {
+pub(super) fn repcomp_node_line(id: usize, seg: &str, bids: &[usize]) -> Option<Stmt> {
     let (name, events, _class) = seg_repcomp(seg)?;
-    let name = quoted(&name);
     let listeners = bindings_array(bids);
-    Some(
-        quote!(watchers[$id] = new mx.binding.RepeaterComponentWatcher($name, $events, $listeners, propertyGetter);),
-    )
+    Some(assign(
+        index_expr(ident("watchers"), Expr::number(id.to_string())),
+        new_call(
+            Expr::dotted("mx.binding.RepeaterComponentWatcher"),
+            vec![quoted(&name), events, listeners, ident("propertyGetter")],
+        ),
+    ))
 }
 
 /// Whether the segment is a `RepeaterItemWatcher` (`~repItem~`,
@@ -173,7 +178,7 @@ pub(super) fn seg_is_static(base: &str) -> bool {
 /// to `None` (the template's `null`, `WatcherSetupUtil.vm:108-123`);
 /// the optional fifth field is the FR class name (dots escaped as
 /// U+0001 in transport).
-pub(super) type SegFr = (String, Option<Tokens>, bool, String, Option<String>);
+pub(super) type SegFr = (String, Option<Expr>, bool, String, Option<String>);
 
 pub(super) fn seg_fr(base: &str) -> Option<SegFr> {
     let rest = base.strip_prefix('~')?;
@@ -208,7 +213,7 @@ pub(super) fn seg_is_classpw(base: &str) -> bool {
 
 /// Decoded class-rooted segment: `(class name, property name,
 /// events object)`.
-pub(super) fn seg_classpw(base: &str) -> Option<(String, String, Tokens)> {
+pub(super) fn seg_classpw(base: &str) -> Option<(String, String, Expr)> {
     let rest = base.strip_prefix('%')?;
     let (class, name_events) = rest.split_once('~')?;
     let (name, obj) = seg_events(name_events);
@@ -237,33 +242,39 @@ pub(super) fn seg_root_class(base: &str) -> Option<String> {
 /// `writeFunctionReturnWatcher` construction line
 /// (`WatcherSetupUtil.vm:108-123`): `propertyGetter` only with no
 /// parent and no class name, `, true` suffix for style watchers.
-pub(super) fn fr_node_line(id: usize, seg: &str, bid: usize, has_parent: bool) -> Option<Tokens> {
+pub(super) fn fr_node_line(id: usize, seg: &str, bid: usize, has_parent: bool) -> Option<Stmt> {
     let (func, events, style, eval, class) = seg_fr(seg)?;
-    let events = events.unwrap_or_else(|| quote!(null));
-    let getter: Tokens = if has_parent || class.is_some() {
-        quote!(null)
+    let events = events.unwrap_or_else(Expr::null);
+    let getter = if has_parent || class.is_some() {
+        Expr::null()
     } else {
-        quote!(propertyGetter)
+        ident("propertyGetter")
     };
-    let func = quoted(&func);
-    let mut eval_array = Tokens::new();
-    eval_array.append("[");
-    eval_array.append(raw(&eval));
-    eval_array.append("]");
-    let anon = FunctionItem::tokens(
-        "",
-        "",
-        &[],
-        Some("Array"),
-        &ReturnItem::tokens(Some(&eval_array)),
-    );
+    let anon = Expr::spanless(ExprKind::Function(Box::new(
+        FunctionDef::new(
+            None,
+            FunctionSig::new(Vec::new(), Some(TypeRef::simple_spanless("Array"))),
+        )
+        .with_body(vec![ret(Some(Expr::spanless(ExprKind::Array(vec![
+            crate::codegen::emit::snippet_expr(&eval),
+        ]))))]),
+    )));
     let listeners = bindings_array(&[bid]);
-    let stmt = if style {
-        quote!(watchers[$id] = new mx.binding.FunctionReturnWatcher($func, target, $anon, $events, $listeners, $getter, true);)
-    } else {
-        quote!(watchers[$id] = new mx.binding.FunctionReturnWatcher($func, target, $anon, $events, $listeners, $getter);)
-    };
-    Some(stmt)
+    let mut args = vec![
+        quoted(&func),
+        ident("target"),
+        anon,
+        events,
+        listeners,
+        getter,
+    ];
+    if style {
+        args.push(Expr::boolean(true));
+    }
+    Some(assign(
+        index_expr(ident("watchers"), Expr::number(id.to_string())),
+        new_call(Expr::dotted("mx.binding.FunctionReturnWatcher"), args),
+    ))
 }
 
 /// Class-rooted `PropertyWatcher` construction line
@@ -275,23 +286,26 @@ pub(super) fn classpw_node_line(
     bids: &[usize],
     has_parent: bool,
     main_class: &str,
-) -> Option<Tokens> {
+) -> Option<Stmt> {
     let (class, name, events) = seg_classpw(seg)?;
-    let getter: Tokens = if has_parent || class != main_class {
-        quote!(null)
+    let getter = if has_parent || class != main_class {
+        Expr::null()
     } else {
-        quote!(propertyGetter)
+        ident("propertyGetter")
     };
-    let name = quoted(&name);
     let listeners = bindings_array(bids);
-    Some(
-        quote!(watchers[$id] = new mx.binding.PropertyWatcher($name, $events, $listeners, $getter);),
-    )
+    Some(assign(
+        index_expr(ident("watchers"), Expr::number(id.to_string())),
+        new_call(
+            Expr::dotted("mx.binding.PropertyWatcher"),
+            vec![quoted(&name), events, listeners, getter],
+        ),
+    ))
 }
 
 /// Decoded static segment: `(class name or None, property name,
 /// events object)`.
-pub(super) fn seg_static(base: &str) -> Option<(Option<String>, String, Tokens)> {
+pub(super) fn seg_static(base: &str) -> Option<(Option<String>, String, Expr)> {
     let rest = base.strip_prefix('$')?;
     let (class, name_events) = rest.split_once('~')?;
     let (name, obj) = seg_events(name_events);
@@ -309,12 +323,12 @@ pub(super) fn seg_static(base: &str) -> Option<(Option<String>, String, Tokens)>
 /// Event order in the object literal is not behavioral (watchers
 /// register by event name), so source order is the deterministic
 /// choice; it replaces the reference `HashSet<ChangeEvent>` walk.
-pub(super) fn seg_events(seg: &str) -> (String, Tokens) {
+pub(super) fn seg_events(seg: &str) -> (String, Expr) {
     let (name, rest) = seg.split_once('@').unwrap_or((seg, ""));
     // `@-` encodes the template's `null` change-events object
     // (`WatcherSetupUtil.vm:18-32`: an empty event set writes `null`).
     if rest == "-" {
-        return (name.to_string(), quote!(null));
+        return (name.to_string(), Expr::null());
     }
     let mut events: Vec<(String, bool)> = Vec::new();
     if rest.is_empty() {
@@ -327,18 +341,14 @@ pub(super) fn seg_events(seg: &str) -> (String, Tokens) {
             }
         }
     }
-    let fields: Vec<(Tokens, Tokens)> = events
+    let fields: Vec<(ObjectKey, Expr)> = events
         .iter()
         .map(|(event_name, committing)| {
             (
-                raw(event_name),
-                if *committing {
-                    quote!(true)
-                } else {
-                    quote!(false)
-                },
+                ObjectKey::Ident(ash_ids::Symbol::intern(event_name)),
+                Expr::boolean(*committing),
             )
         })
         .collect();
-    (name.to_string(), ObjectItem::tokens(&fields))
+    (name.to_string(), Expr::spanless(ExprKind::Object(fields)))
 }

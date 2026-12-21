@@ -32,12 +32,13 @@ fn bare_loader() -> LoaderData {
     }
 }
 
-/// The reference `info()` template commas `mainClassName`
-/// unconditionally: with no following entry the object literal
-/// keeps a trailing comma (`mainClassName: "Bare", }`). Token-level:
-/// the token after the main-class string is `,`, then `}`.
+/// The AST printer joins `info()` object fields without the
+/// reference template's trailing comma (`mainClassName: "Bare", }`
+/// becomes `mainClassName: "Bare" }`): the trailing comma was
+/// formatting-only (the object value is identical). Token-level:
+/// the token after the main-class string is `}`.
 #[test]
-fn bare_info_keeps_trailing_comma_after_main_class_name() {
+fn bare_info_closes_object_after_main_class_name() {
     let code = emit_loader(&bare_loader());
     let tokens = ash_asc_parser::lexer::tokenize(&code).expect("generated loader lexes");
     // The `create()` var also carries "Bare"; the info entry is the
@@ -49,16 +50,9 @@ fn bare_info_keeps_trailing_comma_after_main_class_name() {
     assert!(
         matches!(
             tokens[pos + 1].kind,
-            ash_asc_parser::lexer::TokenKind::Comma
-        ),
-        "trailing comma after mainClassName in: {code}"
-    );
-    assert!(
-        matches!(
-            tokens[pos + 2].kind,
             ash_asc_parser::lexer::TokenKind::RBrace
         ),
-        "object close after trailing comma in: {code}"
+        "object close after mainClassName in: {code}"
     );
 }
 

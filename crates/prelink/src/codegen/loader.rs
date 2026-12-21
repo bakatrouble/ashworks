@@ -1,16 +1,22 @@
 //! The SystemManager / FlexModuleFactory loader subclass
-//! (`codegenModuleFactory` port), built as genco-as3 tokens
-//!.
+//! (`codegenModuleFactory` port), built as ASTs.
 
-use genco::quote;
-use genco_lang_as3::{
-    ClassItem, CommentItem, ExpressionStatementItem, FunctionItem, IfItem, IfStatementItem,
-    ImportDirectiveItem, MetadataItem, PackageItem, Parameter, ReturnItem, SuperCallItem,
-    VariableItem,
-};
+use ash_ast::as3::ast::{BinOp, Expr, ExprKind, Param, Stmt, StmtKind};
+use ash_ids::Symbol;
 
 use super::FrameInfo;
-use super::genco_render::{Tokens, blank_line, line, quoted, raw, render, seq};
+use super::emit::{
+    assign, bin_op, class_stmt, expr_stmt, fn_stmt, ident, index_expr, line_comment, member,
+    metadata, package_program, quoted, render_program, super_call, var_stmt,
+};
+use super::loader_create::{call_in_context_body, call_in_context_params, create_body};
+
+#[path = "loader_factory.rs"]
+mod factory;
+#[path = "loader_info.rs"]
+mod info;
+#[path = "loader_security.rs"]
+mod security;
 
 /// Which loader base the factory emitter targets.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -94,92 +100,26 @@ pub struct LoaderData {
     pub defaults: super::LoaderDefaults,
 }
 
-#[path = "loader_factory.rs"]
-mod factory;
-#[path = "loader_info.rs"]
-mod info;
-#[path = "loader_security.rs"]
-mod security;
-
 /// `codegenCompatibilityCall` statement (`PreLink.java:1810-1825`):
 /// empty for an unset or current compatibility version.
-pub(super) fn compatibility_statement(data: &LoaderData) -> Option<Tokens> {
-    super::compatibility_assignment(data.compatibility_version.as_deref()).map(|version| {
-        let version = quoted(version);
-        quote!(FlexVersion.compatibilityVersionString = $version;)
-    })
+pub(super) fn compatibility_statement(data: &LoaderData) -> Option<Stmt> {
+    let version = super::compatibility_assignment(data.compatibility_version.as_deref())?;
+    Some(assign(
+        member(ident("FlexVersion"), "compatibilityVersionString"),
+        quoted(version),
+    ))
 }
 
-/// Shared `callInContext` body (`PreLink.java:1880-1888`).
-pub(super) fn call_in_context_body() -> Tokens {
-    IfStatementItem::tokens(
-        &quote!(returns),
-        &ReturnItem::tokens(Some(&quote!(fn.apply(thisArg, argArray)))),
-        Some(&ExpressionStatementItem::tokens(&quote!(
-            fn.apply(thisArg, argArray)
-        ))),
-    )
-}
-
-/// Shared `create()` body (`PreLink.java:1891-1905`): the
-/// `mainClassName` declaration differs between the application and
-/// library shapes and is supplied by the caller.
-pub(super) fn create_body(
-    data: &LoaderData,
-    main_class_name_decl: Tokens,
-    include_apply_guard: bool,
-) -> Tokens {
-    let mut body: Vec<Tokens> = Vec::new();
-    if include_apply_guard {
-        body.push(IfStatementItem::tokens(
-            &quote!(params.length > 0 && !(params[0] is String)),
-            &ReturnItem::tokens(Some(&quote!(super.create.apply(this, params)))),
-            None,
-        ));
+/// Parse a pre-rendered carrier declaration (splash `@Embed` var
+/// text) into member statements; verbatim raw-text fallback.
+fn carrier_members(text: &str) -> Vec<Stmt> {
+    if let Ok(program) = ash_asc_parser::parser::parse(text)
+        && program.packages.is_empty()
+        && !program.statements.is_empty()
+    {
+        return program.statements;
     }
-    body.push(main_class_name_decl);
-    body.extend([
-        VariableItem::tokens(
-            "",
-            false,
-            "mainClass",
-            Some("Class"),
-            Some(&quote!(Class(getDefinitionByName(mainClassName)))),
-        ),
-        IfStatementItem::tokens(
-            &quote!(!mainClass),
-            &ReturnItem::tokens(Some(&quote!(null))),
-            None,
-        ),
-        VariableItem::tokens(
-            "",
-            false,
-            "instance",
-            Some("Object"),
-            Some(&quote!(new mainClass())),
-        ),
-        IfStatementItem::tokens(
-            &quote!(instance is IFlexModule),
-            &quote!((IFlexModule(instance)).moduleFactory = this;),
-            None,
-        ),
-    ]);
-    if !data.fonts.is_empty() {
-        // `codegenRegisterEmbeddedFonts` (PreLink.java:1970-1986).
-        let registry = quoted("mx.core::IEmbeddedFontRegistry");
-        let registry_class = quoted("mx.core::EmbeddedFontRegistry");
-        let fonts_key = quoted("fonts");
-        body.push(IfItem::tokens(
-            &quote!(params.length == 0),
-            &seq(&[
-                quote!(Singleton.registerClass($registry, Class(getDefinitionByName($registry_class)));),
-                quote!(EmbeddedFontRegistry.registerFonts(info()[$fonts_key], this);),
-            ]),
-            None,
-        ));
-    }
-    body.push(ReturnItem::tokens(Some(&quote!(instance))));
-    seq(&body)
+    vec![Stmt::new(StmtKind::RawText(text.trim_end().to_string()))]
 }
 
 /// The SystemManager / FlexModuleFactory subclass (mirrors
@@ -198,107 +138,86 @@ pub fn emit_loader(data: &LoaderData) -> String {
         return factory::emit_sprite_factory(data);
     }
     let base = data.kind.base();
-    let mut members = Tokens::new();
+    let mut imports = factory::loader_imports(data, &base);
+    let mut members: Vec<Stmt> = Vec::new();
     if !data.cd_rsls.is_empty() || !data.placeholder_rsls.is_empty() {
-        // `codegenLinkInCrossDomainRSLItem`: force the link.
-        line(
-            &mut members,
-            CommentItem::tokens(
-                "Cause the CrossDomainRSLItem class to be linked into this application.",
-            ),
-        );
-        line(
-            &mut members,
-            seq(&[
-                ImportDirectiveItem::tokens("mx.core.CrossDomainRSLItem"),
-                ExpressionStatementItem::tokens(&quote!(CrossDomainRSLItem)),
-            ]),
-        );
+        // `codegenLinkInCrossDomainRSLItem`: force the link. The
+        // reference template writes the import inside the class
+        // body; the AST form imports at package level (same link).
+        members.push(line_comment(
+            "Cause the CrossDomainRSLItem class to be linked into this application.",
+        ));
+        imports.push("mx.core.CrossDomainRSLItem".to_string());
+        members.push(expr_stmt(ident("CrossDomainRSLItem")));
     }
     // Constructor (`codegenCompatibilityCall`, PreLink.java:1810-1825).
-    let mut ctor_body: Vec<Tokens> = Vec::new();
+    let mut ctor_body: Vec<Stmt> = Vec::new();
     if let Some(stmt) = compatibility_statement(data) {
         ctor_body.push(stmt);
     }
-    ctor_body.push(ExpressionStatementItem::tokens(&SuperCallItem::tokens(&[])));
-    line(
-        &mut members,
-        FunctionItem::tokens("public", &data.class_name, &[], None, &seq(&ctor_body)),
-    );
-    blank_line(
-        &mut members,
-        FunctionItem::tokens(
-            "override public",
-            "callInContext",
-            &[
-                Parameter {
-                    name: "fn",
-                    ty: Some("Function"),
-                    default: None,
-                },
-                Parameter {
-                    name: "thisArg",
-                    ty: Some("Object"),
-                    default: None,
-                },
-                Parameter {
-                    name: "argArray",
-                    ty: Some("Array"),
-                    default: None,
-                },
-                Parameter {
-                    name: "returns",
-                    ty: Some("Boolean"),
-                    default: Some("true"),
-                },
-            ],
-            Some("*"),
-            &call_in_context_body(),
-        ),
-    );
-    let main_name = quoted(&data.main_class);
-    blank_line(
-        &mut members,
-        FunctionItem::tokens(
-            "override public",
-            "create",
-            &[Parameter {
-                name: "... params",
-                ty: None,
-                default: None,
-            }],
-            Some("Object"),
-            &create_body(
-                data,
-                VariableItem::tokens(
-                    "",
-                    false,
-                    "mainClassName",
-                    Some("String"),
-                    Some(&quote!(params.length == 0 ? $main_name : String(params[0]))),
-                ),
-                true,
+    ctor_body.push(super_call(Vec::new()));
+    members.push(fn_stmt(
+        &data.class_name,
+        Vec::new(),
+        None,
+        &["public"],
+        Vec::new(),
+        ctor_body,
+    ));
+    members.push(fn_stmt(
+        "callInContext",
+        call_in_context_params(),
+        Some("*"),
+        &["override", "public"],
+        Vec::new(),
+        call_in_context_body(),
+    ));
+    members.push(fn_stmt(
+        "create",
+        vec![Param::new(Symbol::intern("... params"))],
+        Some("Object"),
+        &["override", "public"],
+        Vec::new(),
+        create_body(
+            data,
+            var_stmt(
+                "mainClassName",
+                Some("String"),
+                Some(Expr::spanless(ExprKind::Conditional {
+                    cond: Box::new(bin_op(
+                        BinOp::EqEq,
+                        member(ident("params"), "length"),
+                        Expr::number("0"),
+                    )),
+                    then_branch: Box::new(quoted(&data.main_class)),
+                    else_branch: Box::new(Expr::call(
+                        ident("String"),
+                        vec![index_expr(ident("params"), Expr::number("0"))],
+                    )),
+                })),
+                &[],
+                Vec::new(),
             ),
+            true,
         ),
-    );
+    ));
     // `codegenEmbeddedApplicaitonAttributes` (PreLink.java:1906,
-    // :2153-2160): the splash `@Embed` carrier var (plus its join
-    // line separator) sits between `create()` and `info()`.
+    // :2153-2160): the splash `@Embed` carrier var sits between
+    // `create()` and `info()`.
     if let Some(var) = &data.splash_screen_image_embed_var {
-        blank_line(&mut members, raw(var));
+        members.extend(carrier_members(var));
     }
-    blank_line(&mut members, info::loader_info(data));
-    blank_line(&mut members, security::security_wrappers());
-    let class = ClassItem::tokens(
-        "public",
+    members.extend(info::loader_info(data));
+    members.extend(security::security_wrappers());
+    let class = class_stmt(
         &data.class_name,
         Some(&base),
         &["IFlexModuleFactory", "ISWFContext"],
-        &members,
+        &["public"],
+        vec![metadata("ExcludeClass", Vec::new())],
+        members,
     );
-    let body = MetadataItem::tokens("ExcludeClass", &[], &class);
-    let imports = factory::loader_imports(data, &base);
-    render(&PackageItem::tokens_with_directives("", &imports, &body))
+    render_program(&package_program(None, &imports, vec![class]))
 }
 
 /// The fonts-present library root source of

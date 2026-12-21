@@ -1,11 +1,10 @@
 //! Services-block codegen for the FlexInit mixin (`ServicesDependencies`
-//! port): AS3 fragments are genco-as3 tokens, the generated
+//! port): AS3 fragments are AST statements, the generated
 //! `<services>` document is a shared-printer XML tree.
 
-use genco::quote;
-use genco_lang_as3::{ImportDirectiveItem, VariableItem, XmlItem, XmlPart};
+use ash_ast::as3::ast::{Expr, ExprKind, Stmt, StmtKind};
 
-use super::super::genco_render::{Tokens, line};
+use super::super::emit::{assign, ident, line_comment, member, var_stmt};
 
 /// Transformed services configuration for the FlexInit services block
 /// (`ServicesDependenciesWrapper` output): the generated `<services>`
@@ -34,44 +33,58 @@ pub fn services_harvest_roots(services: &ServicesConfig) -> Vec<String> {
 
 /// Services imports after the effect-trigger imports (Java
 /// `servicesDependencies.getImports()` position).
-pub(super) fn services_imports(services: Option<&ServicesConfig>) -> Vec<ImportDirectiveItem> {
+pub(super) fn services_imports(services: Option<&ServicesConfig>) -> Vec<String> {
     let mut imports = Vec::new();
     if let Some(services) = services {
-        imports.push(ImportDirectiveItem::new("mx.messaging.config.ServerConfig"));
-        for channel in &services.channels {
-            imports.push(ImportDirectiveItem::new(channel));
-        }
+        imports.push("mx.messaging.config.ServerConfig".to_string());
+        imports.extend(services.channels.iter().cloned());
     }
     imports
 }
 
 /// `ServerConfig.xml = …;` assignment at the end of `init()`: the
-/// generated `<services>` document rides as an E4X markup token.
-pub(super) fn services_xml_init(services: Option<&ServicesConfig>) -> Option<Tokens> {
+/// generated `<services>` document rides as an E4X literal. The
+/// document text is parsed to an `Xml` expression AST (it comes
+/// from the XML builder below); unparsable text rides verbatim.
+pub(super) fn services_xml_init(services: Option<&ServicesConfig>) -> Option<Stmt> {
     services.map(|services| {
-        let xml = XmlItem::tokens(&[XmlPart::Markup(&services.xml)]);
-        quote!(ServerConfig.xml = $xml;)
+        let xml = xml_literal(&services.xml);
+        assign(member(ident("ServerConfig"), "xml"), xml)
     })
 }
 
-/// Channel static-reference vars after `init()` closes.
-pub(super) fn services_refs(services: Option<&ServicesConfig>) -> Tokens {
-    let mut tokens = Tokens::new();
-    if let Some(services) = services {
-        line(
-            &mut tokens,
-            genco_lang_as3::CommentItem::tokens("static references for configured channels"),
-        );
-        for channel in &services.channels {
-            let short = channel.rsplit('.').next().unwrap_or(channel);
-            let name = format!("{}_ref", channel.replace('.', "_"));
-            line(
-                &mut tokens,
-                VariableItem::tokens("private static", false, &name, Some(short), None),
-            );
-        }
+fn xml_literal(text: &str) -> Expr {
+    let src = format!("var __services_xml = {text};");
+    if let Ok(program) = ash_asc_parser::parser::parse(&src)
+        && program.statements.len() == 1
+        && let Some(StmtKind::Var(def)) = program.statements.first().map(|s| &s.kind)
+        && let [binding] = def.bindings.as_slice()
+        && let Some(init) = &binding.init
+        && matches!(init.kind, ExprKind::Xml { .. })
+    {
+        return init.clone();
     }
-    tokens
+    Expr::spanless(ExprKind::RawText(text.to_string()))
+}
+
+/// Channel static-reference vars after `init()` closes.
+pub(super) fn services_refs(services: Option<&ServicesConfig>) -> Vec<Stmt> {
+    let Some(services) = services else {
+        return Vec::new();
+    };
+    let mut out = vec![line_comment("static references for configured channels")];
+    for channel in &services.channels {
+        let short = channel.rsplit('.').next().unwrap_or(channel);
+        let name = format!("{}_ref", channel.replace('.', "_"));
+        out.push(var_stmt(
+            &name,
+            Some(short),
+            None,
+            &["private", "static"],
+            Vec::new(),
+        ));
+    }
+    out
 }
 
 /// Transform a services-config document into the generated `<services>`

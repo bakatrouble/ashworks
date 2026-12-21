@@ -225,7 +225,7 @@ fn loader_emitter_parses() {
         .unwrap();
     assert!(base < dpi && dpi < pre, "{loader}");
     assert!(
-        loader.contains("runtimeDPIProvider: com.rsl.MyDPI33\n"),
+        loader.contains("runtimeDPIProvider: com.rsl.MyDPI33"),
         "{loader}"
     );
 }
