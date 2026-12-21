@@ -101,13 +101,13 @@ impl DirectValueActionItem {
     /// constructor).
     #[must_use]
     pub fn new_value(value: PushValue) -> Self {
-        Self::new(None, None, 0, value, Vec::new())
+        Self::new(None, None, 0, value, std::rc::Rc::default())
     }
 
     /// Constructs from a value and a pool (read-site
     /// shape used by push translation).
     #[must_use]
-    pub fn new_with_pool(value: PushValue, constants: Vec<String>) -> Self {
+    pub fn new_with_pool(value: PushValue, constants: std::rc::Rc<[String]>) -> Self {
         Self::new(None, None, 0, value, constants)
     }
 
@@ -120,7 +120,7 @@ impl DirectValueActionItem {
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
         instruction_pos: i32,
         value: PushValue,
-        constants: Vec<String>,
+        constants: std::rc::Rc<[String]>,
     ) -> Self {
         let mut action_item =
             ActionItemBase::with_precedence(instruction, line_start_ins, PRECEDENCE_PRIMARY);
@@ -128,7 +128,7 @@ impl DirectValueActionItem {
         Self {
             action_item,
             value,
-            constants: std::rc::Rc::from(constants),
+            constants,
             computed_reg_value: None,
         }
     }

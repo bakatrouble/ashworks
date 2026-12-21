@@ -53,7 +53,7 @@ fn direct_value_results_and_printing() {
 fn direct_value_pool_and_register_items() {
     let pool_item = DirectValueActionItem::new_with_pool(
         PushValue::Constant(ConstantIndex::new(1)),
-        vec!["zero".to_string(), "one".to_string()],
+        std::rc::Rc::from(vec!["zero".to_string(), "one".to_string()]),
     );
     assert!(pool_item.is_string());
     assert_eq!(pool_item.get_as_string(), Some("one".to_string()));
@@ -80,9 +80,12 @@ fn direct_value_pool_and_register_items() {
 
 #[test]
 fn direct_value_equals_and_hash() {
-    let first = DirectValueActionItem::new(None, None, 5, PushValue::Int(42), Vec::new());
-    let same_pos = DirectValueActionItem::new(None, None, 5, PushValue::Int(42), Vec::new());
-    let other_pos = DirectValueActionItem::new(None, None, 6, PushValue::Int(42), Vec::new());
+    let first =
+        DirectValueActionItem::new(None, None, 5, PushValue::Int(42), std::rc::Rc::default());
+    let same_pos =
+        DirectValueActionItem::new(None, None, 5, PushValue::Int(42), std::rc::Rc::default());
+    let other_pos =
+        DirectValueActionItem::new(None, None, 6, PushValue::Int(42), std::rc::Rc::default());
     assert!(first.item_equals(&same_pos));
     assert!(first.value_equals(&other_pos));
     assert!(!first.item_equals(&other_pos));

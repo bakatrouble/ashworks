@@ -150,7 +150,7 @@ pub(super) fn direct_value(
         line.cloned(),
         0,
         value.cloned().unwrap_or(PushValue::Undefined),
-        pool.map_or_else(Vec::new, <[String]>::to_vec),
+        pool.map_or_else(std::rc::Rc::default, std::rc::Rc::from),
     )
 }
 

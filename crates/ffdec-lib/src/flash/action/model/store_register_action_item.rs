@@ -288,7 +288,7 @@ impl StoreRegisterActionItem {
             self.get_line_start_item(),
             -1,
             PushValue::Register(self.register.clone()),
-            Vec::new(),
+            std::rc::Rc::default(),
         ))
     }
 }

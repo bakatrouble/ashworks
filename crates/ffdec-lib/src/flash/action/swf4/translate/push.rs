@@ -49,10 +49,7 @@ pub fn translate_push(
                             line.clone(),
                             pos,
                             PushValue::Str(text),
-                            action
-                                .constant_pool
-                                .as_deref()
-                                .map_or_default(<[String]>::to_vec),
+                            action.constant_pool.clone().unwrap_or_default(),
                         ))
                     }
                     _ => Box::new(UnresolvedConstantActionItem::new(
@@ -93,10 +90,7 @@ pub fn translate_push(
                 line.clone(),
                 pos,
                 other.clone(),
-                action
-                    .constant_pool
-                    .as_deref()
-                    .map_or_default(<[String]>::to_vec),
+                action.constant_pool.clone().unwrap_or_default(),
             )),
         };
         to_push.set_pos(pos);
@@ -133,10 +127,7 @@ fn translate_register_push(
         line,
         pos,
         PushValue::Register(register_value),
-        action
-            .constant_pool
-            .as_deref()
-            .map_or_default(<[String]>::to_vec),
+        action.constant_pool.clone().unwrap_or_default(),
     );
     direct.computed_reg_value = computed.as_ref().map(|item| item.clone_box());
     let Some(temporary) = computed
