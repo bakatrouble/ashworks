@@ -84,7 +84,8 @@ pub struct ConvertReport {
 
 /// Shared Rc-conversion memo (Weak retention both
 /// sides; see `ConvertCtx::memo`).
-pub type ConversionMemo = HashMap<usize, (std::rc::Weak<dyn GraphTargetItem>, std::rc::Weak<Expr>)>;
+pub type ConversionMemo =
+    HashMap<usize, (std::rc::Weak<Box<dyn GraphTargetItem>>, std::rc::Weak<Expr>)>;
 
 /// Conversion context.
 pub struct ConvertCtx<'a> {
@@ -385,13 +386,7 @@ pub fn convert_memoized(
             memo.clear();
         }
         let item_rc = crate::graph::unit_arena::must_rc(item);
-        memo.insert(
-            key,
-            (
-                Rc::downgrade(&Rc::from(item_rc.clone_box())),
-                Rc::downgrade(&converted),
-            ),
-        );
+        memo.insert(key, (Rc::downgrade(&item_rc), Rc::downgrade(&converted)));
     }
     converted
 }

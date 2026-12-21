@@ -159,13 +159,11 @@ impl ResettableLocalRegs {
         &mut self.map
     }
 
-    /// Register value clone (Java map get).
+    /// Register value id (Java map get; arena form
+    /// shares the slot instead of cloning it).
     #[must_use]
-    pub fn get_cloned(&self, reg: i32) -> Option<Box<dyn GraphTargetItem>> {
-        self.map.get(&reg).map(|item| {
-            crate::ir::counters::add_cloned(1);
-            crate::graph::item_arena::clone_id(*item)
-        })
+    pub fn get_id(&self, reg: i32) -> Option<crate::graph::item_arena::ItemId> {
+        self.map.get(&reg).copied()
     }
 }
 

@@ -210,11 +210,12 @@ fn process_sub_blk_replaces_push_value() {
     let push = PushItem::new(ffdec_lib::graph::item_arena::alloc_current(boxed(
         IntegerValueItem::new(None, None, None, 41),
     )));
-    let mut if_item_box = if_item(vec![boxed(push)], vec![]);
+    let if_id = id(if_item(vec![boxed(push)], vec![]));
     let replacement = IntegerValueItem::new(None, None, None, 7);
-    let replaced = Graph::process_sub_blk(&mut if_item_box, Some(&replacement));
+    let replaced = Graph::process_sub_blk(if_id, Some(id(boxed(replacement))));
     assert!(replaced);
-    let ifi = as_if(if_item_box.as_ref());
+    let if_rc = ffdec_lib::graph::unit_arena::must_rc(if_id);
+    let ifi = as_if(&**if_rc);
     let top_id = ifi.on_true[0];
     // Replacement (IntegerValue 7) now wraps the pushed value
     // as its base value.

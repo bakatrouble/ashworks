@@ -5,8 +5,6 @@
 //! access goes through closures (arena borrows cannot
 //! escape as references).
 
-use std::rc::Rc;
-
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::{ItemId, ItemRc};
 use crate::graph::model::pop_item::PopItem;
@@ -17,7 +15,11 @@ impl TranslateStack {
     /// `getPop()` shared instance cloned per peek during
     /// the arena transition).
     fn pop_rc(&mut self) -> ItemRc {
-        Rc::new(self.get_pop().clone_box())
+        let id = self
+            .arena
+            .borrow_mut()
+            .alloc(Box::new(PopItem::fresh_for_stack()));
+        self.arena.borrow().get_rc(id)
     }
 
     /// Item at bottom-based index (Java `get(int)`); with a path
