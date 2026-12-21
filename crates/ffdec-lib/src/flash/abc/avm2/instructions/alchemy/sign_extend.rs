@@ -19,7 +19,7 @@ pub(super) fn sign_extend_sxi1_translate(ctx: &mut InsTranslateCtx) {
         Box::new(AlchemySignExtendAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
-            value,
+            crate::graph::item_arena::alloc_current(value),
             1,
         )),
         ctx.local_data,
@@ -77,7 +77,7 @@ pub(super) fn sign_extend_sxi8_translate(ctx: &mut InsTranslateCtx) {
         Box::new(AlchemySignExtendAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
-            value,
+            crate::graph::item_arena::alloc_current(value),
             8,
         )),
         ctx.local_data,
@@ -140,7 +140,7 @@ pub(super) fn sign_extend_sxi16_translate(ctx: &mut InsTranslateCtx) {
         Box::new(AlchemySignExtendAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
-            value,
+            crate::graph::item_arena::alloc_current(value),
             16,
         )),
         ctx.local_data,

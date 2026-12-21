@@ -33,13 +33,13 @@ pub struct GetSlotAvm2Item {
     /// `None` for Java null).
     pub slot_name_index: Option<i32>,
     /// Scope (Java `scope`).
-    pub scope: Box<dyn GraphTargetItem>,
+    pub scope: crate::graph::item_arena::ItemId,
     /// Slot object (Java `slotObject`).
-    pub slot_object: Box<dyn GraphTargetItem>,
+    pub slot_object: crate::graph::item_arena::ItemId,
     /// Slot index (Java `slotIndex`).
     pub slot_index: i32,
     /// Slot type (Java `slotType`).
-    pub slot_type: Option<Box<dyn GraphTargetItem>>,
+    pub slot_type: Option<crate::graph::item_arena::ItemId>,
 }
 
 impl Clone for GetSlotAvm2Item {
@@ -47,10 +47,10 @@ impl Clone for GetSlotAvm2Item {
         Self {
             avm2: self.avm2.clone(),
             slot_name_index: self.slot_name_index,
-            scope: self.scope.clone_box(),
-            slot_object: self.slot_object.clone_box(),
+            scope: self.scope,
+            slot_object: self.slot_object,
             slot_index: self.slot_index,
-            slot_type: self.slot_type.as_ref().map(|item| item.clone_box()),
+            slot_type: self.slot_type,
         }
     }
 }
@@ -61,11 +61,11 @@ impl GetSlotAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        scope: Box<dyn GraphTargetItem>,
-        slot_object: Box<dyn GraphTargetItem>,
+        scope: crate::graph::item_arena::ItemId,
+        slot_object: crate::graph::item_arena::ItemId,
         slot_index: i32,
         slot_name_index: Option<i32>,
-        slot_type: Option<Box<dyn GraphTargetItem>>,
+        slot_type: Option<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
@@ -82,7 +82,10 @@ impl GetSlotAvm2Item {
     pub fn get_name_as_str(&self, local_data: &LocalData) -> String {
         match self.slot_name_index {
             None => {
-                let object = self.slot_object.tokens(local_data).render_as3();
+                let object = crate::graph::item_arena::with_item(self.slot_object, |item| {
+                    item.tokens(local_data).render_as3()
+                })
+                .unwrap_or_default();
                 format!("{object}.§§slot[{}]", self.slot_index)
             }
             Some(index) => match &local_data.constants_avm2 {
@@ -110,7 +113,8 @@ impl GetSlotAvm2Item {
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
         let mut hash = 3;
-        hash = 67 * hash + objects_hash_code(Some(self.scope.as_ref()));
+        hash =
+            67 * hash + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.scope)));
         hash = 67 * hash + self.slot_index;
         hash
     }
@@ -138,8 +142,8 @@ impl GraphTargetItem for GetSlotAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.scope.as_ref());
-        visitor.visit(self.slot_object.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.scope));
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.slot_object));
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
@@ -156,7 +160,7 @@ impl GraphTargetItem for GetSlotAvm2Item {
 
     fn return_type(&self) -> Box<dyn GraphTargetItem> {
         match &self.slot_type {
-            Some(slot_type) => slot_type.clone_box(),
+            Some(slot_type) => crate::graph::item_arena::clone_id(*slot_type),
             None => TypeItem::unbounded_boxed(),
         }
     }
@@ -175,7 +179,10 @@ impl GraphTargetItem for GetSlotAvm2Item {
             .downcast_ref::<GetSlotAvm2Item>()
             .is_some_and(|other_item| {
                 self.slot_index == other_item.slot_index
-                    && objects_value_equals(self.scope.as_ref(), other_item.scope.as_ref())
+                    && objects_value_equals(
+                        &**crate::graph::unit_arena::must_rc(self.scope),
+                        &**crate::graph::unit_arena::must_rc(other_item.scope),
+                    )
             })
     }
 }

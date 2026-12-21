@@ -18,6 +18,8 @@
 //! stay `None`; `toSource` deferred with
 //! `AVM2SourceGenerator`.
 
+mod helpers;
+
 use std::any::Any;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -27,18 +29,16 @@ use ash_abc_core::structured::Abc;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::dotted_chain::DottedChain;
-use crate::graph::graph_target_item::{
-    GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
-};
+use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::model::local_data::LocalData;
-use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
+use self::helpers::{objects_value_equals_opt, same_item_ref};
 use super::avm2_item::format_property::{
-    Unwrapped, same_item_object, through_duplicate_ref, unwrap_local_reg_chain_ref,
+    Unwrapped, through_duplicate_ref, unwrap_local_reg_chain_ref,
 };
-use super::avm2_item::{Avm2Item, Avm2ItemBase, objects_hash_code};
+use super::avm2_item::{Avm2ItemBase, objects_hash_code};
 
 mod append;
 
@@ -50,9 +50,9 @@ pub struct FullMultinameAvm2Item {
     /// Multiname pool index (Java `multinameIndex`).
     pub multiname_index: i32,
     /// Runtime name item (Java `name`).
-    pub name: Option<Box<dyn GraphTargetItem>>,
+    pub name: Option<crate::graph::item_arena::ItemId>,
     /// Runtime namespace item (Java `namespace`).
-    pub namespace: Option<Box<dyn GraphTargetItem>>,
+    pub namespace: Option<crate::graph::item_arena::ItemId>,
     /// Property flag (Java `property`).
     pub property: bool,
     /// Resolved multiname name (Java
@@ -65,8 +65,8 @@ impl Clone for FullMultinameAvm2Item {
         Self {
             avm2: self.avm2.clone(),
             multiname_index: self.multiname_index,
-            name: self.name.as_ref().map(|name| name.clone_box()),
-            namespace: self.namespace.as_ref().map(|ns| ns.clone_box()),
+            name: self.name,
+            namespace: self.namespace,
             property: self.property,
             resolved_multiname_name: self.resolved_multiname_name.clone(),
         }
@@ -82,7 +82,7 @@ impl FullMultinameAvm2Item {
         line_start_ins: Option<Rc<Avm2Instruction>>,
         multiname_index: i32,
         resolved_multiname_name: Option<String>,
-        name: Option<Box<dyn GraphTargetItem>>,
+        name: Option<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
@@ -123,8 +123,8 @@ impl FullMultinameAvm2Item {
         line_start_ins: Option<Rc<Avm2Instruction>>,
         multiname_index: i32,
         resolved_multiname_name: Option<String>,
-        name: Option<Box<dyn GraphTargetItem>>,
-        namespace: Option<Box<dyn GraphTargetItem>>,
+        name: Option<crate::graph::item_arena::ItemId>,
+        namespace: Option<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
@@ -183,7 +183,9 @@ impl FullMultinameAvm2Item {
         local_data.constants_avm2 = Some(constants_rc.clone());
         let constants_ref: &Avm2ConstantPool = &constants_rc;
         let cname = if let Some(name) = &self.name {
-            name.tokens(&local_data).render_as3()
+            crate::graph::item_arena::with_item(*name, |item| item.tokens(&local_data))
+                .unwrap_or_default()
+                .render_as3()
         } else {
             let used: HashSet<String> = HashSet::new();
             constants_ref.multiname_get_name(
@@ -196,7 +198,9 @@ impl FullMultinameAvm2Item {
         };
         let mut cns = String::new();
         if let Some(namespace) = &self.namespace {
-            cns = namespace.tokens(&local_data).render_as3();
+            cns = crate::graph::item_arena::with_item(*namespace, |item| item.tokens(&local_data))
+                .unwrap_or_default()
+                .render_as3();
         } else {
             let ns_index = constants_ref.multiname_namespace_index(self.multiname_index);
             if ns_index != 0
@@ -235,8 +239,20 @@ impl FullMultinameAvm2Item {
     pub fn java_hash_code(&self) -> i32 {
         let mut hash = 3;
         hash = 29 * hash + self.multiname_index;
-        hash = 29 * hash + objects_hash_code(self.name.as_deref());
-        hash = 29 * hash + objects_hash_code(self.namespace.as_deref());
+        hash = 29 * hash
+            + objects_hash_code(
+                self.name
+                    .and_then(crate::graph::item_arena::item_rc)
+                    .as_ref()
+                    .map(|rc| &***rc),
+            );
+        hash = 29 * hash
+            + objects_hash_code(
+                self.namespace
+                    .and_then(crate::graph::item_arena::item_rc)
+                    .as_ref()
+                    .map(|rc| &***rc),
+            );
         hash = 29 * hash + i32::from(self.property);
         hash
     }
@@ -257,35 +273,24 @@ impl FullMultinameAvm2Item {
         }
         let name_a = self
             .name
-            .as_deref()
-            .map(|n| unwrap_local_reg_chain_ref(Unwrapped::Borrowed(n)));
+            .and_then(crate::graph::item_arena::item_rc)
+            .map(|rc| unwrap_local_reg_chain_ref(Unwrapped::Owned(rc)));
         let name_b = other
             .name
-            .as_deref()
-            .map(|n| unwrap_local_reg_chain_ref(Unwrapped::Borrowed(n)));
+            .and_then(crate::graph::item_arena::item_rc)
+            .map(|rc| unwrap_local_reg_chain_ref(Unwrapped::Owned(rc)));
         if !same_item_ref(name_a, name_b) {
             return false;
         }
-        let ns_a = self
-            .namespace
-            .as_deref()
-            .map(|ns| unwrap_local_reg_chain_ref(through_duplicate_ref(ns)));
-        let ns_b = other
-            .namespace
-            .as_deref()
-            .map(|ns| unwrap_local_reg_chain_ref(through_duplicate_ref(ns)));
+        let first_ns_rc = self.namespace.and_then(crate::graph::item_arena::item_rc);
+        let ns_a = first_ns_rc
+            .as_ref()
+            .map(|rc| unwrap_local_reg_chain_ref(through_duplicate_ref(&***rc)));
+        let second_ns_rc = other.namespace.and_then(crate::graph::item_arena::item_rc);
+        let ns_b = second_ns_rc
+            .as_ref()
+            .map(|rc| unwrap_local_reg_chain_ref(through_duplicate_ref(&***rc)));
         same_item_ref(ns_a, ns_b)
-    }
-}
-
-/// Whether two optional item references are the same
-/// object (Java `==` on unwrapped items; both absent
-/// counts as same here, mirroring Java null == null).
-fn same_item_ref(a: Option<Unwrapped<'_>>, b: Option<Unwrapped<'_>>) -> bool {
-    match (a, b) {
-        (None, None) => true,
-        (Some(a_item), Some(b_item)) => same_item_object(a_item.as_dyn(), b_item.as_dyn()),
-        _ => false,
     }
 }
 
@@ -312,10 +317,10 @@ impl GraphTargetItem for FullMultinameAvm2Item {
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         if let Some(name) = &self.name {
-            visitor.visit(name.as_ref());
+            visitor.visit(&**crate::graph::unit_arena::must_rc(*name));
         }
         if let Some(namespace) = &self.namespace {
-            visitor.visit(namespace.as_ref());
+            visitor.visit(&**crate::graph::unit_arena::must_rc(*namespace));
         }
     }
 
@@ -346,38 +351,28 @@ impl GraphTargetItem for FullMultinameAvm2Item {
             .is_some_and(|other_item| {
                 self.multiname_index == other_item.multiname_index
                     && self.property == other_item.property
-                    && objects_value_equals_opt(self.name.as_deref(), other_item.name.as_deref())
                     && objects_value_equals_opt(
-                        self.namespace.as_deref(),
-                        other_item.namespace.as_deref(),
+                        self.name
+                            .and_then(crate::graph::item_arena::item_rc)
+                            .as_ref()
+                            .map(|rc| &***rc),
+                        other_item
+                            .name
+                            .and_then(crate::graph::item_arena::item_rc)
+                            .as_ref()
+                            .map(|rc| &***rc),
+                    )
+                    && objects_value_equals_opt(
+                        self.namespace
+                            .and_then(crate::graph::item_arena::item_rc)
+                            .as_ref()
+                            .map(|rc| &***rc),
+                        other_item
+                            .namespace
+                            .and_then(crate::graph::item_arena::item_rc)
+                            .as_ref()
+                            .map(|rc| &***rc),
                     )
             })
-    }
-}
-
-fn objects_value_equals_opt(
-    a: Option<&dyn GraphTargetItem>,
-    b: Option<&dyn GraphTargetItem>,
-) -> bool {
-    match (a, b) {
-        (None, None) => true,
-        (Some(a_item), Some(b_item)) => objects_value_equals(a_item, b_item),
-        _ => false,
-    }
-}
-
-impl Avm2Item for FullMultinameAvm2Item {
-    fn avm2_base(&self) -> &Avm2ItemBase {
-        &self.avm2
-    }
-
-    fn avm2_base_mut(&mut self) -> &mut Avm2ItemBase {
-        &mut self.avm2
-    }
-}
-
-impl SimpleValue for FullMultinameAvm2Item {
-    fn is_simple_value(&self) -> bool {
-        false
     }
 }

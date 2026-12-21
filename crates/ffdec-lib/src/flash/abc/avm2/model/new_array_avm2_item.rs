@@ -28,14 +28,14 @@ use super::avm2_item::{Avm2Item, Avm2ItemBase, objects_hash_code};
 pub struct NewArrayAvm2Item {
     avm2: Avm2ItemBase,
     /// Element values (Java `values`).
-    pub values: Vec<Box<dyn GraphTargetItem>>,
+    pub values: Vec<crate::graph::item_arena::ItemId>,
 }
 
 impl Clone for NewArrayAvm2Item {
     fn clone(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
-            values: self.values.iter().map(|value| value.clone_box()).collect(),
+            values: self.values.clone(),
         }
     }
 }
@@ -46,7 +46,7 @@ impl NewArrayAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        values: Vec<Box<dyn GraphTargetItem>>,
+        values: Vec<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
@@ -60,7 +60,7 @@ impl NewArrayAvm2Item {
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
         let values_hash: i32 = self.values.iter().fold(1, |acc, value| {
-            31 * acc + objects_hash_code(Some(value.as_ref()))
+            31 * acc + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(*value)))
         });
         73 * 5 + values_hash
     }
@@ -89,7 +89,7 @@ impl GraphTargetItem for NewArrayAvm2Item {
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         for value in &self.values {
-            visitor.visit(value.as_ref());
+            visitor.visit(&**crate::graph::unit_arena::must_rc(*value));
         }
     }
 
@@ -97,17 +97,28 @@ impl GraphTargetItem for NewArrayAvm2Item {
         let values_toks: Vec<String> = self
             .values
             .iter()
-            .map(|value| value.tokens(local_data).render_as3())
+            .map(|value| {
+                crate::graph::item_arena::with_item(*value, |item| {
+                    item.tokens(local_data).render_as3()
+                })
+                .unwrap_or_default()
+            })
             .collect();
         ItemTokens::literal_as3(&format!("[{}]", values_toks.join(",")))
     }
 
     fn is_compile_time(&self) -> bool {
-        self.values.iter().all(|value| value.is_compile_time())
+        self.values.iter().all(|value| {
+            crate::graph::item_arena::with_item(*value, |item| item.is_compile_time())
+                .unwrap_or_default()
+        })
     }
 
     fn has_side_effect(&self) -> bool {
-        self.values.iter().any(|value| value.has_side_effect())
+        self.values.iter().any(|value| {
+            crate::graph::item_arena::with_item(*value, |item| item.has_side_effect())
+                .unwrap_or_default()
+        })
     }
 
     fn get_result(&self) -> Option<EcmaValue> {
@@ -115,7 +126,10 @@ impl GraphTargetItem for NewArrayAvm2Item {
         // null element result voids the whole result.
         let mut values = Vec::with_capacity(self.values.len());
         for item in &self.values {
-            values.push(item.get_result()?);
+            values.push(
+                crate::graph::item_arena::with_item(*item, |i| i.get_result())
+                    .unwrap_or_default()?,
+            );
         }
         Some(EcmaValue::Array(Rc::new(ArrayType::new(values))))
     }
@@ -153,7 +167,10 @@ impl GraphTargetItem for NewArrayAvm2Item {
                 self.values.len() == other_item.values.len()
                     && self.values.iter().zip(other_item.values.iter()).all(
                         |(value, other_value)| {
-                            objects_value_equals(value.as_ref(), other_value.as_ref())
+                            objects_value_equals(
+                                &**crate::graph::unit_arena::must_rc(*value),
+                                &**crate::graph::unit_arena::must_rc(*other_value),
+                            )
                         },
                     )
             })

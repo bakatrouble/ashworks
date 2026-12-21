@@ -30,46 +30,49 @@ pub(super) fn init_vector_segment(
     else {
         return false;
     };
-    let is_apply_type = construct
-        .object
+    let is_apply_type = crate::graph::unit_arena::must_rc(construct.object)
         .as_any()
         .downcast_ref::<ApplyTypeAvm2Item>()
         .is_some();
-    let is_init_vector = construct
-        .object
+    let is_init_vector = crate::graph::unit_arena::must_rc(construct.object)
         .as_any()
         .downcast_ref::<InitVectorAvm2Item>()
         .is_some();
     if is_apply_type
-        && let Some(at) = construct
-            .object
+        && let Some(at) = crate::graph::unit_arena::must_rc(construct.object)
             .as_any()
             .downcast_ref::<ApplyTypeAvm2Item>()
             .cloned()
     {
         construct.args.clear();
-        let subtype = at.params.first().map(|param| param.clone_box());
+        let subtype = at
+            .params
+            .first()
+            .map(|param| crate::graph::item_arena::clone_id(*param));
         if let Some(subtype) = subtype {
-            construct.object = Box::new(InitVectorAvm2Item::new(
-                construct.typed_instruction(),
-                construct.typed_line_start(),
-                subtype,
-                vec![value.clone_box()],
-            ));
+            construct.object =
+                crate::graph::item_arena::alloc_current(Box::new(InitVectorAvm2Item::new(
+                    construct.typed_instruction(),
+                    construct.typed_line_start(),
+                    crate::graph::item_arena::alloc_current(subtype),
+                    vec![crate::graph::item_arena::alloc_current(value.clone_box())],
+                )));
         }
         dup_stack_tail(ctx, obj, true);
         return true;
     }
     if is_init_vector {
-        if let Some(mut iv) = construct
-            .object
-            .as_any_mut()
-            .downcast_mut::<InitVectorAvm2Item>()
-            .cloned()
-        {
-            iv.arguments.push(value.clone_box());
-            construct.object = Box::new(iv);
-        }
+        crate::graph::item_arena::with_item_mut(construct.object, |item| {
+            if let Some(mut iv) = item
+                .as_any_mut()
+                .downcast_mut::<InitVectorAvm2Item>()
+                .cloned()
+            {
+                iv.arguments
+                    .push(crate::graph::item_arena::alloc_current(value.clone_box()));
+                construct.object = crate::graph::item_arena::alloc_current(Box::new(iv));
+            }
+        });
         dup_stack_tail(ctx, obj, false);
         return true;
     }

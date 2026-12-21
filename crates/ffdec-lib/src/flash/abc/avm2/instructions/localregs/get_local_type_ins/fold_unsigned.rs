@@ -53,14 +53,16 @@ pub(super) fn fold_unsigned_local_post_update(
     ctx: &mut InsTranslateCtx,
     loaded: &LocalRegAvm2Item,
 ) -> bool {
-    let Some(write) = ctx.output.last().and_then(|id| {
-        crate::graph::item_arena::current_arena().and_then(|arena| {
-            arena
-                .borrow()
-                .get(*id)
-                .as_any()
-                .downcast_ref::<SetLocalAvm2Item>()
-                .cloned()
+    let Some(write) = ({
+        ctx.output.last().and_then(|id| {
+            crate::graph::item_arena::current_arena().and_then(|arena| {
+                arena
+                    .borrow()
+                    .get(*id)
+                    .as_any()
+                    .downcast_ref::<SetLocalAvm2Item>()
+                    .cloned()
+            })
         })
     }) else {
         return false;
@@ -203,8 +205,10 @@ pub(super) fn fold_unsigned_local_post_update(
             Box::new(PostIncrementAvm2Item::new(
                 Some(update_src),
                 update_line,
-                original_box,
-                Some(Box::new(TypeItem::uint())),
+                crate::graph::item_arena::alloc_current(original_box),
+                Some(crate::graph::item_arena::alloc_current(Box::new(
+                    TypeItem::uint(),
+                ))),
             )),
             ctx.local_data,
             crate::ir::Dialect::As3,
@@ -214,8 +218,10 @@ pub(super) fn fold_unsigned_local_post_update(
             Box::new(PostDecrementAvm2Item::new(
                 Some(update_src),
                 update_line,
-                original_box,
-                Some(Box::new(TypeItem::uint())),
+                crate::graph::item_arena::alloc_current(original_box),
+                Some(crate::graph::item_arena::alloc_current(Box::new(
+                    TypeItem::uint(),
+                ))),
             )),
             ctx.local_data,
             crate::ir::Dialect::As3,

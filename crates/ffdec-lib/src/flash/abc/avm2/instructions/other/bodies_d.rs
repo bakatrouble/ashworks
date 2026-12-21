@@ -114,11 +114,11 @@ pub mod get_slot_ins {
                 Box::new(GetSlotAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    obj,
-                    obj_in_reg,
+                    crate::graph::item_arena::alloc_current(obj),
+                    crate::graph::item_arena::alloc_current(obj_in_reg),
                     slot_index,
                     slot_name,
-                    Some(slot_type),
+                    Some(crate::graph::item_arena::alloc_current(slot_type)),
                 )),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -184,10 +184,14 @@ pub mod get_super_ins {
                 Box::new(GetSuperAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    obj,
+                    crate::graph::item_arena::alloc_current(obj),
                     Box::new(multiname),
-                    Some(resolution.type_item),
-                    Some(resolution.call_type),
+                    Some(crate::graph::item_arena::alloc_current(
+                        resolution.type_item,
+                    )),
+                    Some(crate::graph::item_arena::alloc_current(
+                        resolution.call_type,
+                    )),
                     resolution.is_static,
                 )),
                 ctx.local_data,
@@ -253,19 +257,27 @@ pub mod has_next2_ins {
                 Box::new(HasNextAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    Some(Box::new(LocalRegAvm2Item::new_rc(
-                        Some(ctx.ins_rc()),
-                        ctx.line_start_instruction.clone(),
-                        index_reg,
-                        computed_index,
-                        Some(TypeItem::unbounded_boxed()),
+                    Some(crate::graph::item_arena::alloc_current(Box::new(
+                        LocalRegAvm2Item::new_rc(
+                            Some(ctx.ins_rc()),
+                            ctx.line_start_instruction.clone(),
+                            index_reg,
+                            computed_index,
+                            Some(crate::graph::item_arena::alloc_current(
+                                TypeItem::unbounded_boxed(),
+                            )),
+                        ),
                     ))),
-                    Some(Box::new(LocalRegAvm2Item::new_rc(
-                        Some(ctx.ins_rc()),
-                        ctx.line_start_instruction.clone(),
-                        object_reg,
-                        computed_object,
-                        Some(TypeItem::unbounded_boxed()),
+                    Some(crate::graph::item_arena::alloc_current(Box::new(
+                        LocalRegAvm2Item::new_rc(
+                            Some(ctx.ins_rc()),
+                            ctx.line_start_instruction.clone(),
+                            object_reg,
+                            computed_object,
+                            Some(crate::graph::item_arena::alloc_current(
+                                TypeItem::unbounded_boxed(),
+                            )),
+                        ),
                     ))),
                 )),
                 ctx.local_data,
@@ -318,8 +330,8 @@ pub mod has_next_ins {
                 Box::new(HasNextAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    Some(cur_index),
-                    Some(obj),
+                    Some(crate::graph::item_arena::alloc_current(cur_index)),
+                    Some(crate::graph::item_arena::alloc_current(obj)),
                 )),
                 ctx.local_data,
                 crate::ir::Dialect::As3,

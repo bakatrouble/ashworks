@@ -80,15 +80,14 @@ pub(super) fn rewritten_getprop(
 ) -> Box<dyn GraphTargetItem> {
     let mut rewritten = get_prop.clone();
     if let Some(obj_value) = obj_value {
-        rewritten.object = obj_value;
+        rewritten.object = crate::graph::item_arena::alloc_current(obj_value);
     }
-    if let Some(name_value) = name_value
-        && let Some(fm) = rewritten
-            .property_name
-            .as_any_mut()
-            .downcast_mut::<FullMultinameAvm2Item>()
-    {
-        fm.name = Some(name_value);
+    if let Some(name_value) = name_value {
+        crate::graph::item_arena::with_item_mut(rewritten.property_name, |item| {
+            if let Some(fm) = item.as_any_mut().downcast_mut::<FullMultinameAvm2Item>() {
+                fm.name = Some(crate::graph::item_arena::alloc_current(name_value));
+            }
+        });
     }
     Box::new(rewritten)
 }
@@ -104,19 +103,29 @@ pub(super) fn push_pre_post(
     let (src, line) = typed_src_line(inc_item);
     let number = Box::new(TypeItem::number()) as Box<dyn GraphTargetItem>;
     let new_item: Box<dyn GraphTargetItem> = match (is_increment, post) {
-        (true, false) => Box::new(PreIncrementAvm2Item::new(src, line, property, Some(number))),
-        (false, false) => Box::new(PreDecrementAvm2Item::new(src, line, property, Some(number))),
+        (true, false) => Box::new(PreIncrementAvm2Item::new(
+            src,
+            line,
+            crate::graph::item_arena::alloc_current(property),
+            Some(crate::graph::item_arena::alloc_current(number)),
+        )),
+        (false, false) => Box::new(PreDecrementAvm2Item::new(
+            src,
+            line,
+            crate::graph::item_arena::alloc_current(property),
+            Some(crate::graph::item_arena::alloc_current(number)),
+        )),
         (true, true) => Box::new(PostIncrementAvm2Item::new(
             src,
             line,
-            property,
-            Some(number),
+            crate::graph::item_arena::alloc_current(property),
+            Some(crate::graph::item_arena::alloc_current(number)),
         )),
         (false, true) => Box::new(PostDecrementAvm2Item::new(
             src,
             line,
-            property,
-            Some(number),
+            crate::graph::item_arena::alloc_current(property),
+            Some(crate::graph::item_arena::alloc_current(number)),
         )),
     };
     if to_output {
@@ -213,20 +222,18 @@ fn seg3_with_result(
         .as_any()
         .downcast_ref::<GetPropertyAvm2Item>()?
         .clone();
-    let set_loc_obj = get_prop
-        .object
+    let set_loc_obj = crate::graph::unit_arena::must_rc(get_prop.object)
         .as_any()
         .downcast_ref::<SetLocalAvm2Item>()?
         .clone();
-    let fm = get_prop
-        .property_name
-        .as_any()
-        .downcast_ref::<FullMultinameAvm2Item>()?;
-    let set_loc_name = fm
-        .name
-        .as_ref()
-        .and_then(|name| name.as_any().downcast_ref::<SetLocalAvm2Item>())
-        .cloned()?;
+    let fm_rc = crate::graph::unit_arena::must_rc(get_prop.property_name);
+    let fm = fm_rc.as_any().downcast_ref::<FullMultinameAvm2Item>()?;
+    let set_loc_name = fm.name.and_then(|__value_id| {
+        crate::graph::item_arena::with_item(__value_id, |name| {
+            name.as_any().downcast_ref::<SetLocalAvm2Item>().cloned()
+        })
+        .unwrap_or_default()
+    })?;
     let name_reg = name_reg?;
     if regs.value_reg != saved.reg_index
         || regs.obj_reg != set_loc_obj.reg_index
@@ -266,27 +273,23 @@ fn seg3_no_result(ctx: &mut InsTranslateCtx, regs: &LocalIncDec, name_reg: Optio
     else {
         return false;
     };
-    let Some(set_loc_obj) = get_prop
-        .object
+    let Some(set_loc_obj) = crate::graph::unit_arena::must_rc(get_prop.object)
         .as_any()
         .downcast_ref::<SetLocalAvm2Item>()
         .cloned()
     else {
         return false;
     };
-    let Some(fm) = get_prop
-        .property_name
-        .as_any()
-        .downcast_ref::<FullMultinameAvm2Item>()
-    else {
+    let fm_rc = crate::graph::unit_arena::must_rc(get_prop.property_name);
+    let Some(fm) = fm_rc.as_any().downcast_ref::<FullMultinameAvm2Item>() else {
         return false;
     };
-    let Some(set_loc_name) = fm
-        .name
-        .as_ref()
-        .and_then(|name| name.as_any().downcast_ref::<SetLocalAvm2Item>())
-        .cloned()
-    else {
+    let Some(set_loc_name) = fm.name.and_then(|name_id| {
+        crate::graph::item_arena::with_item(name_id, |name| {
+            name.as_any().downcast_ref::<SetLocalAvm2Item>().cloned()
+        })
+        .unwrap_or_default()
+    }) else {
         return false;
     };
     let Some(name_reg) = name_reg else {

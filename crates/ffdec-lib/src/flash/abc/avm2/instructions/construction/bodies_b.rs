@@ -73,7 +73,7 @@ pub mod construct_prop_ins {
                         Box::new(XmlAvm2Item::new(
                             Some(ctx.ins_rc()),
                             ctx.line_start_instruction.clone(),
-                            xml_lines,
+                            crate::graph::item_arena::ids_from_boxes(xml_lines),
                         )),
                         ctx.local_data,
                         crate::ir::Dialect::As3,
@@ -140,10 +140,10 @@ pub mod construct_prop_ins {
                 Box::new(ConstructPropAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    obj,
-                    Box::new(multiname),
-                    args,
-                    type_item,
+                    crate::graph::item_arena::alloc_current(obj),
+                    crate::graph::item_arena::alloc_current(Box::new(multiname)),
+                    crate::graph::item_arena::ids_from_boxes(args),
+                    type_item.map(crate::graph::item_arena::alloc_current),
                     is_static,
                 )),
                 ctx.local_data,
@@ -229,8 +229,8 @@ pub mod construct_super_ins {
                 .add_to_output(Box::new(ConstructSuperAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    obj,
-                    args,
+                    crate::graph::item_arena::alloc_current(obj),
+                    crate::graph::item_arena::ids_from_boxes(args),
                 )));
         }
 

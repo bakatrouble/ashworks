@@ -75,10 +75,12 @@ fn name_items(
     full: &FullMultinameAvm2Item,
 ) -> (Option<ExprRef>, Option<ExprRef>) {
     (
-        full.name.as_ref().map(|n| convert_expr(ctx, n.as_ref())),
+        full.name
+            .as_ref()
+            .map(|n| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*n))),
         full.namespace
             .as_ref()
-            .map(|n| convert_expr(ctx, n.as_ref())),
+            .map(|n| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*n))),
     )
 }
 
@@ -98,8 +100,8 @@ pub(super) fn convert_member_like(
             let synthetic = GetPropertyAvm2Item::new(
                 None,
                 None,
-                object.clone_box(),
-                property.clone_box(),
+                crate::graph::item_arena::alloc_current(object.clone_box()),
+                crate::graph::item_arena::alloc_current(property.clone_box()),
                 None,
                 None,
                 false,
@@ -158,7 +160,7 @@ pub(super) fn convert_member_like(
         && let Some(name_item) = &full.name
         && !matches!(base.kind, ExprKind::Empty)
     {
-        let index = convert_expr(ctx, name_item.as_ref());
+        let index = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*name_item));
         return Expr::at(ExprKind::Index { base, index }, whole.get_line());
     }
     if matches!(base.kind, ExprKind::Empty) {
@@ -166,8 +168,8 @@ pub(super) fn convert_member_like(
             let synthetic = GetPropertyAvm2Item::new(
                 None,
                 None,
-                object.clone_box(),
-                property.clone_box(),
+                crate::graph::item_arena::alloc_current(object.clone_box()),
+                crate::graph::item_arena::alloc_current(property.clone_box()),
                 None,
                 None,
                 false,
@@ -233,10 +235,8 @@ fn nan_undefined_ty(
     property: &dyn GraphTargetItem,
 ) -> Option<TypeExpr> {
     let fp = object.as_any().downcast_ref::<FindPropertyAvm2Item>()?;
-    let fm = fp
-        .property_name
-        .as_any()
-        .downcast_ref::<FullMultinameAvm2Item>()?;
+    let fm_rc = crate::graph::unit_arena::must_rc(fp.property_name);
+    let fm = fm_rc.as_any().downcast_ref::<FullMultinameAvm2Item>()?;
     if !crate::graph::graph_target_item::objects_value_equals(property, fm) {
         return None;
     }

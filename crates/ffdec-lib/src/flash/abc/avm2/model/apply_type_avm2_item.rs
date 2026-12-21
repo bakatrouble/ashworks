@@ -28,17 +28,17 @@ use super::null_avm2_item::NullAvm2Item;
 pub struct ApplyTypeAvm2Item {
     avm2: Avm2ItemBase,
     /// Applied-to object (Java `object`).
-    pub object: Box<dyn GraphTargetItem>,
+    pub object: crate::graph::item_arena::ItemId,
     /// Type parameters (Java `params`).
-    pub params: Vec<Box<dyn GraphTargetItem>>,
+    pub params: Vec<crate::graph::item_arena::ItemId>,
 }
 
 impl Clone for ApplyTypeAvm2Item {
     fn clone(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
-            object: self.object.clone_box(),
-            params: self.params.iter().map(|param| param.clone_box()).collect(),
+            object: self.object,
+            params: self.params.clone(),
         }
     }
 }
@@ -49,8 +49,8 @@ impl ApplyTypeAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        object: Box<dyn GraphTargetItem>,
-        params: Vec<Box<dyn GraphTargetItem>>,
+        object: crate::graph::item_arena::ItemId,
+        params: Vec<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
@@ -65,9 +65,10 @@ impl ApplyTypeAvm2Item {
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
         let mut hash = 3;
-        hash = 79 * hash + objects_hash_code(Some(self.object.as_ref()));
+        hash =
+            79 * hash + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.object)));
         let params_hash: i32 = self.params.iter().fold(1, |acc, param| {
-            31 * acc + objects_hash_code(Some(param.as_ref()))
+            31 * acc + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(*param)))
         });
         hash = 79 * hash + params_hash;
         hash
@@ -96,9 +97,9 @@ impl GraphTargetItem for ApplyTypeAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.object.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.object));
         for param in &self.params {
-            visitor.visit(param.as_ref());
+            visitor.visit(&**crate::graph::unit_arena::must_rc(*param));
         }
     }
 
@@ -107,15 +108,17 @@ impl GraphTargetItem for ApplyTypeAvm2Item {
             .params
             .iter()
             .map(|param| {
-                if param
-                    .as_ref()
+                if crate::graph::unit_arena::must_rc(*param)
                     .as_any()
                     .downcast_ref::<NullAvm2Item>()
                     .is_some()
                 {
                     "*".to_string()
                 } else {
-                    param.tokens(local_data).render_as3()
+                    crate::graph::item_arena::with_item(*param, |item| {
+                        item.tokens(local_data).render_as3()
+                    })
+                    .unwrap_or_default()
                 }
             })
             .collect();
@@ -127,7 +130,9 @@ impl GraphTargetItem for ApplyTypeAvm2Item {
         .unwrap_or_default();
         ItemTokens::literal_as3(&format!(
             "{}{suffix}",
-            self.object.tokens(local_data).render_as3()
+            crate::graph::item_arena::with_item(self.object, |item| item.tokens(local_data))
+                .unwrap_or_default()
+                .render_as3()
         ))
     }
 
@@ -152,11 +157,16 @@ impl GraphTargetItem for ApplyTypeAvm2Item {
             .as_any()
             .downcast_ref::<ApplyTypeAvm2Item>()
             .is_some_and(|other_item| {
-                objects_value_equals(self.object.as_ref(), other_item.object.as_ref())
-                    && self.params.len() == other_item.params.len()
+                objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(self.object),
+                    &**crate::graph::unit_arena::must_rc(other_item.object),
+                ) && self.params.len() == other_item.params.len()
                     && self.params.iter().zip(other_item.params.iter()).all(
                         |(param, other_param)| {
-                            objects_value_equals(param.as_ref(), other_param.as_ref())
+                            objects_value_equals(
+                                &**crate::graph::unit_arena::must_rc(*param),
+                                &**crate::graph::unit_arena::must_rc(*other_param),
+                            )
                         },
                     )
             })

@@ -26,24 +26,20 @@ use super::integer_value_avm2_item::IntegerValueAvm2Item;
 pub struct CallStaticAvm2Item {
     avm2: Avm2ItemBase,
     /// Receiver (Java `receiver`).
-    pub receiver: Box<dyn GraphTargetItem>,
+    pub receiver: crate::graph::item_arena::ItemId,
     /// Method name (Java `methodName`).
     pub method_name: String,
     /// Arguments (Java `arguments`).
-    pub arguments: Vec<Box<dyn GraphTargetItem>>,
+    pub arguments: Vec<crate::graph::item_arena::ItemId>,
 }
 
 impl Clone for CallStaticAvm2Item {
     fn clone(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
-            receiver: self.receiver.clone_box(),
+            receiver: self.receiver,
             method_name: self.method_name.clone(),
-            arguments: self
-                .arguments
-                .iter()
-                .map(|argument| argument.clone_box())
-                .collect(),
+            arguments: self.arguments.clone(),
         }
     }
 }
@@ -54,9 +50,9 @@ impl CallStaticAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        receiver: Box<dyn GraphTargetItem>,
+        receiver: crate::graph::item_arena::ItemId,
         method_name: String,
-        arguments: Vec<Box<dyn GraphTargetItem>>,
+        arguments: Vec<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
@@ -72,10 +68,11 @@ impl CallStaticAvm2Item {
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
         let mut hash = 7;
-        hash = 29 * hash + objects_hash_code(Some(self.receiver.as_ref()));
+        hash = 29 * hash
+            + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.receiver)));
         hash = 29 * hash + java_string_hash(&self.method_name);
         let args_hash: i32 = self.arguments.iter().fold(1, |acc, arg| {
-            31 * acc + objects_hash_code(Some(arg.as_ref()))
+            31 * acc + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(*arg)))
         });
         hash = 29 * hash + args_hash;
         hash
@@ -104,31 +101,40 @@ impl GraphTargetItem for CallStaticAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.receiver.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.receiver));
         for argument in &self.arguments {
-            visitor.visit(argument.as_ref());
+            visitor.visit(&**crate::graph::unit_arena::must_rc(*argument));
         }
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let receiver_toks = self.receiver.tokens(local_data).render_as3();
-        let receiver: String = if self.receiver.get_precedence() > PRECEDENCE_PRIMARY
-            || self
-                .receiver
-                .as_ref()
-                .as_any()
-                .downcast_ref::<IntegerValueAvm2Item>()
-                .is_some()
-        {
-            format!("({receiver_toks})")
-        } else {
-            receiver_toks
-        };
+        let receiver_toks = crate::graph::item_arena::with_item(self.receiver, |item| {
+            item.tokens(local_data).render_as3()
+        })
+        .unwrap_or_default();
+        let receiver: String =
+            if crate::graph::item_arena::with_item(self.receiver, |item| item.get_precedence())
+                .unwrap_or_default()
+                > PRECEDENCE_PRIMARY
+                || crate::graph::unit_arena::must_rc(self.receiver)
+                    .as_any()
+                    .downcast_ref::<IntegerValueAvm2Item>()
+                    .is_some()
+            {
+                format!("({receiver_toks})")
+            } else {
+                receiver_toks
+            };
         let method_name = &self.method_name;
         let args_toks: Vec<String> = self
             .arguments
             .iter()
-            .map(|argument| argument.tokens(local_data).render_as3())
+            .map(|argument| {
+                crate::graph::item_arena::with_item(*argument, |item| {
+                    item.tokens(local_data).render_as3()
+                })
+                .unwrap_or_default()
+            })
             .collect();
         ItemTokens::literal_as3(&format!(
             "{receiver}.{method_name}({})",
@@ -162,10 +168,18 @@ impl GraphTargetItem for CallStaticAvm2Item {
             .downcast_ref::<CallStaticAvm2Item>()
             .is_some_and(|other_item| {
                 self.method_name == other_item.method_name
-                    && objects_value_equals(self.receiver.as_ref(), other_item.receiver.as_ref())
+                    && objects_value_equals(
+                        &**crate::graph::unit_arena::must_rc(self.receiver),
+                        &**crate::graph::unit_arena::must_rc(other_item.receiver),
+                    )
                     && self.arguments.len() == other_item.arguments.len()
                     && self.arguments.iter().zip(other_item.arguments.iter()).all(
-                        |(arg, other_arg)| objects_value_equals(arg.as_ref(), other_arg.as_ref()),
+                        |(arg, other_arg)| {
+                            objects_value_equals(
+                                &**crate::graph::unit_arena::must_rc(*arg),
+                                &**crate::graph::unit_arena::must_rc(*other_arg),
+                            )
+                        },
                     )
             })
     }

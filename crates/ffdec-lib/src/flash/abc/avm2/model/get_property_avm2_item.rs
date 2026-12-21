@@ -34,13 +34,13 @@ use super::full_multiname_avm2_item::FullMultinameAvm2Item;
 pub struct GetPropertyAvm2Item {
     avm2: Avm2ItemBase,
     /// Object (Java `object`).
-    pub object: Box<dyn GraphTargetItem>,
+    pub object: crate::graph::item_arena::ItemId,
     /// Property name (Java `propertyName`).
-    pub property_name: Box<dyn GraphTargetItem>,
+    pub property_name: crate::graph::item_arena::ItemId,
     /// Declared type (Java `type`).
-    pub type_item: Option<Box<dyn GraphTargetItem>>,
+    pub type_item: Option<crate::graph::item_arena::ItemId>,
     /// Call type (Java `callType`).
-    pub call_type: Option<Box<dyn GraphTargetItem>>,
+    pub call_type: Option<crate::graph::item_arena::ItemId>,
     /// Static flag (Java `isStatic`).
     pub is_static: bool,
     /// Null-condition (`?.`) flag (Java `nullCondition`).
@@ -51,10 +51,10 @@ impl Clone for GetPropertyAvm2Item {
     fn clone(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
-            object: self.object.clone_box(),
-            property_name: self.property_name.clone_box(),
-            type_item: self.type_item.as_ref().map(|item| item.clone_box()),
-            call_type: self.call_type.as_ref().map(|item| item.clone_box()),
+            object: self.object,
+            property_name: self.property_name,
+            type_item: self.type_item,
+            call_type: self.call_type,
             is_static: self.is_static,
             null_condition: self.null_condition,
         }
@@ -67,10 +67,10 @@ impl GetPropertyAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        object: Box<dyn GraphTargetItem>,
-        property_name: Box<dyn GraphTargetItem>,
-        type_item: Option<Box<dyn GraphTargetItem>>,
-        call_type: Option<Box<dyn GraphTargetItem>>,
+        object: crate::graph::item_arena::ItemId,
+        property_name: crate::graph::item_arena::ItemId,
+        type_item: Option<crate::graph::item_arena::ItemId>,
+        call_type: Option<crate::graph::item_arena::ItemId>,
         is_static: bool,
     ) -> Self {
         Self {
@@ -90,8 +90,12 @@ impl GetPropertyAvm2Item {
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
         let mut hash = 3;
-        hash = 97 * hash + objects_hash_code(Some(self.object.as_ref()));
-        hash = 97 * hash + objects_hash_code(Some(self.property_name.as_ref()));
+        hash =
+            97 * hash + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.object)));
+        hash = 97 * hash
+            + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(
+                self.property_name,
+            )));
         hash
     }
 }
@@ -102,19 +106,21 @@ impl GetPropertyAvm2Item {
 /// compile-time and the property name item statically
 /// evaluates to `"constructor"`.
 fn has_constructor_name(item: &GetPropertyAvm2Item) -> bool {
-    if !item.object.is_compile_time() {
+    if !crate::graph::item_arena::with_item(item.object, |item| item.is_compile_time())
+        .unwrap_or_default()
+    {
         return false;
     }
-    let Some(name_item) = item
-        .property_name
-        .as_any()
-        .downcast_ref::<FullMultinameAvm2Item>()
-        .and_then(|fm| fm.name.as_deref())
-    else {
+    let prop_rc = crate::graph::unit_arena::must_rc(item.property_name);
+    let Some(fm) = prop_rc.as_any().downcast_ref::<FullMultinameAvm2Item>() else {
         return false;
     };
-    name_item.is_compile_time()
-        && name_item.get_result() == Some(EcmaValue::Str("constructor".to_string()))
+    let Some(name_id) = fm.name else {
+        return false;
+    };
+    let name_rc = crate::graph::unit_arena::must_rc(name_id);
+    name_rc.is_compile_time()
+        && name_rc.get_result() == Some(EcmaValue::Str("constructor".to_string()))
 }
 
 impl GraphTargetItem for GetPropertyAvm2Item {
@@ -139,14 +145,14 @@ impl GraphTargetItem for GetPropertyAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.object.as_ref());
-        visitor.visit(self.property_name.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.object));
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.property_name));
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         format_property_tokens(
-            self.object.as_ref(),
-            self.property_name.as_ref(),
+            &**crate::graph::unit_arena::must_rc(self.object),
+            &**crate::graph::unit_arena::must_rc(self.property_name),
             local_data,
             self.is_static,
             self.null_condition,
@@ -157,19 +163,17 @@ impl GraphTargetItem for GetPropertyAvm2Item {
         // Java GetPropertyAVM2Item.isCompileTime
         // (:104-118): simple-value object, or an empty
         // NewArray/NewObject (6e-108).
-        if SimpleValue::is_simple_value(self.object.as_ref()) {
+        if SimpleValue::is_simple_value(&**crate::graph::unit_arena::must_rc(self.object)) {
             return true;
         }
-        if let Some(new_array) = self
-            .object
+        if let Some(new_array) = crate::graph::unit_arena::must_rc(self.object)
             .as_any()
             .downcast_ref::<super::new_array_avm2_item::NewArrayAvm2Item>()
             && new_array.values.is_empty()
         {
             return true;
         }
-        if let Some(new_object) = self
-            .object
+        if let Some(new_object) = crate::graph::unit_arena::must_rc(self.object)
             .as_any()
             .downcast_ref::<super::new_object_avm2_item::NewObjectAvm2Item>()
             && new_object.pairs.is_empty()
@@ -183,7 +187,8 @@ impl GraphTargetItem for GetPropertyAvm2Item {
         // Java GetPropertyAVM2Item.isConvertedCompileTime
         // (:84-101).
         if has_constructor_name(self) {
-            let obj = self.object.get_result();
+            let obj = crate::graph::item_arena::with_item(self.object, |item| item.get_result())
+                .unwrap_or_default();
             let ecma_type = ecma_type_of(obj.as_ref());
             if ecma_type != EcmaType::Object && ecma_type.class_name().is_some() {
                 return true;
@@ -200,7 +205,8 @@ impl GraphTargetItem for GetPropertyAvm2Item {
         // (:117-132); fallback is the trait default body
         // (super.getResultAsString()).
         if has_constructor_name(self) {
-            let obj = self.object.get_result();
+            let obj = crate::graph::item_arena::with_item(self.object, |item| item.get_result())
+                .unwrap_or_default();
             let ecma_type = ecma_type_of(obj.as_ref());
             if ecma_type != EcmaType::Object
                 && let Some(class_name) = ecma_type.class_name()
@@ -217,27 +223,26 @@ impl GraphTargetItem for GetPropertyAvm2Item {
 
     fn get_result(&self) -> Option<EcmaValue> {
         // Java GetPropertyAVM2Item.getResult (:141-156).
-        let object_result = self.object.get_result();
+        let object_result =
+            crate::graph::item_arena::with_item(self.object, |item| item.get_result())
+                .unwrap_or_default();
         let ecma_type = ecma_type_of(object_result.as_ref());
         if ecma_type != EcmaType::Object
-            && let Some(prop_name) = self
-                .property_name
+            && let Some(prop_name) = crate::graph::unit_arena::must_rc(self.property_name)
                 .as_any()
                 .downcast_ref::<FullMultinameAvm2Item>()
                 .and_then(|item| item.resolved_multiname_name.clone())
         {
             return ecma_type.get_property(object_result.as_ref(), &prop_name);
         }
-        if let Some(new_array) = self
-            .object
+        if let Some(new_array) = crate::graph::unit_arena::must_rc(self.object)
             .as_any()
             .downcast_ref::<super::new_array_avm2_item::NewArrayAvm2Item>()
             && new_array.values.is_empty()
         {
             return Some(EcmaValue::Undefined);
         }
-        if let Some(new_object) = self
-            .object
+        if let Some(new_object) = crate::graph::unit_arena::must_rc(self.object)
             .as_any()
             .downcast_ref::<super::new_object_avm2_item::NewObjectAvm2Item>()
             && new_object.pairs.is_empty()
@@ -252,17 +257,16 @@ impl GraphTargetItem for GetPropertyAvm2Item {
     }
 
     fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        if let Some(fprop) = self
-            .object
-            .as_ref()
+        if let Some(fprop) = crate::graph::unit_arena::must_rc(self.object)
             .as_any()
             .downcast_ref::<FindPropertyAvm2Item>()
-            && let Some(fmul) = fprop
-                .property_name
-                .as_ref()
+            && let Some(fmul) = crate::graph::unit_arena::must_rc(fprop.property_name)
                 .as_any()
                 .downcast_ref::<FullMultinameAvm2Item>()
-            && objects_value_equals(self.property_name.as_ref(), fmul)
+            && objects_value_equals(
+                &**crate::graph::unit_arena::must_rc(self.property_name),
+                fmul,
+            )
         {
             match fmul.resolved_multiname_name.as_deref() {
                 Some("NaN") => return Box::new(TypeItem::number()),
@@ -271,7 +275,7 @@ impl GraphTargetItem for GetPropertyAvm2Item {
             }
         }
         match &self.type_item {
-            Some(type_item) => type_item.clone_box(),
+            Some(type_item) => crate::graph::item_arena::clone_id(*type_item),
             None => TypeItem::unbounded_boxed(),
         }
     }
@@ -289,11 +293,13 @@ impl GraphTargetItem for GetPropertyAvm2Item {
             .as_any()
             .downcast_ref::<GetPropertyAvm2Item>()
             .is_some_and(|other_item| {
-                objects_value_equals(self.object.as_ref(), other_item.object.as_ref())
-                    && objects_value_equals(
-                        self.property_name.as_ref(),
-                        other_item.property_name.as_ref(),
-                    )
+                objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(self.object),
+                    &**crate::graph::unit_arena::must_rc(other_item.object),
+                ) && objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(self.property_name),
+                    &**crate::graph::unit_arena::must_rc(other_item.property_name),
+                )
             })
     }
 }

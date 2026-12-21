@@ -20,18 +20,14 @@ use super::avm2_item::{Avm2Item, Avm2ItemBase};
 pub struct NewActivationAvm2Item {
     avm2: Avm2ItemBase,
     /// Activation slots (Java `slots`).
-    pub slots: crate::graph::fast_hasher::FastHashMap<i32, Box<dyn GraphTargetItem>>,
+    pub slots: crate::graph::fast_hasher::FastHashMap<i32, crate::graph::item_arena::ItemId>,
 }
 
 impl Clone for NewActivationAvm2Item {
     fn clone(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
-            slots: self
-                .slots
-                .iter()
-                .map(|(k, v)| (*k, v.clone_box()))
-                .collect(),
+            slots: self.slots.clone(),
         }
     }
 }

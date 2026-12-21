@@ -30,8 +30,8 @@ impl NullCoalesceAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        left_side: Box<dyn GraphTargetItem>,
-        right_side: Box<dyn GraphTargetItem>,
+        left_side: crate::graph::item_arena::ItemId,
+        right_side: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self::new_with_src(
             instruction.map(|ins| ins as Rc<dyn GraphSourceItem>),
@@ -48,8 +48,8 @@ impl NullCoalesceAvm2Item {
     pub fn new_with_src(
         instruction: Option<Rc<dyn GraphSourceItem>>,
         line_start_ins: Option<Rc<dyn GraphSourceItem>>,
-        left_side: Box<dyn GraphTargetItem>,
-        right_side: Box<dyn GraphTargetItem>,
+        left_side: crate::graph::item_arena::ItemId,
+        right_side: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self {
             bin: BinaryOpItemBase::new(
@@ -57,8 +57,12 @@ impl NullCoalesceAvm2Item {
                 instruction,
                 line_start_ins,
                 PRECEDENCE_NULLCOALESCE,
-                crate::graph::item_arena::alloc_current(left_side),
-                crate::graph::item_arena::alloc_current(right_side),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                    left_side,
+                )),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                    right_side,
+                )),
                 "??",
                 None,
                 None,

@@ -47,8 +47,8 @@ pub mod convert_b_ins {
                 Box::new(ConvertAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    value,
-                    target_type,
+                    crate::graph::item_arena::alloc_current(value),
+                    crate::graph::item_arena::alloc_current(target_type),
                 )),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -138,8 +138,8 @@ pub mod convert_d_ins {
                 Box::new(ConvertAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    value,
-                    target_type,
+                    crate::graph::item_arena::alloc_current(value),
+                    crate::graph::item_arena::alloc_current(target_type),
                 )),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -229,8 +229,8 @@ pub mod convert_i_ins {
                 Box::new(ConvertAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    value,
-                    target_type,
+                    crate::graph::item_arena::alloc_current(value),
+                    crate::graph::item_arena::alloc_current(target_type),
                 )),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -319,8 +319,8 @@ pub mod convert_o_ins {
                 Box::new(ConvertAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    value,
-                    target_type,
+                    crate::graph::item_arena::alloc_current(value),
+                    crate::graph::item_arena::alloc_current(target_type),
                 )),
                 ctx.local_data,
                 crate::ir::Dialect::As3,

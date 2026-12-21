@@ -88,7 +88,13 @@ fn recorded_ir_survives_cmd_list_snapshot() {
 #[test]
 fn local_reg_clone_preserves_explicit_computed_ir() {
     let ir = Expr::new(ExprKind::Lit(Lit::Int(7, Rc::from("7"), false)));
-    let mut local = LocalRegAvm2Item::new(None, None, 2, Some(int_item(7)), None);
+    let mut local = LocalRegAvm2Item::new(
+        None,
+        None,
+        2,
+        Some(ffdec_lib::graph::item_arena::alloc_current(int_item(7))),
+        None,
+    );
     local.set_computed_ir(Some(ir.clone()));
     let cloned = local.clone();
     assert!(Rc::ptr_eq(
@@ -101,7 +107,13 @@ fn local_reg_clone_preserves_explicit_computed_ir() {
 fn local_conversion_shares_recorded_computed_value() {
     let ld = LocalData::new();
     let ir = Expr::new(ExprKind::Lit(Lit::Int(7, Rc::from("7"), false)));
-    let mut local = LocalRegAvm2Item::new(None, None, 2, Some(int_item(7)), None);
+    let mut local = LocalRegAvm2Item::new(
+        None,
+        None,
+        2,
+        Some(ffdec_lib::graph::item_arena::alloc_current(int_item(7))),
+        None,
+    );
     local.set_computed_ir(Some(ir.clone()));
     let converted = convert_expr(&mut ConvertCtx::new(&ld, Dialect::As3), &local);
     let ExprKind::Local {
@@ -155,7 +167,12 @@ fn ir_divide_by_zero_quirk_matches_old() {
     let mut ctx = ConvertCtx::new(&ld, Dialect::As3);
     ctx.check_eval = true;
     for (left, expect_inf_sign) in [(8, 1.0f64), (-8, f64::NEG_INFINITY.signum()), (0, f64::NAN)] {
-        let old = DivideAvm2Item::new(None, None, int_item(left), int_item(0));
+        let old = DivideAvm2Item::new(
+            None,
+            None,
+            ffdec_lib::graph::item_arena::alloc_current(int_item(left)),
+            ffdec_lib::graph::item_arena::alloc_current(int_item(0)),
+        );
         let old_result = old.get_result();
         let (_text, converted) = render_new(&mut ctx, &old, &ld);
         let mut eval_ctx = EvalCtx::new();
@@ -193,8 +210,18 @@ fn ir_binary_precedence_parens_match_old() {
     // reproduces BinaryOpItemBase paren rules exactly.
     let ld = LocalData::new();
     let mut ctx = ConvertCtx::new(&ld, Dialect::As3);
-    let add = AddAvm2Item::new(None, None, local_item(1), local_item(2));
-    let old = DivideAvm2Item::new(None, None, Box::new(add), int_item(2));
+    let add = AddAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(local_item(1)),
+        ffdec_lib::graph::item_arena::alloc_current(local_item(2)),
+    );
+    let old = DivideAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(add)),
+        ffdec_lib::graph::item_arena::alloc_current(int_item(2)),
+    );
     assert_eq!(
         normalize(&render_old(&old, &ld)),
         normalize("(_loc1_ + _loc2_) / 2")
@@ -202,8 +229,18 @@ fn ir_binary_precedence_parens_match_old() {
     let (new_text, _) = render_new(&mut ctx, &old, &ld);
     assert_eq!(normalize(&new_text), normalize(&render_old(&old, &ld)));
 
-    let inner = DivideAvm2Item::new(None, None, int_item(4), int_item(2));
-    let old2 = DivideAvm2Item::new(None, None, int_item(8), Box::new(inner));
+    let inner = DivideAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(4)),
+        ffdec_lib::graph::item_arena::alloc_current(int_item(2)),
+    );
+    let old2 = DivideAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(8)),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(inner)),
+    );
     let (new_text2, _) = render_new(&mut ctx, &old2, &ld);
     assert_eq!(normalize(&new_text2), normalize(&render_old(&old2, &ld)));
     assert_eq!(normalize(&new_text2), normalize("8 / (4 / 2)"));

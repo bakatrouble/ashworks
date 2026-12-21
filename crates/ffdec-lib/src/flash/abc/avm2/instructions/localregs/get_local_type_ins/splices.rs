@@ -32,14 +32,16 @@ use super::typed_src_of;
     reason = "faithful port of the Java TestIncDec6-with-result rewrite"
 )]
 pub(super) fn splice_set_property(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
-    let Some(set_prop_clone) = ctx.output.last().and_then(|id| {
-        crate::graph::item_arena::current_arena().and_then(|arena| {
-            arena
-                .borrow()
-                .get(*id)
-                .as_any()
-                .downcast_ref::<SetPropertyAvm2Item>()
-                .cloned()
+    let Some(set_prop_clone) = ({
+        ctx.output.last().and_then(|id| {
+            crate::graph::item_arena::current_arena().and_then(|arena| {
+                arena
+                    .borrow()
+                    .get(*id)
+                    .as_any()
+                    .downcast_ref::<SetPropertyAvm2Item>()
+                    .cloned()
+            })
         })
     }) else {
         return false;
@@ -109,16 +111,13 @@ pub(super) fn splice_set_property(ctx: &mut InsTranslateCtx, reg_id: i32) -> boo
         return false;
     };
     let mut get_prop_clone = get_prop;
-    let Some(dup) = get_prop_clone
-        .object
-        .as_any()
-        .downcast_ref::<DuplicateItem>()
-    else {
+    let dup_rc = crate::graph::unit_arena::must_rc(get_prop_clone.object);
+    let Some(dup) = dup_rc.as_any().downcast_ref::<DuplicateItem>() else {
         return false;
     };
     let dup_temp = dup.temp_index;
-    let Some(ds_temp) = set_prop_clone
-        .object
+    let ds_rc = crate::graph::unit_arena::must_rc(set_prop_clone.object);
+    let Some(ds_temp) = ds_rc
         .as_any()
         .downcast_ref::<DuplicateSourceItem>()
         .map(|item| item.temp_index)
@@ -131,20 +130,22 @@ pub(super) fn splice_set_property(ctx: &mut InsTranslateCtx, reg_id: i32) -> boo
     if ctx.output.len() < 2 {
         return false;
     }
-    let Some(temp_value) = ctx.output.get(ctx.output.len() - 2).and_then(|id| {
-        crate::graph::item_arena::current_arena().and_then(|arena| {
-            let arena = arena.borrow();
-            arena
-                .get(*id)
-                .as_any()
-                .downcast_ref::<SetTemporaryItem>()
-                .filter(|st| st.temp_index == dup_temp)
-                .and_then(|st| st.base().value.map(crate::graph::item_arena::clone_id))
+    let Some(temp_value) = ({
+        ctx.output.get(ctx.output.len() - 2).and_then(|id| {
+            crate::graph::item_arena::current_arena().and_then(|arena| {
+                let arena = arena.borrow();
+                arena
+                    .get(*id)
+                    .as_any()
+                    .downcast_ref::<SetTemporaryItem>()
+                    .filter(|st| st.temp_index == dup_temp)
+                    .and_then(|st| st.base().value.map(crate::graph::item_arena::clone_id))
+            })
         })
     }) else {
         return false;
     };
-    get_prop_clone.object = temp_value;
+    get_prop_clone.object = crate::graph::item_arena::alloc_current(temp_value);
     let inc_src = typed_src_of(set_value.as_ref());
     let inc_line = set_value
         .as_any()
@@ -167,8 +168,8 @@ pub(super) fn splice_set_property(ctx: &mut InsTranslateCtx, reg_id: i32) -> boo
             Box::new(PostIncrementAvm2Item::new(
                 inc_src,
                 inc_line,
-                get_prop_box,
-                Some(set_local_value),
+                crate::graph::item_arena::alloc_current(get_prop_box),
+                Some(crate::graph::item_arena::alloc_current(set_local_value)),
             )),
             ctx.local_data,
             crate::ir::Dialect::As3,
@@ -178,8 +179,8 @@ pub(super) fn splice_set_property(ctx: &mut InsTranslateCtx, reg_id: i32) -> boo
             Box::new(PostDecrementAvm2Item::new(
                 inc_src,
                 inc_line,
-                get_prop_box,
-                Some(set_local_value),
+                crate::graph::item_arena::alloc_current(get_prop_box),
+                Some(crate::graph::item_arena::alloc_current(set_local_value)),
             )),
             ctx.local_data,
             crate::ir::Dialect::As3,
@@ -195,11 +196,13 @@ pub(super) fn splice_set_property(ctx: &mut InsTranslateCtx, reg_id: i32) -> boo
     reason = "faithful port of the Java chained-assignment rewrite"
 )]
 pub(super) fn splice_chained(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
-    let Some(set_type_pos) = ctx.output.iter().rposition(|id| {
-        crate::graph::item_arena::current_arena().is_some_and(|arena| {
-            crate::flash::abc::avm2::model::set_type_avm2_item::is_set_type_item(
-                arena.borrow().get(*id),
-            )
+    let Some(set_type_pos) = ({
+        ctx.output.iter().rposition(|id| {
+            crate::graph::item_arena::current_arena().is_some_and(|arena| {
+                crate::flash::abc::avm2::model::set_type_avm2_item::is_set_type_item(
+                    arena.borrow().get(*id),
+                )
+            })
         })
     }) else {
         return false;
@@ -263,37 +266,36 @@ pub(super) fn splice_chained(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
                 .and_then(|rc| rc.as_any().downcast_ref::<GetPropertyAvm2Item>().cloned())
         {
             let mut get_prop_clone = get_prop;
-            let dup_temp = get_prop_clone
-                .object
+            let dup_temp = crate::graph::unit_arena::must_rc(get_prop_clone.object)
                 .as_any()
                 .downcast_ref::<DuplicateItem>()
                 .map(|item| item.temp_index);
-            let ds_temp = set_prop
-                .object
+            let ds_temp = crate::graph::unit_arena::must_rc(set_prop.object)
                 .as_any()
                 .downcast_ref::<DuplicateSourceItem>()
                 .map(|item| item.temp_index);
             if let (Some(dup_temp), Some(ds_temp)) = (dup_temp, ds_temp)
                 && ds_temp == dup_temp
                 && ctx.output.len() >= 2
-                && let Some(temp_value) = ctx
-                    .output
-                    .get(ctx.output.len().saturating_sub(2))
-                    .and_then(|id| {
-                        crate::graph::item_arena::current_arena().and_then(|arena| {
-                            let arena = arena.borrow();
-                            arena
-                                .get(*id)
-                                .as_any()
-                                .downcast_ref::<SetTemporaryItem>()
-                                .filter(|st| st.temp_index == dup_temp)
-                                .and_then(|st| {
-                                    st.base().value.map(crate::graph::item_arena::clone_id)
-                                })
+                && let Some(temp_value) = {
+                    ctx.output
+                        .get(ctx.output.len().saturating_sub(2))
+                        .and_then(|id| {
+                            crate::graph::item_arena::current_arena().and_then(|arena| {
+                                let arena = arena.borrow();
+                                arena
+                                    .get(*id)
+                                    .as_any()
+                                    .downcast_ref::<SetTemporaryItem>()
+                                    .filter(|st| st.temp_index == dup_temp)
+                                    .and_then(|st| {
+                                        st.base().value.map(crate::graph::item_arena::clone_id)
+                                    })
+                            })
                         })
-                    })
+                }
             {
-                get_prop_clone.object = temp_value;
+                get_prop_clone.object = crate::graph::item_arena::alloc_current(temp_value);
                 let inc_src = typed_src_of(&**set_local_value);
                 let inc_line = set_local_value
                     .as_any()
@@ -316,8 +318,10 @@ pub(super) fn splice_chained(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
                         Box::new(PreIncrementAvm2Item::new(
                             inc_src,
                             inc_line,
-                            get_prop_box,
-                            Some(Box::new(TypeItem::number())),
+                            crate::graph::item_arena::alloc_current(get_prop_box),
+                            Some(crate::graph::item_arena::alloc_current(Box::new(
+                                TypeItem::number(),
+                            ))),
                         )),
                         ctx.local_data,
                         crate::ir::Dialect::As3,
@@ -327,8 +331,10 @@ pub(super) fn splice_chained(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
                         Box::new(PreDecrementAvm2Item::new(
                             inc_src,
                             inc_line,
-                            get_prop_box,
-                            Some(Box::new(TypeItem::number())),
+                            crate::graph::item_arena::alloc_current(get_prop_box),
+                            Some(crate::graph::item_arena::alloc_current(Box::new(
+                                TypeItem::number(),
+                            ))),
                         )),
                         ctx.local_data,
                         crate::ir::Dialect::As3,

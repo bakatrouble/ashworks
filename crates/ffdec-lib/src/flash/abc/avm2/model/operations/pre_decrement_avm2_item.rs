@@ -27,14 +27,14 @@ use crate::graph::type_item::TypeItem;
 pub struct PreDecrementAvm2Item {
     unary: UnaryOpItemBase,
     /// Declared type (Java `type`).
-    pub type_item: Option<Box<dyn GraphTargetItem>>,
+    pub type_item: Option<crate::graph::item_arena::ItemId>,
 }
 
 impl Clone for PreDecrementAvm2Item {
     fn clone(&self) -> Self {
         Self {
             unary: self.unary.clone(),
-            type_item: self.type_item.as_ref().map(|item| item.clone_box()),
+            type_item: self.type_item,
         }
     }
 }
@@ -45,8 +45,8 @@ impl PreDecrementAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        value: Box<dyn GraphTargetItem>,
-        type_item: Option<Box<dyn GraphTargetItem>>,
+        value: crate::graph::item_arena::ItemId,
+        type_item: Option<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             unary: UnaryOpItemBase::new(
@@ -54,7 +54,9 @@ impl PreDecrementAvm2Item {
                 instruction.map(|ins| ins as Rc<dyn GraphSourceItem>),
                 line_start_ins.map(|ins| ins as Rc<dyn GraphSourceItem>),
                 PRECEDENCE_UNARY,
-                Some(crate::graph::item_arena::alloc_current(value)),
+                Some(crate::graph::item_arena::alloc_current(
+                    crate::graph::item_arena::clone_id(value),
+                )),
                 "--",
                 None,
             ),
@@ -119,7 +121,7 @@ impl GraphTargetItem for PreDecrementAvm2Item {
 
     fn return_type(&self) -> Box<dyn GraphTargetItem> {
         match &self.type_item {
-            Some(type_item) => type_item.clone_box(),
+            Some(type_item) => crate::graph::item_arena::clone_id(*type_item),
             None => TypeItem::unbounded_boxed(),
         }
     }
@@ -164,10 +166,12 @@ impl SimpleValue for PreDecrementAvm2Item {
 }
 
 impl AssignmentAvm2Item for PreDecrementAvm2Item {
-    fn get_object(&self) -> Box<dyn GraphTargetItem> {
+    fn get_object(&self) -> crate::graph::item_arena::ItemId {
         match self.get_object() {
-            Some(object) => crate::graph::item_arena::clone_id(object),
-            None => crate::graph::type_item::TypeItem::unbounded_boxed(),
+            Some(object) => object,
+            None => crate::graph::item_arena::alloc_current(
+                crate::graph::type_item::TypeItem::unbounded_boxed(),
+            ),
         }
     }
 }

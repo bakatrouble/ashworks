@@ -46,8 +46,8 @@ pub mod divide_ins {
                 Box::new(DivideAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    v1,
-                    v2,
+                    crate::graph::item_arena::alloc_current(v1),
+                    crate::graph::item_arena::alloc_current(v2),
                 )),
             );
         }
@@ -124,7 +124,7 @@ pub mod increment_i_ins {
                 Box::new(IncrementAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    Some(object),
+                    Some(crate::graph::item_arena::alloc_current(object)),
                 )),
             );
         }
@@ -202,7 +202,7 @@ pub mod increment_ins {
                 Box::new(IncrementAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    Some(object),
+                    Some(crate::graph::item_arena::alloc_current(object)),
                 )),
             );
         }
@@ -281,8 +281,8 @@ pub mod modulo_ins {
                 Box::new(ModuloAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    v1,
-                    v2,
+                    crate::graph::item_arena::alloc_current(v1),
+                    crate::graph::item_arena::alloc_current(v2),
                 )),
             );
         }
@@ -361,8 +361,8 @@ pub mod multiply_i_ins {
                 Box::new(MultiplyAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    v1,
-                    v2,
+                    crate::graph::item_arena::alloc_current(v1),
+                    crate::graph::item_arena::alloc_current(v2),
                 )),
             );
         }

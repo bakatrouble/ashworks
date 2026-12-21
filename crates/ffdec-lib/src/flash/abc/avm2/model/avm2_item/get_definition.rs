@@ -66,10 +66,10 @@ pub(crate) fn get_definition_by_name_tokens(
             }
         })
         .unwrap_or_default();
-    let name_toks: String = fm
-        .name
-        .as_ref()
-        .map_or_else(String::new, |name| name.tokens(local_data).render_as3());
+    let name_toks: String = fm.name.map_or_else(String::new, |__value_id| {
+        crate::graph::item_arena::with_item(__value_id, |name| name.tokens(local_data).render_as3())
+            .unwrap_or_else(String::new)
+    });
     Some(ItemTokens::literal_as3(&format!(
         "({callee}({prefix_toks}{name_toks}))"
     )))

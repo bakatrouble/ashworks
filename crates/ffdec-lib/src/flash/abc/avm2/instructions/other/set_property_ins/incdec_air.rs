@@ -68,8 +68,7 @@ pub(super) fn seg_9_with_result(
     let ok = if let Some(get_lex) = operand.as_any().downcast_ref::<GetLexAvm2Item>() {
         lex_matches(ctx, multiname_index, get_lex)
     } else if let Some(get_prop) = operand.as_any().downcast_ref::<GetPropertyAvm2Item>() {
-        get_prop
-            .property_name
+        crate::graph::unit_arena::must_rc(get_prop.property_name)
             .as_any()
             .downcast_ref::<FullMultinameAvm2Item>()
             .is_some_and(|fm| fm.compare_same(multiname))
@@ -87,15 +86,19 @@ pub(super) fn seg_9_with_result(
         ctx.stack.push(Box::new(PreIncrementAvm2Item::new(
             src,
             line,
-            operand,
-            Some(Box::new(TypeItem::number())),
+            crate::graph::item_arena::alloc_current(operand),
+            Some(crate::graph::item_arena::alloc_current(Box::new(
+                TypeItem::number(),
+            ))),
         )));
     } else {
         ctx.stack.push(Box::new(PreDecrementAvm2Item::new(
             src,
             line,
-            operand,
-            Some(Box::new(TypeItem::number())),
+            crate::graph::item_arena::alloc_current(operand),
+            Some(crate::graph::item_arena::alloc_current(Box::new(
+                TypeItem::number(),
+            ))),
         )));
     }
     true
@@ -117,11 +120,8 @@ pub(super) fn seg_9_no_result(
     else {
         return false;
     };
-    let Some(fm) = get_prop
-        .property_name
-        .as_any()
-        .downcast_ref::<FullMultinameAvm2Item>()
-    else {
+    let fm_rc = crate::graph::unit_arena::must_rc(get_prop.property_name);
+    let Some(fm) = fm_rc.as_any().downcast_ref::<FullMultinameAvm2Item>() else {
         return false;
     };
     if !fm.compare_same(multiname) {
@@ -132,15 +132,19 @@ pub(super) fn seg_9_no_result(
         ctx.stack.add_to_output(Box::new(PreIncrementAvm2Item::new(
             src,
             line,
-            Box::new(get_prop),
-            Some(Box::new(TypeItem::number())),
+            crate::graph::item_arena::alloc_current(Box::new(get_prop)),
+            Some(crate::graph::item_arena::alloc_current(Box::new(
+                TypeItem::number(),
+            ))),
         )));
     } else {
         ctx.stack.add_to_output(Box::new(PreDecrementAvm2Item::new(
             src,
             line,
-            Box::new(get_prop),
-            Some(Box::new(TypeItem::number())),
+            crate::graph::item_arena::alloc_current(Box::new(get_prop)),
+            Some(crate::graph::item_arena::alloc_current(Box::new(
+                TypeItem::number(),
+            ))),
         )));
     }
     true
@@ -163,19 +167,21 @@ pub(super) fn seg_10_with_result_air(
         return false;
     }
     let tail = ctx.output.len() - 1;
-    let Some(ds_temp) = ctx.output.get(tail).and_then(|id| {
-        crate::graph::item_arena::current_arena().and_then(|arena| {
-            let arena = arena.borrow();
-            arena
-                .get(*id)
-                .as_any()
-                .downcast_ref::<PushItem>()
-                .and_then(|push| push.base().value.map(crate::graph::item_arena::clone_id))
-                .and_then(|item| {
-                    item.as_any()
-                        .downcast_ref::<DuplicateSourceItem>()
-                        .map(|ds| ds.temp_index)
-                })
+    let Some(ds_temp) = ({
+        ctx.output.get(tail).and_then(|id| {
+            crate::graph::item_arena::current_arena().and_then(|arena| {
+                let arena = arena.borrow();
+                arena
+                    .get(*id)
+                    .as_any()
+                    .downcast_ref::<PushItem>()
+                    .and_then(|push| push.base().value.map(crate::graph::item_arena::clone_id))
+                    .and_then(|item| {
+                        item.as_any()
+                            .downcast_ref::<DuplicateSourceItem>()
+                            .map(|ds| ds.temp_index)
+                    })
+            })
         })
     }) else {
         return false;
@@ -183,14 +189,16 @@ pub(super) fn seg_10_with_result_air(
     if ds_temp != dup.temp_index {
         return false;
     }
-    let Some(set_temp) = ctx.output.get(tail - 1).and_then(|id| {
-        crate::graph::item_arena::current_arena().and_then(|arena| {
-            arena
-                .borrow()
-                .get(*id)
-                .as_any()
-                .downcast_ref::<SetTemporaryItem>()
-                .cloned()
+    let Some(set_temp) = ({
+        ctx.output.get(tail - 1).and_then(|id| {
+            crate::graph::item_arena::current_arena().and_then(|arena| {
+                arena
+                    .borrow()
+                    .get(*id)
+                    .as_any()
+                    .downcast_ref::<SetTemporaryItem>()
+                    .cloned()
+            })
         })
     }) else {
         return false;
@@ -214,8 +222,7 @@ pub(super) fn seg_10_with_result_air(
     let ok = if let Some(get_lex) = operand.as_any().downcast_ref::<GetLexAvm2Item>() {
         lex_matches(ctx, multiname_index, get_lex)
     } else if let Some(get_prop) = operand.as_any().downcast_ref::<GetPropertyAvm2Item>() {
-        get_prop
-            .property_name
+        crate::graph::unit_arena::must_rc(get_prop.property_name)
             .as_any()
             .downcast_ref::<FullMultinameAvm2Item>()
             .is_some_and(|fm| fm.compare_same(multiname))
@@ -233,15 +240,19 @@ pub(super) fn seg_10_with_result_air(
         ctx.stack.push(Box::new(PostIncrementAvm2Item::new(
             src,
             line,
-            operand,
-            Some(Box::new(TypeItem::number())),
+            crate::graph::item_arena::alloc_current(operand),
+            Some(crate::graph::item_arena::alloc_current(Box::new(
+                TypeItem::number(),
+            ))),
         )));
     } else {
         ctx.stack.push(Box::new(PostDecrementAvm2Item::new(
             src,
             line,
-            operand,
-            Some(Box::new(TypeItem::number())),
+            crate::graph::item_arena::alloc_current(operand),
+            Some(crate::graph::item_arena::alloc_current(Box::new(
+                TypeItem::number(),
+            ))),
         )));
     }
     true
@@ -269,11 +280,8 @@ pub(super) fn seg_10_no_result_air(
     else {
         return false;
     };
-    let Some(fm) = get_prop
-        .property_name
-        .as_any()
-        .downcast_ref::<FullMultinameAvm2Item>()
-    else {
+    let fm_rc = crate::graph::unit_arena::must_rc(get_prop.property_name);
+    let Some(fm) = fm_rc.as_any().downcast_ref::<FullMultinameAvm2Item>() else {
         return false;
     };
     if !fm.compare_same(multiname) {
@@ -284,15 +292,19 @@ pub(super) fn seg_10_no_result_air(
         ctx.stack.add_to_output(Box::new(PostIncrementAvm2Item::new(
             src,
             line,
-            Box::new(get_prop),
-            Some(Box::new(TypeItem::number())),
+            crate::graph::item_arena::alloc_current(Box::new(get_prop)),
+            Some(crate::graph::item_arena::alloc_current(Box::new(
+                TypeItem::number(),
+            ))),
         )));
     } else {
         ctx.stack.add_to_output(Box::new(PostDecrementAvm2Item::new(
             src,
             line,
-            Box::new(get_prop),
-            Some(Box::new(TypeItem::number())),
+            crate::graph::item_arena::alloc_current(Box::new(get_prop)),
+            Some(crate::graph::item_arena::alloc_current(Box::new(
+                TypeItem::number(),
+            ))),
         )));
     }
     true

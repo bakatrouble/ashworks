@@ -141,8 +141,8 @@ fn set_type_coerce_helpers() {
         ffdec_lib::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item::new(
             None,
             None,
-            int_item(5),
-            Box::new(TypeItem::int()),
+            ffdec_lib::graph::item_arena::alloc_current(int_item(5)),
+            ffdec_lib::graph::item_arena::alloc_current(Box::new(TypeItem::int())),
         ),
     );
     let number_type = get_number_type(value.as_ref());
@@ -246,7 +246,9 @@ fn getlocal_inc_local_tail_splices_to_preincrement() {
             None,
             None,
             1,
-            Some(Box::new(TypeItem::number())),
+            Some(ffdec_lib::graph::item_arena::alloc_current(Box::new(
+                TypeItem::number(),
+            ))),
         ))));
     fx.translate(avm2_instructions::GetLocal1, Vec::new());
     let popped = fx.stack.pop().expect("getlocal pushes value");

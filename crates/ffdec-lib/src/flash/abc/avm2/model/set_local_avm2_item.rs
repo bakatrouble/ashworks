@@ -42,12 +42,12 @@ pub struct SetLocalAvm2Item {
     /// Declaration (Java `declaration`).
     pub declaration: Option<Box<DeclarationAvm2Item>>,
     /// Compound-assignment value (Java `compoundValue`).
-    pub compound_value: Option<Box<dyn GraphTargetItem>>,
+    pub compound_value: Option<crate::graph::item_arena::ItemId>,
     /// Compound-assignment operator (Java
     /// `compoundOperator`).
     pub compound_operator: Option<String>,
     /// Declared type (Java `type`).
-    pub type_item: Option<Box<dyn GraphTargetItem>>,
+    pub type_item: Option<crate::graph::item_arena::ItemId>,
     /// Hide-value flag (Java `hideValue`).
     pub hide_value: bool,
     /// Caused-by-duplicate flag (Java `causedByDup`).
@@ -66,9 +66,9 @@ impl Clone for SetLocalAvm2Item {
                 .declaration
                 .as_ref()
                 .map(|item| Box::new((**item).clone())),
-            compound_value: self.compound_value.as_ref().map(|item| item.clone_box()),
+            compound_value: self.compound_value,
             compound_operator: self.compound_operator.clone(),
-            type_item: self.type_item.as_ref().map(|item| item.clone_box()),
+            type_item: self.type_item,
             hide_value: self.hide_value,
             caused_by_dup: self.caused_by_dup,
             directly_caused_by_dup: self.directly_caused_by_dup,
@@ -84,14 +84,14 @@ impl SetLocalAvm2Item {
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
         reg_index: i32,
-        value: Option<Box<dyn GraphTargetItem>>,
-        type_item: Option<Box<dyn GraphTargetItem>>,
+        value: Option<crate::graph::item_arena::ItemId>,
+        type_item: Option<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self::new_rc(
             instruction,
             line_start_ins,
             reg_index,
-            value.map(Rc::from),
+            value.map(|id| Rc::from(crate::graph::item_arena::clone_id(id))),
             type_item,
         )
     }
@@ -104,7 +104,7 @@ impl SetLocalAvm2Item {
         line_start_ins: Option<Rc<Avm2Instruction>>,
         reg_index: i32,
         value: Option<Rc<dyn GraphTargetItem>>,
-        type_item: Option<Box<dyn GraphTargetItem>>,
+        type_item: Option<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new_with_value_rc(
@@ -134,18 +134,20 @@ impl SetLocalAvm2Item {
     /// The corresponding local-register item (Java
     /// `SetTypeAVM2Item.getObject`).
     #[must_use]
-    pub fn get_object(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(LocalRegAvm2Item::new(
+    pub fn get_object(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(Box::new(LocalRegAvm2Item::new(
             self.avm2.instruction.clone(),
             self.avm2.line_start_ins.clone(),
             self.reg_index,
             None,
-            self.get_value().and_then(|__value_id| {
-                crate::graph::item_arena::with_item(__value_id, |item| {
-                    crate::graph::graph_target_item::GraphTargetItem::return_type(item)
+            self.get_value()
+                .and_then(|__value_id| {
+                    crate::graph::item_arena::with_item(__value_id, |item| {
+                        crate::graph::graph_target_item::GraphTargetItem::return_type(item)
+                    })
                 })
-            }),
-        ))
+                .map(crate::graph::item_arena::alloc_current),
+        )))
     }
 
     /// Declaration (Java `getDeclaration`).
@@ -161,12 +163,12 @@ impl SetLocalAvm2Item {
 
     /// Compound value (Java `getCompoundValue`).
     #[must_use]
-    pub fn get_compound_value(&self) -> Option<&dyn GraphTargetItem> {
-        self.compound_value.as_deref()
+    pub fn get_compound_value(&self) -> Option<crate::graph::item_arena::ItemRc> {
+        self.compound_value.map(crate::graph::unit_arena::must_rc)
     }
 
     /// Sets the compound value (Java `setCompoundValue`).
-    pub fn set_compound_value(&mut self, value: Option<Box<dyn GraphTargetItem>>) {
+    pub fn set_compound_value(&mut self, value: Option<crate::graph::item_arena::ItemId>) {
         self.compound_value = value;
     }
 
@@ -217,7 +219,7 @@ impl GraphTargetItem for SetLocalAvm2Item {
             visitor.visit(&**value);
         }
         if let Some(compound_value) = &self.compound_value {
-            visitor.visit(compound_value.as_ref());
+            visitor.visit(&**crate::graph::unit_arena::must_rc(*compound_value));
         }
     }
 
@@ -233,16 +235,18 @@ impl GraphTargetItem for SetLocalAvm2Item {
         // Java SetTypeIns.handleSetCoerce(value, type).toString
         // (2-arg funnel) for the plain value.
         let tail: String = if let Some(compound_operator) = &self.compound_operator {
-            let value_toks: String = self
-                .compound_value
-                .as_ref()
-                .map_or_default(|value| value.tokens_try_with(local_data, "", false).render_as3());
+            let value_toks: String = self.compound_value.map_or_default(|__value_id| {
+                crate::graph::item_arena::with_item(__value_id, |value| {
+                    value.tokens_try_with(local_data, "", false).render_as3()
+                })
+                .unwrap_or_default()
+            });
             format!(" {compound_operator}= {value_toks}")
         } else {
             let value_toks: String = self.get_value().map_or_default(|value| {
                 handle_set_coerce(
                     crate::graph::item_arena::clone_id(value),
-                    self.type_item.as_ref().map(|t| t.clone_box()),
+                    self.type_item.map(crate::graph::item_arena::clone_id),
                 )
                 .tokens_try_with(local_data, "", false)
                 .render_as3()
@@ -262,7 +266,7 @@ impl GraphTargetItem for SetLocalAvm2Item {
 
     fn return_type(&self) -> Box<dyn GraphTargetItem> {
         match &self.type_item {
-            Some(type_item) => type_item.clone_box(),
+            Some(type_item) => crate::graph::item_arena::clone_id(*type_item),
             None => TypeItem::unbounded_boxed(),
         }
     }
@@ -320,7 +324,7 @@ impl SimpleValue for SetLocalAvm2Item {
 }
 
 impl SetTypeAvm2Item for SetLocalAvm2Item {
-    fn get_object(&self) -> Box<dyn GraphTargetItem> {
+    fn get_object(&self) -> crate::graph::item_arena::ItemId {
         self.get_object()
     }
 
@@ -336,11 +340,11 @@ impl SetTypeAvm2Item for SetLocalAvm2Item {
         self.set_declaration(declaration);
     }
 
-    fn get_compound_value(&self) -> Option<&dyn GraphTargetItem> {
+    fn get_compound_value(&self) -> Option<crate::graph::item_arena::ItemRc> {
         self.get_compound_value()
     }
 
-    fn set_compound_value(&mut self, value: Option<Box<dyn GraphTargetItem>>) {
+    fn set_compound_value(&mut self, value: Option<crate::graph::item_arena::ItemId>) {
         self.set_compound_value(value);
     }
 
@@ -354,7 +358,7 @@ impl SetTypeAvm2Item for SetLocalAvm2Item {
 }
 
 impl AssignmentAvm2Item for SetLocalAvm2Item {
-    fn get_object(&self) -> Box<dyn GraphTargetItem> {
+    fn get_object(&self) -> crate::graph::item_arena::ItemId {
         self.get_object()
     }
 }

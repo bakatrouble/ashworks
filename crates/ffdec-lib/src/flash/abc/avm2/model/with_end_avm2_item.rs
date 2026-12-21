@@ -21,14 +21,14 @@ use super::avm2_item::{Avm2Item, Avm2ItemBase};
 pub struct WithEndAvm2Item {
     avm2: Avm2ItemBase,
     /// Scope (Java `scope`).
-    pub scope: Box<dyn GraphTargetItem>,
+    pub scope: crate::graph::item_arena::ItemId,
 }
 
 impl Clone for WithEndAvm2Item {
     fn clone(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
-            scope: self.scope.clone_box(),
+            scope: self.scope,
         }
     }
 }
@@ -39,7 +39,7 @@ impl WithEndAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        scope: Box<dyn GraphTargetItem>,
+        scope: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(
@@ -54,7 +54,10 @@ impl WithEndAvm2Item {
     /// Java `hashCode()` (`53`-based over the scope).
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
-        53 * 7 + super::avm2_item::objects_hash_code(Some(self.scope.as_ref()))
+        53 * 7
+            + super::avm2_item::objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(
+                self.scope,
+            )))
     }
 }
 
@@ -80,7 +83,7 @@ impl GraphTargetItem for WithEndAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.scope.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.scope));
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
@@ -109,8 +112,8 @@ impl GraphTargetItem for WithEndAvm2Item {
             .downcast_ref::<WithEndAvm2Item>()
             .is_some_and(|other_item| {
                 crate::graph::graph_target_item::objects_value_equals(
-                    self.scope.as_ref(),
-                    other_item.scope.as_ref(),
+                    &**crate::graph::unit_arena::must_rc(self.scope),
+                    &**crate::graph::unit_arena::must_rc(other_item.scope),
                 )
             })
     }

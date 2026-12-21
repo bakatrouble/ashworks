@@ -54,9 +54,11 @@ pub mod return_void_ins {
                 ctx.stack.add_to_output(Box::new(ReturnValueAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    Some(Box::new(UndefinedAvm2Item::new(
-                        Some(ctx.ins_rc()),
-                        ctx.line_start_instruction.clone(),
+                    Some(crate::graph::item_arena::alloc_current(Box::new(
+                        UndefinedAvm2Item::new(
+                            Some(ctx.ins_rc()),
+                            ctx.line_start_instruction.clone(),
+                        ),
                     ))),
                 )));
                 return;

@@ -49,11 +49,15 @@ pub mod set_super_ins {
             let mut result = SetSuperAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                Some(value.clone_box()),
-                obj.clone_box(),
+                Some(crate::graph::item_arena::alloc_current(value.clone_box())),
+                crate::graph::item_arena::alloc_current(obj.clone_box()),
                 Box::new(multiname.clone()),
-                Some(resolution.type_item.clone_box()),
-                Some(resolution.call_type.clone_box()),
+                Some(crate::graph::item_arena::alloc_current(
+                    resolution.type_item.clone_box(),
+                )),
+                Some(crate::graph::item_arena::alloc_current(
+                    resolution.call_type.clone_box(),
+                )),
                 resolution.is_static,
             );
 
@@ -69,11 +73,15 @@ pub mod set_super_ins {
                     left_not_coerced.as_any().downcast_ref::<GetSuperAvm2Item>()
                     && objects_value_equals(
                         obj.get_through_duplicate().as_ref(),
-                        get_super.object.get_through_duplicate().as_ref(),
+                        crate::graph::item_arena::with_item(get_super.object, |item| {
+                            item.get_through_duplicate()
+                        })
+                        .unwrap_or_else(|| crate::graph::item_arena::clone_id(get_super.object))
+                        .as_ref(),
                     )
                     && objects_value_equals(&multiname, &*get_super.property_name)
                 {
-                    result.set_compound_value(Some(right));
+                    result.set_compound_value(Some(crate::graph::item_arena::alloc_current(right)));
                     result.set_compound_operator(Some(operator));
                 }
             }
@@ -149,7 +157,7 @@ pub mod throw_ins {
             ctx.stack.add_to_output(Box::new(ThrowAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                Some(value),
+                Some(crate::graph::item_arena::alloc_current(value)),
             )));
         }
 

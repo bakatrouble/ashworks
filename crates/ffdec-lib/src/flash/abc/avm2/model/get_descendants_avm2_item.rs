@@ -28,9 +28,9 @@ use super::avm2_item::{Avm2Item, Avm2ItemBase, objects_hash_code};
 pub struct GetDescendantsAvm2Item {
     avm2: Avm2ItemBase,
     /// Object (Java `object`).
-    pub object: Box<dyn GraphTargetItem>,
+    pub object: crate::graph::item_arena::ItemId,
     /// Multiname (Java `multiname`).
-    pub multiname: Option<Box<dyn GraphTargetItem>>,
+    pub multiname: Option<crate::graph::item_arena::ItemId>,
     /// Opened namespaces (Java `openedNamespaces`;
     /// compiler-constructed items).
     pub opened_namespaces: Vec<NamespaceItem>,
@@ -43,8 +43,8 @@ impl Clone for GetDescendantsAvm2Item {
     fn clone(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
-            object: self.object.clone_box(),
-            multiname: self.multiname.as_ref().map(|item| item.clone_box()),
+            object: self.object,
+            multiname: self.multiname,
             opened_namespaces: self.opened_namespaces.clone(),
             name_str: self.name_str.clone(),
         }
@@ -57,8 +57,8 @@ impl GetDescendantsAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        object: Box<dyn GraphTargetItem>,
-        multiname: Option<Box<dyn GraphTargetItem>>,
+        object: crate::graph::item_arena::ItemId,
+        multiname: Option<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
@@ -73,7 +73,7 @@ impl GetDescendantsAvm2Item {
     /// compiler constructor).
     #[must_use]
     pub fn new_for_compiler(
-        object: Box<dyn GraphTargetItem>,
+        object: crate::graph::item_arena::ItemId,
         name_str: Option<String>,
         opened_namespaces: Vec<NamespaceItem>,
     ) -> Self {
@@ -92,8 +92,15 @@ impl GetDescendantsAvm2Item {
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
         let mut hash = 7;
-        hash = 67 * hash + objects_hash_code(Some(self.object.as_ref()));
-        hash = 67 * hash + objects_hash_code(self.multiname.as_deref());
+        hash =
+            67 * hash + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.object)));
+        hash = 67 * hash
+            + objects_hash_code(
+                self.multiname
+                    .and_then(crate::graph::item_arena::item_rc)
+                    .as_ref()
+                    .map(|rc| &***rc),
+            );
         hash
     }
 }
@@ -120,21 +127,32 @@ impl GraphTargetItem for GetDescendantsAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.object.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.object));
         if let Some(multiname) = &self.multiname {
-            visitor.visit(multiname.as_ref());
+            visitor.visit(&**crate::graph::unit_arena::must_rc(*multiname));
         }
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let object_toks = self.object.tokens(local_data).render_as3();
-        let object_toks: String = if self.object.get_precedence() > PRECEDENCE_PRIMARY {
-            format!("({object_toks})")
-        } else {
-            object_toks
-        };
+        let object_toks = crate::graph::item_arena::with_item(self.object, |item| {
+            item.tokens(local_data).render_as3()
+        })
+        .unwrap_or_default();
+        let object_toks: String =
+            if crate::graph::item_arena::with_item(self.object, |item| item.get_precedence())
+                .unwrap_or_default()
+                > PRECEDENCE_PRIMARY
+            {
+                format!("({object_toks})")
+            } else {
+                object_toks
+            };
         let suffix: String = (match &self.multiname {
-            Some(multiname) => Some(multiname.tokens(local_data).render_as3()),
+            Some(multiname) => Some(
+                crate::graph::item_arena::with_item(*multiname, |item| item.tokens(local_data))
+                    .unwrap_or_default()
+                    .render_as3(),
+            ),
             None => self
                 .name_str
                 .as_ref()
@@ -165,12 +183,17 @@ impl GraphTargetItem for GetDescendantsAvm2Item {
             .as_any()
             .downcast_ref::<GetDescendantsAvm2Item>()
             .is_some_and(|other_item| {
-                objects_value_equals(self.object.as_ref(), other_item.object.as_ref())
-                    && match (&self.multiname, &other_item.multiname) {
-                        (None, None) => true,
-                        (Some(a), Some(b)) => objects_value_equals(a.as_ref(), b.as_ref()),
-                        _ => false,
-                    }
+                objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(self.object),
+                    &**crate::graph::unit_arena::must_rc(other_item.object),
+                ) && match (&self.multiname, &other_item.multiname) {
+                    (None, None) => true,
+                    (Some(a), Some(b)) => objects_value_equals(
+                        &**crate::graph::unit_arena::must_rc(*a),
+                        &**crate::graph::unit_arena::must_rc(*b),
+                    ),
+                    _ => false,
+                }
             })
     }
 }

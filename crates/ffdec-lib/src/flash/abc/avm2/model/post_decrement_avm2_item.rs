@@ -24,17 +24,17 @@ use crate::flash::abc::avm2::model::clauses::assignment_avm2_item::AssignmentAvm
 pub struct PostDecrementAvm2Item {
     avm2: Avm2ItemBase,
     /// Object (Java `object`).
-    pub object: Box<dyn GraphTargetItem>,
+    pub object: crate::graph::item_arena::ItemId,
     /// Declared type (Java `type`).
-    pub type_item: Option<Box<dyn GraphTargetItem>>,
+    pub type_item: Option<crate::graph::item_arena::ItemId>,
 }
 
 impl Clone for PostDecrementAvm2Item {
     fn clone(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
-            object: self.object.clone_box(),
-            type_item: self.type_item.as_ref().map(|item| item.clone_box()),
+            object: self.object,
+            type_item: self.type_item,
         }
     }
 }
@@ -45,8 +45,8 @@ impl PostDecrementAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        object: Box<dyn GraphTargetItem>,
-        type_item: Option<Box<dyn GraphTargetItem>>,
+        object: crate::graph::item_arena::ItemId,
+        type_item: Option<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_POSTFIX),
@@ -57,8 +57,8 @@ impl PostDecrementAvm2Item {
 
     /// The decremented object (Java `getObject`).
     #[must_use]
-    pub fn get_object(&self) -> &dyn GraphTargetItem {
-        self.object.as_ref()
+    pub fn get_object(&self) -> crate::graph::item_arena::ItemRc {
+        crate::graph::unit_arena::must_rc(self.object)
     }
 
     /// Java `hashCode()` (`67`-based over the object;
@@ -66,7 +66,7 @@ impl PostDecrementAvm2Item {
     /// `avm2_item`).
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
-        67 * 3 + objects_hash_code(Some(self.object.as_ref()))
+        67 * 3 + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.object)))
     }
 }
 
@@ -92,13 +92,15 @@ impl GraphTargetItem for PostDecrementAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.object.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.object));
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         ItemTokens::literal_as3(&format!(
             "{}--",
-            self.object.tokens(local_data).render_as3()
+            crate::graph::item_arena::with_item(self.object, |item| item.tokens(local_data))
+                .unwrap_or_default()
+                .render_as3()
         ))
     }
 
@@ -112,7 +114,7 @@ impl GraphTargetItem for PostDecrementAvm2Item {
 
     fn return_type(&self) -> Box<dyn GraphTargetItem> {
         match &self.type_item {
-            Some(type_item) => type_item.clone_box(),
+            Some(type_item) => crate::graph::item_arena::clone_id(*type_item),
             None => TypeItem::unbounded_boxed(),
         }
     }
@@ -130,7 +132,10 @@ impl GraphTargetItem for PostDecrementAvm2Item {
             .as_any()
             .downcast_ref::<PostDecrementAvm2Item>()
             .is_some_and(|other_item| {
-                objects_value_equals(self.object.as_ref(), other_item.object.as_ref())
+                objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(self.object),
+                    &**crate::graph::unit_arena::must_rc(other_item.object),
+                )
             })
     }
 }
@@ -152,7 +157,7 @@ impl SimpleValue for PostDecrementAvm2Item {
 }
 
 impl AssignmentAvm2Item for PostDecrementAvm2Item {
-    fn get_object(&self) -> Box<dyn GraphTargetItem> {
-        self.get_object().clone_box()
+    fn get_object(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(self.get_object().clone_box())
     }
 }

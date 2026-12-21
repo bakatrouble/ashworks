@@ -311,7 +311,9 @@ pub fn execute_instructions(
                 .peek_rc()
                 .as_ref()
                 .and_then(|item| item.as_any().downcast_ref::<GetPropertyAvm2Item>())
-                && let Some(array) = avi.object.as_any().downcast_ref::<NewArrayAvm2Item>()
+                && let Some(array) = crate::graph::unit_arena::must_rc(avi.object)
+                    .as_any()
+                    .downcast_ref::<NewArrayAvm2Item>()
                 && array.values.is_empty()
             {
                 stack.pop();

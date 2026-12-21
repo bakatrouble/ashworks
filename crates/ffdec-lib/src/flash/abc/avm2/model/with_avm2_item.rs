@@ -21,26 +21,22 @@ use super::avm2_item::{Avm2Item, Avm2ItemBase};
 pub struct WithAvm2Item {
     avm2: Avm2ItemBase,
     /// Scope (Java `scope`).
-    pub scope: Box<dyn GraphTargetItem>,
+    pub scope: crate::graph::item_arena::ItemId,
     /// Body items (Java `items`).
-    pub items: Vec<Box<dyn GraphTargetItem>>,
+    pub items: Vec<crate::graph::item_arena::ItemId>,
     /// Subvariables (Java `subvariables`; held as
     /// generic items until the parser/script
     /// `AssignableAVM2Item` port).
-    pub subvariables: Vec<Box<dyn GraphTargetItem>>,
+    pub subvariables: Vec<crate::graph::item_arena::ItemId>,
 }
 
 impl Clone for WithAvm2Item {
     fn clone(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
-            scope: self.scope.clone_box(),
-            items: self.items.iter().map(|item| item.clone_box()).collect(),
-            subvariables: self
-                .subvariables
-                .iter()
-                .map(|item| item.clone_box())
-                .collect(),
+            scope: self.scope,
+            items: self.items.clone(),
+            subvariables: self.subvariables.clone(),
         }
     }
 }
@@ -52,8 +48,8 @@ impl WithAvm2Item {
     pub fn new_with_items(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        scope: Box<dyn GraphTargetItem>,
-        items: Vec<Box<dyn GraphTargetItem>>,
+        scope: crate::graph::item_arena::ItemId,
+        items: Vec<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(
@@ -73,7 +69,7 @@ impl WithAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        scope: Box<dyn GraphTargetItem>,
+        scope: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self::new_with_items(instruction, line_start_ins, scope, Vec::new())
     }
@@ -84,9 +80,14 @@ impl WithAvm2Item {
     pub fn java_hash_code(&self) -> i32 {
         let list_hash = self.items.iter().fold(1i32, |acc, item| {
             acc.wrapping_mul(31)
-                .wrapping_add(super::avm2_item::objects_hash_code(Some(item.as_ref())))
+                .wrapping_add(super::avm2_item::objects_hash_code(Some(
+                    &**crate::graph::unit_arena::must_rc(*item),
+                )))
         });
-        let mut hash = 73 * 5 + super::avm2_item::objects_hash_code(Some(self.scope.as_ref()));
+        let mut hash = 73 * 5
+            + super::avm2_item::objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(
+                self.scope,
+            )));
         hash = 73 * hash + list_hash;
         hash
     }
@@ -114,14 +115,14 @@ impl GraphTargetItem for WithAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.scope.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.scope));
         for item in &self.items {
-            visitor.visit(item.as_ref());
+            visitor.visit(&**crate::graph::unit_arena::must_rc(*item));
         }
     }
 
     fn visit_children_no_block(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.scope.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.scope));
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
@@ -130,7 +131,9 @@ impl GraphTargetItem for WithAvm2Item {
         // false (CodeFormatting), no plain-core hook.
         ItemTokens::literal_as3(&format!(
             "with({}) {{",
-            self.scope.tokens(local_data).render_as3()
+            crate::graph::item_arena::with_item(self.scope, |item| item.tokens(local_data))
+                .unwrap_or_default()
+                .render_as3()
         ))
     }
 
@@ -164,8 +167,8 @@ impl GraphTargetItem for WithAvm2Item {
             .downcast_ref::<WithAvm2Item>()
             .is_some_and(|other_item| {
                 crate::graph::graph_target_item::objects_value_equals(
-                    self.scope.as_ref(),
-                    other_item.scope.as_ref(),
+                    &**crate::graph::unit_arena::must_rc(self.scope),
+                    &**crate::graph::unit_arena::must_rc(other_item.scope),
                 ) && self.items.len() == other_item.items.len()
                     && self
                         .items
@@ -173,8 +176,8 @@ impl GraphTargetItem for WithAvm2Item {
                         .zip(other_item.items.iter())
                         .all(|(a, b)| {
                             crate::graph::graph_target_item::objects_value_equals(
-                                a.as_ref(),
-                                b.as_ref(),
+                                &**crate::graph::unit_arena::must_rc(*a),
+                                &**crate::graph::unit_arena::must_rc(*b),
                             )
                         })
             })

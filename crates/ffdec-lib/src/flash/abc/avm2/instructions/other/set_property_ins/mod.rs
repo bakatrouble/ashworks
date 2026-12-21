@@ -10,6 +10,7 @@
 pub mod fold_helpers;
 pub mod folds;
 pub mod handle;
+pub mod handle_dup;
 pub mod incdec_air;
 pub mod incdec_dup;
 pub mod incdec_dup_probe;
@@ -85,32 +86,38 @@ pub(super) fn handle_compound(
     result: &mut dyn SetTypeAvm2Item,
 ) {
     if let Some(value_local) = value.as_any().downcast_ref::<LocalRegAvm2Item>()
-        && let Some(name_local) = multiname
-            .name
-            .as_ref()
-            .and_then(|name| name.as_any().downcast_ref::<LocalRegAvm2Item>())
+        && let Some(name_local) = multiname.name.and_then(|__value_id| {
+            crate::graph::item_arena::with_item(__value_id, |name| {
+                name.as_any().downcast_ref::<LocalRegAvm2Item>().cloned()
+            })
+            .unwrap_or_default()
+        })
         && ctx.output.len() > 2
     {
-        let tail_value = ctx.output.last().and_then(|id| {
-            crate::graph::item_arena::current_arena().and_then(|arena| {
-                arena
-                    .borrow()
-                    .get(*id)
-                    .as_any()
-                    .downcast_ref::<SetLocalAvm2Item>()
-                    .cloned()
+        let tail_value = {
+            ctx.output.last().and_then(|id| {
+                crate::graph::item_arena::current_arena().and_then(|arena| {
+                    arena
+                        .borrow()
+                        .get(*id)
+                        .as_any()
+                        .downcast_ref::<SetLocalAvm2Item>()
+                        .cloned()
+                })
             })
-        });
-        let tail_name = ctx.output.get(ctx.output.len() - 2).and_then(|id| {
-            crate::graph::item_arena::current_arena().and_then(|arena| {
-                arena
-                    .borrow()
-                    .get(*id)
-                    .as_any()
-                    .downcast_ref::<SetLocalAvm2Item>()
-                    .cloned()
+        };
+        let tail_name = {
+            ctx.output.get(ctx.output.len() - 2).and_then(|id| {
+                crate::graph::item_arena::current_arena().and_then(|arena| {
+                    arena
+                        .borrow()
+                        .get(*id)
+                        .as_any()
+                        .downcast_ref::<SetLocalAvm2Item>()
+                        .cloned()
+                })
             })
-        });
+        };
         if let (Some(set_loc_val), Some(set_loc_name)) = (tail_value, tail_name)
             && set_loc_val.reg_index == value_local.reg_index
             && set_loc_name.reg_index == name_local.reg_index
@@ -124,18 +131,18 @@ pub(super) fn handle_compound(
         {
             let left_nc = left.get_not_coerced();
             if let Some(get_prop) = left_nc.as_any().downcast_ref::<GetPropertyAvm2Item>()
-                && get_prop
-                    .property_name
+                && crate::graph::unit_arena::must_rc(get_prop.property_name)
                     .as_any()
                     .downcast_ref::<FullMultinameAvm2Item>()
                     .is_some_and(|fm| fm.compare_same(multiname))
-                && objects_value_equals(get_prop.object.as_ref(), obj)
+                && objects_value_equals(&**crate::graph::unit_arena::must_rc(get_prop.object), obj)
             {
                 multiname.name = set_loc_name
                     .base()
                     .value
-                    .map(crate::graph::item_arena::clone_id);
-                result.set_compound_value(Some(right));
+                    .map(crate::graph::item_arena::clone_id)
+                    .map(crate::graph::item_arena::alloc_current);
+                result.set_compound_value(Some(crate::graph::item_arena::alloc_current(right)));
                 result.set_compound_operator(Some(operator));
                 ctx.output.pop();
                 ctx.output.pop();
@@ -165,7 +172,7 @@ pub(super) fn handle_compound(
             .is_some()
             && get_lex.multiname_index == multiname.multiname_index
         {
-            result.set_compound_value(Some(right));
+            result.set_compound_value(Some(crate::graph::item_arena::alloc_current(right)));
             result.set_compound_operator(Some(operator));
         }
         return;
@@ -173,60 +180,64 @@ pub(super) fn handle_compound(
     if let Some(prop_item) = left_nc.as_any().downcast_ref::<GetPropertyAvm2Item>()
         && objects_value_equals(
             obj.get_through_duplicate().as_ref(),
-            prop_item.object.get_through_duplicate().as_ref(),
+            crate::graph::item_arena::with_item(prop_item.object, |item| {
+                item.get_through_duplicate()
+            })
+            .unwrap_or_else(|| crate::graph::item_arena::clone_id(prop_item.object))
+            .as_ref(),
         )
-        && objects_value_equals(multiname, prop_item.property_name.as_ref())
+        && objects_value_equals(
+            multiname,
+            &**crate::graph::unit_arena::must_rc(prop_item.property_name),
+        )
     {
-        result.set_compound_value(Some(right));
+        result.set_compound_value(Some(crate::graph::item_arena::alloc_current(right)));
         result.set_compound_operator(Some(operator));
 
-        if let Some(dup) = prop_item
-            .object
+        if let Some(dup) = crate::graph::unit_arena::must_rc(prop_item.object)
             .as_any()
             .downcast_ref::<DuplicateItem>()
             .cloned()
-            && ctx.output.last().is_some_and(|id| {
-                crate::graph::item_arena::current_arena().is_some_and(|arena| {
-                    arena
-                        .borrow()
-                        .get(*id)
-                        .as_any()
-                        .downcast_ref::<SetTemporaryItem>()
-                        .is_some_and(|st| st.temp_index == dup.temp_index)
+            && {
+                ctx.output.last().is_some_and(|id| {
+                    crate::graph::item_arena::current_arena().is_some_and(|arena| {
+                        arena
+                            .borrow()
+                            .get(*id)
+                            .as_any()
+                            .downcast_ref::<SetTemporaryItem>()
+                            .is_some_and(|st| st.temp_index == dup.temp_index)
+                    })
                 })
-            })
+            }
         {
             ctx.output.pop();
             ctx.stack.move_to_stack(ctx.output);
         }
 
         if let Some(set_prop) = result.as_any_mut().downcast_mut::<SetPropertyAvm2Item>()
-            && set_prop
-                .object
+            && crate::graph::unit_arena::must_rc(set_prop.object)
                 .as_any()
                 .downcast_ref::<DuplicateSourceItem>()
                 .is_some()
-            && let Some(object_value) = set_prop
-                .object
-                .base()
-                .value
-                .map(crate::graph::item_arena::clone_id)
+            && let Some(object_value) =
+                crate::graph::item_arena::with_item(set_prop.object, |item| item.base().value)
+                    .unwrap_or_default()
+                    .map(crate::graph::item_arena::clone_id)
         {
-            set_prop.object = object_value;
+            set_prop.object = crate::graph::item_arena::alloc_current(object_value);
         }
         if let Some(init_prop) = result.as_any_mut().downcast_mut::<InitPropertyAvm2Item>()
-            && init_prop
-                .object
+            && crate::graph::unit_arena::must_rc(init_prop.object)
                 .as_any()
                 .downcast_ref::<DuplicateSourceItem>()
                 .is_some()
-            && let Some(object_value) = init_prop
-                .object
-                .base()
-                .value
-                .map(crate::graph::item_arena::clone_id)
+            && let Some(object_value) =
+                crate::graph::item_arena::with_item(init_prop.object, |item| item.base().value)
+                    .unwrap_or_default()
+                    .map(crate::graph::item_arena::clone_id)
         {
-            init_prop.object = object_value;
+            init_prop.object = crate::graph::item_arena::alloc_current(object_value);
         }
     }
 }

@@ -82,26 +82,49 @@ fn alchemy_items() {
     let abc_rc = Rc::new(make_abc());
     let local_data = make_local_data(&abc_rc);
 
-    let load = AlchemyLoadAvm2Item::new(None, None, int_item(5), "i".to_string(), 32);
+    let load = AlchemyLoadAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(5)),
+        "i".to_string(),
+        32,
+    );
     assert_eq!(render(&load, &local_data), "li32(5)");
     assert_eq!(render(load.return_type().as_ref(), &local_data), "int");
 
-    let load_f4 = AlchemyLoadAvm2Item::new(None, None, int_item(5), "f4".to_string(), 4);
+    let load_f4 = AlchemyLoadAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(5)),
+        "f4".to_string(),
+        4,
+    );
     assert_eq!(render(&load_f4, &local_data), "lf32x4(5)");
     assert_eq!(
         render(load_f4.return_type().as_ref(), &local_data),
         "float4"
     );
 
-    let sign_extend = AlchemySignExtendAvm2Item::new(None, None, int_item(3), 8);
+    let sign_extend = AlchemySignExtendAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(3)),
+        8,
+    );
     assert_eq!(render(&sign_extend, &local_data), "si8(3)");
     assert_eq!(
         render(sign_extend.return_type().as_ref(), &local_data),
         "int"
     );
 
-    let store =
-        AlchemyStoreAvm2Item::new(None, None, int_item(1), int_item(2), "i".to_string(), 16);
+    let store = AlchemyStoreAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
+        ffdec_lib::graph::item_arena::alloc_current(int_item(2)),
+        "i".to_string(),
+        16,
+    );
     assert_eq!(render(&store, &local_data), "si16(1,2)");
     assert!(!store.has_return_value());
 }
@@ -114,8 +137,11 @@ fn init_vector_item() {
     let init_vector = InitVectorAvm2Item::new(
         None,
         None,
-        Box::new(TypeItem::int()),
-        vec![int_item(1), int_item(2)],
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(TypeItem::int())),
+        vec![
+            ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
+            ffdec_lib::graph::item_arena::alloc_current(int_item(2)),
+        ],
     );
     assert_eq!(render(&init_vector, &local_data), "<int>[1,2]");
     let return_type_text = render(init_vector.return_type().as_ref(), &local_data);
@@ -130,19 +156,32 @@ fn with_family_items() {
     let abc_rc = Rc::new(make_abc());
     let local_data = make_local_data(&abc_rc);
 
-    let with_item = WithAvm2Item::new_with_items(None, None, int_item(1), vec![int_item(2)]);
+    let with_item = WithAvm2Item::new_with_items(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
+        vec![ffdec_lib::graph::item_arena::alloc_current(int_item(2))],
+    );
     let text = render(&with_item, &local_data);
     assert!(text.starts_with("with(1)"), "got: {text}");
     assert!(!with_item.needs_semicolon());
     assert!(with_item.handles_new_line());
     assert!(!with_item.has_return_value());
 
-    let with_end = WithEndAvm2Item::new(None, None, int_item(1));
+    let with_end = WithEndAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
+    );
     let end_text = render(&with_end, &local_data);
     assert!(end_text.contains('}'), "got: {end_text}");
     assert!(!with_end.needs_semicolon());
 
-    let with_object = WithObjectAvm2Item::new(None, None, int_item(1));
+    let with_object = WithObjectAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
+    );
     assert_eq!(render(&with_object, &local_data), "");
     assert!(!with_object.has_return_value());
 }
@@ -152,7 +191,13 @@ fn xml_items() {
     let abc_rc = Rc::new(make_abc());
     let local_data = make_local_data(&abc_rc);
 
-    let single = XmlAvm2Item::new(None, None, vec![string_item("<a>text</a>")]);
+    let single = XmlAvm2Item::new(
+        None,
+        None,
+        vec![ffdec_lib::graph::item_arena::alloc_current(string_item(
+            "<a>text</a>",
+        ))],
+    );
     assert_eq!(render(&single, &local_data), "<a>text</a>");
     assert_eq!(render(single.return_type().as_ref(), &local_data), "XML");
 
@@ -160,15 +205,25 @@ fn xml_items() {
         None,
         None,
         vec![
-            string_item("<a b=\""),
-            Box::new(EscapeXAttrAvm2Item::new(None, None, int_item(1))),
-            string_item("\">x</a>"),
+            ffdec_lib::graph::item_arena::alloc_current(string_item("<a b=\"")),
+            ffdec_lib::graph::item_arena::alloc_current(Box::new(EscapeXAttrAvm2Item::new(
+                None,
+                None,
+                ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
+            ))),
+            ffdec_lib::graph::item_arena::alloc_current(string_item("\">x</a>")),
         ],
     );
     // Java strips the quotes adjacent to the escape item.
     assert_eq!(render(&multi, &local_data), "<a b={1}>x</a>");
 
-    let attr_newline = XmlAvm2Item::new(None, None, vec![string_item("<a b=\"x\ny\"/>")]);
+    let attr_newline = XmlAvm2Item::new(
+        None,
+        None,
+        vec![ffdec_lib::graph::item_arena::alloc_current(string_item(
+            "<a b=\"x\ny\"/>",
+        ))],
+    );
     assert_eq!(render(&attr_newline, &local_data), "<a b=\"x&#10;y\"/>");
 }
 

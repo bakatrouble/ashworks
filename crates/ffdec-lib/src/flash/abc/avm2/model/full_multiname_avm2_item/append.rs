@@ -46,16 +46,22 @@ impl FullMultinameAvm2Item {
             None
         })
         .unwrap_or_default();
-        let ns_toks: String = self
-            .namespace
-            .as_ref()
-            .map_or_default(|namespace| format!("{}::", namespace.tokens(local_data).render_as3()));
+        let ns_toks: String = self.namespace.as_ref().map_or_default(|namespace| {
+            format!(
+                "{}::",
+                crate::graph::item_arena::with_item(*namespace, |item| item.tokens(local_data))
+                    .unwrap_or_default()
+                    .render_as3()
+            )
+        });
         if let Some(name) = &self.name {
             // Java has separate IntegerValueAVM2Item /
             // other branches with identical bodies.
             return ItemTokens::literal_as3(&format!(
                 "{at_toks}{ns_toks}[{}]",
-                name.tokens(local_data).render_as3()
+                crate::graph::item_arena::with_item(*name, |item| item.tokens(local_data))
+                    .unwrap_or_default()
+                    .render_as3()
             ));
         }
         let Some(constants) = constants else {

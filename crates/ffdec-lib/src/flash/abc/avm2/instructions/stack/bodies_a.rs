@@ -115,11 +115,11 @@ pub mod pop_scope_ins {
                 return;
             };
             if let Some(with_object) = scope.as_any().downcast_ref::<WithObjectAvm2Item>() {
-                let inner_scope = with_object.scope.clone_box();
+                let inner_scope = crate::graph::item_arena::clone_id(with_object.scope);
                 ctx.stack.add_to_output(Box::new(WithEndAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    inner_scope,
+                    crate::graph::item_arena::alloc_current(inner_scope),
                 )));
             }
         }

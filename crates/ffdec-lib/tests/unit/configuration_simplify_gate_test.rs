@@ -129,7 +129,12 @@ fn to_source_output_stack_simplify_is_gated() {
 #[test]
 fn append_try_simplify_branch_is_gated() {
     let local_data = LocalData::new();
-    let add = AddAvm2Item::new(None, None, int_item(1), int_item(2));
+    let add = AddAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
+        ffdec_lib::graph::item_arena::alloc_current(int_item(2)),
+    );
 
     set_simplify_expressions(false);
     let writer = add

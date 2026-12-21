@@ -74,27 +74,23 @@ pub(super) fn seg4_no_result_air(
     else {
         return false;
     };
-    let Some(set_loc_obj) = get_prop
-        .object
+    let Some(set_loc_obj) = crate::graph::unit_arena::must_rc(get_prop.object)
         .as_any()
         .downcast_ref::<SetLocalAvm2Item>()
         .cloned()
     else {
         return false;
     };
-    let Some(fm) = get_prop
-        .property_name
-        .as_any()
-        .downcast_ref::<FullMultinameAvm2Item>()
-    else {
+    let fm_rc = crate::graph::unit_arena::must_rc(get_prop.property_name);
+    let Some(fm) = fm_rc.as_any().downcast_ref::<FullMultinameAvm2Item>() else {
         return false;
     };
-    let Some(set_loc_name) = fm
-        .name
-        .as_ref()
-        .and_then(|name| name.as_any().downcast_ref::<SetLocalAvm2Item>())
-        .cloned()
-    else {
+    let Some(set_loc_name) = fm.name.and_then(|name_id| {
+        crate::graph::item_arena::with_item(name_id, |name| {
+            name.as_any().downcast_ref::<SetLocalAvm2Item>().cloned()
+        })
+        .unwrap_or_default()
+    }) else {
         return false;
     };
     let Some(name_reg) = name_reg else {
@@ -136,23 +132,22 @@ fn finish_dup_chain_segment(
     multiname: Option<&FullMultinameAvm2Item>,
 ) -> bool {
     let saved_reg = output_set_local(ctx, 0).map(|saved| saved.reg_index);
-    let Some(set_loc_obj) = get_prop
-        .object
+    let Some(set_loc_obj) = crate::graph::unit_arena::must_rc(get_prop.object)
         .as_any()
         .downcast_ref::<SetLocalAvm2Item>()
         .cloned()
     else {
         return false;
     };
-    let fm = get_prop
-        .property_name
-        .as_any()
-        .downcast_ref::<FullMultinameAvm2Item>();
+    let fm_rc = crate::graph::unit_arena::must_rc(get_prop.property_name);
+    let fm = fm_rc.as_any().downcast_ref::<FullMultinameAvm2Item>();
     let set_loc_name = fm.and_then(|fm| {
-        fm.name
-            .as_ref()
-            .and_then(|name| name.as_any().downcast_ref::<SetLocalAvm2Item>())
-            .cloned()
+        fm.name.and_then(|__value_id| {
+            crate::graph::item_arena::with_item(__value_id, |name| {
+                name.as_any().downcast_ref::<SetLocalAvm2Item>().cloned()
+            })
+            .unwrap_or_default()
+        })
     });
     if use_name_reg {
         let (Some(name_reg), Some(set_loc_name)) = (name_reg, set_loc_name.as_ref()) else {
@@ -269,19 +264,15 @@ pub(super) fn seg5_with_result(
     else {
         return false;
     };
-    let Some(set_loc_obj) = get_prop
-        .object
+    let Some(set_loc_obj) = crate::graph::unit_arena::must_rc(get_prop.object)
         .as_any()
         .downcast_ref::<SetLocalAvm2Item>()
         .cloned()
     else {
         return false;
     };
-    let Some(fm) = get_prop
-        .property_name
-        .as_any()
-        .downcast_ref::<FullMultinameAvm2Item>()
-    else {
+    let fm_rc = crate::graph::unit_arena::must_rc(get_prop.property_name);
+    let Some(fm) = fm_rc.as_any().downcast_ref::<FullMultinameAvm2Item>() else {
         return false;
     };
     if !fm.compare_same(multiname)
@@ -324,19 +315,15 @@ pub(super) fn seg5_no_result(
     else {
         return false;
     };
-    let Some(set_loc_obj) = get_prop
-        .object
+    let Some(set_loc_obj) = crate::graph::unit_arena::must_rc(get_prop.object)
         .as_any()
         .downcast_ref::<SetLocalAvm2Item>()
         .cloned()
     else {
         return false;
     };
-    let Some(fm) = get_prop
-        .property_name
-        .as_any()
-        .downcast_ref::<FullMultinameAvm2Item>()
-    else {
+    let fm_rc = crate::graph::unit_arena::must_rc(get_prop.property_name);
+    let Some(fm) = fm_rc.as_any().downcast_ref::<FullMultinameAvm2Item>() else {
         return false;
     };
     if !fm.compare_same(multiname)

@@ -21,9 +21,9 @@ use super::avm2_item::{Avm2Item, Avm2ItemBase};
 pub struct InitVectorAvm2Item {
     avm2: Avm2ItemBase,
     /// Subtype (Java `subtype`).
-    pub subtype: Box<dyn GraphTargetItem>,
+    pub subtype: crate::graph::item_arena::ItemId,
     /// Arguments (Java `arguments`).
-    pub arguments: Vec<Box<dyn GraphTargetItem>>,
+    pub arguments: Vec<crate::graph::item_arena::ItemId>,
     /// Opened namespaces (Java `openedNamespaces`;
     /// only used by the deferred `toSource`).
     pub opened_namespaces:
@@ -34,8 +34,8 @@ impl Clone for InitVectorAvm2Item {
     fn clone(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
-            subtype: self.subtype.clone_box(),
-            arguments: self.arguments.iter().map(|item| item.clone_box()).collect(),
+            subtype: self.subtype,
+            arguments: self.arguments.clone(),
             opened_namespaces: self.opened_namespaces.clone(),
         }
     }
@@ -85,8 +85,8 @@ impl InitVectorAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        subtype: Box<dyn GraphTargetItem>,
-        arguments: Vec<Box<dyn GraphTargetItem>>,
+        subtype: crate::graph::item_arena::ItemId,
+        arguments: Vec<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(
@@ -104,8 +104,8 @@ impl InitVectorAvm2Item {
     /// (Java second constructor).
     #[must_use]
     pub fn new_with_opened_namespaces(
-        subtype: Box<dyn GraphTargetItem>,
-        arguments: Vec<Box<dyn GraphTargetItem>>,
+        subtype: crate::graph::item_arena::ItemId,
+        arguments: Vec<crate::graph::item_arena::ItemId>,
         opened_namespaces: Vec<
             crate::flash::abc::avm2::parser::script::namespace_item::NamespaceItem,
         >,
@@ -128,9 +128,14 @@ impl InitVectorAvm2Item {
     pub fn java_hash_code(&self) -> i32 {
         let list_hash = self.arguments.iter().fold(1i32, |acc, item| {
             acc.wrapping_mul(31)
-                .wrapping_add(super::avm2_item::objects_hash_code(Some(item.as_ref())))
+                .wrapping_add(super::avm2_item::objects_hash_code(Some(
+                    &**crate::graph::unit_arena::must_rc(*item),
+                )))
         });
-        let mut hash = 31 * 5 + super::avm2_item::objects_hash_code(Some(self.subtype.as_ref()));
+        let mut hash = 31 * 5
+            + super::avm2_item::objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(
+                self.subtype,
+            )));
         hash = 31 * hash + list_hash;
         hash
     }
@@ -158,21 +163,26 @@ impl GraphTargetItem for InitVectorAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.subtype.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.subtype));
         for argument in &self.arguments {
-            visitor.visit(argument.as_ref());
+            visitor.visit(&**crate::graph::unit_arena::must_rc(*argument));
         }
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let subtype_toks = self
-            .subtype
-            .tokens_try_with(local_data, "", false)
-            .render_as3();
+        let subtype_toks = crate::graph::item_arena::with_item(self.subtype, |item| {
+            item.tokens_try_with(local_data, "", false).render_as3()
+        })
+        .unwrap_or_default();
         let args_toks: Vec<String> = self
             .arguments
             .iter()
-            .map(|argument| argument.tokens_try_with(local_data, "", false).render_as3())
+            .map(|argument| {
+                crate::graph::item_arena::with_item(*argument, |item| {
+                    item.tokens_try_with(local_data, "", false).render_as3()
+                })
+                .unwrap_or_default()
+            })
             .collect();
         ItemTokens::literal_as3(&format!("<{subtype_toks}>[{}]", args_toks.join(",")))
     }
@@ -185,8 +195,10 @@ impl GraphTargetItem for InitVectorAvm2Item {
         Box::new(super::apply_type_avm2_item::ApplyTypeAvm2Item::new(
             None,
             None,
-            Box::new(TypeItem::from_chain(Self::vector_fqn())),
-            vec![self.subtype.clone_box()],
+            crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_chain(
+                Self::vector_fqn(),
+            ))),
+            vec![self.subtype],
         ))
     }
 
@@ -200,8 +212,8 @@ impl GraphTargetItem for InitVectorAvm2Item {
             .downcast_ref::<InitVectorAvm2Item>()
             .is_some_and(|other_item| {
                 crate::graph::graph_target_item::objects_value_equals(
-                    self.subtype.as_ref(),
-                    other_item.subtype.as_ref(),
+                    &**crate::graph::unit_arena::must_rc(self.subtype),
+                    &**crate::graph::unit_arena::must_rc(other_item.subtype),
                 ) && self.arguments.len() == other_item.arguments.len()
                     && self
                         .arguments
@@ -209,8 +221,8 @@ impl GraphTargetItem for InitVectorAvm2Item {
                         .zip(other_item.arguments.iter())
                         .all(|(a, b)| {
                             crate::graph::graph_target_item::objects_value_equals(
-                                a.as_ref(),
-                                b.as_ref(),
+                                &**crate::graph::unit_arena::must_rc(*a),
+                                &**crate::graph::unit_arena::must_rc(*b),
                             )
                         })
             })

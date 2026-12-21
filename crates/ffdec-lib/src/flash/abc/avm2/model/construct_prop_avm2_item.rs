@@ -28,13 +28,13 @@ use super::full_multiname_avm2_item::FullMultinameAvm2Item;
 pub struct ConstructPropAvm2Item {
     avm2: Avm2ItemBase,
     /// Object (Java `object`).
-    pub object: Box<dyn GraphTargetItem>,
+    pub object: crate::graph::item_arena::ItemId,
     /// Property name (Java `propertyName`).
-    pub property_name: Box<dyn GraphTargetItem>,
+    pub property_name: crate::graph::item_arena::ItemId,
     /// Arguments (Java `args`).
-    pub args: Vec<Box<dyn GraphTargetItem>>,
+    pub args: Vec<crate::graph::item_arena::ItemId>,
     /// Declared type (Java `type`).
-    pub type_item: Option<Box<dyn GraphTargetItem>>,
+    pub type_item: Option<crate::graph::item_arena::ItemId>,
     /// Static flag (Java `isStatic`).
     pub is_static: bool,
 }
@@ -43,10 +43,10 @@ impl Clone for ConstructPropAvm2Item {
     fn clone(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
-            object: self.object.clone_box(),
-            property_name: self.property_name.clone_box(),
-            args: self.args.iter().map(|arg| arg.clone_box()).collect(),
-            type_item: self.type_item.as_ref().map(|item| item.clone_box()),
+            object: self.object,
+            property_name: self.property_name,
+            args: self.args.clone(),
+            type_item: self.type_item,
             is_static: self.is_static,
         }
     }
@@ -58,10 +58,10 @@ impl ConstructPropAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        object: Box<dyn GraphTargetItem>,
-        property_name: Box<dyn GraphTargetItem>,
-        args: Vec<Box<dyn GraphTargetItem>>,
-        type_item: Option<Box<dyn GraphTargetItem>>,
+        object: crate::graph::item_arena::ItemId,
+        property_name: crate::graph::item_arena::ItemId,
+        args: Vec<crate::graph::item_arena::ItemId>,
+        type_item: Option<crate::graph::item_arena::ItemId>,
         is_static: bool,
     ) -> Self {
         Self {
@@ -80,10 +80,14 @@ impl ConstructPropAvm2Item {
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
         let mut hash = 7;
-        hash = 67 * hash + objects_hash_code(Some(self.object.as_ref()));
-        hash = 67 * hash + objects_hash_code(Some(self.property_name.as_ref()));
+        hash =
+            67 * hash + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.object)));
+        hash = 67 * hash
+            + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(
+                self.property_name,
+            )));
         let args_hash: i32 = self.args.iter().fold(1, |acc, arg| {
-            31 * acc + objects_hash_code(Some(arg.as_ref()))
+            31 * acc + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(*arg)))
         });
         hash = 67 * hash + args_hash;
         hash
@@ -112,17 +116,15 @@ impl GraphTargetItem for ConstructPropAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.object.as_ref());
-        visitor.visit(self.property_name.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.object));
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.property_name));
         for arg in &self.args {
-            visitor.visit(arg.as_ref());
+            visitor.visit(&**crate::graph::unit_arena::must_rc(*arg));
         }
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let definition = self
-            .property_name
-            .as_ref()
+        let definition = crate::graph::unit_arena::must_rc(self.property_name)
             .as_any()
             .downcast_ref::<FullMultinameAvm2Item>()
             .and_then(|fm| get_definition_by_name_tokens(fm, local_data));
@@ -130,8 +132,8 @@ impl GraphTargetItem for ConstructPropAvm2Item {
             definition.render_as3()
         } else {
             format_property_tokens(
-                self.object.as_ref(),
-                self.property_name.as_ref(),
+                &**crate::graph::unit_arena::must_rc(self.object),
+                &**crate::graph::unit_arena::must_rc(self.property_name),
                 local_data,
                 self.is_static,
                 false,
@@ -141,7 +143,12 @@ impl GraphTargetItem for ConstructPropAvm2Item {
         let args_toks: Vec<String> = self
             .args
             .iter()
-            .map(|arg| arg.tokens(local_data).render_as3())
+            .map(|arg| {
+                crate::graph::item_arena::with_item(*arg, |item| {
+                    item.tokens(local_data).render_as3()
+                })
+                .unwrap_or_default()
+            })
             .collect();
         ItemTokens::literal_as3(&format!("new {head}({})", args_toks.join(",")))
     }
@@ -156,7 +163,7 @@ impl GraphTargetItem for ConstructPropAvm2Item {
 
     fn return_type(&self) -> Box<dyn GraphTargetItem> {
         match &self.type_item {
-            Some(type_item) => type_item.clone_box(),
+            Some(type_item) => crate::graph::item_arena::clone_id(*type_item),
             None => TypeItem::unbounded_boxed(),
         }
     }
@@ -174,18 +181,22 @@ impl GraphTargetItem for ConstructPropAvm2Item {
             .as_any()
             .downcast_ref::<ConstructPropAvm2Item>()
             .is_some_and(|other_item| {
-                objects_value_equals(self.object.as_ref(), other_item.object.as_ref())
-                    && objects_value_equals(
-                        self.property_name.as_ref(),
-                        other_item.property_name.as_ref(),
-                    )
-                    && self.args.len() == other_item.args.len()
+                objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(self.object),
+                    &**crate::graph::unit_arena::must_rc(other_item.object),
+                ) && objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(self.property_name),
+                    &**crate::graph::unit_arena::must_rc(other_item.property_name),
+                ) && self.args.len() == other_item.args.len()
                     && self
                         .args
                         .iter()
                         .zip(other_item.args.iter())
                         .all(|(arg, other_arg)| {
-                            objects_value_equals(arg.as_ref(), other_arg.as_ref())
+                            objects_value_equals(
+                                &**crate::graph::unit_arena::must_rc(*arg),
+                                &**crate::graph::unit_arena::must_rc(*other_arg),
+                            )
                         })
             })
     }

@@ -28,6 +28,7 @@ pub use capture::{check_eval, convert_ty, convert_ty_opt, expr_label, has_childr
 pub mod expr;
 pub mod expr2;
 pub mod expr3;
+pub mod expr3_tail;
 pub mod expr_as2;
 pub mod expr_as2_clauses;
 pub mod expr_as2_items;

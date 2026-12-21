@@ -26,11 +26,11 @@ use super::find_property_avm2_item::FindPropertyAvm2Item;
 pub struct CallSuperAvm2Item {
     avm2: Avm2ItemBase,
     /// Receiver (Java `receiver`).
-    pub receiver: Box<dyn GraphTargetItem>,
+    pub receiver: crate::graph::item_arena::ItemId,
     /// Multiname (Java `multiname`).
-    pub multiname: Box<dyn GraphTargetItem>,
+    pub multiname: crate::graph::item_arena::ItemId,
     /// Arguments (Java `arguments`).
-    pub arguments: Vec<Box<dyn GraphTargetItem>>,
+    pub arguments: Vec<crate::graph::item_arena::ItemId>,
     /// Void-call flag (Java `isVoid`).
     pub is_void: bool,
 }
@@ -39,13 +39,9 @@ impl Clone for CallSuperAvm2Item {
     fn clone(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
-            receiver: self.receiver.clone_box(),
-            multiname: self.multiname.clone_box(),
-            arguments: self
-                .arguments
-                .iter()
-                .map(|argument| argument.clone_box())
-                .collect(),
+            receiver: self.receiver,
+            multiname: self.multiname,
+            arguments: self.arguments.clone(),
             is_void: self.is_void,
         }
     }
@@ -58,9 +54,9 @@ impl CallSuperAvm2Item {
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
         is_void: bool,
-        receiver: Box<dyn GraphTargetItem>,
-        multiname: Box<dyn GraphTargetItem>,
-        arguments: Vec<Box<dyn GraphTargetItem>>,
+        receiver: crate::graph::item_arena::ItemId,
+        multiname: crate::graph::item_arena::ItemId,
+        arguments: Vec<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
@@ -77,10 +73,12 @@ impl CallSuperAvm2Item {
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
         let mut hash = 7;
-        hash = 53 * hash + objects_hash_code(Some(self.receiver.as_ref()));
-        hash = 53 * hash + objects_hash_code(Some(self.multiname.as_ref()));
+        hash = 53 * hash
+            + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.receiver)));
+        hash = 53 * hash
+            + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.multiname)));
         let args_hash: i32 = self.arguments.iter().fold(1, |acc, arg| {
-            31 * acc + objects_hash_code(Some(arg.as_ref()))
+            31 * acc + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(*arg)))
         });
         hash = 53 * hash + args_hash;
         hash = 53 * hash + i32::from(self.is_void);
@@ -110,27 +108,34 @@ impl GraphTargetItem for CallSuperAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.receiver.as_ref());
-        visitor.visit(self.multiname.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.receiver));
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.multiname));
         for argument in &self.arguments {
-            visitor.visit(argument.as_ref());
+            visitor.visit(&**crate::graph::unit_arena::must_rc(*argument));
         }
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let multiname_toks = self.multiname.tokens(local_data).render_as3();
-        let head: String = if render_item_empty(self.receiver.as_ref()) != "this"
-            && self
-                .receiver
-                .get_through_duplicate()
-                .as_ref()
+        let multiname_toks = crate::graph::item_arena::with_item(self.multiname, |item| {
+            item.tokens(local_data).render_as3()
+        })
+        .unwrap_or_default();
+        let receiver_is_find_prop = crate::graph::item_arena::with_item(self.receiver, |item| {
+            item.get_through_duplicate()
                 .as_any()
                 .downcast_ref::<FindPropertyAvm2Item>()
-                .is_none()
+                .is_some()
+        })
+        .unwrap_or_default();
+        let head: String = if render_item_empty(&**crate::graph::unit_arena::must_rc(self.receiver))
+            != "this"
+            && !receiver_is_find_prop
         {
             format!(
                 "{}.super.{multiname_toks}",
-                self.receiver.tokens(local_data).render_as3()
+                crate::graph::item_arena::with_item(self.receiver, |item| item.tokens(local_data))
+                    .unwrap_or_default()
+                    .render_as3()
             )
         } else {
             format!("super.{multiname_toks}")
@@ -138,7 +143,12 @@ impl GraphTargetItem for CallSuperAvm2Item {
         let args_toks: Vec<String> = self
             .arguments
             .iter()
-            .map(|argument| argument.tokens(local_data).render_as3())
+            .map(|argument| {
+                crate::graph::item_arena::with_item(*argument, |item| {
+                    item.tokens(local_data).render_as3()
+                })
+                .unwrap_or_default()
+            })
             .collect();
         ItemTokens::literal_as3(&format!("{head}({})", args_toks.join(",")))
     }
@@ -169,11 +179,22 @@ impl GraphTargetItem for CallSuperAvm2Item {
             .downcast_ref::<CallSuperAvm2Item>()
             .is_some_and(|other_item| {
                 self.is_void == other_item.is_void
-                    && objects_value_equals(self.receiver.as_ref(), other_item.receiver.as_ref())
-                    && objects_value_equals(self.multiname.as_ref(), other_item.multiname.as_ref())
+                    && objects_value_equals(
+                        &**crate::graph::unit_arena::must_rc(self.receiver),
+                        &**crate::graph::unit_arena::must_rc(other_item.receiver),
+                    )
+                    && objects_value_equals(
+                        &**crate::graph::unit_arena::must_rc(self.multiname),
+                        &**crate::graph::unit_arena::must_rc(other_item.multiname),
+                    )
                     && self.arguments.len() == other_item.arguments.len()
                     && self.arguments.iter().zip(other_item.arguments.iter()).all(
-                        |(arg, other_arg)| objects_value_equals(arg.as_ref(), other_arg.as_ref()),
+                        |(arg, other_arg)| {
+                            objects_value_equals(
+                                &**crate::graph::unit_arena::must_rc(*arg),
+                                &**crate::graph::unit_arena::must_rc(*other_arg),
+                            )
+                        },
                     )
             })
     }

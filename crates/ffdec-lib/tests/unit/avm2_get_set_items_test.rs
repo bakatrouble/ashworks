@@ -36,8 +36,10 @@ fn next_name_value_printing_and_intact() {
     let next_name = NextNameAvm2Item::new(
         None,
         None,
-        make_index(),
-        Box::new(LocalRegAvm2Item::new(None, None, 1, None, None)),
+        ffdec_lib::graph::item_arena::alloc_current(make_index()),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(LocalRegAvm2Item::new(
+            None, None, 1, None, None,
+        ))),
     );
     assert_eq!(render(&next_name, &local_data), "§§nextname(0,_loc1_)");
     assert!(must_stay_intact2(&next_name));
@@ -46,10 +48,14 @@ fn next_name_value_printing_and_intact() {
     let mut local_reg_item = NextValueAvm2Item::new(
         None,
         None,
-        make_index(),
-        Box::new(LocalRegAvm2Item::new(None, None, 1, None, None)),
+        ffdec_lib::graph::item_arena::alloc_current(make_index()),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(LocalRegAvm2Item::new(
+            None, None, 1, None, None,
+        ))),
     );
-    local_reg_item.local_reg = Some(Box::new(LocalRegAvm2Item::new(None, None, 3, None, None)));
+    local_reg_item.local_reg = Some(ffdec_lib::graph::item_arena::alloc_current(Box::new(
+        LocalRegAvm2Item::new(None, None, 3, None, None),
+    )));
     assert_eq!(render(&local_reg_item, &local_data), "_loc3_");
     assert!(must_stay_intact2(&local_reg_item));
     let null_item = NullAvm2Item::new(None, None);
@@ -58,8 +64,10 @@ fn next_name_value_printing_and_intact() {
     let same = NextNameAvm2Item::new(
         None,
         None,
-        make_index(),
-        Box::new(LocalRegAvm2Item::new(None, None, 1, None, None)),
+        ffdec_lib::graph::item_arena::alloc_current(make_index()),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(LocalRegAvm2Item::new(
+            None, None, 1, None, None,
+        ))),
     );
     assert!(next_name.item_equals(&same));
 }
@@ -81,9 +89,11 @@ fn get_lex_and_descendants_printing() {
     let descendants = GetDescendantsAvm2Item::new(
         None,
         None,
-        Box::new(LocalRegAvm2Item::new(None, None, 1, None, None)),
-        Some(Box::new(FullMultinameAvm2Item::new_no_name(
-            true, None, None, 1, None,
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(LocalRegAvm2Item::new(
+            None, None, 1, None, None,
+        ))),
+        Some(ffdec_lib::graph::item_arena::alloc_current(Box::new(
+            FullMultinameAvm2Item::new_no_name(true, None, None, 1, None),
         ))),
     );
     assert_eq!(render(&descendants, &local_data), "_loc1_..myProp");
@@ -96,10 +106,12 @@ fn get_property_paths() {
     let get_property = GetPropertyAvm2Item::new(
         None,
         None,
-        Box::new(LocalRegAvm2Item::new(None, None, 1, None, None)),
-        Box::new(FullMultinameAvm2Item::new_no_name(
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(LocalRegAvm2Item::new(
+            None, None, 1, None, None,
+        ))),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(FullMultinameAvm2Item::new_no_name(
             true, None, None, 1, None,
-        )),
+        ))),
         None,
         None,
         false,
@@ -110,10 +122,12 @@ fn get_property_paths() {
     let mut null_cond = GetPropertyAvm2Item::new(
         None,
         None,
-        Box::new(LocalRegAvm2Item::new(None, None, 1, None, None)),
-        Box::new(FullMultinameAvm2Item::new_no_name(
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(LocalRegAvm2Item::new(
+            None, None, 1, None, None,
+        ))),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(FullMultinameAvm2Item::new_no_name(
             true, None, None, 1, None,
-        )),
+        ))),
         None,
         None,
         false,
@@ -128,18 +142,14 @@ fn get_property_paths() {
     let nan_item = GetPropertyAvm2Item::new(
         None,
         None,
-        Box::new(FindPropertyAvm2Item::new(
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(FindPropertyAvm2Item::new(
             None,
             None,
-            Box::new(FullMultinameAvm2Item::new_no_name(
-                true,
-                None,
-                None,
-                1,
-                Some("NaN".to_string()),
+            ffdec_lib::graph::item_arena::alloc_current(Box::new(
+                FullMultinameAvm2Item::new_no_name(true, None, None, 1, Some("NaN".to_string())),
             )),
-        )),
-        Box::new(nan_property),
+        ))),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(nan_property)),
         None,
         None,
         false,
@@ -166,10 +176,16 @@ fn set_and_init_property_paths() {
     let mut set_property = SetPropertyAvm2Item::new(
         None,
         None,
-        Box::new(LocalRegAvm2Item::new(None, None, 1, None, None)),
-        make_full(),
-        Some(Box::new(IntegerValueAvm2Item::new(None, None, 42))),
-        Some(Box::new(TypeItem::unknown())),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(LocalRegAvm2Item::new(
+            None, None, 1, None, None,
+        ))),
+        ffdec_lib::graph::item_arena::alloc_current(make_full()),
+        Some(ffdec_lib::graph::item_arena::alloc_current(Box::new(
+            IntegerValueAvm2Item::new(None, None, 42),
+        ))),
+        Some(ffdec_lib::graph::item_arena::alloc_current(Box::new(
+            TypeItem::unknown(),
+        ))),
         None,
         false,
     );
@@ -184,19 +200,31 @@ fn set_and_init_property_paths() {
         .expect("int type item");
     assert_eq!(set_type.full_type_name.to_raw_string(), "int");
     let get_object = set_property.get_object();
-    assert_eq!(render(get_object.as_ref(), &local_data), "_loc1_.myProp");
+    assert_eq!(
+        render(
+            &**ffdec_lib::graph::unit_arena::must_rc(get_object),
+            &local_data
+        ),
+        "_loc1_.myProp"
+    );
 
     // Java appends the operator then "= " itself.
     set_property.compound_operator = Some("+".to_string());
-    set_property.compound_value = Some(Box::new(IntegerValueAvm2Item::new(None, None, 3)));
+    set_property.compound_value = Some(ffdec_lib::graph::item_arena::alloc_current(Box::new(
+        IntegerValueAvm2Item::new(None, None, 3),
+    )));
     assert_eq!(render(&set_property, &local_data), "_loc1_.myProp += 3");
 
     let init_property = InitPropertyAvm2Item::new(
         None,
         None,
-        Box::new(LocalRegAvm2Item::new(None, None, 1, None, None)),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(LocalRegAvm2Item::new(
+            None, None, 1, None, None,
+        ))),
         make_full(),
-        Some(Box::new(StringAvm2Item::new(None, None, "hi".to_string()))),
+        Some(ffdec_lib::graph::item_arena::alloc_current(Box::new(
+            StringAvm2Item::new(None, None, "hi".to_string()),
+        ))),
         None,
         None,
         false,
@@ -224,8 +252,12 @@ fn get_slot_records_src_data_local_name() {
     let get_slot = GetSlotAvm2Item::new(
         None,
         None,
-        Box::new(LocalRegAvm2Item::new(None, None, 0, None, None)),
-        Box::new(LocalRegAvm2Item::new(None, None, 0, None, None)),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(LocalRegAvm2Item::new(
+            None, None, 0, None, None,
+        ))),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(LocalRegAvm2Item::new(
+            None, None, 0, None, None,
+        ))),
         4,
         Some(1),
         None,

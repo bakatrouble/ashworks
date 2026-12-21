@@ -112,7 +112,8 @@ impl GraphTargetItem for NewObjectAvm2Item {
 
     fn is_compile_time(&self) -> bool {
         self.pairs.iter().all(|pair| {
-            pair.name.is_compile_time()
+            crate::graph::item_arena::with_item(pair.name, |item| item.is_compile_time())
+                .unwrap_or_default()
                 && pair.get_value().is_some_and(|__value_id| {
                     crate::graph::item_arena::with_item(__value_id, |item| {
                         crate::graph::graph_target_item::GraphTargetItem::is_compile_time(item)
@@ -135,9 +136,8 @@ impl GraphTargetItem for NewObjectAvm2Item {
         // result stores Null (Java HashMap null value).
         let mut attributes = std::collections::HashMap::new();
         for pair in &self.pairs {
-            let key = pair
-                .name
-                .get_result()
+            let key = crate::graph::item_arena::with_item(pair.name, |item| item.get_result())
+                .unwrap_or_default()
                 .map_or_else(|| "null".to_string(), |value| value.to_string_value());
             let value = pair
                 .get_value()

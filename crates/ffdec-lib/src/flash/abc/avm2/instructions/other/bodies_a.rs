@@ -131,8 +131,8 @@ pub mod delete_property_ins {
                 Box::new(DeletePropertyAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    obj,
-                    Some(Box::new(multiname)),
+                    crate::graph::item_arena::alloc_current(obj),
+                    Some(crate::graph::item_arena::alloc_current(Box::new(multiname))),
                     resolution.is_static,
                 )),
                 ctx.local_data,
@@ -276,7 +276,7 @@ pub mod find_property_ins {
                 Box::new(FindPropertyAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    Box::new(multiname),
+                    crate::graph::item_arena::alloc_current(Box::new(multiname)),
                 )),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -365,7 +365,7 @@ pub mod find_property_strict_ins {
                 Box::new(FindPropertyAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    Box::new(multiname),
+                    crate::graph::item_arena::alloc_current(Box::new(multiname)),
                 )),
                 ctx.local_data,
                 crate::ir::Dialect::As3,

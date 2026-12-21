@@ -32,8 +32,8 @@ impl BitXorAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        left_side: Box<dyn GraphTargetItem>,
-        right_side: Box<dyn GraphTargetItem>,
+        left_side: crate::graph::item_arena::ItemId,
+        right_side: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self {
             base: BitwiseBinaryOpAvm2ItemBase::new(

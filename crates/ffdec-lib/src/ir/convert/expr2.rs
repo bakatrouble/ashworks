@@ -212,8 +212,8 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
             Expr::at(
                 ExprKind::Binary {
                     op: BinOp::In,
-                    left: convert_expr(ctx, v.object.as_ref()),
-                    right: convert_expr(ctx, v.collection.as_ref()),
+                    left: convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.object)),
+                    right: convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.collection)),
                     coerce_left: None,
                     coerce_right: None,
                 },

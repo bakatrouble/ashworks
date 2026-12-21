@@ -43,8 +43,8 @@ pub mod bit_and_ins {
             let old_item = BitAndAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                v1,
-                v2,
+                crate::graph::item_arena::alloc_current(v1),
+                crate::graph::item_arena::alloc_current(v2),
             );
             let (coerce_left, coerce_right) = (
                 old_item.binary_base().coerce_left.clone(),
@@ -131,7 +131,7 @@ pub mod bit_not_ins {
             let old_item = BitNotAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                object,
+                crate::graph::item_arena::alloc_current(object),
             );
             ctx.push_unary_ir(
                 crate::ir::UnOp::BitNot,
@@ -211,8 +211,8 @@ pub mod bit_or_ins {
             let old_item = BitOrAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                v1,
-                v2,
+                crate::graph::item_arena::alloc_current(v1),
+                crate::graph::item_arena::alloc_current(v2),
             );
             let (coerce_left, coerce_right) = (
                 old_item.binary_base().coerce_left.clone(),
@@ -300,8 +300,8 @@ pub mod bit_xor_ins {
             let old_item = BitXorAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                v1,
-                v2,
+                crate::graph::item_arena::alloc_current(v1),
+                crate::graph::item_arena::alloc_current(v2),
             );
             let (coerce_left, coerce_right) = (
                 old_item.binary_base().coerce_left.clone(),

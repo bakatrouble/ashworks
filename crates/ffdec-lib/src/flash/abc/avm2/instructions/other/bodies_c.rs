@@ -68,7 +68,10 @@ pub mod get_property_ins {
         let Some(find_prop) = obj.as_any().downcast_ref::<FindPropertyAvm2Item>() else {
             return resolution;
         };
-        if !objects_value_equals(find_prop.property_name.as_ref(), multiname) {
+        if !objects_value_equals(
+            &**crate::graph::unit_arena::must_rc(find_prop.property_name),
+            multiname,
+        ) {
             return resolution;
         }
         let multiname_string = multiname_str(ctx, multiname.multiname_index);
@@ -154,55 +157,66 @@ pub mod get_property_ins {
             // structural equality; documented clone
             // deviation as elsewhere).
             let remove_dup_rewrites =
-                |fm_name: &mut Option<Box<dyn GraphTargetItem>>,
-                 multi_name: &mut Option<Box<dyn GraphTargetItem>>,
+                |fm_name: &mut Option<crate::graph::item_arena::ItemId>,
+                 multi_name: &mut Option<crate::graph::item_arena::ItemId>,
                  is_namespace: bool,
                  ctx: &mut InsTranslateCtx| {
                     let _ = is_namespace;
-                    let Some(name_box) = fm_name.as_ref() else {
+                    let Some(name_id) = *fm_name else {
                         return;
                     };
-                    let is_dup = name_box.as_any().downcast_ref::<DuplicateItem>().is_some()
-                        || name_box
-                            .as_any()
-                            .downcast_ref::<DuplicateSourceItem>()
-                            .is_some();
+                    let is_dup = crate::graph::item_arena::with_item(name_id, |item| {
+                        item.as_any().downcast_ref::<DuplicateItem>().is_some()
+                            || item
+                                .as_any()
+                                .downcast_ref::<DuplicateSourceItem>()
+                                .is_some()
+                    })
+                    .unwrap_or_default();
                     if !is_dup {
                         return;
                     }
-                    let Some(multi_box) = multi_name.as_ref() else {
+                    let Some(multi_id) = *multi_name else {
                         return;
                     };
-                    let through_fm = name_box.get_through_duplicate();
-                    let through_multi = multi_box.get_through_duplicate();
+                    let through_fm = crate::graph::item_arena::with_item(name_id, |item| {
+                        item.get_through_duplicate()
+                    })
+                    .unwrap_or_else(|| crate::graph::item_arena::clone_id(name_id));
+                    let through_multi = crate::graph::item_arena::with_item(multi_id, |item| {
+                        item.get_through_duplicate()
+                    })
+                    .unwrap_or_else(|| crate::graph::item_arena::clone_id(multi_id));
                     if !objects_value_equals(through_fm.as_ref(), through_multi.as_ref()) {
                         return;
                     }
-                    let temp_index = name_box
-                        .as_any()
-                        .downcast_ref::<DuplicateItem>()
-                        .map(|item| item.temp_index)
-                        .or_else(|| {
-                            name_box
-                                .as_any()
-                                .downcast_ref::<DuplicateSourceItem>()
-                                .map(|item| item.temp_index)
-                        });
-                    *fm_name = name_box
-                        .base()
-                        .value
-                        .map(crate::graph::item_arena::clone_id);
-                    *multi_name = Some(through_multi);
-                    let tail_temp = ctx.output.last().and_then(|id| {
-                        crate::graph::item_arena::current_arena().and_then(|arena| {
-                            arena
-                                .borrow()
-                                .get(*id)
-                                .as_any()
-                                .downcast_ref::<SetTemporaryItem>()
-                                .map(|st| st.temp_index)
+                    let temp_index = crate::graph::item_arena::with_item(name_id, |item| {
+                        item.as_any()
+                            .downcast_ref::<DuplicateItem>()
+                            .map(|dup| dup.temp_index)
+                            .or_else(|| {
+                                item.as_any()
+                                    .downcast_ref::<DuplicateSourceItem>()
+                                    .map(|dup| dup.temp_index)
+                            })
+                    })
+                    .unwrap_or_default();
+                    *fm_name =
+                        crate::graph::item_arena::with_item(name_id, |item| item.base().value)
+                            .unwrap_or_default();
+                    *multi_name = Some(crate::graph::item_arena::alloc_current(through_multi));
+                    let tail_temp = {
+                        ctx.output.last().and_then(|id| {
+                            crate::graph::item_arena::current_arena().and_then(|arena| {
+                                arena
+                                    .borrow()
+                                    .get(*id)
+                                    .as_any()
+                                    .downcast_ref::<SetTemporaryItem>()
+                                    .map(|st| st.temp_index)
+                            })
                         })
-                    });
+                    };
                     if let Some(temp_index) = temp_index
                         && tail_temp == Some(temp_index)
                     {
@@ -210,101 +224,118 @@ pub mod get_property_ins {
                     }
                 };
 
-            if let Some(find_prop) = obj.as_any_mut().downcast_mut::<FindPropertyAvm2Item>()
-                && let Some(fm) = find_prop
-                    .property_name
-                    .as_any_mut()
-                    .downcast_mut::<FullMultinameAvm2Item>()
-            {
-                // LocalReg name dedup against a SetLocal
-                // output tail with exactly two usages.
-                let dedup_local = {
-                    let name_is_local = fm
-                        .name
-                        .as_ref()
-                        .and_then(|name| name.as_any().downcast_ref::<LocalRegAvm2Item>())
-                        .map(|item| item.reg_index);
-                    let multi_is_local = multiname
-                        .name
-                        .as_ref()
-                        .and_then(|name| name.as_any().downcast_ref::<LocalRegAvm2Item>())
-                        .map(|item| item.reg_index);
-                    match (name_is_local, multi_is_local) {
-                        (Some(reg1), Some(reg2)) => {
-                            let tail = ctx.output.last().and_then(|id| {
-                                crate::graph::item_arena::current_arena().and_then(|arena| {
-                                    let arena = arena.borrow();
-                                    arena
-                                        .get(*id)
-                                        .as_any()
-                                        .downcast_ref::<SetLocalAvm2Item>()
-                                        .filter(|set_local| {
-                                            set_local.reg_index == reg1
-                                                && set_local.reg_index == reg2
-                                        })
-                                        .map(|set_local| {
-                                            (
-                                                set_local
-                                                    .base()
-                                                    .value
-                                                    .map(crate::graph::item_arena::clone_id),
-                                                set_local.typed_instruction(),
+            if let Some(find_prop) = obj.as_any_mut().downcast_mut::<FindPropertyAvm2Item>() {
+                let property_id = find_prop.property_name;
+                crate::graph::item_arena::with_item_mut(property_id, |item| {
+                    if let Some(fm) = item.as_any_mut().downcast_mut::<FullMultinameAvm2Item>() {
+                        // LocalReg name dedup against a SetLocal
+                        // output tail with exactly two usages.
+                        let dedup_local = {
+                            let name_is_local = fm.name.and_then(|name_id| {
+                                crate::graph::item_arena::with_item(name_id, |name| {
+                                    name.as_any()
+                                        .downcast_ref::<LocalRegAvm2Item>()
+                                        .map(|item| item.reg_index)
+                                })
+                                .unwrap_or_default()
+                            });
+                            let multi_is_local = multiname.name.and_then(|name_id| {
+                                crate::graph::item_arena::with_item(name_id, |name| {
+                                    name.as_any()
+                                        .downcast_ref::<LocalRegAvm2Item>()
+                                        .map(|item| item.reg_index)
+                                })
+                                .unwrap_or_default()
+                            });
+                            match (name_is_local, multi_is_local) {
+                                (Some(reg1), Some(reg2)) => {
+                                    let tail = {
+                                        ctx.output.last().and_then(|id| {
+                                            crate::graph::item_arena::current_arena().and_then(
+                                                |arena| {
+                                                    let arena = arena.borrow();
+                                                    arena
+                                                        .get(*id)
+                                                        .as_any()
+                                                        .downcast_ref::<SetLocalAvm2Item>()
+                                                        .filter(|set_local| {
+                                                            set_local.reg_index == reg1
+                                                                && set_local.reg_index == reg2
+                                                        })
+                                                        .map(|set_local| {
+                                                            (
+                                                    set_local
+                                                        .base()
+                                                        .value
+                                                        .map(crate::graph::item_arena::clone_id),
+                                                    set_local.typed_instruction(),
+                                                )
+                                                        })
+                                                },
                                             )
                                         })
-                                })
-                            });
-                            tail.and_then(|(value, src)| src.map(|src| (value, src)))
-                        }
-                        _ => None,
-                    }
-                };
-                if let Some((value, src)) = dedup_local
+                                    };
+                                    tail.and_then(|(value, src)| src.map(|src| (value, src)))
+                                }
+                                _ => None,
+                            }
+                        };
+                        if let Some((value, src)) = dedup_local
                         && let Some(code) = ctx.code.clone()
                         && let Ok(ip) = code.adr2pos(src.get_address())
                         && crate::flash::abc::avm2::instructions::localregs::get_local_type_ins::fold_unsigned::usages_of(ctx, ip)
                             .len()
                             == 2
                     {
-                        fm.name = value;
+                        fm.name = value.map(crate::graph::item_arena::alloc_current);
                         ctx.output.pop();
                     }
 
-                remove_dup_rewrites(&mut fm.name, &mut multiname.name, false, ctx);
+                        remove_dup_rewrites(&mut fm.name, &mut multiname.name, false, ctx);
 
-                // Namespace SetLocal dedup (single usage).
-                let ns_dedup = {
-                    let multi_ns_local = multiname
-                        .namespace
-                        .as_ref()
-                        .and_then(|ns| ns.as_any().downcast_ref::<LocalRegAvm2Item>())
-                        .map(|item| item.reg_index);
-                    fm.namespace
-                        .as_ref()
-                        .and_then(|ns| ns.as_any().downcast_ref::<SetLocalAvm2Item>())
-                        .filter(|set_local| Some(set_local.reg_index) == multi_ns_local)
-                        .map(|set_local| {
-                            (
-                                set_local
-                                    .base()
-                                    .value
-                                    .map(crate::graph::item_arena::clone_id),
-                                set_local.typed_instruction(),
-                            )
-                        })
-                        .and_then(|(value, src)| src.map(|src| (value, src)))
-                };
-                if let Some((value, src)) = ns_dedup
+                        // Namespace SetLocal dedup (single usage).
+                        let ns_dedup = {
+                            let multi_ns_local = multiname.namespace.and_then(|__value_id| {
+                                crate::graph::item_arena::with_item(__value_id, |ns| {
+                                    ns.as_any()
+                                        .downcast_ref::<LocalRegAvm2Item>()
+                                        .map(|item| item.reg_index)
+                                })
+                                .unwrap_or_default()
+                            });
+                            fm.namespace
+                                .and_then(|__value_id| {
+                                    crate::graph::item_arena::with_item(__value_id, |ns| {
+                                        ns.as_any().downcast_ref::<SetLocalAvm2Item>().cloned()
+                                    })
+                                    .unwrap_or_default()
+                                })
+                                .filter(|set_local| Some(set_local.reg_index) == multi_ns_local)
+                                .map(|set_local| {
+                                    (
+                                        set_local
+                                            .base()
+                                            .value
+                                            .map(crate::graph::item_arena::clone_id),
+                                        set_local.typed_instruction(),
+                                    )
+                                })
+                                .and_then(|(value, src)| src.map(|src| (value, src)))
+                        };
+                        if let Some((value, src)) = ns_dedup
                         && let Some(code) = ctx.code.clone()
                         && let Ok(ip) = code.adr2pos(src.get_address())
                         && crate::flash::abc::avm2::instructions::localregs::get_local_type_ins::fold_unsigned::usages_of(ctx, ip)
                             .len()
                             == 1
                     {
-                        fm.namespace = value;
+                        fm.namespace = value.map(crate::graph::item_arena::alloc_current);
                     }
 
-                remove_dup_rewrites(&mut fm.namespace, &mut multiname.namespace, true, ctx);
-                ctx.stack.move_to_stack(ctx.output);
+                        remove_dup_rewrites(&mut fm.namespace, &mut multiname.namespace, true, ctx);
+                        ctx.stack.move_to_stack(ctx.output);
+                    }
+                });
             }
 
             let resolution = resolve_property_type(ctx, obj.as_ref(), &multiname);
@@ -312,10 +343,14 @@ pub mod get_property_ins {
                 Box::new(GetPropertyAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    obj,
-                    Box::new(multiname),
-                    Some(resolution.type_item),
-                    Some(resolution.call_type),
+                    crate::graph::item_arena::alloc_current(obj),
+                    crate::graph::item_arena::alloc_current(Box::new(multiname)),
+                    Some(crate::graph::item_arena::alloc_current(
+                        resolution.type_item,
+                    )),
+                    Some(crate::graph::item_arena::alloc_current(
+                        resolution.call_type,
+                    )),
                     resolution.is_static,
                 )),
                 ctx.local_data,

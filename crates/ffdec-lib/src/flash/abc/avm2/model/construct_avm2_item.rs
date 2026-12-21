@@ -33,17 +33,17 @@ use super::new_function_avm2_item::NewFunctionAvm2Item;
 pub struct ConstructAvm2Item {
     avm2: Avm2ItemBase,
     /// Constructor object (Java `object`).
-    pub object: Box<dyn GraphTargetItem>,
+    pub object: crate::graph::item_arena::ItemId,
     /// Arguments (Java `args`).
-    pub args: Vec<Box<dyn GraphTargetItem>>,
+    pub args: Vec<crate::graph::item_arena::ItemId>,
 }
 
 impl Clone for ConstructAvm2Item {
     fn clone(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
-            object: self.object.clone_box(),
-            args: self.args.iter().map(|arg| arg.clone_box()).collect(),
+            object: self.object,
+            args: self.args.clone(),
         }
     }
 }
@@ -54,8 +54,8 @@ impl ConstructAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        object: Box<dyn GraphTargetItem>,
-        args: Vec<Box<dyn GraphTargetItem>>,
+        object: crate::graph::item_arena::ItemId,
+        args: Vec<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
@@ -70,9 +70,10 @@ impl ConstructAvm2Item {
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
         let mut hash = 7;
-        hash = 59 * hash + objects_hash_code(Some(self.object.as_ref()));
+        hash =
+            59 * hash + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.object)));
         let args_hash: i32 = self.args.iter().fold(1, |acc, arg| {
-            31 * acc + objects_hash_code(Some(arg.as_ref()))
+            31 * acc + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(*arg)))
         });
         hash = 59 * hash + args_hash;
         hash
@@ -101,16 +102,20 @@ impl GraphTargetItem for ConstructAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.object.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.object));
         for arg in &self.args {
-            visitor.visit(arg.as_ref());
+            visitor.visit(&**crate::graph::unit_arena::must_rc(*arg));
         }
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let object_any = self.object.as_ref().as_any();
+        let object_rc = crate::graph::unit_arena::must_rc(self.object);
+        let object_any = object_rc.as_any();
         if object_any.downcast_ref::<NewFunctionAvm2Item>().is_some() {
-            let object_toks = self.object.tokens(local_data).render_as3();
+            let object_toks = crate::graph::item_arena::with_item(self.object, |item| {
+                item.tokens(local_data).render_as3()
+            })
+            .unwrap_or_default();
             return ItemTokens::literal_as3(&format!("new {object_toks}"));
         }
         let object_is_call = object_any.downcast_ref::<CallAvm2Item>().is_some()
@@ -122,18 +127,22 @@ impl GraphTargetItem for ConstructAvm2Item {
             object_any
                 .downcast_ref::<GetPropertyAvm2Item>()
                 .and_then(|get_property| {
-                    let fm = get_property
-                        .property_name
-                        .as_ref()
-                        .as_any()
-                        .downcast_ref::<FullMultinameAvm2Item>()?;
+                    let prop_rc = crate::graph::unit_arena::must_rc(get_property.property_name);
+                    let fm = prop_rc.as_any().downcast_ref::<FullMultinameAvm2Item>()?;
                     get_definition_by_name_tokens(fm, local_data)
                 });
         let object_toks: String = if let Some(definition) = definition {
             definition.render_as3()
         } else {
-            let object_toks = self.object.tokens(local_data).render_as3();
-            let parenthesize = self.object.get_precedence() > PRECEDENCE_PRIMARY || object_is_call;
+            let object_toks = crate::graph::item_arena::with_item(self.object, |item| {
+                item.tokens(local_data).render_as3()
+            })
+            .unwrap_or_default();
+            let parenthesize =
+                crate::graph::item_arena::with_item(self.object, |item| item.get_precedence())
+                    .unwrap_or_default()
+                    > PRECEDENCE_PRIMARY
+                    || object_is_call;
             if parenthesize {
                 format!("({object_toks})")
             } else {
@@ -154,7 +163,12 @@ impl GraphTargetItem for ConstructAvm2Item {
         let args_toks: Vec<String> = self
             .args
             .iter()
-            .map(|arg| arg.tokens(local_data).render_as3())
+            .map(|arg| {
+                crate::graph::item_arena::with_item(*arg, |item| {
+                    item.tokens(local_data).render_as3()
+                })
+                .unwrap_or_default()
+            })
             .collect();
         ItemTokens::literal_as3(&format!("new {object_toks}({})", args_toks.join(",")))
     }
@@ -168,7 +182,8 @@ impl GraphTargetItem for ConstructAvm2Item {
     }
 
     fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        self.object.return_type()
+        crate::graph::item_arena::with_item(self.object, |item| item.return_type())
+            .unwrap_or_else(crate::graph::type_item::TypeItem::unbounded_boxed)
     }
 
     fn needs_semicolon(&self) -> bool {
@@ -184,14 +199,19 @@ impl GraphTargetItem for ConstructAvm2Item {
             .as_any()
             .downcast_ref::<ConstructAvm2Item>()
             .is_some_and(|other_item| {
-                objects_value_equals(self.object.as_ref(), other_item.object.as_ref())
-                    && self.args.len() == other_item.args.len()
+                objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(self.object),
+                    &**crate::graph::unit_arena::must_rc(other_item.object),
+                ) && self.args.len() == other_item.args.len()
                     && self
                         .args
                         .iter()
                         .zip(other_item.args.iter())
                         .all(|(arg, other_arg)| {
-                            objects_value_equals(arg.as_ref(), other_arg.as_ref())
+                            objects_value_equals(
+                                &**crate::graph::unit_arena::must_rc(*arg),
+                                &**crate::graph::unit_arena::must_rc(*other_arg),
+                            )
                         })
                     && match (&self.avm2.base.value, &other_item.avm2.base.value) {
                         (None, None) => true,

@@ -20,8 +20,8 @@ pub(super) fn stores_si8_translate(ctx: &mut InsTranslateCtx) {
     ctx.stack.add_to_output(Box::new(AlchemyStoreAvm2Item::new(
         Some(ctx.ins_rc()),
         ctx.line_start_instruction.clone(),
-        value,
-        ofs,
+        crate::graph::item_arena::alloc_current(value),
+        crate::graph::item_arena::alloc_current(ofs),
         "i".to_string(),
         8,
     )));
@@ -71,8 +71,8 @@ pub(super) fn stores_si16_translate(ctx: &mut InsTranslateCtx) {
     ctx.stack.add_to_output(Box::new(AlchemyStoreAvm2Item::new(
         Some(ctx.ins_rc()),
         ctx.line_start_instruction.clone(),
-        value,
-        ofs,
+        crate::graph::item_arena::alloc_current(value),
+        crate::graph::item_arena::alloc_current(ofs),
         "i".to_string(),
         16,
     )));
@@ -122,8 +122,8 @@ pub(super) fn stores_si32_translate(ctx: &mut InsTranslateCtx) {
     ctx.stack.add_to_output(Box::new(AlchemyStoreAvm2Item::new(
         Some(ctx.ins_rc()),
         ctx.line_start_instruction.clone(),
-        value,
-        ofs,
+        crate::graph::item_arena::alloc_current(value),
+        crate::graph::item_arena::alloc_current(ofs),
         "i".to_string(),
         32,
     )));
@@ -173,8 +173,8 @@ pub(super) fn stores_sf32_translate(ctx: &mut InsTranslateCtx) {
     ctx.stack.add_to_output(Box::new(AlchemyStoreAvm2Item::new(
         Some(ctx.ins_rc()),
         ctx.line_start_instruction.clone(),
-        value,
-        ofs,
+        crate::graph::item_arena::alloc_current(value),
+        crate::graph::item_arena::alloc_current(ofs),
         "f".to_string(),
         32,
     )));
@@ -224,8 +224,8 @@ pub(super) fn stores_sf64_translate(ctx: &mut InsTranslateCtx) {
     ctx.stack.add_to_output(Box::new(AlchemyStoreAvm2Item::new(
         Some(ctx.ins_rc()),
         ctx.line_start_instruction.clone(),
-        value,
-        ofs,
+        crate::graph::item_arena::alloc_current(value),
+        crate::graph::item_arena::alloc_current(ofs),
         "f".to_string(),
         64,
     )));

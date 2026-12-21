@@ -25,7 +25,7 @@ pub struct AlchemyLoadAvm2Item {
     /// Size (Java `size`).
     pub size: i32,
     /// Offset (Java `ofs`).
-    pub ofs: Box<dyn GraphTargetItem>,
+    pub ofs: crate::graph::item_arena::ItemId,
 }
 
 impl Clone for AlchemyLoadAvm2Item {
@@ -34,7 +34,7 @@ impl Clone for AlchemyLoadAvm2Item {
             avm2: self.avm2.clone(),
             type_name: self.type_name.clone(),
             size: self.size,
-            ofs: self.ofs.clone_box(),
+            ofs: self.ofs,
         }
     }
 }
@@ -45,7 +45,7 @@ impl AlchemyLoadAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        ofs: Box<dyn GraphTargetItem>,
+        ofs: crate::graph::item_arena::ItemId,
         type_name: String,
         size: i32,
     ) -> Self {
@@ -67,7 +67,10 @@ impl AlchemyLoadAvm2Item {
     pub fn java_hash_code(&self) -> i32 {
         let mut hash = 79 * 7 + super::string_avm2_item::java_string_hash(&self.type_name);
         hash = 79 * hash + self.size;
-        hash = 79 * hash + super::avm2_item::objects_hash_code(Some(self.ofs.as_ref()));
+        hash = 79 * hash
+            + super::avm2_item::objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(
+                self.ofs,
+            )));
         hash
     }
 }
@@ -94,7 +97,7 @@ impl GraphTargetItem for AlchemyLoadAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.ofs.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.ofs));
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
@@ -105,7 +108,9 @@ impl GraphTargetItem for AlchemyLoadAvm2Item {
         let name = format!("l{type_size}");
         ItemTokens::literal_as3(&format!(
             "{name}({})",
-            self.ofs.tokens(local_data).render_as3()
+            crate::graph::item_arena::with_item(self.ofs, |item| item.tokens(local_data))
+                .unwrap_or_default()
+                .render_as3()
         ))
     }
 
@@ -134,8 +139,8 @@ impl GraphTargetItem for AlchemyLoadAvm2Item {
                 other_item.size == self.size
                     && other_item.type_name == self.type_name
                     && crate::graph::graph_target_item::objects_value_equals(
-                        self.ofs.as_ref(),
-                        other_item.ofs.as_ref(),
+                        &**crate::graph::unit_arena::must_rc(self.ofs),
+                        &**crate::graph::unit_arena::must_rc(other_item.ofs),
                     )
             })
     }

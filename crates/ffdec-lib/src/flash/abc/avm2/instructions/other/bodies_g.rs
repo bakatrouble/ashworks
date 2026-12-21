@@ -136,12 +136,14 @@ pub mod set_slot_ins {
         let mut result = SetSlotAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
-            obj.clone_box(),
-            obj_no_reg,
+            crate::graph::item_arena::alloc_current(obj.clone_box()),
+            crate::graph::item_arena::alloc_current(obj_no_reg),
             slot_index,
             slot_name,
-            Some(value.clone_box()),
-            Some(slot_type.clone_box()),
+            Some(crate::graph::item_arena::alloc_current(value.clone_box())),
+            Some(crate::graph::item_arena::alloc_current(
+                slot_type.clone_box(),
+            )),
         );
 
         let not_coerced = value.get_not_coerced();
@@ -153,11 +155,15 @@ pub mod set_slot_ins {
             if let Some(get_slot) = left_nc.as_any().downcast_ref::<GetSlotAvm2Item>()
                 && objects_value_equals(
                     obj.as_ref(),
-                    get_slot.scope.get_through_duplicate().as_ref(),
+                    crate::graph::item_arena::with_item(get_slot.scope, |item| {
+                        item.get_through_duplicate()
+                    })
+                    .unwrap_or_else(|| crate::graph::item_arena::clone_id(get_slot.scope))
+                    .as_ref(),
                 )
                 && slot_index == get_slot.slot_index
             {
-                result.compound_value = Some(right);
+                result.compound_value = Some(crate::graph::item_arena::alloc_current(right));
                 result.compound_operator = Some(operator);
             }
         }
@@ -217,7 +223,9 @@ pub mod set_slot_ins {
             return false;
         }
         let scope_ok = objects_value_equals(
-            get_slot.scope.get_through_register().as_ref(),
+            crate::graph::item_arena::with_item(get_slot.scope, |item| item.get_through_register())
+                .unwrap_or_else(|| crate::graph::item_arena::clone_id(get_slot.scope))
+                .as_ref(),
             obj.get_through_register().as_ref(),
         );
         if !scope_ok {
@@ -322,15 +330,15 @@ pub mod set_slot_ins {
             ctx.stack.push(Box::new(PostIncrementAvm2Item::new(
                 Some(ins),
                 line,
-                inside,
-                Some(number_type),
+                crate::graph::item_arena::alloc_current(inside),
+                Some(crate::graph::item_arena::alloc_current(number_type)),
             )));
         } else {
             ctx.stack.push(Box::new(PostDecrementAvm2Item::new(
                 Some(ins),
                 line,
-                inside,
-                Some(number_type),
+                crate::graph::item_arena::alloc_current(inside),
+                Some(crate::graph::item_arena::alloc_current(number_type)),
             )));
         }
     }
@@ -347,15 +355,15 @@ pub mod set_slot_ins {
             ctx.stack.push(Box::new(PreIncrementAvm2Item::new(
                 Some(ins),
                 line,
-                inside,
-                Some(number_type),
+                crate::graph::item_arena::alloc_current(inside),
+                Some(crate::graph::item_arena::alloc_current(number_type)),
             )));
         } else {
             ctx.stack.push(Box::new(PreDecrementAvm2Item::new(
                 Some(ins),
                 line,
-                inside,
-                Some(number_type),
+                crate::graph::item_arena::alloc_current(inside),
+                Some(crate::graph::item_arena::alloc_current(number_type)),
             )));
         }
     }
@@ -372,15 +380,15 @@ pub mod set_slot_ins {
             ctx.stack.add_to_output(Box::new(PostIncrementAvm2Item::new(
                 Some(ins),
                 line,
-                inside,
-                Some(number_type),
+                crate::graph::item_arena::alloc_current(inside),
+                Some(crate::graph::item_arena::alloc_current(number_type)),
             )));
         } else {
             ctx.stack.add_to_output(Box::new(PostDecrementAvm2Item::new(
                 Some(ins),
                 line,
-                inside,
-                Some(number_type),
+                crate::graph::item_arena::alloc_current(inside),
+                Some(crate::graph::item_arena::alloc_current(number_type)),
             )));
         }
     }

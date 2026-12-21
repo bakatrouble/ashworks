@@ -25,7 +25,7 @@ pub struct AlchemyStoreAvm2Item {
     /// Size (Java `size`).
     pub size: i32,
     /// Offset (Java `ofs`).
-    pub ofs: Box<dyn GraphTargetItem>,
+    pub ofs: crate::graph::item_arena::ItemId,
 }
 
 impl Clone for AlchemyStoreAvm2Item {
@@ -34,7 +34,7 @@ impl Clone for AlchemyStoreAvm2Item {
             avm2: self.avm2.clone(),
             type_name: self.type_name.clone(),
             size: self.size,
-            ofs: self.ofs.clone_box(),
+            ofs: self.ofs,
         }
     }
 }
@@ -46,8 +46,8 @@ impl AlchemyStoreAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        value: Box<dyn GraphTargetItem>,
-        ofs: Box<dyn GraphTargetItem>,
+        value: crate::graph::item_arena::ItemId,
+        ofs: crate::graph::item_arena::ItemId,
         type_name: String,
         size: i32,
     ) -> Self {
@@ -56,7 +56,9 @@ impl AlchemyStoreAvm2Item {
                 instruction,
                 line_start_ins,
                 crate::graph::graph_target_item::PRECEDENCE_PRIMARY,
-                Some(crate::graph::item_arena::alloc_current(value)),
+                Some(crate::graph::item_arena::alloc_current(
+                    crate::graph::item_arena::clone_id(value),
+                )),
             ),
             type_name,
             size,
@@ -76,7 +78,10 @@ impl AlchemyStoreAvm2Item {
     pub fn java_hash_code(&self) -> i32 {
         let mut hash = 97 * 5 + super::string_avm2_item::java_string_hash(&self.type_name);
         hash = 97 * hash + self.size;
-        hash = 97 * hash + super::avm2_item::objects_hash_code(Some(self.ofs.as_ref()));
+        hash = 97 * hash
+            + super::avm2_item::objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(
+                self.ofs,
+            )));
         hash
     }
 }
@@ -103,7 +108,7 @@ impl GraphTargetItem for AlchemyStoreAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.ofs.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.ofs));
         if let Some(value) = self.get_value().and_then(crate::graph::item_arena::item_rc) {
             visitor.visit(&**value);
         }
@@ -123,7 +128,9 @@ impl GraphTargetItem for AlchemyStoreAvm2Item {
         let name = format!("s{type_size}");
         ItemTokens::literal_as3(&format!(
             "{name}({value_toks},{})",
-            self.ofs.tokens(local_data).render_as3()
+            crate::graph::item_arena::with_item(self.ofs, |item| item.tokens(local_data))
+                .unwrap_or_default()
+                .render_as3()
         ))
     }
 
@@ -147,8 +154,8 @@ impl GraphTargetItem for AlchemyStoreAvm2Item {
                 other_item.size == self.size
                     && other_item.type_name == self.type_name
                     && crate::graph::graph_target_item::objects_value_equals(
-                        self.ofs.as_ref(),
-                        other_item.ofs.as_ref(),
+                        &**crate::graph::unit_arena::must_rc(self.ofs),
+                        &**crate::graph::unit_arena::must_rc(other_item.ofs),
                     )
                     && match (self.get_value(), other_item.get_value()) {
                         (None, None) => true,

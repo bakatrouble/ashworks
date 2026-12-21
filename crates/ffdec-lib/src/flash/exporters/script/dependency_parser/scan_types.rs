@@ -209,7 +209,7 @@ fn type_item_chain(
         .as_any()
         .downcast_ref::<crate::flash::abc::avm2::model::apply_type_avm2_item::ApplyTypeAvm2Item>(
     ) {
-        return type_item_chain(&*apply.object);
+        return type_item_chain(&**crate::graph::unit_arena::must_rc(apply.object));
     }
     None
 }

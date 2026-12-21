@@ -47,8 +47,8 @@ pub mod convert_s_ins {
                 Box::new(ConvertAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    value,
-                    target_type,
+                    crate::graph::item_arena::alloc_current(value),
+                    crate::graph::item_arena::alloc_current(target_type),
                 )),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -139,8 +139,8 @@ pub mod convert_u_ins {
                 Box::new(ConvertAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    value,
-                    target_type,
+                    crate::graph::item_arena::alloc_current(value),
+                    crate::graph::item_arena::alloc_current(target_type),
                 )),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -223,8 +223,8 @@ pub mod instance_of_ins {
                 Box::new(InstanceOfAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    value,
-                    type_item,
+                    crate::graph::item_arena::alloc_current(value),
+                    crate::graph::item_arena::alloc_current(type_item),
                 )),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -285,24 +285,26 @@ pub mod is_type_ins {
                 Box::new(IsTypeAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    value,
-                    Box::new(FullMultinameAvm2Item::new_no_name(
-                        false,
-                        Some(ctx.ins_rc()),
-                        ctx.line_start_instruction.clone(),
-                        ctx.operand(0),
-                        Some(ctx.local_data.constants_avm2.as_deref().map_or_else(
-                            String::new,
-                            |c| {
-                                c.multiname_get_name(
-                                    ctx.operand(0),
-                                    &ctx.local_data.used_deobfuscations,
-                                    &[],
-                                    true,
-                                    true,
-                                )
-                            },
-                        )),
+                    crate::graph::item_arena::alloc_current(value),
+                    crate::graph::item_arena::alloc_current(Box::new(
+                        FullMultinameAvm2Item::new_no_name(
+                            false,
+                            Some(ctx.ins_rc()),
+                            ctx.line_start_instruction.clone(),
+                            ctx.operand(0),
+                            Some(ctx.local_data.constants_avm2.as_deref().map_or_else(
+                                String::new,
+                                |c| {
+                                    c.multiname_get_name(
+                                        ctx.operand(0),
+                                        &ctx.local_data.used_deobfuscations,
+                                        &[],
+                                        true,
+                                        true,
+                                    )
+                                },
+                            )),
+                        ),
                     )),
                 )),
                 ctx.local_data,
@@ -364,8 +366,8 @@ pub mod is_type_late_ins {
                 Box::new(IsTypeAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    value,
-                    type_item,
+                    crate::graph::item_arena::alloc_current(value),
+                    crate::graph::item_arena::alloc_current(type_item),
                 )),
                 ctx.local_data,
                 crate::ir::Dialect::As3,

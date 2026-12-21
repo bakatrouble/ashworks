@@ -23,7 +23,7 @@ pub struct IncLocalAvm2Item {
     /// Local register index (Java `regIndex`).
     pub reg_index: i32,
     /// Declared type (Java `type`).
-    pub type_item: Option<Box<dyn GraphTargetItem>>,
+    pub type_item: Option<crate::graph::item_arena::ItemId>,
 }
 
 impl Clone for IncLocalAvm2Item {
@@ -31,7 +31,7 @@ impl Clone for IncLocalAvm2Item {
         Self {
             avm2: self.avm2.clone(),
             reg_index: self.reg_index,
-            type_item: self.type_item.as_ref().map(|item| item.clone_box()),
+            type_item: self.type_item,
         }
     }
 }
@@ -43,7 +43,7 @@ impl IncLocalAvm2Item {
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
         reg_index: i32,
-        type_item: Option<Box<dyn GraphTargetItem>>,
+        type_item: Option<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_POSTFIX),

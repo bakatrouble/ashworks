@@ -28,14 +28,14 @@ use super::string_avm2_item::StringAvm2Item;
 pub struct NameValuePair {
     avm2: Avm2ItemBase,
     /// Name (Java `name`).
-    pub name: Box<dyn GraphTargetItem>,
+    pub name: crate::graph::item_arena::ItemId,
 }
 
 impl Clone for NameValuePair {
     fn clone(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
-            name: self.name.clone_box(),
+            name: self.name,
         }
     }
 }
@@ -50,11 +50,14 @@ impl NameValuePair {
     /// the source references themselves are preserved.
     #[must_use]
     pub fn new(
-        name: Box<dyn GraphTargetItem>,
+        name: crate::graph::item_arena::ItemId,
         value: Option<crate::graph::item_arena::ItemId>,
     ) -> Self {
-        let src = name.base().src.clone();
-        let line_start = name.base().line_start_item.clone();
+        let src = crate::graph::item_arena::with_item(name, |item| item.base().src.clone())
+            .unwrap_or_default();
+        let line_start =
+            crate::graph::item_arena::with_item(name, |item| item.base().line_start_item.clone())
+                .unwrap_or_default();
         Self {
             avm2: Avm2ItemBase {
                 base: TargetBase::new(
@@ -82,7 +85,7 @@ impl NameValuePair {
     /// `avm2_item`).
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
-        73 * 7 + objects_hash_code(Some(self.name.as_ref()))
+        73 * 7 + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.name)))
     }
 }
 
@@ -108,14 +111,16 @@ impl GraphTargetItem for NameValuePair {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.name.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.name));
         if let Some(value) = self.get_value().and_then(crate::graph::item_arena::item_rc) {
             visitor.visit(&**value);
         }
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let not_coerced = self.name.get_not_coerced();
+        let not_coerced =
+            crate::graph::item_arena::with_item(self.name, |item| item.get_not_coerced())
+                .unwrap_or_else(|| crate::graph::item_arena::clone_id(self.name));
         let needs_parents = not_coerced
             .as_ref()
             .as_any()
@@ -125,13 +130,11 @@ impl GraphTargetItem for NameValuePair {
         // Java NameValuePair.appendTo (:63-66): a
         // ConvertAVM2Item name typed STRING unwraps to
         // its inner value before printing.
-        let unwrapped = self
-            .name
+        let unwrapped = crate::graph::unit_arena::must_rc(self.name)
             .as_any()
             .downcast_ref::<super::convert_avm2_item::ConvertAvm2Item>()
             .filter(|convert| {
-                convert
-                    .type_item
+                crate::graph::unit_arena::must_rc(convert.type_item)
                     .as_any()
                     .downcast_ref::<crate::graph::type_item::TypeItem>()
                     .is_some_and(|type_item| {
@@ -142,7 +145,10 @@ impl GraphTargetItem for NameValuePair {
             .and_then(crate::graph::item_arena::item_rc);
         let name_toks: String = match unwrapped {
             Some(inner) => inner.tokens(local_data).render_as3(),
-            None => self.name.tokens(local_data).render_as3(),
+            None => crate::graph::item_arena::with_item(self.name, |item| {
+                item.tokens(local_data).render_as3()
+            })
+            .unwrap_or_default(),
         };
         let name_toks: String = if needs_parents {
             format!("({name_toks})")
@@ -162,7 +168,8 @@ impl GraphTargetItem for NameValuePair {
     }
 
     fn has_side_effect(&self) -> bool {
-        self.name.has_side_effect()
+        crate::graph::item_arena::with_item(self.name, |item| item.has_side_effect())
+            .unwrap_or_default()
             || self.get_value().is_some_and(|__value_id| {
                 crate::graph::item_arena::with_item(__value_id, |item| {
                     crate::graph::graph_target_item::GraphTargetItem::has_side_effect(item)
@@ -192,15 +199,17 @@ impl GraphTargetItem for NameValuePair {
             .as_any()
             .downcast_ref::<NameValuePair>()
             .is_some_and(|other_item| {
-                objects_value_equals(self.name.as_ref(), other_item.name.as_ref())
-                    && match (self.get_value(), other_item.get_value()) {
-                        (None, None) => true,
-                        (Some(a), Some(b)) => objects_value_equals(
-                            &**crate::graph::unit_arena::must_rc(a),
-                            &**crate::graph::unit_arena::must_rc(b),
-                        ),
-                        _ => false,
-                    }
+                objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(self.name),
+                    &**crate::graph::unit_arena::must_rc(other_item.name),
+                ) && match (self.get_value(), other_item.get_value()) {
+                    (None, None) => true,
+                    (Some(a), Some(b)) => objects_value_equals(
+                        &**crate::graph::unit_arena::must_rc(a),
+                        &**crate::graph::unit_arena::must_rc(b),
+                    ),
+                    _ => false,
+                }
             })
     }
 }

@@ -117,8 +117,10 @@ pub(crate) fn try_with_tokens<T: GraphTargetItem + ?Sized>(
             Some(Box::new(ConvertAvm2Item::new(
                 None,
                 None,
-                target.clone_box(),
-                Box::new(TypeItem::from_name(Some(implicit_coerce))),
+                crate::graph::item_arena::alloc_current(target.clone_box()),
+                crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_name(Some(
+                    implicit_coerce,
+                )))),
             )))
         } else {
             None

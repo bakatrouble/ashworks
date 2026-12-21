@@ -10,7 +10,6 @@ use std::rc::Rc;
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_source_item::GraphSourceItem;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::binary_op_item::BinaryOpItemBase;
 
 /// Shared bitwise-binary-operation state (Java
@@ -29,8 +28,8 @@ impl BitwiseBinaryOpAvm2ItemBase {
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
         precedence: i32,
-        left_side: Box<dyn GraphTargetItem>,
-        right_side: Box<dyn GraphTargetItem>,
+        left_side: crate::graph::item_arena::ItemId,
+        right_side: crate::graph::item_arena::ItemId,
         operator: impl Into<String>,
         coerce_left: Option<String>,
         coerce_right: Option<String>,
@@ -41,8 +40,12 @@ impl BitwiseBinaryOpAvm2ItemBase {
                 instruction.map(|ins| ins as Rc<dyn GraphSourceItem>),
                 line_start_ins.map(|ins| ins as Rc<dyn GraphSourceItem>),
                 precedence,
-                crate::graph::item_arena::alloc_current(left_side),
-                crate::graph::item_arena::alloc_current(right_side),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                    left_side,
+                )),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                    right_side,
+                )),
                 operator,
                 coerce_left,
                 coerce_right,

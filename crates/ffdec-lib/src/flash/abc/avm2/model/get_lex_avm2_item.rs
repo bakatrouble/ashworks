@@ -40,9 +40,9 @@ pub struct GetLexAvm2Item {
     /// Multiname pool index (Java `propertyName`).
     pub multiname_index: i32,
     /// Declared type (Java `type`).
-    pub type_item: Option<Box<dyn GraphTargetItem>>,
+    pub type_item: Option<crate::graph::item_arena::ItemId>,
     /// Call type (Java `callType`).
-    pub call_type: Option<Box<dyn GraphTargetItem>>,
+    pub call_type: Option<crate::graph::item_arena::ItemId>,
     /// Static flag (Java `isStatic`).
     pub is_static: bool,
     full_property_name: DottedChain,
@@ -53,8 +53,8 @@ impl Clone for GetLexAvm2Item {
         Self {
             avm2: self.avm2.clone(),
             multiname_index: self.multiname_index,
-            type_item: self.type_item.as_ref().map(|item| item.clone_box()),
-            call_type: self.call_type.as_ref().map(|item| item.clone_box()),
+            type_item: self.type_item,
+            call_type: self.call_type,
             is_static: self.is_static,
             full_property_name: self.full_property_name.clone(),
         }
@@ -71,8 +71,8 @@ impl GetLexAvm2Item {
         line_start_ins: Option<Rc<Avm2Instruction>>,
         multiname_index: i32,
         constants: &Avm2ConstantPool,
-        type_item: Option<Box<dyn GraphTargetItem>>,
-        call_type: Option<Box<dyn GraphTargetItem>>,
+        type_item: Option<crate::graph::item_arena::ItemId>,
+        call_type: Option<crate::graph::item_arena::ItemId>,
         is_static: bool,
         used_deobfuscations: &HashSet<String>,
     ) -> Self {
@@ -226,7 +226,7 @@ impl GraphTargetItem for GetLexAvm2Item {
 
     fn return_type(&self) -> Box<dyn GraphTargetItem> {
         match &self.type_item {
-            Some(type_item) => type_item.clone_box(),
+            Some(type_item) => crate::graph::item_arena::clone_id(*type_item),
             None => TypeItem::unbounded_boxed(),
         }
     }

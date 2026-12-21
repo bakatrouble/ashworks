@@ -21,14 +21,14 @@ use super::avm2_item::{Avm2Item, Avm2ItemBase};
 pub struct DefaultXmlNamespace {
     avm2: Avm2ItemBase,
     /// Namespace (Java `ns`).
-    pub ns: Box<dyn GraphTargetItem>,
+    pub ns: crate::graph::item_arena::ItemId,
 }
 
 impl Clone for DefaultXmlNamespace {
     fn clone(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
-            ns: self.ns.clone_box(),
+            ns: self.ns,
         }
     }
 }
@@ -39,7 +39,7 @@ impl DefaultXmlNamespace {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        ns: Box<dyn GraphTargetItem>,
+        ns: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(
@@ -54,7 +54,10 @@ impl DefaultXmlNamespace {
     /// Java `hashCode()` (`97`-based over the namespace).
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
-        97 * 7 + super::avm2_item::objects_hash_code(Some(self.ns.as_ref()))
+        97 * 7
+            + super::avm2_item::objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(
+                self.ns,
+            )))
     }
 }
 
@@ -80,13 +83,15 @@ impl GraphTargetItem for DefaultXmlNamespace {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.ns.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.ns));
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         ItemTokens::literal_as3(&format!(
             "default xml namespace = {}",
-            self.ns.tokens(local_data).render_as3()
+            crate::graph::item_arena::with_item(self.ns, |item| item.tokens(local_data))
+                .unwrap_or_default()
+                .render_as3()
         ))
     }
 
@@ -108,8 +113,8 @@ impl GraphTargetItem for DefaultXmlNamespace {
             .downcast_ref::<DefaultXmlNamespace>()
             .is_some_and(|other_item| {
                 crate::graph::graph_target_item::objects_value_equals(
-                    self.ns.as_ref(),
-                    other_item.ns.as_ref(),
+                    &**crate::graph::unit_arena::must_rc(self.ns),
+                    &**crate::graph::unit_arena::must_rc(other_item.ns),
                 ) && match (&self.avm2.base.value, &other_item.avm2.base.value) {
                     (None, None) => true,
                     (Some(a), Some(b)) => crate::graph::graph_target_item::objects_value_equals(

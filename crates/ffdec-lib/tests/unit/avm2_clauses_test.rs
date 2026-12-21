@@ -43,25 +43,58 @@ fn declaration_printing_branches() {
     let local_data = make_local_data(&abc_rc);
 
     // LocalReg assignment (for..in form).
-    let decl = DeclarationAvm2Item::new(local_reg(2), Some(Box::new(TypeItem::int())));
+    let decl = DeclarationAvm2Item::new(
+        ffdec_lib::graph::item_arena::alloc_current(local_reg(2)),
+        Some(ffdec_lib::graph::item_arena::alloc_current(Box::new(
+            TypeItem::int(),
+        ))),
+    );
     assert_eq!(render(&decl, &local_data), "var _loc2_:int");
 
-    let decl_untyped = DeclarationAvm2Item::new_without_type(local_reg(2));
+    let decl_untyped = DeclarationAvm2Item::new_without_type(
+        ffdec_lib::graph::item_arena::alloc_current(local_reg(2)),
+    );
     assert_eq!(render(&decl_untyped, &local_data), "var _loc2_");
 
     // SetLocal assignment with value.
-    let set_local = SetLocalAvm2Item::new(None, None, 2, Some(int_item(5)), None);
-    let decl_set = DeclarationAvm2Item::new(Box::new(set_local), Some(Box::new(TypeItem::int())));
+    let set_local = SetLocalAvm2Item::new(
+        None,
+        None,
+        2,
+        Some(ffdec_lib::graph::item_arena::alloc_current(int_item(5))),
+        None,
+    );
+    let decl_set = DeclarationAvm2Item::new(
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(set_local)),
+        Some(ffdec_lib::graph::item_arena::alloc_current(Box::new(
+            TypeItem::int(),
+        ))),
+    );
     assert_eq!(render(&decl_set, &local_data), "var _loc2_:int = 5");
 
-    let set_local2 = SetLocalAvm2Item::new(None, None, 2, Some(int_item(5)), None);
-    let mut decl_hidden =
-        DeclarationAvm2Item::new(Box::new(set_local2), Some(Box::new(TypeItem::int())));
+    let set_local2 = SetLocalAvm2Item::new(
+        None,
+        None,
+        2,
+        Some(ffdec_lib::graph::item_arena::alloc_current(int_item(5))),
+        None,
+    );
+    let mut decl_hidden = DeclarationAvm2Item::new(
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(set_local2)),
+        Some(ffdec_lib::graph::item_arena::alloc_current(Box::new(
+            TypeItem::int(),
+        ))),
+    );
     decl_hidden.show_value = false;
     assert_eq!(render(&decl_hidden, &local_data), "var _loc2_:int");
 
     // Generic fallback branch.
-    let decl_generic = DeclarationAvm2Item::new(int_item(5), Some(Box::new(TypeItem::int())));
+    let decl_generic = DeclarationAvm2Item::new(
+        ffdec_lib::graph::item_arena::alloc_current(int_item(5)),
+        Some(ffdec_lib::graph::item_arena::alloc_current(Box::new(
+            TypeItem::int(),
+        ))),
+    );
     assert_eq!(render(&decl_generic, &local_data), "var 5:int");
     assert!(!decl_generic.has_return_value());
 }
@@ -123,10 +156,22 @@ fn filter_and_for_in_items() {
     let abc_rc = Rc::new(make_abc());
     let local_data = make_local_data(&abc_rc);
 
-    let filter = FilterAvm2Item::new(None, None, int_item(1), int_item(2));
+    let filter = FilterAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
+        ffdec_lib::graph::item_arena::alloc_current(int_item(2)),
+    );
     assert_eq!(render(&filter, &local_data), "1.(2)");
 
-    let expression = || Box::new(InAvm2Item::new(None, None, int_item(1), int_item(2)));
+    let expression = || {
+        Box::new(InAvm2Item::new(
+            None,
+            None,
+            ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
+            ffdec_lib::graph::item_arena::alloc_current(int_item(2)),
+        ))
+    };
 
     let for_in = ForInAvm2Item::new(
         None,
@@ -193,21 +238,49 @@ fn set_type_and_assignment_traits() {
     let abc_rc = Rc::new(make_abc());
     let local_data = make_local_data(&abc_rc);
 
-    let mut set_local = SetLocalAvm2Item::new(None, None, 2, Some(int_item(5)), None);
-    let declaration = DeclarationAvm2Item::new(local_reg(2), Some(Box::new(TypeItem::int())));
+    let mut set_local = SetLocalAvm2Item::new(
+        None,
+        None,
+        2,
+        Some(ffdec_lib::graph::item_arena::alloc_current(int_item(5))),
+        None,
+    );
+    let declaration = DeclarationAvm2Item::new(
+        ffdec_lib::graph::item_arena::alloc_current(local_reg(2)),
+        Some(ffdec_lib::graph::item_arena::alloc_current(Box::new(
+            TypeItem::int(),
+        ))),
+    );
     set_local.set_declaration(Some(Box::new(declaration)));
     assert!(set_local.get_declaration().is_some());
     assert!(ffdec_lib::flash::abc::avm2::model::set_type_avm2_item::is_set_type_item(&set_local));
     assert!(is_assignment_item(&set_local));
 
     let object = AssignmentAvm2Item::get_object(&set_local);
-    assert_eq!(render(object.as_ref(), &local_data), "_loc2_");
+    assert_eq!(
+        render(
+            &**ffdec_lib::graph::unit_arena::must_rc(object),
+            &local_data
+        ),
+        "_loc2_"
+    );
 
-    let post_inc = PostIncrementAvm2Item::new(None, None, local_reg(1), None);
+    let post_inc = PostIncrementAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(local_reg(1)),
+        None,
+    );
     assert!(is_assignment_item(&post_inc));
     assert!(!ffdec_lib::flash::abc::avm2::model::set_type_avm2_item::is_set_type_item(&post_inc));
     let object = AssignmentAvm2Item::get_object(&post_inc);
-    assert_eq!(render(object.as_ref(), &local_data), "_loc1_");
+    assert_eq!(
+        render(
+            &**ffdec_lib::graph::unit_arena::must_rc(object),
+            &local_data
+        ),
+        "_loc1_"
+    );
 }
 
 #[test]

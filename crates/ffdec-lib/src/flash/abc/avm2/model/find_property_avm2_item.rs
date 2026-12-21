@@ -23,14 +23,14 @@ use super::avm2_item::{Avm2Item, Avm2ItemBase, objects_hash_code};
 pub struct FindPropertyAvm2Item {
     avm2: Avm2ItemBase,
     /// Property name (Java `propertyName`).
-    pub property_name: Box<dyn GraphTargetItem>,
+    pub property_name: crate::graph::item_arena::ItemId,
 }
 
 impl Clone for FindPropertyAvm2Item {
     fn clone(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
-            property_name: self.property_name.clone_box(),
+            property_name: self.property_name,
         }
     }
 }
@@ -41,7 +41,7 @@ impl FindPropertyAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        property_name: Box<dyn GraphTargetItem>,
+        property_name: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
@@ -53,7 +53,10 @@ impl FindPropertyAvm2Item {
     /// child hash via `objects_hash_code`, see `avm2_item`).
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
-        47 * 3 + objects_hash_code(Some(self.property_name.as_ref()))
+        47 * 3
+            + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(
+                self.property_name,
+            )))
     }
 }
 
@@ -79,13 +82,15 @@ impl GraphTargetItem for FindPropertyAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.property_name.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.property_name));
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         ItemTokens::literal_as3(&format!(
             "§§findproperty({})",
-            self.property_name.tokens(local_data).render_as3()
+            crate::graph::item_arena::with_item(self.property_name, |item| item.tokens(local_data))
+                .unwrap_or_default()
+                .render_as3()
         ))
     }
 
@@ -111,8 +116,8 @@ impl GraphTargetItem for FindPropertyAvm2Item {
             .downcast_ref::<FindPropertyAvm2Item>()
             .is_some_and(|other_item| {
                 objects_value_equals(
-                    self.property_name.as_ref(),
-                    other_item.property_name.as_ref(),
+                    &**crate::graph::unit_arena::must_rc(self.property_name),
+                    &**crate::graph::unit_arena::must_rc(other_item.property_name),
                 )
             })
     }

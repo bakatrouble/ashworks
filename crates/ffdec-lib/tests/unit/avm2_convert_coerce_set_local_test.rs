@@ -33,21 +33,41 @@ fn convert_display_suppression_and_results() {
     let local_data = make_local_data(&abc_rc);
 
     // int -> int: suppressed.
-    let same = ConvertAvm2Item::new(None, None, int_item(5), type_box(TypeItem::int()));
+    let same = ConvertAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(5)),
+        ffdec_lib::graph::item_arena::alloc_current(type_box(TypeItem::int())),
+    );
     assert_eq!(render(&same, &local_data), "5");
     assert_eq!(same.get_result(), Some(EcmaValue::Number(5.0)));
 
     // String -> int: displayed.
-    let conv = ConvertAvm2Item::new(None, None, string_item("7"), type_box(TypeItem::int()));
+    let conv = ConvertAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(string_item("7")),
+        ffdec_lib::graph::item_arena::alloc_current(type_box(TypeItem::int())),
+    );
     assert_eq!(render(&conv, &local_data), "int(\"7\")");
     assert_eq!(conv.get_result(), Some(EcmaValue::Number(7.0)));
 
     // Number conversion result.
-    let num = ConvertAvm2Item::new(None, None, string_item("2.5"), type_box(TypeItem::number()));
+    let num = ConvertAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(string_item("2.5")),
+        ffdec_lib::graph::item_arena::alloc_current(type_box(TypeItem::number())),
+    );
     assert_eq!(num.get_result(), Some(EcmaValue::Number(2.5)));
 
     // uint of negative int literal: displayed, result wraps.
-    let uint_conv = ConvertAvm2Item::new(None, None, int_item(-1), type_box(TypeItem::uint()));
+    let uint_conv = ConvertAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(-1)),
+        ffdec_lib::graph::item_arena::alloc_current(type_box(TypeItem::uint())),
+    );
     assert_eq!(render(&uint_conv, &local_data), "uint(-1)");
     assert_eq!(
         uint_conv.get_result(),
@@ -55,7 +75,12 @@ fn convert_display_suppression_and_results() {
     );
 
     // uint of positive int literal: suppressed (int literal path).
-    let uint_pos = ConvertAvm2Item::new(None, None, int_item(3), type_box(TypeItem::uint()));
+    let uint_pos = ConvertAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(3)),
+        ffdec_lib::graph::item_arena::alloc_current(type_box(TypeItem::uint())),
+    );
     assert_eq!(render(&uint_pos, &local_data), "3");
 
     assert!(conv.has_return_value());
@@ -71,13 +96,18 @@ fn coerce_display_suppression_results_and_return_type() {
     let star = CoerceAvm2Item::new(
         None,
         None,
-        int_item(5),
-        type_box(TypeItem::from_name(Some("*"))),
+        ffdec_lib::graph::item_arena::alloc_current(int_item(5)),
+        ffdec_lib::graph::item_arena::alloc_current(type_box(TypeItem::from_name(Some("*")))),
     );
     assert_eq!(render(&star, &local_data), "5");
 
     // String type: never displayed (Java behavior).
-    let string_coerce = CoerceAvm2Item::new(None, None, int_item(5), type_box(TypeItem::string()));
+    let string_coerce = CoerceAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(5)),
+        ffdec_lib::graph::item_arena::alloc_current(type_box(TypeItem::string())),
+    );
     assert_eq!(render(&string_coerce, &local_data), "5");
     assert_eq!(
         string_coerce.get_result(),
@@ -85,18 +115,28 @@ fn coerce_display_suppression_results_and_return_type() {
     );
 
     // int -> int: suppressed; non-int type name shown for others.
-    let int_coerce = CoerceAvm2Item::new(None, None, int_item(5), type_box(TypeItem::int()));
+    let int_coerce = CoerceAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(5)),
+        ffdec_lib::graph::item_arena::alloc_current(type_box(TypeItem::int())),
+    );
     assert_eq!(render(&int_coerce, &local_data), "5");
 
-    let shown = CoerceAvm2Item::new(None, None, string_item("x"), type_box(TypeItem::int()));
+    let shown = CoerceAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(string_item("x")),
+        ffdec_lib::graph::item_arena::alloc_current(type_box(TypeItem::int())),
+    );
     assert_eq!(render(&shown, &local_data), "int(\"x\")");
 
     // return_type: TypeItem passes through; other items become TypeItem by name.
     let by_name = CoerceAvm2Item::new(
         None,
         None,
-        int_item(1),
-        type_box(TypeItem::from_name(Some("Foo"))),
+        ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
+        ffdec_lib::graph::item_arena::alloc_current(type_box(TypeItem::from_name(Some("Foo")))),
     );
     let return_type = by_name.return_type();
     let name = render(return_type.as_ref(), &local_data);
@@ -108,25 +148,45 @@ fn set_local_printing_hide_value_and_compound() {
     let abc_rc = Rc::new(make_abc());
     let local_data = make_local_data(&abc_rc);
 
-    let plain = SetLocalAvm2Item::new(None, None, 2, Some(int_item(5)), None);
+    let plain = SetLocalAvm2Item::new(
+        None,
+        None,
+        2,
+        Some(ffdec_lib::graph::item_arena::alloc_current(int_item(5))),
+        None,
+    );
     assert_eq!(render(&plain, &local_data), "_loc2_ = 5");
     assert!(plain.has_side_effect());
     assert!(!plain.has_return_value());
 
-    let mut hidden = SetLocalAvm2Item::new(None, None, 2, Some(int_item(5)), None);
+    let mut hidden = SetLocalAvm2Item::new(
+        None,
+        None,
+        2,
+        Some(ffdec_lib::graph::item_arena::alloc_current(int_item(5))),
+        None,
+    );
     hidden.hide_value = true;
     assert_eq!(render(&hidden, &local_data), "_loc2_");
     assert_eq!(hidden.get_precedence(), PRECEDENCE_PRIMARY);
 
     let mut compound = SetLocalAvm2Item::new(None, None, 2, None, None);
     compound.set_compound_operator(Some("+".to_string()));
-    compound.set_compound_value(Some(int_item(7)));
+    compound.set_compound_value(Some(ffdec_lib::graph::item_arena::alloc_current(int_item(
+        7,
+    ))));
     assert_eq!(render(&compound, &local_data), "_loc2_ += 7");
     assert_eq!(compound.get_compound_operator(), Some("+"));
 
     // get_object mints the matching local-reg item.
     let object = plain.get_object();
-    assert_eq!(render(object.as_ref(), &local_data), "_loc2_");
+    assert_eq!(
+        render(
+            &**ffdec_lib::graph::unit_arena::must_rc(object),
+            &local_data
+        ),
+        "_loc2_"
+    );
 }
 
 #[test]
@@ -136,14 +196,24 @@ fn dialect_copy_coerce_rewraps_convert_and_coerce() {
 
     let dialect = Avm2GraphTargetDialect;
     // Convert arm: new value re-wrapped as Convert.
-    let convert = ConvertAvm2Item::new(None, None, int_item(5), type_box(TypeItem::int()));
+    let convert = ConvertAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(5)),
+        ffdec_lib::graph::item_arena::alloc_current(type_box(TypeItem::int())),
+    );
     let copied = dialect.copy_coerce(&convert, int_item(9));
     assert!(
         copied.as_any().downcast_ref::<ConvertAvm2Item>().is_some(),
         "convert copy must stay Convert"
     );
     // Coerce arm: new value re-wrapped as Coerce.
-    let coerce = CoerceAvm2Item::new(None, None, int_item(5), type_box(TypeItem::int()));
+    let coerce = CoerceAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(5)),
+        ffdec_lib::graph::item_arena::alloc_current(type_box(TypeItem::int())),
+    );
     let copied = dialect.copy_coerce(&coerce, int_item(9));
     assert!(
         copied.as_any().downcast_ref::<CoerceAvm2Item>().is_some(),

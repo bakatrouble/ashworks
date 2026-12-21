@@ -67,8 +67,12 @@ fn property_family_translate() {
         .expect("get property item");
     assert!(
         item.type_item
-            .as_ref()
-            .and_then(|ty| ty.as_any().downcast_ref::<TypeItem>())
+            .and_then(|ty_id| {
+                ffdec_lib::graph::item_arena::with_item(ty_id, |i| {
+                    i.as_any().downcast_ref::<TypeItem>().cloned()
+                })
+                .unwrap_or_default()
+            })
             .is_some_and(|ty| ty.type_eq(&TypeItem::unknown()))
     );
 

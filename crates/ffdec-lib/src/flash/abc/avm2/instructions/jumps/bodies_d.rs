@@ -45,8 +45,8 @@ pub mod if_strict_ne_ins {
                 Box::new(StrictNeqAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    v1,
-                    v2,
+                    crate::graph::item_arena::alloc_current(v1),
+                    crate::graph::item_arena::alloc_current(v2),
                 )),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -84,8 +84,8 @@ pub mod if_strict_ne_ins {
                 Box::new(StrictEqAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    v1,
-                    v2,
+                    crate::graph::item_arena::alloc_current(v1),
+                    crate::graph::item_arena::alloc_current(v2),
                 )),
                 ctx.local_data,
                 crate::ir::Dialect::As3,

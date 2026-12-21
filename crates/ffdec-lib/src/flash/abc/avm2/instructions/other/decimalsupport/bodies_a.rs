@@ -50,8 +50,8 @@ pub mod add_p_ins {
                 Box::new(AddAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    v1,
-                    v2,
+                    crate::graph::item_arena::alloc_current(v1),
+                    crate::graph::item_arena::alloc_current(v2),
                 )),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -130,8 +130,10 @@ pub mod convert_m_ins {
                 Box::new(ConvertAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    value,
-                    Box::new(TypeItem::from_name(Some("decimal"))),
+                    crate::graph::item_arena::alloc_current(value),
+                    crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_name(Some(
+                        "decimal",
+                    )))),
                 )),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -216,8 +218,10 @@ pub mod convert_mp_ins {
                 Box::new(ConvertAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    value,
-                    Box::new(TypeItem::from_name(Some("decimal"))),
+                    crate::graph::item_arena::alloc_current(value),
+                    crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_name(Some(
+                        "decimal",
+                    )))),
                 )),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -317,8 +321,8 @@ pub mod dec_local_p_ins {
                     Box::new(PostDecrementAvm2Item::new(
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
-                        top,
-                        Some(decimal_type()),
+                        crate::graph::item_arena::alloc_current(top),
+                        Some(crate::graph::item_arena::alloc_current(decimal_type())),
                     )),
                     ctx.local_data,
                     crate::ir::Dialect::As3,
@@ -330,19 +334,21 @@ pub mod dec_local_p_ins {
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     reg_id,
-                    Some(decimal_type()),
+                    Some(crate::graph::item_arena::alloc_current(decimal_type())),
                 )));
             }
             if let Some(current) = ctx.local_regs.get(&reg_id).cloned() {
                 let updated = Box::new(SubtractAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    Box::new(crate::graph::model::shared_item::SharedItem::new(current)),
-                    Box::new(IntegerValueAvm2Item::new(
+                    crate::graph::item_arena::alloc_current(Box::new(
+                        crate::graph::model::shared_item::SharedItem::new(current),
+                    )),
+                    crate::graph::item_arena::alloc_current(Box::new(IntegerValueAvm2Item::new(
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
                         1,
-                    )),
+                    ))),
                 )) as Box<dyn GraphTargetItem>;
                 ctx.local_regs.insert(reg_id, std::rc::Rc::from(updated));
             }

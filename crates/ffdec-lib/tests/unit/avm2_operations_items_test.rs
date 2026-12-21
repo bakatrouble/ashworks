@@ -50,31 +50,70 @@ fn arithmetic_results_and_printing() {
     let abc_rc = Rc::new(make_abc());
     let local_data = make_local_data(&abc_rc);
 
-    let add = AddAvm2Item::new(None, None, int_item(1), local_reg(2));
+    let add = AddAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
+        ffdec_lib::graph::item_arena::alloc_current(local_reg(2)),
+    );
     assert_eq!(render(&add, &local_data), "1 + _loc2_");
-    let literal_add = AddAvm2Item::new(None, None, int_item(1), int_item(2));
+    let literal_add = AddAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
+        ffdec_lib::graph::item_arena::alloc_current(int_item(2)),
+    );
     assert_eq!(literal_add.get_result(), Some(EcmaValue::Number(3.0)));
 
     let string_add = AddAvm2Item::new(
         None,
         None,
-        int_item(1),
-        Box::new(StringAvm2Item::new(None, None, "x".to_string())),
+        ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(StringAvm2Item::new(
+            None,
+            None,
+            "x".to_string(),
+        ))),
     );
     assert_eq!(
         string_add.get_result(),
         Some(EcmaValue::Str("1x".to_string()))
     );
 
-    let subtract = SubtractAvm2Item::new(None, None, int_item(10), int_item(3));
+    let subtract = SubtractAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(10)),
+        ffdec_lib::graph::item_arena::alloc_current(int_item(3)),
+    );
     assert_eq!(subtract.get_result(), Some(EcmaValue::Number(7.0)));
-    let multiply = MultiplyAvm2Item::new(None, None, int_item(2), int_item(3));
+    let multiply = MultiplyAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(2)),
+        ffdec_lib::graph::item_arena::alloc_current(int_item(3)),
+    );
     assert_eq!(multiply.get_result(), Some(EcmaValue::Number(6.0)));
-    let divide = DivideAvm2Item::new(None, None, int_item(1), int_item(0));
+    let divide = DivideAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
+        ffdec_lib::graph::item_arena::alloc_current(int_item(0)),
+    );
     assert_eq!(divide.get_result(), Some(EcmaValue::Number(f64::INFINITY)));
-    let modulo = ModuloAvm2Item::new(None, None, int_item(10), int_item(3));
+    let modulo = ModuloAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(10)),
+        ffdec_lib::graph::item_arena::alloc_current(int_item(3)),
+    );
     assert_eq!(modulo.get_result(), Some(EcmaValue::Number(1.0)));
-    let modulo_zero = ModuloAvm2Item::new(None, None, int_item(10), int_item(0));
+    let modulo_zero = ModuloAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(10)),
+        ffdec_lib::graph::item_arena::alloc_current(int_item(0)),
+    );
     assert!(matches!(
         modulo_zero.get_result(),
         Some(EcmaValue::Number(n)) if n.is_nan()
@@ -83,13 +122,28 @@ fn arithmetic_results_and_printing() {
 
 #[test]
 fn bitwise_and_shift_results() {
-    let bit_and = BitAndAvm2Item::new(None, None, int_item(12), int_item(10));
+    let bit_and = BitAndAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(12)),
+        ffdec_lib::graph::item_arena::alloc_current(int_item(10)),
+    );
     assert_eq!(bit_and.get_result(), Some(EcmaValue::Number(8.0)));
 
-    let lshift = LShiftAvm2Item::new(None, None, int_item(1), int_item(3));
+    let lshift = LShiftAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
+        ffdec_lib::graph::item_arena::alloc_current(int_item(3)),
+    );
     assert_eq!(lshift.get_result(), Some(EcmaValue::Number(8.0)));
 
-    let urshift = URShiftAvm2Item::new(None, None, int_item(-1), int_item(28));
+    let urshift = URShiftAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(-1)),
+        ffdec_lib::graph::item_arena::alloc_current(int_item(28)),
+    );
     // Java long >>>: -1L >>> 28 = 0xF_FFFF_FFFF.
     assert_eq!(
         urshift.get_result(),
@@ -98,7 +152,11 @@ fn bitwise_and_shift_results() {
 
     let abc_rc = Rc::new(make_abc());
     let local_data = make_local_data(&abc_rc);
-    let bit_not = BitNotAvm2Item::new(None, None, int_item(255));
+    let bit_not = BitNotAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(255)),
+    );
     assert_eq!(render(&bit_not, &local_data), "~0xFF");
     assert_eq!(bit_not.get_result(), Some(EcmaValue::Number(-256.0)));
 }
@@ -108,27 +166,49 @@ fn unary_and_relational_items() {
     let abc_rc = Rc::new(make_abc());
     let local_data = make_local_data(&abc_rc);
 
-    let neg = NegAvm2Item::new(None, None, int_item(5));
+    let neg = NegAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(5)),
+    );
     assert_eq!(render(&neg, &local_data), "-5");
     assert_eq!(neg.get_result(), Some(EcmaValue::Number(-5.0)));
 
-    let un_plus = UnPlusAvm2Item::new(None, None, int_item(5));
+    let un_plus = UnPlusAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(5)),
+    );
     assert_eq!(un_plus.get_result(), Some(EcmaValue::Number(5.0)));
 
     let type_of = TypeOfAvm2Item::new(
         None,
         None,
-        Box::new(StringAvm2Item::new(None, None, "x".to_string())),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(StringAvm2Item::new(
+            None,
+            None,
+            "x".to_string(),
+        ))),
     );
     assert_eq!(
         type_of.get_result(),
         Some(EcmaValue::Str("string".to_string()))
     );
 
-    let pre_increment = PreIncrementAvm2Item::new(None, None, local_reg(1), None);
+    let pre_increment = PreIncrementAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(local_reg(1)),
+        None,
+    );
     assert_eq!(render(&pre_increment, &local_data), "++_loc1_");
 
-    let instance_of = InstanceOfAvm2Item::new(None, None, local_reg(1), local_reg(2));
+    let instance_of = InstanceOfAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(local_reg(1)),
+        ffdec_lib::graph::item_arena::alloc_current(local_reg(2)),
+    );
     assert_eq!(
         render(&instance_of, &local_data),
         "_loc1_ instanceof _loc2_"
@@ -141,7 +221,12 @@ fn unary_and_relational_items() {
         .expect("boolean type item");
     assert_eq!(bool_type.full_type_name.to_raw_string(), "Boolean");
 
-    let as_type = AsTypeAvm2Item::new(None, None, local_reg(1), int_item(0));
+    let as_type = AsTypeAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(local_reg(1)),
+        ffdec_lib::graph::item_arena::alloc_current(int_item(0)),
+    );
     let as_return = as_type.return_type();
     let as_type_item = as_return
         .as_ref()
@@ -153,9 +238,9 @@ fn unary_and_relational_items() {
     let delete_property = DeletePropertyAvm2Item::new(
         None,
         None,
-        local_reg(1),
-        Some(Box::new(FullMultinameAvm2Item::new_no_name(
-            true, None, None, 1, None,
+        ffdec_lib::graph::item_arena::alloc_current(local_reg(1)),
+        Some(ffdec_lib::graph::item_arena::alloc_current(Box::new(
+            FullMultinameAvm2Item::new_no_name(true, None, None, 1, None),
         ))),
         false,
     );
@@ -170,7 +255,12 @@ fn comparison_results_invert_and_if_definitions() {
     let abc_rc = Rc::new(make_abc());
     let local_data = make_local_data(&abc_rc);
 
-    let eq = EqAvm2Item::new(None, None, int_item(1), int_item(1));
+    let eq = EqAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
+        ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
+    );
     assert_eq!(eq.get_result(), Some(EcmaValue::Bool(true)));
     assert_eq!(eq.get_if_definition(), 0x13);
     assert_eq!(eq.get_if_not_definition(), 0x14);
@@ -180,26 +270,54 @@ fn comparison_results_invert_and_if_definitions() {
     let loose = EqAvm2Item::new(
         None,
         None,
-        int_item(1),
-        Box::new(StringAvm2Item::new(None, None, "1".to_string())),
+        ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(StringAvm2Item::new(
+            None,
+            None,
+            "1".to_string(),
+        ))),
     );
     assert_eq!(loose.get_result(), Some(EcmaValue::Bool(true)));
 
     let strict = StrictEqAvm2Item::new(
         None,
         None,
-        int_item(1),
-        Box::new(StringAvm2Item::new(None, None, "1".to_string())),
+        ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(StringAvm2Item::new(
+            None,
+            None,
+            "1".to_string(),
+        ))),
     );
     assert_eq!(strict.get_result(), Some(EcmaValue::Bool(false)));
 
-    let lt = LtAvm2Item::new(None, None, int_item(1), int_item(2));
+    let lt = LtAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
+        ffdec_lib::graph::item_arena::alloc_current(int_item(2)),
+    );
     assert_eq!(lt.get_result(), Some(EcmaValue::Bool(true)));
-    let gt = GtAvm2Item::new(None, None, int_item(2), int_item(1));
+    let gt = GtAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(2)),
+        ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
+    );
     assert_eq!(gt.get_result(), Some(EcmaValue::Bool(true)));
-    let le = LeAvm2Item::new(None, None, int_item(2), int_item(2));
+    let le = LeAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(2)),
+        ffdec_lib::graph::item_arena::alloc_current(int_item(2)),
+    );
     assert_eq!(le.get_result(), Some(EcmaValue::Bool(true)));
-    let ge = GeAvm2Item::new(None, None, int_item(1), int_item(2));
+    let ge = GeAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
+        ffdec_lib::graph::item_arena::alloc_current(int_item(2)),
+    );
     assert_eq!(ge.get_result(), Some(EcmaValue::Bool(false)));
     let ge_inverted = ge.invert(None);
     assert_eq!(ge_inverted.get_result(), Some(EcmaValue::Bool(true)));
@@ -217,12 +335,22 @@ fn binary_op_needed_sources_include_sides() {
     ));
     let left = IntegerValueAvm2Item::new(Some(ins), None, 1);
     let right = IntegerValueAvm2Item::new(None, None, 2);
-    let add = AddAvm2Item::new(None, None, Box::new(left), Box::new(right));
+    let add = AddAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(left)),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(right)),
+    );
     let sources = add.get_needed_sources();
     assert_eq!(sources.len(), 1);
     assert_eq!(sources[0].pos, 0);
     // No sources anywhere: empty (Java admits null-src
     // entries; the port suppresses them).
-    let bare = AddAvm2Item::new(None, None, int_item(1), int_item(2));
+    let bare = AddAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
+        ffdec_lib::graph::item_arena::alloc_current(int_item(2)),
+    );
     assert!(bare.get_needed_sources().is_empty());
 }

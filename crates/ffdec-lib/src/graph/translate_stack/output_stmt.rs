@@ -240,8 +240,11 @@ impl TranslateStack {
         cctx.memo = Some(&mut self.ir_memo);
         cctx.computed_limit = Some(crate::ir::convert::size::COMPUTED_LIMIT);
         cctx.budget = Some(crate::ir::convert::PROD_CONVERSION_BUDGET);
-        let arena = self.arena.borrow();
-        let refs: Vec<&dyn GraphTargetItem> = items.iter().map(|id| arena.get(*id)).collect();
+        let rcs: Vec<crate::graph::item_arena::ItemRc> = items
+            .iter()
+            .map(|id| self.arena.borrow().get_rc(*id))
+            .collect();
+        let refs: Vec<&dyn GraphTargetItem> = rcs.iter().map(|rc| &***rc).collect();
         let stmts = crate::ir::convert::stmt::convert_list(&mut cctx, &refs);
         self.ir_gen_ns.clone_from(&cctx.gen_ns);
         let dup_reads = std::mem::take(&mut cctx.report.dup_reads);

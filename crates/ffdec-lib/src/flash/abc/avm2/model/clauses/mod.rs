@@ -4,6 +4,7 @@
 
 pub mod assignment_avm2_item;
 pub mod declaration_avm2_item;
+mod declaration_traits;
 pub mod exception_avm2_item;
 pub mod filter_avm2_item;
 pub mod for_each_in_avm2_item;

@@ -95,7 +95,13 @@ fn local_reg_naming_and_through_register() {
 
     // Through-register follows the computed value.
     let computed: Box<dyn GraphTargetItem> = Box::new(NullAvm2Item::new(None, None));
-    let reg2 = LocalRegAvm2Item::new(None, None, 5, Some(computed), None);
+    let reg2 = LocalRegAvm2Item::new(
+        None,
+        None,
+        5,
+        Some(ffdec_lib::graph::item_arena::alloc_current(computed)),
+        None,
+    );
     let through = reg2.get_through_register();
     assert!(through.as_any().downcast_ref::<NullAvm2Item>().is_some());
     assert_eq!(reg2.get_result(), Some(EcmaValue::Null));

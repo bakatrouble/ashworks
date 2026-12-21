@@ -13,7 +13,7 @@ use super::clauses::declaration_avm2_item::DeclarationAvm2Item;
 /// `SetTypeAVM2Item`).
 pub trait SetTypeAvm2Item: GraphTargetItem {
     /// Gets object (Java `getObject`).
-    fn get_object(&self) -> Box<dyn GraphTargetItem>;
+    fn get_object(&self) -> crate::graph::item_arena::ItemId;
 
     /// Gets value (Java `getValue`).
     fn get_value(&self) -> Option<crate::graph::item_arena::ItemId>;
@@ -25,10 +25,10 @@ pub trait SetTypeAvm2Item: GraphTargetItem {
     fn set_declaration(&mut self, declaration: Option<Box<DeclarationAvm2Item>>);
 
     /// Gets compound value (Java `getCompoundValue`).
-    fn get_compound_value(&self) -> Option<&dyn GraphTargetItem>;
+    fn get_compound_value(&self) -> Option<crate::graph::item_arena::ItemRc>;
 
     /// Sets compound value (Java `setCompoundValue`).
-    fn set_compound_value(&mut self, value: Option<Box<dyn GraphTargetItem>>);
+    fn set_compound_value(&mut self, value: Option<crate::graph::item_arena::ItemId>);
 
     /// Sets compound operator (Java
     /// `setCompoundOperator`).

@@ -66,14 +66,14 @@ pub mod construct_ins {
 
             let mut is_xml = false;
             if let Some(gpt) = obj.as_any().downcast_ref::<GetPropertyAvm2Item>()
-                && let Some(fpt) = gpt.object.as_any().downcast_ref::<FindPropertyAvm2Item>()
+                && let Some(fpt) = crate::graph::unit_arena::must_rc(gpt.object)
+                    .as_any()
+                    .downcast_ref::<FindPropertyAvm2Item>()
                 && let Some(abc) = ctx.local_data.abc.as_ref()
-                && let Some(fpt_mult) = fpt
-                    .property_name
+                && let Some(fpt_mult) = crate::graph::unit_arena::must_rc(fpt.property_name)
                     .as_any()
                     .downcast_ref::<FullMultinameAvm2Item>()
-                && let Some(gpt_mult) = gpt
-                    .property_name
+                && let Some(gpt_mult) = crate::graph::unit_arena::must_rc(gpt.property_name)
                     .as_any()
                     .downcast_ref::<FullMultinameAvm2Item>()
             {
@@ -111,7 +111,7 @@ pub mod construct_ins {
                         Box::new(XmlAvm2Item::new(
                             Some(ctx.ins_rc()),
                             ctx.line_start_instruction.clone(),
-                            xml_lines,
+                            crate::graph::item_arena::ids_from_boxes(xml_lines),
                         )),
                         ctx.local_data,
                         crate::ir::Dialect::As3,
@@ -122,14 +122,14 @@ pub mod construct_ins {
 
             let mut is_reg_exp = false;
             if let Some(gpt) = obj.as_any().downcast_ref::<GetPropertyAvm2Item>()
-                && let Some(fpt) = gpt.object.as_any().downcast_ref::<FindPropertyAvm2Item>()
+                && let Some(fpt) = crate::graph::unit_arena::must_rc(gpt.object)
+                    .as_any()
+                    .downcast_ref::<FindPropertyAvm2Item>()
                 && let Some(abc) = ctx.local_data.abc.as_ref()
-                && let Some(fpt_mult) = fpt
-                    .property_name
+                && let Some(fpt_mult) = crate::graph::unit_arena::must_rc(fpt.property_name)
                     .as_any()
                     .downcast_ref::<FullMultinameAvm2Item>()
-                && let Some(gpt_mult) = gpt
-                    .property_name
+                && let Some(gpt_mult) = crate::graph::unit_arena::must_rc(gpt.property_name)
                     .as_any()
                     .downcast_ref::<FullMultinameAvm2Item>()
             {
@@ -195,8 +195,8 @@ pub mod construct_ins {
                 Box::new(ConstructAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    obj,
-                    args,
+                    crate::graph::item_arena::alloc_current(obj),
+                    crate::graph::item_arena::ids_from_boxes(args),
                 )),
                 ctx.local_data,
                 crate::ir::Dialect::As3,

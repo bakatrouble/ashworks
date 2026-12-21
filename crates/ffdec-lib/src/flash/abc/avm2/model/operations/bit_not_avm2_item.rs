@@ -32,7 +32,7 @@ impl BitNotAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        value: Box<dyn GraphTargetItem>,
+        value: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self {
             unary: UnaryOpItemBase::new(
@@ -40,7 +40,9 @@ impl BitNotAvm2Item {
                 instruction.map(|ins| ins as Rc<dyn GraphSourceItem>),
                 line_start_ins.map(|ins| ins as Rc<dyn GraphSourceItem>),
                 PRECEDENCE_UNARY,
-                Some(crate::graph::item_arena::alloc_current(value)),
+                Some(crate::graph::item_arena::alloc_current(
+                    crate::graph::item_arena::clone_id(value),
+                )),
                 "~",
                 Some("int".to_string()),
             ),

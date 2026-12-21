@@ -66,8 +66,8 @@ pub fn multiname_to_type(
         Some(Box::new(ApplyTypeAvm2Item::new(
             None,
             None,
-            obj,
-            param_items,
+            crate::graph::item_arena::alloc_current(obj),
+            crate::graph::item_arena::ids_from_boxes(param_items),
         )))
     } else {
         let name = constants.multiname_get_name(index, used_deobfuscations, &[], true, true);

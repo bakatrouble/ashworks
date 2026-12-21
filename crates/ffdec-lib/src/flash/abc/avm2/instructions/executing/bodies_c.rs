@@ -57,9 +57,9 @@ pub mod call_super_ins {
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     false,
-                    receiver,
-                    Box::new(multiname),
-                    args,
+                    crate::graph::item_arena::alloc_current(receiver),
+                    crate::graph::item_arena::alloc_current(Box::new(multiname)),
+                    crate::graph::item_arena::ids_from_boxes(args),
                 )),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -162,9 +162,9 @@ pub mod call_super_void_ins {
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
                 true,
-                receiver,
-                Box::new(multiname),
-                args,
+                crate::graph::item_arena::alloc_current(receiver),
+                crate::graph::item_arena::alloc_current(Box::new(multiname)),
+                crate::graph::item_arena::ids_from_boxes(args),
             )));
         }
 

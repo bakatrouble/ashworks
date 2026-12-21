@@ -137,7 +137,10 @@ fn convert_function(ctx: &mut ConvertCtx<'_>, v: &FunctionActionItem, line: i32)
     let mut fname = match &v.calculated_function_name {
         Some(id) => crate::graph::item_arena::current_arena().map_or_else(
             || v.function_name.clone(),
-            |arena| no_quotes_text(ctx, arena.borrow().get(*id)),
+            |arena| {
+                let rc = arena.borrow().get_rc(*id);
+                no_quotes_text(ctx, &**rc)
+            },
         ),
         None => v.function_name.clone(),
     };

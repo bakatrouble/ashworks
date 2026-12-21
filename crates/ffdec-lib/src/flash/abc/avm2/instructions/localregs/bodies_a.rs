@@ -58,8 +58,10 @@ pub mod dec_local_i_ins {
                     Box::new(PostDecrementAvm2Item::new(
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
-                        top,
-                        Some(Box::new(TypeItem::int())),
+                        crate::graph::item_arena::alloc_current(top),
+                        Some(crate::graph::item_arena::alloc_current(Box::new(
+                            TypeItem::int(),
+                        ))),
                     )),
                     ctx.local_data,
                     crate::ir::Dialect::As3,
@@ -71,19 +73,23 @@ pub mod dec_local_i_ins {
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     reg_id,
-                    Some(Box::new(TypeItem::int())),
+                    Some(crate::graph::item_arena::alloc_current(Box::new(
+                        TypeItem::int(),
+                    ))),
                 )));
             }
             if let Some(current) = ctx.local_regs.get(&reg_id).cloned() {
                 let updated = Box::new(SubtractAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    Box::new(crate::graph::model::shared_item::SharedItem::new(current)),
-                    Box::new(IntegerValueAvm2Item::new(
+                    crate::graph::item_arena::alloc_current(Box::new(
+                        crate::graph::model::shared_item::SharedItem::new(current),
+                    )),
+                    crate::graph::item_arena::alloc_current(Box::new(IntegerValueAvm2Item::new(
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
                         1,
-                    )),
+                    ))),
                 )) as Box<dyn GraphTargetItem>;
                 ctx.local_regs.insert(reg_id, std::rc::Rc::from(updated));
             }
@@ -166,8 +172,10 @@ pub mod dec_local_ins {
                     Box::new(PostDecrementAvm2Item::new(
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
-                        top,
-                        Some(Box::new(TypeItem::number())),
+                        crate::graph::item_arena::alloc_current(top),
+                        Some(crate::graph::item_arena::alloc_current(Box::new(
+                            TypeItem::number(),
+                        ))),
                     )),
                     ctx.local_data,
                     crate::ir::Dialect::As3,
@@ -179,19 +187,23 @@ pub mod dec_local_ins {
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     reg_id,
-                    Some(Box::new(TypeItem::number())),
+                    Some(crate::graph::item_arena::alloc_current(Box::new(
+                        TypeItem::number(),
+                    ))),
                 )));
             }
             if let Some(current) = ctx.local_regs.get(&reg_id).cloned() {
                 let updated = Box::new(SubtractAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    Box::new(crate::graph::model::shared_item::SharedItem::new(current)),
-                    Box::new(IntegerValueAvm2Item::new(
+                    crate::graph::item_arena::alloc_current(Box::new(
+                        crate::graph::model::shared_item::SharedItem::new(current),
+                    )),
+                    crate::graph::item_arena::alloc_current(Box::new(IntegerValueAvm2Item::new(
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
                         1,
-                    )),
+                    ))),
                 )) as Box<dyn GraphTargetItem>;
                 ctx.local_regs.insert(reg_id, std::rc::Rc::from(updated));
             }

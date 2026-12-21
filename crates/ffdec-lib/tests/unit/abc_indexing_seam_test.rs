@@ -200,14 +200,18 @@ fn coerce_downcast_display_with_index() {
     let to_other = CoerceAvm2Item::new(
         None,
         None,
-        value(),
-        Box::new(TypeItem::from_name(Some("com.example.Other"))),
+        ffdec_lib::graph::item_arena::alloc_current(value()),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(TypeItem::from_name(Some(
+            "com.example.Other",
+        )))),
     );
     let to_base = CoerceAvm2Item::new(
         None,
         None,
-        value(),
-        Box::new(TypeItem::from_name(Some("com.example.Base"))),
+        ffdec_lib::graph::item_arena::alloc_current(value()),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(TypeItem::from_name(Some(
+            "com.example.Base",
+        )))),
     );
     // Downcast to an unrelated known type: displayed.
     assert!(

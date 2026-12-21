@@ -33,14 +33,14 @@ fn return_type_is(item: &dyn GraphTargetItem, expected: &TypeItem) -> bool {
 pub struct ConvertAvm2Item {
     avm2: Avm2ItemBase,
     /// Type to convert to (Java `type`).
-    pub type_item: Box<dyn GraphTargetItem>,
+    pub type_item: crate::graph::item_arena::ItemId,
 }
 
 impl Clone for ConvertAvm2Item {
     fn clone(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
-            type_item: self.type_item.clone_box(),
+            type_item: self.type_item,
         }
     }
 }
@@ -52,16 +52,19 @@ impl ConvertAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        value: Box<dyn GraphTargetItem>,
-        type_item: Box<dyn GraphTargetItem>,
+        value: crate::graph::item_arena::ItemId,
+        type_item: crate::graph::item_arena::ItemId,
     ) -> Self {
-        let precedence = value.get_precedence();
+        let precedence = crate::graph::item_arena::with_item(value, |item| item.get_precedence())
+            .unwrap_or_default();
         Self {
             avm2: Avm2ItemBase::new_with_value(
                 instruction,
                 line_start_ins,
                 precedence,
-                Some(crate::graph::item_arena::alloc_current(value)),
+                Some(crate::graph::item_arena::alloc_current(
+                    crate::graph::item_arena::clone_id(value),
+                )),
             ),
             type_item,
         }
@@ -78,7 +81,7 @@ impl ConvertAvm2Item {
     /// `avm2_item`).
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
-        23 * 3 + objects_hash_code(Some(self.type_item.as_ref()))
+        23 * 3 + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.type_item)))
     }
 }
 
@@ -104,7 +107,7 @@ impl GraphTargetItem for ConvertAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.type_item.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.type_item));
         if let Some(value) = self.get_value().and_then(crate::graph::item_arena::item_rc) {
             visitor.visit(&**value);
         }
@@ -117,7 +120,7 @@ impl GraphTargetItem for ConvertAvm2Item {
             return ItemTokens::literal_as3("");
         };
         let value_return_type = value.return_type();
-        let type_name = render_item_empty(self.type_item.as_ref());
+        let type_name = render_item_empty(&**crate::graph::unit_arena::must_rc(self.type_item));
         match type_name.as_str() {
             "Boolean" => {
                 display_convert = !return_type_is(value_return_type.as_ref(), &TypeItem::boolean());
@@ -169,7 +172,9 @@ impl GraphTargetItem for ConvertAvm2Item {
         let body: String = if display_convert {
             format!(
                 "{}({value_toks})",
-                self.type_item.tokens(local_data).render_as3()
+                crate::graph::item_arena::with_item(self.type_item, |item| item.tokens(local_data))
+                    .unwrap_or_default()
+                    .render_as3()
             )
         } else {
             value_toks
@@ -204,7 +209,7 @@ impl GraphTargetItem for ConvertAvm2Item {
         let value = self
             .get_value()
             .and_then(crate::graph::item_arena::item_rc)?;
-        let type_name = render_item_empty(self.type_item.as_ref());
+        let type_name = render_item_empty(&**crate::graph::unit_arena::must_rc(self.type_item));
         match type_name.as_str() {
             "Boolean" => value
                 .get_result()
@@ -231,7 +236,7 @@ impl GraphTargetItem for ConvertAvm2Item {
     }
 
     fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        self.type_item.clone_box()
+        crate::graph::item_arena::clone_id(self.type_item)
     }
 
     fn needs_semicolon(&self) -> bool {
@@ -247,15 +252,17 @@ impl GraphTargetItem for ConvertAvm2Item {
             .as_any()
             .downcast_ref::<ConvertAvm2Item>()
             .is_some_and(|other_item| {
-                objects_value_equals(self.type_item.as_ref(), other_item.type_item.as_ref())
-                    && match (self.get_value(), other_item.get_value()) {
-                        (None, None) => true,
-                        (Some(a), Some(b)) => objects_value_equals(
-                            &**crate::graph::unit_arena::must_rc(a),
-                            &**crate::graph::unit_arena::must_rc(b),
-                        ),
-                        _ => false,
-                    }
+                objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(self.type_item),
+                    &**crate::graph::unit_arena::must_rc(other_item.type_item),
+                ) && match (self.get_value(), other_item.get_value()) {
+                    (None, None) => true,
+                    (Some(a), Some(b)) => objects_value_equals(
+                        &**crate::graph::unit_arena::must_rc(a),
+                        &**crate::graph::unit_arena::must_rc(b),
+                    ),
+                    _ => false,
+                }
             })
     }
 }

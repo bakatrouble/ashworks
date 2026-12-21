@@ -143,8 +143,7 @@ fn search_slot_name_inner(
         }
     }
     if let Some(find_prop) = any.downcast_ref::<FindPropertyAvm2Item>() {
-        let name_index = find_prop
-            .property_name
+        let name_index = crate::graph::unit_arena::must_rc(find_prop.property_name)
             .as_any()
             .downcast_ref::<FullMultinameAvm2Item>()
             .map_or(-1, |multiname| multiname.multiname_index);
@@ -327,16 +326,18 @@ pub fn unwrap_temporary_find_property(
         return obj;
     };
     for index in (0..ctx.output.len()).rev() {
-        let matches = ctx.output.get(index).is_some_and(|id| {
-            crate::graph::item_arena::current_arena().is_some_and(|arena| {
-                arena
-                    .borrow()
-                    .get(*id)
-                    .as_any()
-                    .downcast_ref::<SetTemporaryItem>()
-                    .is_some_and(|st| st.temp_index == temp_index)
+        let matches = {
+            ctx.output.get(index).is_some_and(|id| {
+                crate::graph::item_arena::current_arena().is_some_and(|arena| {
+                    arena
+                        .borrow()
+                        .get(*id)
+                        .as_any()
+                        .downcast_ref::<SetTemporaryItem>()
+                        .is_some_and(|st| st.temp_index == temp_index)
+                })
             })
-        });
+        };
         if matches {
             ctx.output.remove(index);
             return value;

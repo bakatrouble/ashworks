@@ -37,8 +37,8 @@ pub mod in_ins {
                 Box::new(InAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    name,
-                    obj,
+                    crate::graph::item_arena::alloc_current(name),
+                    crate::graph::item_arena::alloc_current(obj),
                 )),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -139,8 +139,8 @@ pub mod next_name_ins {
                 Box::new(NextNameAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    index,
-                    obj,
+                    crate::graph::item_arena::alloc_current(index),
+                    crate::graph::item_arena::alloc_current(obj),
                 )),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -200,8 +200,8 @@ pub mod next_value_ins {
                 Box::new(NextValueAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    index,
-                    obj,
+                    crate::graph::item_arena::alloc_current(index),
+                    crate::graph::item_arena::alloc_current(obj),
                 )),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -327,7 +327,7 @@ pub mod return_value_ins {
             ctx.stack.add_to_output(Box::new(ReturnValueAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                Some(value),
+                Some(crate::graph::item_arena::alloc_current(value)),
             )));
         }
 

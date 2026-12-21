@@ -157,15 +157,21 @@ fn to_primitive_and_add_object_semantics() {
         None,
         None,
         vec![
-            Box::new(IntegerValueAvm2Item::new(None, None, 1)),
-            Box::new(IntegerValueAvm2Item::new(None, None, 2)),
+            ffdec_lib::graph::item_arena::alloc_current(Box::new(IntegerValueAvm2Item::new(
+                None, None, 1,
+            ))),
+            ffdec_lib::graph::item_arena::alloc_current(Box::new(IntegerValueAvm2Item::new(
+                None, None, 2,
+            ))),
         ],
     );
     let add = AddAvm2Item::new(
         None,
         None,
-        Box::new(array_item),
-        Box::new(IntegerValueAvm2Item::new(None, None, 10)),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(array_item)),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(IntegerValueAvm2Item::new(
+            None, None, 10,
+        ))),
     );
     assert_eq!(add.get_result(), Some(EcmaValue::Str("1,210".to_string())));
 }
@@ -219,9 +225,11 @@ fn bundled_call_item(name: &str, arguments: Vec<Box<dyn GraphTargetItem>>) -> Ca
     CallAvm2Item::new(
         None,
         None,
-        Box::new(IntegerValueAvm2Item::new(None, None, 0)),
-        Box::new(function),
-        arguments,
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(IntegerValueAvm2Item::new(
+            None, None, 0,
+        ))),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(function)),
+        ffdec_lib::graph::item_arena::ids_from_boxes(arguments),
     )
 }
 

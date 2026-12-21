@@ -79,7 +79,11 @@ impl GraphTargetDialect for Avm2GraphTargetDialect {
             EcmaValue::Array(array) => Box::new(NewArrayAvm2Item::new(
                 None,
                 None,
-                array.values().iter().map(|v| self.val_to_item(v)).collect(),
+                array
+                    .values()
+                    .iter()
+                    .map(|v| crate::graph::item_arena::alloc_current(self.val_to_item(v)))
+                    .collect(),
             )),
             // Java valToItem has no Decimal128/Float4 arms
             // (returns null); the item forms are the port
@@ -111,7 +115,9 @@ impl GraphTargetDialect for Avm2GraphTargetDialect {
                     .get_attribute_names()
                     .map(|name| {
                         NameValuePair::new(
-                            self.val_to_item(&EcmaValue::Str(name.clone())),
+                            crate::graph::item_arena::alloc_current(
+                                self.val_to_item(&EcmaValue::Str(name.clone())),
+                            ),
                             Some(crate::graph::item_arena::alloc_current(
                                 self.val_to_item(&object.get_attribute(name)),
                             )),
@@ -157,16 +163,16 @@ impl GraphTargetDialect for Avm2GraphTargetDialect {
             return Box::new(ConvertAvm2Item::new(
                 convert.typed_instruction(),
                 convert.typed_line_start(),
-                new_value,
-                convert.type_item.clone_box(),
+                crate::graph::item_arena::alloc_current(new_value),
+                convert.type_item,
             ));
         }
         if let Some(coerce) = coerced_original.as_any().downcast_ref::<CoerceAvm2Item>() {
             return Box::new(CoerceAvm2Item::new(
                 coerce.typed_instruction(),
                 coerce.typed_line_start(),
-                new_value,
-                coerce.type_obj.clone_box(),
+                crate::graph::item_arena::alloc_current(new_value),
+                coerce.type_obj,
             ));
         }
         new_value

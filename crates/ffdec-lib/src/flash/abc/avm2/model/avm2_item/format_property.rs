@@ -162,7 +162,8 @@ fn get_shadowed_trait_qualifier(
 #[expect(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
-    reason = "Java formatProperty kept whole (single algorithm)"
+    unused_assignments,
+    reason = "Java formatProperty kept whole (single algorithm); holder overwritten before first read when no find-property"
 )]
 pub fn format_property_tokens(
     object: &dyn GraphTargetItem,
@@ -197,19 +198,21 @@ pub fn format_property_tokens(
     // side effect on a shared item and is not applied in
     // the port — see module doc).
     let mut effective_name: &dyn GraphTargetItem = property_name;
+    let mut fp_holder: Option<crate::graph::item_arena::ItemRc> = None;
     let unwrapped = through_duplicate_ref(object);
     if let Some(fp) = unwrapped
         .as_dyn()
         .as_any()
         .downcast_ref::<FindPropertyAvm2Item>()
-        && fp
-            .property_name
-            .as_ref()
+        && crate::graph::unit_arena::must_rc(fp.property_name)
             .as_any()
             .downcast_ref::<FullMultinameAvm2Item>()
             .is_some()
     {
-        effective_name = fp.property_name.as_ref();
+        fp_holder = Some(crate::graph::unit_arena::must_rc(fp.property_name));
+        if let Some(rc) = fp_holder.as_ref() {
+            effective_name = &***rc;
+        }
     }
 
     let mut head: Option<String> = None;
@@ -325,7 +328,9 @@ pub fn format_property_tokens(
             // namespace and also works for attribute
             // assignment and deletion.
             let name_toks: String = if let Some(name_item) = &full.name {
-                name_item.tokens(local_data).render_as3()
+                crate::graph::item_arena::with_item(*name_item, |item| item.tokens(local_data))
+                    .unwrap_or_default()
+                    .render_as3()
             } else {
                 let name_index =
                     constants.map_or(-1, |pool| pool.multiname_name_index(multiname_index));
@@ -343,7 +348,9 @@ pub fn format_property_tokens(
             let head: String = head.unwrap_or_default();
             return ItemTokens::literal_as3(&format!(
                 "{head}{operator}@[new QName({},{name_toks})]",
-                namespace.tokens(local_data).render_as3()
+                crate::graph::item_arena::with_item(*namespace, |item| item.tokens(local_data))
+                    .unwrap_or_default()
+                    .render_as3()
             ));
         }
 

@@ -90,8 +90,10 @@ pub mod convert_f4_ins {
             ctx.stack.push(Box::new(ConvertAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                value,
-                Box::new(TypeItem::from_name(Some("float4"))),
+                crate::graph::item_arena::alloc_current(value),
+                crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_name(Some(
+                    "float4",
+                )))),
             )));
         }
 
@@ -188,8 +190,10 @@ pub mod convert_f_ins {
             ctx.stack.push(Box::new(ConvertAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                value,
-                Box::new(TypeItem::from_name(Some("float"))),
+                crate::graph::item_arena::alloc_current(value),
+                crate::graph::item_arena::alloc_current(Box::new(TypeItem::from_name(Some(
+                    "float",
+                )))),
             )));
         }
 
@@ -246,7 +250,7 @@ pub mod lf32x4_ins {
             ctx.stack.push(Box::new(AlchemyLoadAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                ofs,
+                crate::graph::item_arena::alloc_current(ofs),
                 "f4".to_string(),
                 32,
             )));

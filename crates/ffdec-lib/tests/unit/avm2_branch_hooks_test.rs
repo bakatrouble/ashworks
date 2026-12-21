@@ -123,7 +123,13 @@ fn get_if_expression_dup_setlocal() {
     let graph = graph_with_version(10);
     let mut stack = TranslateStack::new(None);
     stack.push(local(0));
-    let mut set_local = SetLocalAvm2Item::new(None, None, 2, Some(local(5)), None);
+    let mut set_local = SetLocalAvm2Item::new(
+        None,
+        None,
+        2,
+        Some(ffdec_lib::graph::item_arena::alloc_current(local(5))),
+        None,
+    );
     set_local.directly_caused_by_dup = true;
     stack.set_mark("firstSetLocal", Box::new(set_local));
     let mut output: Vec<Stmt> = Vec::new();

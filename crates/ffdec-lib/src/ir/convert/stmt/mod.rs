@@ -15,15 +15,10 @@ use crate::flash::abc::avm2::model::throw_avm2_item::ThrowAvm2Item;
 use crate::flash::abc::avm2::model::with_avm2_item::WithAvm2Item;
 use crate::flash::abc::avm2::model::with_end_avm2_item::WithEndAvm2Item;
 use crate::flash::action::model::action_item::{is_valid_name, print_identifier};
-use crate::flash::action::model::clauses::for_in_action_item::ForInActionItem;
-use crate::flash::action::model::clauses::if_frame_loaded_action_item::IfFrameLoadedActionItem;
-use crate::flash::action::model::clauses::tell_target_action_item::TellTargetActionItem;
 use crate::flash::action::model::clauses::try_action_item::TryActionItem;
-use crate::flash::action::model::clauses::with_action_item::WithActionItem;
 use crate::flash::action::model::define_local_action_item::DefineLocalActionItem;
 use crate::flash::action::model::direct_value_action_item::DirectValueActionItem;
 use crate::flash::action::model::exit_items::{ReturnActionItem, ThrowActionItem};
-use crate::flash::action::model::get_variable_action_item::GetVariableActionItem;
 use crate::flash::action::model::post_increment_action_item::{
     PostDecrementActionItem, PostIncrementActionItem,
 };
@@ -58,10 +53,7 @@ use crate::ir::{Catch, Dialect, ExprRef, Stmt};
 
 mod clauses;
 mod helpers;
-use helpers::{
-    collect_captured_temps, convert_try, list_ids, opt_exprs_ids, set_type_object,
-    strip_quotes_expr, text_stmt,
-};
+use helpers::{collect_captured_temps, convert_try, list_ids, opt_exprs_ids, text_stmt};
 pub(crate) use helpers::{convert_list, convert_trimmed};
 
 #[expect(
@@ -86,15 +78,14 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
         }];
     }
     if let Some(v) = any.downcast_ref::<WithAvm2Item>() {
+        let item_rcs: Vec<crate::graph::item_arena::ItemRc> = v
+            .items
+            .iter()
+            .map(|id| crate::graph::unit_arena::must_rc(*id))
+            .collect();
         return vec![Stmt::With {
-            target: convert_expr(ctx, v.scope.as_ref()),
-            body: convert_list(
-                ctx,
-                &v.items
-                    .iter()
-                    .map(std::convert::AsRef::as_ref)
-                    .collect::<Vec<_>>(),
-            ),
+            target: convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.scope)),
+            body: convert_list(ctx, &item_rcs.iter().map(|rc| &***rc).collect::<Vec<_>>()),
         }];
     }
     if let Some(v) = any.downcast_ref::<UniversalLoopItem>() {
@@ -109,81 +100,8 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
             line: while_item.get_line(),
         }];
     }
-    if let Some(v) = any.downcast_ref::<WithActionItem>() {
-        let target = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.scope));
-        let mut scoped = ctx.ld().clone();
-        scoped.as2_class_member_scope = None;
-        let previous = ctx.set_scoped_ld(scoped);
-        let body = match crate::graph::item_arena::current_arena() {
-            Some(arena) => {
-                let arena = arena.borrow();
-                let refs: Vec<&dyn GraphTargetItem> =
-                    v.items.iter().map(|id| arena.get(*id)).collect();
-                convert_list(ctx, &refs)
-            }
-            None => Vec::new(),
-        };
-        ctx.restore_ld(previous);
-        return vec![Stmt::With { target, body }];
-    }
-    if let Some(v) = any.downcast_ref::<ForInActionItem>() {
-        let define = crate::graph::unit_arena::must_rc(v.variable_name)
-            .as_any()
-            .downcast_ref::<StoreRegisterActionItem>()
-            .is_some_and(|item| item.define);
-        let variable = set_type_object(&**crate::graph::unit_arena::must_rc(v.variable_name)).map(
-            |mut object| {
-                if let Some(var) = object.as_any_mut().downcast_mut::<GetVariableActionItem>() {
-                    var.print_obfuscated_name = true;
-                }
-                strip_quotes_expr(ctx, object.as_ref())
-            },
-        );
-        let obj = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.enum_variable));
-        let body = match crate::graph::item_arena::current_arena() {
-            Some(arena) => {
-                let arena = arena.borrow();
-                let refs: Vec<&dyn GraphTargetItem> =
-                    v.commands.iter().map(|id| arena.get(*id)).collect();
-                convert_list(ctx, &refs)
-            }
-            None => Vec::new(),
-        };
-        return vec![Stmt::As2ForIn {
-            define,
-            variable,
-            obj,
-            body,
-            label: v.label_used().then_some(v.loop_id()),
-        }];
-    }
-    if let Some(v) = any.downcast_ref::<IfFrameLoadedActionItem>() {
-        return vec![Stmt::As2IfFrameLoaded {
-            frame: convert_expr(ctx, &**v.get_frame()),
-            body: match crate::graph::item_arena::current_arena() {
-                Some(arena) => {
-                    let arena = arena.borrow();
-                    let refs: Vec<&dyn GraphTargetItem> =
-                        v.get_actions().iter().map(|id| arena.get(*id)).collect();
-                    convert_trimmed(ctx, &refs)
-                }
-                None => Vec::new(),
-            },
-            store_size: helpers::frame_loaded_store_size(item),
-        }];
-    }
-    if let Some(v) = any.downcast_ref::<TellTargetActionItem>() {
-        let (target, body) = match crate::graph::item_arena::current_arena() {
-            Some(arena) => {
-                let arena = arena.borrow();
-                let target = convert_expr(ctx, arena.get(v.target));
-                let refs: Vec<&dyn GraphTargetItem> =
-                    v.commands.iter().map(|id| arena.get(*id)).collect();
-                (target, convert_list(ctx, &refs))
-            }
-            None => (convert_expr(ctx, item), Vec::new()),
-        };
-        return vec![Stmt::As2TellTarget { target, body }];
+    if let Some(stmts) = clauses::convert_with_forin(ctx, any, item) {
+        return stmts;
     }
     if let Some(v) = any.downcast_ref::<TryActionItem>() {
         return convert_try(ctx, v);
@@ -211,7 +129,10 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
     }
     if let Some(v) = any.downcast_ref::<ForItem>() {
         let cond = match crate::graph::item_arena::current_arena() {
-            Some(arena) => convert_expr(ctx, arena.borrow().get(v.expression)),
+            Some(arena) => {
+                let rc = arena.borrow().get_rc(v.expression);
+                convert_expr(ctx, &**rc)
+            }
             None => convert_expr(ctx, item),
         };
         return vec![Stmt::For {
@@ -268,9 +189,9 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
             body: v.target_commands.as_ref().map(
                 |c| match crate::graph::item_arena::current_arena() {
                     Some(arena) => {
-                        let arena = arena.borrow();
-                        let refs: Vec<&dyn GraphTargetItem> =
-                            c.iter().map(|id| arena.get(*id)).collect();
+                        let rcs: Vec<crate::graph::item_arena::ItemRc> =
+                            c.iter().map(|id| arena.borrow().get_rc(*id)).collect();
+                        let refs: Vec<&dyn GraphTargetItem> = rcs.iter().map(|rc| &***rc).collect();
                         convert_list(ctx, &refs)
                     }
                     None => Vec::new(),
@@ -333,7 +254,8 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> Vec<Stm
     if let Some(decl) = any.downcast_ref::<DeclarationAvm2Item>() {
         let rendered = ctx.render_text(item);
         ctx.report.name_captured += 1;
-        let (reads, defs) = collect_captured_temps(decl.assignment.as_ref());
+        let (reads, defs) =
+            collect_captured_temps(&**crate::graph::unit_arena::must_rc(decl.assignment));
         return vec![Stmt::CapturedDecl {
             text: Rc::from(rendered.as_str()),
             semi: item.needs_semicolon(),

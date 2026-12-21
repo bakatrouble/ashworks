@@ -13,7 +13,7 @@ use crate::graph::graph_target_item::GraphTargetItem;
 /// Assignment interface (Java `AssignmentAVM2Item`).
 pub trait AssignmentAvm2Item: GraphTargetItem {
     /// Gets object (Java `getObject`).
-    fn get_object(&self) -> Box<dyn GraphTargetItem>;
+    fn get_object(&self) -> crate::graph::item_arena::ItemId;
 }
 
 /// Whether `item` is an assignment item (Java

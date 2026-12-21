@@ -32,8 +32,8 @@ impl RShiftAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        left_side: Box<dyn GraphTargetItem>,
-        right_side: Box<dyn GraphTargetItem>,
+        left_side: crate::graph::item_arena::ItemId,
+        right_side: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self {
             bin: BinaryOpItemBase::new(
@@ -41,8 +41,12 @@ impl RShiftAvm2Item {
                 instruction.map(|ins| ins as Rc<dyn GraphSourceItem>),
                 line_start_ins.map(|ins| ins as Rc<dyn GraphSourceItem>),
                 PRECEDENCE_BITWISESHIFT,
-                crate::graph::item_arena::alloc_current(left_side),
-                crate::graph::item_arena::alloc_current(right_side),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                    left_side,
+                )),
+                crate::graph::item_arena::alloc_current(crate::graph::item_arena::clone_id(
+                    right_side,
+                )),
                 ">>",
                 Some("Number".to_string()),
                 Some("Number".to_string()),

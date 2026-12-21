@@ -220,12 +220,17 @@ impl Avm2Graph {
                                     item.as_any()
                                         .downcast_ref::<WithObjectAvm2Item>()
                                         .and_then(|with_object| {
-                                            with_object
-                                                .scope
-                                                .as_any()
-                                                .downcast_ref::<SetLocalAvm2Item>()
+                                            crate::graph::item_arena::with_item(
+                                                with_object.scope,
+                                                |item| {
+                                                    item.as_any()
+                                                        .downcast_ref::<SetLocalAvm2Item>()
+                                                        .map(|sl| sl.reg_index)
+                                                },
+                                            )
+                                            .unwrap_or_default()
                                         })
-                                        .is_some_and(|set_local| set_local.reg_index == reg_id)
+                                        .is_some_and(|reg_index| reg_index == reg_id)
                                 })
                             })
                     };

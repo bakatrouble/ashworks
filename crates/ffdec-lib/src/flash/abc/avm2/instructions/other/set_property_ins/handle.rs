@@ -13,30 +13,22 @@ use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::unwr
 use crate::flash::abc::avm2::instructions::ins_behavior::resolve_multiname_translate;
 use crate::flash::abc::avm2::instructions::set_type_ins::handle_result;
 use crate::flash::abc::avm2::model::avm2_item::Avm2Item;
-use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
 use crate::flash::abc::avm2::model::decrement_avm2_item::DecrementAvm2Item;
 use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
-use crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item;
 use crate::flash::abc::avm2::model::increment_avm2_item::IncrementAvm2Item;
 use crate::flash::abc::avm2::model::init_property_avm2_item::InitPropertyAvm2Item;
 use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
-use crate::flash::abc::avm2::model::operations::pre_decrement_avm2_item::PreDecrementAvm2Item;
-use crate::flash::abc::avm2::model::operations::pre_increment_avm2_item::PreIncrementAvm2Item;
-use crate::flash::abc::avm2::model::post_decrement_avm2_item::PostDecrementAvm2Item;
-use crate::flash::abc::avm2::model::post_increment_avm2_item::PostIncrementAvm2Item;
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2Item;
 use crate::graph::graph_source_item::GraphSourceItem;
-use crate::graph::graph_target_item::{GraphTargetItem, objects_value_equals};
+use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::comma_expression_item::CommaExpressionItem;
-use crate::graph::model::duplicate_item::DuplicateItem;
-use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
 use crate::graph::model::set_temporary_item::SetTemporaryItem;
-use crate::graph::type_item::TypeItem;
 
 use super::super::get_property_ins::resolve_property_type;
 use super::folds::{fold_postfix_property_update, fold_prefix_property_update};
 use super::handle_compound;
+use super::handle_dup::{seg_dup_convert, seg_dup_direct};
 use super::incdec_local::{LocalIncDec, try_local_reg_incdec};
 
 pub(super) fn inc_dec(item: &dyn GraphTargetItem) -> Option<(bool, Box<dyn GraphTargetItem>)> {
@@ -71,16 +63,18 @@ pub(super) fn typed_src_line(
 }
 
 pub(super) fn output_tail_set_temp(ctx: &InsTranslateCtx) -> Option<SetTemporaryItem> {
-    ctx.output.last().and_then(|id| {
-        crate::graph::item_arena::current_arena().and_then(|arena| {
-            arena
-                .borrow()
-                .get(*id)
-                .as_any()
-                .downcast_ref::<SetTemporaryItem>()
-                .cloned()
+    {
+        ctx.output.last().and_then(|id| {
+            crate::graph::item_arena::current_arena().and_then(|arena| {
+                arena
+                    .borrow()
+                    .get(*id)
+                    .as_any()
+                    .downcast_ref::<SetTemporaryItem>()
+                    .cloned()
+            })
         })
-    })
+    }
 }
 
 /// Java `handleSetProperty` (InstructionDefinition).
@@ -118,11 +112,14 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
     ) {
         let regs = LocalIncDec {
             value_reg: value_local.reg_index,
-            name_reg: multiname
-                .name
-                .as_ref()
-                .and_then(|name| name.as_any().downcast_ref::<LocalRegAvm2Item>())
-                .map(|item| item.reg_index),
+            name_reg: multiname.name.and_then(|name_id| {
+                crate::graph::item_arena::with_item(name_id, |name| {
+                    name.as_any()
+                        .downcast_ref::<LocalRegAvm2Item>()
+                        .map(|item| item.reg_index)
+                })
+                .unwrap_or_default()
+            }),
             obj_reg: obj_local.reg_index,
         };
         if try_local_reg_incdec(ctx, &regs, &multiname) {
@@ -156,22 +153,30 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
         Box::new(InitPropertyAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
-            obj.clone_box(),
+            crate::graph::item_arena::alloc_current(obj.clone_box()),
             Box::new(multiname.clone()),
-            Some(value.clone_box()),
-            Some(resolution.type_item.clone_box()),
-            Some(resolution.call_type.clone_box()),
+            Some(crate::graph::item_arena::alloc_current(value.clone_box())),
+            Some(crate::graph::item_arena::alloc_current(
+                resolution.type_item.clone_box(),
+            )),
+            Some(crate::graph::item_arena::alloc_current(
+                resolution.call_type.clone_box(),
+            )),
             resolution.is_static,
         ))
     } else {
         Box::new(SetPropertyAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
-            obj.clone_box(),
-            Box::new(multiname.clone()),
-            Some(value.clone_box()),
-            Some(resolution.type_item.clone_box()),
-            Some(resolution.call_type.clone_box()),
+            crate::graph::item_arena::alloc_current(obj.clone_box()),
+            crate::graph::item_arena::alloc_current(Box::new(multiname.clone())),
+            Some(crate::graph::item_arena::alloc_current(value.clone_box())),
+            Some(crate::graph::item_arena::alloc_current(
+                resolution.type_item.clone_box(),
+            )),
+            Some(crate::graph::item_arena::alloc_current(
+                resolution.call_type.clone_box(),
+            )),
             resolution.is_static,
         ))
     };
@@ -207,152 +212,14 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
     );
 }
 
-/// TestIncDec5 no-result AIR (value is Inc/Dec of a
-/// GetProperty whose object duplicates `obj`).
-fn seg_dup_direct(
-    ctx: &mut InsTranslateCtx,
-    value: &dyn GraphTargetItem,
-    obj: &dyn GraphTargetItem,
-) -> bool {
-    let Some((is_increment, inner)) = inc_dec(value) else {
-        return false;
-    };
-    let Some(mut get_prop) = inner
-        .as_any()
-        .downcast_ref::<GetPropertyAvm2Item>()
-        .cloned()
-    else {
-        return false;
-    };
-    let Some(dup) = get_prop
-        .object
-        .as_any()
-        .downcast_ref::<DuplicateItem>()
-        .cloned()
-    else {
-        return false;
-    };
-    if obj.as_any().downcast_ref::<DuplicateSourceItem>().is_none()
-        || !objects_value_equals(
-            dup.get_through_duplicate().as_ref(),
-            obj.get_through_duplicate().as_ref(),
-        )
-    {
-        return false;
-    }
-    let Some(set_temp) = output_tail_set_temp(ctx) else {
-        return false;
-    };
-    if set_temp.temp_index != dup.temp_index {
-        return false;
-    }
-    ctx.output.pop();
-    if let Some(temp_value) = set_temp
-        .base()
-        .value
-        .map(crate::graph::item_arena::clone_id)
-    {
-        get_prop.object = temp_value;
-    }
-    let (src, line) = typed_src_line(value);
-    let type_item = inner.return_type();
-    if is_increment {
-        ctx.stack.add_to_output(Box::new(PreIncrementAvm2Item::new(
-            src,
-            line,
-            Box::new(get_prop),
-            Some(type_item),
-        )));
-    } else {
-        ctx.stack.add_to_output(Box::new(PreDecrementAvm2Item::new(
-            src,
-            line,
-            Box::new(get_prop),
-            Some(type_item),
-        )));
-    }
-    true
-}
-
-/// TestIncDec6 no-result AIR (value is
-/// Inc/Dec(Convert(GetProperty(...)))).
-fn seg_dup_convert(
-    ctx: &mut InsTranslateCtx,
-    value: &dyn GraphTargetItem,
-    obj: &dyn GraphTargetItem,
-) -> bool {
-    let Some((is_increment, inner)) = inc_dec(value) else {
-        return false;
-    };
-    let Some(convert) = inner.as_any().downcast_ref::<ConvertAvm2Item>() else {
-        return false;
-    };
-    let Some(inner2) = convert.base().value.map(crate::graph::item_arena::clone_id) else {
-        return false;
-    };
-    let Some(mut get_prop) = inner2
-        .as_any()
-        .downcast_ref::<GetPropertyAvm2Item>()
-        .cloned()
-    else {
-        return false;
-    };
-    let Some(dup) = get_prop
-        .object
-        .as_any()
-        .downcast_ref::<DuplicateItem>()
-        .cloned()
-    else {
-        return false;
-    };
-    if obj.as_any().downcast_ref::<DuplicateSourceItem>().is_none()
-        || !objects_value_equals(
-            dup.get_through_duplicate().as_ref(),
-            obj.get_through_duplicate().as_ref(),
-        )
-    {
-        return false;
-    }
-    let Some(set_temp) = output_tail_set_temp(ctx) else {
-        return false;
-    };
-    if set_temp.temp_index != dup.temp_index {
-        return false;
-    }
-    ctx.output.pop();
-    if let Some(temp_value) = set_temp
-        .base()
-        .value
-        .map(crate::graph::item_arena::clone_id)
-    {
-        get_prop.object = temp_value;
-    }
-    let (src, line) = typed_src_line(value);
-    if is_increment {
-        ctx.stack.add_to_output(Box::new(PostIncrementAvm2Item::new(
-            src,
-            line,
-            Box::new(get_prop),
-            Some(Box::new(TypeItem::number())),
-        )));
-    } else {
-        ctx.stack.add_to_output(Box::new(PostDecrementAvm2Item::new(
-            src,
-            line,
-            Box::new(get_prop),
-            Some(Box::new(TypeItem::number())),
-        )));
-    }
-    true
-}
-
 /// Multiname-name Comma dedup (usage count 1).
 fn comma_name_dedup(ctx: &mut InsTranslateCtx, multiname: &mut FullMultinameAvm2Item) {
-    let Some(comma) = multiname
-        .name
-        .as_ref()
-        .and_then(|name| name.as_any().downcast_ref::<CommaExpressionItem>().cloned())
-    else {
+    let Some(comma) = multiname.name.and_then(|__value_id| {
+        crate::graph::item_arena::with_item(__value_id, |name| {
+            name.as_any().downcast_ref::<CommaExpressionItem>().cloned()
+        })
+        .unwrap_or_default()
+    }) else {
         return;
     };
     if comma.commands.len() != 2 {
@@ -388,6 +255,7 @@ fn comma_name_dedup(ctx: &mut InsTranslateCtx, multiname: &mut FullMultinameAvm2
         multiname.name = set_local
             .base()
             .value
-            .map(crate::graph::item_arena::clone_id);
+            .map(crate::graph::item_arena::clone_id)
+            .map(crate::graph::item_arena::alloc_current);
     }
 }

@@ -26,21 +26,21 @@ use super::avm2_item::{Avm2Item, Avm2ItemBase, objects_hash_code};
 pub struct NextValueAvm2Item {
     avm2: Avm2ItemBase,
     /// Index (Java `index`).
-    pub index: Box<dyn GraphTargetItem>,
+    pub index: crate::graph::item_arena::ItemId,
     /// Object (Java `obj`).
-    pub obj: Box<dyn GraphTargetItem>,
+    pub obj: crate::graph::item_arena::ItemId,
     /// Local register holding the result, when assigned
     /// (Java `localReg`).
-    pub local_reg: Option<Box<dyn GraphTargetItem>>,
+    pub local_reg: Option<crate::graph::item_arena::ItemId>,
 }
 
 impl Clone for NextValueAvm2Item {
     fn clone(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
-            index: self.index.clone_box(),
-            obj: self.obj.clone_box(),
-            local_reg: self.local_reg.as_ref().map(|item| item.clone_box()),
+            index: self.index,
+            obj: self.obj,
+            local_reg: self.local_reg,
         }
     }
 }
@@ -51,8 +51,8 @@ impl NextValueAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        index: Box<dyn GraphTargetItem>,
-        obj: Box<dyn GraphTargetItem>,
+        index: crate::graph::item_arena::ItemId,
+        obj: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(instruction, line_start_ins, NOPRECEDENCE),
@@ -68,8 +68,9 @@ impl NextValueAvm2Item {
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
         let mut hash = 5;
-        hash = 53 * hash + objects_hash_code(Some(self.index.as_ref()));
-        hash = 53 * hash + objects_hash_code(Some(self.obj.as_ref()));
+        hash =
+            53 * hash + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.index)));
+        hash = 53 * hash + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.obj)));
         hash
     }
 }
@@ -96,24 +97,34 @@ impl GraphTargetItem for NextValueAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.index.as_ref());
-        visitor.visit(self.obj.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.index));
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.obj));
         if let Some(local_reg) = &self.local_reg
-            && !same_item_object(local_reg.as_ref(), self.index.as_ref())
+            && !same_item_object(
+                &**crate::graph::unit_arena::must_rc(*local_reg),
+                &**crate::graph::unit_arena::must_rc(self.index),
+            )
         {
-            visitor.visit(local_reg.as_ref());
+            visitor.visit(&**crate::graph::unit_arena::must_rc(*local_reg));
         }
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         if let Some(local_reg) = &self.local_reg {
-            let local_reg_toks = local_reg.tokens(local_data).render_as3();
+            let local_reg_toks =
+                crate::graph::item_arena::with_item(*local_reg, |item| item.tokens(local_data))
+                    .unwrap_or_default()
+                    .render_as3();
             return ItemTokens::literal_as3(&(local_reg_toks));
         }
         ItemTokens::literal_as3(&format!(
             "§§nextvalue({},{})",
-            self.index.tokens(local_data).render_as3(),
-            self.obj.tokens(local_data).render_as3()
+            crate::graph::item_arena::with_item(self.index, |item| item.tokens(local_data))
+                .unwrap_or_default()
+                .render_as3(),
+            crate::graph::item_arena::with_item(self.obj, |item| item.tokens(local_data))
+                .unwrap_or_default()
+                .render_as3()
         ))
     }
 
@@ -138,8 +149,13 @@ impl GraphTargetItem for NextValueAvm2Item {
             .as_any()
             .downcast_ref::<NextValueAvm2Item>()
             .is_some_and(|other_item| {
-                objects_value_equals(self.index.as_ref(), other_item.index.as_ref())
-                    && objects_value_equals(self.obj.as_ref(), other_item.obj.as_ref())
+                objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(self.index),
+                    &**crate::graph::unit_arena::must_rc(other_item.index),
+                ) && objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(self.obj),
+                    &**crate::graph::unit_arena::must_rc(other_item.obj),
+                )
             })
     }
 }

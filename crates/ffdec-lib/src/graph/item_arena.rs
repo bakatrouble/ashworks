@@ -355,9 +355,12 @@ pub fn ids_to_boxes(ids: &[ItemId]) -> Vec<Box<dyn GraphTargetItem>> {
 }
 
 /// Runs `f` on the item `id` resolves to in the current
-/// unit arena; `None` when no unit arena is installed.
+/// unit arena (`None` without one). The slot resolves to
+/// a shared handle first and the borrow drops before `f`
+/// runs, so `f` may allocate into the arena.
 pub fn with_item<R>(id: ItemId, f: impl FnOnce(&dyn GraphTargetItem) -> R) -> Option<R> {
-    current_arena().map(|arena| f(arena.borrow().get(id)))
+    let rc = item_rc(id)?;
+    Some(f(&**rc))
 }
 
 /// Mutable variant of [`with_item`] (COW on shared slots).

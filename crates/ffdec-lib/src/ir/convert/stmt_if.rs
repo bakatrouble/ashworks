@@ -20,22 +20,18 @@ pub(super) fn convert_if(ctx: &mut ConvertCtx<'_>, v: &IfItem) -> Stmt {
     let unwrap_not = v.on_true.is_empty() && v.on_false.is_empty();
     let arena_cell = crate::graph::item_arena::current_arena();
     let inverted: Option<Box<dyn GraphTargetItem>> = if swap {
-        arena_cell
-            .as_ref()
-            .map(|arena| arena.borrow().get(v.expression).invert(None))
+        crate::graph::item_arena::with_item(v.expression, |item| item.invert(None))
     } else {
         None
     };
     let original: Option<Box<dyn GraphTargetItem>> = if unwrap_not {
-        arena_cell.as_ref().and_then(|arena| {
-            arena
-                .borrow()
-                .get(v.expression)
-                .as_any()
+        crate::graph::item_arena::with_item(v.expression, |item| {
+            item.as_any()
                 .downcast_ref::<NotItem>()
                 .and_then(NotItem::get_original)
                 .map(crate::graph::item_arena::clone_id)
         })
+        .flatten()
     } else {
         None
     };
@@ -44,7 +40,8 @@ pub(super) fn convert_if(ctx: &mut ConvertCtx<'_>, v: &IfItem) -> Stmt {
     } else if let Some(orig) = &original {
         convert_expr(ctx, orig.as_ref())
     } else if let Some(arena) = &arena_cell {
-        convert_expr(ctx, arena.borrow().get(v.expression))
+        let rc = arena.borrow().get_rc(v.expression);
+        convert_expr(ctx, &**rc)
     } else {
         let fallback = crate::graph::type_item::TypeItem::unbounded_boxed();
         convert_expr(ctx, fallback.as_ref())
@@ -57,8 +54,9 @@ pub(super) fn convert_if(ctx: &mut ConvertCtx<'_>, v: &IfItem) -> Stmt {
     let convert_ids =
         |ctx: &mut ConvertCtx<'_>, ids: &[crate::graph::item_arena::ItemId]| match &arena_cell {
             Some(arena) => {
-                let arena = arena.borrow();
-                let refs: Vec<&dyn GraphTargetItem> = ids.iter().map(|id| arena.get(*id)).collect();
+                let rcs: Vec<crate::graph::item_arena::ItemRc> =
+                    ids.iter().map(|id| arena.borrow().get_rc(*id)).collect();
+                let refs: Vec<&dyn GraphTargetItem> = rcs.iter().map(|rc| &***rc).collect();
                 convert_list(ctx, &refs)
             }
             None => Vec::new(),

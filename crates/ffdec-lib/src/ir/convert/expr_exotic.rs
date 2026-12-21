@@ -47,6 +47,10 @@ fn next_expr(
 }
 
 /// Family dispatch: exotic property items.
+#[expect(
+    clippy::too_many_lines,
+    reason = "Java family dispatch kept whole (single algorithm)"
+)]
 pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetItem) -> ConvResult {
     let any = item.as_any();
     let line = item.get_line();
@@ -55,13 +59,13 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
             Some(prop) => convert_member_like(
                 ctx,
                 item,
-                v.object.as_ref(),
-                prop.as_ref(),
+                &**crate::graph::unit_arena::must_rc(v.object),
+                &**crate::graph::unit_arena::must_rc(*prop),
                 false,
                 None,
                 None,
             ),
-            None => convert_expr(ctx, v.object.as_ref()),
+            None => convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.object)),
         };
         return Some((
             "DeletePropertyAvm2Item",
@@ -69,11 +73,11 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         ));
     }
     if let Some(v) = any.downcast_ref::<ApplyTypeAvm2Item>() {
-        let object = convert_expr(ctx, v.object.as_ref());
+        let object = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.object));
         let params = v
             .params
             .iter()
-            .map(|p| convert_expr(ctx, p.as_ref()))
+            .map(|p| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*p)))
             .collect();
         return Some((
             "ApplyTypeAvm2Item",
@@ -81,9 +85,9 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         ));
     }
     if let Some(v) = any.downcast_ref::<GetDescendantsAvm2Item>() {
-        let object = convert_expr(ctx, v.object.as_ref());
+        let object = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.object));
         let name = match &v.multiname {
-            Some(m) => convert_expr(ctx, m.as_ref()),
+            Some(m) => convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*m)),
             None => Expr::new(ExprKind::NameExpr {
                 text: Rc::from(v.name_str.as_deref().unwrap_or("")),
                 name: None,
@@ -101,9 +105,12 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
             next_expr(
                 ctx,
                 false,
-                v.index.as_ref(),
-                v.obj.as_ref(),
-                v.local_reg.as_deref(),
+                &**crate::graph::unit_arena::must_rc(v.index),
+                &**crate::graph::unit_arena::must_rc(v.obj),
+                v.local_reg
+                    .and_then(crate::graph::item_arena::item_rc)
+                    .as_ref()
+                    .map(|rc| &***rc),
                 line,
             ),
         ));
@@ -114,16 +121,25 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
             next_expr(
                 ctx,
                 true,
-                v.index.as_ref(),
-                v.obj.as_ref(),
-                v.local_reg.as_deref(),
+                &**crate::graph::unit_arena::must_rc(v.index),
+                &**crate::graph::unit_arena::must_rc(v.obj),
+                v.local_reg
+                    .and_then(crate::graph::item_arena::item_rc)
+                    .as_ref()
+                    .map(|rc| &***rc),
                 line,
             ),
         ));
     }
     if let Some(v) = any.downcast_ref::<HasNextAvm2Item>() {
-        let obj = v.obj.as_ref().map(|o| convert_expr(ctx, o.as_ref()));
-        let index = v.index.as_ref().map(|i| convert_expr(ctx, i.as_ref()));
+        let obj = v
+            .obj
+            .as_ref()
+            .map(|o| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*o)));
+        let index = v
+            .index
+            .as_ref()
+            .map(|i| convert_expr(ctx, &**crate::graph::unit_arena::must_rc(*i)));
         return Some((
             "HasNextAvm2Item",
             Expr::at(ExprKind::HasNext { obj, index }, line),
@@ -133,7 +149,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
         return Some(converted);
     }
     if let Some(v) = any.downcast_ref::<FilteredCheckAvm2Item>() {
-        let object = convert_expr(ctx, v.object.as_ref());
+        let object = convert_expr(ctx, &**crate::graph::unit_arena::must_rc(v.object));
         return Some((
             "FilteredCheckAvm2Item",
             Expr::at(ExprKind::CheckFilter { object }, line),
@@ -143,18 +159,17 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item: &dyn GraphTargetIte
 }
 
 pub(super) fn object_pair(ctx: &mut ConvertCtx<'_>, pair: &NameValuePair) -> ObjectPair {
-    let not_coerced = pair.name.get_not_coerced();
+    let not_coerced = crate::graph::item_arena::with_item(pair.name, |item| item.get_not_coerced())
+        .unwrap_or_else(|| crate::graph::item_arena::clone_id(pair.name));
     let any = not_coerced.as_any();
     let name_paren = any.downcast_ref::<StringAvm2Item>().is_none()
         && any.downcast_ref::<IntegerValueAvm2Item>().is_none()
         && any.downcast_ref::<DoubleValueAvm2Item>().is_none();
-    let unwrapped = pair
-        .name
+    let unwrapped = crate::graph::unit_arena::must_rc(pair.name)
         .as_any()
         .downcast_ref::<ConvertAvm2Item>()
         .filter(|convert| {
-            convert
-                .type_item
+            crate::graph::unit_arena::must_rc(convert.type_item)
                 .as_any()
                 .downcast_ref::<TypeItem>()
                 .is_some_and(|t| t.type_eq(&TypeItem::string()))
@@ -162,7 +177,7 @@ pub(super) fn object_pair(ctx: &mut ConvertCtx<'_>, pair: &NameValuePair) -> Obj
         .and_then(crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item::get_value);
     let name = match unwrapped {
         Some(inner) => convert_expr(ctx, &**crate::graph::unit_arena::must_rc(inner)),
-        None => convert_expr(ctx, pair.name.as_ref()),
+        None => convert_expr(ctx, &**crate::graph::unit_arena::must_rc(pair.name)),
     };
     let value = pair.get_value().map_or_else(
         || Expr::new(ExprKind::Empty),

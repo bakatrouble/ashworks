@@ -76,8 +76,11 @@ pub mod new_array_ins {
                 args.insert(0, item);
                 args_ir.insert(0, item_ir);
             }
-            let old_item =
-                NewArrayAvm2Item::new(Some(ctx.ins_rc()), ctx.line_start_instruction.clone(), args);
+            let old_item = NewArrayAvm2Item::new(
+                Some(ctx.ins_rc()),
+                ctx.line_start_instruction.clone(),
+                crate::graph::item_arena::ids_from_boxes(args),
+            );
             let line = old_item.get_line();
             ctx.stack.push_ir(
                 Box::new(old_item),
@@ -194,16 +197,18 @@ pub mod new_class_ins {
             let cls_index = ctx.operand(0);
             let obj = ctx.pop_required();
 
-            let st_temp = ctx.output.last().and_then(|id| {
-                crate::graph::item_arena::current_arena().and_then(|arena| {
-                    arena
-                        .borrow()
-                        .get(*id)
-                        .as_any()
-                        .downcast_ref::<SetTemporaryItem>()
-                        .map(|st| st.temp_index)
+            let st_temp = {
+                ctx.output.last().and_then(|id| {
+                    crate::graph::item_arena::current_arena().and_then(|arena| {
+                        arena
+                            .borrow()
+                            .get(*id)
+                            .as_any()
+                            .downcast_ref::<SetTemporaryItem>()
+                            .map(|st| st.temp_index)
+                    })
                 })
-            });
+            };
             if let Some(ds) = obj.as_any().downcast_ref::<DuplicateSourceItem>()
                 && st_temp == Some(ds.temp_index)
             {

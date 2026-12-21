@@ -62,7 +62,7 @@ pub mod call_ins {
             let gp_object = function
                 .as_any()
                 .downcast_ref::<GetPropertyAvm2Item>()
-                .map(|gp| gp.object.clone_box());
+                .map(|gp| crate::graph::item_arena::clone_id(gp.object));
             if let Some(gp_object) = gp_object {
                 if let Some(dup) = gp_object.as_any().downcast_ref::<DuplicateItem>() {
                     let dup_temp = dup.temp_index;
@@ -81,16 +81,18 @@ pub mod call_ins {
                     {
                         receiver = receiver.get_through_duplicate();
                     }
-                    let tail_is_set_temp = ctx.output.last().is_some_and(|id| {
-                        crate::graph::item_arena::current_arena().is_some_and(|arena| {
-                            arena
-                                .borrow()
-                                .get(*id)
-                                .as_any()
-                                .downcast_ref::<SetTemporaryItem>()
-                                .is_some_and(|st| st.temp_index == dup_temp)
+                    let tail_is_set_temp = {
+                        ctx.output.last().is_some_and(|id| {
+                            crate::graph::item_arena::current_arena().is_some_and(|arena| {
+                                arena
+                                    .borrow()
+                                    .get(*id)
+                                    .as_any()
+                                    .downcast_ref::<SetTemporaryItem>()
+                                    .is_some_and(|st| st.temp_index == dup_temp)
+                            })
                         })
-                    });
+                    };
                     if tail_is_set_temp {
                         ctx.output.pop();
                         ctx.stack.move_to_stack(ctx.output);
@@ -99,7 +101,7 @@ pub mod call_ins {
                         && let Some(gp) =
                             function.as_any_mut().downcast_mut::<GetPropertyAvm2Item>()
                     {
-                        gp.object = new_object;
+                        gp.object = crate::graph::item_arena::alloc_current(new_object);
                     }
                 } else if let Some(set_local) =
                     gp_object.as_any().downcast_ref::<SetLocalAvm2Item>()
@@ -121,8 +123,8 @@ pub mod call_ins {
                         // Java: getProperty.object =
                         // object.value (null when unset --
                         // the port keeps the object then).
-                        gp.object = value;
-                        receiver = gp.object.clone_box();
+                        gp.object = crate::graph::item_arena::alloc_current(value);
+                        receiver = crate::graph::item_arena::clone_id(gp.object);
                     }
                 }
             }
@@ -131,9 +133,9 @@ pub mod call_ins {
                 Box::new(CallAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    receiver,
-                    function,
-                    args,
+                    crate::graph::item_arena::alloc_current(receiver),
+                    crate::graph::item_arena::alloc_current(function),
+                    crate::graph::item_arena::ids_from_boxes(args),
                 )),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -231,9 +233,9 @@ pub mod call_method_ins {
             let old_item = CallMethodAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                receiver,
+                crate::graph::item_arena::alloc_current(receiver),
                 method_name.clone(),
-                args,
+                crate::graph::item_arena::ids_from_boxes(args),
             );
             let line = old_item.get_line();
             ctx.stack.push_ir(

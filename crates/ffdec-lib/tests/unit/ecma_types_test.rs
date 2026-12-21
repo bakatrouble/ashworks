@@ -145,10 +145,17 @@ fn this_and_global_producers() {
 fn new_object_and_array_producers() {
     let pairs = vec![
         NameValuePair::new(
-            Box::new(StringAvm2Item::new(None, None, "a")),
+            ffdec_lib::graph::item_arena::alloc_current(Box::new(StringAvm2Item::new(
+                None, None, "a",
+            ))),
             Some(ffdec_lib::graph::item_arena::alloc_current(int_item(7))),
         ),
-        NameValuePair::new(Box::new(StringAvm2Item::new(None, None, "b")), None),
+        NameValuePair::new(
+            ffdec_lib::graph::item_arena::alloc_current(Box::new(StringAvm2Item::new(
+                None, None, "b",
+            ))),
+            None,
+        ),
     ];
     let new_object = NewObjectAvm2Item::new(None, None, pairs);
     match new_object.get_result() {
@@ -162,7 +169,12 @@ fn new_object_and_array_producers() {
     let new_array = NewArrayAvm2Item::new(
         None,
         None,
-        vec![int_item(1), Box::new(StringAvm2Item::new(None, None, "x"))],
+        vec![
+            ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
+            ffdec_lib::graph::item_arena::alloc_current(Box::new(StringAvm2Item::new(
+                None, None, "x",
+            ))),
+        ],
     );
     match new_array.get_result() {
         Some(EcmaValue::Array(array)) => {
@@ -174,7 +186,14 @@ fn new_object_and_array_producers() {
 
     // A null element result voids the whole array result.
     let plain_this = ThisAvm2Item::new(None, None, None, false, false);
-    let holed = NewArrayAvm2Item::new(None, None, vec![int_item(1), Box::new(plain_this)]);
+    let holed = NewArrayAvm2Item::new(
+        None,
+        None,
+        vec![
+            ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
+            ffdec_lib::graph::item_arena::alloc_current(Box::new(plain_this)),
+        ],
+    );
     assert_eq!(holed.get_result(), None);
 }
 
@@ -187,8 +206,8 @@ fn get_property_and_convert_string_results() {
     let get_length = GetPropertyAvm2Item::new(
         None,
         None,
-        Box::new(object),
-        Box::new(property_name),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(object)),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(property_name)),
         None,
         None,
         false,
@@ -199,8 +218,14 @@ fn get_property_and_convert_string_results() {
     let empty_array_prop = GetPropertyAvm2Item::new(
         None,
         None,
-        Box::new(NewArrayAvm2Item::new(None, None, Vec::new())),
-        Box::new(StringAvm2Item::new(None, None, "length")),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(NewArrayAvm2Item::new(
+            None,
+            None,
+            Vec::new(),
+        ))),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(StringAvm2Item::new(
+            None, None, "length",
+        ))),
         None,
         None,
         false,
@@ -213,8 +238,8 @@ fn get_property_and_convert_string_results() {
     let convert = ConvertAvm2Item::new(
         None,
         None,
-        Box::new(plain_this),
-        Box::new(TypeItem::string()),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(plain_this)),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(TypeItem::string())),
     );
     assert_eq!(
         convert.get_result(),

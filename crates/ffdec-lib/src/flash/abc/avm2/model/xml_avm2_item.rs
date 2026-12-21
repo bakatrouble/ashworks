@@ -28,14 +28,14 @@ use super::string_avm2_item::StringAvm2Item;
 pub struct XmlAvm2Item {
     avm2: Avm2ItemBase,
     /// Parts (Java `parts`).
-    pub parts: Vec<Box<dyn GraphTargetItem>>,
+    pub parts: Vec<crate::graph::item_arena::ItemId>,
 }
 
 impl Clone for XmlAvm2Item {
     fn clone(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
-            parts: self.parts.iter().map(|part| part.clone_box()).collect(),
+            parts: self.parts.clone(),
         }
     }
 }
@@ -46,7 +46,7 @@ impl XmlAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        parts: Vec<Box<dyn GraphTargetItem>>,
+        parts: Vec<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(instruction, line_start_ins, NOPRECEDENCE),
@@ -60,7 +60,9 @@ impl XmlAvm2Item {
     pub fn java_hash_code(&self) -> i32 {
         let list_hash = self.parts.iter().fold(1i32, |acc, part| {
             acc.wrapping_mul(31)
-                .wrapping_add(super::avm2_item::objects_hash_code(Some(part.as_ref())))
+                .wrapping_add(super::avm2_item::objects_hash_code(Some(
+                    &**crate::graph::unit_arena::must_rc(*part),
+                )))
         });
         59 * 3 + list_hash
     }
@@ -129,7 +131,7 @@ impl GraphTargetItem for XmlAvm2Item {
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         for part in &self.parts {
-            visitor.visit(part.as_ref());
+            visitor.visit(&**crate::graph::unit_arena::must_rc(*part));
         }
     }
 
@@ -137,7 +139,9 @@ impl GraphTargetItem for XmlAvm2Item {
         let mut in_attribute = false;
         let mut in_opening_tag = false;
         if self.parts.len() == 1
-            && let Some(string_item) = self.parts[0].as_any().downcast_ref::<StringAvm2Item>()
+            && let Some(string_item) = crate::graph::unit_arena::must_rc(self.parts[0])
+                .as_any()
+                .downcast_ref::<StringAvm2Item>()
         {
             let handled =
                 handle_single_xml(&string_item.value, &mut in_attribute, &mut in_opening_tag);
@@ -150,9 +154,17 @@ impl GraphTargetItem for XmlAvm2Item {
         let mut parts_toks: Vec<String> = Vec::new();
         for index in 0..self.parts.len() {
             let part = &self.parts[index];
-            let part_before = index.checked_sub(1).map(|i| self.parts[i].as_ref());
-            let part_after = self.parts.get(index + 1).map(std::convert::AsRef::as_ref);
-            if let Some(string_item) = part.as_any().downcast_ref::<StringAvm2Item>() {
+            let part_before = index
+                .checked_sub(1)
+                .map(|i| crate::graph::unit_arena::must_rc(self.parts[i]));
+            let part_after = self
+                .parts
+                .get(index + 1)
+                .map(|id| crate::graph::unit_arena::must_rc(*id));
+            if let Some(string_item) = crate::graph::unit_arena::must_rc(*part)
+                .as_any()
+                .downcast_ref::<StringAvm2Item>()
+            {
                 let mut text = string_item.value.clone();
                 if part_after.is_some_and(|item| {
                     item.as_any()
@@ -172,18 +184,27 @@ impl GraphTargetItem for XmlAvm2Item {
                 }
                 let handled = handle_single_xml(&text, &mut in_attribute, &mut in_opening_tag);
                 parts_toks.push(handled);
-            } else if part
+            } else if crate::graph::unit_arena::must_rc(*part)
                 .as_any()
                 .downcast_ref::<EscapeXElemAvm2Item>()
                 .is_some()
-                || part
+                || crate::graph::unit_arena::must_rc(*part)
                     .as_any()
                     .downcast_ref::<EscapeXAttrAvm2Item>()
                     .is_some()
             {
-                parts_toks.push(part.tokens(local_data).render_as3());
+                parts_toks.push(
+                    crate::graph::item_arena::with_item(*part, |item| item.tokens(local_data))
+                        .unwrap_or_default()
+                        .render_as3(),
+                );
             } else {
-                parts_toks.push(format!("{{{}}}", part.tokens(local_data).render_as3()));
+                parts_toks.push(format!(
+                    "{{{}}}",
+                    crate::graph::item_arena::with_item(*part, |item| item.tokens(local_data))
+                        .unwrap_or_default()
+                        .render_as3()
+                ));
             }
         }
         ItemTokens::literal_as3(&parts_toks.join(""))
@@ -215,8 +236,8 @@ impl GraphTargetItem for XmlAvm2Item {
                         .zip(other_item.parts.iter())
                         .all(|(a, b)| {
                             crate::graph::graph_target_item::objects_value_equals(
-                                a.as_ref(),
-                                b.as_ref(),
+                                &**crate::graph::unit_arena::must_rc(*a),
+                                &**crate::graph::unit_arena::must_rc(*b),
                             )
                         })
             })

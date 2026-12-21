@@ -43,7 +43,7 @@ pub mod type_of_ins {
                 Box::new(TypeOfAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    value,
+                    crate::graph::item_arena::alloc_current(value),
                 )),
                 ctx.local_data,
                 crate::ir::Dialect::As3,

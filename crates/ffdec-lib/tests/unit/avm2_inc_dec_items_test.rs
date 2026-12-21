@@ -28,7 +28,11 @@ fn increment_decrement_printing_and_results() {
     let abc_rc = Rc::new(make_abc());
     let local_data = make_local_data(&abc_rc);
 
-    let increment = IncrementAvm2Item::new(None, None, Some(int_item(5)));
+    let increment = IncrementAvm2Item::new(
+        None,
+        None,
+        Some(ffdec_lib::graph::item_arena::alloc_current(int_item(5))),
+    );
     assert_eq!(render(&increment, &local_data), "5 + 1");
     assert_eq!(increment.get_result(), Some(EcmaValue::Number(6.0)));
     assert!(increment.is_compile_time());
@@ -36,11 +40,17 @@ fn increment_decrement_printing_and_results() {
     let decrement = DecrementAvm2Item::new(
         None,
         None,
-        Some(Box::new(LocalRegAvm2Item::new(None, None, 1, None, None))),
+        Some(ffdec_lib::graph::item_arena::alloc_current(Box::new(
+            LocalRegAvm2Item::new(None, None, 1, None, None),
+        ))),
     );
     assert_eq!(render(&decrement, &local_data), "_loc1_ - 1");
 
-    let float_increment = IncrementAvm2Item::new(None, None, Some(int_item(5)));
+    let float_increment = IncrementAvm2Item::new(
+        None,
+        None,
+        Some(ffdec_lib::graph::item_arena::alloc_current(int_item(5))),
+    );
     let float_type = float_increment.return_type();
     let float_type_item = float_type
         .as_ref()
@@ -58,7 +68,9 @@ fn post_and_local_inc_dec_printing() {
     let post_increment = PostIncrementAvm2Item::new(
         None,
         None,
-        Box::new(LocalRegAvm2Item::new(None, None, 2, None, None)),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(LocalRegAvm2Item::new(
+            None, None, 2, None, None,
+        ))),
         None,
     );
     assert_eq!(render(&post_increment, &local_data), "_loc2_++");
@@ -67,7 +79,9 @@ fn post_and_local_inc_dec_printing() {
     let post_decrement = PostDecrementAvm2Item::new(
         None,
         None,
-        Box::new(LocalRegAvm2Item::new(None, None, 2, None, None)),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(LocalRegAvm2Item::new(
+            None, None, 2, None, None,
+        ))),
         None,
     );
     assert_eq!(render(&post_decrement, &local_data), "_loc2_--");

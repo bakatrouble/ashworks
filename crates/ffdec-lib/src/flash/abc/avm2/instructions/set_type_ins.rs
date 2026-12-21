@@ -83,10 +83,10 @@ pub fn handle_set_coerce(
 pub fn get_number_type(item: &dyn GraphTargetItem) -> Box<dyn GraphTargetItem> {
     let any = item.as_any();
     if let Some(convert) = any.downcast_ref::<ConvertAvm2Item>() {
-        return convert.type_item.clone_box();
+        return crate::graph::item_arena::clone_id(convert.type_item);
     }
     if let Some(coerce) = any.downcast_ref::<CoerceAvm2Item>() {
-        return coerce.type_obj.clone_box();
+        return crate::graph::item_arena::clone_id(coerce.type_obj);
     }
     Box::new(TypeItem::number())
 }
@@ -175,7 +175,11 @@ pub fn handle_result(
                         .value
                         .and_then(crate::graph::item_arena::item_rc)
                         .map(|rc| std::rc::Rc::from(rc.clone_box())),
-                    set_local.type_item.as_ref().map(|item| item.clone_box()),
+                    set_local
+                        .type_item
+                        .as_ref()
+                        .map(|item| crate::graph::item_arena::clone_id(*item))
+                        .map(crate::graph::item_arena::alloc_current),
                 )));
                 return;
             }
@@ -261,7 +265,7 @@ pub fn handle_result(
                         line_start.clone(),
                         reg_id,
                         Some(current.clone()),
-                        Some(reg_type),
+                        Some(crate::graph::item_arena::alloc_current(reg_type)),
                     )));
                 }
                 return;

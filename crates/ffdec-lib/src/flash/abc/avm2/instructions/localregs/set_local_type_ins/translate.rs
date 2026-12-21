@@ -92,7 +92,9 @@ pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
         ctx.line_start_instruction.clone(),
         reg_id,
         Some(value_rc.clone()),
-        Some(return_type.clone_box()),
+        Some(crate::graph::item_arena::alloc_current(
+            return_type.clone_box(),
+        )),
     );
     let not_coerced = value_rc.get_not_coerced();
     if is_compoundable_binary_op(not_coerced.as_ref())
@@ -103,7 +105,7 @@ pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
         if let Some(loc) = left_not_coerced.as_any().downcast_ref::<LocalRegAvm2Item>()
             && loc.reg_index == reg_id
         {
-            result.set_compound_value(Some(right));
+            result.set_compound_value(Some(crate::graph::item_arena::alloc_current(right)));
             result.set_compound_operator(Some(operator));
         }
     }
@@ -223,8 +225,8 @@ fn push_post(
             Box::new(PostIncrementAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                object,
-                Some(type_item),
+                crate::graph::item_arena::alloc_current(object),
+                Some(crate::graph::item_arena::alloc_current(type_item)),
             )),
             ctx.local_data,
             crate::ir::Dialect::As3,
@@ -234,8 +236,8 @@ fn push_post(
             Box::new(PostDecrementAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                object,
-                Some(type_item),
+                crate::graph::item_arena::alloc_current(object),
+                Some(crate::graph::item_arena::alloc_current(type_item)),
             )),
             ctx.local_data,
             crate::ir::Dialect::As3,
@@ -254,8 +256,8 @@ fn push_pre(
             Box::new(PreIncrementAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                object,
-                Some(type_item),
+                crate::graph::item_arena::alloc_current(object),
+                Some(crate::graph::item_arena::alloc_current(type_item)),
             )),
             ctx.local_data,
             crate::ir::Dialect::As3,
@@ -265,8 +267,8 @@ fn push_pre(
             Box::new(PreDecrementAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                object,
-                Some(type_item),
+                crate::graph::item_arena::alloc_current(object),
+                Some(crate::graph::item_arena::alloc_current(type_item)),
             )),
             ctx.local_data,
             crate::ir::Dialect::As3,
@@ -284,15 +286,15 @@ fn add_post_to_output(
         ctx.stack.add_to_output(Box::new(PostIncrementAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
-            object,
-            Some(type_item),
+            crate::graph::item_arena::alloc_current(object),
+            Some(crate::graph::item_arena::alloc_current(type_item)),
         )));
     } else {
         ctx.stack.add_to_output(Box::new(PostDecrementAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
-            object,
-            Some(type_item),
+            crate::graph::item_arena::alloc_current(object),
+            Some(crate::graph::item_arena::alloc_current(type_item)),
         )));
     }
 }

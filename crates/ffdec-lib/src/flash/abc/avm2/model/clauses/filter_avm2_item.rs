@@ -24,17 +24,17 @@ use crate::flash::abc::avm2::model::avm2_item::{Avm2Item, Avm2ItemBase};
 pub struct FilterAvm2Item {
     avm2: Avm2ItemBase,
     /// Expression (Java `expression`).
-    pub expression: Box<dyn GraphTargetItem>,
+    pub expression: crate::graph::item_arena::ItemId,
     /// Collection (Java `collection`).
-    pub collection: Box<dyn GraphTargetItem>,
+    pub collection: crate::graph::item_arena::ItemId,
 }
 
 impl Clone for FilterAvm2Item {
     fn clone(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
-            expression: self.expression.clone_box(),
-            collection: self.collection.clone_box(),
+            expression: self.expression,
+            collection: self.collection,
         }
     }
 }
@@ -46,8 +46,8 @@ impl FilterAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        collection: Box<dyn GraphTargetItem>,
-        expression: Box<dyn GraphTargetItem>,
+        collection: crate::graph::item_arena::ItemId,
+        expression: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(instruction, line_start_ins, NOPRECEDENCE),
@@ -79,20 +79,21 @@ impl GraphTargetItem for FilterAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.expression.as_ref());
-        visitor.visit(self.collection.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.expression));
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.collection));
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let collection_toks = self
-            .collection
-            .tokens_try_with(local_data, "", false)
-            .render_as3();
+        let collection_toks = crate::graph::item_arena::with_item(self.collection, |item| {
+            item.tokens_try_with(local_data, "", false).render_as3()
+        })
+        .unwrap_or_default();
         // Java FilterAVM2Item: expression.toString(.., "Boolean", true).
-        let expression_toks = self
-            .expression
-            .tokens_try_with(local_data, "Boolean", true)
-            .render_as3();
+        let expression_toks = crate::graph::item_arena::with_item(self.expression, |item| {
+            item.tokens_try_with(local_data, "Boolean", true)
+                .render_as3()
+        })
+        .unwrap_or_default();
         ItemTokens::literal_as3(&format!("{collection_toks}.({expression_toks})"))
     }
 
@@ -114,11 +115,11 @@ impl GraphTargetItem for FilterAvm2Item {
             .downcast_ref::<FilterAvm2Item>()
             .is_some_and(|other_item| {
                 crate::graph::graph_target_item::objects_value_equals(
-                    self.expression.as_ref(),
-                    other_item.expression.as_ref(),
+                    &**crate::graph::unit_arena::must_rc(self.expression),
+                    &**crate::graph::unit_arena::must_rc(other_item.expression),
                 ) && crate::graph::graph_target_item::objects_value_equals(
-                    self.collection.as_ref(),
-                    other_item.collection.as_ref(),
+                    &**crate::graph::unit_arena::must_rc(self.collection),
+                    &**crate::graph::unit_arena::must_rc(other_item.collection),
                 )
             })
     }

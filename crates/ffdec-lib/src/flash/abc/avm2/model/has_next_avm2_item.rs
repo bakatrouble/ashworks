@@ -21,17 +21,17 @@ use super::avm2_item::{Avm2Item, Avm2ItemBase};
 pub struct HasNextAvm2Item {
     avm2: Avm2ItemBase,
     /// Index (Java `index`; nullable in Java).
-    pub index: Option<Box<dyn GraphTargetItem>>,
+    pub index: Option<crate::graph::item_arena::ItemId>,
     /// Object (Java `obj`; nullable in Java).
-    pub obj: Option<Box<dyn GraphTargetItem>>,
+    pub obj: Option<crate::graph::item_arena::ItemId>,
 }
 
 impl Clone for HasNextAvm2Item {
     fn clone(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
-            index: self.index.as_ref().map(|item| item.clone_box()),
-            obj: self.obj.as_ref().map(|item| item.clone_box()),
+            index: self.index,
+            obj: self.obj,
         }
     }
 }
@@ -42,8 +42,8 @@ impl HasNextAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        index: Option<Box<dyn GraphTargetItem>>,
-        obj: Option<Box<dyn GraphTargetItem>>,
+        index: Option<crate::graph::item_arena::ItemId>,
+        obj: Option<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(
@@ -59,8 +59,20 @@ impl HasNextAvm2Item {
     /// Java `hashCode()` (`29`-based over index, object).
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
-        let mut hash = 29 * 5 + super::avm2_item::objects_hash_code(self.index.as_deref());
-        hash = 29 * hash + super::avm2_item::objects_hash_code(self.obj.as_deref());
+        let mut hash = 29 * 5
+            + super::avm2_item::objects_hash_code(
+                self.index
+                    .and_then(crate::graph::item_arena::item_rc)
+                    .as_ref()
+                    .map(|rc| &***rc),
+            );
+        hash = 29 * hash
+            + super::avm2_item::objects_hash_code(
+                self.obj
+                    .and_then(crate::graph::item_arena::item_rc)
+                    .as_ref()
+                    .map(|rc| &***rc),
+            );
         hash
     }
 }
@@ -88,21 +100,29 @@ impl GraphTargetItem for HasNextAvm2Item {
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         if let Some(index) = &self.index {
-            visitor.visit(index.as_ref());
+            visitor.visit(&**crate::graph::unit_arena::must_rc(*index));
         }
         if let Some(obj) = &self.obj {
-            visitor.visit(obj.as_ref());
+            visitor.visit(&**crate::graph::unit_arena::must_rc(*obj));
         }
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let obj_toks: String = if let Some(obj) = &self.obj {
-            obj.tokens_try_with(local_data, "", false).render_as3()
+            crate::graph::item_arena::with_item(*obj, |item| {
+                item.tokens_try_with(local_data, "", false)
+            })
+            .unwrap_or_default()
+            .render_as3()
         } else {
             "null".to_string()
         };
         let index_toks: String = if let Some(index) = &self.index {
-            index.tokens_try_with(local_data, "", false).render_as3()
+            crate::graph::item_arena::with_item(*index, |item| {
+                item.tokens_try_with(local_data, "", false)
+            })
+            .unwrap_or_default()
+            .render_as3()
         } else {
             "null".to_string()
         };
@@ -125,28 +145,25 @@ impl GraphTargetItem for HasNextAvm2Item {
         other
             .as_any()
             .downcast_ref::<HasNextAvm2Item>()
-            .is_some_and(
-                |other_item| match (self.index.as_deref(), other_item.index.as_deref()) {
-                    (None, None) => match (self.obj.as_deref(), other_item.obj.as_deref()) {
+            .is_some_and(|other_item| {
+                fn opt_eq(
+                    a: Option<crate::graph::item_arena::ItemId>,
+                    b: Option<crate::graph::item_arena::ItemId>,
+                ) -> bool {
+                    match (a, b) {
                         (None, None) => true,
-                        (Some(a), Some(b)) => {
-                            crate::graph::graph_target_item::objects_value_equals(a, b)
-                        }
+                        (Some(x), Some(y)) => crate::graph::item_arena::with_item(x, |xi| {
+                            crate::graph::item_arena::with_item(y, |yi| {
+                                crate::graph::graph_target_item::objects_value_equals(xi, yi)
+                            })
+                            .unwrap_or_default()
+                        })
+                        .unwrap_or_default(),
                         _ => false,
-                    },
-                    (Some(a), Some(b)) => {
-                        crate::graph::graph_target_item::objects_value_equals(a, b)
-                            && match (self.obj.as_deref(), other_item.obj.as_deref()) {
-                                (None, None) => true,
-                                (Some(c), Some(d)) => {
-                                    crate::graph::graph_target_item::objects_value_equals(c, d)
-                                }
-                                _ => false,
-                            }
                     }
-                    _ => false,
-                },
-            )
+                }
+                opt_eq(self.index, other_item.index) && opt_eq(self.obj, other_item.obj)
+            })
     }
 }
 

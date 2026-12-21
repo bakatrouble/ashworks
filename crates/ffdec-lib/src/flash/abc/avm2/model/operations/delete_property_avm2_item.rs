@@ -26,9 +26,9 @@ use super::super::avm2_item::{Avm2ItemBase, format_property_tokens, objects_hash
 pub struct DeletePropertyAvm2Item {
     avm2: Avm2ItemBase,
     /// Object (Java `object`).
-    pub object: Box<dyn GraphTargetItem>,
+    pub object: crate::graph::item_arena::ItemId,
     /// Property name (Java `propertyName`).
-    pub property_name: Option<Box<dyn GraphTargetItem>>,
+    pub property_name: Option<crate::graph::item_arena::ItemId>,
     /// Source line (Java `line`, property constructor).
     line: i32,
     /// Static flag (Java `isStatic`).
@@ -39,8 +39,8 @@ impl Clone for DeletePropertyAvm2Item {
     fn clone(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
-            object: self.object.clone_box(),
-            property_name: self.property_name.as_ref().map(|item| item.clone_box()),
+            object: self.object,
+            property_name: self.property_name,
             line: self.line,
             is_static: self.is_static,
         }
@@ -53,8 +53,8 @@ impl DeletePropertyAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        object: Box<dyn GraphTargetItem>,
-        property_name: Option<Box<dyn GraphTargetItem>>,
+        object: crate::graph::item_arena::ItemId,
+        property_name: Option<crate::graph::item_arena::ItemId>,
         is_static: bool,
     ) -> Self {
         Self {
@@ -69,7 +69,7 @@ impl DeletePropertyAvm2Item {
     /// Constructs from a property item alone (Java
     /// property constructor).
     #[must_use]
-    pub fn new_for_property(property: Box<dyn GraphTargetItem>, line: i32) -> Self {
+    pub fn new_for_property(property: crate::graph::item_arena::ItemId, line: i32) -> Self {
         Self {
             avm2: Avm2ItemBase::new(None, None, PRECEDENCE_UNARY),
             object: property,
@@ -91,8 +91,15 @@ impl DeletePropertyAvm2Item {
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
         let mut hash = 3;
-        hash = 53 * hash + objects_hash_code(Some(self.object.as_ref()));
-        hash = 53 * hash + objects_hash_code(self.property_name.as_deref());
+        hash =
+            53 * hash + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.object)));
+        hash = 53 * hash
+            + objects_hash_code(
+                self.property_name
+                    .and_then(crate::graph::item_arena::item_rc)
+                    .as_ref()
+                    .map(|rc| &***rc),
+            );
         hash
     }
 }
@@ -119,24 +126,27 @@ impl GraphTargetItem for DeletePropertyAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.object.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.object));
         if let Some(property_name) = &self.property_name {
-            visitor.visit(property_name.as_ref());
+            visitor.visit(&**crate::graph::unit_arena::must_rc(*property_name));
         }
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let inner: String = if let Some(property_name) = &self.property_name {
             format_property_tokens(
-                self.object.as_ref(),
-                property_name.as_ref(),
+                &**crate::graph::unit_arena::must_rc(self.object),
+                &**crate::graph::unit_arena::must_rc(*property_name),
                 local_data,
                 self.is_static,
                 false,
             )
             .render_as3()
         } else {
-            self.object.tokens(local_data).render_as3()
+            crate::graph::item_arena::with_item(self.object, |item| {
+                item.tokens(local_data).render_as3()
+            })
+            .unwrap_or_default()
         };
         ItemTokens::literal_as3(&format!("delete {inner}"))
     }
@@ -162,12 +172,17 @@ impl GraphTargetItem for DeletePropertyAvm2Item {
             .as_any()
             .downcast_ref::<DeletePropertyAvm2Item>()
             .is_some_and(|other_item| {
-                objects_value_equals(self.object.as_ref(), other_item.object.as_ref())
-                    && match (&self.property_name, &other_item.property_name) {
-                        (None, None) => true,
-                        (Some(a), Some(b)) => objects_value_equals(a.as_ref(), b.as_ref()),
-                        _ => false,
-                    }
+                objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(self.object),
+                    &**crate::graph::unit_arena::must_rc(other_item.object),
+                ) && match (&self.property_name, &other_item.property_name) {
+                    (None, None) => true,
+                    (Some(a), Some(b)) => objects_value_equals(
+                        &**crate::graph::unit_arena::must_rc(*a),
+                        &**crate::graph::unit_arena::must_rc(*b),
+                    ),
+                    _ => false,
+                }
             })
     }
 }

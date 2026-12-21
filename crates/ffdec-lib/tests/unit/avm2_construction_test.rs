@@ -217,8 +217,12 @@ fn walk_xml_collects_escape_items_through_add() {
     let add = AddAvm2Item::new(
         None,
         None,
-        Box::new(EscapeXElemAvm2Item::new(None, None, int_item(1))),
-        str_item("x"),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(EscapeXElemAvm2Item::new(
+            None,
+            None,
+            ffdec_lib::graph::item_arena::alloc_current(int_item(1)),
+        ))),
+        ffdec_lib::graph::item_arena::alloc_current(str_item("x")),
     );
     let mut list: Vec<Box<dyn GraphTargetItem>> = Vec::new();
     assert!(walk_xml(&add, &mut list));

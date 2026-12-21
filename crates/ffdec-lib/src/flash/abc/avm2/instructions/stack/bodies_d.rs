@@ -260,13 +260,13 @@ pub mod push_with_ins {
             let with_object = Box::new(WithObjectAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                value.clone_box(),
+                crate::graph::item_arena::alloc_current(value.clone_box()),
             ));
             ctx.local_scope_stack.push(with_object);
             ctx.stack.add_to_output(Box::new(WithAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                value,
+                crate::graph::item_arena::alloc_current(value),
             )));
         }
 

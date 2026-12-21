@@ -42,8 +42,8 @@ pub mod multiply_ins {
             let old_item = MultiplyAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                v1,
-                v2,
+                crate::graph::item_arena::alloc_current(v1),
+                crate::graph::item_arena::alloc_current(v2),
             );
             let (coerce_left, coerce_right) = (
                 old_item.binary_base().coerce_left.clone(),
@@ -128,7 +128,7 @@ pub mod negate_i_ins {
             let old_item = NegAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                object,
+                crate::graph::item_arena::alloc_current(object),
             );
             ctx.push_unary_ir(crate::ir::UnOp::Neg, operand_ir, None, Box::new(old_item));
         }
@@ -203,7 +203,7 @@ pub mod negate_ins {
             let old_item = NegAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                object,
+                crate::graph::item_arena::alloc_current(object),
             );
             ctx.push_unary_ir(crate::ir::UnOp::Neg, operand_ir, None, Box::new(old_item));
         }
@@ -347,8 +347,8 @@ pub mod subtract_i_ins {
             let old_item = SubtractAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                v1,
-                v2,
+                crate::graph::item_arena::alloc_current(v1),
+                crate::graph::item_arena::alloc_current(v2),
             );
             let (coerce_left, coerce_right) = (
                 old_item.binary_base().coerce_left.clone(),

@@ -58,7 +58,7 @@ pub struct LocalRegAvm2Item {
     /// from a SetLocal-translated value.
     pub computed_ir: Option<ExprRef>,
     /// Declared type (Java `type`).
-    pub type_item: Option<Box<dyn GraphTargetItem>>,
+    pub type_item: Option<crate::graph::item_arena::ItemId>,
 }
 
 impl Clone for LocalRegAvm2Item {
@@ -69,7 +69,7 @@ impl Clone for LocalRegAvm2Item {
             // Java shallow clone shares `computedValue`.
             computed_value: self.computed_value.clone(),
             computed_ir: self.computed_ir.clone(),
-            type_item: self.type_item.as_ref().map(|value| value.clone_box()),
+            type_item: self.type_item,
         }
     }
 }
@@ -81,14 +81,14 @@ impl LocalRegAvm2Item {
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
         reg_index: i32,
-        computed_value: Option<Box<dyn GraphTargetItem>>,
-        type_item: Option<Box<dyn GraphTargetItem>>,
+        computed_value: Option<crate::graph::item_arena::ItemId>,
+        type_item: Option<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self::new_rc(
             instruction,
             line_start_ins,
             reg_index,
-            computed_value.map(Rc::from),
+            computed_value.map(|id| Rc::from(crate::graph::item_arena::clone_id(id))),
             type_item,
         )
     }
@@ -100,7 +100,7 @@ impl LocalRegAvm2Item {
         line_start_ins: Option<Rc<Avm2Instruction>>,
         reg_index: i32,
         computed_value: Option<Rc<dyn GraphTargetItem>>,
-        type_item: Option<Box<dyn GraphTargetItem>>,
+        type_item: Option<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
@@ -199,7 +199,7 @@ impl GraphTargetItem for LocalRegAvm2Item {
 
     fn return_type(&self) -> Box<dyn GraphTargetItem> {
         match &self.type_item {
-            Some(type_item) => type_item.clone_box(),
+            Some(type_item) => crate::graph::item_arena::clone_id(*type_item),
             None => TypeItem::unbounded_boxed(),
         }
     }

@@ -40,7 +40,7 @@ fn reg(reg_index: i32, computed: Box<dyn GraphTargetItem>) -> Box<dyn GraphTarge
         None,
         None,
         reg_index,
-        Some(computed),
+        Some(ffdec_lib::graph::item_arena::alloc_current(computed)),
         None,
     ))
 }
@@ -68,7 +68,15 @@ fn dag_root() -> Box<dyn GraphTargetItem> {
         let prev = reg(level - 1, current.clone_box());
         let left = prev.clone_box();
         let right = prev.clone_box();
-        current = reg(level, Box::new(AddAvm2Item::new(None, None, left, right)));
+        current = reg(
+            level,
+            Box::new(AddAvm2Item::new(
+                None,
+                None,
+                ffdec_lib::graph::item_arena::alloc_current(left),
+                ffdec_lib::graph::item_arena::alloc_current(right),
+            )),
+        );
     }
     current
 }

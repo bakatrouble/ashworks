@@ -45,20 +45,20 @@ pub struct SetSlotAvm2Item {
     /// `None` for Java null).
     pub slot_name_index: Option<i32>,
     /// Scope (Java `scope`).
-    pub scope: Box<dyn GraphTargetItem>,
+    pub scope: crate::graph::item_arena::ItemId,
     /// Declaration (Java `declaration`).
     pub declaration: Option<Box<DeclarationAvm2Item>>,
     /// Slot object (Java `slotObject`).
-    pub slot_object: Box<dyn GraphTargetItem>,
+    pub slot_object: crate::graph::item_arena::ItemId,
     /// Slot index (Java `slotIndex`).
     pub slot_index: i32,
     /// Compound-assignment value (Java `compoundValue`).
-    pub compound_value: Option<Box<dyn GraphTargetItem>>,
+    pub compound_value: Option<crate::graph::item_arena::ItemId>,
     /// Compound-assignment operator (Java
     /// `compoundOperator`).
     pub compound_operator: Option<String>,
     /// Declared type (Java `type`).
-    pub type_item: Option<Box<dyn GraphTargetItem>>,
+    pub type_item: Option<crate::graph::item_arena::ItemId>,
 }
 
 impl Clone for SetSlotAvm2Item {
@@ -66,16 +66,16 @@ impl Clone for SetSlotAvm2Item {
         Self {
             avm2: self.avm2.clone(),
             slot_name_index: self.slot_name_index,
-            scope: self.scope.clone_box(),
+            scope: self.scope,
             declaration: self
                 .declaration
                 .as_ref()
                 .map(|item| Box::new((**item).clone())),
-            slot_object: self.slot_object.clone_box(),
+            slot_object: self.slot_object,
             slot_index: self.slot_index,
-            compound_value: self.compound_value.as_ref().map(|item| item.clone_box()),
+            compound_value: self.compound_value,
             compound_operator: self.compound_operator.clone(),
-            type_item: self.type_item.as_ref().map(|item| item.clone_box()),
+            type_item: self.type_item,
         }
     }
 }
@@ -88,19 +88,19 @@ impl SetSlotAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        scope: Box<dyn GraphTargetItem>,
-        slot_object: Box<dyn GraphTargetItem>,
+        scope: crate::graph::item_arena::ItemId,
+        slot_object: crate::graph::item_arena::ItemId,
         slot_index: i32,
         slot_name_index: Option<i32>,
-        value: Option<Box<dyn GraphTargetItem>>,
-        type_item: Option<Box<dyn GraphTargetItem>>,
+        value: Option<crate::graph::item_arena::ItemId>,
+        type_item: Option<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new_with_value(
                 instruction,
                 line_start_ins,
                 PRECEDENCE_ASSIGNMENT,
-                value.map(crate::graph::item_arena::alloc_current),
+                value,
             ),
             slot_name_index,
             scope,
@@ -125,7 +125,10 @@ impl SetSlotAvm2Item {
     pub fn get_name_as_str(&self, local_data: &LocalData) -> String {
         match self.slot_name_index {
             None => {
-                let object = self.slot_object.tokens(local_data).render_as3();
+                let object = crate::graph::item_arena::with_item(self.slot_object, |item| {
+                    item.tokens(local_data).render_as3()
+                })
+                .unwrap_or_default();
                 format!("{object}.§§slot[{}]", self.slot_index)
             }
             Some(index) => match &local_data.constants_avm2 {
@@ -150,16 +153,18 @@ impl SetSlotAvm2Item {
     /// The corresponding get-slot item (Java
     /// `SetTypeAVM2Item.getObject`).
     #[must_use]
-    pub fn get_object(&self) -> Box<dyn GraphTargetItem> {
-        Box::new(GetSlotAvm2Item::new(
+    pub fn get_object(&self) -> crate::graph::item_arena::ItemId {
+        crate::graph::item_arena::alloc_current(Box::new(GetSlotAvm2Item::new(
             self.avm2.instruction.clone(),
             self.avm2.line_start_ins.clone(),
-            self.scope.clone_box(),
-            self.slot_object.clone_box(),
+            self.scope,
+            self.slot_object,
             self.slot_index,
             self.slot_name_index,
-            self.type_item.as_ref().map(|item| item.clone_box()),
-        ))
+            self.type_item
+                .map(crate::graph::item_arena::clone_id)
+                .map(crate::graph::item_arena::alloc_current),
+        )))
     }
 
     /// Declaration (Java `getDeclaration`).
@@ -175,12 +180,12 @@ impl SetSlotAvm2Item {
 
     /// Compound value (Java `getCompoundValue`).
     #[must_use]
-    pub fn get_compound_value(&self) -> Option<&dyn GraphTargetItem> {
-        self.compound_value.as_deref()
+    pub fn get_compound_value(&self) -> Option<crate::graph::item_arena::ItemRc> {
+        self.compound_value.map(crate::graph::unit_arena::must_rc)
     }
 
     /// Sets the compound value (Java `setCompoundValue`).
-    pub fn set_compound_value(&mut self, value: Option<Box<dyn GraphTargetItem>>) {
+    pub fn set_compound_value(&mut self, value: Option<crate::graph::item_arena::ItemId>) {
         self.compound_value = value;
     }
 
@@ -202,7 +207,8 @@ impl SetSlotAvm2Item {
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
         let mut hash = 3;
-        hash = 29 * hash + objects_hash_code(Some(self.scope.as_ref()));
+        hash =
+            29 * hash + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.scope)));
         hash = 29 * hash + self.slot_index;
         hash
     }
@@ -230,13 +236,13 @@ impl GraphTargetItem for SetSlotAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.scope.as_ref());
-        visitor.visit(self.slot_object.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.scope));
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.slot_object));
         if let Some(value) = self.get_value().and_then(crate::graph::item_arena::item_rc) {
             visitor.visit(&**value);
         }
         if let Some(compound_value) = &self.compound_value {
-            visitor.visit(compound_value.as_ref());
+            visitor.visit(&**crate::graph::unit_arena::must_rc(*compound_value));
         }
     }
 
@@ -252,16 +258,18 @@ impl GraphTargetItem for SetSlotAvm2Item {
         // Java SetTypeIns.handleSetCoerce(value, type).toString
         // (2-arg funnel) for the plain value.
         let tail: String = if let Some(compound_operator) = &self.compound_operator {
-            let value_toks: String = self
-                .compound_value
-                .as_ref()
-                .map_or_default(|value| value.tokens_try_with(local_data, "", false).render_as3());
+            let value_toks: String = self.compound_value.map_or_default(|__value_id| {
+                crate::graph::item_arena::with_item(__value_id, |value| {
+                    value.tokens_try_with(local_data, "", false).render_as3()
+                })
+                .unwrap_or_default()
+            });
             format!(" {compound_operator}= {value_toks}")
         } else {
             let value_toks: String = self.get_value().map_or_default(|value| {
                 handle_set_coerce(
                     crate::graph::item_arena::clone_id(value),
-                    self.type_item.as_ref().map(|t| t.clone_box()),
+                    self.type_item.map(crate::graph::item_arena::clone_id),
                 )
                 .tokens_try_with(local_data, "", false)
                 .render_as3()
@@ -281,7 +289,7 @@ impl GraphTargetItem for SetSlotAvm2Item {
 
     fn return_type(&self) -> Box<dyn GraphTargetItem> {
         match &self.type_item {
-            Some(type_item) => type_item.clone_box(),
+            Some(type_item) => crate::graph::item_arena::clone_id(*type_item),
             None => TypeItem::unbounded_boxed(),
         }
     }
@@ -300,7 +308,10 @@ impl GraphTargetItem for SetSlotAvm2Item {
             .downcast_ref::<SetSlotAvm2Item>()
             .is_some_and(|other_item| {
                 self.slot_index == other_item.slot_index
-                    && objects_value_equals(self.scope.as_ref(), other_item.scope.as_ref())
+                    && objects_value_equals(
+                        &**crate::graph::unit_arena::must_rc(self.scope),
+                        &**crate::graph::unit_arena::must_rc(other_item.scope),
+                    )
                     && match (self.get_value(), other_item.get_value()) {
                         (None, None) => true,
                         (Some(a), Some(b)) => objects_value_equals(
@@ -330,7 +341,7 @@ impl SimpleValue for SetSlotAvm2Item {
 }
 
 impl SetTypeAvm2Item for SetSlotAvm2Item {
-    fn get_object(&self) -> Box<dyn GraphTargetItem> {
+    fn get_object(&self) -> crate::graph::item_arena::ItemId {
         self.get_object()
     }
 
@@ -346,11 +357,11 @@ impl SetTypeAvm2Item for SetSlotAvm2Item {
         self.set_declaration(declaration);
     }
 
-    fn get_compound_value(&self) -> Option<&dyn GraphTargetItem> {
+    fn get_compound_value(&self) -> Option<crate::graph::item_arena::ItemRc> {
         self.get_compound_value()
     }
 
-    fn set_compound_value(&mut self, value: Option<Box<dyn GraphTargetItem>>) {
+    fn set_compound_value(&mut self, value: Option<crate::graph::item_arena::ItemId>) {
         self.set_compound_value(value);
     }
 
@@ -364,7 +375,7 @@ impl SetTypeAvm2Item for SetSlotAvm2Item {
 }
 
 impl AssignmentAvm2Item for SetSlotAvm2Item {
-    fn get_object(&self) -> Box<dyn GraphTargetItem> {
+    fn get_object(&self) -> crate::graph::item_arena::ItemId {
         self.get_object()
     }
 }

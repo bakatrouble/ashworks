@@ -35,15 +35,10 @@ impl ThrowAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        value: Option<Box<dyn GraphTargetItem>>,
+        value: Option<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
-            avm2: Avm2ItemBase::new_with_value(
-                instruction,
-                line_start_ins,
-                NOPRECEDENCE,
-                value.map(crate::graph::item_arena::alloc_current),
-            ),
+            avm2: Avm2ItemBase::new_with_value(instruction, line_start_ins, NOPRECEDENCE, value),
         }
     }
 

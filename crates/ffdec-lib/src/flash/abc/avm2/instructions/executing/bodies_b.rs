@@ -68,10 +68,10 @@ pub mod call_prop_void_ins {
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
                 true,
-                obj,
-                Box::new(multiname),
-                args,
-                call_type,
+                crate::graph::item_arena::alloc_current(obj),
+                crate::graph::item_arena::alloc_current(Box::new(multiname)),
+                crate::graph::item_arena::ids_from_boxes(args),
+                call_type.map(crate::graph::item_arena::alloc_current),
                 is_static,
             )));
         }
@@ -173,10 +173,10 @@ pub mod call_property_ins {
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     false,
-                    obj,
-                    Box::new(multiname),
-                    args,
-                    call_type,
+                    crate::graph::item_arena::alloc_current(obj),
+                    crate::graph::item_arena::alloc_current(Box::new(multiname)),
+                    crate::graph::item_arena::ids_from_boxes(args),
+                    call_type.map(crate::graph::item_arena::alloc_current),
                     is_static,
                 )),
                 ctx.local_data,
@@ -278,9 +278,9 @@ pub mod call_static_ins {
             let old_item = CallStaticAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                receiver,
+                crate::graph::item_arena::alloc_current(receiver),
                 method_name.clone(),
-                args,
+                crate::graph::item_arena::ids_from_boxes(args),
             );
             let line = old_item.get_line();
             ctx.stack.push_ir(

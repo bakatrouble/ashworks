@@ -47,24 +47,20 @@ const BUNDLED_FUNCTION_NAMES: [&str; 12] = [
 pub struct CallAvm2Item {
     avm2: Avm2ItemBase,
     /// Receiver (Java `receiver`).
-    pub receiver: Box<dyn GraphTargetItem>,
+    pub receiver: crate::graph::item_arena::ItemId,
     /// Function (Java `function`).
-    pub function: Box<dyn GraphTargetItem>,
+    pub function: crate::graph::item_arena::ItemId,
     /// Arguments (Java `arguments`).
-    pub arguments: Vec<Box<dyn GraphTargetItem>>,
+    pub arguments: Vec<crate::graph::item_arena::ItemId>,
 }
 
 impl Clone for CallAvm2Item {
     fn clone(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
-            receiver: self.receiver.clone_box(),
-            function: self.function.clone_box(),
-            arguments: self
-                .arguments
-                .iter()
-                .map(|argument| argument.clone_box())
-                .collect(),
+            receiver: self.receiver,
+            function: self.function,
+            arguments: self.arguments.clone(),
         }
     }
 }
@@ -75,9 +71,9 @@ impl CallAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        receiver: Box<dyn GraphTargetItem>,
-        function: Box<dyn GraphTargetItem>,
-        arguments: Vec<Box<dyn GraphTargetItem>>,
+        receiver: crate::graph::item_arena::ItemId,
+        function: crate::graph::item_arena::ItemId,
+        arguments: Vec<crate::graph::item_arena::ItemId>,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
@@ -93,10 +89,12 @@ impl CallAvm2Item {
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
         let mut hash = 5;
-        hash = 97 * hash + objects_hash_code(Some(self.receiver.as_ref()));
-        hash = 97 * hash + objects_hash_code(Some(self.function.as_ref()));
+        hash = 97 * hash
+            + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.receiver)));
+        hash = 97 * hash
+            + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(self.function)));
         let args_hash: i32 = self.arguments.iter().fold(1, |acc, arg| {
-            31 * acc + objects_hash_code(Some(arg.as_ref()))
+            31 * acc + objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(*arg)))
         });
         hash = 97 * hash + args_hash;
         hash
@@ -125,27 +123,39 @@ impl GraphTargetItem for CallAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.receiver.as_ref());
-        visitor.visit(self.function.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.receiver));
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.function));
         for argument in &self.arguments {
-            visitor.visit(argument.as_ref());
+            visitor.visit(&**crate::graph::unit_arena::must_rc(*argument));
         }
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let function_toks = self.function.tokens(local_data).render_as3();
-        let function_any = self.function.as_ref().as_any();
-        let callee: String = if self.function.get_precedence() > PRECEDENCE_PRIMARY
-            || function_any.downcast_ref::<NewFunctionAvm2Item>().is_some()
-        {
-            format!("({function_toks})")
-        } else {
-            function_toks
-        };
+        let function_toks = crate::graph::item_arena::with_item(self.function, |item| {
+            item.tokens(local_data).render_as3()
+        })
+        .unwrap_or_default();
+        let function_rc = crate::graph::unit_arena::must_rc(self.function);
+        let function_any = function_rc.as_any();
+        let callee: String =
+            if crate::graph::item_arena::with_item(self.function, |item| item.get_precedence())
+                .unwrap_or_default()
+                > PRECEDENCE_PRIMARY
+                || function_any.downcast_ref::<NewFunctionAvm2Item>().is_some()
+            {
+                format!("({function_toks})")
+            } else {
+                function_toks
+            };
         let args_toks: Vec<String> = self
             .arguments
             .iter()
-            .map(|argument| argument.tokens(local_data).render_as3())
+            .map(|argument| {
+                crate::graph::item_arena::with_item(*argument, |item| {
+                    item.tokens(local_data).render_as3()
+                })
+                .unwrap_or_default()
+            })
             .collect();
         ItemTokens::literal_as3(&format!("{callee}({})", args_toks.join(",")))
     }
@@ -160,15 +170,15 @@ impl GraphTargetItem for CallAvm2Item {
         }
         let mut oargs: Vec<EcmaValue> = Vec::new();
         for argument in &self.arguments {
-            match argument.get_result() {
+            match crate::graph::item_arena::with_item(*argument, |item| item.get_result())
+                .unwrap_or_default()
+            {
                 Some(result) => oargs.push(result),
                 // Java: `if (r == null) return false;`
                 None => return Some(EcmaValue::Bool(false)),
             }
         }
-        if let Some(get_lex) = self
-            .function
-            .as_ref()
+        if let Some(get_lex) = crate::graph::unit_arena::must_rc(self.function)
             .as_any()
             .downcast_ref::<GetLexAvm2Item>()
         {
@@ -182,16 +192,13 @@ impl GraphTargetItem for CallAvm2Item {
     }
 
     fn is_compile_time(&self) -> bool {
-        if !self
-            .arguments
-            .iter()
-            .all(|argument| argument.is_compile_time())
-        {
+        if !self.arguments.iter().all(|argument| {
+            crate::graph::item_arena::with_item(*argument, |item| item.is_compile_time())
+                .unwrap_or_default()
+        }) {
             return false;
         }
-        if let Some(get_lex) = self
-            .function
-            .as_ref()
+        if let Some(get_lex) = crate::graph::unit_arena::must_rc(self.function)
             .as_any()
             .downcast_ref::<GetLexAvm2Item>()
         {
@@ -209,18 +216,23 @@ impl GraphTargetItem for CallAvm2Item {
     }
 
     fn return_type(&self) -> Box<dyn GraphTargetItem> {
-        let function_any = self.function.as_ref().as_any();
+        let function_rc = crate::graph::unit_arena::must_rc(self.function);
+        let function_any = function_rc.as_any();
         if let Some(get_property) = function_any.downcast_ref::<GetPropertyAvm2Item>() {
             return get_property
                 .call_type
                 .as_ref()
-                .map_or_else(TypeItem::unbounded_boxed, |item| item.clone_box());
+                .map_or_else(TypeItem::unbounded_boxed, |item| {
+                    crate::graph::item_arena::clone_id(*item)
+                });
         }
         if let Some(get_lex) = function_any.downcast_ref::<GetLexAvm2Item>() {
             return get_lex
                 .call_type
                 .as_ref()
-                .map_or_else(TypeItem::unbounded_boxed, |item| item.clone_box());
+                .map_or_else(TypeItem::unbounded_boxed, |item| {
+                    crate::graph::item_arena::clone_id(*item)
+                });
         }
         TypeItem::unbounded_boxed()
     }
@@ -238,11 +250,20 @@ impl GraphTargetItem for CallAvm2Item {
             .as_any()
             .downcast_ref::<CallAvm2Item>()
             .is_some_and(|other_item| {
-                objects_value_equals(self.receiver.as_ref(), other_item.receiver.as_ref())
-                    && objects_value_equals(self.function.as_ref(), other_item.function.as_ref())
-                    && self.arguments.len() == other_item.arguments.len()
+                objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(self.receiver),
+                    &**crate::graph::unit_arena::must_rc(other_item.receiver),
+                ) && objects_value_equals(
+                    &**crate::graph::unit_arena::must_rc(self.function),
+                    &**crate::graph::unit_arena::must_rc(other_item.function),
+                ) && self.arguments.len() == other_item.arguments.len()
                     && self.arguments.iter().zip(other_item.arguments.iter()).all(
-                        |(arg, other_arg)| objects_value_equals(arg.as_ref(), other_arg.as_ref()),
+                        |(arg, other_arg)| {
+                            objects_value_equals(
+                                &**crate::graph::unit_arena::must_rc(*arg),
+                                &**crate::graph::unit_arena::must_rc(*other_arg),
+                            )
+                        },
                     )
             })
     }

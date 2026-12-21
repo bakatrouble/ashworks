@@ -21,14 +21,14 @@ use super::avm2_item::{Avm2Item, Avm2ItemBase};
 pub struct FilteredCheckAvm2Item {
     avm2: Avm2ItemBase,
     /// Object (Java `object`).
-    pub object: Box<dyn GraphTargetItem>,
+    pub object: crate::graph::item_arena::ItemId,
 }
 
 impl Clone for FilteredCheckAvm2Item {
     fn clone(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
-            object: self.object.clone_box(),
+            object: self.object,
         }
     }
 }
@@ -39,7 +39,7 @@ impl FilteredCheckAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        object: Box<dyn GraphTargetItem>,
+        object: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(
@@ -54,7 +54,10 @@ impl FilteredCheckAvm2Item {
     /// Java `hashCode()` (`47`-based over the object).
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
-        47 * 3 + super::avm2_item::objects_hash_code(Some(self.object.as_ref()))
+        47 * 3
+            + super::avm2_item::objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(
+                self.object,
+            )))
     }
 }
 
@@ -80,13 +83,15 @@ impl GraphTargetItem for FilteredCheckAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.object.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.object));
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         ItemTokens::literal_as3(&format!(
             "§§checkfilter({})",
-            self.object.tokens(local_data).render_as3()
+            crate::graph::item_arena::with_item(self.object, |item| item.tokens(local_data))
+                .unwrap_or_default()
+                .render_as3()
         ))
     }
 
@@ -108,8 +113,8 @@ impl GraphTargetItem for FilteredCheckAvm2Item {
             .downcast_ref::<FilteredCheckAvm2Item>()
             .is_some_and(|other_item| {
                 crate::graph::graph_target_item::objects_value_equals(
-                    self.object.as_ref(),
-                    other_item.object.as_ref(),
+                    &**crate::graph::unit_arena::must_rc(self.object),
+                    &**crate::graph::unit_arena::must_rc(other_item.object),
                 )
             })
     }

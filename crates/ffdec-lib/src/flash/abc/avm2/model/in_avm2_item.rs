@@ -21,17 +21,17 @@ use super::avm2_item::{Avm2Item, Avm2ItemBase};
 pub struct InAvm2Item {
     avm2: Avm2ItemBase,
     /// Object (Java `object`).
-    pub object: Box<dyn GraphTargetItem>,
+    pub object: crate::graph::item_arena::ItemId,
     /// Collection (Java `collection`).
-    pub collection: Box<dyn GraphTargetItem>,
+    pub collection: crate::graph::item_arena::ItemId,
 }
 
 impl Clone for InAvm2Item {
     fn clone(&self) -> Self {
         Self {
             avm2: self.avm2.clone(),
-            object: self.object.clone_box(),
-            collection: self.collection.clone_box(),
+            object: self.object,
+            collection: self.collection,
         }
     }
 }
@@ -42,8 +42,8 @@ impl InAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        object: Box<dyn GraphTargetItem>,
-        collection: Box<dyn GraphTargetItem>,
+        object: crate::graph::item_arena::ItemId,
+        collection: crate::graph::item_arena::ItemId,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(
@@ -59,8 +59,14 @@ impl InAvm2Item {
     /// Java `hashCode()` (`89`-based over object, collection).
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
-        let mut hash = 89 * 3 + super::avm2_item::objects_hash_code(Some(self.object.as_ref()));
-        hash = 89 * hash + super::avm2_item::objects_hash_code(Some(self.collection.as_ref()));
+        let mut hash = 89 * 3
+            + super::avm2_item::objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(
+                self.object,
+            )));
+        hash = 89 * hash
+            + super::avm2_item::objects_hash_code(Some(&**crate::graph::unit_arena::must_rc(
+                self.collection,
+            )));
         hash
     }
 }
@@ -87,15 +93,19 @@ impl GraphTargetItem for InAvm2Item {
     }
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        visitor.visit(self.object.as_ref());
-        visitor.visit(self.collection.as_ref());
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.object));
+        visitor.visit(&**crate::graph::unit_arena::must_rc(self.collection));
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         ItemTokens::literal_as3(&format!(
             "{} in {}",
-            self.object.tokens(local_data).render_as3(),
-            self.collection.tokens(local_data).render_as3()
+            crate::graph::item_arena::with_item(self.object, |item| item.tokens(local_data))
+                .unwrap_or_default()
+                .render_as3(),
+            crate::graph::item_arena::with_item(self.collection, |item| item.tokens(local_data))
+                .unwrap_or_default()
+                .render_as3()
         ))
     }
 
@@ -117,11 +127,11 @@ impl GraphTargetItem for InAvm2Item {
             .downcast_ref::<InAvm2Item>()
             .is_some_and(|other_item| {
                 crate::graph::graph_target_item::objects_value_equals(
-                    self.object.as_ref(),
-                    other_item.object.as_ref(),
+                    &**crate::graph::unit_arena::must_rc(self.object),
+                    &**crate::graph::unit_arena::must_rc(other_item.object),
                 ) && crate::graph::graph_target_item::objects_value_equals(
-                    self.collection.as_ref(),
-                    other_item.collection.as_ref(),
+                    &**crate::graph::unit_arena::must_rc(self.collection),
+                    &**crate::graph::unit_arena::must_rc(other_item.collection),
                 )
             })
     }

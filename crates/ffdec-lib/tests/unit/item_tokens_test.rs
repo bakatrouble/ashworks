@@ -64,10 +64,10 @@ fn not_item_boolean_elision_and_filter_coerce() {
     let filter = FilterAvm2Item::new(
         None,
         None,
-        value(),
-        Box::new(ffdec_lib::graph::type_item::TypeItem::from_name(Some(
-            "Function",
-        ))),
+        ffdec_lib::graph::item_arena::alloc_current(value()),
+        ffdec_lib::graph::item_arena::alloc_current(Box::new(
+            ffdec_lib::graph::type_item::TypeItem::from_name(Some("Function")),
+        )),
     );
     let filtered = filter.tokens(&local_data).render_as3();
     assert!(
