@@ -18,7 +18,7 @@ use crate::flash::abc::avm2::model::post_decrement_avm2_item::PostDecrementAvm2I
 use crate::flash::abc::avm2::model::post_increment_avm2_item::PostIncrementAvm2Item;
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::flash::abc::avm2::model::store_new_activation_avm2_item::StoreNewActivationAvm2Item;
-use crate::graph::graph_target_item::{GraphTargetItem, objects_value_equals};
+use crate::graph::graph_target_item::objects_value_equals;
 use crate::graph::model::comma_expression_item::CommaExpressionItem;
 use crate::graph::model::compoundable_binary_op::is_compoundable_binary_op;
 use crate::graph::model::duplicate_item::DuplicateItem;
@@ -85,10 +85,10 @@ pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
         return;
     }
 
-    if fold_inc_dec(ctx, &**value_rc, reg_id, true) == Fold::Handled {
+    if fold_inc_dec(ctx, value, reg_id, true) == Fold::Handled {
         return;
     }
-    if fold_inc_dec(ctx, &**value_rc, reg_id, false) == Fold::Handled {
+    if fold_inc_dec(ctx, value, reg_id, false) == Fold::Handled {
         return;
     }
 
@@ -148,12 +148,13 @@ pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
 )]
 fn fold_inc_dec(
     ctx: &mut InsTranslateCtx,
-    value: &dyn GraphTargetItem,
+    value: crate::graph::item_arena::ItemId,
     reg_id: i32,
     increment: bool,
 ) -> Fold {
     let not_coerced =
-        value.get_not_coerced(crate::graph::item_arena::alloc_current(value.clone_box()));
+        crate::graph::item_arena::with_item(value, |item| item.get_not_coerced(value))
+            .expect("unit arena installed");
     let is_target = if increment {
         crate::graph::unit_arena::must_rc(not_coerced)
             .as_any()
@@ -190,40 +191,37 @@ fn fold_inc_dec(
     if local_reg.reg_index != reg_id {
         return Fold::None;
     }
-    let inside_box = crate::graph::item_arena::clone_id(inside);
-    let number_type = get_number_type(value);
+    let number_type = crate::graph::item_arena::alloc_current(get_number_type(
+        &**crate::graph::unit_arena::must_rc(value),
+    ));
     if !ctx.stack.is_empty() {
+        let peek_id = ctx.stack.peek_id();
         let peek_box = ctx.stack.peek_rc().map(|peek| {
-            let nc =
-                peek.get_not_coerced(crate::graph::item_arena::alloc_current(peek.clone_box()));
+            let nc = peek.get_not_coerced(
+                peek_id
+                    .unwrap_or_else(|| crate::graph::item_arena::alloc_current(peek.clone_box())),
+            );
             crate::graph::item_arena::with_item(nc, |item| item.get_through_duplicate(nc))
                 .expect("unit arena installed")
         });
         if let Some(top) = &peek_box {
             if objects_value_equals(
                 &**crate::graph::unit_arena::must_rc(*top),
-                inside_box.as_ref(),
+                &**crate::graph::unit_arena::must_rc(inside),
             ) {
                 let popped = ctx.stack.pop().unwrap_or(*top);
                 let dup_arg =
                     crate::graph::item_arena::with_item(not_coerced, |item| item.base().value)
-                        .unwrap_or_default()
-                        .map_or_else(
-                            || value.clone_box(),
-                            |__value_id| {
-                                crate::graph::item_arena::with_item(__value_id, |item| {
-                                    item.clone_box()
-                                })
-                                .unwrap_or_else(|| value.clone_box())
-                            },
-                        );
+                        .flatten()
+                        .unwrap_or(value);
+                let dup_rc = crate::graph::unit_arena::must_rc(dup_arg);
                 crate::graph::graph_target_item::helpers::check_dup(
                     ctx.stack,
                     ctx.output,
                     &**crate::graph::unit_arena::must_rc(popped),
-                    dup_arg.as_ref(),
+                    &**dup_rc,
                 );
-                push_post(ctx, inside_box, number_type, increment);
+                push_post(ctx, inside, number_type, increment);
                 return Fold::Handled;
             }
             let top_is_inc_dec = if increment {
@@ -238,35 +236,38 @@ fn fold_inc_dec(
                     .is_some()
             };
             let top_inner = crate::graph::item_arena::with_item(*top, |item| item.base().value)
-                .unwrap_or_default()
-                .map(crate::graph::item_arena::clone_id);
+                .unwrap_or_default();
             if top_is_inc_dec
-                && top_inner
-                    .as_ref()
-                    .is_some_and(|inner| objects_value_equals(inner.as_ref(), inside_box.as_ref()))
+                && top_inner.is_some_and(|inner| {
+                    objects_value_equals(
+                        &**crate::graph::unit_arena::must_rc(inner),
+                        &**crate::graph::unit_arena::must_rc(inside),
+                    )
+                })
             {
                 let popped = ctx.stack.pop().unwrap_or(*top);
+                let value_rc = crate::graph::unit_arena::must_rc(value);
                 crate::graph::graph_target_item::helpers::check_dup(
                     ctx.stack,
                     ctx.output,
                     &**crate::graph::unit_arena::must_rc(popped),
-                    value,
+                    &**value_rc,
                 );
-                push_pre(ctx, inside_box, number_type, increment);
+                push_pre(ctx, inside, number_type, increment);
                 return Fold::Handled;
             }
         }
-        add_post_to_output(ctx, inside_box, number_type, increment);
+        add_post_to_output(ctx, inside, number_type, increment);
         return Fold::Handled;
     }
-    add_post_to_output(ctx, inside_box, number_type, increment);
+    add_post_to_output(ctx, inside, number_type, increment);
     Fold::Handled
 }
 
 fn push_post(
     ctx: &mut InsTranslateCtx,
-    object: Box<dyn GraphTargetItem>,
-    type_item: Box<dyn GraphTargetItem>,
+    object: crate::graph::item_arena::ItemId,
+    type_item: crate::graph::item_arena::ItemId,
     increment: bool,
 ) {
     if increment {
@@ -274,8 +275,8 @@ fn push_post(
             crate::graph::item_arena::alloc_current(Box::new(PostIncrementAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(object),
-                Some(crate::graph::item_arena::alloc_current(type_item)),
+                object,
+                Some(type_item),
             ))),
             ctx.local_data,
             crate::ir::Dialect::As3,
@@ -285,8 +286,8 @@ fn push_post(
             crate::graph::item_arena::alloc_current(Box::new(PostDecrementAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(object),
-                Some(crate::graph::item_arena::alloc_current(type_item)),
+                object,
+                Some(type_item),
             ))),
             ctx.local_data,
             crate::ir::Dialect::As3,
@@ -296,8 +297,8 @@ fn push_post(
 
 fn push_pre(
     ctx: &mut InsTranslateCtx,
-    object: Box<dyn GraphTargetItem>,
-    type_item: Box<dyn GraphTargetItem>,
+    object: crate::graph::item_arena::ItemId,
+    type_item: crate::graph::item_arena::ItemId,
     increment: bool,
 ) {
     if increment {
@@ -305,8 +306,8 @@ fn push_pre(
             crate::graph::item_arena::alloc_current(Box::new(PreIncrementAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(object),
-                Some(crate::graph::item_arena::alloc_current(type_item)),
+                object,
+                Some(type_item),
             ))),
             ctx.local_data,
             crate::ir::Dialect::As3,
@@ -316,8 +317,8 @@ fn push_pre(
             crate::graph::item_arena::alloc_current(Box::new(PreDecrementAvm2Item::new(
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
-                crate::graph::item_arena::alloc_current(object),
-                Some(crate::graph::item_arena::alloc_current(type_item)),
+                object,
+                Some(type_item),
             ))),
             ctx.local_data,
             crate::ir::Dialect::As3,
@@ -327,23 +328,23 @@ fn push_pre(
 
 fn add_post_to_output(
     ctx: &mut InsTranslateCtx,
-    object: Box<dyn GraphTargetItem>,
-    type_item: Box<dyn GraphTargetItem>,
+    object: crate::graph::item_arena::ItemId,
+    type_item: crate::graph::item_arena::ItemId,
     increment: bool,
 ) {
     if increment {
         ctx.stack.add_to_output(Box::new(PostIncrementAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
-            crate::graph::item_arena::alloc_current(object),
-            Some(crate::graph::item_arena::alloc_current(type_item)),
+            object,
+            Some(type_item),
         )));
     } else {
         ctx.stack.add_to_output(Box::new(PostDecrementAvm2Item::new(
             Some(ctx.ins_rc()),
             ctx.line_start_instruction.clone(),
-            crate::graph::item_arena::alloc_current(object),
-            Some(crate::graph::item_arena::alloc_current(type_item)),
+            object,
+            Some(type_item),
         )));
     }
 }

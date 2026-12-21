@@ -8,7 +8,7 @@ use crate::flash::abc::avm2::model::apply_type_avm2_item::ApplyTypeAvm2Item;
 use crate::flash::abc::avm2::model::avm2_item::Avm2Item;
 use crate::flash::abc::avm2::model::construct_avm2_item::ConstructAvm2Item;
 use crate::flash::abc::avm2::model::init_vector_avm2_item::InitVectorAvm2Item;
-use crate::graph::graph_target_item::{GraphTargetItem, objects_value_equals};
+use crate::graph::graph_target_item::objects_value_equals;
 use crate::graph::model::duplicate_item::DuplicateItem;
 use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
 
@@ -17,13 +17,17 @@ use super::handle::output_tail_set_temp;
 /// Construct/InitVector absorption segment. The
 /// construct item is cloned for the rewrite (Java
 /// mutates the shared item; documented deviation).
+#[expect(
+    clippy::expect_used,
+    reason = "unit arena installed by translate entry points"
+)]
 pub(super) fn init_vector_segment(
     ctx: &mut InsTranslateCtx,
-    obj: &dyn GraphTargetItem,
-    value: &dyn GraphTargetItem,
+    obj: crate::graph::item_arena::ItemId,
+    value: crate::graph::item_arena::ItemId,
 ) -> bool {
-    let through =
-        obj.get_through_duplicate(crate::graph::item_arena::alloc_current(obj.clone_box()));
+    let through = crate::graph::item_arena::with_item(obj, |item| item.get_through_duplicate(obj))
+        .expect("unit arena installed");
     let Some(mut construct) = crate::graph::unit_arena::must_rc(through)
         .as_any()
         .downcast_ref::<ConstructAvm2Item>()
@@ -46,17 +50,14 @@ pub(super) fn init_vector_segment(
             .cloned()
     {
         construct.args.clear();
-        let subtype = at
-            .params
-            .first()
-            .map(|param| crate::graph::item_arena::clone_id(*param));
+        let subtype = at.params.first().copied();
         if let Some(subtype) = subtype {
             construct.object =
                 crate::graph::item_arena::alloc_current(Box::new(InitVectorAvm2Item::new(
                     construct.typed_instruction(),
                     construct.typed_line_start(),
-                    crate::graph::item_arena::alloc_current(subtype),
-                    vec![crate::graph::item_arena::alloc_current(value.clone_box())],
+                    subtype,
+                    vec![value],
                 )));
         }
         dup_stack_tail(ctx, obj, true);
@@ -69,8 +70,7 @@ pub(super) fn init_vector_segment(
                 .downcast_mut::<InitVectorAvm2Item>()
                 .cloned()
             {
-                iv.arguments
-                    .push(crate::graph::item_arena::alloc_current(value.clone_box()));
+                iv.arguments.push(value);
                 construct.object = crate::graph::item_arena::alloc_current(Box::new(iv));
             }
         });
@@ -80,21 +80,36 @@ pub(super) fn init_vector_segment(
     false
 }
 
-fn dup_stack_tail(ctx: &mut InsTranslateCtx, obj: &dyn GraphTargetItem, move_stack: bool) {
-    if obj.as_any().downcast_ref::<DuplicateItem>().is_none() {
+#[expect(
+    clippy::expect_used,
+    reason = "unit arena installed by translate entry points"
+)]
+fn dup_stack_tail(
+    ctx: &mut InsTranslateCtx,
+    obj: crate::graph::item_arena::ItemId,
+    move_stack: bool,
+) {
+    let obj_rc = crate::graph::unit_arena::must_rc(obj);
+    if obj_rc.as_any().downcast_ref::<DuplicateItem>().is_none() {
         return;
     }
     let peek_is_dup_source = ctx.stack.peek_rc().is_some_and(|peek| {
+        let peek_id = ctx.stack.peek_id();
         peek.as_any()
             .downcast_ref::<DuplicateSourceItem>()
             .is_some()
             && objects_value_equals(
                 &**crate::graph::unit_arena::must_rc(peek.get_through_duplicate(
-                    crate::graph::item_arena::alloc_current(peek.clone_box()),
+                    peek_id.unwrap_or_else(|| {
+                        crate::graph::item_arena::alloc_current(peek.clone_box())
+                    }),
                 )),
-                &**crate::graph::unit_arena::must_rc(obj.get_through_duplicate(
-                    crate::graph::item_arena::alloc_current(obj.clone_box()),
-                )),
+                &**crate::graph::unit_arena::must_rc(
+                    crate::graph::item_arena::with_item(obj, |item| {
+                        item.get_through_duplicate(obj)
+                    })
+                    .expect("unit arena installed"),
+                ),
             )
     });
     if !peek_is_dup_source {
@@ -118,10 +133,9 @@ fn dup_stack_tail(ctx: &mut InsTranslateCtx, obj: &dyn GraphTargetItem, move_sta
         .stack
         .peek_rc()
         .as_ref()
-        .and_then(|peek| peek.base().value.map(crate::graph::item_arena::clone_id))
+        .and_then(|peek| peek.base().value)
     {
         ctx.stack.pop();
-        ctx.stack
-            .push(crate::graph::item_arena::alloc_current(top_value));
+        ctx.stack.push(top_value);
     }
 }

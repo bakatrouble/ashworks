@@ -7,7 +7,7 @@ clone_box|flash/abc/avm2/instructions/construction/bodies_a.rs|2
 clone_box|flash/abc/avm2/instructions/construction/bodies_c.rs|2
 clone_box|flash/abc/avm2/instructions/ins_behavior/executing_helpers.rs|2
 clone_box|flash/abc/avm2/instructions/localregs/get_local_type_ins/translate.rs|1
-clone_box|flash/abc/avm2/instructions/localregs/set_local_type_ins/translate.rs|5
+clone_box|flash/abc/avm2/instructions/localregs/set_local_type_ins/translate.rs|1
 clone_box|flash/abc/avm2/instructions/other/bodies_b.rs|2
 clone_box|flash/abc/avm2/instructions/other/bodies_c.rs|1
 clone_box|flash/abc/avm2/instructions/other/bodies_d.rs|1
@@ -16,7 +16,7 @@ clone_box|flash/abc/avm2/instructions/other/bodies_g/set_slot_ins/mod.rs|3
 clone_box|flash/abc/avm2/instructions/other/set_property_ins/folds/fold_postfix.rs|3
 clone_box|flash/abc/avm2/instructions/other/set_property_ins/folds/mod.rs|1
 clone_box|flash/abc/avm2/instructions/other/set_property_ins/handle_dup.rs|4
-clone_box|flash/abc/avm2/instructions/other/set_property_ins/init_vector.rs|4
+clone_box|flash/abc/avm2/instructions/other/set_property_ins/init_vector.rs|1
 clone_box|flash/abc/avm2/instructions/set_type_ins.rs|3
 clone_box|flash/abc/avm2/model/alchemy_load_avm2_item.rs|1
 clone_box|flash/abc/avm2/model/alchemy_sign_extend_avm2_item.rs|1
@@ -274,7 +274,6 @@ clone_box|graph/translate_stack/sink.rs|1
 clone_box|graph/type_function_item.rs|2
 clone_box|graph/type_item.rs|2
 clone_box|ir/convert/expr_as2_clauses/class.rs|2
-clone_box|ir/convert/member.rs|5
 clone_box|ir/convert/mod.rs|1
 clone_box|ir/convert/stmt_if.rs|2
 dyn-target|flash/abc/avm2/avm2_code/to_graph_target_items.rs|2
@@ -291,7 +290,6 @@ dyn-target|flash/abc/avm2/instructions/localregs/get_local_type_ins/fold_unsigne
 dyn-target|flash/abc/avm2/instructions/localregs/get_local_type_ins/mod.rs|1
 dyn-target|flash/abc/avm2/instructions/localregs/get_local_type_ins/splices.rs|2
 dyn-target|flash/abc/avm2/instructions/localregs/get_local_type_ins/translate.rs|1
-dyn-target|flash/abc/avm2/instructions/localregs/set_local_type_ins/translate.rs|7
 dyn-target|flash/abc/avm2/instructions/other/bodies_c.rs|1
 dyn-target|flash/abc/avm2/instructions/other/bodies_d.rs|2
 dyn-target|flash/abc/avm2/instructions/other/bodies_f.rs|1
@@ -314,7 +312,6 @@ dyn-target|flash/abc/avm2/instructions/other/set_property_ins/incdec_air.rs|4
 dyn-target|flash/abc/avm2/instructions/other/set_property_ins/incdec_dup.rs|1
 dyn-target|flash/abc/avm2/instructions/other/set_property_ins/incdec_dup_probe.rs|2
 dyn-target|flash/abc/avm2/instructions/other/set_property_ins/incdec_local.rs|12
-dyn-target|flash/abc/avm2/instructions/other/set_property_ins/init_vector.rs|3
 dyn-target|flash/abc/avm2/instructions/set_type_ins.rs|9
 dyn-target|flash/abc/avm2/instructions/stack/bodies_e.rs|1
 dyn-target|flash/abc/avm2/instructions/types/behavior.rs|1
@@ -591,7 +588,7 @@ dyn-target|ir/convert/expr_as2/mod.rs|1
 dyn-target|ir/convert/expr_as2_clauses/mod.rs|1
 dyn-target|ir/convert/expr_as2_items/part_a.rs|1
 dyn-target|ir/convert/expr_exotic.rs|3
-dyn-target|ir/convert/member.rs|5
+dyn-target|ir/convert/member.rs|2
 dyn-target|ir/convert/mod.rs|3
 dyn-target|ir/convert/size.rs|2
 dyn-target|ir/convert/stmt/helpers.rs|5

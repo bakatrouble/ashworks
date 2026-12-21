@@ -190,11 +190,7 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
 
     comma_name_dedup(ctx, &mut multiname);
 
-    if super::init_vector::init_vector_segment(
-        ctx,
-        &**crate::graph::unit_arena::must_rc(obj),
-        &**crate::graph::unit_arena::must_rc(value),
-    ) {
+    if super::init_vector::init_vector_segment(ctx, obj, value) {
         return;
     }
 

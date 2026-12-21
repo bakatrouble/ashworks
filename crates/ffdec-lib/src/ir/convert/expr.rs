@@ -279,7 +279,7 @@ pub(super) fn super_prefix(
     if crate::flash::abc::avm2::model::avm2_item::render_item_empty(receiver) == "this" {
         return None;
     }
-    if unwrap_dup_ref(receiver)
+    if unwrap_dup_ref(receiver_id)
         .as_any()
         .downcast_ref::<FindPropertyAvm2Item>()
         .is_some()

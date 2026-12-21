@@ -15,40 +15,31 @@ use crate::ir::expr::{ExprKind, TypeExpr};
 use crate::ir::{Expr, ExprRef};
 
 /// Unwraps duplicate wrappers through the base value slot.
-#[expect(clippy::expect_used, reason = "holder was just assigned above")]
-pub(super) fn unwrap_dup_ref(item: &dyn GraphTargetItem) -> crate::graph::item_arena::ItemRc {
-    let mut holder: Option<crate::graph::item_arena::ItemRc> = None;
-    let mut current: &dyn GraphTargetItem = item;
-    while let Some(rc) = current
-        .base()
-        .value
-        .and_then(crate::graph::item_arena::item_rc)
-    {
+pub(super) fn unwrap_dup_ref(
+    item: crate::graph::item_arena::ItemId,
+) -> crate::graph::item_arena::ItemRc {
+    let mut current_id = item;
+    loop {
+        let rc = crate::graph::unit_arena::must_rc(current_id);
         // Only duplicate-family wrappers chain this way in
         // practice; base-value unwrapping matches
         // through_duplicate_ref for the temp wrappers.
-        if current.as_any().type_id()
+        let is_dup = rc.as_any().type_id()
             == std::any::TypeId::of::<crate::graph::model::duplicate_item::DuplicateItem>()
-            || current.as_any().type_id()
+            || rc.as_any().type_id()
                 == std::any::TypeId::of::<
                     crate::graph::model::duplicate_source_item::DuplicateSourceItem,
-                >()
-        {
-            holder = Some(rc);
-            current = &***holder.as_ref().expect("just set");
-        } else {
-            break;
+                >();
+        match (is_dup, rc.base().value) {
+            (true, Some(next_id)) => current_id = next_id,
+            _ => return rc,
         }
-    }
-    match holder.clone() {
-        Some(rc) => rc,
-        None => std::rc::Rc::new(current.clone_box()),
     }
 }
 
 /// `formatProperty` empty-base detection (findproperty chain).
 #[expect(clippy::expect_used, reason = "unit arena installed by callers")]
-fn base_is_empty_chain(object: &dyn GraphTargetItem) -> bool {
+fn base_is_empty_chain(object: crate::graph::item_arena::ItemId) -> bool {
     if unwrap_dup_ref(object)
         .as_any()
         .downcast_ref::<FindPropertyAvm2Item>()
@@ -56,7 +47,8 @@ fn base_is_empty_chain(object: &dyn GraphTargetItem) -> bool {
     {
         return true;
     }
-    if let Some(reg) = object.as_any().downcast_ref::<LocalRegAvm2Item>()
+    let object_rc = crate::graph::unit_arena::must_rc(object);
+    if let Some(reg) = object_rc.as_any().downcast_ref::<LocalRegAvm2Item>()
         && let Some(computed) = &reg.computed_value
         && let Some(through) = crate::graph::item_arena::with_item(*computed, |item| {
             item.get_through_not_compilable(*computed)
@@ -103,17 +95,10 @@ pub(super) fn convert_member_like(
     let object = &**object_rc;
     let property_rc = crate::graph::unit_arena::must_rc(property);
     let property = &**property_rc;
-    if base_is_empty_chain(object) {
+    if base_is_empty_chain(object_id) {
         let display = {
-            let synthetic = GetPropertyAvm2Item::new(
-                None,
-                None,
-                crate::graph::item_arena::alloc_current(object.clone_box()),
-                crate::graph::item_arena::alloc_current(property.clone_box()),
-                None,
-                None,
-                false,
-            );
+            let synthetic =
+                GetPropertyAvm2Item::new(None, None, object_id, property_id, None, None, false);
             ctx.render_text(&synthetic)
         };
         ctx.report.name_captured += 1;
@@ -173,15 +158,8 @@ pub(super) fn convert_member_like(
     }
     if matches!(base.kind, ExprKind::Empty) {
         let display = {
-            let synthetic = GetPropertyAvm2Item::new(
-                None,
-                None,
-                crate::graph::item_arena::alloc_current(object.clone_box()),
-                crate::graph::item_arena::alloc_current(property.clone_box()),
-                None,
-                None,
-                false,
-            );
+            let synthetic =
+                GetPropertyAvm2Item::new(None, None, object_id, property_id, None, None, false);
             ctx.render_text(&synthetic)
         };
         ctx.report.name_captured += 1;
