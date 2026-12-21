@@ -62,9 +62,7 @@ impl OutputSink<'_> {
 
     pub(crate) fn take_queue(&mut self, queue: &mut Vec<Node>) {
         match self {
-            Self::Boxes(v) => v.extend(crate::graph::item_arena::ids_from_boxes(
-                queue.drain(..).map(Node::into_legacy).collect(),
-            )),
+            Self::Boxes(v) => v.extend(queue.drain(..).map(Node::into_id)),
             Self::Nodes(v) => v.append(queue),
         }
     }
@@ -79,18 +77,12 @@ impl OutputSink<'_> {
             Self::Boxes(v) => {
                 let tail = v.split_off(clen);
                 v.extend(wrapped);
-                v.extend(crate::graph::item_arena::ids_from_boxes(
-                    queue.drain(..).map(Node::into_legacy).collect(),
-                ));
+                v.extend(queue.drain(..).map(Node::into_id));
                 v.extend(tail);
             }
             Self::Nodes(v) => {
                 let tail = v.split_off(clen);
-                v.extend(
-                    crate::graph::item_arena::ids_to_boxes(&wrapped)
-                        .into_iter()
-                        .map(Node::from_legacy),
-                );
+                v.extend(wrapped.into_iter().map(Node::from_id));
                 v.append(queue);
                 v.extend(tail);
             }

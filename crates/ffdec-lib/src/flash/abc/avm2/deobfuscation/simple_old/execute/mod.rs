@@ -199,9 +199,9 @@ pub fn execute_instructions(
             let taken = stack.take_connected_output().unwrap_or_default();
             let mut combined = crate::graph::item_arena::ids_from_nodes(taken);
             combined.append(&mut output);
-            let combined = crate::graph::item_arena::ids_to_boxes(&combined)
+            let combined = combined
                 .into_iter()
-                .map(crate::ir::node::Node::from_legacy)
+                .map(crate::ir::node::Node::from_id)
                 .collect();
             stack.set_connected_output(0, combined, None);
         }

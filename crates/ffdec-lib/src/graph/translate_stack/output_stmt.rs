@@ -84,12 +84,10 @@ impl TranslateStack {
         // so the drain always runs for these callers.
         if self.do_no_push_items_to_output {
             let queue_boxes: Vec<crate::graph::item_arena::ItemId> =
-                crate::graph::item_arena::ids_from_boxes(
-                    std::mem::take(&mut self.output_queue)
-                        .into_iter()
-                        .map(Node::into_legacy)
-                        .collect(),
-                );
+                std::mem::take(&mut self.output_queue)
+                    .into_iter()
+                    .map(Node::into_id)
+                    .collect();
             out.extend(self.convert_queue_ir(&queue_boxes, ld, dialect));
             return;
         }
@@ -156,12 +154,10 @@ impl TranslateStack {
         out.extend(wrapped);
         out.extend(tail);
         let queue_boxes: Vec<crate::graph::item_arena::ItemId> =
-            crate::graph::item_arena::ids_from_boxes(
-                std::mem::take(&mut self.output_queue)
-                    .into_iter()
-                    .map(Node::into_legacy)
-                    .collect(),
-            );
+            std::mem::take(&mut self.output_queue)
+                .into_iter()
+                .map(Node::into_id)
+                .collect();
         out.extend(self.convert_queue_ir(&queue_boxes, ld, dialect));
     }
 

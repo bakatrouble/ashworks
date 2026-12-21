@@ -224,17 +224,14 @@ fn execute_instructions(
                 return;
             }
             let taken = stack.take_connected_output().unwrap_or_default();
-            let mut combined: Vec<crate::graph::item_arena::ItemId> =
-                crate::graph::item_arena::ids_from_boxes(
-                    taken
-                        .into_iter()
-                        .map(crate::ir::node::Node::into_legacy)
-                        .collect(),
-                );
-            combined.append(&mut output);
-            let combined = crate::graph::item_arena::ids_to_boxes(&combined)
+            let mut combined: Vec<crate::graph::item_arena::ItemId> = taken
                 .into_iter()
-                .map(crate::ir::node::Node::from_legacy)
+                .map(crate::ir::node::Node::into_id)
+                .collect();
+            combined.append(&mut output);
+            let combined = combined
+                .into_iter()
+                .map(crate::ir::node::Node::from_id)
                 .collect();
             stack.set_connected_output(0, combined, None);
             let mut ctx = InsTranslateCtx {
@@ -263,13 +260,10 @@ fn execute_instructions(
             }
             let _ = ctx;
             if let Some(restored) = stack.take_connected_output() {
-                let mut restored: Vec<crate::graph::item_arena::ItemId> =
-                    crate::graph::item_arena::ids_from_boxes(
-                        restored
-                            .into_iter()
-                            .map(crate::ir::node::Node::into_legacy)
-                            .collect(),
-                    );
+                let mut restored: Vec<crate::graph::item_arena::ItemId> = restored
+                    .into_iter()
+                    .map(crate::ir::node::Node::into_id)
+                    .collect();
                 restored.append(&mut output);
                 output = restored;
             }

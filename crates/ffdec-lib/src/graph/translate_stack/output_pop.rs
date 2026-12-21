@@ -131,14 +131,12 @@ impl TranslateStack {
         &mut self,
         output: &mut Vec<crate::graph::item_arena::ItemId>,
     ) -> Option<crate::graph::item_arena::ItemId> {
-        let mut nodes: Vec<Node> = crate::graph::item_arena::ids_to_boxes(&std::mem::take(output))
+        let mut nodes: Vec<Node> = std::mem::take(output)
             .into_iter()
-            .map(Node::from_legacy)
+            .map(Node::from_id)
             .collect();
         let value = self.pop_from_output_inner(&mut nodes, 0, false);
-        *output = crate::graph::item_arena::ids_from_boxes(
-            nodes.into_iter().map(Node::into_legacy).collect(),
-        );
+        *output = nodes.into_iter().map(Node::into_id).collect();
         value
     }
 

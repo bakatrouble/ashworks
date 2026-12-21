@@ -98,13 +98,11 @@ pub fn cmd_take_nodes(list: &CmdList) -> Vec<Node> {
 /// (used when moving contents into an item field).
 #[must_use]
 pub fn cmd_take_items(list: &CmdList) -> Vec<crate::graph::item_arena::ItemId> {
-    crate::graph::item_arena::ids_from_boxes(
-        list.borrow_mut()
-            .take_all()
-            .into_iter()
-            .map(Node::into_legacy)
-            .collect(),
-    )
+    list.borrow_mut()
+        .take_all()
+        .into_iter()
+        .map(Node::into_id)
+        .collect()
 }
 
 /// Pops the last item (Java `remove(size()-1)`).

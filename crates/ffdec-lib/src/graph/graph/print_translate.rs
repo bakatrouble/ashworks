@@ -19,7 +19,6 @@ use crate::graph::graph::Graph;
 use crate::graph::graph::print_state::{PrintCx, is_exit_stmt};
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::print_arena::{StmtList, sl_extend_plain, sl_last, sl_len, sl_snapshot};
 
@@ -65,11 +64,11 @@ impl Graph {
                 cx.static_operation,
                 cx.path,
             );
-            let connected_boxes: Vec<Box<dyn GraphTargetItem>> = stack
+            let connected_boxes: Vec<crate::graph::item_arena::ItemId> = stack
                 .take_connected_output()
                 .unwrap_or_default()
                 .into_iter()
-                .map(crate::ir::node::Node::into_legacy)
+                .map(crate::ir::node::Node::into_id)
                 .collect();
             if stack.empty_pop_count > 0 {
                 cx.has_empty_stack_pops.set_val(true);
@@ -79,7 +78,7 @@ impl Graph {
             // pending connected stream before the cell).
             let ld = cx.ir_ld();
             let dialect = cx.dialect();
-            let mut all_ids = crate::graph::item_arena::ids_from_boxes(connected_boxes);
+            let mut all_ids = connected_boxes;
             all_ids.extend(out_vec);
             let stmts = stack.convert_queue_ir(&all_ids, &ld, dialect);
             sl_extend_plain(output, stmts);

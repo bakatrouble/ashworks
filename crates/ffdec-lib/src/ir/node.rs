@@ -17,10 +17,10 @@
 //! the legacy payload exactly like the old `clone_box` path.
 
 use std::fmt;
-use std::ops::{Deref, DerefMut};
-use std::rc::Rc;
+use std::ops::Deref;
 
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_arena::{ItemId, ItemRc};
 use crate::ir::ExprRef;
 
 /// Closed classification of an output command (Java `instanceof`
@@ -82,38 +82,57 @@ impl NodeKind {
     }
 }
 
-/// Legacy payload wrapper with `clone_box` semantics for `Rc`
-/// copy-on-write sharing.
-struct LegacyBox(Box<dyn GraphTargetItem>);
-
-impl Clone for LegacyBox {
-    fn clone(&self) -> Self {
-        Self(self.0.clone_box())
-    }
-}
-
 /// Output command node: shared IR node, closed classification,
-/// and the transitional legacy payload. Node clones share the
-/// legacy payload; mutation copies it on write, mirroring Java
-/// list aliasing while keeping port mutation isolation.
+/// the transitional legacy payload held as the arena slot
+/// handle, and its arena id. Node clones share the slot;
+/// mutation goes through the arena (`with_item_mut` /
+/// `replace_in_place` on `id`), mirroring Java list aliasing.
 pub struct Node {
     kind: NodeKind,
     ir: Option<ExprRef>,
-    legacy: Rc<LegacyBox>,
+    legacy: ItemRc,
+    id: ItemId,
 }
 
 impl Node {
     /// Wraps a legacy item, classifying it once at the storage
     /// boundary and carrying its recorded IR when present.
+    /// The box is allocated into the current unit arena.
     #[must_use]
     pub fn from_legacy(legacy: Box<dyn GraphTargetItem>) -> Self {
         let kind = classify_legacy(legacy.as_ref());
         let ir = legacy.base().recorded_ir.clone();
+        let id = crate::graph::item_arena::alloc_current(legacy);
         Self {
             kind,
             ir,
-            legacy: Rc::new(LegacyBox(legacy)),
+            legacy: crate::graph::unit_arena::must_rc(id),
+            id,
         }
+    }
+
+    /// Wraps an arena item id directly (no box round-trip).
+    #[must_use]
+    pub fn from_id(id: ItemId) -> Self {
+        let rc = crate::graph::unit_arena::must_rc(id);
+        Self {
+            kind: classify_legacy(&**rc),
+            ir: rc.base().recorded_ir.clone(),
+            legacy: rc,
+            id,
+        }
+    }
+
+    /// The arena id of the legacy payload.
+    #[must_use]
+    pub fn id(&self) -> ItemId {
+        self.id
+    }
+
+    /// Unwraps into the arena id (the flip boundary).
+    #[must_use]
+    pub fn into_id(self) -> ItemId {
+        self.id
     }
 
     /// Closed classification of this node.
@@ -142,23 +161,13 @@ impl Node {
     /// Borrowed legacy payload (transitional).
     #[must_use]
     pub fn legacy(&self) -> &dyn GraphTargetItem {
-        self.legacy.0.as_ref()
-    }
-
-    /// Mutable legacy payload (transitional; copy-on-write when
-    /// the payload is shared with a clone).
-    #[must_use]
-    pub fn legacy_mut(&mut self) -> &mut dyn GraphTargetItem {
-        Rc::make_mut(&mut self.legacy).0.as_mut()
+        &**self.legacy
     }
 
     /// Unwraps the legacy payload at the compatibility boundary.
     #[must_use]
     pub fn into_legacy(self) -> Box<dyn GraphTargetItem> {
-        match Rc::try_unwrap(self.legacy) {
-            Ok(legacy) => legacy.0,
-            Err(shared) => shared.0.clone_box(),
-        }
+        crate::graph::item_arena::clone_id(self.id)
     }
 }
 
@@ -166,19 +175,13 @@ impl Deref for Node {
     type Target = dyn GraphTargetItem;
 
     fn deref(&self) -> &Self::Target {
-        self.legacy.0.as_ref()
-    }
-}
-
-impl DerefMut for Node {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        Rc::make_mut(&mut self.legacy).0.as_mut()
+        &**self.legacy
     }
 }
 
 impl AsRef<dyn GraphTargetItem> for Node {
     fn as_ref(&self) -> &(dyn GraphTargetItem + 'static) {
-        self.legacy.0.as_ref()
+        &**self.legacy
     }
 }
 
@@ -187,7 +190,8 @@ impl Clone for Node {
         Self {
             kind: self.kind,
             ir: self.ir.clone(),
-            legacy: Rc::clone(&self.legacy),
+            legacy: self.legacy.clone(),
+            id: self.id,
         }
     }
 }
@@ -197,7 +201,8 @@ impl fmt::Debug for Node {
         f.debug_struct("Node")
             .field("kind", &self.kind)
             .field("has_ir", &self.ir.is_some())
-            .field("legacy", &self.legacy.0)
+            .field("legacy", &self.legacy)
+            .field("legacy_id", &self.id)
             .finish()
     }
 }

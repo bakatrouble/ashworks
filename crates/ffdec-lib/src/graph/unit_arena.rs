@@ -79,12 +79,10 @@ pub fn ensure_unit() -> (Rc<RefCell<ItemArena>>, Option<UnitArenaGuard>) {
 /// current unit arena, returning ids.
 #[must_use]
 pub fn ids_from_nodes(nodes: Vec<crate::ir::node::Node>) -> Vec<crate::graph::item_arena::ItemId> {
-    crate::graph::item_arena::ids_from_boxes(
-        nodes
-            .into_iter()
-            .map(crate::ir::node::Node::into_legacy)
-            .collect(),
-    )
+    nodes
+        .into_iter()
+        .map(crate::ir::node::Node::into_id)
+        .collect()
 }
 
 /// Resolves `id` in the current unit arena (panics when

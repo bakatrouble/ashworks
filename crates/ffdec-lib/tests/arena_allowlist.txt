@@ -287,7 +287,6 @@ clone_box|ir/convert/expr_as2_clauses/class.rs|2
 clone_box|ir/convert/member.rs|6
 clone_box|ir/convert/mod.rs|1
 clone_box|ir/convert/stmt_if.rs|2
-clone_box|ir/node.rs|2
 dyn-target|flash/abc/avm2/avm2_code/execute.rs|4
 dyn-target|flash/abc/avm2/avm2_code/to_graph_target_items.rs|5
 dyn-target|flash/abc/avm2/avm2_code/to_source_output.rs|2
@@ -549,7 +548,6 @@ dyn-target|graph/block.rs|6
 dyn-target|graph/graph/graph_to_string.rs|1
 dyn-target|graph/graph/handle_loop_tail.rs|1
 dyn-target|graph/graph/pops_temporaries.rs|1
-dyn-target|graph/graph/print_translate.rs|1
 dyn-target|graph/graph/process_ifs.rs|6
 dyn-target|graph/graph/process_switches.rs|2
 dyn-target|graph/graph/search_helpers.rs|9
@@ -622,7 +620,7 @@ dyn-target|ir/convert/mod.rs|4
 dyn-target|ir/convert/size.rs|2
 dyn-target|ir/convert/stmt/helpers.rs|5
 dyn-target|ir/convert/stmt_if.rs|2
-dyn-target|ir/node.rs|12
+dyn-target|ir/node.rs|10
 item-clone|flash/abc/avm2/instructions/avm2_instruction.rs|1
 item-clone|flash/abc/avm2/model/alchemy_load_avm2_item.rs|1
 item-clone|flash/abc/avm2/model/alchemy_sign_extend_avm2_item.rs|1

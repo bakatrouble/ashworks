@@ -166,11 +166,10 @@ impl Graph {
         };
         let code = code.clone();
         let sub = GraphPart::sub_parts(part);
-        let owned_output: Vec<crate::ir::node::Node> =
-            crate::graph::item_arena::ids_to_boxes(&std::mem::take(output))
-                .into_iter()
-                .map(crate::ir::node::Node::from_legacy)
-                .collect();
+        let owned_output: Vec<crate::ir::node::Node> = std::mem::take(output)
+            .into_iter()
+            .map(crate::ir::node::Node::from_id)
+            .collect();
         stack.set_connected_output(0, owned_output, Some(local_data.clone()));
         let mut result: Result<(), GraphPartChangeException> = Ok(());
         for p in &sub {
@@ -212,21 +211,15 @@ impl Graph {
             if !scratch.is_empty()
                 && let Some(mut connected) = stack.take_connected_output()
             {
-                connected.extend(
-                    crate::graph::item_arena::ids_to_boxes(&scratch)
-                        .into_iter()
-                        .map(crate::ir::node::Node::from_legacy),
-                );
+                connected.extend(scratch.into_iter().map(crate::ir::node::Node::from_id));
                 stack.set_connected_output(0, connected, Some(local_data.clone()));
             }
         }
         if let Some(connected) = stack.take_connected_output() {
-            *output = crate::graph::item_arena::ids_from_boxes(
-                connected
-                    .into_iter()
-                    .map(crate::ir::node::Node::into_legacy)
-                    .collect(),
-            );
+            *output = connected
+                .into_iter()
+                .map(crate::ir::node::Node::into_id)
+                .collect();
         }
         result
     }
