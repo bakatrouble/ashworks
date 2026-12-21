@@ -145,15 +145,16 @@ pub(crate) fn try_with_tokens<T: GraphTargetItem + ?Sized>(
 
 /// Invert default (Java `invert`, wrap in
 /// `NotItem`).
-pub(super) fn invert<T: GraphTargetItem + ?Sized>(
-    item: &T,
+pub(super) fn invert(
+    item: crate::graph::item_arena::ItemId,
     src: Option<crate::graph::item_arena::SourceId>,
 ) -> crate::graph::item_arena::ItemId {
+    let rc = crate::graph::unit_arena::must_rc(item);
     crate::graph::item_arena::alloc_current(Box::new(NotItem::new(
-        item.base().dialect.clone(),
+        rc.base().dialect.clone(),
         src,
-        item.base().line_start_item,
-        crate::graph::item_arena::alloc_current(item.clone_box()),
+        rc.base().line_start_item,
+        item,
     )))
 }
 

@@ -28,9 +28,9 @@ use crate::graph::type_item::TypeItem;
 /// Variable action item (Java `VariableActionItem`).
 pub struct VariableActionItem {
     action_item: ActionItemBase,
-    boxed_value: Option<Box<dyn GraphTargetItem>>,
+    boxed_value: Option<crate::graph::item_arena::ItemId>,
     variable_name: String,
-    store_value: Option<Box<dyn GraphTargetItem>>,
+    store_value: Option<crate::graph::item_arena::ItemId>,
     definition: bool,
     resolved_member: Option<Box<GetMemberActionItem>>,
     position: i32,
@@ -40,9 +40,9 @@ impl Clone for VariableActionItem {
     fn clone(&self) -> Self {
         Self {
             action_item: self.action_item.clone(),
-            boxed_value: self.boxed_value.as_ref().map(|item| item.clone_box()),
+            boxed_value: self.boxed_value,
             variable_name: self.variable_name.clone(),
-            store_value: self.store_value.as_ref().map(|item| item.clone_box()),
+            store_value: self.store_value,
             definition: self.definition,
             resolved_member: self.resolved_member.clone(),
             position: self.position,
@@ -67,7 +67,7 @@ impl VariableActionItem {
     #[must_use]
     pub fn new(
         variable_name: &str,
-        store_value: Option<Box<dyn GraphTargetItem>>,
+        store_value: Option<crate::graph::item_arena::ItemId>,
         definition: bool,
     ) -> Self {
         Self {
@@ -94,16 +94,19 @@ impl VariableActionItem {
         };
         match &self.store_value {
             None => {
-                self.set_boxed_value(Some(Box::new(*resolved) as Box<dyn GraphTargetItem>));
+                self.set_boxed_value(Some(crate::graph::item_arena::alloc_current(Box::new(
+                    *resolved,
+                ))));
             }
             Some(store) => {
-                let store = store.clone_box();
-                self.set_boxed_value(Some(Box::new(SetMemberActionItem::new(
-                    None,
-                    None,
-                    resolved.object,
-                    resolved.member_name,
-                    crate::graph::item_arena::alloc_current(store),
+                self.set_boxed_value(Some(crate::graph::item_arena::alloc_current(Box::new(
+                    SetMemberActionItem::new(
+                        None,
+                        None,
+                        resolved.object,
+                        resolved.member_name,
+                        *store,
+                    ),
                 ))));
             }
         }
@@ -116,7 +119,7 @@ impl VariableActionItem {
     }
 
     /// Sets the store value (Java `setStoreValue`).
-    pub fn set_store_value(&mut self, store_value: Option<Box<dyn GraphTargetItem>>) {
+    pub fn set_store_value(&mut self, store_value: Option<crate::graph::item_arena::ItemId>) {
         self.store_value = store_value;
     }
 
@@ -145,9 +148,10 @@ impl VariableActionItem {
 
     /// Sets the boxed value, syncing precedence (Java
     /// `setBoxedValue`).
-    pub fn set_boxed_value(&mut self, boxed: Option<Box<dyn GraphTargetItem>>) {
-        if let Some(item) = &boxed {
-            let precedence = item.base().precedence;
+    pub fn set_boxed_value(&mut self, boxed: Option<crate::graph::item_arena::ItemId>) {
+        if let Some(precedence) = boxed.and_then(|item_id| {
+            crate::graph::item_arena::with_item(item_id, |item| item.base().precedence)
+        }) {
             self.action_item.base.precedence = precedence;
         }
         self.boxed_value = boxed;
@@ -155,14 +159,14 @@ impl VariableActionItem {
 
     /// Boxed value (Java `getBoxedValue`).
     #[must_use]
-    pub fn get_boxed_value(&self) -> Option<&dyn GraphTargetItem> {
-        self.boxed_value.as_deref()
+    pub fn get_boxed_value(&self) -> Option<crate::graph::item_arena::ItemId> {
+        self.boxed_value
     }
 
     /// Store value (Java `getStoreValue`).
     #[must_use]
-    pub fn get_store_value(&self) -> Option<&dyn GraphTargetItem> {
-        self.store_value.as_deref()
+    pub fn get_store_value(&self) -> Option<crate::graph::item_arena::ItemId> {
+        self.store_value
     }
 }
 
@@ -208,17 +212,22 @@ impl GraphTargetItem for VariableActionItem {
 
     fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         if let Some(store) = &self.store_value {
-            visitor.visit(crate::graph::item_arena::alloc_current(store.clone_box()));
+            visitor.visit(*store);
         }
         if let Some(boxed) = &self.boxed_value {
-            visitor.visit(crate::graph::item_arena::alloc_current(boxed.clone_box()));
+            visitor.visit(*boxed);
         }
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let mut out = String::new();
         if let Some(boxed) = &self.boxed_value {
-            out.push_str(&boxed.tokens_try_with(local_data, "", false).render_as2());
+            out.push_str(
+                &crate::graph::item_arena::with_item(*boxed, |item| {
+                    item.tokens_try_with(local_data, "", false)
+                })
+                .map_or_default(|tokens| tokens.render_as2()),
+            );
         }
         ItemTokens::literal_as2(&out)
     }

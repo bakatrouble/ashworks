@@ -158,10 +158,14 @@ impl ClassActionItem {
                     let Some(arena) = crate::graph::item_arena::current_arena() else {
                         return String::new();
                     };
-                    let mut owned = arena.borrow().get(*id).clone_box();
-                    make_print_obfuscated(owned.as_mut());
-                    let stripped = without_global(owned.as_ref());
-                    stripped.tokens(local_data).render_as2()
+                    let copy = arena.borrow_mut().copy_subtree(*id);
+                    crate::graph::item_arena::with_item_mut(copy, |item| {
+                        make_print_obfuscated(item);
+                    });
+                    let stripped = without_global(copy);
+                    crate::graph::unit_arena::must_rc(stripped)
+                        .tokens(local_data)
+                        .render_as2()
                 })
                 .collect();
             format!(" implements {}", items_toks.join(", "))

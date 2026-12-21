@@ -99,9 +99,13 @@ impl GraphTargetItem for InterfaceActionItem {
                     let Some(arena) = current_arena() else {
                         return String::new();
                     };
-                    let owned = arena.borrow().get(*id).clone_box();
-                    let stripped = without_global(owned.as_ref());
-                    append_no_quotes_tokens(stripped.as_ref(), local_data).render_as2()
+                    let copy = arena.borrow_mut().copy_subtree(*id);
+                    let stripped = without_global(copy);
+                    append_no_quotes_tokens(
+                        &**crate::graph::unit_arena::must_rc(stripped),
+                        local_data,
+                    )
+                    .render_as2()
                 })
                 .collect();
             format!(" extends {}", items_toks.join(", "))

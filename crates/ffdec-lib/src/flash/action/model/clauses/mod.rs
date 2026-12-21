@@ -36,7 +36,6 @@ pub use try_action_item::TryActionItem;
 pub use with_action_item::WithActionItem;
 
 use crate::flash::action::swf4::push::PushValue;
-use crate::graph::graph_target_item::GraphTargetItem;
 
 use super::direct_value_action_item::DirectValueActionItem;
 use super::get_member_action_item::GetMemberActionItem;
@@ -48,29 +47,24 @@ use super::get_variable_action_item::GetVariableActionItem;
 /// the innermost member name; other items clone
 /// unchanged.
 #[must_use]
-#[expect(
-    unused_assignments,
-    reason = "reset ends the arena holder borrow before reassignment"
-)]
-pub fn without_global(item: &dyn GraphTargetItem) -> Box<dyn GraphTargetItem> {
+pub fn without_global(item: crate::graph::item_arena::ItemId) -> crate::graph::item_arena::ItemId {
     // Collect member names outermost-first.
     let mut members: Vec<crate::graph::item_arena::ItemId> = Vec::new();
-    let mut current: &dyn GraphTargetItem = item;
-    let mut holder: Option<crate::graph::item_arena::ItemRc> = None;
-    while let Some(member) = current.as_any().downcast_ref::<GetMemberActionItem>() {
+    let mut current_id = item;
+    loop {
+        let rc = crate::graph::unit_arena::must_rc(current_id);
+        let Some(member) = rc.as_any().downcast_ref::<GetMemberActionItem>() else {
+            break;
+        };
         members.push(member.member_name);
-        let object_id = member.object;
-        current = item;
-        holder = Some(crate::graph::unit_arena::must_rc(object_id));
-        if let Some(rc) = holder.as_ref() {
-            current = &***rc;
-        }
+        current_id = member.object;
     }
     if members.is_empty() {
-        return item.clone_box();
+        return item;
     }
-    let Some(variable) = current.as_any().downcast_ref::<GetVariableActionItem>() else {
-        return item.clone_box();
+    let current_rc = crate::graph::unit_arena::must_rc(current_id);
+    let Some(variable) = current_rc.as_any().downcast_ref::<GetVariableActionItem>() else {
+        return item;
     };
     let root_is_global = crate::graph::unit_arena::must_rc(variable.name)
         .as_any()
@@ -79,12 +73,12 @@ pub fn without_global(item: &dyn GraphTargetItem) -> Box<dyn GraphTargetItem> {
             |name_item| matches!(&name_item.value, PushValue::Str(text) if text == "_global"),
         );
     if !root_is_global {
-        return item.clone_box();
+        return item;
     }
     // Innermost member (last collected) becomes the
     // root variable name; rebuild outward.
     let Some(innermost) = members.last() else {
-        return item.clone_box();
+        return item;
     };
     let mut result: crate::graph::item_arena::ItemId = crate::graph::item_arena::alloc_current(
         Box::new(GetVariableActionItem::new(None, None, *innermost)),
@@ -97,5 +91,5 @@ pub fn without_global(item: &dyn GraphTargetItem) -> Box<dyn GraphTargetItem> {
             *member_name,
         )));
     }
-    crate::graph::item_arena::clone_id(result)
+    result
 }

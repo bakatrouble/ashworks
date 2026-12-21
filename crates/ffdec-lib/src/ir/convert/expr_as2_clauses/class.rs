@@ -47,13 +47,10 @@ pub(super) fn convert_class(ctx: &mut ConvertCtx<'_>, v: &ClassActionItem, line:
     let extends = v.extends_op.map(|e| no_quotes_expr(ctx, e, line));
     let mut implements = Vec::with_capacity(v.implements_op.len());
     for id in &v.implements_op {
-        let mut owned = arena.get(*id).clone_box();
-        make_print_obfuscated(owned.as_mut());
-        let stripped = without_global(owned.as_ref());
-        implements.push(convert_expr(
-            ctx,
-            crate::graph::item_arena::alloc_current(stripped),
-        ));
+        let copy = crate::graph::item_arena::alloc_current(arena.take_or_clone(*id));
+        crate::graph::item_arena::with_item_mut(copy, |item| make_print_obfuscated(item));
+        let stripped = without_global(copy);
+        implements.push(convert_expr(ctx, stripped));
     }
     let mut members = Vec::with_capacity(v.traits.len());
     for pass in 1..=2 {
@@ -103,17 +100,14 @@ pub(super) fn convert_interface(
 ) -> ExprRef {
     let name = no_quotes_expr(ctx, v.name, line);
     let supers = match crate::graph::item_arena::current_arena() {
-        Some(arena) => {
-            let arena = arena.borrow();
-            v.super_interfaces
-                .iter()
-                .map(|id| {
-                    let owned = arena.get(*id).clone_box();
-                    let stripped = without_global(owned.as_ref());
-                    no_quotes_expr(ctx, crate::graph::item_arena::alloc_current(stripped), line)
-                })
-                .collect()
-        }
+        Some(arena) => v
+            .super_interfaces
+            .iter()
+            .map(|id| {
+                let copy = arena.borrow_mut().copy_subtree(*id);
+                no_quotes_expr(ctx, without_global(copy), line)
+            })
+            .collect(),
         None => Vec::new(),
     };
     Expr::at(ExprKind::As2Interface { name, supers }, line)

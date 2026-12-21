@@ -102,17 +102,24 @@ fn variable_action_item_boxing() {
     ));
     assert!(item.box_resolved_member());
     let boxed = item.get_boxed_value().expect("boxed present");
+    let boxed_rc = ffdec_lib::graph::unit_arena::must_rc(boxed);
     assert!(
-        boxed
+        boxed_rc
             .as_any()
             .downcast_ref::<GetMemberActionItem>()
             .is_some()
     );
     // Precedence synced from the boxed item.
-    assert_eq!(item.base().precedence, boxed.base().precedence);
+    assert_eq!(item.base().precedence, boxed_rc.base().precedence);
 
     // Resolved with a store value: boxes a set-member.
-    let mut item = VariableActionItem::new("x", Some(dv_str("stored")), false);
+    let mut item = VariableActionItem::new(
+        "x",
+        Some(ffdec_lib::graph::item_arena::alloc_current(dv_str(
+            "stored",
+        ))),
+        false,
+    );
     item.set_resolved_member(GetMemberActionItem::new(
         None,
         None,
@@ -125,7 +132,8 @@ fn variable_action_item_boxing() {
     ));
     assert!(item.box_resolved_member());
     let boxed = item.get_boxed_value().expect("boxed present");
-    let set_member = boxed
+    let boxed_rc = ffdec_lib::graph::unit_arena::must_rc(boxed);
+    let set_member = boxed_rc
         .as_any()
         .downcast_ref::<SetMemberActionItem>()
         .expect("boxed set-member");

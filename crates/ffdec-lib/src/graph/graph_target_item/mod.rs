@@ -282,9 +282,9 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     fn invert(
         &self,
         src: Option<crate::graph::item_arena::SourceId>,
-        _self_id: crate::graph::item_arena::ItemId,
+        self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
-        defaults::invert(self, src)
+        defaults::invert(self_id, src)
     }
 
     /// Simplify (Java `simplify(String)`).
