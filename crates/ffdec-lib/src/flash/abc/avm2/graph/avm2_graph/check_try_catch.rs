@@ -15,7 +15,6 @@ use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::Graph;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::print_arena::{StmtList, sl_extend_plain, sl_take_items};
@@ -206,42 +205,38 @@ impl Avm2Graph {
                     _ => None,
                 };
                 if let Some(reg_id) = with_scope_reg {
-                    let scope_items: Vec<Box<dyn GraphTargetItem>> = {
+                    // Read-only scope-stack scan: inspect the
+                    // borrowed items in place instead of
+                    // deep-cloning the whole scope stack per
+                    // catch-with check (gdb-sampled clone storm
+                    // on nested-with bodies).
+                    let has_with_scope = {
                         let borrowed = cx.local_data.borrow();
                         borrowed
                             .as_any()
                             .downcast_ref::<Avm2LocalData>()
-                            .map_or_default(|data| {
-                                data.local_scope_stack
-                                    .borrow()
-                                    .items()
-                                    .iter()
-                                    .map(|item| item.clone_box())
-                                    .collect()
+                            .is_some_and(|data| {
+                                data.local_scope_stack.borrow().items().iter().any(|item| {
+                                    item.as_any()
+                                        .downcast_ref::<WithObjectAvm2Item>()
+                                        .and_then(|with_object| {
+                                            with_object
+                                                .scope
+                                                .as_any()
+                                                .downcast_ref::<SetLocalAvm2Item>()
+                                        })
+                                        .is_some_and(|set_local| set_local.reg_index == reg_id)
+                                })
                             })
                     };
-                    let mut removed = false;
-                    for item in &scope_items {
-                        if let Some(with_object) =
-                            item.as_any().downcast_ref::<WithObjectAvm2Item>()
-                            && let Some(set_local) = with_object
-                                .scope
-                                .as_any()
-                                .downcast_ref::<SetLocalAvm2Item>()
-                            && set_local.reg_index == reg_id
-                        {
-                            current_catch_commands.remove(0);
-                            // The set_local_pos_to_get_local_pos
-                            // bookkeeping below the legacy with-item
-                            // read instruction addresses the IR
-                            // statement does not carry; the map is
-                            // only read by the (seamed) checkSwitch
-                            // optimization, so the update is skipped.
-                            removed = true;
-                            break;
-                        }
-                    }
-                    if removed {
+                    if has_with_scope {
+                        current_catch_commands.remove(0);
+                        // The set_local_pos_to_get_local_pos
+                        // bookkeeping below the legacy with-item
+                        // read instruction addresses the IR
+                        // statement does not carry; the map is
+                        // only read by the (seamed) checkSwitch
+                        // optimization, so the update is skipped.
                         continue 'loop_with;
                     }
                 }
