@@ -129,7 +129,7 @@ fn translate_register_push(
         return Box::new(direct);
     };
     let reg_id = temporary.get_reg_id();
-    let inner = temporary.value().clone_box();
+    let inner = temporary.value_id();
     // Java marks the stored TemporaryRegister used.
     if let Some(ld) = local_data.as_any_mut().downcast_mut::<ActionLocalData>()
         && let Some(stored_id) = ld.variables.borrow().get(&key).copied()
@@ -154,8 +154,5 @@ fn translate_register_push(
         output.remove(mark_pos);
     }
     stack.move_to_stack(output);
-    Box::new(TemporaryRegister::new(
-        register.number,
-        crate::graph::item_arena::alloc_current(inner),
-    ))
+    Box::new(TemporaryRegister::new(register.number, inner))
 }

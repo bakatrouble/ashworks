@@ -254,8 +254,8 @@ impl SetTypeActionItem for DefineLocalActionItem {
     }
 
     fn get_value(&self) -> crate::graph::item_arena::ItemId {
-        match self.value() {
-            Some(value) => crate::graph::item_arena::alloc_current(value.clone_box()),
+        match self.base().value {
+            Some(value) => value,
             None => crate::graph::item_arena::alloc_current(Box::new(
                 crate::graph::model::any_item::AnyItem::new(),
             )),

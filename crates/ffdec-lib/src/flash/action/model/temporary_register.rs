@@ -79,6 +79,19 @@ impl TemporaryRegister {
         )
     }
 
+    /// Wrapped value id (arena form of [`Self::value`]).
+    #[must_use]
+    #[expect(
+        clippy::expect_used,
+        reason = "constructor always sets the wrapped value, as Java's super(value)"
+    )]
+    pub fn value_id(&self) -> crate::graph::item_arena::ItemId {
+        self.action_item
+            .base
+            .value
+            .expect("value set by constructor")
+    }
+
     /// Mutable wrapped value (Java field access).
     pub fn value_mut(&mut self) -> Option<crate::graph::item_arena::ItemId> {
         self.action_item.base.value_mut()

@@ -156,6 +156,6 @@ impl SimpleValue for PostDecrementAvm2Item {
 
 impl AssignmentAvm2Item for PostDecrementAvm2Item {
     fn get_object(&self) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(self.get_object().clone_box())
+        self.object
     }
 }

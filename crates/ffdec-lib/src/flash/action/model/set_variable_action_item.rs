@@ -276,8 +276,15 @@ impl SetTypeActionItem for SetVariableActionItem {
         )))
     }
 
+    #[expect(
+        clippy::expect_used,
+        reason = "constructor always sets the wrapped value, as Java's super(value)"
+    )]
     fn get_value(&self) -> crate::graph::item_arena::ItemId {
-        crate::graph::item_arena::alloc_current(self.value().clone_box())
+        self.action_item
+            .base
+            .value
+            .expect("value set by constructor")
     }
 
     fn set_temp_register(&mut self, reg_index: i32) {

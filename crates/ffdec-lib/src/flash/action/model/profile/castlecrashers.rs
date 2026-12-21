@@ -133,24 +133,34 @@ impl GraphTargetItem for ToBooleanActionItem {
         crate::graph::item_arena::alloc_current(Box::new(TypeItem::boolean()))
     }
 
+    #[expect(
+        clippy::expect_used,
+        reason = "constructor always sets the wrapped value, as Java's super(value)"
+    )]
+    #[expect(
+        clippy::similar_names,
+        reason = "value id and its slot handle kept parallel"
+    )]
     fn invert(
         &self,
         src: Option<crate::graph::item_arena::SourceId>,
         _self_id: crate::graph::item_arena::ItemId,
     ) -> crate::graph::item_arena::ItemId {
-        let value = self.value().clone_box();
-        if crate::graph::graph::handle_loop_tail::is_logical_op_item(value.as_ref()) {
-            let value_src = value.base().src;
-            value.invert(
-                value_src,
-                crate::graph::item_arena::alloc_current(value.clone_box()),
-            )
+        let value = self
+            .action_item
+            .base
+            .value
+            .expect("value set by constructor");
+        let value_rc = crate::graph::unit_arena::must_rc(value);
+        if crate::graph::graph::handle_loop_tail::is_logical_op_item(&**value_rc) {
+            let value_src = value_rc.base().src;
+            value_rc.invert(value_src, value)
         } else {
             crate::graph::item_arena::alloc_current(Box::new(NotItem::new(
                 Some(ActionGraphTargetDialect::instance()),
                 src,
                 self.base().line_start_item,
-                crate::graph::item_arena::alloc_current(value),
+                value,
             )))
         }
     }
