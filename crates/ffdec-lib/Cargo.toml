@@ -15,9 +15,6 @@ path = "src/lib.rs"
 
 [dependencies]
 roxmltree = { workspace = true }
-genco = { workspace = true }
-genco-lang-as2 = { workspace = true }
-genco-lang-as3 = { workspace = true }
 genco-lang-avmasm = { workspace = true }
 ash-abc-core = { workspace = true }
 ash-asc-parser = { workspace = true }
