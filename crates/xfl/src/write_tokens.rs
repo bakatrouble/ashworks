@@ -25,7 +25,10 @@
 use std::borrow::Cow;
 
 use ash_doc_ir::{Doc, RenderOptions};
-use ash_print::xml::{XmlPrintOptions, element_doc, empty_element_doc, text_doc};
+use ash_print::xml::{
+    XmlPrintOptions, cdata, element as xml_element, element_doc, empty_element_doc,
+    print_node_with_options, text_doc,
+};
 
 /// One composed XML document fragment (the writer
 /// layer's token type).
@@ -164,8 +167,25 @@ pub(crate) fn raw(markup: String) -> Tokens {
 /// `]]>` splits exactly as the hand-built
 /// writers did.
 pub(crate) fn cdata_element(name: &str, content: &str) -> Tokens {
-    let safe = content.replace("]]>", "]]]]><![CDATA[>");
-    element(name, &[], &raw(format!("<![CDATA[{safe}]]>")))
+    let pieces: Vec<&str> = content.split("]]>").collect();
+    let last = pieces.len() - 1;
+    let children: Vec<_> = pieces
+        .iter()
+        .enumerate()
+        .map(|(i, piece)| {
+            let mut text = String::new();
+            if i > 0 {
+                text.push('>');
+            }
+            text.push_str(piece);
+            if i < last {
+                text.push_str("]]");
+            }
+            cdata::<String>(&text)
+        })
+        .collect();
+    let node = xml_element::<String>(name, &[], children, &options());
+    print_node_with_options(&node, &|_: &String| Doc::empty(), &options())
 }
 
 /// Render fragments with the default standalone
