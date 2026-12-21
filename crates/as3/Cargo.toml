@@ -21,7 +21,6 @@ ash-swc = { workspace = true }
 ash-media = { workspace = true }
 ash-mxml = { workspace = true }
 ash-prelink = { workspace = true }
-genco-lang-as3 = { workspace = true }
 rayon = { workspace = true }
 swf = { workspace = true }
 

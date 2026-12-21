@@ -178,9 +178,7 @@ pub(super) fn harvest_root_attrs(
                 .set("mxml.splashScreenImage.embedName", carrier.prop.clone());
             unit.context.set(
                 "mxml.splashScreenImage.embedVar",
-                genco_lang_as3::FormatOptions::default()
-                    .format_file(&carrier.codegen_embed_var())
-                    .unwrap_or_default(),
+                carrier.codegen_embed_var(),
             );
         }
     }

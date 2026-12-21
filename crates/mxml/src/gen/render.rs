@@ -5,8 +5,8 @@
 //! shared `Emitter` owns line counting and mappings.
 
 use ash_ast::as3::ast::{
-    Attrs, Expr, ExprKind, FunctionDef, FunctionSig, Param, Program, Stmt, StmtKind, TypeRef,
-    VarBinding, VarDef,
+    Attrs, Expr, ExprKind, FunctionDef, FunctionSig, MetaData, MetaItem, Param, Program, Stmt,
+    StmtKind, TypeRef, VarBinding, VarDef,
 };
 
 use super::SupportDef;
@@ -162,6 +162,32 @@ pub(crate) fn var_tokens_expr(
     init: Option<&str>,
 ) -> Frag {
     var_tokens(modifiers, name, ty, init)
+}
+
+/// Variable declaration fragment carrying one metadata tag
+/// (`[{meta}({k}={v}, …)] {modifiers} var {name}: {ty};` across
+/// two lines: tag line, then the declaration).
+pub(crate) fn meta_var_line(
+    modifiers: &str,
+    name: &str,
+    ty: &str,
+    meta_name: &str,
+    meta_items: &[(String, String)],
+) -> Frag {
+    let metadata = vec![MetaData::new(
+        Symbol::intern(meta_name),
+        meta_items
+            .iter()
+            .map(|(key, value)| MetaItem::key_value(Symbol::intern(key), value.clone()))
+            .collect(),
+    )];
+    let binding =
+        VarBinding::new(Symbol::intern(name)).with_type(Some(TypeRef::from_printed_spanless(ty)));
+    print_stmt(Stmt::new(StmtKind::Var(
+        VarDef::new(false, vec![binding])
+            .with_attrs(attrs_of(modifiers))
+            .with_metadata(metadata),
+    )))
 }
 
 /// Bodyless signature fragment (`{modifiers} function {name}({params})

@@ -264,20 +264,26 @@ pub struct SplashEmbedCarrier {
 
 impl SplashEmbedCarrier {
     /// `AtEmbed.codegenEmbedVar` (`AtEmbed.java:127-133`), joined
-    /// with `MapEntryItemWithEquals` (`StringJoiner.java:108-117`).
+    /// with `MapEntryItemWithEquals` (`StringJoiner.java:108-117`):
+    /// the `[Embed(...)]` tag line plus the `private static var`
+    /// line, each indented four spaces and newline-terminated
+    /// (the loader-carrier layout the consumer parses back).
     #[must_use]
-    pub fn codegen_embed_var(&self) -> genco_lang_as3::Tokens {
-        let mut tokens = super::genco_render::raw("    [Embed(");
-        for (index, (key, value)) in self.attrs.iter().enumerate() {
-            if index > 0 {
-                tokens.append(", ");
-            }
-            tokens.append(genco::quote!($key=$(super::genco_render::quoted(value))));
+    pub fn codegen_embed_var(&self) -> String {
+        let line = super::render::meta_var_line(
+            "private static",
+            &self.prop,
+            "Class",
+            "Embed",
+            &self.attrs,
+        );
+        let mut out = String::new();
+        for text_line in line.split('\n') {
+            out.push_str("    ");
+            out.push_str(text_line);
+            out.push('\n');
         }
-        tokens.append(")]\n    private static var ");
-        tokens.append(self.prop.as_str());
-        tokens.append(":Class;\n");
-        tokens
+        out
     }
 }
 

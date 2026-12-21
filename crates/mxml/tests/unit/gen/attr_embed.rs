@@ -157,12 +157,10 @@ fn splash_embed_carrier_renders_loader_static_var() {
     // `AtEmbed.java:218-220`).
     let carrier = ash_mxml::r#gen::parse_splash_embed("@Embed(source='assets/pic.jpg')", None)
         .expect("splash carrier");
-    let var = genco_lang_as3::FormatOptions::default()
-        .format_file(&carrier.codegen_embed_var())
-        .unwrap();
+    let var = carrier.codegen_embed_var();
     assert!(var.contains("[Embed(source=\"assets/pic.jpg\")]"), "{var}");
     assert!(
-        var.contains(&format!("private static var {}:Class;", carrier.prop)),
+        var.contains(&format!("private static var {}: Class;", carrier.prop)),
         "{var}"
     );
     assert!(

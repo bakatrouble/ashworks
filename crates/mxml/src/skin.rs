@@ -6,10 +6,15 @@
 //! [`SkinFlags`] struct is the template context, [`generate_skin`] the
 //! template body, owning every byte — no template engine (see
 //!).
-//!
-//! The flags come from the `SkinExtension`/`HostComponent` analysis phase
-//! in the full port; here they are supplied directly, exactly as the
-//! `.vm` receives them pre-computed.
+
+use ash_ast::as3::Span;
+use ash_ast::as3::ast::{
+    AssignOp, Attrs, BinOp, Catch, ClassDef, Expr, ExprKind, FunctionDef, FunctionSig, Import,
+    ImportPath, MetaData, Package, PackageItem, Param, Program, Stmt, StmtKind, TypeRef,
+    VarBinding, VarDef,
+};
+use ash_ids::Symbol;
+use ash_print::as3::{PrintOptions, print_program};
 
 use crate::r#gen::GenOptions;
 
@@ -74,44 +79,33 @@ pub fn skin_options(flags: &SkinFlags) -> GenOptions {
     GenOptions::new(&flags.package, &flags.class_name)
 }
 
-/// Render the skin class (`SkinClass.vm` body) to AS3 text,
-/// composed from genco-as3 items (round 3): `PackageItem`
-/// plus `ClassItem` plus member items, rendered once. The deltas
-/// vs the manual line emitter are formatting-only (verified by
-/// whitespace-stripped snapshot equality): `implements` shares the
-/// class-declaration line, the `EdgeMetrics` return wraps to one
-/// line, and blank separator lines render as single-space lines.
+/// Render the skin class (`SkinClass.vm` body) to AS3 text: one
+/// `ash-ast` program (package, imports, `[ExcludeClass]` class)
+/// printed through `ash-print`. Member order mirrors the template;
+/// the printer drops the template's blank separator lines
+/// (formatting only).
 #[must_use]
 pub fn generate_skin(flags: &SkinFlags) -> String {
-    use genco_lang_as3::{ClassItem, MetadataItem, PackageItem, Tokens};
-
-    let mut members = Tokens::new();
-    member_line(&mut members, ctor_tokens(flags));
-    blank_line(&mut members);
+    let mut members = vec![ctor_member(flags)];
     if flags.needs_iborder && flags.needs_border_metrics {
-        member_line(&mut members, border_member());
-        blank_line(&mut members);
+        members.push(border_member());
     }
     if flags.needs_iflexdisplayobject {
         display_members(flags, &mut members);
     }
     if flags.needs_to_string {
-        member_line(&mut members, to_string_member());
-        blank_line(&mut members);
+        members.push(to_string_member());
     }
-    let class = ClassItem::tokens(
-        "public",
-        &flags.class_name,
-        Some(&flags.base_class),
-        &["IBorder", "IFlexAsset", "IFlexDisplayObject"],
-        &members,
-    );
-    let mut body = Tokens::new();
-    body.append(" ");
-    body.push();
-    body.append(MetadataItem::tokens("ExcludeClass", &[], &Tokens::new()));
-    body.push();
-    body.append(class);
+    let class = ClassDef::new(Symbol::intern(&flags.class_name), members)
+        .with_attrs(attrs(&["public"]))
+        .with_base(Some(ty(&flags.base_class)))
+        .with_interfaces(
+            ["IBorder", "IFlexAsset", "IFlexDisplayObject"]
+                .into_iter()
+                .map(ty)
+                .collect(),
+        )
+        .with_metadata(vec![MetaData::new(Symbol::intern("ExcludeClass"), vec![])]);
     let mut imports: Vec<&str> = vec![&flags.base_class];
     if flags.needs_iborder && flags.needs_border_metrics {
         imports.push("mx.core.EdgeMetrics");
@@ -122,192 +116,232 @@ pub fn generate_skin(flags: &SkinFlags) -> String {
         "mx.core.IFlexDisplayObject",
         "mx.utils.NameUtil",
     ]);
-    let tokens = PackageItem::tokens(&flags.package, &imports, &body);
-    skin_format_options()
-        .format_file(&tokens)
-        .unwrap_or_default()
+    let mut items: Vec<PackageItem> = imports
+        .into_iter()
+        .map(|path| PackageItem::Import(Import::new(ImportPath::parse(path))))
+        .collect();
+    items.push(PackageItem::Stmt(Box::new(Stmt::new(StmtKind::Class(
+        class,
+    )))));
+    let package_name = (!flags.package.is_empty()).then(|| Symbol::intern(&flags.package));
+    let program = Program::new(vec![Package::new(package_name, items)], Vec::new());
+    print_program(&program, &skin_print_options())
 }
 
-fn skin_format_options() -> genco_lang_as3::FormatOptions {
-    genco_lang_as3::FormatOptions {
+fn skin_print_options() -> PrintOptions {
+    PrintOptions {
         insert_spaces: true,
         tab_size: 4,
         open_brace_new_line: true,
         indent_package_contents: false,
         insert_space_after_type_colon: false,
-        ..genco_lang_as3::FormatOptions::default()
+        max_width: 1_000_000,
+        ..PrintOptions::default()
     }
 }
 
-fn blank_line(tokens: &mut genco_lang_as3::Tokens) {
-    tokens.push();
-    tokens.append(" ");
+fn attrs(words: &[&str]) -> Attrs {
+    Attrs::from_strs(words)
 }
 
-fn member_line(tokens: &mut genco_lang_as3::Tokens, item: genco_lang_as3::Tokens) {
-    tokens.push();
-    tokens.append(item);
+fn ty(text: &str) -> TypeRef {
+    TypeRef::from_printed_spanless(text)
 }
 
-fn params<'a>(pairs: &[(&'a str, &'a str)]) -> Vec<genco_lang_as3::Parameter<'a>> {
-    pairs
-        .iter()
-        .map(|(name, ty)| genco_lang_as3::Parameter {
-            name,
-            ty: Some(ty),
-            default: None,
-        })
-        .collect()
+fn sig(params: &[(&str, &str)], ret: Option<&str>) -> FunctionSig {
+    FunctionSig::new(
+        params
+            .iter()
+            .map(|(name, param_ty)| Param::new(Symbol::intern(name)).with_type(Some(ty(param_ty))))
+            .collect(),
+        ret.map(ty),
+    )
+}
+
+fn ident(name: &str) -> Expr {
+    Expr::ident(Symbol::intern(name))
+}
+
+fn member(base: Expr, name: &str) -> Expr {
+    Expr::member_name(base, Symbol::intern(name))
+}
+
+fn call(callee: Expr, args: Vec<Expr>) -> Expr {
+    Expr::call(callee, args)
+}
+
+fn new_call(callee: Expr, args: Vec<Expr>) -> Expr {
+    Expr::spanless(ExprKind::New {
+        callee: Box::new(callee),
+        args,
+    })
+}
+
+fn bin(op: BinOp, left: Expr, right: Expr) -> Expr {
+    Expr::spanless(ExprKind::Binary {
+        op,
+        left: Box::new(left),
+        right: Box::new(right),
+    })
+}
+
+fn assign(target: Expr, value: Expr) -> Expr {
+    Expr::spanless(ExprKind::Assign {
+        op: AssignOp::Eq,
+        target: Box::new(target),
+        value: Box::new(value),
+    })
+}
+
+fn expr_stmt(expr: Expr) -> Stmt {
+    Stmt::new(StmtKind::Expr(expr))
+}
+
+fn ret(expr: Expr) -> Stmt {
+    Stmt::new(StmtKind::Return {
+        expr: Some(expr),
+        span: Span::ZERO,
+    })
+}
+
+fn block(stmts: Vec<Stmt>) -> Stmt {
+    Stmt::new(StmtKind::Block(stmts))
 }
 
 /// Constructor (`needsName` try/catch, measured-size cache).
-fn ctor_tokens(flags: &SkinFlags) -> genco_lang_as3::Tokens {
-    use genco::quote;
-    use genco_lang_as3::{FunctionItem, Tokens, TryItem};
-
-    let mut body = Tokens::new();
-    body.append(quote!(super();));
-    body.push();
-    body.append(" ");
+fn ctor_member(flags: &SkinFlags) -> Stmt {
+    let mut body = vec![Stmt::new(StmtKind::SuperCall {
+        args: Vec::new(),
+        span: Span::ZERO,
+    })];
     if flags.needs_name {
-        let catch_body = Tokens::new();
-        body.push();
-        body.append(TryItem::tokens(
-            &quote!(name = NameUtil.createUniqueName(this);),
-            &[genco_lang_as3::Catch {
-                ty: "Error",
-                name: "e",
-                body: &catch_body,
-            }],
-            None,
-        ));
-        body.push();
-        body.append(" ");
+        body.push(Stmt::new(StmtKind::Try {
+            body: Box::new(block(vec![expr_stmt(assign(
+                ident("name"),
+                call(
+                    member(ident("NameUtil"), "createUniqueName"),
+                    vec![ident("this")],
+                ),
+            ))])),
+            catches: vec![Catch::new(
+                Param::new(Symbol::intern("e")).with_type(Some(ty("Error"))),
+                Box::new(block(Vec::new())),
+            )],
+            finally: None,
+        }));
     }
     if flags.needs_measured_width {
-        body.push();
-        body.append(quote!(_measuredWidth = width;));
+        body.push(expr_stmt(assign(ident("_measuredWidth"), ident("width"))));
     }
     if flags.needs_measured_height {
-        body.push();
-        body.append(quote!(_measuredHeight = height;));
+        body.push(expr_stmt(assign(ident("_measuredHeight"), ident("height"))));
     }
-    if flags.needs_measured_width || flags.needs_measured_height {
-        body.push();
-        body.append(" ");
-    }
-    FunctionItem::tokens("public", &flags.class_name, &[], None, &body)
+    let def = FunctionDef::new(
+        Some(Symbol::intern(&flags.class_name)),
+        FunctionSig::new(vec![], None),
+    )
+    .with_attrs(attrs(&["public"]))
+    .with_body(body);
+    Stmt::new(StmtKind::Function(def))
 }
 
 /// `borderMetrics` getter (`needsIBorder` + `needsBorderMetrics`).
-fn border_member() -> genco_lang_as3::Tokens {
-    use genco::quote;
-    use genco_lang_as3::{FunctionItem, Tokens};
-
-    let else_body: Tokens = quote!(return new EdgeMetrics(scale9Grid.left, scale9Grid.top, Math.ceil(measuredWidth - scale9Grid.right), Math.ceil(measuredHeight - scale9Grid.bottom)););
-    let if_item = genco_lang_as3::IfItem::tokens(
-        &quote!(scale9Grid == null),
-        &quote!(return EdgeMetrics.EMPTY;),
-        Some(&else_body),
-    );
-    FunctionItem::tokens(
-        "public",
-        "get borderMetrics",
-        &[],
-        Some("EdgeMetrics"),
-        &if_item,
+fn border_member() -> Stmt {
+    let ceil = |expr: Expr| call(member(ident("Math"), "ceil"), vec![expr]);
+    let def = FunctionDef::new_getter(
+        Symbol::intern("borderMetrics"),
+        sig(&[], Some("EdgeMetrics")),
     )
+    .with_attrs(attrs(&["public"]))
+    .with_body(vec![Stmt::new(StmtKind::If {
+        cond: bin(BinOp::EqEq, ident("scale9Grid"), Expr::null()),
+        then_branch: Box::new(block(vec![ret(member(ident("EdgeMetrics"), "EMPTY"))])),
+        else_branch: Some(Box::new(block(vec![ret(new_call(
+            ident("EdgeMetrics"),
+            vec![
+                member(ident("scale9Grid"), "left"),
+                member(ident("scale9Grid"), "top"),
+                ceil(bin(
+                    BinOp::Sub,
+                    ident("measuredWidth"),
+                    member(ident("scale9Grid"), "right"),
+                )),
+                ceil(bin(
+                    BinOp::Sub,
+                    ident("measuredHeight"),
+                    member(ident("scale9Grid"), "bottom"),
+                )),
+            ],
+        ))]))),
+    })]);
+    Stmt::new(StmtKind::Function(def))
 }
 
 /// `IFlexDisplayObject` block: measured accessors (height first),
 /// `move`, `setActualSize` — appended in emission order.
-fn display_members(flags: &SkinFlags, members: &mut genco_lang_as3::Tokens) {
-    use genco::quote;
-    use genco_lang_as3::{FunctionItem, SequenceItem, VariableItem};
-
+fn display_members(flags: &SkinFlags, members: &mut Vec<Stmt>) {
     if flags.needs_measured_height {
-        member_line(
-            members,
-            VariableItem::tokens("private", false, "_measuredHeight", Some("Number"), None),
-        );
-        blank_line(members);
-        member_line(
-            members,
-            FunctionItem::tokens(
-                "public",
-                "get measuredHeight",
-                &[],
-                Some("Number"),
-                &quote!(return _measuredHeight;),
-            ),
-        );
-        blank_line(members);
+        measured_pair(members, "_measuredHeight", "measuredHeight");
     }
     if flags.needs_measured_width {
-        member_line(
-            members,
-            VariableItem::tokens("private", false, "_measuredWidth", Some("Number"), None),
-        );
-        blank_line(members);
-        member_line(
-            members,
-            FunctionItem::tokens(
-                "public",
-                "get measuredWidth",
-                &[],
-                Some("Number"),
-                &quote!(return _measuredWidth;),
-            ),
-        );
-        blank_line(members);
+        measured_pair(members, "_measuredWidth", "measuredWidth");
     }
     if flags.needs_move {
-        let body = SequenceItem::tokens(&[quote!(this.x = x;), quote!(this.y = y;)]);
-        member_line(
-            members,
-            FunctionItem::tokens(
-                "public",
-                "move",
-                &params(&[("x", "Number"), ("y", "Number")]),
-                Some("void"),
-                &body,
-            ),
-        );
-        blank_line(members);
+        let def = FunctionDef::new(
+            Some(Symbol::intern("move")),
+            sig(&[("x", "Number"), ("y", "Number")], Some("void")),
+        )
+        .with_attrs(attrs(&["public"]))
+        .with_body(vec![
+            expr_stmt(assign(member(ident("this"), "x"), ident("x"))),
+            expr_stmt(assign(member(ident("this"), "y"), ident("y"))),
+        ]);
+        members.push(Stmt::new(StmtKind::Function(def)));
     }
     if flags.needs_set_actual_size {
-        let width_if = genco_lang_as3::IfItem::tokens(
-            &quote!(width != newWidth),
-            &quote!(width = newWidth;),
-            None,
-        );
-        let height_if = genco_lang_as3::IfItem::tokens(
-            &quote!(height != newHeight),
-            &quote!(height = newHeight;),
-            None,
-        );
-        let body = SequenceItem::tokens(&[width_if, height_if]);
-        member_line(
-            members,
-            FunctionItem::tokens(
-                "public",
-                "setActualSize",
-                &params(&[("newWidth", "Number"), ("newHeight", "Number")]),
+        let guard = |prop: &str, param: &str| {
+            Stmt::new(StmtKind::If {
+                cond: bin(BinOp::BangEq, ident(prop), ident(param)),
+                then_branch: Box::new(block(vec![expr_stmt(assign(ident(prop), ident(param)))])),
+                else_branch: None,
+            })
+        };
+        let def = FunctionDef::new(
+            Some(Symbol::intern("setActualSize")),
+            sig(
+                &[("newWidth", "Number"), ("newHeight", "Number")],
                 Some("void"),
-                &body,
             ),
-        );
-        blank_line(members);
+        )
+        .with_attrs(attrs(&["public"]))
+        .with_body(vec![
+            guard("width", "newWidth"),
+            guard("height", "newHeight"),
+        ]);
+        members.push(Stmt::new(StmtKind::Function(def)));
     }
 }
 
-/// `toString` override (`needsToString`).
-fn to_string_member() -> genco_lang_as3::Tokens {
-    genco_lang_as3::FunctionItem::tokens(
-        "override public",
-        "toString",
-        &[],
-        Some("String"),
-        &genco::quote!(return NameUtil.displayObjectToString(this);),
+fn measured_pair(members: &mut Vec<Stmt>, field: &str, getter: &str) {
+    let var_def = VarDef::new(
+        false,
+        vec![VarBinding::new(Symbol::intern(field)).with_type(Some(ty("Number")))],
     )
+    .with_attrs(attrs(&["private"]));
+    members.push(Stmt::new(StmtKind::Var(var_def)));
+    let def = FunctionDef::new_getter(Symbol::intern(getter), sig(&[], Some("Number")))
+        .with_attrs(attrs(&["public"]))
+        .with_body(vec![ret(ident(field))]);
+    members.push(Stmt::new(StmtKind::Function(def)));
+}
+
+/// `toString` override (`needsToString`).
+fn to_string_member() -> Stmt {
+    let def = FunctionDef::new(Some(Symbol::intern("toString")), sig(&[], Some("String")))
+        .with_attrs(attrs(&["override", "public"]))
+        .with_body(vec![ret(call(
+            member(ident("NameUtil"), "displayObjectToString"),
+            vec![ident("this")],
+        ))]);
+    Stmt::new(StmtKind::Function(def))
 }
