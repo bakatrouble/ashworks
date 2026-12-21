@@ -45,7 +45,6 @@ use super::action_graph_source::{
     ActionGraphSource, SharedActionItems, SharedActions, SharedRegNames,
 };
 use super::action_graph_target_dialect::ActionGraphTargetDialect;
-use super::action_list::ActionList;
 use super::action_list::adr2ip;
 use super::action_local_data::UninitializedClassTraits;
 use super::action_register_usage::ActionRegisterUsage;
@@ -271,8 +270,8 @@ impl ActionGraph {
         let actions = self.source.get_actions();
         let borrowed_actions = actions.borrow();
         let borrowed_complete = complete.borrow();
-        let mut ip: i32 = 0;
-        for action in borrowed_actions.iter() {
+        for (index, action) in borrowed_actions.iter().enumerate() {
+            let ip = i32::try_from(index).unwrap_or(i32::MAX);
             let any = action.as_any();
             let function_name = any
                 .downcast_ref::<ActionDefineFunction>()
@@ -285,14 +284,7 @@ impl ActionGraph {
                 && let Some((header, sizes)) = action.action_container_window()
             {
                 let mut end_addr = action.get_address() + header;
-                let mut outs: Vec<Vec<Box<dyn super::action::Action>>> = Vec::new();
-                let mut start_ips: Vec<i32> = Vec::new();
                 for size in &sizes {
-                    if *size == 0 {
-                        outs.push(Vec::new());
-                        start_ips.push(0);
-                        continue;
-                    }
                     let start_ip = adr2ip(&borrowed_complete, end_addr);
                     let end_ip = adr2ip(&borrowed_complete, end_addr + size);
                     assert!(
@@ -301,47 +293,40 @@ impl ActionGraph {
                         end_addr,
                         end_addr + size
                     );
-                    start_ips.push(start_ip);
+                    let start_index = usize::try_from(start_ip).unwrap_or(borrowed_complete.len());
                     let end_index = usize::try_from(end_ip).unwrap_or(borrowed_complete.len());
-                    let slice: Vec<Box<dyn super::action::Action>> = borrowed_complete
-                        .iter()
-                        .take(end_index)
-                        .map(|item| item.clone_box())
-                        .collect();
-                    outs.push(slice);
-                    end_addr += size;
-                }
-                for (index, slice) in outs.into_iter().enumerate() {
-                    // Java wraps the slice in an ActionList
-                    // (charset carried, version from subList ctor).
-                    let list = ActionList {
-                        actions: slice,
-                        charset: charset.clone(),
-                        version,
-                        deobfuscation_mode: 0,
-                        file_data: Vec::new(),
-                    };
+                    // Segment-range slice instead of Java's
+                    // prefix subList view: the port cloned the
+                    // whole prefix per segment (retained
+                    // O(segments x actions) clones on
+                    // nested-function bodies; gdb-sampled in
+                    // `build_sub_graphs`). Segment actions are
+                    // cloned once and shared between the
+                    // subgraph code and its complete-actions
+                    // (start_ip rebased to the segment list;
+                    // addresses stay absolute on the clones).
+                    let shared: SharedActions = std::rc::Rc::new(RefCell::new(
+                        borrowed_complete[start_index..end_index]
+                            .iter()
+                            .map(|item| item.clone_box())
+                            .collect(),
+                    ));
                     let (subgraph, subgraph_state) = Self::make_graph(
                         self.needs_uninitialized_class_fields_detection,
                         self.uninitialized_class_traits.borrow().clone(),
                         "",
                         false,
                         false,
-                        std::rc::Rc::new(RefCell::new(list.actions)),
+                        shared.clone(),
                         std::rc::Rc::new(RefCell::new(std::collections::HashMap::new())),
                         std::rc::Rc::new(RefCell::new(std::collections::HashMap::new())),
                         std::rc::Rc::new(RefCell::new(std::collections::HashMap::new())),
                         version,
                         &charset,
-                        start_ips[index],
+                        0,
                     );
-                    // Share the one complete-actions list across
-                    // subgraphs (as `translate` already does):
-                    // deep-cloning it per subgraph retained
-                    // F x A action clones on nested-function
-                    // bodies (gdb-sampled clone storm in
-                    // `build_sub_graphs`).
-                    subgraph_state.source.set_complete_actions(complete.clone());
+                    subgraph_state.source.set_complete_actions(shared);
+                    end_addr += size;
                     let label = format!(
                         "loc{}: function {}",
                         format_address(self.source.pos2adr(ip)),
@@ -350,7 +335,6 @@ impl ActionGraph {
                     ret.push((label, subgraph));
                 }
             }
-            ip += 1;
         }
         ret
     }
