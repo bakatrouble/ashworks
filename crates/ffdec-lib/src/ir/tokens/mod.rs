@@ -31,23 +31,6 @@ pub fn expr_text(ctx: &PrintCtx, expr: &ExprRef) -> String {
     Printer::new(ctx).expr(expr)
 }
 
-/// Java `appendTry` funnel (AS3).
-#[must_use]
-pub fn try_text(
-    ctx: &PrintCtx,
-    expr: &ExprRef,
-    implicit_coerce: &str,
-    no_parenthesis: bool,
-) -> String {
-    Printer::new(ctx).try_expr(expr, implicit_coerce, no_parenthesis)
-}
-
-/// Java `toStringBoolean` (AS3).
-#[must_use]
-pub fn bool_text(ctx: &PrintCtx, expr: &ExprRef) -> String {
-    Printer::new(ctx).bool_expr(expr)
-}
-
 /// Print context merged with the body's temp-declaration
 /// marks (handle pass output).
 fn merged_ctx(ctx: &PrintCtx, body: &Body) -> PrintCtx {
@@ -63,12 +46,6 @@ fn merged_ctx(ctx: &PrintCtx, body: &Body) -> PrintCtx {
 pub fn body_text(ctx: &PrintCtx, body: &Body) -> String {
     let merged = merged_ctx(ctx, body);
     Printer::new(&merged).body(body)
-}
-
-/// A `{ ... }` block of statements (AS3).
-#[must_use]
-pub fn block_text(ctx: &PrintCtx, stmts: &[Stmt]) -> String {
-    Printer::new(ctx).block(stmts)
 }
 
 /// One statement with its `;` where needed (AS3).

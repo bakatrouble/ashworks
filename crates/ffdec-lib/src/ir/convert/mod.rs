@@ -178,14 +178,6 @@ impl<'a> ConvertCtx<'a> {
         ld.generated_namespaces = Some(self.gen_ns.clone());
         item.tokens(&ld).render_as3()
     }
-
-    /// Renders with the full `toString` funnel (offset
-    /// frame; used where old code called `to_string_with`).
-    pub fn render_try_text(&mut self, item: &dyn GraphTargetItem) -> String {
-        let mut ld = self.ld().clone();
-        ld.generated_namespaces = Some(self.gen_ns.clone());
-        item.tokens_try_with(&ld, "", false).render_as3()
-    }
 }
 
 /// Finishes an AS1/2 action tree to a token-printable
