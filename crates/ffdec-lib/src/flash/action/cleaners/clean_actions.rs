@@ -9,13 +9,13 @@
 //!
 //! Documented deviations: the Configuration flag is
 //! the shipped default stand-in constant below (no
-//! Configuration port); the deep copy is `clone_box`
-//! per action instead of Java serialization; the
-//! catch-all `Throwable` fallback is dropped (the
-//! ported cleaners decline by returning `false`);
-//! immutable-push preservation is value-cloning (the
-//! port's `PushValue` is an owned enum, so Java's
-//! singleton-identity concern does not arise).
+//! Configuration port); `actions_to_tree` makes the one
+//! protective `clone_box` copy per action off the shared
+//! cache (the cleaner then mutates that owned list in
+//! place — the former second deep copy and its
+//! immutable-push snapshot were no-ops on owned values);
+//! the catch-all `Throwable` fallback is dropped (the
+//! ported cleaners decline by returning `false`).
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -27,7 +27,6 @@ use crate::flash::action::action_graph::translate::{
 use crate::flash::action::action_graph_source::SharedActionItems;
 use crate::flash::action::action_list::ActionList;
 use crate::flash::action::action_second_pass::ActionSecondPassContext;
-use crate::flash::action::swf4::push::{ActionPush, PushValue};
 use crate::flash::action::swf5::ActionDelete;
 use crate::flash::action::swf5::field::ActionDefineFunction;
 use crate::graph::graph_target_item::GraphTargetItem;
@@ -44,9 +43,9 @@ pub const DEOBFUSCATE_AS12_REMOVE_GLOBAL_DEBUG_RESOLVE: bool = true;
 /// Cleans actions for decompilation (Java
 /// `cleanActionsForDecompilation`): when the list
 /// contains a `DefineFunction` or (flag permitting)
-/// a `Delete`, works on a deep copy so the cached
-/// actions stay intact; otherwise returns the
-/// input unchanged.
+/// a `Delete`, cleans the owned list in place (the
+/// caller supplies the protective copy off the shared
+/// cache); otherwise returns the input unchanged.
 #[must_use]
 pub fn clean_actions_for_decompilation(
     actions: Vec<Box<dyn Action>>,
@@ -73,27 +72,9 @@ pub fn clean_actions_for_decompilation(
     if !has_define_function && !has_debug_resolve {
         return actions;
     }
-    // The cleaner changes instruction fields as well
-    // as the list; keep the cached actions intact
-    // (Java comment). Port: clone every action box.
     let mut copy = ActionList::new(charset, version);
-    copy.actions = actions.iter().map(|action| action.clone_box()).collect();
-
-    let original_pushes: Vec<Option<ActionPush>> = actions
-        .iter()
-        .map(|action| action.as_any().downcast_ref::<ActionPush>().cloned())
-        .collect();
-    for (index, action) in copy.actions.iter_mut().enumerate() {
-        if let Some(original) = original_pushes.get(index).and_then(Option::as_ref)
-            && let Some(cloned) = action.as_any_mut().downcast_mut::<ActionPush>()
-        {
-            preserve_immutable_push_values(&original.values, &mut cloned.values);
-            if let (Some(original_replacement), Some(cloned_replacement)) =
-                (&original.replacement, &mut cloned.replacement)
-            {
-                preserve_immutable_push_values(original_replacement, cloned_replacement);
-            }
-        }
+    copy.actions = actions;
+    for action in &mut copy.actions {
         if action.get_virtual_address() == -1 {
             action.set_virtual_address(action.get_address());
         }
@@ -106,27 +87,6 @@ pub fn clean_actions_for_decompilation(
         ActionDebugResolveCleaner.clean(&mut copy);
     }
     copy.actions
-}
-
-/// Java `preserveImmutablePushValues`: restores
-/// string/number/boolean/null/undefined values
-/// (serialization loses the singletons; port
-/// values are owned, so this is a value copy).
-fn preserve_immutable_push_values(original: &[PushValue], copy: &mut [PushValue]) {
-    for (original_value, copy_value) in original.iter().zip(copy.iter_mut()) {
-        if matches!(
-            original_value,
-            PushValue::Str(_)
-                | PushValue::Float(_)
-                | PushValue::Int(_)
-                | PushValue::Double(_)
-                | PushValue::Bool(_)
-                | PushValue::Null
-                | PushValue::Undefined
-        ) {
-            *copy_value = original_value.clone();
-        }
-    }
 }
 
 /// Java `crippleActionsClassHeader`: the body is
