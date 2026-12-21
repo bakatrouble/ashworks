@@ -1,0 +1,9 @@
+id: arena-rewrite-temporary-declaration-tokens
+language: Rust
+severity: hint
+message: >-
+  Only when the value argument is an ItemRc (flipped
+  base-value binding): the helper expects &dyn.
+rule:
+  pattern: $X.temporary_declaration_tokens($A, $B, $C, $V)
+fix: $X.temporary_declaration_tokens($A, $B, $C, &**$V)

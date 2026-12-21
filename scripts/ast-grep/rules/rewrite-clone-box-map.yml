@@ -1,0 +1,9 @@
+id: arena-rewrite-clone-box-map
+language: Rust
+severity: hint
+message: >-
+  Only when the receiver is Option<ItemId> (flipped
+  value()): map with clone_id instead of clone_box.
+rule:
+  pattern: $X.map(crate::graph::graph_target_item::GraphTargetItem::clone_box)
+fix: $X.map(crate::graph::item_arena::clone_id)

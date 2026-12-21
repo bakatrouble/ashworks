@@ -1,0 +1,9 @@
+id: arena-rewrite-convert-expr-value
+language: Rust
+severity: hint
+message: >-
+  Only when value() returns ItemRc (flipped accessors):
+  convert_expr expects &dyn GraphTargetItem.
+rule:
+  pattern: convert_expr($CTX, $X.value())
+fix: convert_expr($CTX, &**$X.value())
