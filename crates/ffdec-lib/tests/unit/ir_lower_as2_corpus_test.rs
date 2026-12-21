@@ -5,8 +5,19 @@
 //! token printer was retired; expected texts below are
 //! captured from that printer. Index entries render as a
 //! smoke run (no panic, every body counted).
-//! `FFDEC_AS2_IDS=3,13` restricts corpus entries.
-//! Skipped silently when the corpus index is absent.
+//!
+//! The corpus test is `#[ignore]`d so the committed suite
+//! stays self-contained (the fixture test below always
+//! runs). Run the gate explicitly with
+//! `cargo nextest run -p ffdec-lib --run-ignored all corpus`;
+//! it FAILS loudly when the corpus index is missing unless
+//! `FFDEC_AS2_CORPUS_SKIP=1` opts out. The index path comes
+//! from `FFDEC_AS2_CORPUS` (default
+//! `~/tmp/ffdec-corpus-avm1/index.tsv`, the classifier
+//! manifest: `kind<TAB>size<TAB>path...`, AVM1-containing
+//! rows only; the legacy numeric `id<TAB>size<TAB>path`
+//! format also parses, filtered by `FFDEC_AS2_IDS`).
+//! `FFDEC_AS2_OFFSET`/`FFDEC_AS2_LIMIT` shard the selection.
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -54,45 +65,86 @@ struct Counts {
     panics: usize,
 }
 
+/// Corpus index rows selected for the gate: `(id, size, path)`
+/// with `id = 0` for classifier-manifest rows. Returns `None`
+/// only on explicit opt-out (`FFDEC_AS2_CORPUS_SKIP`); a
+/// missing/unreadable index otherwise panics loudly.
+pub(crate) fn corpus_paths() -> Option<Vec<(u32, u64, String)>> {
+    if std::env::var("FFDEC_AS2_CORPUS_SKIP").is_ok_and(|v| v != "0") {
+        eprintln!("AS2 corpus gate skipped via FFDEC_AS2_CORPUS_SKIP");
+        return None;
+    }
+    let index_path = std::env::var("FFDEC_AS2_CORPUS").unwrap_or_else(|_| {
+        format!(
+            "{}/tmp/ffdec-corpus-avm1/index.tsv",
+            std::env::var("HOME").unwrap_or_default()
+        )
+    });
+    let index = std::fs::read_to_string(&index_path).unwrap_or_else(|e| {
+        panic!(
+            "AS2 corpus gate: index not readable at {index_path} ({e}); \
+             set FFDEC_AS2_CORPUS to a classifier manifest or \
+             FFDEC_AS2_CORPUS_SKIP=1 to opt out"
+        )
+    });
+    let wanted: Option<Vec<u32>> = std::env::var("FFDEC_AS2_IDS").ok().map(|v| {
+        v.split(',')
+            .filter_map(|x| x.trim().parse::<u32>().ok())
+            .collect()
+    });
+    let default_wanted: [u32; 15] = [3, 13, 14, 15, 18, 19, 20, 30, 31, 32, 33, 34, 35, 36, 39];
+    // Scan-probe mode (FFDEC_AS2_SCAN_MAX) walks every index row.
+    let scan_mode = std::env::var("FFDEC_AS2_SCAN_MAX").is_ok();
+    let mut rows: Vec<(u32, u64, String)> = Vec::new();
+    for line in index.lines() {
+        let mut parts = line.split('\t');
+        let Some(first) = parts.next() else { continue };
+        let size: u64 = parts.next().and_then(|v| v.parse().ok()).unwrap_or(0);
+        let Some(path) = parts.next() else { continue };
+        if first == "kind" && path == "path" {
+            continue;
+        }
+        if let Ok(id) = first.parse::<u32>() {
+            // Legacy numeric index: id filter (env or the
+            // historical default subset).
+            let keep = scan_mode
+                || wanted.as_ref().is_some_and(|w| w.contains(&id))
+                || (wanted.is_none() && default_wanted.contains(&id));
+            if keep {
+                rows.push((id, size, path.to_string()));
+            }
+        } else if first == "avm1-only" || first == "both" {
+            rows.push((0, size, path.to_string()));
+        }
+    }
+    let offset: usize = std::env::var("FFDEC_AS2_OFFSET")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0);
+    let limit: usize = std::env::var("FFDEC_AS2_LIMIT")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(usize::MAX);
+    Some(
+        rows.into_iter()
+            .skip(offset)
+            .take(limit)
+            .collect::<Vec<_>>(),
+    )
+}
+
 #[test]
+#[ignore = "AS2 corpus gate: run ignored (cargo test --ignored / nextest --run-ignored all) with FFDEC_AS2_CORPUS=<index.tsv> (FFDEC_AS2_CORPUS_SKIP=1 opts out)"]
 #[expect(
-    clippy::too_many_lines,
     clippy::result_large_err,
     reason = "AS2 corpus render harness kept sequential"
 )]
 fn lower_as2_corpus_renders_without_panic() {
-    let index_path = std::env::var("FFDEC_AS2_CORPUS").unwrap_or_else(|_| {
-        format!(
-            "{}/tmp/ffdec-corpus/index.tsv",
-            std::env::var("HOME").unwrap_or_default()
-        )
-    });
-    let Ok(index) = std::fs::read_to_string(&index_path) else {
-        eprintln!("probe skipped: {index_path} not readable");
+    let Some(paths) = corpus_paths() else {
         return;
     };
-    let wanted: Vec<u32> = std::env::var("FFDEC_AS2_IDS").ok().map_or_else(
-        || vec![3, 13, 14, 15, 18, 19, 20, 30, 31, 32, 33, 34, 35, 36, 39],
-        |v| {
-            v.split(',')
-                .filter_map(|x| x.trim().parse::<u32>().ok())
-                .collect()
-        },
-    );
-    let mut paths: Vec<(u32, String)> = Vec::new();
-    for line in index.lines() {
-        let mut parts = line.split('\t');
-        let Some(id) = parts.next().and_then(|v| v.parse::<u32>().ok()) else {
-            continue;
-        };
-        let _size = parts.next();
-        let Some(path) = parts.next() else { continue };
-        if wanted.contains(&id) {
-            paths.push((id, path.to_string()));
-        }
-    }
     let mut counts = Counts::default();
-    for (id, path) in &paths {
+    for (id, _size, path) in &paths {
         let Ok(bytes) = std::fs::read(path) else {
             continue;
         };

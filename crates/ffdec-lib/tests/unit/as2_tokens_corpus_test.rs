@@ -2,7 +2,9 @@
 //! AS2 action-tree corpus smoke over a small subset:
 //! actions translate through the IR boundary and render
 //! via the AS2 AST lowering (`Dialect::As2`) without panic.
-//! Skipped silently when the corpus index is absent.
+//! Corpus gate (see `ir_lower_as2_corpus_test::corpus_paths`):
+//! `#[ignore]`d, fails loudly on a missing index unless
+//! `FFDEC_AS2_CORPUS_SKIP=1` opts out.
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -19,6 +21,7 @@ use ffdec_lib::ir::lower_as2::body_source;
 use ffdec_lib::ir::names::PrintCtx;
 
 #[test]
+#[ignore = "AS2 corpus gate: run ignored (cargo test --ignored / nextest --run-ignored all) with FFDEC_AS2_CORPUS=<index.tsv> (FFDEC_AS2_CORPUS_SKIP=1 opts out)"]
 #[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
@@ -26,14 +29,7 @@ use ffdec_lib::ir::names::PrintCtx;
     reason = "AS2 corpus dual-run probe kept sequential"
 )]
 fn as2_tokens_match_old_printer_over_corpus_subset() {
-    let index_path = std::env::var("FFDEC_AS2_CORPUS").unwrap_or_else(|_| {
-        format!(
-            "{}/tmp/ffdec-corpus/index.tsv",
-            std::env::var("HOME").unwrap_or_default()
-        )
-    });
-    let Ok(index) = std::fs::read_to_string(&index_path) else {
-        eprintln!("probe skipped: {index_path} not readable");
+    let Some(rows) = crate::ir_lower_as2_corpus_test::corpus_paths() else {
         return;
     };
     let scan_max: Option<u64> = std::env::var("FFDEC_AS2_SCAN_MAX")
@@ -43,28 +39,13 @@ fn as2_tokens_match_old_printer_over_corpus_subset() {
         .ok()
         .and_then(|v| v.parse::<usize>().ok())
         .unwrap_or(usize::MAX);
-    let wanted: Vec<u32> = std::env::var("FFDEC_AS2_IDS").ok().map_or_else(
-        || vec![3, 13, 14, 15, 18, 19, 20, 30, 31, 32, 33, 34, 35, 36, 39],
-        |v| {
-            v.split(',')
-                .filter_map(|x| x.trim().parse::<u32>().ok())
-                .collect()
-        },
-    );
     let mut paths: Vec<(u32, String)> = Vec::new();
-    for line in index.lines() {
-        let mut parts = line.split('\t');
-        let Some(id) = parts.next().and_then(|v| v.parse::<u32>().ok()) else {
-            continue;
-        };
-        let size = parts.next().and_then(|v| v.parse::<u64>().ok());
-        let Some(path) = parts.next() else { continue };
+    for (id, size, path) in rows {
         if let Some(max) = scan_max {
-            let Some(size) = size else { continue };
             if size > max || paths.len() >= scan_limit {
                 continue;
             }
-            let Ok(mut file) = std::fs::File::open(path) else {
+            let Ok(mut file) = std::fs::File::open(&path) else {
                 continue;
             };
             let mut head = [0u8; 8];
@@ -74,15 +55,13 @@ fn as2_tokens_match_old_printer_over_corpus_subset() {
             if head[..3] != *b"FWS" && head[..3] != *b"CWS" {
                 continue;
             }
-            if head[3] > 7 || id == 0 {
+            if head[3] > 7 {
                 continue;
             }
-            paths.push((id, path.to_string()));
+            paths.push((id, path));
             continue;
         }
-        if wanted.contains(&id) {
-            paths.push((id, path.to_string()));
-        }
+        paths.push((id, path));
     }
     let mut total_scripts = 0usize;
     let mut matched = 0usize;
